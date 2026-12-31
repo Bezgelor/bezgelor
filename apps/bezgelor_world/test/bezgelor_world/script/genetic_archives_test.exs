@@ -674,7 +674,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     end
 
     test "Phageborn Convergence: a boss pulled engages the council; a midphase solved gives a Moment of Opportunity; all four dead and the god unit dies" do
-      zone = raid_zone()
+      zone = raid_zone(defeated: ~w(experiment_x89 fetid_miscreation phagetech_prototypes phage_maw))
       {ax, ay, az} = @convergence_at
       player = join(zone, {ax + 4.0, ay, az})
       god = unit(zone, @god, @convergence_at, 5.0)
@@ -682,6 +682,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       boss = unit(zone, PhagebornConvergence.members()[first], @convergence_at, 40.0)
       {:ok, :damaged, _} = damage(zone, boss, player, 10)
       assert eventually(fn -> sstate(zone, PhagebornConvergence, god).engaged end, 3_000)
+      assert eventually(fn -> map_state(zone).route == "phageborn_convergence" end, 3_000)
 
       fire(zone, PhagebornConvergence, god, :on_timer, [:midphase, nil])
       %{role: role} = sstate(zone, PhagebornConvergence, god).midphase
@@ -699,6 +700,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
 
       for g <- rest, do: damage(zone, g, player, Instance.get_creature(zone, g).entity.health + 1)
       assert eventually(fn -> Instance.get_creature(zone, god).ai.state == :dead end, 3_000), "the god unit dies"
+      assert eventually(fn -> map_state(zone).route == :hub end, 3_000), "return to the floor-two teleporter"
       drain_packets()
     end
 

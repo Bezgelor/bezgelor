@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   """
 
   alias BezgelorWorld.Script.Context
-  alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames, WaterTempleDoor}
+  alias BezgelorWorld.Scripts.{OpeningDoors, WaterTempleDoor}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.{Stuck, Teleporters}
   alias BezgelorWorld.Zone.{PlayerQuests, ScriptHooks, Scripts}
@@ -145,14 +145,55 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  # The Ultimate Protogames' rooms are islands of the map that only its transfers reach (GitHub #2640):
-  # during a run (the dungeon's map script runs in the zone), the room under way's start, not the lobby
-  # the group cannot come back from.
   def escape_checkpoint(state, _guid) do
-    case Scripts.get(ScriptHooks.scripts(state), {:map, UltimateProtogames, nil}) do
-      %{state: %{} = run} -> UltimateProtogames.checkpoint(run)
-      _ -> nil
+    if script = checkpoint_script(state), do: earned(state, script)
+  end
+
+  # Only the running map script for this world may own its group's progress.
+  # Creature scripts, personal quest state and scripts bound to another world cannot opt in.
+  defp checkpoint_script(state) do
+    scripts = ScriptHooks.scripts(state)
+
+    Enum.find_value(Scripts.bindings(scripts, :map, state.zone_id), fn {module, _args} ->
+      with %{state: %{} = run} = script <- Scripts.get(scripts, {:map, module, nil}),
+           true <- !script[:disabled] and function_exported?(module, :checkpoint, 1),
+           true <- state.zone_id in module.__script__().ids,
+           true <- BezgelorWorld.Instances.Rules.kind(state.zone_id) in [:dungeon, :raid] do
+        {module, run}
+      else
+        _ -> nil
+      end
+    end)
+  end
+
+  defp earned(%{zone_id: world}, {module, run}) do
+    case module.checkpoint(run) do
+      {:ok, %{world_id: ^world, position: {_, _, _}} = location, label} ->
+        {:ok, Map.delete(location, :instance), label}
+
+      _ ->
+        nil
     end
+  end
+
+  @doc """
+  Resolve at release. A map's optional checkpoint(run) owns progression: nil means the
+  entrance, even if a side objective or a kill out of order would suggest another point.
+  The connection must still be in this run when it processes the teleport.
+  """
+  def recovery_checkpoint(%{zone_id: 2173} = state, guid), do: escape_checkpoint(state, guid)
+
+  def recovery_checkpoint(state, _guid) do
+    if script = checkpoint_script(state) do
+      with {:ok, location, label} <- earned(state, script) || entrance(state.zone_id) do
+        {:ok, Map.put(location, :recovery_instance_id, state.instance_id), label}
+      end
+    end
+  end
+
+  defp entrance(world) do
+    if location = Stuck.instance_start(%{world_id: world}),
+      do: {:ok, location, "the start of this place"}
   end
 
   @doc """
@@ -169,7 +210,12 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     end
   end
 
-  def stuck_checkpoint(state, guid), do: escape_checkpoint(state, guid)
+  # Without earned progress, keep the ordinary entrance/exit handling.
+  def stuck_checkpoint(state, guid) do
+    with {:ok, location, label} <- escape_checkpoint(state, guid) do
+      {:ok, Map.put(location, :recovery_instance_id, state.instance_id), label}
+    end
+  end
 
   defp height(state, guid) do
     case state.entities[guid] do

@@ -117,7 +117,9 @@ if one agrees, the guess becomes `reference` with the source in `basis` and the 
   client's maps and the two units of the retail spawn capture, those the player's side may use; Transmat Terminals
   (`BindPoint`) stand in where a region has none (see "Death" in designed-values.md). The zone's entry is the nearest start location of the game in that world
   (`BezgelorCore.Zone.starts/0`), else the world's first WorldLocation2, else the faction's
-  starting zone. **In an instance** the instance's start comes first: a bind point would take
+  starting zone. **In a dungeon or raid** an earned checkpoint on the active route takes
+  priority, including from the entrance. `/c leave` remains available.
+  **Without a checkpoint** the instance's start comes first: a bind point would take
   the player out of the dungeon and away from the group (a deviation from the order asked for).
   **At the start** (within 15 units, `Stuck.instance_exit_radius/0`), or in an instance with no
   start, the player leaves the instance for their return location instead (2026-12-02: players

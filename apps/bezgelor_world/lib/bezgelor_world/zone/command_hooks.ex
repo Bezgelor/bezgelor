@@ -189,7 +189,9 @@ defmodule BezgelorWorld.Zone.CommandHooks do
       info[:ghost] != nil ->
         state
 
-      MapSet.member?(state.players_in_combat, guid) ->
+      MapSet.member?(state.players_in_combat, guid) or
+          (MapSet.size(state.players_in_combat) > 0 and
+             BezgelorWorld.Instances.Rules.instanced?(state.zone_id)) ->
         say(state, guid, cancel_text(:combat))
         emit_cancelled(state, entry, :combat)
         state

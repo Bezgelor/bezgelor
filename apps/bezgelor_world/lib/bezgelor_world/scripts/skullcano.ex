@@ -89,6 +89,27 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   @doc "The public event."
   def public_event, do: @event
 
+  @doc """
+  Shared Holo-Crypt for this run. Reloaded (2015-09-28) places crypts near
+  Thunderfoot and Octog; `HoloCrypt` cites the unlock outside Mordechai on entry.
+  WL50130/50138 are within 4 m of prp_holocrypt_000.m3 props 7012020/7012036.
+  Unlocking on engagement is a guess, as is WL48261 on the approach from
+  WL50959/60, 65 m from Mordechai and 131 m from the pit.
+  """
+  def checkpoint(%{crypt: :terraformer}),
+    do: crypt({-852.3, -693.5, -460.27}, -36.5, "Terraformer entrance")
+
+  def checkpoint(%{crypt: stage}) when stage in [:octog, :octog_down],
+    do: crypt({-586.3, -870.32, -1030.26}, 88.2, "Bosun Octog")
+
+  def checkpoint(%{crypt: :thunderfoot}), do: crypt({177.43, -920.94, -453.61}, 0.0, "Thunderfoot")
+  def checkpoint(_), do: nil
+
+  defp crypt(position, degrees, label) do
+    rotation = {degrees * :math.pi() / 180, 0.0, 0.0}
+    {:ok, %{world_id: @world, position: position, rotation: rotation}, label}
+  end
+
   @impl true
   def on_load(ctx) do
     instance = Context.instance(ctx)
@@ -100,11 +121,13 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       lost: MapSet.new(),
       deaths: 0,
       complete: false,
+      crypt: nil,
       branch: nil,
       forced: nil,
       tugga: false,
       gauntlet: nil,
       escort: %{started: false, index: 1, moving: false},
+      returning: MapSet.new(),
       heat: %{}
     }
 
@@ -142,8 +165,15 @@ defmodule BezgelorWorld.Scripts.Skullcano do
 
   defp signal("boss_engaged", data, state, ctx) do
     case boss(data) do
+      "thunderfoot" when is_nil(state.crypt) and not state.complete ->
+        {[], %{state | crypt: :thunderfoot}}
+
+      "octog" when state.crypt == :thunderfoot and state.gauntlet == :done and not state.complete ->
+        {[], %{state | crypt: :octog}}
+
       "mordechai" ->
         Logger.info("[Dungeon] Skullcano: Mordechai engaged (challenge 841 runs)", zone_id: @world)
+        state = if state.crypt == :octog_down, do: %{state | crypt: :terraformer}, else: state
         {ensure_active(ctx, @obj_time), state}
 
       _ ->
@@ -155,7 +185,7 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     case boss(data) do
       "tugga" -> {[], %{state | tugga: true}}
       "thunderfoot" -> thunderfoot_down(state, ctx)
-      "octog" -> {ensure(ctx, @obj_octog) ++ [door(@mordechai_door, :open)], state}
+      "octog" -> octog_down(state, ctx)
       "mordechai" -> finish(state, ctx)
       _ -> {[], state}
     end
@@ -213,10 +243,22 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       ensure(ctx, objective) ++
         [door(door, :open), {:public_event, :activate, @event, optional}, {:public_event, :activate, @event, challenge}, {:timer, :tick, @tick_ms}]
 
-    {actions, %{state | branch: branch, gauntlet: :running}}
+    {actions, %{state | branch: branch, gauntlet: :running, crypt: :thunderfoot}}
   end
 
   defp choose(state, _branch, _ctx), do: {[], state}
+
+  defp octog_down(state, ctx) do
+    actions = ensure(ctx, @obj_octog) ++ [door(@mordechai_door, :open)]
+
+    case state do
+      %{crypt: stage, gauntlet: :done, complete: false} when stage in [:thunderfoot, :octog] ->
+        {actions ++ [{:timer, :tick, @tick_ms}], %{state | crypt: :octog_down}}
+
+      _ ->
+        {actions, state}
+    end
+  end
 
   # -- timers: the gauntlets ------------------------------------------------------------------------
 
@@ -227,11 +269,22 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     case state do
       %{gauntlet: :running, branch: :cavern} -> cavern_tick(state, ctx)
       %{gauntlet: :running, branch: :chasm} -> chasm_tick(state, ctx)
+      %{crypt: :octog_down, complete: false} -> room_tick(state, ctx)
       _ -> :ok
     end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  # 372 and 376 have no script. Approximate TG8218 by live entry within
+  # 15 m of WL18093 (objective 376), short of the door 20 m away.
+  defp room_tick(state, ctx) do
+    if Context.players_in_range(ctx, {-787.34, -692.7, -457.93}, 15.0) == [] do
+      {[{:timer, :tick, @tick_ms}], state}
+    else
+      {[], %{state | crypt: :terraformer}}
+    end
+  end
 
   defp chasm_tick(state, ctx) do
     {x, y, z} = list_to_tuple(route(:chasm_end))
@@ -254,6 +307,10 @@ defmodule BezgelorWorld.Scripts.Skullcano do
         {[{:timer, :tick, @tick_ms}], state}
 
       %{guid: guid, position: position} ->
+        # A wipe can leave Kaskalak hundreds of metres down the tube. Let
+        # returning players reach his field before resuming their heat timer.
+        rejoined = for p <- players, Context.distance(p.position, position) <= @field_range, do: p.guid
+        state = %{state | returning: Enum.reduce(rejoined, state.returning, &MapSet.delete(&2, &1))}
         near = Enum.any?(players, &(Context.distance(&1.position, position) <= @follow_range))
         started = state.escort.started or Enum.any?(players, &(Context.distance(&1.position, position) <= @start_range))
 
@@ -294,8 +351,15 @@ defmodule BezgelorWorld.Scripts.Skullcano do
 
   # The heat of the cavern: outside Kaskalak's field a second at a time; past the grace, a share of the health.
   defp heat(state, players, kaskalak_position) do
+    # The tube runs west from WL18273. Keep returning players east of
+    # Kaskalak's initial follow range clear of the heat at Thunderfoot.
+    [[start_x, _, _] | _] = route(:cavern)
+
     Enum.reduce(players, {[], %{}}, fn p, {actions, heat} ->
-      seconds = if Context.distance(p.position, kaskalak_position) > @field_range, do: Map.get(state.heat, p.guid, 0) + 1, else: 0
+      {x, _, _} = p.position
+      exposed = p.guid not in state.returning and x <= start_x + @follow_range and
+                  Context.distance(p.position, kaskalak_position) > @field_range
+      seconds = if exposed, do: Map.get(state.heat, p.guid, 0) + 1, else: 0
 
       if seconds > @heat_grace_s and p.max_health do
         {actions ++ [{:hurt, p.guid, max(trunc(p.max_health * @heat_share), 1), nil}], Map.put(heat, p.guid, seconds)}
@@ -314,9 +378,12 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     {deathless, state} = fail(state, @obj_deathless, "#{player.name} died", ctx)
 
     {heat, state} =
-      if state.branch == :cavern and state.gauntlet == :running,
-        do: fail(state, @obj_cavern_heat, "#{player.name} died in the Molten Cavern", ctx),
-        else: {[], state}
+      if state.branch == :cavern and state.gauntlet == :running do
+        state = %{state | returning: MapSet.put(state.returning, player.guid)}
+        fail(state, @obj_cavern_heat, "#{player.name} died in the Molten Cavern", ctx)
+      else
+        {[], state}
+      end
 
     {deathless ++ heat, state}
   end

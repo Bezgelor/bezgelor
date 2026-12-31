@@ -155,6 +155,12 @@ defmodule BezgelorWorld.Instances do
     opts = Map.get(location, :instance) || %{}
 
     cond do
+      # A queued recovery from a previous run cannot enter or move a player in another copy.
+      location[:recovery_instance_id] &&
+          (session[:world_id] != world_id or session[:instance_id] != location.recovery_instance_id or
+             location.recovery_instance_id == @open_world) ->
+        {:error, :instance_not_found}
+
       not Rules.instanced?(world_id) ->
         # Off a place the live events' decoration takes up (LiveEvents.SafeSpots).
         {:ok, location |> Map.merge(%{instance_id: @open_world, instance: nil}) |> SafeSpots.arrival()}

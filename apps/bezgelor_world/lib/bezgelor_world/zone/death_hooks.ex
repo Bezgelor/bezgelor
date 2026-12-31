@@ -351,7 +351,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     found =
       if BezgelorWorld.Instances.Rules.instanced?(state.zone_id) do
         objectives = PublicEvents.unit_view(state, guid).public_event_objectives
-        TeleporterHooks.escape_checkpoint(state, guid) ||
+        TeleporterHooks.recovery_checkpoint(state, guid) ||
           HoloCrypt.instance(ctx, fn id -> Map.get(objectives, id) == 2 end)
       else
         HoloCrypt.open_world(ctx)

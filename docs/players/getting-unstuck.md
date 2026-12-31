@@ -29,7 +29,9 @@ While you wait:
   "Wake at Holo-Crypt" takes you after dying ([dying and Holo-Crypts](dying.md)). If this world has
   none, your bind point. If you have never bound anywhere, the entry of the zone, where new
   characters appear.
-- **In a dungeon or other instance:** the start of the instance, so you stay with your group.
+- **In a dungeon or raid with an unlocked checkpoint:** you move to the group's current
+  checkpoint, even from the entrance. You stay alive. Use `/c leave` to leave.
+- **In an instance without a checkpoint:** the start of the instance, so you stay with your group.
   If you are already at the start, `/c stuck` takes you out of the instance, back to where you
   entered it.
 - **In The Gauntlet, Rage Logic or Deep Space Exploration, once your group has moved on:** you are

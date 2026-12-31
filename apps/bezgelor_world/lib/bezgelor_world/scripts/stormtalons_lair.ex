@@ -107,6 +107,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
      %{
        started_at: now(ctx),
        miniboss: miniboss,
+       checkpoint: nil,
+       approach: :invoker,
        summoned: false,
        aethros_dead: false,
        complete: false,
@@ -115,6 +117,51 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
        failed: MapSet.new()
      }}
   end
+
+  @doc "The last Holo-Crypt reached in this run of event 145, shared across wipes and replacements."
+  def checkpoint(%{checkpoint: point}), do: point
+  def checkpoint(_), do: nil
+
+  # Reloaded (2015-09-28, lines 1287-1293): before the Invoker and Stormtalon, and
+  # between the Invoker and Aethros on engagement. The two approach regions are
+  # estimates. Always land on the checked WorldLocation2 anchors (50172, 50145).
+  defp unlock(%{approach: :invoker} = s) do
+    at = point({-47.25, -8.71, 143.59}, {87.1 * :math.pi() / 180, 0.0, 0.0}, "the Conduit entrance")
+    %{s | approach: nil, checkpoint: at}
+  end
+
+  defp unlock(%{approach: :stormtalon} = s) do
+    at = point({114.21, -17.13, 321.24}, {0.0, 0.0, 0.0}, "the ramp to Stormtalon")
+    %{s | approach: nil, checkpoint: at}
+  end
+
+  @impl true
+  def update(_elapsed, %{state: %{approach: approach, complete: false, summoned: false} = s} = ctx)
+      when approach in [:invoker, :stormtalon] do
+    if not Context.players_in_combat?(ctx) and Enum.any?(Context.players(ctx), &on_approach?(&1, approach, ctx)) do
+      {[], unlock(s)}
+    else
+      :ok
+    end
+  end
+
+  def update(_elapsed, _ctx), do: :ok
+
+  defp on_approach?(p, approach, ctx) do
+    p.alive? and not p.arriving? and approaching?(approach, p.position) and
+      BezgelorWorld.Zone.FallDamage.footing(ctx.z, p.guid) == :ground
+  end
+
+  # East of the Channelers (WL12819/12820), then the head of the ramp
+  # (door 36079, WL50145), well outside the 25 m summoning volume.
+  defp approaching?(:invoker, {x, y, z}),
+    do: x >= -56 and x <= -40 and y >= -14 and y <= -6 and z >= 97 and z <= 145
+
+  defp approaching?(:stormtalon, {x, y, z}),
+    do: x >= 91 and x <= 120 and y >= -20 and y <= -8 and z >= 293 and z <= 328
+
+  defp point(position, rotation, label),
+    do: {:ok, %{world_id: @world, position: position, rotation: rotation}, label}
 
   # A test or the portal may choose (`args: %{miniboss: :drift_catcher}`); otherwise random.
   defp pick_miniboss(ctx) do
@@ -153,6 +200,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
 
       true ->
         id = @stormtalon[difficulty(ctx)] || @stormtalon["normal"]
+        s = if s.approach == :stormtalon, do: unlock(s), else: s
         Logger.info("[Dungeon] Stormtalon summoned", zone_id: @world)
 
         {ensure(ctx, @obj_arena) ++
@@ -164,7 +212,20 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   end
 
   # Aethros engaged / reset: his entrance door.
-  def on_signal(:aethros_engaged, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :close}]
+  def on_signal(:aethros_engaged, _data, ctx) do
+    close = {:door, {:spawned, {:door, 40_735}}, :close}
+    s = state(ctx)
+
+    if s.approach == :aethros do
+      # WL20741 (floor beside construction platform WL20740, objectives 558/4867).
+      # Its use as the wake point is inferred; the platform itself is above the floor.
+      crypt = point({-300.98, 10.53, 244.38}, {-41.4 * :math.pi() / 180, 0.0, 0.0}, "the Invoker's Holo-Crypt")
+      {[close], %{s | checkpoint: crypt}}
+    else
+      [close]
+    end
+  end
+
   def on_signal(:aethros_reset, _data, _ctx), do: [{:door, {:spawned, {:door, 40_735}}, :open}]
 
   # Gusts of Aethros: Swift Sweeper (2487 is the wave's own 15 s objective; 2381 the challenge).
@@ -210,11 +271,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     cond do
       id in @blade_wind ->
         objective = if s.miniboss == :breeze_binder, do: @obj_breeze_binder, else: @obj_drift_catcher
-        ensure(ctx, @obj_blade_wind) ++ [{:door, {:spawned, {:door, 35_180}}, :open}, {:public_event, :activate, @event, objective}]
+        actions = ensure(ctx, @obj_blade_wind) ++ [{:door, {:spawned, {:door, 35_180}}, :open}, {:public_event, :activate, @event, objective}]
+        {actions, if(s.aethros_dead, do: s, else: %{s | approach: :aethros})}
 
       id in @aethros ->
+        # Out-of-order credit still opens the door, but cannot skip the Invoker's gate.
+        approach = if s.approach == :aethros, do: :stormtalon
         {ensure(ctx, @obj_aethros) ++ [{:door, {:spawned, {:door, 36_078}}, :open}, {:door, {:spawned, {:door, 40_735}}, :open}],
-         %{s | aethros_dead: true}}
+         %{s | aethros_dead: true, approach: approach}}
 
       id in Map.values(@stormtalon) ->
         finish(ctx)
