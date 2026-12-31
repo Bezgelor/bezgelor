@@ -368,6 +368,9 @@ defmodule BezgelorWorld.Scripts.Escorts do
   defp companions(%{companions: ids}),
     do: for({id, n} <- Enum.with_index(ids, 1), do: {id, n * Escorts.companion_gap()})
 
+  # (a zone that was running before a script reload keeps its old routes, which know no companions)
+  defp companions(_route), do: []
+
   defp companion(run, i), do: {:companion, run.tag, i}
 
   # The point `metres` from `a` towards `b` (away from it when negative).
