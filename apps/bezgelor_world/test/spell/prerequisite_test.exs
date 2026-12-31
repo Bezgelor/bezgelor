@@ -119,6 +119,26 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
     refute Prerequisite.met?(40_089, mine)
   end
 
+  # Power Link: the buff (37409) lasts under its own Warrior's mark, and the press (37397 on, 37398 off) asks for the
+  # Warrior's own.
+  test "type 50 of Power Link's prerequisites is the mark of the Warrior asked about" do
+    warrior = %{guid: 7}
+    mark = &%{guid: 9, auras: [&1], aura_casters: [{&1, &2}]}
+
+    for id <- [79_790, 79_824] do
+      assert Prerequisite.met?(37_409, mark.(id, 7), warrior)
+      refute Prerequisite.met?(37_409, mark.(id, 8), warrior)
+
+      assert Prerequisite.met?(37_398, mark.(id, 9))
+      refute Prerequisite.met?(37_397, mark.(id, 9))
+      # Whoever the other unit is (a proc's event names the foe that was hit).
+      assert Prerequisite.met?(37_398, mark.(id, 9), %{guid: 5})
+
+      refute Prerequisite.met?(37_398, mark.(id, 8))
+      assert Prerequisite.met?(37_397, mark.(id, 8))
+    end
+  end
+
   # 20118 (Spell Surge): type 50, NotEqual, 47439. Every other type 50 row ignores the caster, as before.
   test "type 50 of any other prerequisite does not ask who cast the spell" do
     surge = %{auras: [47_439], aura_casters: [{47_439, 8}]}

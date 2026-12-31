@@ -595,7 +595,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # prerequisites listed here; the other type 50 rows keep the reading below, which ignores the caster:
   #   * 40089 (under 77045), the foe of Annihilation's Tier 8 procs (221408, 221414 of 83745). Its tooltip
   #     (514800) says "foes affected by your" Annihilation, so another Medic's mark does not count.
-  @checked_under_spell_by_other [40_089]
+  #   * 37409 (under 79790 or 79824), what Power Link's buff lasts on: the mark of the Warrior whose buff it is, so with
+  #     two Warriors in range each buff ends with its own.
+  @checked_under_spell_by_other [40_089, 37_409]
+
+  # The same for a condition on a caster about itself: the spell is one the unit cast. Power Link's press goes on while the
+  # Warrior is not under their own mark (37397) and off while they are (37398, which the rune set Strength in Numbers'
+  # procs ask of their holder as well). Another Warrior's mark, for whoever stands near, is no part of it.
+  @checked_under_own_spell [37_397, 37_398]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -1266,6 +1273,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> :unhandled
     end
   end
+
+  # Unknown50 of `@checked_under_own_spell`: Spell4 `value` on the unit that the unit itself cast.
+  defp condition_met?({:under_own_spell, comparison, object_id, spell4_id}, unit),
+    do:
+      condition_met?(
+        {:under_spell_by_other, comparison, object_id, spell4_id},
+        Map.put(unit, :prerequisite_other, Map.get(unit, :guid))
+      )
 
   # EldanAugmentation227: the AMP `objectId` (an EldanAugmentation id) is among the unit's
   # active AMPs (`:amp_ids`); see the moduledoc for the client's function.
@@ -2338,6 +2353,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp checked_type(id, @type_unknown50) when id in @checked_under_spell_by_other,
     do: :under_spell_by_other
+
+  defp checked_type(id, @type_unknown50) when id in @checked_under_own_spell, do: :under_own_spell
 
   defp checked_type(_id, type), do: type
 

@@ -1100,6 +1100,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # stacks on the same ally are a separate application (stack groups 1463 and 1865, both type 0).
   defp force_remove_opts(%{id: 207_532}, caster), do: [stacks: 1, caster_guid: caster.guid]
 
+  # Power Link's switching off (79789) takes the Warrior's own press and mark, not the mark another Warrior's Power Link
+  # keeps on them (`Zone.AllyListeners`).
+  defp force_remove_opts(%{id: 210_452}, caster), do: [caster_guid: caster.guid]
+  defp force_remove_opts(%{id: 210_457}, caster), do: [caster_guid: caster.guid]
+
   defp force_remove_opts(effect, caster) do
     case force_remove_prerequisite(effect) do
       nil -> []

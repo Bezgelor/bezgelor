@@ -1287,11 +1287,22 @@ Within each area the most gameplay-relevant entries come first.
   allies round its caster. Only 79790 and 79824 have one. The clients are sent the mark in a ServerSpellGo of the
   Warrior's cast that lists the ally, as for who enters a field. Whom the circle takes is the area's own rule: any ally
   until areas with the client's group bit are held to the party, and then who leaves the group loses it as well.
-  By the press's own rows (prerequisites 37397 and 37398) a Warrior under another's mark cannot switch theirs on.
+  Two Power Links stand side by side on an ally and multiply (1.08 x 1.08), and each ends with its own Warrior's range,
+  energy, switch or absence. Each Warrior keeps a mark of their own on the ally, and the buff lasts under its caster's mark:
+  prerequisite 37409 is type 50, for which the client compares who cast the aura (0x1404699f0, aura +0x154, read for
+  Annihilation, prerequisite 40089). The buff's stack group (4, cap 1, type 2) counts per caster by our reading ("Stack
+  types"); a buff meant to be there once would be in a type 1 or 3 group. The press's rows (37397 on, 37398 off) are type 50
+  too and ask for the Warrior's own mark, so a Warrior in another's Power Link can switch theirs on; switching off takes the
+  Warrior's own mark only (rows 210452 and 210457 of 79789).
+  A change of stance ends it: the new stance's passive takes 1,200 Kinetic Energy (row 108417). Taking the ability off the
+  bar, which is possible out of combat only, does not: it runs on until the energy is below 250, about 3 s from full.
+  The mark's row is listed on the Warrior as well, who is no telegraph target of it in the table: the zone keeps it there.
   Not covered: the Engineer rune set Technician's aura (82696) has rows of the same kind that change properties, and still
   goes to who is there at its cast. Where: `Zone.AllyListeners`, `Spell.Caster` (`ally_mark?/2`, `ally_mark_targets/3`,
-  `ally_mark/4`); tests `test/combat/power_link_range_test.exs`. Status: derived (the rows, prerequisite 37409 and the text
-  "you and nearby party members"; the retail logs hold no Power Link event), designed (the interval); not checked in a client.
+  `ally_mark/4`), `Spell.Prerequisite` (`@checked_under_spell_by_other`, `@checked_under_own_spell`); tests
+  `test/combat/power_link_range_test.exs`. Status: derived (the rows, the text "you and nearby party members", and one mark
+  a Warrior from the client's type 50), designed (the interval, and that stack type 2 counts per caster, on which it rests
+  that two add up); the retail logs hold no Power Link event and it is not checked in a client.
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
@@ -2932,7 +2943,8 @@ Within each area the most gameplay-relevant entries come first.
   Tier 8 procs on Gamma Rays and Quantum Cascade ask for a foe under 77045
   (prerequisite 40089), and no other row casts it. The mark must be the
   Medic's own: the tooltip says "your" Annihilation, and the client's type 50
-  compares the aura's caster. That is checked for 40089 only; the other type 50
+  compares the aura's caster. That is checked for 40089 and Power Link's three
+  (37397, 37398, 37409) only; the other type 50
   prerequisites still ignore who cast the spell. For the same reason each Medic
   keeps a mark of their own on a foe, although stack group 1267 (cap 1, type 1)
   would share one across casters: two overlapping fields would otherwise take

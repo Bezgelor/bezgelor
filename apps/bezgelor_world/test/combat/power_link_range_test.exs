@@ -7,12 +7,17 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
   last while the holder is under 79790 or 79824 (prerequisite 37409). The mark was given at the press alone: an ally who
   left kept both for good, also once the Warrior had switched off, and one who came had the buff on and off.
 
+  Each Warrior has a mark of their own on an ally and each buff lasts under its own Warrior's: the client compares who cast
+  the mark (prerequisite type 50), and the buff's stack group (4, type 2) counts per caster. So two Power Links stand side
+  by side, and each ends with its Warrior.
+
   A circle counts half a player's hit radius (1 m), so its edge is 25.5 m and 40.5 m.
   """
   use BezgelorDb.DataCase
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorProtocol.Packets.World.ClientRequestActionSetChanges
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Spell.AoeTargets
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
@@ -24,7 +29,9 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
   @warrior 17_411
   @ally 17_420
   @t0 %{press: 53_599, mark: 79_790, buff: 79_787}
+  @t4 %{press: 57_716, mark: 79_790, buff: 79_794}
   @t8 %{press: 57_722, mark: 79_824, buff: 79_798}
+  @power_link 35_146
   @kinetic_energy 6
   # Two looks of 250 ms, and what the zone needs to act on them.
   @soon 1_000
@@ -41,6 +48,7 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
 
   for {name, link, edge} <- [
         {"tier 0", Macro.escape(@t0), 25.5},
+        {"tier 4", Macro.escape(@t4), 25.5},
         {"tier 8", Macro.escape(@t8), 40.5}
       ] do
     test "#{name}: a party member just inside the edge has the buff, one just outside does not",
@@ -262,21 +270,126 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
     ends(ctx, ally, @t0, "it stayed on the ally with the Warrior gone")
   end
 
-  test "an ally between two Warriors keeps it until both are out of range", ctx do
-    second = player_at(ctx.zone, @ally + 9, 40.0, class: 1, health: 1_000_000)
-    ally = member(ctx, 1, 20.0)
+  for {how, name} <- [
+        walks_off: "walks away",
+        leaves: "leaves the zone",
+        no_energy: "runs out of energy",
+        switched_off: "switches off",
+        logged_out: "logs out"
+      ],
+      ends <- [:first, :second] do
+    test "two Warriors, the #{ends} to switch on #{name}: their buff ends, the other's goes on",
+         ctx do
+      {second, ally} = two_warriors(ctx)
+      guids = %{first: ctx.warrior, second: second}
+      gone = guids[unquote(ends)]
+      [stays] = Map.values(guids) -- [gone]
+      assert buffs(ctx, ally) == Enum.sort([gone, stays])
+      assert marks(ctx, ally) == Enum.sort([gone, stays])
+
+      looks = look_while(ctx, ally, stays, fn -> finish(ctx, unquote(how), gone) end)
+
+      assert Enum.all?(looks, &(stays in &1)), "the other Warrior's buff went off"
+      assert List.last(looks) == [stays], "the buff of the Warrior who is done stayed"
+      assert marks(ctx, ally) == [stays]
+    end
+  end
+
+  test "each of two Warriors walks off in turn: the ally keeps the one in range, then none",
+       ctx do
+    {second, ally} = two_warriors(ctx)
+    walk(ctx, ctx.warrior, -150.0)
+    eventually(fn -> buffs(ctx, ally) == [second] end, @soon)
+    for guid <- [ctx.warrior, second], do: fill(ctx, guid)
+    walk(ctx, ctx.warrior, 0.0)
+    eventually(fn -> length(buffs(ctx, ally)) == 2 end, @soon, "the first's buff is not back")
+    walk(ctx, second, 150.0)
+    eventually(fn -> buffs(ctx, ally) == [ctx.warrior] end, @soon)
+    fill(ctx, ctx.warrior)
+    walk(ctx, ctx.warrior, -150.0)
+    ends(ctx, ally, @t0, "the ally kept it with both Warriors gone")
+  end
+
+  test "a Warrior in another's Power Link switches their own on, and off without losing the other's",
+       ctx do
+    second = player_at(ctx.zone, @ally + 9, 10.0, class: 1, health: 1_000_000)
+    ally = member(ctx, 1, 5.0)
     party([1, 9])
     press(ctx, @t0)
+    eventually(fn -> marks(ctx, second) == [ctx.warrior] end)
+
     press(%{ctx | warrior: second}, @t0)
-    eventually(fn -> linked?(ctx, ally, @t0) end)
-    Process.sleep(600)
 
-    walk(ctx, ctx.warrior, -40.0)
-    looks = for _ <- 1..40, do: Process.sleep(25) && has?(ctx, ally, @t0.buff)
-    assert List.last(looks), "the ally lost the second Warrior's Power Link with the first's"
+    eventually(
+      fn -> second in marks(ctx, second) and length(buffs(ctx, ally)) == 2 end,
+      @soon,
+      "another's mark kept the Warrior from switching on"
+    )
 
-    walk(ctx, second, 90.0)
-    ends(ctx, ally, @t0, "the ally kept it with both Warriors gone")
+    Process.sleep(1_100)
+    # The first's mark, which the second's client was sent at the press.
+    [mark] =
+      for {:server_spell_start, bin} <- collect(0, @ally + 9),
+          %{spell4_id: 79_790, caster_id: caster} = start <- [Decode.start(bin)],
+          caster == ctx.warrior,
+          do: start.server_unique_id
+
+    fill(ctx, ctx.warrior)
+    looks = look_while(ctx, second, ctx.warrior, fn -> finish(ctx, :switched_off, second) end)
+    assert List.last(looks) == [ctx.warrior]
+    assert Enum.all?(looks, &(ctx.warrior in &1)), "switching off took the other's buff"
+    assert marks(ctx, second) == [ctx.warrior]
+    assert buffs(ctx, ally) == [ctx.warrior]
+
+    off =
+      for {:server_spell_buff_remove, <<id::little-32, _::binary>>} <- collect(0, @ally + 9),
+          do: id
+
+    refute mark in off, "the client was told that the other's mark is gone"
+  end
+
+  # (the new stance's passive takes 1,200 Kinetic Energy: row 108417 of 44932)
+  test "a change of stance ends it on the Warrior and the ally", ctx do
+    ally = on_ally(ctx, @t0)
+    Instance.spec_request(ctx.zone, ctx.warrior, {:set_stance, 1})
+    ends(ctx, ally, @t0, "it stayed on the ally after the change of stance")
+    assert zone_state(ctx.zone).player_info[ctx.warrior].spec.innate == 1
+    assert free?(ctx, ctx.warrior, @t0)
+  end
+
+  test "taking the ability off the bar: it runs on until the energy is out, on both alike", ctx do
+    slotted = fn ->
+      ctx.zone
+      |> zone_state()
+      |> get_in([:player_info, ctx.warrior, :spec])
+      |> BezgelorWorld.Ability.Loadout.action_set()
+    end
+
+    # (its AMP takes a tree of others: put on the bar as the login would)
+    :sys.replace_state(zone_pid(ctx.zone), fn state ->
+      put_in(
+        state,
+        [:player_info, ctx.warrior, :spec, :sets, 0, :slots],
+        %{0 => @power_link}
+      )
+    end)
+
+    assert @power_link in slotted.()
+    ally = on_ally(ctx, @t0)
+    empty_bar(ctx)
+    eventually(fn -> @power_link not in slotted.() end)
+
+    looks =
+      for _ <- 1..200 do
+        Process.sleep(25)
+        state = zone_state(ctx.zone)
+        for guid <- [ctx.warrior, ally], do: casters(state.player_info[guid], @t0.buff)
+      end
+
+    assert hd(looks) == [[ctx.warrior], [ctx.warrior]]
+    assert List.last(looks) == [[], []], "it did not end with the energy"
+    # (each has its own cast of the buff to lose, in one tick)
+    assert Enum.count(looks, fn [own, allys] -> own != allys end) <= 11
   end
 
   if not @party_rule,
@@ -297,6 +410,87 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
     Groups.leave_group(@ally + 1, group)
     Groups.sync()
     ends(ctx, ally, @t0, "who left the group kept Power Link")
+  end
+
+  # Two Warriors 40 m apart switch on, the second then walks in: `{second, ally}`, the ally 5 m from the first.
+  defp two_warriors(ctx) do
+    {player, character, conn} =
+      entrant(@ally + 9,
+        class: 1,
+        level: 50,
+        health: 1_000_000,
+        position: ahead(@centre, 0.0, 40.0)
+      )
+
+    :ok = Instance.enter(ctx.zone, player, character, conn)
+    ally = member(ctx, 1, 5.0)
+    party([1, 9])
+    press(ctx, @t0)
+    press(%{ctx | warrior: player.guid}, @t0)
+    eventually(fn -> linked?(ctx, player.guid, @t0) and linked?(ctx, ally, @t0) end)
+    walk(ctx, player.guid, 10.0)
+    eventually(fn -> length(buffs(ctx, ally)) == 2 end, @soon, "the ally has one buff of two")
+    # (the cooldown of the press is 1 s)
+    Process.sleep(1_100)
+    for guid <- [ctx.warrior, player.guid], do: fill(ctx, guid)
+    {player.guid, ally}
+  end
+
+  defp empty_bar(ctx) do
+    changes = %ClientRequestActionSetChanges{
+      actions: [],
+      action_set_index: 0,
+      action_tiers: [],
+      amps: []
+    }
+
+    Instance.spec_request(ctx.zone, ctx.warrior, {:changes, changes})
+  end
+
+  defp finish(ctx, :walks_off, guid), do: walk(ctx, guid, -150.0)
+  defp finish(ctx, :leaves, guid), do: Instance.leave(ctx.zone, guid)
+
+  defp finish(ctx, :no_energy, guid),
+    do: Instance.change_vital(ctx.zone, guid, @kinetic_energy, -900)
+
+  defp finish(ctx, :switched_off, guid), do: press(%{ctx | warrior: guid}, @t0, 2)
+
+  # (the zone watches the connection)
+  defp finish(ctx, :logged_out, guid) do
+    connection = zone_state(ctx.zone).player_info[guid].connection
+    Process.unlink(connection)
+    Process.exit(connection, :kill)
+  end
+
+  # Whose buffs `guid` has in 60 looks at the zone, 25 ms apart, from `event` on, the Warrior `on` with energy enough.
+  defp look_while(ctx, guid, on, event) do
+    fill(ctx, on)
+    event.()
+
+    for _ <- 1..60 do
+      fill(ctx, on)
+      Process.sleep(25)
+      buffs(ctx, guid)
+    end
+  end
+
+  # (Power Link takes 56 of 1,000 a tick, and ends below 250)
+  defp fill(ctx, guid) do
+    energy = zone_state(ctx.zone).player_info[guid].vitals[@kinetic_energy]
+    Instance.change_vital(ctx.zone, guid, @kinetic_energy, 1_000 - energy)
+  end
+
+  defp buffs(ctx, guid), do: casters(ctx, guid, @t0.buff)
+  defp marks(ctx, guid), do: casters(ctx, guid, @t0.mark)
+
+  defp casters(ctx, guid, spell4_id),
+    do: casters(zone_state(ctx.zone).player_info[guid], spell4_id)
+
+  defp casters(info, spell4_id) do
+    auras = info[:auras] || %{}
+
+    for({_id, %{spell4_id: ^spell4_id} = aura} <- auras, uniq: true, do: aura.caster_guid)
+    |> Enum.sort()
   end
 
   # An ally 10 m away under the Warrior's Power Link.

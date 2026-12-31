@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Zone.AllyListeners do
   Power Link's mark is kept so too (Spell4 79790 and 79824, `Spell.Caster.ally_mark?/2`): an endless row with no proc, on
   the allies in the spell's circle round the Warrior. Its buff lasts while its holder has the mark, so it ends with it: when
   the ally or the Warrior walks away, and when the Warrior's own mark goes (switched off, out of energy, dead, gone).
+  Each Warrior keeps a mark of their own on the ally, and each buff lasts under its Warrior's (prerequisite 37409).
 
   Designed (docs/design/designed-values.md, "Emergency listens on the allies round the Medic", "Power Link is for who is
   in range").
@@ -65,7 +66,7 @@ defmodule BezgelorWorld.Zone.AllyListeners do
     state =
       for {aura, guids} <- in_range, guid <- guids, reduce: state do
         state ->
-          if Enum.any?(placed_on(state, guid), &(&1.effect_id == aura.effect_id)),
+          if Enum.any?(placed_on(state, guid), &same?(&1, aura)),
             do: state,
             else: put_on(state, guid, aura, ops)
       end
@@ -77,6 +78,12 @@ defmodule BezgelorWorld.Zone.AllyListeners do
   end
 
   defp key(aura), do: {aura.caster_guid, aura.effect_id}
+
+  # Is the ally's aura the one the holder would put on: a proc from any caster, a mark from this one alone?
+  defp same?(on_ally, %{ally_listener: %{proc: _}} = aura),
+    do: on_ally.effect_id == aura.effect_id
+
+  defp same?(on_ally, aura), do: key(on_ally) == key(aura)
 
   defp targets(state, holder, %{ally_listener: listener}, ops) do
     in_range =
