@@ -116,6 +116,19 @@ defmodule BezgelorWorld.Quest.ExplosiveMammodinTest do
     assert script_errors(zone) == []
   end
 
+  test "the mammodin that blows up is turned as its pilot rode", %{id: id, zone: zone} do
+    guid = at(zone, id, [0, 0, 0], @by_biba)
+    talk(zone, guid)
+    assert eventually(fn -> riding(zone, guid) == @mammodin end, 3_000)
+
+    Instance.player_moved(zone, guid, @camp, {1.2, 0.0, 0.0})
+    assert press(zone, guid) == :cast
+    assert eventually(fn -> creatures_of(zone, @standing, @camp, 10.0) != [] end, 3_000)
+
+    [mammodin] = creatures_of(zone, @standing, @camp, 10.0)
+    assert_in_delta elem(mammodin.entity.rotation, 0), 1.2, 0.001
+  end
+
   test "the button off a mammodin does nothing", %{id: id, zone: zone} do
     guid = at(zone, id, [1, 0, 0], @camp)
 
