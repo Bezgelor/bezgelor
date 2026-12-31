@@ -2092,42 +2092,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end)
   end
 
-  # KillCreature (2) and KillCreature2 (46): `data` is the Creature2 to kill.
-  @kill_creature_types [2, 46]
-
   # A step the cast of `spell4_id` does; not one a script does itself (the Sense of Sylvan Test of Spirit 7023).
   defp cast_step?(o, spell4_id),
     do:
       o.type in @spell_success_types and o.data == spell4_id and
         not BezgelorWorld.Script.Registry.owned_objective?(o.id)
-
-  @doc """
-  The Creature2 ids that hide in a unit of `creature_id` and come out when the player's spell
-  `spell4_id` searches it: in an accepted quest with a SpellSuccess objective of that spell whose
-  TargetGroup holds the unit, a kill objective, still unfinished, whose `targetGroupIdRewardPane`
-  is that same group and whose own creature is not in it. "Flush the Ambush" (6625): "Use the
-  Decloaking Grenade to flush out $m(creature=30600) hiding in $m(creature=31054)" (12521, Spell4
-  34684) and "Kill $m(creature=30600) hiding in $m(creature=31054)" (10299) both name TargetGroup
-  3570, the Suspicious Bushes; the accepted text says "lob the decloaking grenade to reveal any
-  ambushers in hiding. Should any emerge, execute them." Designed (docs/design/designed-values.md,
-  Quests); the zone puts them out (`Zone.Instance`).
-  """
-  @spec hidden_in(map(), non_neg_integer(), non_neg_integer()) :: [non_neg_integer()]
-  def hidden_in(info, spell4_id, creature_id) do
-    groups = Relations.target_groups(creature_id)
-
-    for {quest, info_q} <- accepted_quests(log(info)),
-        search <- info_q.objectives,
-        search.type in @spell_success_types and search.data == spell4_id and
-          search.target_group != 0 and search.target_group in groups,
-        {kill, progress} <- Enum.zip(info_q.objectives, quest.objectives),
-        kill.type in @kill_creature_types and kill.target_group == search.target_group and
-          is_integer(kill.data) and kill.data > 0 and
-          search.target_group not in Relations.target_groups(kill.data) and
-          progress < Info.max_progress(kill),
-        uniq: true,
-        do: kill.data
-  end
 
   @doc """
   The player's standing with `faction` is `amount` (BezgelorWorld.Progress):

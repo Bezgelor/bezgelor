@@ -69,14 +69,17 @@ GROUPS = frozenset({
     'Gusthollow Rustler', 'Mawborn Crawler', 'Plushpeak Blademaster', 'Plushpeak Sentinel', 'Plushpeak Skymaiden', 'Plushpeak Striker',
     'Plushpeak Windwarden'})
 # Small animals that would stand by the rules only because players click, catch or kill them, or because a row or a number in a
-# script reads as if they were a thing: picked by hand, each looked at. A click stops one for 10 s, so it can be caught. Not on the
+# script reads as if they were a thing: picked by hand, each looked at. A click stops one (not a RESTLESS one) for 10 s, so it can be caught. Not on the
 # list, for they wait for help or are part of a scene: the frozen ones of Whitevale (19950, 22764), the singed ones of Emberwood (30654,
 # 30664, 30666), the Darkwhisper and the hypnotized Jabbits (33885, 31562), a jabbit to sedate as bait (50529, 51151), splorgs to tie dynamite
 # to (49558) or that a pack is fed with (29766, 45344, 48027), and the Lost Rowsdowers (45892), which a scan does not stop.
 CRITTER, FLYER = 'our choice: critter', 'our choice: flyer'
+# Hardly ever at rest, in a short circle: read off the frames of a retail recording (docs/design/designed-values.md).
+RESTLESS = 'our choice: restless'
 CRITTERS = {
     28977: FLYER,       # Everstar Flitterfly: caught by running through it (Flitterfly Chaser)
     43264: CRITTER, 49282: CRITTER, 39998: CRITTER,     # Celestial Vind, Sylvan Glade Vind
+    31054: RESTLESS,    # Suspicious Bush (Wandering): somebody walks about in it (quest 6625)
     65448: CRITTER,     # Lively Jabbit
     46459: CRITTER,     # Jacked Jabbit (the number in a script is a place)
     61758: CRITTER,     # Harmonious Jabbit: to kill (quest 9526)
@@ -246,7 +249,7 @@ LATE_STANDS = frozenset({
     19995})                     # the Exile Explorers of Tanglevine Village: very likely the captives of quest 7732
 FIGURES = {CLOSE: {'home': OURS_HOME, 'units': 0, 'radius': CLOSE_BY}, NAMED: {'home': 0.5, 'units': 0, 'radius': 5.0}, OURS: {'home': OURS_HOME, 'units': 0}, OTHERS: {'home': OURS_HOME, 'units': 0},
            POST: {'home': 0.5, 'units': 0, 'radius': 5.5}, CRITTER: {'home': OURS_HOME, 'units': 0},
-           FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}}
+           FLYER: {'home': OURS_HOME, 'units': 0, 'radius': 6.0}, RESTLESS: {'home': OURS_HOME, 'units': 0, 'radius': 5.0}}
 # Our choice: the critters and flyers among the CRITTERS (not the two of the kind OURS) and all jabbits scurry: short rests, and faster than their model's walk (creature_wander.ex).
 QUICK = re.compile(r'^(%s|%s|race 259|(.* )?jabbit)$' % (CRITTER, FLYER))
 PAIR = 14.0           # the two sides of a gate: of two posts nearer to each other than this one stays
@@ -804,7 +807,7 @@ class Rules:
         if id(unit) in self.squaring or id(unit) in self.ringed or id(unit) in self.company or \
                 around.key(unit) in self.attending or unit['creature'] in self.staged | self.moved:
             return None
-        return kind if kind == FLYER or self.speed(unit) else None
+        return kind if kind in (FLYER, RESTLESS) or self.speed(unit) else None      # (the bush's row names no model)
 
     def parade(self, unit):
         """Does it stand in a row or an even grid: three or more of a name, evenly spaced and facing alike?"""

@@ -62,7 +62,7 @@ defmodule BezgelorWorld.Quest.SpellSuccessUnitTest do
     assert progress(info) == 2
   end
 
-  test "a searched bush is spent for the player, so the zone takes it out of their view" do
+  test "a searched bush is spent for the player" do
     bush = {{@bush, :first}, 300_000}
     refute PlayerQuests.unit_spent?(info(), @bush, bush)
 

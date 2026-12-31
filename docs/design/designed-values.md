@@ -4614,7 +4614,7 @@ Within each area the most gameplay-relevant entries come first.
     **1,198 of them keep a post** (guards, soldiers, ranks, and who fights for the Dominion or the Exiles): they pace in a circle of
     5.5 m at 2 m a second at the most, are back at the post every other stop, and turn there to where they were captured looking.
     Of two posts within 14 m of each other one stays, for they may be the two sides of a gate. City guards, whom players can ask the way (`activationFlags` 0x800000), pace too:
-    a click on one stops it for 10 s, as it does every walker. The Guardsmen of Thayd and Illium stand close to curbs and
+    a click on one stops it for 10 s. The Guardsmen of Thayd and Illium stand close to curbs and
     walls. Their models' hit radius (1.2 m, for an Aurin as for a Granok) is no measure of a body, so their own ways are looked
     for with a half width of 0.4 m (`Rules.width`; ours) and the headroom of the whole hit radius (2.4 m). Most pace along the
     curb; a step under 0.5 m they take like everybody. All others keep the hit radius. The others walk like the kinds that
@@ -4623,7 +4623,7 @@ Within each area the most gameplay-relevant entries come first.
     (`CRITTERS` in `tools/idle_wander/choose.py`) move although they are used, belong to a quest step or read like an object in their
     row: the Everstar Flitterflies of Flitterfly Chaser, the Lively, Jacked and Harmonious Jabbits, the Celestial and Sylvan Glade Vinds, the
     Outbreak Squirgs, the Swifthart Calves and the Rowsdowers of the round-up (these two with the kind `our choice: animal`, the others with
-    `our choice: critter` or `our choice: flyer`). A click stops one for 10 s, as it does every walker, so it can be caught. Those that wait for help stand:
+    `our choice: critter` or `our choice: flyer`). A click stops one for 10 s (not a Suspicious Bush, see Designed spawns), so it can be caught. Those that wait for help stand:
     the frozen ones of Whitevale, the singed ones of Emberwood, the hypnotized and the Darkwhisper Jabbits; and so do bait, a
     pack's food and the Lost Rowsdowers, which a scan would not stop. All of the list move that have a way to go, except where **80** walkers are
     within 200 m already. The flitterflies **fly**: up to 6 m from their spot, above ground that is checked as for a walker, with room from the
@@ -4769,7 +4769,7 @@ Within each area the most gameplay-relevant entries come first.
     wherever the players go. At most 11 walks start in a second within 100 m of one player (a walk is one
     ServerEntityCommand), and none within 30 m of another in the same second; the longest waiting goes first.
   - *It stops* for a fight (and resumes from where the fight began), crowd control, an emote, a script, a use and a tag, and
-    for 10 s (ours) when a player targets it, talks to it, uses it or casts at it. Spawn and respawn points do not change; one that comes
+    for 10 s (ours) when a player targets it, talks to it, uses it or casts at it (not a Suspicious Bush, see Designed spawns). Spawn and respawn points do not change; one that comes
     back to life faces as captured.
   - *A few walk a whole street.* Three people who walked about already walk the street of their village from end to end instead: a dweller in
     Woodhaven (141 m), an agent in Bloodfire Village (60 m to one side of the square and 80 m to the other, now and then both in one go) and a settler in
@@ -13778,38 +13778,37 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
 - **A kill target that hides in another unit stands beside that unit's
-  spawns** (2026-10-20, bez-3pc): when a kill objective's
+  spawns** (2026-10-20): when a kill objective's
   `targetGroupIdRewardPane` names creatures besides its targets and those have
   captured spawns within the objective's markers, the targets stand **2 units**
   beside them, one per spawn, nearest the first marker first, instead of on the
-  marker's ring. Flush the Ambush (6625): "Kill $m(creature=30600) hiding in
-  $m(creature=31054)", group 3570 = the Suspicious Bushes, 20 spawns 33 to 66
-  units apart in a marker 186 units wide; on the ring the five Bonerazer
-  Ambushers stood within 12 units of each other and were fought four at a time,
-  which killed the level 8 bots and stopped the objective. Basis: the client's
-  quest pane names the bushes as the objective's units. Status: designed (the
-  ambushers stand beside the bushes from the start; since 2026-12-14 one also
-  comes out of each bush the grenade searches, next entry).
-- **A kill target that hides in a searched unit comes out of it** (2026-12-14,
-  player reports 281, 950, 1337): when a player's spell credits a SpellSuccess
-  objective on a unit of its TargetGroup for the first time, every unfinished
-  kill objective (KillCreature 2 or 46) of the same quest whose
-  `targetGroupIdRewardPane` is that group and whose creature is not in it puts
-  one of its creature at the unit's position, at the creature's own level and
-  faction, in a fight with that player. It goes when the player leaves the zone
-  and drops no loot, as any summoned creature (`Zone.Summons`). The client tables
-  have no SummonCreature row for it (Spell4 34684's rows are Activate, 0x47,
-  SetBusy, CCStateSet and a Damage of 200% of the bush's health). Basis: Flush the
-  Ambush (6625), the only quest with this pair of objectives: "Use the Decloaking
-  Grenade to flush out $m(creature=30600) hiding in $m(creature=31054)" (12521)
-  and "Kill $m(creature=30600) hiding in $m(creature=31054)" (10299) both name
-  group 3570, and the accepted text says "lob the decloaking grenade to reveal
-  any ambushers in hiding. Should any emerge, execute them." (277872). The spot
-  and the fight are ours. Where: `zone/player_quests.ex` `hidden_in/3`,
-  `zone/instance.ex` `flush_hidden/5`. Status: designed, not checked in a client.
-  quest pane names the bushes as the objective's units; in retail the ambusher
-  came out of the bush the grenade hit, which the server does not script.
-  Status: designed (the ambushers stand beside the bushes from the start).
+  marker's ring. Objectives 15351, 8553 and 8555. Basis: the client's
+  quest pane names those creatures as the objective's units. Not where a script brings the targets out (next entry).
+  Status: designed.
+- **Bonerazer Ambushers come out of the Suspicious Bushes** (2026-12-30, #4185; before, #1010; `Scripts.SuspiciousBushes`,
+  `flush_the_ambush_test.exs`). "Flush the Ambush" (6625, Celestion). Until then five of them stood beside bushes from the start, which
+  no recording shows; the client can take a standing ambusher for the target of the Decloaking Grenade and refuse the
+  throw ("Invalid target").
+  - *Seen in recordings (reference).* The grenade (Spell4 34684) credits its step; 750 ms later its own damage, 200 % of the
+    maximum health, destroys the bush, and the ambusher lies knocked down and Vulnerable for 4 s (Spell4 35045;
+    on six of the seven throws looked at, while at 0:22 of 94ILYzZE7o8 he fights at once):
+    https://www.youtube.com/watch?v=94ILYzZE7o8&t=37 and https://www.youtube.com/watch?v=keblFY9jfRQ&t=1535. One who touches a
+    bush is attacked out of it at once, without the knockdown, and the search does not count:
+    https://www.youtube.com/watch?v=AbqtGX_d7KQ&t=52, https://www.youtube.com/watch?v=keblFY9jfRQ&t=3093 and
+    https://www.youtube.com/watch?v=xfD0It6ROes&t=109. His kill pays loot, money, experience and reputation: 94ILYzZE7o8 at 0:46,
+    keblFY9jfRQ at 51:46. Each of the twelve or so bushes seen held one.
+    He casts Slash and Dash and Furious Strikes (Spell4 54817 and 54742, `creature_abilities.json`; 94ILYzZE7o8 at 1:01 and 1:38), in
+    two of the three fights looked at as soon as he is up.
+  - *Ours (designed).* Too close is **3 m** from the middle of the bush, whose own radius is 2 m (Creature2DisplayInfo); the bush stands **1 s**
+    after he springs (in the recordings it fades 1 to 1.7 s after the fight begins), and a destroyed one lies **250 ms**. An ambusher who fights nobody is
+    looked at every **30 s** and is gone then. Nobody needs the quest to be ambushed.
+    After the knockdown he always begins with one of his two attacks, drawn from those that reach the thrower, **4.1 s** after the bush's end.
+    A search whose thrower leaves the zone before the damage is given up after **3 s**: he goes, and the bush hides somebody again.
+  - *Nineteen of the twenty bushes walk about* (`tools/idle_wander`, `RESTLESS` in `choose.py`): in a circle of **5 m**, with a pause of **1 s** at the most drawn between two walks, at the
+    3 m/s of their look (Creature2DisplayInfo); a click does not stop them. Read off the frames: 94ILYzZE7o8 from 0:13 to 0:22, keblFY9jfRQ from
+    51:23 to 51:31, where the player has just struck at it.
+  - *Left out:* Spell4 69799 ("Empty Bush"): no recording shows an empty bush. Spell4 53778 ("Signal Player") is not cast either.
+  Status: designed (the distance, the times, the walk); reference (what the recordings show, above).
 - **Timed Explosives are planted on the hoods of the Kel Ulgar Forges, and blow them up** (2026-12-26, #3054; before,
   #1259 and #1132; `FORGE_SIGNS` in `tools/designed_spawns/generate.py`, `Scripts.FirebombTheForges`,
   `firebomb_the_forges_test.exs`). "Firebomb the Forges" (7911, Wilderrun), step 14310 (count 4) and hidden step 14311.

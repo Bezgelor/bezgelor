@@ -79,7 +79,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast, one with `restless` hardly rests (all four our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved. `speeds`: how fast the creatures walk (m/s) '
            'whose row in the client names no model; worked out from the look of each by tools/idle_wander (captured.py, `looks`).')
@@ -676,7 +676,7 @@ def write(path, worlds, kinds, looks=None):
     """`looks` (captured.looks): the file names the speed of those that walk and whose row names no model."""
     used = {row[4] for rows in worlds.values() for row in rows}
     speeds = {str(c): looks[c][0] for c in sorted({row[0] for rows in worlds.values() for row in rows})
-              if c in (looks or {}) and c not in choose.CRITTERS}
+              if c in (looks or {}) and choose.CRITTERS.get(c) in (None, choose.RESTLESS)}
     figures = {**{k: v for k, v in kinds['names'].items()}, **{'race ' + k: v for k, v in kinds['races'].items()}}
 
     def figures_of(k):
@@ -689,7 +689,7 @@ def write(path, worlds, kinds, looks=None):
         if k in choose.FIGURES:
             ours = {x: v for x, v in choose.FIGURES[k].items() if x != 'radius'}
             why = 'none' if k == choose.OURS else 'none, or its kind stood at home'
-            marks = {choose.POST: {'post': True}, choose.FLYER: {'fly': True}}
+            marks = {choose.POST: {'post': True}, choose.FLYER: {'fly': True}, choose.RESTLESS: {'restless': True}}
             return {**ours, **marks.get(k, {}), 'evidence': '%s, %s' % (why, k),
                     'provenance': 'designed'}
         return figures_of(k)

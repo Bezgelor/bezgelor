@@ -608,6 +608,15 @@ class Critters(unittest.TestCase):
         others = self.small(19950)
         self.assertEqual(choose.critters(self.rules(others, **self.USE), others, [], set()), [])
 
+    def test_a_restless_one_moves_without_a_model_row(self):
+        units = self.small(31054)
+        rules = self.rules(units, **self.USE)
+        rules.walk.clear()
+        self.assertEqual(sorted(choose.critters(rules, units, [], set()), key=around.key), units)
+        self.assertEqual((rules.kind(units[0]), rules.evidence(units[0])),
+                         ((choose.RESTLESS, choose.FIGURES[choose.RESTLESS]), 'ours'))
+        self.assertIsNone(choose.QUICK.match(choose.RESTLESS))
+
     def test_one_in_a_scene_or_without_a_speed_stands(self):
         for change in (lambda r, u: r.squaring.add(id(u)), lambda r, u: r.ringed.add(id(u)), lambda r, u: r.company.add(id(u)),
                        lambda r, u: r.attending.add(around.key(u)), lambda r, u: r.staged.add(u['creature']),

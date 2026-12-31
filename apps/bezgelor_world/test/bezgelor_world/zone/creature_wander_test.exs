@@ -464,6 +464,10 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     other = Enum.find(Creatures.list(cs), &(not Map.has_key?(&1, :wander)))
     assert Creatures.hold_wander(cs, other.entity.guid, now) === cs
     assert Creatures.hold_wander(cs, nil, now) === cs
+
+    # Nor is one that is hardly ever at rest.
+    restless = put_in(cs.creatures[guid].wander[:restless], true)
+    assert Creatures.hold_wander(restless, guid, now) === restless
   end
 
   test "crowd control stops the walk and no other begins until it ends", %{wilds: cs} do
@@ -714,7 +718,8 @@ defmodule BezgelorWorld.Zone.CreatureWanderTest do
     for {walks, least, most} <- [
           {%{post: false, quick: false}, 5_000, 15_000},
           {%{post: true, quick: false}, 8_000, 25_000},
-          {%{post: false, quick: true}, 3_000, 8_000}
+          {%{post: false, quick: true}, 3_000, 8_000},
+          {%{post: false, quick: false, restless: true}, 0, 1_000}
         ] do
       assert {next.(walks, 0.0, 0), next.(walks, 1.0, 0)} == {least, most}
 

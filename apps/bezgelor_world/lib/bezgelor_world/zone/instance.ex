@@ -14556,9 +14556,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A unit hit counts once per player for a SpellSuccess objective with a TargetGroup, and
   # can be taken out of their view when it has nothing left for them, as a used unit is
-  # (`hide_spent_unit/3`): the Suspicious Bush the Decloaking Grenade searched ("Flush the
-  # Ambush" 6625; Spell4 34684's Damage is 200% of the target's maximum health, so in
-  # retail the bush is gone). A unit the player can fight is not (`foe?/4`).
+  # (`hide_spent_unit/3`). A unit the player can fight is not (`foe?/4`), nor one the spell's own damage destroys a
+  # moment later, for everybody (`Spell.Caster.destroys_friend?/1`: the Suspicious Bush of "Flush the Ambush" 6625).
   defp credit_spell_success(state, guid, spell4_id, hit) do
     units =
       for target <- hit,
@@ -14573,22 +14572,14 @@ defmodule BezgelorWorld.Zone.Instance do
     info = Map.get(state.player_info, guid)
     quest_spell? = is_map(info) and PlayerQuests.has_spell_objective?(info, spell4_id)
 
-    # What hides in a unit the spell searches comes out of it (`PlayerQuests.hidden_in/3`), read
-    # before the search spends the unit.
-    hidden =
-      for {{target, id}, {_, key, _}} <- Enum.zip(units, targets),
-          quest_spell?,
-          do: {target, key, PlayerQuests.hidden_in(info, spell4_id, id)}
-
     state =
       update_quests(state, guid, &PlayerQuests.spell_succeeded(&1, spell4_id, targets))
-
-    state = flush_hidden(state, guid, info, spell4_id, hidden)
 
     # (Only a quest spell can have spent a unit: an ordinary ability hit hides nothing.)
     if(quest_spell?, do: units, else: [])
     |> Enum.reject(fn {target, _id} ->
-      foe?(state, guid, target, spell4_id) or takes_target_away?(spell4_id)
+      foe?(state, guid, target, spell4_id) or takes_target_away?(spell4_id) or
+        BezgelorWorld.Spell.Caster.destroys_friend?(spell4_id)
     end)
     |> Enum.reduce(state, fn {target, _id}, state -> hide_spent_unit(state, guid, target) end)
   end
@@ -14651,53 +14642,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp spell_row?(spell4_id, fun),
     do: Enum.any?(BezgelorData.Store.get_spell4_effects(spell4_id), fun)
-
-  # A kill target hiding in a unit the player's quest spell searched comes out of that unit, once
-  # per unit (the search counted it for the first time: it is recorded in the quest now and was
-  # not before), and fights the player. "Flush the Ambush" (6625): a Bonerazer Ambusher (30600)
-  # comes out of the Suspicious Bush the Decloaking Grenade hit. Designed
-  # (docs/design/designed-values.md, Quests).
-  defp flush_hidden(state, guid, before, spell4_id, hidden) do
-    after_info = Map.get(state.player_info, guid)
-
-    for {target, key, creature_ids} <- hidden,
-        creature_ids != [],
-        not PlayerQuests.unit_recorded?(before, key),
-        is_map(after_info) and PlayerQuests.unit_recorded?(after_info, key),
-        %{entity: %{position: position, rotation: rotation}} <-
-          [Creatures.get(state.zone_creatures, target, now())],
-        creature_id <- creature_ids,
-        reduce: state do
-      state ->
-        yaw =
-          case rotation do
-            {yaw, _, _} -> yaw
-            _ -> 0.0
-          end
-
-        summon = %{
-          creature_id: creature_id,
-          source_spell4_id: spell4_id,
-          count: 1,
-          position: position,
-          yaw: yaw,
-          angle: 0.0,
-          min_distance: 0.0,
-          max_distance: 0.0,
-          duration_ms: BezgelorWorld.Spell.Summons.undated_ms()
-        }
-
-        opts = [
-          now: now(),
-          level: BezgelorWorld.CreatureProperties.level(creature_id),
-          target: guid
-        ]
-
-        {state, guids} = Summons.summon(state, guid, summon, opts)
-        Enum.each(guids, &introduce_creature(state, &1))
-        state
-    end
-  end
 
   defp enhancement_target(state, guid, target) do
     with %Entity{} = player <- state.entities[guid],

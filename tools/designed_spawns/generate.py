@@ -824,6 +824,7 @@ CORRECTED_PLACES = {
 # with the script's module name (tools/day_one/quest_path.py reads it there). `leave_to_scripts` takes out the ones a rule has
 # placed.
 SCRIPT_SPAWNED = {
+    (30600, 6625): 'BezgelorWorld.Scripts.SuspiciousBushes brings one out of each Suspicious Bush (GitHub #4185)',
     (21678, 5263): 'BezgelorWorld.Scripts.AvrasLair spawns her for the player who comes to meet her (GitHub #3576)',
     (26436, 5918): 'BezgelorWorld.Scripts.EldanDecryption spawns it for the player who activates the inactive one (GitHub #1337)',
     (20478, 5057): 'BezgelorWorld.Scripts.SomeTestingRequired spawns it for the player who has heard Vikmos and Avra (GitHub #2465)',
@@ -2449,8 +2450,7 @@ def main():
     def hiding_places(world, o, ids, mk):
         """Captured spawns, within the objective's markers, of the creatures a kill objective's
         targets hide in: the objective's targetGroupIdRewardPane names them beside the targets
-        ("Kill $m(creature=30600) hiding in $m(creature=31054)", Flush the Ambush 6625, group
-        3570 = the Suspicious Bushes). Nearest the first marker first."""
+        (objective 15351: group 7728). Nearest the first marker first."""
         tg = o.get('targetGroupIdRewardPane', 0)
         if not tg:
             return []
@@ -2463,10 +2463,9 @@ def main():
 
     def place_hiding(world, o, role, ids, mk, n, qid, respawn):
         """A kill objective whose targets hide in other units (`hiding_places`): one target beside
-        each hiding place in turn, rather than a ring on the marker. The ring put the five
-        Bonerazer Ambushers of 6625 within 12 units of each other in a marker 186 units wide,
-        where they were fought four at a time; the bushes stand 33 to 66 units apart. True when
-        the rule applied."""
+        each hiding place in turn, rather than a ring on the marker, where they would be fought
+        several at a time. (Those a script brings out are taken out again: SCRIPT_SPAWNED, the
+        Bonerazer Ambushers of 6625.) True when the rule applied."""
         if role != 'kill':
             return False
         hides = hiding_places(world, o, ids, mk)

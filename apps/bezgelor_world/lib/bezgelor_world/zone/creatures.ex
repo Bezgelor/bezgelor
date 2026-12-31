@@ -2990,13 +2990,29 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp due_walks(cs, %{every: due}, players, range, _near, now),
     do: due.(cs.creatures, players, range, now)
 
+  @doc "A creature on a stroll (`wander`) stops where it is; its next one starts as after any other. Any other unit is left alone."
+  @spec end_stroll(t(), term(), integer()) :: t()
+  def end_stroll(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{wander: _, ai: %{state: :wandering}} = c ->
+        {_, c} = stand_where_it_is(c, now)
+        put(cs, c)
+
+      _ ->
+        cs
+    end
+  end
+
   @doc """
-  A player turned to a creature (a click, a talk, a use, a cast at it): one that walks about stops where it is and stands
+  A player turned to a creature (a click, a talk, a use, a cast at it): one that walks about, unless it is `restless`, stops where it is and stands
   for a while (`CreatureWander.hold/2`). Any other unit is left alone.
   """
   @spec hold_wander(t(), term(), integer()) :: t()
   def hold_wander(%__MODULE__{} = cs, guid, now) do
     case Map.get(cs.creatures, guid) do
+      %{wander: %{restless: true}} ->
+        cs
+
       %{wander: _, ai: %{state: :wandering}} = c ->
         {:updated, c} = stand_where_it_is(c, now)
         put(cs, CreatureWander.hold(c, now))

@@ -5271,15 +5271,22 @@ defmodule BezgelorWorld.Spell.Caster do
     with true <- CastGroups.listed?(spell4.id),
          true <- user_initiated?(request) and Map.get(request, :parent_spell4_id, 0) in [0, nil],
          false <- activation?(request),
-         %{guid: guid} = target when guid != unit.guid <- cast_prerequisite_target(request, unit, world),
-         false <- CastGroups.allows?(spell4.id, creature_id(target)) do
-      {:prerequisite, @cast_result_spell_prerequisites}
+         %{guid: guid} = target when guid != unit.guid <- cast_prerequisite_target(request, unit, world) do
+      cond do
+        not CastGroups.allows?(spell4.id, creature_id(target)) -> {:prerequisite, @cast_result_spell_prerequisites}
+        spent_friend?(spell4, target) -> {:prerequisite, @cast_result_prereq_target_cast}
+        true -> :ok
+      end
     else
       _ -> :ok
     end
   end
 
   defp check_cast_group(_spell4, _request, _unit, _world), do: :ok
+
+  # A bush whose ambusher has just sprung: the client says "Prerequisites not met" there in a retail recording
+  # (https://www.youtube.com/watch?v=xfD0It6ROes&t=109), Spell4CastResult 281's text ("Spell prerequisites not met" is 17's).
+  defp spent_friend?(spell4, target), do: destroys_friend?(spell4.id) and match?(%{untargetable?: true}, target)
 
   defp creature_id(%{type: :player}), do: nil
   defp creature_id(unit), do: Map.get(unit, :creature_id)
@@ -9807,18 +9814,26 @@ defmodule BezgelorWorld.Spell.Caster do
   # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
   # Insta-Gib (64892, "Get Along Little Dawngrazer" 7191): 300 % of its target's maximum health, with the target mechanic of a
   # spell for an ally (4), for the grazer the Friendmaker tazer has made a friend (`BezgelorWorld.Scripts.FriendmakerTazer`).
-  @friendly_damage_spells [29_487, 40_784, 64_892]
+  # The Decloaking Grenade (34684, "Flush the Ambush" 6625): 200 % of its target's maximum health, 750 ms after the burst, for a
+  # Suspicious Bush, which is nobody's foe; the recordings show the number and the bush is gone (`BezgelorWorld.Scripts.SuspiciousBushes`).
+  @friendly_damage_spells [29_487, 34_684, 40_784, 64_892]
+
+  @doc "Does the spell destroy by its own damage the friendly unit it is meant for (`@friendly_damage_spells`)?"
+  @spec destroys_friend?(non_neg_integer()) :: boolean()
+  def destroys_friend?(spell4_id), do: spell4_id in @friendly_damage_spells
 
   # Road Kill's two spells (`BezgelorWorld.Zone.RunOver`): what kills the one run over, and what that costs the vehicle, which
   # its pilot casts on themselves in the vehicle's place.
   @run_over_kill 38_731
   @run_over_wear 45_009
 
-  # (Not for a class pet, which no quest means.)
+  # (Not for a class pet, which no quest means, nor for a player: a press can name its own caster as the target.)
   defp friendly_hit?(%{hurtable_pet?: true}, _spell4), do: false
 
   defp friendly_hit?(victim, spell4),
-    do: spell4.id in [@run_over_wear | @friendly_damage_spells] and Unit.attackable?(victim) and victim.alive? and victim.health > 0
+    do:
+      (spell4.id == @run_over_wear or (destroys_friend?(spell4.id) and Map.get(victim, :type) != :player)) and
+        Unit.attackable?(victim) and victim.alive? and victim.health > 0
 
   # Spells whose Damage row does a class pet none. Experiment X-89's Shattering Shockwave (47271): "Shattering Shockwave no
   # longer damages pets" (patch notes of 31 July 2014). It still aims at a pet the boss fights.
