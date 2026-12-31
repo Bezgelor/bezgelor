@@ -178,8 +178,14 @@ Within each area the most gameplay-relevant entries come first.
   * *The fields of items and runes* (a base of no class) with a delay of 0 have no tick as they end: Soothing Light (81995)
     5 in 5 s, Guardian Angel (82184) 12 in 12 s. Restorative Measures (87592) has the same rows as Soothing Light (derived).
   * *Whose.* A player's, and those of what a player owns (pets, companions, bots, clones); traps, mines and fields are cast by the
-    player. **A creature's effects are unchanged**: one tickTime after the landing, N ticks, though the logs show the same rule
-    for them (Drokk's Tracking Beacon 16 ticks in 15 s). That raises what bosses deal and needs a look at their tuning first.
+    player. **A creature's effects keep the older rule**: one tickTime after the landing, N ticks, though the logs show the
+    same rule for them (Drokk's Tracking Beacon 16 ticks in 15 s). That raises what bosses deal and needs a look at their
+    tuning first. Four spells had a rule of their own for any caster, which is gone: Fatal Wounds' 40935 and the fires of
+    "Recommended Doses", 69369 and 69510, ticked as they landed, and Attrition's counter 60755 was not held for its delay.
+    A creature that cast one would now tick later (40935 from 1 s, the fires from 0.5 s, 60755 from 120 s, not 60). None
+    does: the tables reach them from two player AMPs (798 and 765) and the two quest guns (41093, 69507) alone, and no
+    script, creature kit, item or housing row names them. In the logs Fatal Wounds also stands under one creature,
+    Darksister Ulfrid, on players, beside abilities of every class: taken for the players' own, not for a cast of hers.
 
   Basis: the client's rows, and 941 different fights of WildStar Logs, 140 of them with the times of the buffs: 1,006 of
   1,006 first ticks of players' damage without a delay within 60 ms of the landing, 1,442 of 1,468 delayed ones at their
