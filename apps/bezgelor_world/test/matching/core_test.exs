@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Matching.CoreTest do
   @moduledoc """
   The group finder's state machine without processes: queue validation, role
-  checks, team building (roles, factions, ignore list, fill timeout), match
+  checks, team building (roles, factions, fill timeout), match
   proposals (accept, decline, expiry), matches (join, leave, finish, close),
   replacements and votes.
   """
