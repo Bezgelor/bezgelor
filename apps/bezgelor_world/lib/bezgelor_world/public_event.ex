@@ -474,7 +474,8 @@ defmodule BezgelorWorld.PublicEvent do
   @doc """
   A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
   (`music`), an open vote closes for it (`close_vote/2`), then ServerPublicEventLeave with the reason (`:left_area`,
-  `:logout`). What it chose stays counted, and when it was the last one the vote waited for, the vote ends.
+  `:logout`). What it chose stays counted. When it was the last one the vote waited for, the next `vote_tick/2` ends the
+  vote, not this: what follows a vote moves the event's players, and the one who leaves is still in the zone here.
   """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
@@ -491,8 +492,7 @@ defmodule BezgelorWorld.PublicEvent do
             close_vote(e, {:send, guid}) ++
             [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]
 
-        {e, ended} = end_vote_when_all_chose(%{e | members: members})
-        {e, left ++ ended}
+        {%{e | members: members}, left}
     end
   end
 
@@ -2369,7 +2369,7 @@ defmodule BezgelorWorld.PublicEvent do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
     leaves = Enum.flat_map(e.members, fn {guid, _} -> elem(leave(e, guid, :left_area), 1) end)
     # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
-    {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}},
+    {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}, vote: nil},
      leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
   end
 
@@ -2410,8 +2410,8 @@ defmodule BezgelorWorld.PublicEvent do
 
   @doc """
   A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it. The choices are
-  kept by character, as in NexusForever's `PublicEventVote`: one who leaves and comes back has another guid and still
-  has one vote.
+  kept by character, as in NexusForever's `PublicEventVote`: a guid belongs to one stay in a world, and one who leaves
+  and comes back with another still has one vote.
   """
   def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, _now) do
     cond do
@@ -2447,9 +2447,9 @@ defmodule BezgelorWorld.PublicEvent do
   defp chose?(%__MODULE__{vote: %{choices: choices}, members: members}, guid),
     do: Map.has_key?(choices, members[guid])
 
-  @doc "Expire the vote when its time is up."
+  @doc "End the vote when its time is up, or when the last one it waited for has left (`leave/3`)."
   def vote_tick(%__MODULE__{vote: %{} = v} = e, now) do
-    if now - v.started_at >= v.duration_ms, do: end_vote(e), else: {e, []}
+    if now - v.started_at >= v.duration_ms, do: end_vote(e), else: end_vote_when_all_chose(e)
   end
 
   def vote_tick(e, _now), do: {e, []}

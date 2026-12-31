@@ -396,24 +396,32 @@ defmodule BezgelorWorld.PublicEventTest do
       assert {:vote_finished, 3, 1} in out
     end
 
-    test "the last one the vote waited for leaves: it ends for the others, after the leaver's own packets" do
+    # What follows a vote can move the event's players, and the leaver is still among them while they leave.
+    test "the last one the vote waited for leaves: it ends for the others a moment later, not while they leave" do
       {e, _} = PublicEvent.vote(open_vote(), @other.guid, 3, 0, 100)
       {e, out} = PublicEvent.leave(e, @player.guid, :left_area)
+      assert %{vote: %{id: 3}} = e
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
 
+      {e, out} = PublicEvent.vote_tick(e, 1_000)
       assert e.vote == nil
-      left = Enum.find_index(out, &match?({:send, _, %World.ServerPublicEventLeave{}}, &1))
 
       assert [
                {:members, %World.ServerPublicEventVoteEnd{vote_id: 3, winner: 0}},
                {:vote_finished, 3, 0}
-             ] =
-               Enum.drop(out, left + 1)
+             ] = out
+    end
+
+    test "the vote goes on while somebody who is there has not chosen" do
+      {e, _} = PublicEvent.vote(open_vote(), @other.guid, 3, 0, 100)
+      assert {^e, []} = PublicEvent.vote_tick(e, 1_000)
     end
 
     test "everybody leaves: the vote stays open until its time is up" do
       {e, _} = PublicEvent.leave(open_vote(), @player.guid, :left_area)
       {e, out} = PublicEvent.leave(e, @other.guid, :left_area)
       refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+      assert {^e, []} = PublicEvent.vote_tick(e, 1_000)
       {_e, out} = PublicEvent.vote_tick(e, 30_000)
       assert {:vote_finished, 3, 1} in out
     end
@@ -437,9 +445,13 @@ defmodule BezgelorWorld.PublicEventTest do
     end
 
     test "an event stopped without a result closes the vote for each member" do
-      {_e, out} = PublicEvent.reset(open_vote(), 100)
+      # (one of the two has chosen: the stop decides nothing, then or later)
+      {e, _} = PublicEvent.vote(open_vote(), @other.guid, 3, 0, 50)
+      {e, out} = PublicEvent.reset(e, 100)
       closed = for {:send, guid, %World.ServerPublicEventVoteEnd{}} <- out, do: guid
       assert Enum.sort(closed) == [@player.guid, @other.guid]
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+      assert {_e, []} = PublicEvent.vote_tick(e, 30_000)
     end
   end
 

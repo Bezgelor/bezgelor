@@ -28220,7 +28220,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   Basis: the engine's rule for votes; the default is ours. Where: `ask/3`, `on_add_to_map/2`. Status: guess.
 - **An event's vote counts what a character chose also after it left, and gives one vote per character; it ends when every member who is there has
   chosen.** Basis: NexusForever's `PublicEventVote` keeps the responses by character and counts them all; the client has no packet that takes a
-  tally back. That the vote no longer waits for one who left is ours. Where: `PublicEvent.vote/5`, `leave/3`. Status: guess.
+  tally back. That the vote no longer waits for one who left is ours. Where: `PublicEvent.vote/5`, `vote_tick/2`. Status: guess.
 - **Vote 54 "Bypass Intro" belongs to the Hycrest intro (event 418), and is asked of the first player to arrive.** Basis: the tables tie it to no
   event; it follows the Hycrest votes. Where: `Scripts.HycrestInsurrection`. Status: guess.
 - **The medal: 5000 points for winning, +2500 if within 30 minutes (silver), +2500 more if within 25 minutes and no wipe (gold); a death costs no points.**
