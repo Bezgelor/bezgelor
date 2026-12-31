@@ -153,11 +153,14 @@ defmodule BezgelorWorld.Combat.PyrokineticFlamePartyTest do
         # One application: its two rows, one cast, one stack.
         assert Enum.sort(Enum.map(rows, & &1.effect_id)) == [213_175, 213_176]
 
-        assert [{at, cast, 1, ends}] =
-                 Enum.uniq(for(a <- rows, do: {a.applied_at, a.cast_id, a.stacks, a.expires_at}))
+        assert [{cast, 1}] = Enum.uniq(for(a <- rows, do: {a.cast_id, a.stacks}))
 
-        assert ends - at == @empower_ms
-        {at, cast, ends}
+        # Each row lasts the full time from its own start. The zone reads the clock for each, so the two of one cast may
+        # be a few milliseconds apart: the cast says that they are one application.
+        assert Enum.all?(rows, &(&1.expires_at - &1.applied_at == @empower_ms))
+
+        {rows |> Enum.map(& &1.applied_at) |> Enum.min(), cast,
+         rows |> Enum.map(& &1.expires_at) |> Enum.max()}
       end
 
     puts = Enum.uniq(seen)
