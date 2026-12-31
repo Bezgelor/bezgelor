@@ -350,6 +350,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
+  @doc "The state of a quest in the log or set aside (`set_aside/2`), or nil when the player has no trace of it."
+  @spec known_state(t(), non_neg_integer()) :: non_neg_integer() | nil
+  def known_state(log, quest_id) do
+    case known_quest(log, quest_id) do
+      nil -> nil
+      quest -> quest.state
+    end
+  end
+
   @doc """
   Is objective `index` of the quest one the player can advance now: the quest is Accepted,
   the objective unfinished and not waiting on a sequential step before it?
@@ -483,7 +492,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec accept(t(), non_neg_integer(), map()) :: result()
   def accept(log, quest_id, ctx) do
     with {:ok, info} <- info(quest_id) do
-      quest = Map.get(log.quests, quest_id)
+      # (one that is set aside is in progress: a shared quest would start it from the beginning)
+      quest = known_quest(log, quest_id)
 
       # Mentioned counts only for a quest a call offers (`call_quest?/1`).
       ctx =
@@ -824,7 +834,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   def push(log, quest_id, ctx) do
     with {:ok, info} <- info(quest_id) do
       # (one that is set aside keeps its progress: `take_up/2` brings it back)
-      quest = Map.get(log.quests, quest_id) || Map.get(log.set_aside, quest_id)
+      quest = known_quest(log, quest_id)
 
       with :ok <- check_loaded(log, quest_id),
            :ok <- check_not_in_progress(quest),
@@ -1688,13 +1698,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   client changes nothing itself: it sends the message (0x1405fcad0) and waits for the
   ServerQuestStateChange to redraw (Datachron.lua: "OnQuestStateChanged will do redrawing"). An Ignored
   quest stays out of Recent Calls, and no call offers it again (`Communicator`: a quest the player has
-  is not deliverable). A quest in progress, Completed or Botched is left alone (`:not_found`).
+  is not deliverable). A quest in progress (set aside or not), Completed or Botched is left alone (`:not_found`).
   """
   @spec set_ignored(t(), non_neg_integer(), boolean()) :: result()
   def set_ignored(log, quest_id, ignored) do
     with {:ok, info} <- info(quest_id),
          :ok <- check_loaded(log, quest_id) do
-      case {Map.get(log.quests, quest_id), ignored} do
+      case {known_quest(log, quest_id), ignored} do
         {nil, true} ->
           quest = %{
             id: quest_id,
@@ -2128,7 +2138,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   """
   @spec forget(t(), non_neg_integer()) :: result()
   def forget(log, quest_id) do
-    case Map.get(log.quests, quest_id) || Map.get(log.set_aside, quest_id) do
+    case known_quest(log, quest_id) do
       nil ->
         {:error, :not_found}
 
@@ -2252,6 +2262,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
       :error -> {:error, :invalid_quest}
     end
   end
+
+  # The quest as the player has it, in the log or set aside (`set_aside/2`), or nil.
+  defp known_quest(log, quest_id),
+    do: Map.get(log.quests, quest_id) || Map.get(log.set_aside, quest_id)
 
   # (a quest in the log is not set aside as well, whatever put it there)
   defp put_quest(log, quest) do

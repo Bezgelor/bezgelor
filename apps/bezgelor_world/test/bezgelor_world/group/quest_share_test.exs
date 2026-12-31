@@ -108,6 +108,17 @@ defmodule BezgelorWorld.Group.QuestShareTest do
     end
   end
 
+  test "a member whose quest is set aside is on it, and is not offered it", %{quest: q} do
+    {:ok, log, _} =
+      [%{id: q, state: 1, flags: 0, reset: nil}] |> QuestLog.new() |> QuestLog.set_aside(q)
+
+    state = zone([{@a, [{q, 1}], %{}}, {@b, [], %{quests: log}}])
+    {state, out} = QuestShare.share(state, guid(@a), q, @now)
+
+    assert out == [{guid(@a), result(q, 23, guid(@b))}]
+    assert Map.get(state, :quest_shares, %{}) == %{}
+  end
+
   test "not grouped: the targeted player is offered it, nobody targeted is a 20", %{quest: q} do
     {_, out} = QuestShare.share(zone([{@c, [{q, 1}], %{}}, {@a, [], %{}}]), guid(@c), q, @now)
     assert out == [{guid(@c), result(q, 20, 0)}]

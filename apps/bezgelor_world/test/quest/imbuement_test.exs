@@ -430,6 +430,36 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert {:error, :already_in_progress} = QuestLog.push(log, @quest, %{})
   end
 
+  test "neither a shared quest nor Hide costs an imbuement quest whose item is off its progress", ctx do
+    # "Eager Egg Hunt", three eggs of two nests.
+    save(ctx.character, 9304, 1, [3, 2])
+    info = %{ctx.info | quests: PlayerQuests.load(ctx.character)}
+    assert state_of(info, 9304) == nil
+    saved = stored(ctx.character, 9304)
+
+    {info, _} = PlayerQuests.accept(info, 9304, PlayerQuests.no_item(), %{shared: true})
+    assert state_of(info, 9304) == nil
+    assert stored(ctx.character, 9304) == saved
+    log = PlayerQuests.quest_log(info)
+    assert {:error, :already_in_progress} = QuestLog.accept(log, 9304, %{shared: true})
+    assert {:error, :not_found} = QuestLog.set_ignored(log, 9304, true)
+
+    wear_item(ctx.character, 40_216)
+    {info, _} = PlayerQuests.imbuements_changed(info)
+    assert %{state: 1, objectives: [3, 2]} = PlayerQuests.quest_log(info).quests[9304]
+  end
+
+  test "a broken item that is worn keeps its imbuement quest in the log", ctx do
+    item = wear_item(ctx.character, 40_216)
+    save(ctx.character, 9304, 1, [3, 2])
+    item |> Ecto.Changeset.change(durability: 0) |> Repo.update!()
+    BezgelorDb.WornCache.invalidate(ctx.character.id)
+
+    log = PlayerQuests.load(ctx.character)
+    assert %{state: 1, objectives: [3, 2]} = log.quests[9304]
+    assert {%{quests: ^log}, []} = PlayerQuests.imbuements_changed(%{ctx.info | quests: log})
+  end
+
   test "a reset forgets an imbuement quest whose item is off too", ctx do
     save(ctx.character, @quest, 1, [0])
     log = PlayerQuests.load(ctx.character)

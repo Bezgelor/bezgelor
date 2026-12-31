@@ -31179,7 +31179,9 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   that asks for it is worn again, it is back with its progress and the units already used (update notes of 2015-02-03, on
   "Eager Egg Hunt": "changing zones / relogging / re-equipping the item will not respawn eggs that have been previously
   collected"). The save keeps the quest all the time, so a character who logs in without the item has it back later too. A
-  worn item that is broken keeps its quest in the log, though its steps do not count. Where: `QuestLog.set_aside/2`,
+  worn item that is broken keeps its quest in the log, though its steps do not count. A quest that comes back does so even
+  when the log is full by then (GameFormula 655, 40 quests). While it is set aside it still counts as one the player is
+  on: a shared one is not offered, and Hide leaves it alone. Where: `QuestLog.set_aside/2`,
   `QuestLog.take_up/2`, `Zone.PlayerQuests.imbuements_changed/1`. Status: reference (off the tracker, and the eggs),
   designed (off the whole quest log, every kind of progress kept, the broken item).
 - **"An Earnest Request" (9306): the ghost leads the way** (2026-12-23). The step "Carry the Cassian Urn to the
