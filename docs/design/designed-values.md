@@ -30945,7 +30945,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   it neither in the bags nor in the bank, and tells one who has. Which bottle has which: Prerequisite 6535 of 19556 asks
   for 12767, 6536 of 19834 for 12814, and 5963, which nothing uses, for 12653, which is left for 19245 (derived). The row
   of 19245 names 6536 too, so the client stops offering that bottle to whoever holds 12814; 19834 therefore gives its
-  message only after 12653 and otherwise says where to go first (ours). No vendor buys a message, since it
+  message only after 12653 and otherwise says where to go first (ours). Who destroys 12653 and still holds 12814 has to
+  destroy that one too before the client offers 19245 again. No vendor buys a message, since it
   can be had again (ours; the client shows a price of a few copper). Where: `Scripts.MessageInABottle`, `Vendor.sell/4`.
   Status: designed.
 

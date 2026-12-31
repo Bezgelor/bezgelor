@@ -79,6 +79,8 @@ defmodule BezgelorWorld.Scripts.MessageInABottleTest do
 
   describe "a bottle" do
     @describetag :database
+    # Algoroc is a large zone: loading it may take the minute ExUnit gives a whole test.
+    @describetag timeout: 180_000
 
     setup do
       :ok = Ecto.Adapters.SQL.Sandbox.checkout(BezgelorDb.Repo)
