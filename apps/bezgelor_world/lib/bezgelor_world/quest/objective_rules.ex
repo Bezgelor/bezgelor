@@ -1405,7 +1405,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # ones (14624) has the Dominion's group too; the Exiles' own are the rows described "Circuit C/D/F False - Q8096".
     14_622 => Enum.map([50_601, 50_603, 50_604, 50_605, 50_606, 50_607], &{[:activate], &1}),
     13_965 => Enum.map([39_974, 39_975, 39_976, 39_977, 39_978], &{[:activate], &1}),
-    14_624 => Enum.map([50_608, 50_609, 50_610, 50_695, 50_696, 50_697], &{[:activate], &1})
+    14_624 => Enum.map([50_608, 50_609, 50_610, 50_695, 50_696, 50_697], &{[:activate], &1}),
+    # "Attempt to rescue injured troopers from the crash site" (Edge of Twilight 8051 Exile, 7661 Dominion; GitHub #3883):
+    # the step's group names Zynell and Fraric, whom a Hungry Cinderskin Slitherer 48398 hunts. On a recording of the retail
+    # quest its kill counts one (docs/design/designed-values.md, "The wrecks of Edge of Twilight").
+    14_554 => [{[:kill], 48_398}],
+    14_006 => [{[:kill], 48_398}]
   }
 
   @designed_credit_switches %{

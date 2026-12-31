@@ -13,6 +13,9 @@ defmodule BezgelorWorld.Scripts.EdgeOfTwilight do
       away and is gone four seconds after the wreck. All who are there see him.
 
   Both wreck and soldier come back at the same moment, a minute after the wreck's end.
+
+  Zynell Shywalk (49055) and Fraric Fruc (48384) are named by the step as well: a Hungry Cinderskin Slitherer hunts them,
+  and its kill counts (`Quest.ObjectiveRules`, `@extra_credit_units`). The two themselves cannot be hurt.
   """
   use BezgelorWorld.Script, map: 1061
 
@@ -26,6 +29,11 @@ defmodule BezgelorWorld.Scripts.EdgeOfTwilight do
     49_047 => {49_053, [444_353, 444_354, 448_188, 448_189, 448_190]},
     48_362 => {48_360, [440_734, 440_735, 498_743, 498_744, 498_745]}
   }
+  # Zynell Shywalk and Fraric Fruc. Their faction is Friendly To All (219), and a player could kill them all the same: a kill
+  # of a unit the step names counts (`Faction.kill_target?/1`).
+  @hunted [49_055, 48_384]
+  @spared %{invulnerable: true, untargetable: true, passive: true, never_fights: true}
+
   # Every wreck of the capture lies one metre from its soldier.
   @under 3.0
 
@@ -36,6 +44,9 @@ defmodule BezgelorWorld.Scripts.EdgeOfTwilight do
   @run_speed 8.0
   # A point of his way every so many metres, on the ground.
   @step 2.5
+
+  @impl true
+  def on_load(_ctx), do: for(hunted <- @hunted, do: {:set_flags, {:creature_id, hunted}, @spared})
 
   @impl true
   def on_unit_death(%{creature_id: id, position: at}, _killer, ctx)

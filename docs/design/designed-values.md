@@ -9752,6 +9752,14 @@ first; everything after them is ours and gives way to any recording of the event
     at the same moment, **60 s** after the wreck's end, the time of a unit whose capture names none, for which the soldier's
     row in `creature_respawns.json` says 56 s from when he is gone (on the recording a wreck destroyed at 17:20 stood again
     at 24:30, which is all that is known).
+  - Zynell Shywalk (49055) and Fraric Fruc (48384) are in the step's target groups (7136, 6812) as well, and each side has a
+    Hungry Cinderskin Slitherer (48398) that the client's table describes as "Chaser Q7661/Q8051". On the Exiles' recording it
+    runs behind Zynell, whose name is green, a friend's; its kill counts one
+    ([17:44](https://www.youtube.com/watch?v=fggxpqyVmQY&t=1062), 55 %, and
+    [22:58](https://www.youtube.com/watch?v=fggxpqyVmQY&t=1376), 66 %). So its kill counts for both quests
+    (`Quest.ObjectiveRules`, `@extra_credit_units`), and the two cannot be hurt or drawn into a fight. No recording shows
+    Fraric; that the Dominion's side is the same is derived. The chase itself is not done: the two walk as captured, and the
+    slitherer stands.
   Where: `Scripts.EdgeOfTwilight`, `Zone.Creatures` (`@destructible`), `ServerEntityCreate`. Status: reference (what the
   recordings and the tables show), designed (the rest).
 - **Kill the Double Agent (5080): Agent Zero and Agent Lazilo talk before they attack** (2026-12-24, GitHub #3322, report
