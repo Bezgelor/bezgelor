@@ -15911,8 +15911,11 @@ messages; everything below is ours.
   of 4 to 12 units, where 14 to 22 count now. One dig solves one clue, and only in a started hunt. The client's dig is
   a cast of its own (Spell4 27712 to 27714 by radius band, GameFormula 1012), so one that finds nothing is refused with
   ServerSpellCastResult 174 (InvalidPosition, "Invalid position"). That result is our choice: the client has no line made
-  for a dig, and retail's answer isn't known.
-  Status: the types, the flag and the circle reference (client), the rest designed.
+  for a dig, and retail's answer isn't known. A dig that finds something runs its cast, so the character is seen digging,
+  and the clue is solved as the cast ends, if the digger is still at the place. The rules for moving during it are those
+  of every cast, so a step in the first second doesn't end it.
+  Status: the types, the flag, the circle, the dig's spells, their 1, 2 and 3 s by radius band and their one effect (type
+  85) reference (client); that this effect solves the clue, and the rest, designed.
 - **Scavenger hunt clues whose row names no unit** (2026-12-23). Eight ActivateCreature clues have creature 0 and target
   group 0; the server gives each the unit made for it that stands at its place (`Path.Explorer.clue_units/0`): 31 (787)
   Buzzbing Honey 21180, 38 (796) Security Crate 21253, 46 (815) Secured Crate 21530, 51 (831) Excavator's Lockbox 21930,
