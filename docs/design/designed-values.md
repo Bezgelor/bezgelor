@@ -14164,6 +14164,32 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   show, those rules say who walks.
   Status: reference (the middle room's places, how many stand on one and who stands, KEL), derived (the outer rooms, the
   heights), guess (which of the two kinds has which corner, who walks in the outer rooms, and the facing, 0).
+- **No harvest add stands beside a farming node** (Farside, the Northern Wastes, Star-Comm Basin and the Crimson Badlands;
+  2026-12-31). The Jabbithole import had put 339 plants there for good, eight kinds ("Budding Stoutroot"), whose Creature2
+  descriptions say "Harvesting - Farming - Random Add", "- Global Add" or "- Add" (20 rows do): 147, 47, 38 and 107 by world, up to
+  four kinds on one node. Step 12 of `tools/spawn_importer/jabbithole_spawns.py` (`HARVEST_ADD`) leaves them out. Basis for all four worlds:
+  the description, and that no capture has one, though the captured worlds hold some 1,540 farming nodes. They are neutral, so one
+  that stands is a yellow dot on the minimap: in the Beryl Forest four recordings (named below) show none within 4 m of the 17 to
+  28 of these places each has in view; in the Crimson Badlands [one](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=190) (3:10 to 5:00,
+  Megatech Station) shows none in 104 of 110 frames where 4 to 7 would be in view, and one in 6. The rest of Farside, the Northern
+  Wastes and Star-Comm Basin were not checked in a recording. What brings one out on the live servers no recording shows, and here
+  nothing does: open. Status: derived.
+- **The animals of the Beryl Forest** (Farside, Bio-Dome 3, zone 2034; 2026-12-31). The import gave the forest 183 hostile wild
+  units; 50 of them are left out (step 13 of `tools/spawn_importer/jabbithole_spawns.py`, `UNSEEN`, each row with its count). Basis:
+  the minimaps of four recordings of the live game, which show a red dot for each hostile unit:
+  [2014](https://www.youtube.com/watch?v=OO2921jQOzE&t=74), [2015](https://www.youtube.com/watch?v=swK4CKh8wYY&t=28) and
+  [2018](https://www.youtube.com/watch?v=iitphxQv5mI&t=735) by Exiles, [2017](https://www.youtube.com/watch?v=WGG_5i44250&t=188) by a
+  Dominion player; 1,622 frames, one a second, each laid on the zone's map by the farming icons (11 of 12 within 1.6 m of our nodes).
+  In a frame every dot goes to the nearest of our spawns within 15 m. The Fungal Spores, which do not walk, prove the method: a dot
+  on 18 of 19 places, in 78 % of the frames. The other hostile units had one in 27 %, and the same ones lacked it in different years and on both
+  sides. **The rule:** a spawn goes when it has a dot in under 20 % of the frames of every recording, and two recordings, or 100
+  frames of one, had it in view. With what the method misses counted in, the forest had 1.6, 1.4, 1.8 and 2.4 times the units of the
+  2015, 2014, 2017 and 2018 recordings, and has 1.1, 1.1, 1.4 and 1.9 times now: it stays on the full side. Left as they are: Maw and Kalifa
+  (rare, several places on purpose), the Banespore and the Timber ravenok of its quests, eight units no recording had in view. Nine
+  of the 50 are the attackers of the Soldier holdout "Grimtail Ambush" (2223), which brings them itself, so they go in any case. For "Alchemical Potential"
+  and "Destructive Potential" (7854, 7855) and the animals of "Miner Yeti Report" (7698) 81 of 111 are left. Of world 1421's creatures
+  1,655 walk now, 1,681 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
+  there), designed (15 m, 20 %, 100 frames).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
   2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
   reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
