@@ -109,7 +109,15 @@ defmodule BezgelorWorld.Combat.PowerLinkRangeTest do
       "the ally who walked in got no Power Link"
     )
 
-    looks = for _ <- 1..60, do: Process.sleep(25) && linked?(ctx, ally, @t0)
+    # (with energy enough: from full, Power Link itself ends after about 3 s, which a slow machine takes for this)
+    looks =
+      for _ <- 1..60 do
+        fill(ctx, ctx.warrior)
+        Process.sleep(25)
+        linked?(ctx, ally, @t0)
+      end
+
+    assert linked?(ctx, ctx.warrior, @t0), "the Warrior's own Power Link ended"
     assert Enum.all?(looks), "Power Link went off in #{Enum.count(looks, &(not &1))} of 60 looks"
 
     # Each cast of the buff takes the last one's place, and nothing takes the buff off after it.
