@@ -294,16 +294,25 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   defp room_cfg(key), do: routes()["rooms"][key]
 
   @doc """
-  Where /c stuck and the Holo-Crypt put a player of a run under way (`Zone.TeleporterHooks.escape_checkpoint/2`):
-  the start of the room the group is in, or nil before the run and after it. The rooms are islands that only the
-  transfers reach, so the lobby (the instance's start) left a player outside the run (GitHub #2640).
+  Before the run, use the lobby. Once the Start Button is gone, /c stuck and the Holo-Crypt
+  use the group's room because the lobby cannot reach it (GitHub #2640). As on re-entry,
+  keep the final ring after completion: `finish_run/2` places the exit beside it.
   """
   @spec checkpoint(map()) :: {:ok, map(), String.t()} | nil
-  def checkpoint(%{index: index, complete: false, room: %{cfg: %{"start" => [x, y, z]} = cfg}}) when index >= 0 do
+  def checkpoint(%{index: index, complete: false, room: room}) when index >= 0,
+    do: room_checkpoint(room)
+
+  def checkpoint(%{index: index, rooms: rooms, complete: true, room: %{done: true} = room})
+      when index >= 0 and index == length(rooms) - 1,
+      do: room_checkpoint(room)
+
+  def checkpoint(_state), do: nil
+
+  defp room_checkpoint(%{cfg: %{"start" => [x, y, z]} = cfg}) do
     {:ok, %{world_id: @world, position: {x / 1, y / 1, z / 1}, rotation: {0.0, 0.0, 0.0}}, cfg["name"] || "this room"}
   end
 
-  def checkpoint(_state), do: nil
+  defp room_checkpoint(_room), do: nil
 
   # Put the group at the room's start; from `arrive_ms` later the room begins once a player steps out of the starter ring.
   defp go_to(s, ctx, index) do

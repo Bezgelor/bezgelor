@@ -5968,7 +5968,56 @@ docs/research/2026-10-14-death-and-flavour.md.
   own. A candidate with no zone of its own takes the map's zone at its place (`BezgelorData.ZoneMap`); the player's
   zone is read the same way, and with no terrain file the nearest Holo-Crypt of the world is used, and a terminal only
   where the world has none for the player's side — `BezgelorWorld.HoloCrypt.open_world/1` — designed
-- `Instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
+- `Dungeon and raid checkpoints: use the active route at release or at the end of /c stuck` —
+  shared map progress keeps a wipe, replacement or late release on the earned side of a crossing.
+  The run owns the checkpoint. A fresh run starts with no unlocks. Distance to the corpse cannot
+  undo progression. A fight starting during the stuck wait cancels the move. These are server rules
+  (guess); retail locations and timings are only known in part. The zone's map script selects the
+  destination for manual release, automatic release and living recovery.
+- `Dungeon checkpoint triggers` — derived locations (WorldLocation2 or existing room starts);
+  trigger choices are guesses except where stated. The [Reloaded notes](https://github.com/heyiamsven/Wildstar-Patch-Notes-Archive/blob/main/2015-09-28%20-%20Update%20Notes%20-%20WildStar%20Reloaded.md)
+  name the additional stations in Stormtalon's Lair, Skullcano and Sanctuary.
+  - Stormtalon's Lair: grounded, out-of-combat approaches east of the Channelers and on the
+    final ramp select WL50172 and WL50145. The bounds in `StormtalonsLair.approaching?/2`
+    keep the landing outside the pull. Aethros engagement after the Invoker selects WL20741
+    (engagement is reference, the landing beside objective 4867 is inferred). Entering the
+    final arena also counts if the group missed the ramp check.
+  - Protogames Academy: the group's welcome, launcher crossings and room transfers select
+    the existing stations, including the return to Basic. Ultimate Protogames keeps the last
+    starter ring after completion because the exit is there.
+  - Kel Voreth: Grond opens the pit stairs (WL40751). Drokk's pull selects WL50122.
+    After Drokk falls, check every second for a living player within 12 m of WL50123
+    (a short approach at forge height); pulling Trogun also establishes arrival. Client
+    Holo-Crypt props 7011346 and 7011347 stand beside the latter two points.
+  - Skullcano: Thunderfoot and Octog pulls select WL50130 and WL50138, beside props
+    7012020 and 7012036. Octog requires the chosen gauntlet. Cavern heat starts on the
+    tube side of the guide's initial 30 m follow range. A player who died can rejoin the
+    guide's 10 m field before heat resumes. After Octog, a living player within 15 m of
+    WL18093 (inside the door) or a Mordechai pull selects WL48261 outside the room.
+    The room-entry unlock follows the 2014-07-31 patch.
+  - Sanctuary: Shallaos opens WL50200. A wing pull selects its approach (WL34429–34431);
+    after reset use the station beside the boss (WL50207, 50206 or 50201). The hub
+    (WL38134) serves completed wings, the ritual and Selene.
+- `Raid checkpoint triggers` — the run uses the progression its map script can reconstruct.
+  Exact retail unlocks and orientation are unverified. Zero yaw is a default where facing
+  is unknown. Saved kills establish shared progress; personal console selections do not.
+  - Genetic Archives: after X-89 use the crossroads. Within 25 m of the Fetid or an
+    available wing approach, select that route; a wing pull also selects it. This distance
+    covers arrivals on the approach path. Fetid unlocks the Act 2 hub above Ohmna's pit.
+    Clearing Phageborn Convergence returns recovery to the floor-two teleporter (WL36754)
+    before the drop to Ohmna. Reloading a lockout restores the hub from Fetid's kill.
+  - Y-83: WL50188 requires both the open Quarantine Door and objective credit, or the
+    existing cleared save. The upper approach avoids the active arena.
+  - Datascape: engagements and miniboss deaths select the earned wing. A lost Guardian
+    partner respawns on reset so kills from different pulls cannot unlock the seal.
+    Use WL49660 (test-realm Oculus destination) for hub recovery and returns, with the
+    console 4 m east. The previous arrival and console had no surface within 7 m in
+    the client geometry check. Use the measured floors for Escher and Limbo.
+  - Redmoon Terror: follow the ordered kills to the Hub, Bowels, Engineering, Airlock
+    and Laveka approach. Retain the Airlock through the Bridge and Navigation Core:
+    WL53212 failed a local walk check and WL53213 intersected a prop. The final landing
+    uses the existing test-realm console destination WL51550 after the Starmap.
+- `Fallback instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
   Lair 4867 "Enable the Invoker's Holocrypt"); the place of every boss the group defeated` — patch
   notes: Datascape holocrypts unlocked after mini-bosses (2014-07-01), Skullcano's outside
   Mordechai's room (2014-07-31) — `HoloCrypt.instance/2` — derived (named), guess (boss places)

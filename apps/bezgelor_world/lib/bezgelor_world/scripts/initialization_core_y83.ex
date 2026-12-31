@@ -55,6 +55,24 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
   def start_at, do: @start
   def panels_needed, do: @panels_needed
 
+  # WorldLocation2 50188, beyond the door on the upper approach (floor -766.107).
+  # The April 8, 2015 Carbine deep dive mentions a Holo-Crypt; its trigger and
+  # location are design choices here. Event 595 requires Freebots and panels
+  # before it credits the door, even though six panels alone open it physically.
+  def checkpoint(%{door_open: true, door_credited: true}) do
+    {:ok, %{world_id: @world, position: {1286.869, -765.852, 1039.269}, rotation: {0.0, 0.0, 0.0}},
+     "Quarantine Door"}
+  end
+
+  def checkpoint(_run), do: nil
+
+  @impl true
+  def on_public_event_objective(@event, id, :succeeded, _count, ctx) do
+    if id == objectives().door, do: {[], %{state(ctx) | door_credited: true}}, else: :ok
+  end
+
+  def on_public_event_objective(_, _, _, _, _), do: :ok
+
   @doc """
   The event's objectives, from the data (#242: no objective id in the scripts' code, the encounter's `objectives`
   block): `%{kill, immortal, hard_mode, freebots, panels, door}`.
@@ -106,6 +124,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83 do
        dead: MapSet.new(),
        panels: MapSet.new(),
        door_open: cleared?,
+       door_credited: cleared?,
        done: cleared?,
        hard: false,
        failed: MapSet.new(),

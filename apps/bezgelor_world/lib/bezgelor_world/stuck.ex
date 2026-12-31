@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Stuck do
   1. **Open world: a Holo-Crypt** of the same world, the nearest of the player's region first
      (`BezgelorWorld.HoloCrypt.open_world/1`,
      the place "Wake at Holo-Crypt" uses: the Holo-Crypts of the client's maps the player's side may
-     use, and the Transmat Terminals only in a region without one; GitHub #100). **Instance: the instance's start**, so a group
+     use, and the Transmat Terminals only in a region without one; GitHub #100). **Dungeon or raid: the earned checkpoint**
+     even when the player is nearby. Otherwise **the instance's start**, so a group
      stays together (a deviation from "bind point first", which would take the player out of
      the dungeon).
   2. The player's **bind point**.
@@ -37,7 +38,8 @@ defmodule BezgelorWorld.Stuck do
   were locked inside the Fragment Zero expedition, whose steps could not be done). `/c leave`
   does the same at once (`BezgelorWorld.Instances.Leave`). The exception is an expedition whose group has
   moved on by a teleport (`BezgelorWorld.Scripts.Shiphand`, "Left behind"): the player who arrives at its
-  start is taken to the group, so a second `/c stuck` does not lead out there; `/c leave` does.
+   start is taken to the group, so a second `/c stuck` does not lead out there; `/c leave` does.
+   The same exit command remains available when a dungeon or raid checkpoint is active.
   """
 
   alias BezgelorData.Instances, as: InstanceData
@@ -145,6 +147,10 @@ defmodule BezgelorWorld.Stuck do
     end
   end
 
+  # The player's feet can be trapped very close to a run's safe landing.
+  defp far_instance_start_tier(%{checkpoint: {:ok, %{recovery_instance_id: _}, _}} = ctx),
+    do: instance_start_tier(ctx)
+
   # The instance's start, unless the player already stands there: then it is no help.
   defp far_instance_start_tier(ctx) do
     with {location, _, _} = tier <- instance_start_tier(ctx),
@@ -179,7 +185,8 @@ defmodule BezgelorWorld.Stuck do
 
   # -- tiers -----------------------------------------------------------------------------
 
-  defp instance_start(ctx) do
+  @doc "The instance entrance, or the safe arrival when its starting platform has flown away."
+  def instance_start(ctx) do
     doc = if Map.has_key?(ctx, :instance), do: ctx.instance, else: InstanceData.for_world(ctx.world_id)
 
     case InstanceData.start(doc) do
