@@ -127,6 +127,9 @@ defmodule BezgelorWorld.E2E.ZoneCrashSessionTest do
     assert_receive {:DOWN, ^down, :process, ^connection, _}, 30_000
     assert read_to_end(client.socket) == {:error, :closed}
 
+    # The connection's last word to the WorldManager is a cast: once this call is answered, it was read.
+    _ = :sys.get_state(WorldManager)
+
     assert WorldManager.get_session_by_character(ctx.character.id) == nil,
            "the character is still listed as online after its connection ended"
 

@@ -141,6 +141,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
+      # (13669, 13896: the arch of Exo-Lab XC42, #2598.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -154,7 +155,9 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  13147,
                  13_414,
                  13_421,
+                 13_669,
                  13714,
+                 13_896,
                  14634,
                  14979,
                  15016,

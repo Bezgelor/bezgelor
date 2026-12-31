@@ -59,6 +59,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   And what is in the medical refrigerators of the crashed ships (51030, 8025; 51319, 8848): the bit of its refrigerator
   set in the hidden count of the opened ones and its own in the step clear, so nobody takes it from a closed one.
 
+  The fires on what a quest has the player burn (`BezgelorWorld.Quest.BurnedUnits`) are read per unit too, each with the
+  index of the unit it stands on. The Resistance Tents' (30054, 5376) and the plague victims' (25274, 5754) have client
+  gates on that bit. The Dreg Tents' (24415, "Fire and Brimstone" 5609) has 8463, 5609 accepted, achieved or completed,
+  which would light every tent as the quest is taken; in three recordings of the live servers a tent does not burn until
+  the player burns it, and in one of them tents the player never touched start to burn as the quest is achieved
+  (https://www.youtube.com/watch?v=4UHJH34Y1OU&t=1686). Prerequisite 12141, which no client table names, says that: the
+  unit's bit in objective 0 set, or 5609 achieved or completed. That it is this fire's gate is our reading (GitHub
+  #3959). The shacks' fires (17672 to 17674, 4743) need no bit: each gate reads its shack's hidden step.
+
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
@@ -72,16 +81,24 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   set. So is the gate of a Scientist's scan target, which can also ask that the active path is the
   Scientist (52), that the unit's own bit in a scan mission is clear (107) or that such a mission is
   not complete (67): the Hoogle Statues of 3184 (2966) are for Scientists only, and each Sparking Wire
-  of 3156 (23245) is gone once scanned. Gates on the state of any other mission (54, 67, 155) or on
+  of 3156 (23245) is gone once scanned. So are the gates of the units of an Explorer's TRACKING missions (type 18),
+  which read the mission's state (155) and at most the path (52) and the faction (250): the traveler that stands at the start (60217 of 1097)
+  goes during a run, one that stands at the end (42900 of 1963) is there once the mission is done.
+  Gates on the state of any other mission (54, 67, 155) or on
   the unit's own bit in it (107) stay unapplied, and so do those of a unit that is no target of the
   scan mission they read (the merchants of Wigwalli Village, 8411): most hide a unit whose copy for
   the next state the zone does not have. So do gates on another path (52).
 
   The zone indexes its creatures' gates when it loads (`index/1`, the creature ids that
-  have one; `checklist_index/1`, those with a gate on a checklist bit) and works out, for a
-  player's quest log, which of its units that player does not see (`hidden/3`,
-  `checklist_hidden/3`). A gated unit the player needs now, whose copy for the player's step
-  the zone does not have, stays in view (`stand_ins/3`).
+  have one; `checklist_index/1`, those with a gate on a checklist bit and the units whose spawn entry names one) and
+  works out, for a player's quest log, which of its units that player does not see (`hidden/3`, `checklist_hidden/3`).
+  A gated unit the player needs now, whose copy for the player's step the zone does not have, stays in view
+  (`stand_ins/3`).
+
+  An entry of `designed_scenery.json` can name the gate of its one unit (`prerequisite_id`, a Prerequisite.tbl row of quest
+  conditions), for units of one creature that show at different steps: the three Trained Ravenok (33660) beside Dio, one for
+  each Escaped Ravenok returned (12414 to 12416: at least 1, 2 and 3 of "Raving Ravenok", 6597, or the quest achieved or
+  completed). Such an entry's creature has no gate on its own bit.
 
   A few units have no visibility prerequisite in their Creature2 row but are shown only past a
   quest step all the same (`@designed`): the unit stands for a state of the world the player has
@@ -183,12 +200,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   A unit can also be shown only from one step of a quest on (`{:from_step, quest, index}`: while that
   objective is the player's current step, and while the quest is achieved, until it is handed in):
 
-    * 47728, the second Greenbough Guardian of "Journey to Woodhaven" (6805): the Guardian that waits at
-      Woodhaven, the target of the third step, 11579 (TargetGroup 7658, whose only member it is), which
-      comes after climbing onto the first Guardian. Its row has no visibility prerequisite and no quest;
-      its designed spawn stood at the marker from the start (reports 538, 591, 1187, 1616). It shows
-      while 11579 is the current step and stays once the quest is achieved, until the hand-in, so it
-      does not vanish under a rider. `config :bezgelor_world, step_gates_off: [47728]` turns it off.
     * 36601, the Building Teleporter of "Horizon" (6959), a build animation prop at the marker of the
       wait 13760 (index 4): the construction. A recording of the quest on the retail servers shows no
       construction before the materials are used, and the construction standing in their place, with
@@ -371,8 +382,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     31_923 => {:objective_active, 6810, 1},
     # The Harmonious Portal of Power Uncorrupts (bez-933): shown while the quest is held.
     59_643 => {:quest_held, 9068},
-    # The second Greenbough Guardian of Journey to Woodhaven: from its step (11579, index 2) on.
-    47_728 => {:from_step, 6805, 2},
     # Spirit Guardian Bohumir of Sylvan Test of Courage: from the stone's use to his kill.
     33_560 => 13_084,
     # The Stormwing attackers of Skywatch Must Hold (#2153): while their kill (6538, index 1) is the step.
@@ -399,6 +408,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
        [
          {:all, [{:quest_held, 8811}, {:not, {:objective_active, 8811, 0}}]},
          {:all, [{:quest_held, 8817}, {:not, {:objective_active, 8817, 0}}]}
+       ]},
+    # Vicious Vlogg by the wreck of his ship: his own gate (10301) less its condition on the player's faction, which is not
+    # read here: "Light the Sky" (6181, 6518) with his ship shot down, or done, and "Bringing Back the Bounty" (6182,
+    # 6472), which he gives, not taken yet.
+    28_105 =>
+      {:any,
+       [
+         {:all, [9682, {:not, {:quest_held, 6182}}, {:not, {:all_completed, [6182]}}]},
+         {:all, [10_462, {:not, {:quest_held, 6472}}, {:not, {:all_completed, [6472]}}]}
        ]},
     # The holograms of the two Sim Core quests: while their kill (index 4) is the step.
     47_368 => {:objective_active, 8833, 4},
@@ -581,7 +599,18 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders".
   @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 54_696, 52_686, 51_030, 51_319]
 
-  defp whole_gate(creature_id) when creature_id in @whole_gates do
+  # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
+  # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
+  @fire_gates [30_054, 25_274]
+
+  # The Dreg Tents' fire (24415) is read per unit under 12141 (see the moduledoc). Its own 8463 still applies through
+  # `index/1`: an abandoned 5609 stays in the log as Mentioned with its bits, and 8463 puts the fires out.
+  @dreg_tent_fire 24_415
+  @dreg_tent_burned 12_141
+
+  defp whole_gate(@dreg_tent_fire), do: @dreg_tent_burned
+
+  defp whole_gate(creature_id) when creature_id in @whole_gates or creature_id in @fire_gates do
     case Store.get_creature_full(creature_id) do
       {:ok, %{prerequisiteIdVisibility: id}} when is_integer(id) and id > 0 -> id
       _ -> nil
@@ -698,7 +727,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   The checklist gates of `zone_creatures`: `creature_id => prerequisite_id` for a creature whose
   gate reads its own bit (`checklist_gate/1`), and `{:unit, unit_id} => {prerequisite_id, index}`
   for a unit that follows the unit it stands on (`follower_gate/1`): every unit of that creature
-  within #{@follow_radius} m of a unit its gate's objective counts, whose index it reads.
+  within #{@follow_radius} m of a unit its gate's objective counts, whose index it reads. A unit whose own
+  entry names a prerequisite (`prerequisite_id` of a designed spawn) has that one, with no index.
   """
   @spec checklist_index(map()) :: %{
           (non_neg_integer() | {:unit, non_neg_integer()}) =>
@@ -719,7 +749,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           into: %{},
           do: {id, gate}
 
-    for id <- ids, gate = follower_gate(id), gate != nil, reduce: own do
+    placed =
+      for {unit_id, %{spawn_def: %{prerequisite_id: gate}}} when is_integer(gate) <- creatures,
+          into: own,
+          do: {{:unit, unit_id}, {gate, nil}}
+
+    for id <- ids, gate = follower_gate(id), gate != nil, reduce: placed do
       acc -> Map.merge(acc, follow(creatures, ids, id, gate))
     end
   end
@@ -768,7 +803,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see by their checklist gate
   (`checklist_index/1`): the gate read with the unit's own index, as ServerEntityCreate sends it
-  (its spawn's, 0 when it has none; none from 32 up), or a follower's with its unit's index.
+  (its spawn's, 0 when it has none; none from 32 up), or a follower's with its unit's index; one its spawn entry names
+  is read with none.
   """
   @spec checklist_hidden(map(), map(), struct()) :: MapSet.t()
   def checklist_hidden(%{creatures: creatures} = zone, gates, %QuestLog{} = log)
@@ -783,7 +819,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
            {gate, idx} = key <- unit_gate(gates, unit_id, creature) do
         met =
           Map.put_new_lazy(met, key, fn ->
-            Prerequisite.met?(gate, %{quests: log, checklist_idx: idx})
+            Prerequisite.met?(gate, Map.put(view(log), :checklist_idx, idx))
           end)
 
         {if(met[key], do: hidden, else: MapSet.put(hidden, unit_id)), met}
@@ -867,7 +903,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # A checklist gate needs a spawn index. Its per-unit check is in hidden/3.
   def shown?({:checklist_set, _, _}, _log), do: false
 
-  def shown?(prerequisite, log), do: Prerequisite.met?(prerequisite, %{quests: log})
+  def shown?(prerequisite, log), do: Prerequisite.met?(prerequisite, view(log))
+
+  # A saved quest that could not be read counts as not taken for what a player sees: the copy of an NPC that stands before
+  # the quest stays, with the other quests it has to give. (Where a condition decides on a quest, an item or a spell, it
+  # counts as neither: `Spell.Prerequisite`.)
+  defp view(log), do: %{quests: Map.replace(log, :unread, %{})}
 
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see: those of a
@@ -1051,8 +1092,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @equal 1
 
   @doc """
-  The units of `zone_creatures` whose client gate reads only bits of path missions or is one of a
-  Scientist's scan targets (see the moduledoc), `%{unit_id => {prerequisite, checklist index}}`. The
+  The units of `zone_creatures` whose client gate reads only bits of path missions, is that of a power map's unit, or is
+  that of a Scientist's scan target (the moduledoc says what each may read), `%{unit_id => {prerequisite, checklist index}}`. The
   zone indexes them when it loads.
   """
   @spec path_index(map()) :: %{
@@ -1064,7 +1105,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           id != nil,
           {:ok, row} <- [Store.get_creature_full(id)],
           gate = Map.get(row, :prerequisiteIdVisibility, 0),
-          is_integer(gate) and gate > 0 and path_only?(gate, id, @max_depth),
+          is_integer(gate) and gate > 0,
+          path_only?(gate, id, @max_depth) or power_map_gate?(gate),
           into: %{},
           do: {id, gate}
 
@@ -1078,7 +1120,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   @doc """
   The units of `gates` (`path_index/1`) a player does not see; `view` is what the player's path holds
-  (`BezgelorWorld.Zone.PlayerPaths.unit_view/1`) and, as `:path`, the active path.
+  (`BezgelorWorld.Zone.PlayerPaths.unit_view/1`), the active path as `:path` and the player's faction as `:base_faction`.
   """
   @spec path_hidden(map(), map()) :: MapSet.t()
   def path_hidden(gates, view) do
@@ -1098,6 +1140,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # PathEnum Scientist, and PathMission.pathMissionTypeEnum of the scan missions.
   @scientist_path 2
   @scan_missions [2, 14, 20, 23]
+  # PrerequisiteType PathMissionState, and the mission type whose units it shows here.
+  @mission_state 155
+  @base_faction 250
+  @power_map 18
 
   defp path_only?(_id, _creature_id, 0), do: false
 
@@ -1120,6 +1166,38 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         false
     end
   end
+
+  # Does the gate read the state of a power map (PathMissionState, 155) and at most the active path and the
+  # player's faction beside it?
+  defp power_map_gate?(id) do
+    conditions = flat_conditions(id, @max_depth)
+
+    Enum.any?(conditions, &match?({@mission_state, _, _, _}, &1)) and
+      Enum.all?(conditions, fn
+        {@mission_state, _comparison, mission, _state} -> power_map?(mission)
+        {@path, _comparison, _object, _path} -> true
+        {@base_faction, _comparison, _object, _faction} -> true
+        _ -> false
+      end)
+  end
+
+  defp flat_conditions(_id, 0), do: [:too_deep]
+
+  defp flat_conditions(id, depth) do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.flat_map(conditions(entry), fn
+          {@nested, _comparison, nested, _value} -> flat_conditions(nested, depth - 1)
+          condition -> [condition]
+        end)
+
+      _ ->
+        [:unknown]
+    end
+  end
+
+  defp power_map?(mission_id),
+    do: match?(%{pathMissionTypeEnum: @power_map}, Paths.mission(mission_id))
 
   # Is `creature_id` a target of scan mission `mission_id`?
   defp scans?(mission_id, creature_id) do

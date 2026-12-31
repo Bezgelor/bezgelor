@@ -16,7 +16,10 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   drops every queued job and overlay, as a killed node would) and checks the
   database: the value is in exactly one place. A flush inside the path's
   transaction (logged as "inside a transaction") must not happen: it waits for
-  a writer that needs the rows the transaction holds.
+  a writer that needs the rows the transaction holds. So that such a wait has
+  something to wait for, a confirmed write that needs the character's row is
+  queued as each transaction of the path opens (`no_flush_in_transaction/1`):
+  another hand-in does the same in the game.
 
   The sandbox is one connection shared by every process, and a writer's job
   holds it while it runs: a job that just sleeps would make the loot's own
@@ -45,6 +48,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
     Mail,
     Marketplace,
     MailFixtures,
+    Runecrafting,
     SupplySatchel,
     Tradeskills
   }
@@ -56,7 +60,8 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   alias BezgelorWorld.Quest.{DbStore, QuestLog}
   alias BezgelorWorld.SocialCase
   alias BezgelorWorld.Trade.Server, as: TradeServer
-  alias BezgelorWorld.Zone.PlayerQuests
+  alias BezgelorWorld.SupplySatchel.Moves
+  alias BezgelorWorld.Zone.{PlayerPaths, PlayerQuests}
 
   alias BezgelorProtocol.Packets.World.{
     ServerAuctionBidResult,
@@ -88,6 +93,13 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   @omni_plasm 14_781
   @yellowbell 14_426
   @serum 14_978
+  # Iron Chunk (TradeskillMaterial 165); a breastplate with rune slots and a Fire rune.
+  @iron 81_821
+  @iron_material 165
+  @gear 1219
+  @fire_rune 78_240
+  # Cooking 1098: 2 Shellark Meat and 2 Stoutroot.
+  @meal [{14_266, 4}, {15_482, 4}]
 
   setup tags do
     if tags[:social],
@@ -102,6 +114,7 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   # Run `loot` (it queues an item or credits for `cid`) behind a slow write: both
   # stay queued until the writer resumes, @slow_ms after the loot is queued.
   defp behind_slow_write(cid, loot) do
+    Process.put(:looters, [cid | Process.get(:looters, [])])
     writer = writer(cid)
     :ok = :sys.suspend(writer)
 
@@ -153,11 +166,35 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
     :ok
   end
 
-  # Run the path; nothing flushes a queue inside its transaction.
+  # Run the path; nothing flushes a queue inside its transaction, with a confirmed write of each looter
+  # (`behind_slow_write/2`) queued the moment one opens.
   defp no_flush_in_transaction(fun) do
-    {result, log} = with_log([level: :warning], fun)
-    refute log =~ "inside a transaction", log
-    result
+    test = self()
+    ref = make_ref()
+    looters = Process.get(:looters, [])
+
+    queue = fn _event, _measurements, %{query: query}, _config ->
+      if query == "begin" and not WriteBehind.writer?() do
+        for cid <- looters, do: confirm_with_the_row(cid)
+        send(test, {ref, :queued})
+      end
+    end
+
+    :ok = :telemetry.attach(ref, [:bezgelor_db, :repo, :query], queue, nil)
+
+    try do
+      {result, log} = with_log([level: :warning], fun)
+      refute log =~ "inside a transaction", log
+      assert_received {^ref, :queued}, "no transaction of the path was seen"
+      result
+    after
+      :telemetry.detach(ref)
+    end
+  end
+
+  defp confirm_with_the_row(cid) do
+    work = fn -> {BezgelorDb.Tradeskills.lock_character!(cid), nil} end
+    :ok = WriteBehind.confirm(cid, "a hand-in", work, fn _written -> :ok end)
   end
 
   # A hard crash of the node: every queued write and overlay of these characters is gone.
@@ -560,6 +597,132 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
       assert count(c.id, @yellowbell) == 0
       assert SupplySatchel.count(SupplySatchel.load(c.id), @omni_plasm) == 0
       assert count(c.id, @serum) == 5
+    end
+
+    test "looted materials cooked on the grid are taken once, as the craft starts" do
+      p = player("Cook", level: 10)
+      c = %{id: cid(p), name: p.character.name, level: 10}
+      Tradeskills.enter_world(c.id, 50)
+      {:ok, _} = Tradeskills.teach_schematic(c.id, 1098, :admin)
+
+      behind_slow_write(c.id, fn ->
+        for {item, n} <- @meal, do: loot_item(c.id, item, n)
+      end)
+
+      ctx = %{character: c, session: %{}, station_check: fn _, _, _ -> true end}
+
+      assert {:ok, _packets} =
+               no_flush_in_transaction(fn ->
+                 Crafting.start(ctx, %{schematic_id: 1098, station_unit_id: 1, catalyst_item_id: 0})
+               end)
+
+      crash!([c.id])
+
+      assert %{"paid" => true} = BezgelorDb.Tradeskills.crafting_state(c.id).current_craft
+      for {item, _} <- @meal, do: assert(count(c.id, item) == 2)
+    end
+
+    test "a looted rune put in a slot leaves the bags once" do
+      p = player("Runesmith")
+      c = %{id: cid(p), name: p.character.name}
+
+      {:ok, model} =
+        Inventory.create(Inventory.load(c.id), @gear, 1, :admin,
+          attrs: %{runes: %{"slots" => [4, 2], "installed" => [0, 0]}}
+        )
+
+      {:ok, _} = Inventory.commit(model)
+      gear = Enum.find(rows(c.id), &(&1.item_id == @gear)).id
+      behind_slow_write(c.id, fn -> loot_item(c.id, @fire_rune) end)
+
+      assert {:ok, _packets, _} =
+               no_flush_in_transaction(fn ->
+                 Runecrafting.install(%{character: c, session: %{}}, %{
+                   item_guid: gear,
+                   rune_item_ids: [@fire_rune, 0]
+                 })
+               end)
+
+      crash!([c.id])
+
+      assert count(c.id, @fire_rune) == 0
+      assert Enum.find(rows(c.id), &(&1.item_id == @gear)).runes["installed"] == [@fire_rune, 0]
+    end
+  end
+
+  # -- the supply satchel -----------------------------------------------------------------
+
+  describe "the supply satchel" do
+    defp loot_iron(cid, count) do
+      before = SupplySatchel.load(cid)
+      {now, _, 0} = SupplySatchel.add(before, @iron, count)
+      SupplySatchel.save(cid, before, now, write_behind: true)
+    end
+
+    defp iron(cid), do: {count(cid, @iron), SupplySatchel.count(SupplySatchel.load(cid), @iron)}
+
+    test "a looted stack moved into it is in one place" do
+      p = player("Stower")
+      c = %{id: cid(p), name: p.character.name}
+      guid = behind_slow_write(c.id, fn -> loot_item(c.id, @iron, 30) end)
+
+      assert {:ok, _packets} =
+               no_flush_in_transaction(fn -> Moves.to_satchel(c, %{item_guid: guid, amount: 20}) end)
+
+      crash!([c.id])
+      assert iron(c.id) == {10, 20}
+    end
+
+    test "looted material moved out of it is in one place" do
+      p = player("Unpacker")
+      c = %{id: cid(p), name: p.character.name}
+      behind_slow_write(c.id, fn -> loot_iron(c.id, 30) end)
+
+      assert {:ok, _packets} =
+               no_flush_in_transaction(fn ->
+                 Moves.from_satchel(c, %{material_id: @iron_material, amount: 20, location: 1, bag_index: 0})
+               end)
+
+      crash!([c.id])
+      assert iron(c.id) == {20, 10}
+    end
+
+    test "looted material sold on the exchange from it is held by the order" do
+      s = player("Seller")
+      behind_slow_write(cid(s), fn -> loot_iron(cid(s), 30) end)
+
+      packets =
+        no_flush_in_transaction(fn ->
+          Marketplace.place_order(mctx(s), %{
+            order_id: 0,
+            item_id: @iron,
+            quantity: 20,
+            price_per_unit: 1_000,
+            price: 20_000,
+            buy?: false,
+            force_immediate?: false,
+            listed_at: 0,
+            expires_at: 0
+          })
+        end)
+
+      assert %ServerCommodityOrderResult{result: :ok} = find(packets, ServerCommodityOrderResult)
+      crash!([cid(s)])
+      assert iron(cid(s)) == {0, 10}
+      assert MarketDb.holdings().items == %{@iron => 20}
+    end
+
+    test "looted material paid for a path's build is paid once" do
+      p = player("Builder")
+      behind_slow_write(cid(p), fn -> loot_iron(cid(p), 30) end)
+
+      assert {:ok, _info, _packets} =
+               no_flush_in_transaction(fn ->
+                 PlayerPaths.take_items(%{character: %{id: cid(p)}}, [{@iron, 20}])
+               end)
+
+      crash!([cid(p)])
+      assert iron(cid(p)) == {0, 10}
     end
   end
 

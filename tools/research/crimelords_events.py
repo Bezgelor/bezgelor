@@ -39,10 +39,11 @@ EVENTS = {}
 
 
 def ev(eid, name, cat, variants, credit=None, counts=None, enter=None, gang=None, deadline=None, step_of=None, bonus=None, notes='', finish_last=True,
-       timers=None, points=None):
+       timers=None, points=None, early_kills=None):
     """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)]."""
     EVENTS[eid] = {'id': eid, 'name': name, 'cat': cat, 'gang': gang, 'variants': variants, 'credit': credit or {}, 'counts': counts or {},
-                   'enter': enter or [], 'deadline': deadline or {}, 'notes': notes, 'finish_last': finish_last, 'timers': timers or {}}
+                   'enter': enter or [], 'deadline': deadline or {}, 'notes': notes, 'finish_last': finish_last, 'timers': timers or {},
+                   'early_kills': early_kills or []}
 
 
 def kill(*cs, amount=None):
@@ -422,4 +423,4 @@ ev(369, 'Loose Ends (Darkspur)', 'finale',
    [('Darkspur', [[1411], [1412], [1413], [1414]], [U(1, 40406, 1, CLUBH, 0, 'boss', 'Haggar the Hammer (objectives 1412, 1414)'),
                                                      U(2, 40440, 3, off(CLUBH, -12, 8), 10, 'enemy', 'Darkspur Felon: the attack (objective 1413)'), U(2, 40441, 3, off(CLUBH, 12, 8), 10, 'enemy', 'Darkspur Gunman'),
                                                      U(2, 40442, 3, off(CLUBH, 0, 16), 10, 'enemy', 'Darkspur Button Man'), U(2, 40443, 2, off(CLUBH, 0, -12), 10, 'enemy', 'Darkspur Lackey')])],
-   credit={1413: kill(40440, 40441, 40442, 40443), 1414: kill(40406)}, counts={1413: 11}, enter=[1411, 1412], gang='darkspur', notes='Get to the clubhouse, survive the Darkspur attack and kill Haggar the Hammer.')
+   credit={1413: kill(40440, 40441, 40442, 40443), 1414: kill(40406)}, counts={1413: 11}, enter=[1411, 1412], early_kills=[1414], gang='darkspur', notes='Get to the clubhouse, survive the Darkspur attack and kill Haggar the Hammer.')

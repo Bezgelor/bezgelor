@@ -14,17 +14,28 @@ defmodule BezgelorWorld.BugReport.Chat do
       /c bug status          your recent reports and what became of them (also /c bug list)
       /c bug confirm <n>     a fixed report: it works now (closes it, with thanks)
       /c bug reopen <n> <words>  a fixed report: it still happens (reopens it with your words)
+      /c bug withdraw <n>    take back an open report: it leaves your list, the team keeps a copy
+      /c bug restore <n>     undo that
       /c bug retest          the retest queue: your fixed reports to check; for testers also
                              the beads marked for a retest, with the quest setup for each
       /c bug help            how it works
 
-  The retest queue is `BezgelorWorld.BugReport.Retest`.
+  The retest queue is `BezgelorWorld.BugReport.Retest`, taking a report back `BezgelorWorld.BugReport.Withdrawal`.
 
   `run/3` returns `{lines, session}`: the lines to show as system chat and the updated session.
   """
 
   alias BezgelorDb.BugReports
-  alias BezgelorWorld.BugReport.{Categories, Challenges, Context, Conversation, Reports, Retest}
+
+  alias BezgelorWorld.BugReport.{
+    Categories,
+    Challenges,
+    Context,
+    Conversation,
+    Reports,
+    Retest,
+    Withdrawal
+  }
 
   require Logger
 
@@ -35,6 +46,7 @@ defmodule BezgelorWorld.BugReport.Chat do
     "Found a problem? Type /c bug and I will ask a few short questions.",
     "Answer with /c bug 2 (a number from the list) or /c bug <your words>.",
     "/c bug cancel stops. /c bug list shows your earlier reports; /c bug confirm <n> or /c bug reopen <n> <words> answers a fix.",
+    "/c bug withdraw <n> takes back a report you no longer need; /c bug restore <n> brings it back.",
     "The developers read what you send. You can also use the Report a Bug window in the Interface menu."
   ]
 
@@ -50,12 +62,26 @@ defmodule BezgelorWorld.BugReport.Chat do
     text = String.trim(text)
 
     case String.split(text, ~r/\s+/, parts: 3) |> Enum.map(&String.downcase/1) do
-      [word] when word in ["help", "?"] -> {@help, session}
-      [word] when word in ["status", "list", "mine"] -> {status_lines(session, opts), session}
-      ["confirm" | rest] -> {confirm(rest, session, opts), session}
-      ["reopen" | _] -> {reopen(text, session, opts), session}
-      ["retest"] -> {retest_lines(session, tester?(session, opts), opts), session}
-      _ -> converse(text, session, opts)
+      [word] when word in ["help", "?"] ->
+        {@help, session}
+
+      [word] when word in ["status", "list", "mine"] ->
+        {status_lines(session, opts), session}
+
+      ["confirm" | rest] ->
+        {confirm(rest, session, opts), session}
+
+      ["reopen" | _] ->
+        {reopen(text, session, opts), session}
+
+      ["retest"] ->
+        {retest_lines(session, tester?(session, opts), opts), session}
+
+      [verb | rest] when verb in ["withdraw", "restore"] ->
+        take_back(verb, rest, text, session, opts)
+
+      _ ->
+        converse(text, session, opts)
     end
   end
 
@@ -97,6 +123,40 @@ defmodule BezgelorWorld.BugReport.Chat do
 
       _ ->
         ["Usage: /c bug reopen <report number> <what still happens>."]
+    end
+  end
+
+  # `withdraw 12` or `restore 12`. With other words it is the player's description of a problem ("withdraw
+  # button in the guild bank does nothing"), as any other text.
+  defp take_back(verb, [n], text, session, opts) do
+    case n |> String.trim_leading("#") |> Integer.parse() do
+      {id, ""} -> {taken_back(verb, session[:account_id], id), session}
+      _ -> converse(text, session, opts)
+    end
+  end
+
+  defp take_back("withdraw", [], _text, session, _opts),
+    do: {["Usage: /c bug withdraw <report number> (/c bug list shows the numbers)."], session}
+
+  defp take_back("restore", [], _text, session, _opts),
+    do:
+      {[
+         "Usage: /c bug restore <report number> (My bug reports on the website shows the ones you withdrew)."
+       ], session}
+
+  defp take_back(_verb, _words, text, session, opts), do: converse(text, session, opts)
+
+  defp taken_back("withdraw", account_id, id) do
+    case Withdrawal.withdraw(account_id, id) do
+      :ok -> Withdrawal.withdrawn_lines(id)
+      {:error, reason} -> [Withdrawal.refusal(reason)]
+    end
+  end
+
+  defp taken_back("restore", account_id, id) do
+    case Withdrawal.restore(account_id, id) do
+      {:ok, report} -> [Withdrawal.restored_line(report)]
+      {:error, reason} -> [Withdrawal.refusal(reason)]
     end
   end
 
@@ -331,7 +391,10 @@ defmodule BezgelorWorld.BugReport.Chat do
       id when is_integer(id) ->
         case recent(session, 5, opts) do
           [] ->
-            ["You have not sent any reports yet. Type /c bug to send one."]
+            # The ones they withdrew are not listed here.
+            if BugReports.count_for_account(id) == 0,
+              do: ["You have not sent any reports yet. Type /c bug to send one."],
+              else: ["No reports in your list. Type /c bug to send one."]
 
           reports ->
             ["Your latest reports:"] ++
@@ -356,9 +419,9 @@ defmodule BezgelorWorld.BugReport.Chat do
 
   @doc """
   The player's latest reports, newest first, as `/c bug status` lists them (shared with the Field
-  Kit): `[%{id, summary, quest_id, status, status_text, retest, filed_at}]`; `retest` is the
-  report's place in the retest queue (`BezgelorWorld.BugReport.Retest.state/2`: "check",
-  "awaiting_deploy", "works", "reopened") or nil.
+  Kit): `[%{id, summary, quest_id, status, status_text, retest, withdrawable, filed_at}]`; `retest`
+  is the report's place in the retest queue (`BezgelorWorld.BugReport.Retest.state/2`: "check",
+  "awaiting_deploy", "works", "reopened") or nil. The ones the player withdrew are left out.
   """
   @spec recent(map(), pos_integer(), keyword()) :: [map()]
   def recent(session, limit \\ 5, opts \\ []) do
@@ -376,6 +439,7 @@ defmodule BezgelorWorld.BugReport.Chat do
             status: r.status,
             status_text: Retest.status_text(r, retest),
             retest: state && Atom.to_string(state),
+            withdrawable: Withdrawal.withdrawable?(r),
             note: r.reply_note,
             filed_at: r.inserted_at
           })

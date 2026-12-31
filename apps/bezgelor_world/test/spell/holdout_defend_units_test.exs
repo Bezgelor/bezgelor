@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Spell.HoldoutDefendUnitsTest do
   # Scientist: "Generic Soldier Faction - Friendly" 1086, neutral to both player factions.
   @survivor %{type: :creature, faction: 1086, creature_id: 13_142}
   @scientist %{type: :creature, faction: 1086, creature_id: 32_070}
-  # Farside 2248's Tanglevine Hag is listed with the defend units but is of the
+  # Farside 2248's boss, the Tanglevine Hag, has "Defend" in its description but is of the
   # aggressive soldier faction 1084: a foe, left fightable.
   @hag %{type: :creature, faction: 1084, creature_id: 43_403}
 

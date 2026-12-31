@@ -63,6 +63,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           to: map(),
           label: String.t() | nil,
           challenge: non_neg_integer() | nil,
+          pressed: boolean(),
           to_faction: %{non_neg_integer() => map()}
         }
 
@@ -226,6 +227,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           to: to,
           label: e["label"],
           challenge: e["challenge"],
+          pressed: e["pressed"] == true,
           to_faction: to_faction(e["to_faction"])
         }
       end

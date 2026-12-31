@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   alias BezgelorWorld.Script.{Context, Encounter, Registry, SpellRows}
   alias BezgelorWorld.Script.ProtogamesAcademyTest.Spawner
   alias BezgelorWorld.Scripts.ProtogamesAcademy, as: Dungeon
-  alias BezgelorWorld.Scripts.ProtogamesAcademy.{Botherbot, FlameWave, Flameling, Generator, Gromka, Icebox, Invulnotron, Iruki, Launcher, SeekNSlaughter, Shrapnel, SuperInvulnotron, Wrathbone}
+  alias BezgelorWorld.Scripts.ProtogamesAcademy.{BombOTron, Botherbot, FlameWave, Flameling, Generator, Gromka, Icebox, Invulnotron, Iruki, Launcher, SeekNSlaughter, Shrapnel, SuperInvulnotron, Wrathbone}
 
   @invulnotron 67_475
   @invulnotron_vet 71_082
@@ -59,7 +59,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
   defp script_of(e), do: get_in(e, ["script", "encounter"])
   defp labelled?(label), do: is_binary(label) and Regex.match?(~r/^(derived|reference|guess)/, label)
 
-  defp modules, do: [Invulnotron, Gromka, Iruki, SeekNSlaughter, Icebox, SuperInvulnotron, Wrathbone]
+  defp modules, do: [Invulnotron, Gromka, Iruki, SeekNSlaughter, BombOTron, Icebox, SuperInvulnotron, Wrathbone]
 
   # -- the data ------------------------------------------------------------------------------------
 
@@ -4002,13 +4002,13 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert script_errors(zone) == []
     end
 
-    test "normal: the seven veteran-only challenges are failed at the start; veteran: the four whose mechanics are not built" do
+    test "normal: the seven veteran-only challenges are failed at the start; veteran: the three whose mechanics are not built" do
       zone = dungeon_zone(0)
       for id <- 4930..4936, do: assert(eventually(fn -> lost?(zone, id) end, 3_000), "#{id} on normal")
 
       zone = dungeon_zone(1)
-      for id <- 4930..4933, do: assert(eventually(fn -> lost?(zone, id) end, 3_000), "#{id} on veteran")
-      for id <- 4934..4936, do: refute(lost?(zone, id), "#{id} stays on veteran")
+      for id <- 4930..4932, do: assert(eventually(fn -> lost?(zone, id) end, 3_000), "#{id} on veteran")
+      for id <- 4933..4936, do: refute(lost?(zone, id), "#{id} stays on veteran")
     end
 
     test "a boss down completes its objective; the Launcher appears in the middle of the room at once, stays put, and throws who steps in" do
@@ -4707,6 +4707,60 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       for spell <- [76_269, 76_271, 76_278], do: trigger(zone, "ProtogamesAcademy", :on_creature_spell, [%{guid: 1}, spell, [player]])
       Process.sleep(300)
       refute lost?(zone, 4439), "Stay Off Target lost to Meteor Fire's circle"
+    end
+
+    # Short Fuse (Spell4 81663): "Unstable compound that explodes when destroyed."; it takes 3.3% of the bomb's health a
+    # second. The veteran Explosion (81665) has no cast time: cast by the kit, it went off as the bomb appeared.
+    defp veteran_bomb do
+      _ = capture_creature_spells()
+      zone = dungeon_zone(1, [{:creature, [71_204], module_of(71_204), spec_for(71_204)}])
+      player = join(zone, position: {10.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn_add, {71_204, {0.0, 0.0, 0.0}}})
+
+      bomb =
+        eventually(
+          fn ->
+            with [c | _] <- creatures_of(zone, 71_204, {0.0, 0.0, 0.0}, 5.0), do: c.entity.guid
+          end,
+          3_000
+        )
+
+      assert bomb, "no veteran Bomb-O-Tron"
+      # (the boss's spawn attacks at once: the bomb is in the fight)
+      {:ok, :damaged, _} = damage(zone, bomb, player, 1)
+      {zone, player, bomb}
+    end
+
+    test "Bomb-O-Tron Blitz: a veteran bomb goes off when it is destroyed, not as it appears; destroyed in time it keeps 4933" do
+      {zone, player, bomb} = veteran_bomb()
+      refute_receive {:creature_spell, 81_665, _}, 2_500
+      %{entity: %{health: health, max_health: max}} = Instance.get_creature(zone, bomb)
+      assert max == 60_000
+
+      assert rem(max - health - 1, 1_980) == 0 and health < max - 1,
+             "the fuse does not burn: #{health} of #{max}"
+
+      {:ok, :killed, _} = damage(zone, bomb, player, 1_000_000)
+      assert_receive {:creature_spell, 81_665, hit}, 2_000
+      assert player in hit
+      refute_receive {:creature_spell, 81_665, _}, 500
+      assert Instance.get_creature(zone, bomb) == nil, "its body stays"
+      refute lost?(zone, 4933)
+      assert script_errors(zone) == []
+    end
+
+    test "Bomb-O-Tron Blitz: a bomb that stands for 18 s loses 4933; its fuse destroys it after 31 s, and it goes off" do
+      {zone, player, bomb} = veteran_bomb()
+      Process.sleep(16_000)
+      refute lost?(zone, 4933), "lost before 18 s"
+
+      assert eventually(fn -> lost?(zone, 4933) end, 6_000),
+             "4933 kept with a bomb standing for 18 s"
+
+      assert Instance.get_creature(zone, bomb), "it went before its fuse was out"
+      assert_receive {:creature_spell, 81_665, hit}, 20_000
+      assert player in hit
+      assert script_errors(zone) == []
     end
 
     test "Scrapyard Cleanup: more than six Melee Mechs at once lose 4934 on veteran" do

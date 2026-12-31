@@ -329,5 +329,14 @@ defmodule BezgelorWorld.Quest.QuestInvariantsTest do
       {:ok, abandoned, _} = QuestLog.abandon(log, 3480)
       assert {:ok, _, _} = QuestLog.accept(abandoned, 3479, ctx(a))
     end
+
+    test "one whose save could not be read keeps the other from being taken" do
+      {:ok, a} = Info.get(3479)
+      log = QuestLog.new([%{id: 3480, unread: "broken"}])
+
+      refute QuestLog.meets_prerequisites?(log, a, ctx(a))
+      assert {:error, :not_loaded} = QuestLog.accept(log, 3479, ctx(a))
+      assert {:error, :not_loaded} = QuestLog.push(log, 3479, ctx(a))
+    end
   end
 end

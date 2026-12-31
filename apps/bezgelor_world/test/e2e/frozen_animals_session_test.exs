@@ -1,11 +1,14 @@
 defmodule BezgelorWorld.E2E.FrozenAnimalsSessionTest do
   @moduledoc """
   "Thawing Out the Wildlife" (Quest2 5061, Exile) and "Finding Frozen Fuzzies" (5367, Dominion) in Whitevale, from the
-  first frozen animal to the hand-in, by a client session: each cast of the quest's tool ends the ice of one animal,
-  which runs and leaves, and counts one; then the character logs in again beside the quest's receiver and hands in.
+  first frozen animal to the hand-in, by a client session: each cast of the quest's tool ends the ice of one animal and
+  counts one; then the character logs in again beside the quest's receiver and hands in. A thawed animal of 5367 runs
+  and leaves; one of 5061 does what the line on the screen says: it dies, attacks (and is killed) or runs, as in a
+  recording of the live game (https://www.youtube.com/watch?v=t2PDOLE3u0E&t=1130).
   """
   use BezgelorDb.DataCase
 
+  alias BezgelorCore.EntityId
   alias BezgelorProtocol.{StandingSpells, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{GroupRun, TestClient}
@@ -48,7 +51,7 @@ defmodule BezgelorWorld.E2E.FrozenAnimalsSessionTest do
         {5367, 166, 29_633, 8, [22_764, 22_765, 22_766, 22_767], {2468.6, -976.8, -138.4}, 22_465,
          {2398.6, -981.5, -160.9}}
       ] do
-    test "#{quest}: #{count} animals thawed, run, and gone, then handed in", %{port: port} do
+    test "#{quest}: #{count} animals thawed, each to its end, then handed in", %{port: port} do
       {quest, tool, count, animals} = {unquote(quest), unquote(tool), unquote(count), unquote(animals)}
       {start, {rx, ry, rz}} = {unquote(Macro.escape(start)), unquote(Macro.escape(at))}
       p = GroupRun.player("Thaw", 1, 1, 24, unquote(faction), at: {@world, 0, start})
@@ -74,10 +77,10 @@ defmodule BezgelorWorld.E2E.FrozenAnimalsSessionTest do
           client = TestClient.send_packet(client, :client_cast_objective_ability, cast)
           ice = StandingSpells.cast_id(unit)
           client = await(client, :server_spell_buff_remove, &match?(<<^ice::little-32, _::binary>>, &1))
-          client = await(client, :server_entity_destroy, &match?(<<^unit::little-32, _::binary>>, &1))
+          client = thawed(quest, client, p, unit)
           GroupRun.until(fn -> [n] == MemoryStore.dump(id).quests[quest].objectives end, "animal #{n} counted")
-          # (the tool's own cooldown)
-          {client, _} = TestClient.collect(client, 2_500)
+          # (the tool's own cooldown of 4 s)
+          {client, _} = TestClient.collect(client, 4_500)
           {client, [unit | done]}
         end)
 
@@ -105,6 +108,28 @@ defmodule BezgelorWorld.E2E.FrozenAnimalsSessionTest do
     end
   end
 
+  # What the thawed animal does, to its end. LocalizedText 175184 "The sudden thawing process kills the animal.", 175185
+  # "The animal, confused and disoriented, attacks you.", 175186 "Terrified by the thawing process, the animal runs for
+  # its life."
+  defp thawed(5367, client, _p, unit), do: await_unit(client, :server_entity_destroy, unit)
+
+  defp thawed(5061, client, p, unit) do
+    {client, <<text::little-32, _::binary>>} = TestClient.expect(client, :server_story_panel_custom_show, 20_000)
+
+    case text do
+      175_184 ->
+        await_unit(client, :server_entity_death_state, unit)
+
+      175_185 ->
+        client = await_unit(client, :server_entity_faction, unit)
+        Instance.damage_creature({@world, 1}, unit, EntityId.player(p.character.id), 1_000_000)
+        await_unit(client, :server_entity_death_state, unit)
+
+      175_186 ->
+        await_unit(client, :server_entity_destroy, unit)
+    end
+  end
+
   # The nearest animal of the quest nobody of this session used yet.
   defp nearest(animals, start, done) do
     animals
@@ -118,6 +143,8 @@ defmodule BezgelorWorld.E2E.FrozenAnimalsSessionTest do
         c.entity.creature_id in ids,
         do: {c.entity.guid, c.entity.position}
   end
+
+  defp await_unit(client, opcode, unit), do: await(client, opcode, &match?(<<^unit::little-32, _::binary>>, &1))
 
   # The next packet of `opcode` that is the one meant.
   defp await(client, opcode, meant?, tries \\ 400) do

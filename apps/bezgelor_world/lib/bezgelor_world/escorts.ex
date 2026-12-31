@@ -26,6 +26,11 @@ defmodule BezgelorWorld.Escorts do
   on the walker itself (`attacker_maul/0`). A group left standing can therefore bring the walker down,
   and its death fails the escort as any other unit's does.
 
+  An escort whose objective is SucceedCSI on a unit with an activate spell sets out when its player has **used** that
+  unit (`starts_on_use`; the Pack Kurg of 4749, "Inspecting Supplies"). One a recording of the live game shows has a
+  `scene` (`route/1`): who walks along with the unit, who ambushes it at the spline's own events (it stands until they are
+  dead), what they say, and who greets it at the end.
+
   The designed choices are in docs/design/designed-values.md ("Escorts and tours"): when an escort starts
   (`start_range/0`), how far behind the player may fall before it waits (`wait_range/0`) and before it
   fails (`fail_range/0`), how long the unit stays at the end (`park_ms/0`), one unit per player, and a
@@ -46,6 +51,7 @@ defmodule BezgelorWorld.Escorts do
           creature_id: non_neg_integer(),
           copies: [non_neg_integer()],
           points: [{float(), float(), float()}],
+          destination: {number(), number(), number()},
           destination_yaw: float(),
           speed: float(),
           events: %{non_neg_integer() => map()},
@@ -56,6 +62,8 @@ defmodule BezgelorWorld.Escorts do
           truffle_creature_id: non_neg_integer() | nil,
           lines: %{optional(atom()) => pos_integer() | String.t()},
           challenge_id: pos_integer() | nil,
+          starts_on_use: boolean(),
+          scene: map() | nil,
           provenance: String.t()
         }
 
@@ -74,7 +82,7 @@ defmodule BezgelorWorld.Escorts do
   @attacker_maul_range 12.0
   @truffle_offset 2.5
 
-  @doc "An escort starts when its player is this close to the route's start (sideways)."
+  @doc "An escort starts when its player is this close to the route's start (sideways), unless it `starts_on_use`."
   def start_range, do: Application.get_env(:bezgelor_world, :escort_start_range, @start_range)
 
   @doc "An escort's unit waits at its next point while its player is farther than this from it."
@@ -145,14 +153,23 @@ defmodule BezgelorWorld.Escorts do
   def truffles(%{truffles: truffles}), do: truffles
   def truffles(_route), do: []
 
-  @doc "How long the unit stays where it arrived before it goes."
+  @doc "How long the unit stays where it arrived before it goes (one with a scene goes at once)."
   def park_ms, do: Application.get_env(:bezgelor_world, :escort_park_ms, @park_ms)
 
   @doc """
   How fast a route's unit walks, units/s: the route's `speed` (its model's walkLand times its
-  MoveSpeedMultiplier). `config :bezgelor_world, escort_speed: n` overrides it (tests).
+  MoveSpeedMultiplier, or what a recording shows). `config :bezgelor_world, escort_speed: n` overrides it (tests).
   """
   def speed(route), do: Application.get_env(:bezgelor_world, :escort_speed, route.speed) / 1
+
+  @doc "Does the use of a unit of Creature2 `creature_id` send an escort off (4749's Pack Kurg)?"
+  @spec starts_on_use?(non_neg_integer()) :: boolean()
+  def starts_on_use?(creature_id),
+    do:
+      Enum.any?(
+        Store.escort_routes(),
+        &(&1[:starts_on_use] == true and &1.creature_id == creature_id)
+      )
 
   @doc "Is QuestObjective `objective_id` an escort or a watch (done only when its unit arrives)?"
   @spec escort?(non_neg_integer()) :: boolean()
@@ -235,7 +252,7 @@ defmodule BezgelorWorld.Escorts do
   def route(objective_id) do
     with {:ok, %{kind: kind} = record} when kind in ["escort", "watch"] <-
            Store.get_escort_route(objective_id),
-         {:ok, points} when length(points) >= 2 <- points(record),
+         {:ok, points} when length(points) >= 2 <- points(record) |> as_far_as(record),
          {:ok, info} <- Info.get(record.quest_id),
          index when is_integer(index) <-
            Enum.find_index(info.objectives, &(&1.id == objective_id)) do
@@ -249,6 +266,7 @@ defmodule BezgelorWorld.Escorts do
          creature_id: record.creature_id,
          copies: record[:copies] || [],
          points: points,
+         destination: List.to_tuple(record[:destination] || Tuple.to_list(List.last(points))),
          destination_yaw: (record[:destination_yaw] || 0.0) / 1,
          speed: (record[:speed] || 3.0) / 1,
          events: Map.new(record[:events] || [], &{&1.node, &1}),
@@ -263,12 +281,20 @@ defmodule BezgelorWorld.Escorts do
          lines: record[:lines] || %{},
          # The challenge whose goal the walk's end is (1054, "Carry the Cassian Urn to the graveyard before time runs out").
          challenge_id: record[:challenge_id],
+         starts_on_use: record[:starts_on_use] == true,
+         scene: record[:scene],
          provenance: record[:provenance]
        }}
     else
       _ -> :error
     end
   end
+
+  # The way of a scene whose unit arrives before its spline ends.
+  defp as_far_as({:ok, points}, %{scene: %{arrival: %{node: node}}}),
+    do: {:ok, Enum.take(points, node + 1)}
+
+  defp as_far_as(points, _record), do: points
 
   # `attackers`: the creature ids a protect escort spawns on its walker, and the points on the route
   # it spawns them at (`Escorts.attacker_nodes/1`).
@@ -333,6 +359,16 @@ defmodule BezgelorWorld.Escorts do
       end
     end)
   end
+
+  @doc "The ambush of `route`'s scene at its point `leg` (`%{creature_ids, text_id, speaker}`), or nil."
+  def ambush(%{scene: %{ambushes: ambushes}}, leg), do: Enum.find(ambushes, &(&1.node == leg))
+  def ambush(_route, _leg), do: nil
+
+  @doc "The creatures of a route's ambushes, `[]` for one with none."
+  def ambushers(%{scene: %{ambushes: ambushes}}),
+    do: ambushes |> Enum.flat_map(& &1.creature_ids) |> Enum.uniq()
+
+  def ambushers(_route), do: []
 
   @doc "The creatures a route's unit can be (`walker/2`): its own and its copies."
   @spec creatures(route()) :: [non_neg_integer()]

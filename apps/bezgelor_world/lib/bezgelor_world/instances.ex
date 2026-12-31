@@ -394,6 +394,17 @@ defmodule BezgelorWorld.Instances do
     {Map.merge(location, %{instance_id: @open_world, instance: nil, clear_return: true}), %{}}
   end
 
+  @doc """
+  Does the player of this session wait for a match (`Matching.Manager.waiting?/1`)? Yes when the queue does not answer:
+  the one who asks would log them out for doing nothing (`BezgelorProtocol.Inactivity`).
+  """
+  def waiting_for_match?(session) do
+    case session[:character_id] || get_in(session, [:character, Access.key(:id)]) do
+      nil -> false
+      cid -> BezgelorWorld.Matching.Manager.waiting?(cid) != false
+    end
+  end
+
   @doc "Forget the instance return once a login at the return point has succeeded."
   def login_admitted(%{spawn_location: %{clear_return: true}, character_id: id}) do
     safe_db(fn -> BezgelorDb.Instances.clear_return(id) end)
@@ -488,10 +499,14 @@ defmodule BezgelorWorld.Instances do
   @doc "The return location of the connection's player (session, database, default)."
   @spec exit_location(map()) :: map()
   def exit_location(session) do
-    session[:instance_return] ||
-      return_location(safe_db(fn -> BezgelorDb.Instances.get_return(session[:character_id]) end)) ||
+    outside(session[:instance_return]) ||
+      outside(return_location(safe_db(fn -> BezgelorDb.Instances.get_return(session[:character_id]) end))) ||
       default_return(session[:world_id], session[:character] || %{})
   end
+
+  # A place inside an instanced world is no way out of one.
+  defp outside(%{world_id: world_id} = location), do: if(!Rules.instanced?(world_id), do: location)
+  defp outside(_none), do: nil
 
   @doc """
   Teleport the connection's player out of its instance to its return location

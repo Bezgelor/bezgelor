@@ -410,6 +410,18 @@
    }
   },
   {
+   "name": "Exo-Lab XC42",
+   "world_zone_ids": [],
+   "world_ids": [1833],
+   "factions": [],
+   "provenance": "derived",
+   "basis": "The lab's WorldZone 1978 lies in Malgrave (377), by way of 1933 and 1928. A recording of the live servers (Exile, https://www.youtube.com/watch?v=J6nSoJ-Dwog, from 2:17:20) names only the loot of its robots in the chat; it names no reputation at the quests' hand-ins either, so it does not settle this.",
+   "without": {
+    "exile": "The lab lies under Malgrave, and none of Malgrave's reputations counts any creature of it as an enemy.",
+    "dominion": "The lab lies under Malgrave, and none of Malgrave's reputations counts any creature of it as an enemy."
+   }
+  },
+  {
    "name": "War of the Wilds",
    "world_zone_ids": [],
    "world_ids": [1393],

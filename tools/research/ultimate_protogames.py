@@ -678,9 +678,13 @@ def kits():
     # Lost and Found
     k.append(kit('crate', 'Crate', 62548, [], CRATE_HP, stationary=True, auto=False, passive=True, leash=200.0,
                  note='Creature2 62548 "[UP] e2673 - Crate Destruction - Crate": one of the 80 crates of objective 2673 (the group destroys them); health a guess', label='derived (creature) / guess (health)'))
-    k.append(kit('mondos-crate', "Mondo's Crate", 62549, [], 40000, stationary=True, auto=False, passive=True, leash=200.0,
-                 note='Creature2 62549 "[UP] e2673 - Crate Destruction - Big Crate": breaking it releases Mondo\'s Monstrosity (challenge 2920 "Mondo\'s Crate": within 60 s); health a guess',
-                 label='derived (creature) / guess (health)'))
+    e = kit('mondos-crate', "Mondo's Crate", 62549, [], 40000, stationary=True, auto=False, passive=True, leash=200.0,
+            note='Creature2 62549 "[UP] e2673 - Crate Destruction - Big Crate": breaking it releases Mondo\'s Monstrosity (challenge 2920 "Mondo\'s Crate": within 60 s); health a guess',
+            label='derived (creature) / guess (health)')
+    # The group finder only offers Prime, which runs as a veteran instance, and a tuning has no fallback to another difficulty:
+    # without this row the crate keeps its Creature2 health override of 10,000,000,000 and the room can't end.
+    e['script']['encounter']['tuning']['veteran'] = dict(e['script']['encounter']['tuning'][N])
+    k.append(e)
     e = kit('stray-swarmling', 'Stray Swarmling', 62576, [S('Pounce', 72797, 6000, 14000, 'random_player')], 30000,
             note='Creature2 62576 "[UP] e2673 - Crate Destruction - Stray Swarmling"; Swipe 72795, Swing 72796 (derived); health a guess')
     e['script']['encounter']['auto_attack'] = [72795, 72796]
@@ -953,7 +957,9 @@ def rooms():
                  'client objective 2873; On Fire is Spell4 72628', spells=[72628], max=1, distinct=True),
             rule(2871, 'optional', 'no_death', 'No Deaths: complete the event without anyone in your group dying', 'derived (objective) / guess (scope)', 'client objective 2871'),
             unbuilt(2867, 'challenge', 'Incinerate: hit all 3 tanks with Incinerate without letting Incinerate hit more than one player', 'the Incinerator\'s line does not hurt the tanks'),
-            unbuilt(2870, 'challenge', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'needs the tanks to share health tracking'),
+            rule(2870, 'challenge', 'health_low', 'Redemption Value: get all of the tanks to 50% health without destroying any of them', 'derived (objective) / guess (how it is counted)',
+                 'client objective 2870: Redemption Value: get all of the tanks to 50% health without destroying any of them. All three tanks stand at 50% of their health or less at one moment, looked at every 0.5 s; it is lost when one is destroyed before that',
+                 creatures=[62542, 62543, 62546], pct=50),
         ])
     R['petting_zoo'] = dict(
         name='Pest Control (Protostar Petting Zoo)', kind='event', objective=2672, extra_main=[], zone=4348, start=plus(A(41741), 5.0, 5.0),

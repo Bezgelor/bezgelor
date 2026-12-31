@@ -60,16 +60,19 @@ defmodule BezgelorWorld.Progress.CrimsonIsleShipControlsTest do
 
   # What a PlayerQuests call publishes to the character's tracker (Progress.publish/2).
   defp published(fun) do
-    Process.put(:quest_tx, true)
-    Process.put(:quest_tx_publish, [])
+    {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, @character_id, nil)
     fun.()
+    Registry.unregister(BezgelorWorld.Progress.Registry, @character_id)
+    # (That the zone was entered is told each time.)
+    Enum.reject(received(), &(elem(&1, 0) == :zone_entered))
+  end
 
-    events =
-      for {@character_id, event} <- Enum.reverse(Process.get(:quest_tx_publish, [])), do: event
-
-    Process.delete(:quest_tx)
-    Process.delete(:quest_tx_publish)
-    events
+  defp received do
+    receive do
+      {:progress, event} -> [event | received()]
+    after
+      0 -> []
+    end
   end
 
   defp feed(tracker, events) do
