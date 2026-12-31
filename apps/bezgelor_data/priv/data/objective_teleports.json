@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -1066,6 +1066,28 @@
    "derived": "The panel itself moved the player until a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, from 14:45) showed that it does not: the player uses it, sees Calidor's cinematic, and stands at the panel again with the step 'Leave the Recombination Chamber' to do. No quest gate on the entry: the pad's own light decides (issue 2747)."
   },
   {
+   "creature": 26475,
+   "quest": null,
+   "label": "Dark Mysteries (path mission 1304): the Eldan Teleport Panel on the ledge of Exo-Lab A37, into the secret room",
+   "to": {
+    "world_location": 19747
+   },
+   "provenance": "derived",
+   "pressed": true,
+   "derived": "A retail recording (youtu.be/kHUNJJkbwxg, 1:43 to 1:46): the Explorer presses the panel and stands on the round pad of the secret room, which is WorldLocation2 19747 (zone 1334, the inside zone of PathExplorerDoor 34, whose entrance row 54 pairs this panel with 26476). The generator's rule does not write the pair: the row's surface marker (25803) is 360 m away, and the zone's exit marker (19746) is the foot of the panel out. Used by the Explorer's own click only (`pressed`)."
+  },
+  {
+   "creature": 26476,
+   "quest": null,
+   "label": "Dark Mysteries (path mission 1304): the Eldan Teleport Panel in the secret room of Exo-Lab A37, back out",
+   "to": {
+    "world_location": 19748
+   },
+   "provenance": "derived",
+   "pressed": true,
+   "derived": "The same recording, 2:07 to 2:10: the player presses the panel and stands on the ledge a few metres from the panel in (26475), in sight of it; WorldLocation2 19748 is the one marker there that is not the panel itself (3.9 m from it, zone 2878)."
+  },
+  {
    "creature": 40754,
    "quest": null,
    "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
@@ -1692,6 +1714,16 @@
    },
    "provenance": "derived",
    "derived": "Avra's Lair (WorldZone 1117, under Whitevale, world 51): WorldLocation2 15903, at the entrance end, facing into the lair and 7.8 m in front of its exit marker (20731, and 15954 of the quest's 'Leave Black Hoods Secret Hideout' 15610 at the same spot), which faces it: the player arrives there, and Boyd inside the lair (21971) stands on the exit marker. The quest's next steps are there: 'Meet with Avra Darkos for debriefing in the Black Hoods Secret Hideout' (7655, WorldLocation2 15949, 158 m into the lair), and the captured 'Q5263 - The Emissary - Teleport to Thermock Hold / Snowfade Grounds / Locus Dawn' pads (44594-44596) are the way back. The prompt's spell is a client Yes/No (CSI) with a QuestAdvanceObjective of another quest and no teleport: the move was the retail server's (GitHub #2181). A recording of the live game (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=26) shows the arrival there, with Boyd 7.5 m ahead on the right; BezgelorWorld.Scripts.AvrasLair makes the move, after the agent's blow."
+  },
+  {
+   "creature": 20368,
+   "quest": 5112,
+   "label": "Escape from Junction Snowshadow: the bunker's back door ('Snowshadow ICI Escape Door', Creature2 20368), used for 'Escape from Junction Snowshadow via the Rear Exit' (7336), leads onto the bunker's roof",
+   "to": {
+    "world_location": 14960
+   },
+   "provenance": "derived",
+   "derived": "Two recordings of the quest have the player on the roof beside its hatch, with the chopper of the next step (52811) before them, as the door's cast ends (https://www.youtube.com/watch?v=cEjp957jYxA&t=1055s and https://www.youtube.com/watch?v=s81vlgryVcE&t=84s). WorldLocation2 14960, the marker of that step (7357), has the hatch and the chopper where the recordings have them, seen the way it faces, matched in the client; the other place on that roof (38516) has them behind the player."
   },
   {
    "creature": 21969,

@@ -228,6 +228,15 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     refute Teleport.in_world?(session, Map.put(location, :world_change, true))
   end
 
+  test "a rider whose trip keeps the mount is moved in place in the open world only" do
+    session = %{world_id: @world_a, entity_guid: 5, instance_id: 1, mount_guid: 6}
+    location = %{world_id: @world_a, position: {0.0, 0.0, 0.0}, instance_id: 1, instance: nil, keep_mount: true}
+    assert Teleport.in_world?(session, location)
+    refute Teleport.in_world?(session, %{location | world_id: @world_b})
+    refute Teleport.in_world?(%{session | instance_id: 7}, %{location | instance_id: 7})
+    refute Teleport.in_world?(session, Map.put(location, :world_change, true))
+  end
+
   test "teleport within the same world with world_change: leaves the instance, re-adds the player in NexusForever order",
        %{character: character, state: state} do
     state = log_in(state, character)
@@ -638,6 +647,26 @@ defmodule BezgelorWorld.Travel.TeleportTest do
     state = Connection.leave_world(state)
     state = log_in(state, Characters.get_character(character.id))
     assert zone_seed(state.session_data.world_id, state.session_data.entity_guid) == QuestLog.daily_seed()
+  end
+
+  test "a new quest day reaches a player who is online: packet, log and session, once", %{character: character, state: state} do
+    state = log_in(state, character)
+    guid = state.session_data.entity_guid
+    assert zone_seed(@world_a, guid) == QuestLog.daily_seed()
+
+    # Wednesday 23 December 2026: the daily and the weekly quests reset. A past day: on the real one nothing is new.
+    now = ~U[2026-12-23 10:00:05Z]
+    seed = QuestLog.daily_seed(now)
+    BezgelorWorld.Quest.DayReset.check(now)
+    assert zone_seed(@world_a, guid) == seed
+    assert_receive {:daily_seed, ^seed}
+    payload = <<seed::little-64, 3>>
+    assert_receive {:"$gen_cast", {:send_packet, :server_quest_periodic_reset, ^payload}}
+    assert {:noreply, %{session_data: %{daily_seed: ^seed}}} = Connection.handle_info({:daily_seed, seed}, state)
+
+    BezgelorWorld.Quest.DayReset.check(now)
+    assert zone_seed(@world_a, guid) == seed
+    refute_received {:daily_seed, _}
   end
 
   defp zone_seed(world, guid) do
@@ -1733,13 +1762,14 @@ defmodule BezgelorWorld.Travel.TeleportTest do
       assert system_text(payload) ==
                "Several terminals match: Fort Glory, Fort Vigilance. Be more specific."
 
-      # More than five matches: the first five and how many more ("n" matches ten).
+      # More than five matches: the first five and how many more ("n" matches twelve,
+      # Farside's two landings among them).
       assert {:reply_multi_world_encrypted, [_, {:server_chat, payload}], _} =
                ClientChatHandler.handle(chat("!teleport transmat n"), state)
 
       assert system_text(payload) ==
                "Several terminals match: Eldan Excavation Site, Locus Dawn, Snowfade Grounds, " <>
-                 "Dominion Camp, Prosperity Junction (and 5 more). Be more specific."
+                 "Dominion Camp, Prosperity Junction (and 7 more). Be more specific."
     end
 
     test "transmat with no name lists the world's terminals and the usage names the form",

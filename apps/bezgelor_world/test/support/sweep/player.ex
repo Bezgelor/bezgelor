@@ -770,12 +770,21 @@ defmodule BezgelorWorld.Sweep.Player do
     p = go(p, route.world_id, start)
 
     p =
+      if route.starts_on_use,
+        do: start_holdout(p, %{world: route.world_id, position: start}, route.creature_id),
+        else: p
+
+    p =
       Enum.reduce_while(1..600, p, fn _, p ->
         p = guard(p)
 
         if done?(p, idx, max) or p.deadline < System.monotonic_time(:millisecond) do
           {:halt, p}
         else
+          # (an ambush of its scene holds the unit up until it is beaten)
+          foe = Enum.find_value(BezgelorWorld.Escorts.ambushers(route), &live_unit(p, &1, p.s.position))
+          p = if foe, do: act(p, :kill, foe), else: p
+
           copy =
             p.s
             |> Bot.sweep_creatures_near(p.s.position, 150.0, false)

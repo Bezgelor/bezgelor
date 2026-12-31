@@ -39,6 +39,8 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
   @hoogle_place {1064.557, -955.3417, -2304.819}
   # "M1714 - Shield of the Hoogle Guardian - Scan Spell" (info 375's spell4IdBuff00).
   @hoogle_shield 34_686
+  # "M1714 - Hoogle Totem Protection Aura" (dataBits01 of that spell's row).
+  @hoogle_protection 34_687
 
   @moodie_mojo 1725
   @darkloam_totem 31_161
@@ -146,21 +148,24 @@ defmodule BezgelorWorld.Zone.CelestionTotemScansTest do
 
   # "M1714 - Shield of the Hoogle Guardian - Scan Spell" (34686, PathScientistCreatureInfo 375's
   # spell4IdBuff00) is aimed at its own caster (Spell4TargetMechanics 1, targetType 0); its one row
-  # is a 30 s Fluff on the target (targetFlags 2) whose visuals (Spell4VisualGroup 6058) are the
-  # totem's: a purple ring pulse decal at scale 15 and a pink comet at scale 40. Cast on the
-  # scientist they filled the player's screen with flashes while the Fluff lasted. It is the
-  # scanned totem's: it goes on the totem.
-  test "the Shield of the Hoogle Guardian goes on the scanned totem, not on the scientist" do
+  # is a 30 s Fluff on the target (targetFlags 2) whose visuals (Spell4VisualGroup 6058) are a purple
+  # ring pulse decal at scale 15 and a pink comet at scale 40. They filled the player's screen with
+  # flashes while the Fluff lasted, first on the scientist and then on the totem beside them. So no
+  # client is told of it, and the scientist has the protection its row names (34687).
+  test "a scanned Hoogle Totem protects the scientist, and its flashing shield is not cast" do
     {zone, guid} = scientist_at(@hoogle_place, 9_101_018)
     {_marker, _parameters} = scan(zone, guid, @hoogle_totem, @hoogle_place)
     [totem | _] = creatures_of(zone, @hoogle_totem, @hoogle_place, 5.0)
 
     assert %{completed: false, flags: 20} = await_mission(@hoogle_totems, 60_000)
 
-    shielded? = fn -> @hoogle_shield in creature_spells(zone, totem.entity.guid) end
-    assert eventually(shielded?, 5_000), "the totem does not hold the shield"
+    protected? = fn -> @hoogle_protection in player_spells(zone, guid) end
+    assert eventually(protected?, 5_000), "the scientist does not have the totem's protection"
 
-    refute @hoogle_shield in player_spells(zone, guid), "the scientist holds the totem's shield"
+    refute @hoogle_shield in player_spells(zone, guid), "the scientist holds the flashing shield"
+
+    refute @hoogle_shield in creature_spells(zone, totem.entity.guid),
+           "the totem holds the flashing shield"
   end
 
   defp player_spells({world_id, instance_id}, guid) do

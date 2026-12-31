@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.HeldHazards
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, DiminishingReturns, ForcedAction, PlayerProperties, ThreatControl}
   alias BezgelorWorld.Zone.CreatureShield
 
   @entity_type_non_player 0
@@ -215,6 +215,10 @@ defmodule BezgelorWorld.Spell.Unit do
   # (Zone.TetherAnchors): between players the anchor is its caster's, so only their foes can break it.
   defp owner_guid(spawn_def), do: get_in(spawn_def, [:pet, :owner]) || spawn_def[:tether_owner]
 
+  # Does no hit kill a creature of this spawn: one that gives up instead (`yields_at:`) or keeps its last point of health
+  # (`undying:`)?
+  defp outlives_hits?(spawn_def), do: is_number(spawn_def[:yields_at]) or spawn_def[:undying] == true
+
   @doc "A creature's current state needed to settle an already-rolled damage hit."
   @spec damage_impact_fields(map()) :: map()
   def damage_impact_fields(%{entity: entity} = creature_state) do
@@ -225,7 +229,7 @@ defmodule BezgelorWorld.Spell.Unit do
       guid: entity.guid,
       type: :creature,
       creature_id: entity.creature_id,
-      yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
+      yields?: outlives_hits?(Map.get(creature_state, :spawn_def) || %{}),
       health: entity.health || 0,
       shield: shield,
       cc_states: Auras.cc_states(auras),
@@ -260,8 +264,8 @@ defmodule BezgelorWorld.Spell.Unit do
       rotation: entity.rotation,
       hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
-      # Keep the part CreatureView.shown_to?/2 reads, separate from a pet's owner_guid.
-      spawn_def: Map.take(spawn_def, [:only_for]),
+      # Keep the parts CreatureView.shown_to?/2 and Sight.reaches/4 read, separate from a pet's owner_guid.
+      spawn_def: Map.take(spawn_def, [:only_for, :far_view]),
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
@@ -276,8 +280,8 @@ defmodule BezgelorWorld.Spell.Unit do
       field_unit?: spawn_def[:field_unit] != nil,
       # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
       scurried?: Map.get(creature_state, :scurried) == true,
-      # One that gives up instead of dying (a script's `yields_at:`): no hit kills it.
-      yields?: is_number(spawn_def[:yields_at]),
+      # One that gives up instead of dying (a script's `yields_at:`), or never dies (`undying:`): no hit kills it.
+      yields?: outlives_hits?(spawn_def),
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
@@ -347,6 +351,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
+      # The share of its time the next Taunt and Detaunt on it keep (`cc_next/1`).
+      cc_next: cc_next(creature_state),
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
@@ -375,6 +381,17 @@ defmodule BezgelorWorld.Spell.Unit do
         ),
       class: nil
     }
+  end
+
+  # As `Zone.Creatures.apply_aura/5` will treat them: a script's `taunt_immune` creature refuses every Taunt.
+  @cc_taunt 13
+  defp cc_next(creature_state) do
+    next =
+      DiminishingReturns.next(Map.get(creature_state, :cc_dr, %{}), System.monotonic_time(:millisecond))
+
+    if get_in(creature_state, [Access.key(:script_flags, %{}), :taunt_immune]) == true,
+      do: Map.put(next, @cc_taunt, :refused),
+      else: next
   end
 
   defp spawn_stat(spawn_def, stat) do

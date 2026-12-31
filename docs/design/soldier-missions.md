@@ -31,7 +31,7 @@ prompt away). The bot now walks to the beacon, uses it and checks the started fl
 
 ## Server changes (holdouts)
 
-The holdout waves are guessed from the client tables (`field_provenance.wave_composition: guess`). Two data-supported gaps:
+The waves of all but three holdouts are guessed from the client tables (`field_provenance.wave_composition: guess`). Two data-supported gaps:
 
 * **No attacker at all.** 11 of 97 holdouts have no creature tagged for any wave (230, 231, 232, 430, 432, 435, 663, 666, 806,
   1274, 2513); 7 are not timed. Nothing could clear a wave, so they ended FailTimeOut (1) after `maxEventTime`: Exile 430, 432, 666

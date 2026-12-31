@@ -35,6 +35,11 @@ defmodule BezgelorWorld.Zone.PassThrough do
   game (2016-06-04, https://www.youtube.com/watch?v=SmNwsCNnzAQ, 25:47 to 25:50) a player hanging
   above one gets nothing until the fall takes them into it.
 
+  A unit that bursts as it is taken (`BezgelorWorld.Quest.ObjectiveRules.bursting_unit?/1`: the Eldan Energy Shards of
+  "Tresayne's Late Arrival", 7759) is a narrower column, of its hit radius alone (2.0 m): on a recording of the live
+  game (https://www.youtube.com/watch?v=Tqs8uenz6b4, 23:44 to 23:57) a jump over one shard takes it and leaves the one
+  2.7 m from it, which a column of 4.0 m would take as well.
+
   A step longer than 20 m in one update is a relocation (a teleport, a projector),
   not a run: only where it ends counts.
 
@@ -52,6 +57,12 @@ defmodule BezgelorWorld.Zone.PassThrough do
   floats in (about 1.0 m in the recordings) plus the player's own hit radius (1.0 m, the radius the
   zone gives a player), 2.0 m (designed, docs/design/designed-values.md). A unit taken by touch
   that is `gated?/1` has no key: a press of it (ClientActivateUnit) is ignored (`touch_only?/1`).
+
+  The Aquaplasm Sample (59003, "Aqua Hysteria" 9374) is the third: it hangs 23 m over an Ikthian Vent whose spell throws
+  the player up past it, and a recording shows it burst as they reach it
+  (https://www.youtube.com/watch?v=27IZASXYfq4&t=5204). An open step of the player's quest credits it. The player flies
+  straight up from where they stood to open the vent, up to 5 m beside it, so its trigger is a flat column: that
+  radius, and the player's own height above and below it.
   """
 
   alias BezgelorWorld.Spell.Unit
@@ -64,9 +75,11 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @max_step 20.0
 
   # Units taken by touch, and whether an objective has to credit them for the touch to take them.
-  @taken_by_touch %{13_120 => :always, 68_341 => :gated}
+  @taken_by_touch %{13_120 => :always, 68_341 => :gated, 59_003 => :gated}
   # Creatures whose trigger is a sphere of the unit's hit radius plus the player's own.
   @touch_sphere [68_341]
+  # Creatures whose trigger is a column of this radius, that far above and below them.
+  @touch_column %{59_003 => {5.0, 2.0}}
   # The ring a Golden Plushie floats in, measured in the recordings (about 1.0 m, +-0.4 m), and the
   # player's own hit radius (1.0 m: the radius the zone gives a player): the touch sphere's radius.
   @touch_ring 1.0
@@ -76,7 +89,7 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @spec taken_by_touch?(non_neg_integer()) :: boolean()
   def taken_by_touch?(creature_id), do: Map.has_key?(@taken_by_touch, creature_id)
 
-  @doc "Is a touch of `creature_id` counted only while an objective credits the unit?"
+  @doc "Is a touch of `creature_id` counted only while an objective (an event's, a challenge's, a quest's) credits the unit?"
   @spec gated?(non_neg_integer()) :: boolean()
   def gated?(creature_id), do: Map.get(@taken_by_touch, creature_id) == :gated
 
@@ -95,19 +108,19 @@ defmodule BezgelorWorld.Zone.PassThrough do
   end
 
   @doc """
-  The trigger of a unit taken by touch that has a sphere of its own (`{:sphere, radius}`), else
-  `nil` (the Loftite Crystal's sphere is `BezgelorWorld.Zone.SpeedPads.radius/1`'s).
+  The trigger of a unit taken by touch that has a sphere (`{:sphere, radius}`) or a column (`{radius, height}`) of its
+  own, else `nil` (the Loftite Crystal's sphere is `BezgelorWorld.Zone.SpeedPads.radius/1`'s).
   """
-  @spec touch_trigger(non_neg_integer()) :: {:sphere, float()} | nil
+  @spec touch_trigger(non_neg_integer()) :: {:sphere, float()} | {float(), float()} | nil
   def touch_trigger(creature_id) when creature_id in @touch_sphere,
     do: {:sphere, @touch_ring + @player_radius}
 
-  def touch_trigger(_creature_id), do: nil
+  def touch_trigger(creature_id), do: Map.get(@touch_column, creature_id)
 
   @doc """
   The zone's pass-through units with the unit `unit_id` of `creature_id` standing at `position`
-  added, when it is one with a touch trigger (`touch_trigger/1`): a unit a script spawns after the
-  zone has loaded (a restocked Golden Plushie) is touched like one placed at the start. The entries
+  added, when it is one with a touch trigger (`touch_trigger/1`): a unit a script or a spell brings after the
+  zone has loaded (a restocked Golden Plushie, a vent's Aquaplasm Sample) is touched like one placed at the start. The entries
   of units of that kind that are gone (despawned, or no longer in the zone) are dropped at the same
   time, so a station restocked again and again does not make every movement step scan the dead.
   """

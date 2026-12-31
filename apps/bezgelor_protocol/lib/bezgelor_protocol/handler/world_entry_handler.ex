@@ -442,12 +442,16 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
       "Sending #{length(creature_packets)} creature entity packets to player at #{inspect(position)}"
     )
 
+    # The line of a wake at a Holo-Crypt or a Recall, behind it: the player's unit is in the new world.
+    {voice, session_data} = BezgelorProtocol.ArrivalVoice.entered(state.session_data)
+    state = %{state | session_data: session_data}
+
     # Dismiss loading after the creatures, quest and action set packets. The zone's
     # map scripts (BezgelorWorld.Scripts) send the entry cinematics right after.
     final_packets =
       creature_packets ++
         packets ++
-        [{:server_player_entered_world, encode(%ServerPlayerEnteredWorld{})}]
+        [{:server_player_entered_world, encode(%ServerPlayerEnteredWorld{})}] ++ voice
 
     {:reply_multi_world_encrypted, final_packets, state}
   end
