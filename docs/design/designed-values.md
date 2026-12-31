@@ -27070,6 +27070,17 @@ spawn carries its own label and basis.
   6.3 s of it impossible to interrupt). A 5 s safety net forgets a shot whose cast
   never started (designed). Basis: reference, client, derived spell, guess cadence.
   Where: `Skullcano.Gruhar`.
+- **Mordechai's Evasive Maneuver.** At each laser phase he jumps up where he stands (52855, its visual) and 1 s later
+  is hidden from every player and untargetable (he keeps his fight); when the lasers end he comes down 3 m beside a
+  living player picked at random, looking at them (52955), and fights from there. No landing damage. Basis: reference
+  (the wiki: he leaves the room and appears again), derived spells, guess (his platform is in no table: hidden where he
+  stands; the landing place and player). Where: `Skullcano.Mordechai`.
+- **Mordechai's veteran turret: Plasma Balls.** A veteran Redmoon Chaingun (26238) casts Plasma Ball
+  (63357, 2 s) at the nearest player within 30 m every 4 s; the ball (56890) leaves the turret in a straight line
+  through where the player stood, 40 m at 8 m/s, and the first living player within 3 m sets it off (63359: damage
+  and a knockback); unspent it goes after 6 s. Normal turrets keep Blast every 2 s. Basis: reference (the wiki's
+  straight-flying energy orbs with a knockback), derived spells and creature (veteran), guess rate, speed and reach.
+  Where: `Skullcano.Chaingun`, `Skullcano.PlasmaBall`.
 - **Mordechai: three laser phases (at the pull, 75%, 45%) of 30, 24 and 20 s, each
   followed by a boss phase; a Molten Torrent cross (39391, veteran 63328) from an
   invisible unit on the Terraformer every 2.0, 1.6 and 1.2 s, each turned 22.5 degrees

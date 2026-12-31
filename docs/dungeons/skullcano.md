@@ -665,16 +665,31 @@ generator: `skullcano.json`, `tools/research/skullcano.py`; the choices:
 | Thunderfoot | encounter script + module: Swipe autos, Thunder Pound, Pulverize, Seismic Tremor (challenge 942 from the height), mushrooms that give the Moment of Opportunity when destroyed, Enraging Fury, spores, veteran Moodies and no new mushrooms |
 | Octog | Hookshot then Shred (interruptible), Scab Stab lines, Radio Dispatch (the pod, Razooki), Monkey Mines and Broken Armor (challenge 943), the Ink Shield with Squirgs below 70%, ink trails |
 | Gruh'ar (optional) | 3 interrupt armor, Kneecap, Dead Eye, Debilitating Barrage, Roundhouse, veteran Fatal Shot (kills unless interrupted) |
-| Mordechai | three laser phases (crosses cast in turn from the Terraformer, the lava pit, Molten Gold) and three boss phases (Cross Shot, Turret Grenade, Big Bang, the overcharge with facing and blinding, Vicious Barrage after the second laser phase); challenges 841 (600 s) and 944 |
+| Mordechai | three laser phases (crosses cast in turn from the Terraformer, the lava pit, Molten Gold), on veteran the small beams (Molten Torrent tier 2 63328: snare and burn) from the first boss phase on, turning the other way from the big beams, and three boss phases (Cross Shot, Turret Grenade, Big Bang, the overcharge with facing and blinding, Vicious Barrage after the second laser phase); challenges 841 (600 s) and 944 |
 | Molten Cavern | Chief Kaskalak walks a route of the lava tube's anchors with the group, the heat outside his field, vents, cave-ins, Flame-Crazed Grim-Grim, ten lava nodes (338), challenge 838 |
 | Molten Chasm | Laveka's Dark Fireballs on players' feet (challenge 839), fissures, totems, Flame Walls, Magma Waves, seven essences (337), the far end finishes 329 |
 | Trash | 29 kits (`trash[]`) for the packs, adds and hazards; interrupt armor from the walkthrough; five Jailor packs (the prisoners turn on the group and are freed, 336); Redmoon in the Entrenchment for 334; objects for 333, 335, 365 |
 | Challenges | 838 / 839 per path, 840 any death, 841, 941-944; timer bonus 3203; Kill Enemies 5345 from trash |
 
+A Redmoon Chaingun stays when Mordechai leaves for the lasers (reference: one still stands 5 s after he
+left in a 2015 veteran run, https://www.youtube.com/watch?v=Q9fNxG9IK1Q, 20:48 to 20:53, its name over
+it) and the first big beam that reaches it destroys it (derived: Molten Torrent 39391 has a damage row for
+the Chaingun alone, prerequisite 13853; the small beams' 63328 has none).
+
+The veteran Redmoon Chaingun shoots Plasma Balls (63357, Creature2 56890) that travel in a straight
+line through where the player stood and burst (63359, knockback) on the first player within 3 m: the
+wiki's "energy orb bullets [...] always travel in a straight line" (reference); rate, speed and reach
+are a guess (`Scripts.Skullcano.Chaingun`, `Scripts.Skullcano.PlasmaBall`).
+
+Mordechai's Evasive Maneuver: he jumps up and is out of sight (untargetable) while the lasers run,
+then comes down beside a living player picked at random and fights from there; his platform is in
+no table and the Targeted AOE (52881) is a forced move only, so there is no landing damage
+(reference: the wiki's "leaves the room [...] will appear again"; where he lands is a guess).
+
 Not built (labelled in the data, filed as enhancement issues): the quick-time
 break of Into the Stew, a jump-aware Seismic Tremor and essences, a rotating
-laser, Mordechai's Plasma Ball, Evasive Maneuver, Chaingun and the veteran
-counter-rotating beams, the chasm's Molten Tide, Scorching Embers and Blazing
+laser, jumping over the
+veteran small beams, the chasm's Molten Tide, Scorching Embers and Blazing
 Slag, the Environmental Hazard mushrooms and Ammunition Deposits, Kaskalak's
 talk-to (820) and the objectives without points (362, 372, 376, 364, 1989,
 5179), the Comm Call holograms, the datacubes, veteran health and interrupt
@@ -689,7 +704,7 @@ the tables.
 3. Trash placement throughout; the 8 Foe Sacks, 5 treasures, 3 missile consoles,
    10 lava cores, 7 fire essences.
 4. Laser-phase rotation speeds and the interval schedule.
-5. "Redmoon Chaingun" (26236/26238, tagged e324) is not in any guide.
+5. "Redmoon Chaingun" (26236/26238, tagged e324): answered, it is the turret a Turret Grenade leaves (the name over it in the 2015 veteran run).
 
 ## Appendix: other derived abilities
 

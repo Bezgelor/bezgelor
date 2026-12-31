@@ -21,7 +21,7 @@ writes event 148 into `public_event_dungeons.json`; the files are already in
 | Molten Cavern gauntlet (Kaskalak's escort, heat, vents, cave-ins, Flame-Crazed Grim-Grim, ten lava nodes) | 2 | the route's order is a guess; the talk-to with Kaskalak (820) is replaced by walking up to him |
 | Bosun Octog | 2 | the Ink Shield is a rule of ours (see below) |
 | Quartermaster Gruh'ar (optional) | 2 | the veteran disarm of Fatal Shot is not built (only its kill) |
-| Mordechai Redmoon | 2 | the lasers are crosses cast in turn, not a rotating beam; the veteran small counter-rotating beams, Plasma Ball, Evasive Maneuver and the Chaingun are not built |
+| Mordechai Redmoon | 2 | the lasers are crosses cast in turn, not a rotating beam; the veteran small counter-rotating beams and the Chaingun are not built |
 | Loot (F5, Group Prime / Superior tiers) | 1 | no dungeon tables exist in the client |
 | Medals (points: bronze / silver / gold, challenges, timer bonus) | 2 | thresholds are a guess; 820, 362, 372, 376, 364, 1989 and 5179 are not built (no points) |
 | Adventure branches | n/a | the dungeon's own branch (Chasm or Cavern) is built; there is no group vote in the tables |
