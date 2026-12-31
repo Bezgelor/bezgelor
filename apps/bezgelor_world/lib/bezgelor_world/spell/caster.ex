@@ -3839,7 +3839,15 @@ defmodule BezgelorWorld.Spell.Caster do
     })
     |> CarriedBuffs.mark(cast)
     |> held_on(cast)
+    |> of_root(cast)
   end
+
+  # A ticking VitalModifier knows the spell it came from: what a drain takes is told in that spell's name
+  # (`Zone.Instance`, `tell_drain/5`; To the Pain's 41137 as 41133).
+  defp of_root(%{periodic: %{kind: :vital}} = aura, cast),
+    do: Map.put(aura, :root_spell4_id, root_spell4_id(cast, cast.spell4))
+
+  defp of_root(aura, _cast), do: aura
 
   # An aura of a cast that is held on (`repeat_ms`; a field has its own ticks and its own end): each repeat brings its
   # rows again, and a visual that is still there is not put on a second time (`Spell.Auras.add/4`).

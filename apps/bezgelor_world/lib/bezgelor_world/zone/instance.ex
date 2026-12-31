@@ -8510,8 +8510,10 @@ defmodule BezgelorWorld.Zone.Instance do
             {:modify_vital, target, vital, delta}, state ->
               modify_vital(state, target, vital, delta)
 
-            {:vital_share, _target, _vital, _share} = action, state ->
-              apply_state_action(state, aura.caster_guid, action)
+            {:vital_share, target, vital, share} = action, state ->
+              after_tick = apply_state_action(state, aura.caster_guid, action)
+              if vital == @vital_health and share < 0, do: tell_drain(state, after_tick, aura, target, share)
+              after_tick
 
             # The health a player's own spell takes is no hit, as a drain is not.
             {:health_cost, target, amount}, state ->
@@ -8613,6 +8615,48 @@ defmodule BezgelorWorld.Zone.Instance do
       info ->
         with %Entity{} = entity <- state.entities[guid], do: combat_unit(entity, info, now)
     end
+  end
+
+  # A tick that took a share of a player's maximum health (To the Pain's 2.5% a second) is told as periodic damage of the
+  # spell it came from, by no unit, as the retail logs have it: damage of 41133, a tick, without a source. The entry has the
+  # health that went (`before` to `later`: a death save can stop it), the rest of the share is overkill. It is still no hit
+  # (`:vital_drain`). (docs/design/designed-values.md, "A health drain is told")
+  @effect_damage 0x08
+  defp tell_drain(before, later, aura, target, share) do
+    with %Entity{health: health} when is_integer(health) <- before.entities[target],
+         %Entity{health: left} when is_integer(left) and left < health <- later.entities[target],
+         %{max_health: max} <- unit_of(before, target, now()) do
+      lost = health - left
+      amount = max(round(-max * share), lost)
+
+      {:ok, writer} =
+        BezgelorProtocol.Packets.World.ServerCombatLog.write(
+          %BezgelorProtocol.Packets.World.ServerCombatLog{
+            entry:
+              {:damage,
+               %{
+                 mitigated_damage: lost,
+                 raw_damage: amount,
+                 overkill: amount - lost,
+                 killed: left == 0,
+                 periodic: true,
+                 damage_type: get_in(aura, [:periodic, :effect, :damageType]) || 0,
+                 effect_type: @effect_damage,
+                 cast_data: %{
+                   caster_id: 0,
+                   target_id: target,
+                   spell4_id: Map.get(aura, :root_spell4_id, aura.spell4_id),
+                   combat_result: @combat_result_hit
+                 }
+               }}
+          },
+          PacketWriter.new()
+        )
+
+      send_near_unit(later, target, :server_combat_log, PacketWriter.to_binary(writer))
+    end
+
+    :ok
   end
 
   # Put spells on a player and take others off (Zone.SpecHooks): the ones that
