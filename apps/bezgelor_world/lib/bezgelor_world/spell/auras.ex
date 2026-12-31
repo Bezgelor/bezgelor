@@ -352,8 +352,11 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
   @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
   def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+  def one_place?(spell4_id, _caster_guid, _other), do: one_place_for_all?(spell4_id)
 
-  def one_place?(spell4_id, _caster_guid, _other) do
+  @doc "Do applications of `spell4_id` by any two casters share one place on a unit?"
+  @spec one_place_for_all?(non_neg_integer()) :: boolean()
+  def one_place_for_all?(spell4_id) do
     rule = rule(spell4_id)
     rule.grouped and rule.shared
   end
@@ -595,6 +598,7 @@ defmodule BezgelorWorld.Spell.Auras do
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
     * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `{:field_rows, cast_id}` (what a field does to the units in it: the cast's rows without a durationTime of their own),
     * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
@@ -612,7 +616,18 @@ defmodule BezgelorWorld.Spell.Auras do
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)
+
+  def selector({:field_rows, cast_id}),
+    do: &(Map.get(&1, :cast_id) == cast_id and row_duration(Map.get(&1, :effect_id)) == 0)
+
   def selector(_other), do: fn _ -> false end
+
+  defp row_duration(effect_id) do
+    case Store.get(:spell4_effects, effect_id) do
+      {:ok, row} -> Map.get(row, :durationTime) || 0
+      :error -> 0
+    end
+  end
 
   @doc "A Spell4's Spell4Base id (nil when unknown)."
   def base_spell(spell4_id) do
