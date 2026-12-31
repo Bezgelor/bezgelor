@@ -1822,9 +1822,60 @@ Within each area the most gameplay-relevant entries come first.
   without a durationTime they were taken for an instant hit and struck once.
   A unit that walks into the field later is not hit (the field does not pick
   its targets again each tick), but for the fields of a creature's own
-  abilities ("Stepping out of a creature's field", Combat: creatures). A spell of endless duration (0xFFFFFFFF,
+  abilities ("Stepping out of a creature's field", Combat: creatures) and those
+  of the classes (next entry). A spell of endless duration (0xFFFFFFFF,
   158 such rows) keeps its single hit. Where: `spell/caster.ex`
   `bound_periodic_damage/2`. Status: designed.
+- **Class fields tick on who stands in them** (2026-12-29, issue 2304). Eleven Spell4Bases, every tier: Telekinetic Storm
+  (19038, 19041 to 19044, one for each number of Psi Points), Pyrokinetic Flame (28129), Polarity Field (23339), Radiate
+  (39169), Unsteady Miasma (25687), Nullifier (38237) and Rejuvenator (24878). Their ticks were given once, to who stood
+  in the field as it landed: they went on wherever that unit ran, who walked in later took nothing, and a field that took
+  nobody was over at once, also on the client. The rule reads the rows, not a list: an Aura spell of a class with a
+  duration and telegraphs, a row of which ticks damage, a heal or a spell on the units in them until removed. Such a
+  field looks who is in it every 250 ms and once more 20 ms before its end, as a creature's does: who has left loses its
+  rows, who comes in takes them for the time left (the first tick: next entry), with the power its caster has then, not the power it had as the field landed; the places under the Spell4AoeTargetConstraints count stay with who
+  is inside. A row with a time of its own is what a hit leaves behind and
+  runs that out, also outside (Pyrokinetic Flame's tier 8 Weaken, rows 160298 and 160299, 4 s), and so does what a tick
+  casts (Nullifier's Affliction, 2 s). A field cast at a unit whose telegraph has no flag that fixes it (0x1000, 0x4000)
+  goes with that unit, as the client draws it: Telekinetic Storm, Pyrokinetic Flame and Polarity Field; Radiate goes with
+  its Warrior. Shot at an empty point they stay there, and so do Miasma, Nullifier and Rejuvenator. When the foe a
+  field goes with dies, the field stays where it was. While its caster is dead a field takes in nobody new; it ends when
+  its caster leaves the zone. Restrictor's field, Field Probes' two and Portable Black Hole keep their own entries.
+  Basis: tooltips 314225, 426545, 363235, 574032, 348687 and 526987 ("foes inside the field", "within the hazard"); 948
+  different fights of WildStar Logs. Radiate, whose start its Warrior's own row shows: of 580 runs of ticks on a target 473
+  begin with it, and the other 107 begin spread evenly over its 6 s, so who comes in late is hit, on a clock of their
+  own. That three fields go with their foe rests first on their telegraph rows, which lie at the target and have no flag
+  that fixes them. The logs agree: once the first foe had moved, foes hit for the first time stood near its new place, not
+  the old one, 69 to 2 for Polarity Field and 45 to 9 for Pyrokinetic Flame (67 to 30 for Telekinetic Storm, the weakest
+  case); and four seconds after its first hit a foe that had moved more than 22 m was still hit by Telekinetic Storm in 31
+  of 33 cases, by Pyrokinetic Flame in 56 of 58, by Polarity Field in 17 of 18 (areas of 8 to 10 m). Text 426545 says "at
+  the location". Where: `Spell.GroundField` `class_field?/1`, `goes_with_target?/2`; `spell/caster.ex` `stand_field/10`,
+  `check_field/6`, `end_class_fields/1`. Status: derived (the fields, that they take who is inside, what they go with);
+  designed (the 250 ms, a dead foe's or a dead caster's field, the end on leaving), not checked in a client.
+- **Fields tick as they land** (2026-12-29, issue 2304). A row of a class's field that ticks until the field is over ticks
+  first after its own delayTime, counted from when it took the unit, and then every tickTime; it came one tickTime after
+  that, whatever the row said. Most rows have no delay, so they tick at once: Pyrokinetic Flame hits 7 times in 6 s (6
+  before), Radiate 4 times (3), Nullifier and Rejuvenator cast their Affliction and heal 7 and 17 times (6 and 16).
+  Telekinetic Storm and Polarity Field have a delayTime of one tick and are as before, but for the row of tier 8
+  Telekinetic Storm that weakens every 900 ms (176308), which has none. Who comes in later, or comes back, is hit at once
+  too. A tick due as the field ends still comes, but not a hit of a field that lies at a positional unit
+  (Spell4TargetMechanics targetType 8): Unsteady Miasma keeps its 3 ticks, now at 0, 1 and 2 s. Who gets this field's
+  ticks back from another field of the same spell is not hit for it at once. Basis: 948 different fights of WildStar Logs, the
+  first hit against the aura's own applydebuff (the log writes the hit of the same moment just before it): Unsteady Miasma
+  69 of 69 at 0, Pyrokinetic Flame at 0 in all 175 fields whose foe had none before, Polarity Field 13 of 13 at 1 s. The
+  Miasma ended with 3 ticks in 46 of 48 full fields, the Flame with 7 in 145 of 146. Runs of Nullifier's damage are most often
+  8 s long (129 of 623), of Rejuvenator's heal 11 s (110 of 657): a first cast at 0 and a last one at the end, each with
+  its own 2 and 3 s. Who comes in late is hit at once: 63 of 63 by Pyrokinetic Flame, 21 of 21 by Unsteady Miasma, 29 of
+  29 by creatures' fields of the same kind of row (82260, 88285, 63506); Radiate's 107 late first hits are spread evenly
+  over its time. Who comes back is hit at once too: within single casts of Radiate 34 gaps between two hits on a foe are
+  shorter than its tick of 2 s. Over all its casts 582 such short gaps are followed by a full tick, as after coming back,
+  and 20 fit two overlapping casts instead (some of the 582 may be new casts). The 37 of 37 who were hit at once on coming
+  back stood in creatures' fields only. Where: `Spell.GroundField` `ticks/2`, `spell/caster.ex` `field_ticks/3`,
+  `spell/auras.ex` `first_tick/2`. Status: retail logs (the first tick, the last one, who comes in late or back);
+  derived (that Nullifier and Rejuvenator follow the same rule); guess (that targetType 8 is what spares the last hit:
+  Unsteady Miasma and a creature's Toxic Web, 43846, are all there is); designed (ticks given back). Known to differ:
+  ordinary damage and heals over time, whose rows have a durationTime, do the same in the logs (Eviscerator 459 of 459
+  at 0, spell 87366 176 of 176) and still wait one tickTime here.
 - **A player's Proxy waits out its delayTime** (beyond the earliest effect
   delay its spell already waited): the proxied spell is cast that much later,
   from wherever the player then stands; a player who died, left the zone or

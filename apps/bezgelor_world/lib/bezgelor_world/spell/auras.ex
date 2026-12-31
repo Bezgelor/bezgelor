@@ -319,12 +319,13 @@ defmodule BezgelorWorld.Spell.Auras do
         caster_guid: ^caster_guid,
         effect_id: effect,
         periodic: %{tick_ms: tick},
-        next_tick_at: at,
-        expires_at: expires_at
-      },
+        next_tick_at: at
+      } = aura,
       waiting
-      when is_integer(at) and (is_nil(expires_at) or at <= expires_at) ->
-        Map.update(waiting, {effect, tick}, at, &min(&1, at))
+      when is_integer(at) ->
+        if ticks_at?(aura, at),
+          do: Map.update(waiting, {effect, tick}, at, &min(&1, at)),
+          else: waiting
 
       _, waiting ->
         waiting
@@ -347,9 +348,9 @@ defmodule BezgelorWorld.Spell.Auras do
 
   defp put_waiting_ticks(aura, waiting), do: Map.put(aura, :renewal_ticks, waiting)
 
-  defp pending_tick?(%{periodic: %{tick_ms: _}, next_tick_at: next, expires_at: deadline})
-       when is_integer(next) and is_integer(deadline) and next <= deadline,
-       do: true
+  defp pending_tick?(%{periodic: %{tick_ms: _}, next_tick_at: next, expires_at: deadline} = aura)
+       when is_integer(next) and is_integer(deadline),
+       do: ticks_at?(aura, next)
 
   defp pending_tick?(_aura), do: false
 
@@ -394,8 +395,11 @@ defmodule BezgelorWorld.Spell.Auras do
   @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
   @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
   def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+  def one_place?(spell4_id, _caster_guid, _other), do: one_place_for_all?(spell4_id)
 
-  def one_place?(spell4_id, _caster_guid, _other) do
+  @doc "Do applications of `spell4_id` by any two casters share one place on a unit?"
+  @spec one_place_for_all?(non_neg_integer()) :: boolean()
+  def one_place_for_all?(spell4_id) do
     rule = rule(spell4_id)
     rule.grouped and rule.shared
   end
@@ -637,6 +641,7 @@ defmodule BezgelorWorld.Spell.Auras do
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
     * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `{:field_rows, cast_id}` (what a field does to the units in it: the cast's rows without a durationTime of their own),
     * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
@@ -654,7 +659,18 @@ defmodule BezgelorWorld.Spell.Auras do
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)
+
+  def selector({:field_rows, cast_id}),
+    do: &(Map.get(&1, :cast_id) == cast_id and row_duration(Map.get(&1, :effect_id)) == 0)
+
   def selector(_other), do: fn _ -> false end
+
+  defp row_duration(effect_id) do
+    case Store.get(:spell4_effects, effect_id) do
+      {:ok, row} -> Map.get(row, :durationTime) || 0
+      :error -> 0
+    end
+  end
 
   @doc "A Spell4's Spell4Base id (nil when unknown)."
   def base_spell(spell4_id) do
@@ -705,7 +721,7 @@ defmodule BezgelorWorld.Spell.Auras do
     Enum.reduce(auras, {auras, []}, fn
       {id, %{next_tick_at: at, periodic: %{tick_ms: tick}} = a}, {auras, due}
       when is_integer(at) and at <= now ->
-        if is_nil(a.expires_at) or at <= a.expires_at,
+        if ticks_at?(a, at),
           do: {Map.put(auras, id, %{a | next_tick_at: at + tick}), [a | due]},
           else: {auras, due}
 
@@ -715,8 +731,15 @@ defmodule BezgelorWorld.Spell.Auras do
     |> then(fn {auras, due} -> {auras, Enum.reverse(due)} end)
   end
 
+  # Does a tick due at `at` come before the aura is over? One due just as it ends still does, but for a row of a field that
+  # says otherwise (`field_ticks`, `Spell.GroundField.ticks/2`).
+  defp ticks_at?(%{expires_at: nil}, _at), do: true
+  defp ticks_at?(%{expires_at: ends, field_ticks: {_first, false}}, at), do: at < ends
+  defp ticks_at?(%{expires_at: ends}, at), do: at <= ends
+
   @doc """
-  Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`. A creature's
+  Schedule a periodic aura's first tick: one tick after it lands, or as it lands for `@tick_on_landing`. A field's row
+  says how long after it took the unit (`field_ticks`, `Spell.GroundField.ticks/2`). A creature's
   timed row that starts later than its spell's first row (`late_start/2`) ticks that much later and lasts as much
   longer: Squirg Toss (72194) has ten rows of one tick each with delays of 1 s to 10 s, so they tick 2 s to 11 s in.
   """
@@ -727,6 +750,10 @@ defmodule BezgelorWorld.Spell.Auras do
     next = if at >= now, do: at, else: now + Integer.mod(at - now, tick)
     aura |> Map.delete(:carried_tick) |> Map.put(:next_tick_at, next)
   end
+
+  def first_tick(%{periodic: %{tick_ms: tick}, field_ticks: {first, _at_end?}} = aura, now)
+      when is_integer(tick) and tick > 0,
+      do: Map.put(aura, :next_tick_at, now + first)
 
   def first_tick(%{periodic: %{tick_ms: tick}, spell4_id: spell4_id} = aura, now)
       when is_integer(tick) and tick > 0 and spell4_id in @tick_on_landing,
