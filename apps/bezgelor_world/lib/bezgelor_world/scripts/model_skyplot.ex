@@ -69,13 +69,16 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   # editor and the glow of the piece it holds.
   @editor [50_675, 50_676, 50_677, 50_678, 50_679, 50_680, 50_682, 50_683, 50_684, 50_716]
   @appears 40_903
+  # "Smoke_SpawnIn", what each of the six pieces has attached (Creature2 spell4VisualGroupIdAttached 25035).
+  @smoke 50_681
   @dissolves 40_904
   # "Housing Decor - Grow/Shrink/Scale": 1.5 times its size for 0.75 s, then 0.3 times for 0.75 s.
   @resize 86_866
   # What the server does to the piece, ms after the talk (a retail recording, frame by frame).
   @decor_steps [
-    # (the client drops the effects on a unit whose model changes: the model goes first)
-    {250, :appears},
+    # (the client drops the effects on a unit whose model changes: the model goes first. 250 ms
+    # were enough in the client: docs/design/designed-values.md, "The look of the unit a player used")
+    {150, :appears},
     {400, :editor},
     {900, :slides},
     {2_600, :turns},
@@ -106,6 +109,10 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     {1, 2} => [{2408, {1200.0, 288.0}}, {2409, {1200.0, 160.0}}],
     {1, 1} => [{2422, {1392.0, 272.0}}]
   }
+  # A socket of size 1 is one cell of the map's grid (the bounds of its WorldSocket row), in units.
+  @cell 32.0
+  # All of the plug: its ground, textures, zone bounds and props, as a housing plug is sent.
+  @plug_flags 63
   # The plugs of each size made for this map: World rows that follow the map's own, which no HousingPlugItem names.
   # (3480 is left out: it has the props of 3477.)
   @buildings %{
@@ -154,6 +161,9 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   @doc "The effects of the housing editor on a piece of decor."
   def editor, do: @editor
 
+  @doc "The puff of smoke a piece of decor appears in."
+  def smoke, do: @smoke
+
   @doc "What is done to the decor, and how many ms after the talk."
   def decor_steps, do: @decor_steps
 
@@ -170,7 +180,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   def on_add_to_map(ctx) do
     with %{creature_id: @architect} = architect <- Context.owner(ctx),
          %{} = plot <- plot(architect.position, ctx) do
-      {[{:plug, plot.socket, hd(plot.buildings)}],
+      {[{:plug, plug(plot, hd(plot.buildings))}],
        %{quiet_until: Context.now(ctx), decor: nil, plot: plot}}
     else
       _ -> :ok
@@ -181,7 +191,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   def on_timer(:built, _data, ctx) do
     %{plot: %{buildings: [before, next]} = plot} = s = Context.state(ctx)
 
-    {[{:plug, plot.socket, next}, {:kill, {:spawned, :frame}}, {:timer, :cleared, @collapse_ms}],
+    {[{:plug, plug(plot, next)}, {:kill, {:spawned, :frame}}, {:timer, :cleared, @collapse_ms}],
      %{s | plot: %{plot | buildings: [next, before]}}}
   end
 
@@ -248,7 +258,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     {x, z} = plot.middle
 
     {[
-       {:plug, plot.socket, nil},
+       {:unplug, plot.socket},
        {:spawn, frame, {x, @frame_height, z},
         %{tag: :frame, yaw: yaw, birth: true, keep_height: true, entity_type: @frame_entity_type}},
        {:timer, :built, @build_ms}
@@ -257,6 +267,18 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
 
   # (No plot, or one still being built on.)
   defp show(@architect, _player, _unit, s, _ctx), do: {[], s}
+
+  # The row of a building on a plot (`Zone.LiveEventPlugs`).
+  defp plug(%{socket: socket, size: {w, d}, middle: {x, z}}, building) do
+    {w, d} = {w * @cell / 2, d * @cell / 2}
+
+    %{
+      socket_id: socket,
+      plug_id: building,
+      flags: @plug_flags,
+      area: {x - w, z - d, x + w, z + d}
+    }
+  end
 
   # The plot of an architect and the two buildings it goes between, the first one there from the start. The buildings of
   # a size are in an order of the instance's own, so no two plots start with the same one.
@@ -285,7 +307,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     end
   end
 
-  defp decor(:editor, demo, ctx), do: effects(ctx, demo, [@appears | @editor])
+  defp decor(:editor, demo, ctx), do: effects(ctx, demo, [@appears, @smoke | @editor])
 
   defp decor(:appears, %{guid: guid, spell: spell}, _ctx),
     do: [{:apply_aura, guid, spell}, {:keep_display, guid, @decor[spell]}]
@@ -307,7 +329,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
        {:remove_aura, guid, demo.spell, :any},
        {:keep_display, guid, @decor_demo},
        {:pose, guid, [{0, demo.at, demo.look}], :still}
-       | effects_end(ctx, demo, [@appears, @dissolves | @editor])
+       | effects_end(ctx, demo, [@appears, @smoke, @dissolves | @editor])
      ], %{Context.state(ctx) | decor: nil}}
   end
 

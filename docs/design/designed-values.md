@@ -25755,7 +25755,8 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   Manager put 85631 and 85632 (30 s) on the player; a Decorations Expert has the Decor Demo (73690) nearest to them, within
   10 units, show one piece of decor, always the same one: the Statue (85662) and the Fountain (85672) in the ruins, the
   Tiki Bar (85673) and the Lopp Altar (86878) by the tiki bar, the Lopp Plushie (86879) and the Garden Arch (86880) in the
-  tea garden. After the talk: 0.25 s the model of the piece; 0.4 s it materialises (40903) with the arrows, rings and
+  tea garden. After the talk: 0.15 s the model of the piece; 0.4 s it materialises (40903) in a puff of smoke (50681, of the
+  group 25035 each of the six creatures has attached) with the arrows, rings and
   glow of the housing editor (the VisualEffects of Spell4VisualGroup 25043) on it, after the model since the client drops the
   effects on a unit whose model changes (seen in the client, 2026-12-31); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
   turns 135 degrees in 1.6 s; 4.4 s it turns 120 degrees back in 0.9 s; 5.35 s it grows and shrinks (86866); 7.7 s the editor's effects end; 9.6 s it dissolves (40904); 10.8 s it is gone.
@@ -25769,7 +25770,7 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   world 3460 (2408, 2409, 2420-2422, 2424, 2425) with a building on it, a plug. A talk takes the building away and has an "Under
   Construction" frame (73435, 73437) build itself up; 6 s later the plot's other building stands there and the frame falls apart
   (killed: its Default_Death, 3.3 s, as the same model's in `Scripts.HorizonTeleporter`), and is removed after 3 s.
-  The two captured frames are retired (`designed_spawn_moves.json`). Where: `scripts/model_skyplot.ex`, `Zone.ScriptPlugs`.
+  The two captured frames are retired (`designed_spawn_moves.json`). Where: `scripts/model_skyplot.ex`, `Zone.LiveEventPlugs`.
   Status: captured (place, facing and creature of two frames), derived (the order and the 6 s: retail recording
   https://youtu.be/uv02rcsRDSE, 0:40-0:47; the plugs 3469-3479: World rows that follow the map's own, of the sockets' three
   sizes, named by no HousingPlugItem, three of them seen in the recordings; the other five frames: the middle of the

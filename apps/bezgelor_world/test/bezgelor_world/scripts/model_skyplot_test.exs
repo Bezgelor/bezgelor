@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     guid = enter(zone, conn, position: hd(experts).entity.position)
     # (the client's own connection does this as it is sent a unit)
     for d <- demos, do: BezgelorWorld.CreatureViewers.add(d.entity.guid, conn)
-    places = Map.new(demos, &{&1.entity.guid, &1.entity.position})
+    places = Map.new(demos, &{&1.entity.guid, {&1.entity.position, &1.entity.rotation}})
 
     for expert <- experts do
       Instance.player_moved(zone, guid, expert.entity.position, nil)
@@ -144,8 +144,17 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
                for({^demo, display} <- shown, do: display)
 
       refute spell in auras(zone, demo)
-      assert Instance.get_creature(zone, demo).entity.position == places[demo]
+      {position, {yaw, _, _}} = places[demo]
+      %{entity: %{position: now, rotation: {turned, _, _}}} = Instance.get_creature(zone, demo)
+      assert now == position
+      assert_in_delta :math.cos(turned - yaw), 1.0, 0.0001
     end
+
+    # Once it is gone, a talk shows it again.
+    expert = List.last(experts)
+    Instance.entity_interact(zone, guid, expert.entity.guid)
+    assert [{demo, display}] = expert_shows(collect_packets_for(700))
+    assert display == display_of(ModelSkyplot.decor()[own[demo]])
 
     assert script_errors(zone) == []
   end
@@ -170,7 +179,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     assert model in decor
     assert model_at < Enum.find_index(packets, &(elem(&1, 0) == :server_spell_visual_list_add))
     ms = Map.new(ModelSkyplot.decor_steps(), fn {ms, step} -> {step, ms} end)
-    assert ms.editor - ms.appears >= 100
+    assert ms.editor - ms.appears >= 250
 
     on = for {:server_spell_visual_list_add, data} <- packets, effect <- visuals(data), do: effect
 
@@ -179,7 +188,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
           <<id::little-32 <- ids>>,
           do: id
 
-    assert ModelSkyplot.editor() -- Enum.map(on, &elem(&1, 1)) == []
+    assert [ModelSkyplot.smoke() | ModelSkyplot.editor()] -- Enum.map(on, &elem(&1, 1)) == []
 
     # The editor lets go of the piece before it dissolves (the last effect put on).
     last_on =
