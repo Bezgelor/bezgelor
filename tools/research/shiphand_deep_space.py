@@ -17,6 +17,8 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, open_world_portals, cname
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import (DEEP_SPACE_DOORS, DEEP_SPACE_HATCH, DEEP_SPACE_HATCH_BASIS, DEEP_SPACE_RANGE_BASIS,  # noqa: E402
+                                   deep_space_door, deep_space_door_basis)
 
 VET_OVERRIDE.update({48703: 69267, 48704: 69299, 48740: 69268, 48708: 69269, 48762: 69270, 48706: 69271, 48705: 69272, 48742: 69279, 48702: 69292,
                      49407: 69296, 48738: 69298, 49404: 0, 49406: 0, 49408: 0, 48713: 0, 48714: 0, 49389: 0, 49594: 0, 50024: 0})
@@ -38,7 +40,6 @@ b.portals = []  # the doors are quest givers (Flight Recruiters in Wilderrun), n
 # -- places --------------------------------------------------------------------------------------------------------------
 TYRANIA = wl(39116)
 STARLAB_C = wl(39183)         # the ship on end: Starlab (r100)
-AIRLOCK_C = wl(39649)
 SERPENT_ARRIVAL = 39172
 SECURITY = wl(39335)
 CELLS = wl(39171)
@@ -71,11 +72,20 @@ for k, p in enumerate(ring(wl(39025), 5.0, 2, 90.0)):
 for cid, name, row, way_in, inside in [(50371, 'Flight Recruiter Adra', 'Officer Adra', 8874, 10130),
                                        (50372, 'Flight Recruiter Reginald', 'Cartographer Reginald', 8875, 10131)]:
     b.add(0, cid, wl(38906), 89.9, basis='Creature2 %d "W2188 - CoGS %s - Flavor/Ambient Spawn", the only receiver of Quest2 %d ("Speak to %s on the Galactic Observer") and giver and receiver of %d, at their receiver location WorldLocation2 38906 (derived)' % (cid, row, way_in, name, inside), prov='derived')
+# The doors of the way, each on its prop of the map, on all three ships and the Steel Serpent (expedition_door_props.py; issue 3748).
+for prop, pos, yaw, where, seen, how in DEEP_SPACE_DOORS:
+    row, display, name, _description = deep_space_door(prop)
+    s = b.add(0, row, pos, yaw, basis=deep_space_door_basis(prop, where, seen), prov='derived', name=name, faction=219, entity_type=4,
+              display=display)
+    s['active_prop_id'] = prop
+    if how is True:
+        s['open'] = True
 
 # Phase 1 (succeeded:1844): the ship stands on end; its life support fails.
 ls = [48994, 49799] * 4
 pack(1, STARLAB_C, ls, 40.0, 'Objective 1851 "Restore Life Support System" (8, TargetGroup 6903 = Creature2 48994 / 49799, at WorldLocation2 39183 r100) (derived); eight on a circle of 40 m round the anchor is a guess')
-b.add(1, 49043, AIRLOCK_C, 0.0, basis='Objective 2000 "Access the Airlock Hatch aboard the Galactic Observer" (TargetGroup 7039 = Creature2 49043) at WorldLocation2 39649 (derived)', prov='derived')
+hatch = b.add(1, 49043, DEEP_SPACE_HATCH[1], DEEP_SPACE_HATCH[2], basis='Objective 2000 "Access the Airlock Hatch aboard the Galactic Observer" (TargetGroup 7039 = Creature2 49043) at WorldLocation2 39649 (derived)' + DEEP_SPACE_HATCH_BASIS, prov='derived')
+hatch['active_prop_id'] = DEEP_SPACE_HATCH[0]
 b.add(1, 49289, wl(39294), 0.0, basis='Objective 1966 "Access Maintenance Drone Controls to remotely control a Maintenance Drone" (optional, WorldLocation2 39294) (derived); Creature2 49289 "Maintenance Drone Controls": flavour, not credited (guess)')
 pack(1, wl(39183), [50024, 50024, 48750, 48750], 25.0, 'Creature2 48750 "Nomadic Parasite" (faction 356, level 34) / 50024 "Terramaw" (W2188 "Terramaw Space Foot"): the vermin that came aboard with the cargo; a pack in the Starlab is a guess', prov='guess')
 
@@ -172,6 +182,9 @@ b.notes = [
 
 b.extra['shiphand'] = {
     'teleports': {'1': 39183, '2': 39172, '8': 39178, '11': 39512},
+    'doors': [{'prop': prop, **how, 'provenance': 'reference',
+               'basis': 'Recordings of retail, %s: %s. %s' % (where, seen, DEEP_SPACE_RANGE_BASIS[how['range']])}
+              for prop, _pos, _yaw, where, seen, how in DEEP_SPACE_DOORS if how is not True],
     'provenance': 'guess',
     'basis': ('The map holds the Galactic Observer three times and the Steel Serpent (derived: WorldLocation2 zones 2635-2639 right side up, 2645-2649 on end, 2650-2656 upside down, 2703-2710 the Steel Serpent) and the retail transitions are spells (Spell4 48079 "Knocked Down - Upside down Ship Transition", 48289, 48688, 48488); '
               'the group is taken to the first anchor of the next place when its step begins: the Starlab of the ship on end (39183, phase 1), the top of the Specimen Observation Chamber (39172, phase 2), the upside-down ship\'s airlock (39178, phase 8) and the Starlab right side up (39512, phase 11)'),

@@ -7,8 +7,8 @@ defmodule BezgelorWorld.VehicleRoutes do
   These vehicles are Taxis (EntityType 9) whose client never gets out by itself
   (`BezgelorWorld.Zone.VehicleSeats`). No client table names where they go; the client's
   Spline2 table holds splines nothing else uses that start at the vehicle and end where its
-  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; a guess
-  where the rider is let off in the air) or designs a path (a guess) into
+  quest goes next. `tools/vehicle_routes/generate.py` matches them (derived; where
+  the rider is let off in the air a guess, or reference when a recording shows it) or designs a path (a guess) into
   `priv/data/vehicle_routes.json`; the rules are in its docstring and the numbers in
   docs/research/2026-10-21-quest-vehicle-routes.md.
 
@@ -16,12 +16,14 @@ defmodule BezgelorWorld.VehicleRoutes do
   connection, in a copy of the vehicle (the creature, its UnitVehicle, the spawn's display and
   faction) that the zone creates where the vehicle stands (`BezgelorWorld.Zone.TaxiVehicle`):
   the takeoff, the route at the vehicle's own speed (`speed/1`: its model's run speed on the
-  ground or in the air, else the taxi speed, `BezgelorWorld.Taxi.flight_speed/0`), the landing
+  ground or in the air, or one measured on a recording, else the taxi speed,
+  `BezgelorWorld.Taxi.flight_speed/0`), the landing
   at the route's `destination`, where the rider is set down by the taxi's leave order. As a
   quest vehicle (`kind: :quest_vehicle`) it turns to `destination_yaw` on the way down, sets the
   rider down without waiting for a taxi's landing, and parks instead of playing the taxi's exit
   (its death: the Stinger's explodes): `BezgelorWorld.Zone.TaxiVehicle`. The world vehicle stays
-  for the others. The Caravan Kurg of "On to Sylvan Glade" (7006) differs: `own_look/2`, `as_recorded/2`.
+  for the others. The Caravan Kurg of "On to Sylvan Glade" (7006) and the Stinger of "Getting Out Alive" (4930)
+  differ: `own_look/2`, `as_recorded/2`.
   Designed: docs/design/designed-values.md ("Quest vehicles fly a route").
 
   A route whose spline ends in the air (`let_off_event`: Ish'amel's Leaky Blimp of "So, Ye Wanna Be a Pirate") lets
@@ -31,14 +33,23 @@ defmodule BezgelorWorld.VehicleRoutes do
   (`BezgelorProtocol.PositionSave.let_off/4`). The vehicle goes on along the spline, to its end at most, and is
   removed `vehicle_route_park_ms` after the rider left it.
 
-  A route with `taken_in_air` has no vehicle standing anywhere: a script puts the player in it in the air
+  A route with `taken_in_air` does not start from a standing vehicle: a script puts the player in the vehicle in the air
   (`{:ride_route, player, creature_id}`, `taken_in_air/2`), at its spline's first travelled node. It sets off with no
   takeoff, keeps the heading of its spline and is gone once its rider is down: the whirl of "What Goes Up..." (7414,
-  `BezgelorWorld.Scripts.WhatGoesUp`).
+  `BezgelorWorld.Scripts.WhatGoesUp`) and the butterfly after path mission 1317 (`BezgelorWorld.Scripts.PathTracking`).
+
+  A route with `hover_ms` lets its rider off in the air too, that long after its vehicle has come to the end of the spline
+  and stands there: the chopper of "Escape from Junction Snowshadow" (5112, 20367), over the pads of Thermock Hold, and
+  the starship of "Light the Sky" (6181, `BezgelorWorld.Scripts.LightTheSky`).
 
   The tours of Thayd and Illium explain their stops: the route's `lines` are the client's LocalizedText
   lines for the numbered nodes (Spline2Node `eventId`) of its spline, which the vehicle says to its
   rider as it gets there (`lines/2`).
+
+  A route with `called_again` starts from a vehicle that stands nowhere until its player calls it: the Greenbough Guardian
+  of "Journey to Woodhaven" (6805, 31734; `BezgelorWorld.Scripts.JourneyToWoodhaven`). The unit `called_again` names, which
+  the script brings for another call, flies the same route, in a copy of the first. It is under way as its rider climbs on
+  and gone as it arrives (`as_recorded/2`).
   """
 
   alias BezgelorCore.Spline
@@ -66,7 +77,7 @@ defmodule BezgelorWorld.VehicleRoutes do
   @spec flight(non_neg_integer(), non_neg_integer(), non_neg_integer(), map()) :: map() | nil
   def flight(world_id, creature_id, vehicle_id, unit) do
     with {:ok, %{world_id: ^world_id, destination: [_, _, _] = destination} = route} <-
-           Store.get_vehicle_route(creature_id),
+           route(creature_id),
          true <- beside?(route, unit.position),
          {:ok, [_ | _] = hops} <- hops(route) do
       %{
@@ -81,25 +92,37 @@ defmodule BezgelorWorld.VehicleRoutes do
           rotation: {(route[:destination_yaw] || 0.0) / 1, 0.0, 0.0}
         },
         vehicle: %{
-          creature_id: creature_id,
+          creature_id: route.creature_id,
           vehicle_id: vehicle_id,
           display_info: Map.get(unit, :display_info) || 0,
           faction: Map.get(unit, :faction) || 0,
           passenger_spell4_id: route[:passenger_spell4_id],
           kind: :quest_vehicle,
           park_ms: if(route[:taken_in_air] == true, do: 0),
-          set_down_ms: if(route[:taken_in_air] == true, do: @whirl_stands_ms)
+          set_down_ms:
+            if(route[:taken_in_air] == true and route[:hover_ms] == nil, do: @whirl_stands_ms)
         }
       }
+      |> as_recorded(route)
     else
       _ -> nil
+    end
+  end
+
+  # The route of a vehicle, or the one it takes for the vehicle it is brought in place of (`called_again`).
+  defp route(creature_id) do
+    with :error <- Store.get_vehicle_route(creature_id) do
+      case Enum.find(Store.list(:vehicle_routes), &match?(%{called_again: ^creature_id}, &1)) do
+        nil -> :error
+        route -> {:ok, route}
+      end
     end
   end
 
   @doc """
   The flight of `creature_id`'s route in world `world_id` for a player whom a script puts in it in the air
   (`taken_in_air`), from where the route starts, or nil when it has no such route there. The unit is the
-  creature's own: its UnitVehicle, display and faction (no spawn of it stands anywhere).
+  creature's own: its UnitVehicle, display and faction (no standing unit is used).
   """
   @spec taken_in_air(non_neg_integer(), non_neg_integer()) :: map() | nil
   def taken_in_air(world_id, creature_id) do
@@ -157,16 +180,33 @@ defmodule BezgelorWorld.VehicleRoutes do
   end
 
   @doc """
-  `flight` (`flight/4`) of a `route` that a yes to a question starts (`asked_by`), as a recording shows it: the Caravan
-  Kurg of "On to Sylvan Glade" (7006, 34531; the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`).
+  `flight` (`flight/4`) of a `route` whose ride a recording shows: the Caravan Kurg of "On to Sylvan Glade" (7006, 34531;
+  the unit it is `boarded_from` asks, `BezgelorWorld.Scripts.OnToSylvanGlade`) and the Stinger that flies from Stormwing
+  Fortress to Skywatch ("Getting Out Alive" 4930, 18515).
 
-    * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once;
+    * `from_start`: the vehicle is made at the start of the route, not where the unit stands, and is under way at once
+      (one that is boarded where it is parked leaves its rider's view with that: `BezgelorWorld.Zone.Instance`);
     * `seat_height`: it is gone the moment it arrives, and its rider drops from there, that many metres over the
-      `destination`, which is the rider's stored place until they are down (as at a `let_off_event`).
+      `destination`, which is the rider's stored place until they are down (as at a `let_off_event`);
+    * `descent_speed`: it comes down from the end of its spline with its rider, at that speed, and is gone as they stand
+      on the ground (the Fire Suppressor of "Firefighting", 6673). It is `from_start` by that.
 
-  Any other route's flight is returned as it is.
+  A vehicle its player calls (`called_again`: the Greenbough Guardian of "Journey to Woodhaven", 6805) is `from_start` by
+  that. Any other route's flight is returned as it is.
   """
   @spec as_recorded(map(), map()) :: map()
+  def as_recorded(
+        %{splines: [%Spline{points: [start | _]}]} = flight,
+        %{descent_speed: speed}
+      ) do
+    Map.merge(flight, %{
+      origin: %{flight.origin | position: start},
+      taken_in_air: true,
+      descent_speed: speed / 1,
+      vehicle: Map.merge(flight.vehicle, %{set_down_ms: 0, park_ms: 0})
+    })
+  end
+
   def as_recorded(
         %{splines: [%Spline{points: [start | _]} = spline]} = flight,
         %{from_start: true} = route
@@ -181,6 +221,9 @@ defmodule BezgelorWorld.VehicleRoutes do
       vehicle: Map.merge(flight.vehicle, %{set_down_ms: 0, park_ms: 0})
     })
   end
+
+  def as_recorded(flight, %{called_again: _} = route) when not is_map_key(route, :from_start),
+    do: as_recorded(flight, Map.put(route, :from_start, true))
 
   def as_recorded(flight, _route), do: flight
 
@@ -233,17 +276,45 @@ defmodule BezgelorWorld.VehicleRoutes do
     end
   end
 
+  # One that stands in the air at its spline's end first (`hover_ms`), and lets its rider off there.
+  defp let_off(%{hover_ms: hover_ms}, [%Spline{} = spline]) do
+    ms = round(spline.cycle_ms)
+
+    %{
+      ms: ms + max(hover_ms - TaxiVehicle.route_set_down_ms(), 0),
+      position: Spline.position_at(spline, ms)
+    }
+  end
+
   defp let_off(_route, _hops), do: nil
 
-  # When the vehicle reaches each numbered node of its spline (the first and the last node are the
-  # curve's control points: `BezgelorCore.Spline`).
-  defp reached(spline_id, spline) do
+  @doc """
+  When the vehicle `creature_id` passes the numbered nodes of its route's client spline (Spline2Node `eventId`: marks
+  retail's server scripts heard), for a script that has something happen there: `[{the node's ordinal, ms from the start of
+  the spline}]`, in order; [] for a vehicle with no such route.
+  """
+  @spec numbered_nodes(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def numbered_nodes(creature_id) do
+    with {:ok, %{spline_ids: [spline_id]} = route} <- route(creature_id),
+         {:ok, [spline]} <- hops(route) do
+      for {ordinal, _event, ms} <- passes(spline_id, spline), do: {ordinal, ms}
+    else
+      _ -> []
+    end
+  end
+
+  # When the vehicle reaches each numbered node of its spline.
+  defp reached(spline_id, spline),
+    do: for({_ordinal, event, ms} <- passes(spline_id, spline), into: %{}, do: {event, ms})
+
+  # (The first and the last node are the curve's control points: `BezgelorCore.Spline`.)
+  defp passes(spline_id, spline) do
     {:ok, %{nodes: nodes}} = Store.get_spline(spline_id)
 
-    for {%{event_id: event}, arrive} <- Enum.zip(Enum.slice(nodes, 1..-2//1), spline.arrive),
+    for {%{event_id: event, ordinal: ordinal}, arrive} <-
+          Enum.zip(Enum.slice(nodes, 1..-2//1), spline.arrive),
         is_integer(event) and event > 0,
-        into: %{},
-        do: {event, round(arrive * spline.cycle_ms)}
+        do: {ordinal, event, round(arrive * spline.cycle_ms)}
   end
 
   # The route's hops: its client splines (one-shot at the route's speed, as a taxi route's at the

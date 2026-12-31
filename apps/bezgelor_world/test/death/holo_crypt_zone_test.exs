@@ -3,7 +3,7 @@ defmodule BezgelorWorld.HoloCryptZoneTest do
   Issue #1770: a player who died in Galeras woke at Excavation Base Camp in Algoroc.
   Galeras and Algoroc are WorldZones of one world (Eastern, world 51), and the open-world
   Holo-Crypt search took the nearest terminal of the whole world. The search prefers the
-  player's own WorldZone, then its parents, and only then the whole world.
+  player's own region (the top zone over the one they are in), and only then takes the whole world.
 
   Zones are the client's (zones.json): Excavation Base Camp 28 (Algoroc 13), Excavation Site A83
   1017 (parent Northwestern Galeras 1011, parent Galeras 29), The Staging Point 1146 and Windspire
@@ -68,7 +68,7 @@ defmodule BezgelorWorld.HoloCryptZoneTest do
              HoloCrypt.open_world(ctx(@death, @site_a83))
   end
 
-  test "a player in a sub-zone with no terminal of its own climbs to the parent zones (1012, 1011, 29)" do
+  test "a player anywhere in Galeras (1012, 1011, 29) wakes in Galeras" do
     assert {:ok, %{zone_id: 1146}, "the Holo-Crypt at Dominion Camp"} =
              HoloCrypt.open_world(ctx(@death, @crimson_base))
 

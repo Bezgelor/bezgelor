@@ -20,6 +20,8 @@ The objectives (of a quest of conLevel 1 to MAX_LEVEL):
     Guardian to Woodhaven", 11579). It is done when the ride ends; its route is the vehicle's. A marker does not
     make a ride of a step that names a unit with an activate spell, no Taxi, which the player uses: the Housing Model
     Hologram (18081, 18082) stands where the housing trams stop.
+    The boarding objective itself is one, whatever its quest's level, where a recording of the ride shows it done as
+    the rider is set down (`counts_at_end` of the vehicle's route): "Ride the Stinger Transport to Skywatch" (8156).
   * `escort` and `watch`: an objective whose full or short text says "escort", "follow", "tour" or "travel
     with" (`escort`: the player goes with the unit), "wait for <unit> to" (`watch`: the player waits while it
     goes, 4762), or "protect <unit> as he/she/it ..." (`escort`: the quest's walker dies if the player does not
@@ -96,6 +98,13 @@ spaced along the route), and only the escorting player can use it. 5064's: 7238 
 `lost`; BezgelorWorld.Scripts.Escorts says when), with a provenance and a basis of their own.
 `challenge_id`, for the same: the Challenge its end completes (LED_CHALLENGES).
 
+`starts_on_use` (derived), for an escort whose objective is SucceedCSI (12) and whose unit has an activate spell of its own
+(Creature2 spell4IdActivate00): it sets out when its player has used that unit, not when they come near. Of the escorts
+only 6604 is one ("Inspecting Supplies", the Pack Kurg).
+`scene` (its basis says what is seen and what is a guess), for an escort a recording of the live game shows (SCENES): who walks along with the unit, who
+ambushes it at which of the spline's own events (Spline2Node `eventId`), what they say, what share of the unit's health each of them takes a second (`maul`), who greets it at the end; and
+the speed measured on the recording (MEASURED_SPEEDS), in place of the model's.
+
     python3 -I tools/escort_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
 `--check` exits 1 when the committed file would change (2 without the client tables). `--report` prints every
@@ -164,8 +173,42 @@ LED_ESCORTS = {
             'basis': 'No client table names the speaker; the words fit the ghost, her urn and the way to her grave. '
                      'When each is said is ours.'},
 }
+# What a recording of the live game shows of an escort, by objective (see the docstring). `ambushes` name the event id of the
+# spline's node; the generator adds the node. All of 6604's is in https://www.youtube.com/watch?v=YF28O2IInvY&t=4847
+# (Ghost Ravenstorm, captured 2016 to 2018): the inspection at 80:51, the ambushes at 81:22, 81:43 and 82:06, the end at 82:29.
+SCENES = {
+    6604: {
+        # "Q4749 Escorting Pack Kurg": the player has it while the kurg walks; the prompt of the kurg reads it
+        # (Prerequisite 20687: the quest under way and not this spell).
+        'player_spell': 48825,
+        'depart_ms': 3000,
+        # Nibben's Ranch Farmhands, behind the kurg; the first of them speaks.
+        'companions': {'creature_ids': [17572, 17572], 'behind': [7.0, 11.0], 'text_id': 157874},
+        'ambushes': [
+            {'event_id': 2, 'creature_ids': [17568, 17569], 'text_id': 157881, 'speaker': 'companion',
+             'maul': 0.003},
+            {'event_id': 3, 'creature_ids': [17568, 17570, 17570], 'text_id': 534213, 'speaker': 'companion',
+             'maul': 0.004},
+            {'event_id': 4, 'creature_ids': [17566], 'text_id': 175496, 'speaker': 'attacker', 'maul': 0.015},
+        ],
+        # Its walk ends at the spline's event 5, some 18 m short of where the parked one stands.
+        'arrival': {'event_id': 5},
+        'greetings': [{'creature_id': 20397, 'text_id': 175488, 'after_ms': 0},
+                      {'creature_id': 20398, 'text_id': 175489, 'after_ms': 5000}],
+        'provenance': 'guess',
+        'basis': 'A recording of the quest on the live servers (https://www.youtube.com/watch?v=YF28O2IInvY&t=4847): who '
+                 'comes, their names, the lines, the times and the kurg\'s health after each fight (9.2k, 8.5k and 8.7k of 9.5k). That each ambush and the arrival are at an event of the spline is our '
+                 'reading (the times fit); which of the texts "Watch out!" the second is, how far behind the farmhands walk and '
+                 'which handler speaks first are guesses.',
+    },
+}
+MEASURED_SPEEDS = {
+    6604: (5.0, 'the model\'s walkLand 5 alone, as a recording shows (132, 80 and 78 m to the three ambushes in 26, 15 and '
+                '16 s; https://www.youtube.com/watch?v=YF28O2IInvY&t=4847)'),
+}
 KILL_TYPES = {2, 8, 15, 16, 46}
 CHECKLIST_TYPES = {10, 13, 14}
+SUCCEED_CSI = 12         # QuestObjectiveType: a unit used through a client-side interaction
 CREATURE_LINK = re.compile(r'\$\(?creature= ?(\d+)\)?')
 # QuestObjectiveType whose `data` names a creature or a TargetGroup (not an area, a zone, an item or a quest).
 UNIT_DATA_TYPES = {2, 3, 5, 8, 9, 10, 12, 14, 15, 16, 18, 21, 23, 28, 32, 46}
@@ -256,7 +299,8 @@ class Tables(vr.Tables):
 
 
 def vehicle_records():
-    return vr.read_json(VEHICLE_ROUTES)['vehicle_routes']
+    # (the ride back after a path mission and the one from the race of Challenge 511 belong to no quest)
+    return [r for r in vr.read_json(VEHICLE_ROUTES)['vehicle_routes'] if 'quest_id' in r]
 
 
 def ride_of(t, rides, objectives, i, o, qid):
@@ -279,6 +323,15 @@ def ride_of(t, rides, objectives, i, o, qid):
                     vr.h(loc[1], route['destination']) - vr.MARKER_RADIUS <= END_RANGE:
                 return route, 'its marker (WorldLocation2 %d) is where the route ends' % w
     return None, None
+
+
+def ride_record(route, oid, why):
+    return {
+        'quest_id': route['quest_id'], 'objective_id': oid, 'kind': 'ride', 'world_id': route['world_id'],
+        'vehicle_creature_id': route['creature_id'], 'provenance': route['provenance'],
+        'basis': ('Done when the ride on %d ends: %s; the route is the vehicle\'s (vehicle_routes.json).'
+                  % (route['creature_id'], why)),
+    }
 
 
 def escort_kind(t, o, boarding):
@@ -560,6 +613,8 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
     if oid in LED_ESCORTS:
         record['lines'] = LED_ESCORTS[oid]
         record['challenge_id'] = LED_CHALLENGES[oid]
+    if t.objectives[oid]['type'] == SUCCEED_CSI and (t.creatures[cid].get('spell4IdActivate00') or 0):
+        record['starts_on_use'] = True
     extra = extras(t, qid, oid, kind, cid, record['copies'])
     record.update(extra)
     goals = goals_of(t, world, qid, oid, units)
@@ -588,7 +643,7 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
         for f, what in found[:3]:
             print('   spline %d starts %.1f m from %s, ends %.1f m from %s' % (f['spline_id'], f['start'], what,
                                                                             f['end'], f['goal']))
-    speed, speed_what = t.speed(cid)
+    speed, speed_what = MEASURED_SPEEDS.get(oid) or t.speed(cid)
     if how:
         points = c['points']
         record.update({
@@ -605,6 +660,7 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
                                                if others else '')),
         })
         put_marks(record, points)
+        put_scene(t, record, c['spline_id'])
         return record
     start = designed_start(t, world, objectives, i, units, starts)
     goal = designed_goal(t, world, qid, oid, start[1]) if start else None
@@ -631,6 +687,17 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
     })
     put_marks(record, points)
     return record
+
+
+def put_scene(t, record, spline_id):
+    """The scene of SCENES, each ambush and the arrival at the travelled node that has its event."""
+    scene = SCENES.get(record['objective_id'])
+    if not scene:
+        return
+    nodes = {n['eventId']: i for i, n in enumerate(vr.travelled(t.nodes[spline_id])) if n.get('eventId')}
+    record['scene'] = dict(scene, ambushes=[
+        dict({'node': nodes[a['event_id']]}, **a) for a in scene['ambushes']],
+        arrival=dict({'node': nodes[scene['arrival']['event_id']]}, **scene['arrival']))
 
 
 def protect_escort(t, qid, boarding):
@@ -662,6 +729,10 @@ def build(d, terrain_dir, report=False):
     terrains = {}
     records = []
     for qid in sorted(t.quests):
+        for route in rides.get(qid, []):
+            if route.get('counts_at_end'):
+                records.append(ride_record(route, route['objective_id'], 'a recording of the ride has the boarding '
+                                           'objective itself done as the rider is set down'))
         if not in_band(t, qid, boarding):
             continue
         objectives = t.quest_objectives(qid)
@@ -669,13 +740,8 @@ def build(d, terrain_dir, report=False):
             o = t.objectives[oid]
             route, why = ride_of(t, rides, objectives, i, o, qid)
             if route:
-                records.append({
-                    'quest_id': qid, 'objective_id': oid, 'kind': 'ride', 'world_id': route['world_id'],
-                    'vehicle_creature_id': route['creature_id'], 'provenance': route['provenance'],
-                    'basis': ('Done when the ride on %d ends: the objective comes after its boarding (%d) and %s; '
-                              'the route is the vehicle\'s (vehicle_routes.json).'
-                              % (route['creature_id'], route['objective_id'], why)),
-                })
+                records.append(ride_record(route, oid, 'the objective comes after its boarding (%d) and %s'
+                                           % (route['objective_id'], why)))
                 if report:
                     print('%d/%d ride on %d: %s' % (qid, oid, route['creature_id'], why))
                 continue

@@ -78,10 +78,11 @@ defmodule BezgelorWorld.Appearance.Stylist do
   """
 
   alias BezgelorData.Store
-  alias BezgelorDb.{Characters, Inventory, Repo}
+  alias BezgelorDb.{Characters, Inventory, Repo, WriteBehind}
   alias BezgelorProtocol.Customization
   alias BezgelorProtocol.Packets.World.{ServerCombatReward, ServerRealmBroadcast}
   alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Handler.InventoryHandler
 
   require Logger
 
@@ -145,7 +146,7 @@ defmodule BezgelorWorld.Appearance.Stylist do
           character_id: character.id
         )
 
-        {[], []}
+        {if(reason == :timeout, do: [InventoryHandler.still_saving()], else: []), []}
     end
   end
 
@@ -225,7 +226,7 @@ defmodule BezgelorWorld.Appearance.Stylist do
     with :ok <- check_at_stylist(ctx) do
       # The payment and the saved look are one transaction: a refused save, or a raise, leaves
       # the balance as it was. The economy event is sent after the commit (`change/2`).
-      Repo.transaction(fn ->
+      WriteBehind.transaction(character.id, fn ->
         index = index(character, request)
         {request, left_out} = index_labels(character, request, index)
 

@@ -36,8 +36,10 @@ defmodule BezgelorAuth.Sts.ConnectionLimitsTest do
       assert opts.max_connections == ConnectionLimits.get(:sts, :max_connections)
     end
 
-    test "one over the limit from an address is closed", %{port: port} do
-      # The setup's connection is the first from 127.0.0.1.
+    test "one over the limit from an address is closed", %{port: port, ref: ref} do
+      # The setup's connection is the first from 127.0.0.1. Ranch lists it before its process has
+      # counted it, and on a busy machine the second could be counted first: wait for the count.
+      wait_for_count(ref, 1)
       set_limits(max_per_ip: 1)
 
       {:ok, second} =
@@ -116,6 +118,20 @@ defmodule BezgelorAuth.Sts.ConnectionLimitsTest do
 
       info ->
         info
+    end
+  end
+
+  defp wait_for_count(ref, count, tries \\ 200) do
+    case ConnectionLimits.count(ref, {127, 0, 0, 1}) do
+      ^count ->
+        :ok
+
+      _other when tries > 0 ->
+        Process.sleep(10)
+        wait_for_count(ref, count, tries - 1)
+
+      other ->
+        flunk("#{other} connections counted from 127.0.0.1, not #{count}")
     end
   end
 
