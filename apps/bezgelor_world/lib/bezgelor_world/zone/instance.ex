@@ -7780,36 +7780,49 @@ defmodule BezgelorWorld.Zone.Instance do
         end
 
       {:resolve_health_heal, target, heal} ->
-        with %{} = info <- Map.get(state.player_info, target),
-             %Entity{} = entity <- Map.get(state.entities, target) do
-          at = now()
+        at = now()
+
+        case heal_impact_unit(state, target, at) do
+          nil -> []
+          unit -> Caster.resolve_health_heal(unit, heal, at)
+        end
+
+      action ->
+        [action]
+    end)
+  end
+
+  # A unit as a heal that was on its way finds it: a creature (a pet, an escort) as well as a player.
+  defp heal_impact_unit(state, guid, at) do
+    case state.player_info[guid] do
+      nil ->
+        with %{} = creature <- state.zone_creatures.creatures[guid] do
+          creature
+          |> Unit.from_creature()
+          |> Map.put(:personal_damage_modifiers, Auras.personal_damage_modifiers(Map.get(creature, :auras, %{})))
+        end
+
+      info ->
+        with %Entity{} = entity <- state.entities[guid] do
           own = entity.health || 0
 
           # (the shield and the properties for the part of a heal that goes to the shield)
           {_own, _active_own, _active_auras, properties, shield, max_shield} =
             player_combat_properties(entity, info, at)
 
-          unit =
-            %{
-              type: :player,
-              guid: entity.guid,
-              health: own,
-              max_health: entity.max_health || own,
-              shield: shield,
-              max_shield: max_shield,
-              properties: Map.merge(properties, Map.get(entity, :properties) || %{}),
-              personal_damage_modifiers: Auras.personal_damage_modifiers(Map.get(info, :auras, %{}))
-            }
-            |> Mounts.as_fighter(info[:mount])
-
-          Caster.resolve_health_heal(unit, heal, at)
-        else
-          _ -> []
+          %{
+            type: :player,
+            guid: entity.guid,
+            health: own,
+            max_health: entity.max_health || own,
+            shield: shield,
+            max_shield: max_shield,
+            properties: Map.merge(properties, Map.get(entity, :properties) || %{}),
+            personal_damage_modifiers: Auras.personal_damage_modifiers(Map.get(info, :auras, %{}))
+          }
+          |> Mounts.as_fighter(info[:mount])
         end
-
-      action ->
-        [action]
-    end)
+    end
   end
 
   # An impact must release its hold even if the target died, left, or was

@@ -8129,6 +8129,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 acc,
                 params[:announce_cast_id]
               )
+              |> defer_closing_heal(type, closing_ms, params[:announce_cast_id])
 
             result =
               on_impact(
@@ -8473,6 +8474,12 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp defer_closing_hit(opts, _ms, cast_id),
     do: Keyword.merge(opts, defer_hit: true, announce_cast_id: cast_id)
+
+  # The same for a closing heal, whoever is healed: a pet's or an escort's came with the cast.
+  defp defer_closing_heal(opts, @effect_heal, ms, cast_id) when ms > 0,
+    do: Keyword.merge(opts, defer_health_heal: true, announce_cast_id: cast_id)
+
+  defp defer_closing_heal(opts, _type, _ms, _cast_id), do: opts
 
   defp live_hit_state?(%{type: :player, absorb_pools: _}, _caster, _spells), do: true
 

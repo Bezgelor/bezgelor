@@ -2478,8 +2478,10 @@ Within each area the most gameplay-relevant entries come first.
   its field every 500 ms. Only the last accepted application in the shared slot can deliver
   the closing heal, even when another Medic applied it. The zone keeps that application through
   expiry and consumes it once when the delayed heal arrives. The potion 35001 also has a closing
-  heal (row 69958, its "bloom"). Basis: the row's delayTime and the tooltip (515447, "when
-  Rejuvenator expires"). Where: `spell/caster.ex` `closing_row_delay/2`, `zone/instance.ex`
+  heal (row 69958, its "bloom"). ServerSpellGo lists the row with no amount and the heal is announced as
+  it lands, on a creature (a pet, an escort) as on a player; before 2026-12-31 a creature's was in the
+  ServerSpellGo with a DelayTime of 0, so the client showed the number at every one of the field's casts,
+  and the health came later. Basis: the row's delayTime and the tooltip (515447, "when Rejuvenator expires"). Where: `spell/caster.ex` `closing_row_delay/2`, `zone/instance.ex`
   `track_closing_row/3` and `take_closing_row/2`. Status: designed.
 - **A Damage row due as its spell's own damage over time ends lands once, at that end**: the
   Affliction of Nullifier's tiers 4 to 8 (77103 to 77107, rows 200452 and 200469 to 200472: a Damage
