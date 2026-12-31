@@ -81,7 +81,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, Teleport}
   alias BezgelorData.Tradeskills
-  alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
+  alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Planes, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
   alias BezgelorWorld.Spell.{Tether, Unit}
@@ -334,7 +334,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         # Asked after the range: it reads faction data.
         not at_peace_by_override?(creature_state, player),
         # Its client must be shown the creature (BezgelorWorld.Sight).
-        Sight.in_view?(player, guid(creature_state), position),
+        Sight.in_view?(player, guid(creature_state), position, Planes.of_creature(creature_state)),
         do: {d, guid, player}
   end
 
@@ -954,7 +954,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # the fight, interludes included (a boss gone for a 14 s phase change, invulnerable), and resets it.
   defp timeless?(c), do: Map.has_key?(c, :script_flags)
 
-  # The players a creature can fight: alive, and shown it. Stealth does not
+  # The players a creature can fight: alive, and shown it (so in a plane with it: `BezgelorWorld.Planes`). Stealth does not
   # take a player out of a fight under way (GitHub #2509): the Stalker's Nano Skin is used in a
   # fight, and every stance reads "Exiting Stealth in combat grants ...", so a stealthed Stalker is
   # still in it. The innate's own text (760695, 760696) reads "No cooldown while out of combat",
@@ -971,7 +971,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         # (a unit that is there for one player alone fights nobody else, however they came on its list; a pet, in the same
         # map, goes by its owner)
         vanished? or
-          (Sight.in_view?(p, guid(c), position) and
+          (Sight.in_view?(p, guid(c), position, Planes.of_creature(c)) and
              BezgelorProtocol.CreatureView.shown_to?(c, Map.get(p, :owner, guid))),
         into: MapSet.new(),
         do: guid

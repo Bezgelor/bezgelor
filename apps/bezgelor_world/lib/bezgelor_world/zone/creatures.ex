@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger, as: StatUpdate
-  alias BezgelorWorld.{CreatureViewers, WorldManager}
+  alias BezgelorWorld.{CreatureViewers, Planes, WorldManager}
 
   alias BezgelorWorld.Spell.{
     AuraPackets,
@@ -1339,13 +1339,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   @doc """
-  Every creature takes `unit` off its threat list (Void Slip). Only a fighter has one (combat, or an evade on its
+  Every creature takes `unit` off its threat list (Void Slip), but one that is in the Void as well
+  (`BezgelorWorld.Planes`: a boss "present in the Void", so that it does not reset). Only a fighter has one (combat, or an evade on its
   way home), so only the fighters are asked; a set without their index is walked.
   """
   @spec forget(t(), non_neg_integer()) :: t()
   def forget(%__MODULE__{creatures: creatures} = cs, unit) do
     for guid <- Map.keys(Map.get(cs, :active) || creatures),
-        %{ai: %{threat_table: %{^unit => _}}} <- [Map.get(creatures, guid)],
+        %{ai: %{threat_table: %{^unit => _}}} = c <- [Map.get(creatures, guid)],
+        not Planes.reach?(Planes.void(), Planes.of_creature(c)),
         reduce: cs do
       cs -> update(cs, guid, fn c -> update_in(c.ai.threat_table, &Map.delete(&1, unit)) end)
     end
@@ -1694,6 +1696,7 @@ defmodule BezgelorWorld.Zone.Creatures do
          hit_radius: 1.0,
          faction: pet.spawn_def.faction1,
          alive?: (entity.health || 0) > 0,
+         planes: Planes.of_creature(pet),
          level: entity.level || 1,
          connection: nil,
          target: nil,
@@ -3194,8 +3197,9 @@ defmodule BezgelorWorld.Zone.Creatures do
         {creature_state, new_casts} = CreatureCombat.tick(creature_state, fought, now, pack)
         cs = cs |> put(creature_state) |> note_kit_cast(creature_state, fought, now)
 
+        # (one that stands at its place already is home in the same tick: idle, without an evade in between)
         cs =
-          if before == :combat and creature_state.ai.state == :evade,
+          if before == :combat and creature_state.ai.state in [:evade, :idle],
             do: evaded(cs, creature_state),
             else: cs
 
@@ -3258,7 +3262,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp plain_object?(_), do: false
 
-  # A creature that just started to evade resets: its auras go (debuffs, crowd
+  # A creature that just gave up its fight resets: its auras go (debuffs, crowd
   # control and DoTs from the fight, told to its viewers) and its base
   # interrupt armor comes back, as it heals to full when it gets home
   # (CreatureCombat). Designed: retail evade is a full reset (health,

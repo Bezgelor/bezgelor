@@ -476,6 +476,10 @@ defmodule BezgelorProtocol.Connection do
      update_in(state.session_data[:visible_creatures], &MapSet.delete(&1 || MapSet.new(), guid))}
   end
 
+  # The player went into the Void or came back from it (BezgelorWorld.Planes): its creatures are looked at now, not at
+  # the next step.
+  def handle_info(:sync_creature_view, state), do: {:noreply, BezgelorProtocol.CreatureView.sync_now(state)}
+
   # The zone hid a unit this player has used up (a quest object that served every
   # objective that could use it): it was destroyed on the client, and the view sync
   # must not bring it back (`CreatureView.sync`). Cleared on a zone change.

@@ -29,6 +29,10 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       fails: the harpoon terminals that shorten the flight (57255) are not
       built.
 
+    * **In the Void too** (reference, patch notes of 15 July 2014: he is present in the Void, so that he does not
+      reset when the players he fights are there): he casts "[Dungeon] Generic - Add Boss to Void" (79236) on himself as
+      his fight begins. That this is the spell he had is our reading of its name.
+
   Script state for the simulator: `stage` (`:shielded`, `:ground`, `:air`,
   `:crater`), `carrying` (`%{player => true}`), `charges` (per generator),
   `shield_carrier`.
@@ -53,6 +57,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   @candidate 56_985
   @super_shield 56_945
   @crater 60_442
+  @add_to_void 79_236
 
   @bomb_waves [20_000, 49_000, 78_000]
   @ground_ms 104_000
@@ -155,7 +160,10 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
 
   @impl true
   def on_enter_combat(target, ctx) do
-    Encounter.chain(super(target, ctx), ctx, fn ctx -> ground(ctx) end)
+    Encounter.chain(super(target, ctx), ctx, fn ctx ->
+      {actions, s} = ground(ctx)
+      {[{:cast, :self, @add_to_void, :self} | actions], s}
+    end)
   end
 
   defp ground(ctx) do

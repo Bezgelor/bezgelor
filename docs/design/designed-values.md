@@ -2971,14 +2971,121 @@ Within each area the most gameplay-relevant entries come first.
   which no row can confirm (each row has the two equal). That the retail server
   sent the message on these occasions is our reading of the client, not a
   capture. Side effect from the client's own tables: it refuses to summon a
-  mount while it sees plane 4 (prerequisite 16018). The planes change nothing
-  for creatures: what they do is the next rule. Not modelled: hiding the units
-  of the other plane (the client has no code that does it from this message, so
-  whether and how retail did is unknown), telegraphs and casts across planes,
-  and dataBits04, which is not read. Where: `spell/aura_effects.ex`,
+  mount while it sees plane 4 (prerequisite 16018). What the planes do
+  to the units themselves is the next two rules. Not modelled: dataBits04 (1 on
+  the Spellslinger's rows, 0 on the four others), which is not read. Where: `spell/aura_effects.ex`,
   `spell/auras.ex` `planes/1`, `zone/player_auras.ex` `planes_packet/1`,
   `zone/instance.ex` (zone entry). Status: from the client (the sky, the
   message's layout), designed (when it is sent).
+- **The planes of the Void: who is shown whom** (2026-12-29, GitHub #1039): a
+  player's client has a unit only while the player sees a plane the unit is seen
+  in, so who slips into the Void loses every creature, NPC, pet and player of
+  the world, group members too, and they lose the player; two in the Void have
+  each other, and a unit in planes 5 ("Add Boss to Void") is there for both.
+  Everything returns as it stands when the Void ends, however it ends.
+    * *The server does it.* From the client: it writes the first mask of 0x0172 to
+      +0x6754 and nothing reads it; it reads the second (+0x6758) only for
+      prerequisite type 232 (0x14049e610), the sky's. The create of a unit has no
+      field for its planes. So the server destroys the units of the other plane
+      and creates them again (ServerEntityDestroy, ServerEntityCreate), by the
+      creature view and the pairs of players that distance already uses.
+    * *That they vanish.* Player reports: an archived wiki page of the ability, and
+      a tester's memory that everybody disappeared, creatures and players, but
+      for another Spellslinger in the Void. The client's loading tip "You can use
+      Void Slip to chase rival Spellslingers into the Void" agrees with the
+      exception. No recording was found.
+    * *What stays* (guess): whatever is not a living unit (EntityType other than
+      NonPlayer and AiTurret: doors, clickables, harvest nodes, vehicles,
+      platforms), a unit bound to a prop of the map, and a cast's field unit. A door
+      taken from the client leaves the map's own prop in its place, a lift nothing
+      underfoot.
+    * *A pet is where its owner is* (guess).
+    * *What comes back with a unit* (derived from the client's packets): its health,
+      place and path as at any create; the effects on it, with the time left (the
+      SpellInit list of the create); and a cast it has begun, as its
+      ServerSpellStart. That message cannot say how much of the cast is gone, so
+      the bar and the telegraph start afresh while the hit comes when it is due.
+      A cast under way ends for the client (ServerSpellFinish) when its caster goes,
+      or its telegraph would stay on the ground; one that is held on (a script's beam) too, and
+      it comes back with its creature as a start and a Go. Not ended: a channel past its first
+      execution, and a field that takes in whoever comes (it hurts again who is back, so it stays drawn).
+    * *Loot stays* (from the client): the pinatas of a kill are no living units, so they stay in view and can be taken
+      in the Void and after. The client keeps the entries of ServerLootNotify in a list of their own, by loot unit
+      (0x1403daf90); the corpse's going takes only the pinatas the client made itself (0x1404550d0), and ours come as
+      units. So nothing is sent again.
+    * *What does not come back*: the player's target. The client drops it with the
+      unit, and its handler of ServerEntityTargetUnit leaves the target of the
+      player's own unit alone (0x1403db7f0, the test at 0x1403db834).
+    * With the player view range off (`range: 0`), when every player has every
+      other, players are not hidden; creatures are.
+    * Cost, measured in a test zone with 300 creatures and 39 players in view: under
+      1 ms of the zone for a look round; 2 kB to the client on the way in and
+      41 kB on the way out, as much as entering the zone. A zone with nobody in the
+      Void pays one pass over its players a second (3 us for 40).
+  Where: `planes.ex` (the rule), `zone/plane_views.ex`, `zone/instance.ex`
+  (`plane_changed/2`), `zone/player_views.ex` `by_plane/4`,
+  `BezgelorProtocol.CreatureView.sync_now/1`. Status: designed (that the server
+  does it, and how), from player reports (that units vanish), guess (what
+  stays, pets).
+- **The planes of the Void: what reaches whom** (2026-12-29, GitHub #1039): a cast, a telegraph, a ground field, a
+  heal, a crowd control or a creature's attention reaches a unit only when its caster sees a plane the unit is in, the
+  rule of who is shown whom. So nothing of the world reaches who is in the Void and nothing of theirs reaches the world;
+  two in the Void, and a boss in planes 5, reach each other. One's own spells on oneself always land.
+    * *Into the Void*: player reports (a [post of 2014](https://www.reddit.com/r/WildStar/comments/2awu2l/), "The only
+      thing I know that can hit you are dots"; the archived wiki page, by which enemy Spellslingers in the Void can hurt
+      you and others not). The patch notes speak of units, bosses and "harmful effects" as present in the Void or not,
+      which is the same rule (reference: 15 July 2014, below).
+    * *Out of the Void*: a player's memory; no other source found (who is in the Void cannot attack enemies of the
+      normal world). The rule is the same both ways, and the caster is not shown the target. Seven Void Slips in public
+      combat logs do not settle it: in five the slinger deals and takes nothing for 3.5 s, in two a hit of theirs lands
+      2.3 s and 2.7 s after the press, and the logs seldom say when the Void ended, so those two may have pressed again.
+    * *What is on a unit already goes on*: a damage or heal over time ticks across the planes (player reports: the post
+      above, a tester's memory). A new one does not take. On a creature nobody else fights it goes with the fight: the
+      creature gives up and loses its auras, as on any evade. If somebody else fights it, it goes on, and a tick puts its
+      owner on the threat list until the creature looks next (250 ms); it does not turn to them until they are back.
+    * *A kill while its player is in the Void counts for them*, loot, experience and quests, by a damage over time of
+      theirs or by somebody else's hand (reference: "Players in alternate planes (such as Spellslingers using Void Slip)
+      when a creature dies should receive credit for the kill in quests, achievements, etc.",
+      [patch notes of 28 September 2015](https://github.com/heyiamsven/Wildstar-Patch-Notes-Archive)). A slip takes them
+      off the threat list, not off the list of who took part.
+    * *On its way at the slip* (designed): a hit belongs to the plane its caster was in as it went off, and lands on who is
+      in it as it arrives. A missile on its way to the slinger misses; one the slinger shot before still lands. The
+      incoming half agrees with "only dots"; for the outgoing half no source was found.
+    * *A creature's field on the ground* (designed): who slips out of one is rid of its ticks, as who steps out is, their
+      client is told that it is over, and it does not take them in again when they are back.
+    * *One's own field on the ground* (designed): it lies on and takes nobody of the world while its owner is in the Void,
+      and takes them again at its next tick after. What it put on them before goes on. The Void does not lengthen it.
+    * *A creature fights who it can reach*: it drops the holder at once and does not turn to anybody in the Void, so one
+      fought alone goes home and heals (a tester's memory agrees). A creature that is in the Void too keeps its fight and its
+      threat. Phage Maw is (reference: the [patch notes of 15 July 2014](https://www.reddit.com/r/WildStar/comments/2aqufb/), "Is now
+      present in the Void. This should prevent reset issues"; his Detonation Bombs "are still not"); he casts "Add Boss to
+      Void" (79236) on himself as his fight begins (derived: the spell's name). The later patch notes name more: the Logic
+      Guided Rockslide (11 November 2014), Visceralus in the mid-phase (9 December 2014), and Assault Tanks, Hellfire
+      Tanks, Bunker Busters and Bomb Guardians (3 February 2015). These do not have it here yet: they, and every other
+      creature, give up when their only target slips.
+    * *What does not ask* (the rule is asked where a cast picks its targets, where a hit lands and where a creature
+      looks for a foe): damage and kills a script deals by its own word (`{:damage, ...}`, an enrage), falls, drowning,
+      environment and administrator commands. They reach a player in the Void as before. Nor does the use of a unit (ClientActivateUnitCast): a client has no
+      unit of the other plane to press.
+  Where: `planes.ex` `unit_reaches?/2`; `spell/caster.ex` (`select_targets`, `can_damage?/2`); `spell/unit.ex`
+  `shown_to_caster?/2`; `sight.ex` `in_view?/4`; `zone/creatures.ex` `forget/2`; `zone/hazards.ex` `foes/3`;
+  `zone/instance.ex` `in_plane?/5`. Status: from player reports (into the Void, damage over time; out of the Void, one
+  player's memory alone), designed (the rest).
+- **The time of the Void** (2026-12-29, GitHub #1039): the planes change at the row's delayTime (Void Slip: 200 ms
+  after the cast) and stay for its whole durationTime from there (3.5 s at tier 0). A tap window that runs out leaves the timed
+  auras of its cast alone; those that last until removed go with it as before. This holds for every tap chain: the 8 s
+  effect of a surged Rapid Fire (76834) is no longer cut at the end of its 7 s window. Void Slip's window (thresholdTime 3500)
+  closes 200 ms before the Void ends. Before, the planes changed at once and the window's end took them away.
+  From the client: the sky is an entry of a list with a priority (ClientEventAction 81 and 105, priority 1, above
+  the zone's own), looked up each frame while the prerequisite holds (0x1403e8813), so no zone sky or weather message
+  puts it out. It blends over from the zone's at a rate each sky's own file carries (0x1403724f0), not read here.
+  Where: `spell/caster.ex` `late_planes/5`, `window_auras/2`. Status: derived (delay and duration are the row's).
+- **Void Slip's second press** (2026-12-29, GitHub #1039): it ends the Void at once. From the client: the spell is a
+  RapidTap (Spell4Base 37920, castMethod 6) and its second tap is "Escape" (Spell4Thresholds 955-963, spell 58429),
+  whose one row takes every aura of the base off (SpellForceRemove 80). The cooldown starts, and is sent, as the window
+  closes: at the second press, or when the window runs out; as for the other tap chains (Rapid Fire). A press
+  within the global cooldown of the first waits for its end. Where: `spell/caster.ex` (tap chains). Status: from
+  the client (what it does), designed (when the cooldown starts).
 - **Into the Void (ChangePlane 133, dataBits00 4, with a duration)** (2026-12-13,
   GitHub #1989, report 2559): the holder is dropped from every creature's threat
   list as the row lands, and no creature starts a fight with it while it lasts
@@ -2989,8 +3096,7 @@ Within each area the most gameplay-relevant entries come first.
   the same way. Before, the client drew the golden ring and the fight went on.
   The dungeon "Add Boss to Void" rows (79236, 79237: plane 5 and 1, no duration)
   only change the planes. A creature left with an empty threat list leaves the fight and heals to full at once
-  (our choice; retail's timing is not known). Not modelled: the second press that ends the Void early, and
-  whether a unit in the Void can be targeted. Where: `spell/aura_effects.ex`
+  (our choice; retail's timing is not known). Where: `spell/aura_effects.ex`
   `void_row?/1`, `zone/instance.ex` (`{:threat, :all, unit, :drop}`). Status:
   designed (from the tooltip).
 - **Spell Surge:** the surged spell is cast while the caster is under a spell
@@ -4368,7 +4474,11 @@ Within each area the most gameplay-relevant entries come first.
   Status: guess, client test (docs/research/2026-10-14-creature-facing-skywatch.md).
 - **An evading creature is immune** (every hit: CombatLogImmune, no damage,
   threat or aura; damage can't pull it back into combat), loses the fight's
-  auras and gets its interrupt armor back when it starts to evade, and heals
+  auras and gets its interrupt armor back when it starts to evade (also one that
+  stands at its place already and so is idle at once: it kept them until 2026-12-30,
+  and a damage over time pulled it back into combat at every tick; designed, as
+  retail is not settled: 120 logged fights show no clear reset with a damage over
+  time running), and heals
   to full at home (not a unit a script spawned with `keeps_wounds: true`:
   "Guardians of the Grove"). Retail: "It's based on distance from their starting point,
   you can't keep them on you with damage"; evade clears cooldowns and resets

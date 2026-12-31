@@ -426,6 +426,95 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert drops(ctx.pid) == []
   end
 
+  describe "in the Void (Void Slip)" do
+    # (cast by the server, so no class or key is in the way)
+    defp slip(zone, p) do
+      server_cast(zone, p, 58_428, 0)
+      assert eventually(fn -> void?(zone, p) end), "not in the Void"
+      p
+    end
+
+    defp server_cast(zone, p, spell4, target),
+      do: Instance.cast_spell(zone, p.guid, %{spell4_id: spell4, target_id: target, client_cast_id: 0, user_initiated: false})
+
+    defp void?({world, _}, p) do
+      state = :sys.get_state(GenServer.whereis(Instance.via_tuple(world, 1)))
+      BezgelorWorld.Zone.PlayerAuras.planes(state.player_info[p.guid]) == BezgelorWorld.Planes.void()
+    end
+
+    defp eventually(fun, tries \\ 120),
+      do: fun.() or (tries > 0 and (Process.sleep(50) == :ok and eventually(fun, tries - 1)))
+
+    test "the pinatas of an earlier kill stay in the client's view, and can be taken after", ctx do
+      p = player("Slipper", level: 10)
+      a = join(ctx.zone, p, :a)
+      creature = spawn_creature(ctx.world_id, @snowstalker)
+      kill(ctx.world_id, creature, a)
+      ids = drops(ctx.pid) |> Enum.map(& &1.id)
+      await_units(:a, :server_entity_create, ids)
+      slip(ctx.zone, a)
+      assert eventually(fn -> not void?(ctx.zone, a) end), "still in the Void"
+      Process.sleep(300)
+      refute_units(:a, :server_entity_destroy, ids)
+      refute_units(:a, :server_entity_create, ids)
+      flush(:a)
+      Instance.loot(ctx.zone, a.guid, :vacuum)
+      for _ <- ids, do: packet(:a, :server_loot_grant)
+      assert drops(ctx.pid) == []
+    end
+
+    # "Players in alternate planes (such as Spellslingers using Void Slip) when a creature dies should receive credit
+    # for the kill in quests, achievements, etc." (patch notes, 28 September 2015).
+    for {how, dot?} <- [{"their damage over time", true}, {"another player", false}] do
+      test "a kill by #{how} while they are there is theirs too: the loot and the experience", ctx do
+        a = join(ctx.zone, player("Slipper", level: 10), :a)
+        b = join(ctx.zone, player("Stayer", level: 10), :b)
+        creature = spawn_creature(ctx.world_id, @snowstalker)
+
+        :ok =
+          Instance.update_creature(ctx.zone, creature, fn c ->
+            %{c | entity: %{c.entity | health: 1_000_000, max_health: 1_000_000}}
+            |> Map.merge(%{auto_attack: false, script_flags: %{stationary: true}})
+          end)
+
+        {:ok, :damaged, _} = CreatureManager.damage_creature(ctx.world_id, creature, a.guid, 1)
+        {:ok, :damaged, _} = CreatureManager.damage_creature(ctx.world_id, creature, b.guid, 1)
+
+        if unquote(dot?) do
+          server_cast(ctx.zone, a, 38_441, creature)
+
+          assert eventually(fn ->
+                   Enum.any?(Map.values(Instance.get_creature(ctx.zone, creature)[:auras] || %{}), &(&1.spell4_id == 38_441))
+                 end),
+                 "no damage over time"
+        end
+
+        slip(ctx.zone, a)
+        Process.sleep(300)
+        flush(:a)
+
+        if unquote(dot?),
+          do: :ok = Instance.update_creature(ctx.zone, creature, &%{&1 | entity: %{&1.entity | health: 1}}),
+          else: {:ok, :killed, _} = CreatureManager.damage_creature(ctx.world_id, creature, b.guid, 1_000_000)
+
+        assert eventually(fn -> drops(ctx.pid) != [] end, 40), "nothing died"
+        assert void?(ctx.zone, a), "the slinger was back before it died"
+        packet(:a, :server_experience_gained)
+
+        mine = for d <- drops(ctx.pid), d.members == [a.guid], do: d.id
+        assert length(mine) == 3
+        assert Enum.count(drops(ctx.pid), &(&1.members == [b.guid])) == 3
+        await_units(:a, :server_entity_create, mine)
+
+        assert eventually(fn -> not void?(ctx.zone, a) end), "still in the Void"
+        flush(:a)
+        Instance.loot(ctx.zone, a.guid, :vacuum)
+        for _ <- mine, do: packet(:a, :server_loot_grant)
+        assert Enum.all?(drops(ctx.pid), &(&1.members == [b.guid]))
+      end
+    end
+  end
+
   test "each party member's view of the pinatas follows its own distance", ctx do
     p1 = player("Near", level: 10)
     p2 = player("Afar", level: 10)

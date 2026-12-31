@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Zone.UnitsNearWhereTest do
     for {_guid, c} <- zone(1).zone_creatures.creatures do
       whole = Unit.from_creature(c)
       light = Unit.light_from_creature(c, Unit.hit_radius(c.entity.creature_id))
-      assert light == Map.take(whole, [:guid, :position, :hit_radius, :field_unit?])
+      # (`planes` is left out of the light form in the world's own plane)
+      assert Map.put_new(light, :planes, {1, 1}) == Map.take(whole, [:guid, :position, :hit_radius, :field_unit?, :planes])
     end
   end
 

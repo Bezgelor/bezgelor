@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorData.Store
   alias BezgelorProtocol.CreatureView
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.Planes
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.HeldHazards
@@ -207,6 +208,7 @@ defmodule BezgelorWorld.Spell.Unit do
       evading?: (ai && ai.state == :evade) || false,
       hurtable_pet?: BezgelorWorld.Zone.Pets.hurtable?(spawn_def[:pet]),
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      planes: Planes.of_creature(creature_state),
       owner_guid: owner_guid(spawn_def)
     }
   end
@@ -264,6 +266,8 @@ defmodule BezgelorWorld.Spell.Unit do
       rotation: entity.rotation,
       hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
+      # The planes it is in (`BezgelorWorld.Planes`).
+      planes: Planes.of_creature(creature_state),
       # Keep the parts CreatureView.shown_to?/2 and Sight.reaches/4 read, separate from a pet's owner_guid.
       spawn_def: Map.take(spawn_def, [:only_for, :far_view]),
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
@@ -438,9 +442,16 @@ defmodule BezgelorWorld.Spell.Unit do
   definition, `CreatureView.shown_to?/2`): a player is not sent it, and it would fight them unseen. A player's own units (a
   pet) go by their owner. The damage of such a unit asks the same the other way round, `unit` the one who strikes. True for
   every other unit, in one pattern match: a light unit has a `spawn_def` only for this.
+  Nor one in another plane than the caster sees (`BezgelorWorld.Planes`: Void Slip's Void).
   """
   @spec shown_to_caster?(map(), map()) :: boolean()
-  def shown_to_caster?(%{spawn_def: %{only_for: _}} = unit, caster) do
+  def shown_to_caster?(unit, caster), do: Planes.unit_reaches?(caster, unit) and there_for?(unit, caster)
+
+  @doc """
+  The same without the planes, for what is on a unit already: a damage over time goes on in the Void.
+  """
+  @spec there_for?(map(), map()) :: boolean()
+  def there_for?(%{spawn_def: %{only_for: _}} = unit, caster) do
     case caster do
       %{type: :player, guid: guid} -> CreatureView.shown_to?(unit, guid)
       %{owner_guid: owner} when owner != nil -> CreatureView.shown_to?(unit, owner)
@@ -448,7 +459,7 @@ defmodule BezgelorWorld.Spell.Unit do
     end
   end
 
-  def shown_to_caster?(_unit, _caster), do: true
+  def there_for?(_unit, _caster), do: true
 
   @doc """
   The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
@@ -467,7 +478,8 @@ defmodule BezgelorWorld.Spell.Unit do
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
-  `field_unit?`, and `spawn_def` for a unit that is there for one player alone, `shown_to_caster?/2`), equal to those of the whole unit, without its properties: for picking the
+  `field_unit?`, `spawn_def` for a unit that is there for one player alone and `planes` for one that is not just in the
+  world, `shown_to_caster?/2`), equal to those of the whole unit, without its properties: for picking the
   creatures a telegraph covers before building the whole unit of each. `hit_radius` is
   `hit_radius(creature_id)`, passed in so a caller can keep it per Creature2 id; a spawn that gives
   its own (`:hit_radius` in its spawn def, a designed spawn's) keeps it.
@@ -484,20 +496,25 @@ defmodule BezgelorWorld.Spell.Unit do
     }
 
     # (this runs for each creature near every cast: nothing is built for an ordinary one)
-    case spawn_def do
-      %{only_for: player} when player != nil -> Map.put(light, :spawn_def, %{only_for: player})
-      _ -> light
-    end
+    light =
+      case spawn_def do
+        %{only_for: player} when player != nil -> Map.put(light, :spawn_def, %{only_for: player})
+        _ -> light
+      end
+
+    with_planes(light, Planes.of_creature(creature_state))
   end
+
+  defp with_planes(light, planes), do: if(planes == Planes.world(), do: light, else: Map.put(light, :planes, planes))
 
   @doc """
   The same hit-test fields of a player's unit (`from_player/6`): its `guid`, `position` and
   `hit_radius`, equal to those of the whole unit, which has no `field_unit?` (a player is never
-  one). For picking the players a telegraph covers before building the whole unit of each.
+  one). For picking the players a telegraph covers before building the whole unit of each. `planes`: those it is in.
   """
-  @spec light_from_player(map()) :: map()
-  def light_from_player(entity) do
-    %{guid: entity.guid, position: entity.position, hit_radius: @default_hit_radius}
+  @spec light_from_player(map(), Planes.planes()) :: map()
+  def light_from_player(entity, planes \\ Planes.world()) do
+    with_planes(%{guid: entity.guid, position: entity.position, hit_radius: @default_hit_radius}, planes)
   end
 
   # A creature's properties with its auras' modifiers.

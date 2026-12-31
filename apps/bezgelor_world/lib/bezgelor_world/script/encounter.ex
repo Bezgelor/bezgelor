@@ -381,8 +381,8 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
-  # The Spell4 ids of the auras the owner holds now (a stationary creature that gave up
-  # a far target left combat without evading, so it still has its passives).
+  # The Spell4 ids of the auras the owner holds now, so that no passive is cast on top of itself. (A
+  # creature that gives up its fight has lost them, also one that never left its place: `Zone.Creatures`.)
   defp held_spells(ctx) do
     case ctx.owner && ctx.z.zone_creatures.creatures[ctx.owner] do
       %{auras: auras} -> for {_id, %{spell4_id: id}} <- auras, do: id

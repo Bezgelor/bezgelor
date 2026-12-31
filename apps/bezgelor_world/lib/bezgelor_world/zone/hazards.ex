@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282). Celestion's beam goes off once a second
   instead (designed): its hit takes 15 % of the maximum health, and it went off at most that often before.
 
-  A player whose client is not sent a hazard (`unseen`) does not set it off, and the blast of one with a fuse
+  A player whose client is not sent a hazard (`unseen`, or in another plane: `BezgelorWorld.Planes`) does not set it off, and the blast of one with a fuse
   spares them: a mine is out of the view of the player who disarmed it for minutes (`Zone.Instance`, a spent unit)
   while it lies there for everybody else, and arms again as soon as it is no longer busy.
 
@@ -55,7 +55,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   a player within `@pull_band` m of its own height, or it would pull down who stands on something above it.
   """
 
-  alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.{CreatureViewers, Planes}
   alias BezgelorWorld.Zone.CreatureCombat
 
   @height_band 3.0
@@ -341,11 +341,13 @@ defmodule BezgelorWorld.Zone.Hazards do
   end
 
   # The players a hazard is meant for: all who see it, or those of its `foe` faction.
-  defp foes(players, hazard, %{entity: %{guid: guid}}) do
+  defp foes(players, hazard, %{entity: %{guid: guid}} = unit) do
     foe = Map.get(hazard, :foe)
+    planes = Planes.of_creature(unit)
 
     Map.filter(players, fn {_, p} ->
-      (foe == nil or Map.get(p, :faction) == foe) and guid not in Map.get(p, :unseen, [])
+      (foe == nil or Map.get(p, :faction) == foe) and guid not in Map.get(p, :unseen, []) and
+        Planes.reach?(planes, Planes.of_unit(p))
     end)
   end
 

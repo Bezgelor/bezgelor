@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       (PlanesCanBeSeen, PlanesCanSee; every row has the two equal). Units are in plane 1;
       Void Slip (Spell4Base 37920) and Avatus' Dimensional Rift move to 4, "Add Boss to
       Void" to 5 (both). A player's client is told (`BezgelorWorld.Zone.PlayerAuras`) and draws
-      the Void's sky. A timed row into the Void (`void_row?/1`) also drops its holder from every
+      the Void's sky; who is shown and reached across the planes is `BezgelorWorld.Planes`. A timed row into the Void (`void_row?/1`) also drops its holder from every
       creature's threat list and gives `aggro_immune: true` while it lasts: Void Slip's tooltip,
       "drops the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
