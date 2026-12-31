@@ -274,6 +274,38 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   def whole_circle?(%{id: id}), do: id in @whole_circles
 
   @doc """
+  The units that `caster`'s cast of `spell4`, one with no telegraph of its own, signals to retail's script (RavelSignal rows
+  for its area targets): those in its constraints' cone or circle, from the caster's place and facing at the cast, tested as
+  a telegraph of that shape is (`BezgelorCore.Telegraph`: on the ground plan, whatever the height and through walls). At
+  most `targetCount`, in the order chosen. Turbocharge 30761: 30 degrees, 30 m, 30 units.
+  """
+  @spec signalled(map(), map(), map(), (map(), map() -> boolean())) :: [map()]
+  def signalled(spell4, %{position: {_, _, _} = at, rotation: {yaw, _, _}} = caster, world, can_hurt) do
+    with [] <- Store.get_spell4_telegraphs(spell4.id),
+         %{maxRange: max} = constraints when is_number(max) and max > 0 <-
+           Store.spell4_aoe_target_constraints(spell4.id) do
+      area = Telegraph.new(area_of(constraints), at, yaw)
+
+      world
+      |> units_near(at, max + @search_margin, fn u ->
+        u.guid != caster.guid and not FieldUnit.field_unit?(u) and Unit.shown_to_caster?(u, caster) and
+          Telegraph.inside?(area, u.position, Map.get(u, :hit_radius) || 1.0)
+      end)
+      |> choose(%{spell4: spell4, ground_position: at}, caster, can_hurt, constraints)
+    else
+      _ -> []
+    end
+  end
+
+  def signalled(_spell4, _caster, _world, _can_hurt), do: []
+
+  # (TelegraphDamage shapes: 4 a cone of `param02` degrees from `param00` to `param01` m, 0 a circle of `param00` m.)
+  defp area_of(%{angle: angle, maxRange: max} = constraints) when is_number(angle) and angle > 0 and angle < 360,
+    do: %{damageShapeEnum: 4, param00: Map.get(constraints, :minRange) || 0.0, param01: max, param02: angle}
+
+  defp area_of(%{maxRange: max}), do: %{damageShapeEnum: 0, param00: max}
+
+  @doc """
   The units of an execution's hit areas that the spell takes: `units` (Spell.Unit snapshots, a
   unit once per hit area it is in) limited by the spell's AoE target constraints, in their order;
   `units` unchanged when the spell has none or a count of 0.

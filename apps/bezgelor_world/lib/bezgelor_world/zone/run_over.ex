@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Zone.RunOver do
   Vehicles that run creatures over: the Corpse Rider hoverbikes of "Road Kill" (Quest2 5535 Exile, 24340; 5722
   Dominion, 46129) and of the challenge Road Rage (263), as three recordings of the retail game show them.
 
-  A player who gets on one rides a bike of their own (`Zone.Instance` `ride_parked/3`), with its own health and a bar of
+  A player who gets on one has that bike for their own (`Zone.Instance` `ride_parked/3`), with its own health and a bar of
   two buttons (`Zone.Mounts`). What the bike touches while it moves:
 
     * a creature of its `prey` is killed by the pilot's `kill` spell (38731 "Road Kill", twice the
@@ -11,13 +11,19 @@ defmodule BezgelorWorld.Zone.RunOver do
       The kill counts for the quest as any kill does, and gives no loot and no experience (`run_over?/2`); the touch
       counts for the challenge whose target is `counts`.
       One that is running home is left alone: nothing can hurt it (`Zone.Creatures.refusal/1`);
-    * a `pickup` (46219 "Health Boost") fills the bike's health and is used up.
+    * a `pickup` (46219 "Health Boost") fills the bike's health, with a heart that bursts over it, and is used up.
 
   The client's telegraph under the bike belongs to its aura (30831 "Carmageddon Aura"), whose only working row is a
   RavelSignal to retail's quest script: the touch is worked out here. Its circle has a radius of 1 m (TelegraphDamage
   8915) round the bike's own hit radius (1.2 m); a creature is touched when its hit radius meets it. The bike is
-  followed along the line it moved, as a speed pad is (`Zone.SpeedPads.crossed_sphere?/4`); of a step longer than 20 m
-  only the end counts (`Zone.PassThrough.movement_start/2`).
+  followed along the line it moved, as a speed pad is (`Zone.SpeedPads.crossed_sphere?/4`); of a step longer than 40 m
+  (`longest_step`) only the end counts.
+
+  Turbocharge 30761, its first button, is a dash of 30 m that the client makes by itself: of its way the server takes the
+  start and the end. It hits all at once (`hit/5`): what stood in the cone before the bike at the cast (Spell4AoeTargetConstraints 302:
+  30 degrees, 30 m, 30 units) is run over 300 ms later, the delay of the spell's RavelSignal row
+  (`BezgelorWorld.Scripts.RoadKill.Turbocharge`). Two recordings show it: the numbers come together 0.2 s after the
+  strip, over zombies still ahead of the bike and over those behind it.
 
   Cost: one map lookup for each move of a player who does not ride such a vehicle. For a rider the units of the six
   creatures that matter are looked at, by the zone's list of units for each creature (some 225 in Whitevale's world, not
@@ -30,7 +36,7 @@ defmodule BezgelorWorld.Zone.RunOver do
 
   alias BezgelorCore.AI
   alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.{Creatures, PassThrough, PlayerChallenges, SpeedPads}
+  alias BezgelorWorld.Zone.{Creatures, PlayerChallenges, SpeedPads}
 
   # (`prey`: TargetGroup 2539, the Squirg Zombies of both quests and of the challenge. `wear_share`: what `wear` takes, of
   # the vehicle's maximum health.)
@@ -42,7 +48,9 @@ defmodule BezgelorWorld.Zone.RunOver do
     wear: 45_009,
     counts: 30_768,
     pickups: [46_219],
-    reach: 2.2
+    reach: 2.2,
+    # (30 m, and what the bike rolled on before the client reports again)
+    longest_step: 40.0
   }
 
   @vehicles %{
@@ -100,14 +108,14 @@ defmodule BezgelorWorld.Zone.RunOver do
           map()
   def moved(state, guid, from, to, now, effect) do
     case state.player_info[guid] do
-      %{mount: %{creature_id: creature_id} = mount} when is_map_key(@vehicles, creature_id) ->
+      %{mount: %{creature_id: creature_id} = mount} when is_map_key(@vehicles, creature_id) and not is_map_key(mount, :worn_out) ->
         vehicle = @vehicles[creature_id]
 
         recent =
           mount |> Map.get(:touched, %{}) |> Map.filter(fn {_, at} -> now - at < @again_ms end)
 
         state.zone_creatures
-        |> touched(vehicle, PassThrough.movement_start(from, to), to, now)
+        |> touched(vehicle, start(vehicle, from, to), to, now)
         |> Enum.reject(fn {_, unit, _} -> is_map_key(recent, unit) end)
         |> last_health(vehicle, mount)
         |> Enum.reduce(state, &touch(&2, guid, vehicle, &1, now, effect))
@@ -117,10 +125,83 @@ defmodule BezgelorWorld.Zone.RunOver do
     end
   end
 
+  @doc """
+  Player `guid`'s vehicle hits `units` (guids, in the order they are hit) at once: those it can run over, but for what it
+  touched already. Nothing for a player who does not ride such a vehicle.
+  """
+  @spec hit(map(), non_neg_integer(), [non_neg_integer()], integer(), (map(), tuple() -> map())) :: map()
+  def hit(state, guid, units, now, effect) do
+    case state.player_info[guid] do
+      %{mount: %{creature_id: creature_id} = mount} when is_map_key(@vehicles, creature_id) and not is_map_key(mount, :worn_out) ->
+        vehicle = @vehicles[creature_id]
+        recent = Map.get(mount, :touched, %{})
+
+        touched =
+          for unit <- Enum.uniq(units),
+              now - Map.get(recent, unit, now - @again_ms) >= @again_ms,
+              %{entity: %{creature_id: id}} = creature <- [Creatures.get(state.zone_creatures, unit, now)],
+              id in vehicle.prey and touchable?(:prey, creature) do
+            {0, unit, :prey}
+          end
+          |> last_health(vehicle, mount)
+
+        last = if worn_out?(touched, vehicle, mount), do: List.last(touched)
+
+        # (the wear is what the rider casts on themselves)
+        waits = fn
+          state, {:player_cast, ^guid, %{target_id: ^guid} = wear} -> worn_out(state, guid, wear)
+          state, action -> effect.(state, action)
+        end
+
+        Enum.reduce(touched, state, &touch(&2, guid, vehicle, &1, now, if(&1 == last, do: waits, else: effect)))
+
+      _ ->
+        state
+    end
+  end
+
+  # The zone learns where a dash ended only when it is over, and a rider who is set down before that is set down where it
+  # began. So the wear that takes the vehicle's last health waits for the dash's end; it runs over nothing more until then.
+  @dash_end_ms 500
+
+  defp worn_out(state, guid, wear) do
+    ride = state.player_info[guid].mount
+    Process.send_after(self(), {:worn_out, guid, ride.guid, wear}, @dash_end_ms)
+    put_in(state.player_info[guid].mount, Map.put(ride, :worn_out, true))
+  end
+
+  @doc """
+  The dash that took the last health of player `guid`'s vehicle is over, and its last wear lands now. A vehicle that was
+  healed in the meantime, by more than that costs, rides on and runs over things again.
+  """
+  @spec dash_over(map(), non_neg_integer()) :: map()
+  def dash_over(state, guid) do
+    case state.player_info[guid] do
+      %{mount: %{creature_id: creature_id, health: health, max_health: max} = mount} when is_map_key(@vehicles, creature_id) ->
+        if health > wear(@vehicles[creature_id], max), do: put_in(state.player_info[guid].mount, Map.delete(mount, :worn_out)), else: state
+
+      _ ->
+        state
+    end
+  end
+
+  # (`last_health/3` ends the list with the one that takes the last health)
+  defp worn_out?(touched, vehicle, %{health: health, max_health: max}) when is_integer(max),
+    do: health <= length(touched) * wear(vehicle, max)
+
+  defp worn_out?(_touched, _vehicle, _mount), do: false
+
+  defp wear(vehicle, max), do: trunc(max * vehicle.wear_share)
+
+  # A longer step is no movement of the vehicle: only its end counts.
+  defp start(%{longest_step: longest}, {x, y, z} = from, {tx, ty, tz} = to) do
+    if :math.sqrt((tx - x) ** 2 + (ty - y) ** 2 + (tz - z) ** 2) <= longest, do: from, else: to
+  end
+
   # The spells land after the step: a vehicle whose health the first ones take touches no more, or its rider, on foot by
   # then, would pay for the rest.
   defp last_health(touched, vehicle, %{health: health, max_health: max}) when is_integer(max) do
-    wear = trunc(max * vehicle.wear_share)
+    wear = wear(vehicle, max)
 
     {touched, _left} =
       Enum.flat_map_reduce(touched, health, fn

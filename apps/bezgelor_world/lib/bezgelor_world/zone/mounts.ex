@@ -149,7 +149,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   @aggro_immune_vehicles [48_438, 28_230, 29_059, 54_444, 52_717]
 
   # Vehicles that fight as a unit of their own, and the spells their quest's script puts on them: what hits the pilot
-  # hits the vehicle until its health is gone, and it fights with its own stats, those of its Creature2 row at its own
+  # hits the vehicle until its health is gone (the shield of a rented one's pilot can take a share first, `as_fighter/2`),
+  # and it fights with its own stats, those of its Creature2 row at its own
   # level. Recordings of the Flank Tanks show the first: the pilot's own health does not move during the ride. The stats
   # are derived: the damage of the tank's own spells is a share of the target's health, whoever casts them. Add a vehicle
   # here with a recording or a table that says so (docs/design/designed-values.md, "Flank Tanks (7664, 8054)").
@@ -160,12 +161,20 @@ defmodule BezgelorWorld.Zone.Mounts do
   # Fighting vehicles whose bar has an exit, and that are simply gone when their health is: the Corpse Riders.
   @rented_vehicles [24_340, 46_129]
 
+  # UnitProperty2: the share of a hit the shield takes.
+  @shield_mitigation_max 175
+
   # Spells whose own visuals the client moves to the vehicle of the unit the packets name (Spell4Visual targetTypeFlags 0x20,
   # which only spells of vehicles, hoverboards and disguises have), so they name the pilot: named itself, the vehicle has
   # none, and nothing is drawn. Tank Wave's two and Ring of Fire; the drones' Deploy Psi-Pository, Drone
   # Glide, Self-Destruct and Speed Boost. Propane Blast 57794 is not one: its flames have the plain
   # flag for the caster (0x1). The server does not load that table, so the spells are listed.
   @moved_to_vehicle [40_918, 47_598, 41_118, 55_368, 55_659, 55_703, 57_291]
+
+  # Spells of a vehicle's bar that name the pilot although the client draws them on the vehicle either way: Turbocharge's
+  # shell (VisualEffect 12678) is sized by the unit named. Round the bike's own size the camera is inside it; named with the
+  # pilot it closes round the bike, as recordings have it.
+  @sized_by_pilot [30_761]
 
   # Vehicle => the spells its script holds it with, while its rider is seen on it: Runt's "Ch511 - Disable" (36772), the
   # countdown of Ravenok Racer. On the rider alone it does not stop the ravenok, which the client moves.
@@ -371,7 +380,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   for the hold of one its script stops (`@held_vehicles`).
   """
   @spec shown_spells(map() | nil) :: [non_neg_integer()] | nil
-  def shown_spells(mount), do: with(spells when is_list(spells) <- vehicle_spells(mount), do: spells -- @moved_to_vehicle)
+  def shown_spells(mount), do: with(spells when is_list(spells) <- vehicle_spells(mount), do: spells -- (@moved_to_vehicle ++ @sized_by_pilot))
 
   @doc """
   What the client is to play on the ride of a player (its `info`) and not on them: `{the vehicle's guid, spells}`, or nil.
@@ -404,6 +413,16 @@ defmodule BezgelorWorld.Zone.Mounts do
   and without a shield or an absorption, which are the pilot's. Unchanged on any other ride.
   """
   @spec as_fighter(map(), map() | nil) :: map()
+  # But for a rented one: there the pilot's shield still takes its share (UnitProperty2 175, ShieldMitigationMax): in two recordings of
+  # the Corpse Riders a zombie's strike shows as "57 (244)" or "42 (177)", in brackets what a shield took, 81 % each time, a
+  # share that some of the players' shield items have.
+  def as_fighter(%{shield: shield, properties: %{@shield_mitigation_max => share}} = pilot, %{creature_id: creature_id, max_health: max} = mount)
+      when creature_id in @rented_vehicles and is_integer(max) do
+    fighter = pilot |> Map.delete(:shield) |> as_fighter(mount)
+    properties = Map.put(fighter.properties, @shield_mitigation_max, share)
+    Map.merge(fighter, %{shield: shield, max_shield: Map.get(pilot, :max_shield, 0), properties: properties})
+  end
+
   def as_fighter(unit, %{health: health, max_health: max, level: level, creature_id: creature_id})
       when is_integer(max) do
     Map.merge(unit, %{
@@ -556,8 +575,9 @@ defmodule BezgelorWorld.Zone.Mounts do
     mount = %{mount | flairs: chosen_flairs(mount, Map.get(player, :character_id))}
 
     # Created before the pilot boards: no faction, no passengers.
-    # (one that flies stands where the parked one did, with the same look, and does not fade in)
-    create = create_packet(%{mount | faction: 0}, [], if(flies?(mount), do: 0x02, else: 0x01))
+    # (one that flies stands where the parked one did, with the same look, and is sent without the birth sequence; so is a
+    # rented one: with it the bike falls from the air, where recordings show it on the ground from the first frame)
+    create = create_packet(%{mount | faction: 0}, [], if(flies?(mount) or rented?(mount), do: 0x02, else: 0x01))
 
     {mount, [{:all, create} | board(mount)] ++ for(p <- in_use(mount), do: {:all, p})}
   end

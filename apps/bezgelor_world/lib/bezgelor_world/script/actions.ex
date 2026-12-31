@@ -339,6 +339,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:end_ride, who, creature_id}` - players who ride that creature get off; anyone else stays
       as they are
 
+    * `{:run_over, player, units}` - the player's vehicle, if it is one that does, runs over at once those of these
+      units (guids, in the order they are hit) that it can (`BezgelorWorld.Zone.RunOver.hit/5`: Turbocharge)
     * `{:residence_keeps, key, value}` - the residence the zone is keeps `value` (numbers, strings and lists of them) under
       the string `key`, also when the zone closes (nil: no longer); `Context.kept/2` reads it. Keys start with the plot
       they are for, "3:pumera" (`BezgelorWorld.Scripts.Housing.PumeraDen`)
