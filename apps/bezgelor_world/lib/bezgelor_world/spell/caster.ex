@@ -131,7 +131,9 @@ defmodule BezgelorWorld.Spell.Caster do
   A player cast blocked only by the global cooldown is queued (one slot per
   global cooldown channel, the latest press wins) and cast when the global
   cooldown ends, instead of being rejected. The client expects this: it sends casts its own check reports as
-  Queued (CastResult 0x13D). NexusForever rejects them (SpellGlobalCooldown), which the
+  Queued (CastResult 0x13D). A client's ability press (`queue_window`) is queued only in the last
+  `@ability_queue_ms` of the cooldown, an earlier one is refused (`too_early?/4`); a cast of the server's
+  own (a script's, a resurrection's, a taxi's) waits however long it takes. NexusForever rejects them (SpellGlobalCooldown), which the
   client shows as "You can't do that yet". The exceptions here, refused the same way, are an item use and a press of a
   spell whose own window is open (`window_open?/2`). A held key is pressed again by the zone
   (`Zone.Instance`, `:held_cast`): the client sends only the key going down and coming
@@ -486,6 +488,8 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:client_cast_id) => non_neg_integer(),
           optional(:confirm_cast) => boolean(),
           optional(:charge_key) => :hold | :toggle,
+          optional(:key_repeats) => boolean(),
+          optional(:queue_window) => boolean(),
           optional(:spell4_id) => non_neg_integer(),
           optional(:periodic_origin) => boolean(),
           optional(:default_attack) => non_neg_integer() | nil,
@@ -829,14 +833,19 @@ defmodule BezgelorWorld.Spell.Caster do
       {:error, @cast_result_spell_global_cooldown, channel} ->
         log_refused(unit, request, "global cooldown (channel #{inspect(channel)})")
 
-        if Map.get(request, :refuse_on_global_cooldown, false) or window_open?(caster, request) do
-          spell4_id = Map.get(request, :spell4_id, 0)
+        cond do
+          Map.get(request, :refuse_on_global_cooldown, false) or window_open?(caster, request) ->
+            spell4_id = Map.get(request, :spell4_id, 0)
 
-          release_parents(caster, [request], [
-            cast_result(client_cast_id, spell4_id, @cast_result_spell_global_cooldown)
-          ])
-        else
-          queue(caster, channel, request, unit, now)
+            release_parents(caster, [request], [
+              cast_result(client_cast_id, spell4_id, @cast_result_spell_global_cooldown)
+            ])
+
+          too_early?(caster, channel, request, now) ->
+            refuse_early(caster, request, now)
+
+          true ->
+            queue(caster, channel, request, unit, now)
         end
 
       {:error, result, spell4_id} ->
@@ -1319,6 +1328,9 @@ defmodule BezgelorWorld.Spell.Caster do
     # The client made the release's object with no window open: it is of the root spell, not of the
     # stage, so the stage does not confirm it.
     dropped = if waiting?, do: [], else: drop_client_cast(client_cast_id, 0)
+
+    # Its release came already, so a refusal here (`refuse_early/3`) must not wait for another.
+    caster = if waiting?, do: caster, else: forget_stray_release(caster, base)
     {caster, dropped ++ opened ++ fired}
   end
 
@@ -1778,6 +1790,45 @@ defmodule BezgelorWorld.Spell.Caster do
        shared_cooldown_id: shared_id,
        time_remaining_ms: ms
      })}
+  end
+
+  # How long before the end of the global cooldown an ability's press is queued: the client's cvar
+  # player.abilityQueueMax, 500 by default (0x140942c20). Its check answers Queued only while the time
+  # left is no more than that, else SpellGlobalCooldown (0x1403b14c0, window from 0x1405653e0), and
+  # it makes that check before a ClientCastSpell but not before a ClientCastSpellContinuous
+  # (0x1403bd3d0). No packet tells the server the player's own setting, so this is the default.
+  @ability_queue_ms 500
+
+  # Was this ability pressed too long before the end of the global cooldown to be queued? Only a
+  # press the client sent as one (`CastSpellHandler` marks it `queue_window`): a cast the server
+  # makes for the player must not be lost, and the client resends a default attack while its button
+  # is held, which the queue paces.
+  defp too_early?(caster, channel, %{queue_window: true}, now),
+    do: Map.get(caster.global_cooldowns, channel, now) - now > @ability_queue_ms
+
+  defp too_early?(_caster, _channel, _request, _now), do: false
+
+  # Refused as the client refuses it, with SpellGlobalCooldown. A held key that the zone presses
+  # again (`key_repeats`, `held_resend`) is refused without a word: a repeat is queued in time.
+  # The release of a refused `:hold` charge key, still to come, casts nothing.
+  defp refuse_early(caster, request, now) do
+    caster =
+      if key_down?(request), do: put_stray_release(caster, request.spell4_base_id, now), else: caster
+
+    result =
+      if Map.get(request, :key_repeats, false) or Map.get(request, :held_resend, false) do
+        []
+      else
+        spell4_id =
+          case fetch_spell4(request, Map.get(request, :tier, 1)) do
+            {:ok, spell4} -> spell4.id
+            :error -> 0
+          end
+
+        [cast_result(Map.get(request, :client_cast_id, 0), spell4_id, @cast_result_spell_global_cooldown)]
+      end
+
+    release_parents(caster, [request], result)
   end
 
   # Queue a cast blocked by global cooldown `channel`. Only the first queued

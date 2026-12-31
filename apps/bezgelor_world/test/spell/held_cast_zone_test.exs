@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.Handler.CastSpellHandler
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.{Duels, Instance}
 
   # Relentless Strikes (RapidTap: each press is the next tap, a global cooldown apart).
@@ -28,7 +29,7 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     {:ok, zone: zone, guid: guid}
   end
 
-  @request %{spell4_base_id: @relentless_strikes, tier: 1, target_id: 0, client_cast_id: 0}
+  @request %{spell4_base_id: @relentless_strikes, tier: 1, target_id: 0, client_cast_id: 0, queue_window: true}
 
   # The key goes down (a ClientCastSpellContinuous press, `CastSpellHandler`).
   defp key_down(zone, guid), do: Instance.cast_spell(zone, guid, Map.put(@request, :hold, true))
@@ -50,6 +51,12 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
   defp held_bases(zone, guid), do: Enum.map((held(zone, guid) || %{keys: []}).keys, & &1.spell4_base_id)
   defp refusals(packets), do: Enum.count(packets, &match?({:server_spell_cast_result, _}, &1))
 
+  # Until a press is queued: the last 500 ms of the global cooldown.
+  defp wait_for_queue_window(zone, guid) do
+    left = Caster.global_cooldown_until(player_info(zone, guid).caster) - System.monotonic_time(:millisecond)
+    Process.sleep(max(left - 400, 0))
+  end
+
   # The ServerSpellStart count of one press (the spell and the spell it proxies).
   defp one_press(zone, guid) do
     Instance.cast_spell(zone, guid, @request)
@@ -67,6 +74,37 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
 
     packets = collect(2_500)
     assert starts(packets) == one
+    assert refusals(packets) == 0
+  end
+
+  # Relentless Strikes' global cooldown is 750 ms: a tap at its start used to fire as it ended.
+  test "a tap at the start of the global cooldown casts nothing more, one near its end does", %{zone: zone, guid: guid} do
+    one = one_press(zone, guid)
+
+    Instance.cast_spell(zone, guid, @request)
+    key_down(zone, guid)
+    key_up(zone, guid)
+    packets = collect(2_500)
+    assert starts(packets) == one
+    assert refusals(packets) == 0
+
+    Instance.cast_spell(zone, guid, @request)
+    wait_for_queue_window(zone, guid)
+    key_down(zone, guid)
+    key_up(zone, guid)
+    assert starts(collect(2_500)) == 2 * one
+  end
+
+  test "a key held from the start of the global cooldown casts as it ends", %{zone: zone, guid: guid} do
+    one = one_press(zone, guid)
+
+    Instance.cast_spell(zone, guid, @request)
+    key_down(zone, guid)
+    packets = collect(1_100)
+    key_up(zone, guid)
+    # (and the spell the second one proxies)
+    packets = packets ++ collect(1_000)
+    assert starts(packets) >= 2 * one
     assert refusals(packets) == 0
   end
 
@@ -340,12 +378,13 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     # A player's report: two taps in about 0.1 s fired the first shot, then left the second charging
     # to full with the key up.
     for {name, options, packets} <- tl(@options) do
-      test "#{name}: a fast double tap fires two shots and leaves none charging", %{zone: zone} do
+      test "#{name}: a double tap, the second near the end of the global cooldown, fires two shots and leaves none charging", %{zone: zone} do
         guid = enter_player(zone, @slinger_id, class: 7, level: 10)
         session = session(zone, guid, unquote(options))
         collect(300, @slinger_id)
 
         for {id, down?} <- [{11, true}, {12, false}, {13, true}, {14, false}] do
+          if id == 13, do: wait_for_queue_window(zone, guid)
           send_key(session, unquote(packets), id, down?)
           Process.sleep(35)
         end
@@ -360,10 +399,29 @@ defmodule BezgelorWorld.Spell.HeldCastZoneTest do
     end
 
     for {name, options, packets} <- tl(@options) do
+      test "#{name}: a fast double tap fires one shot, the second tap being too early to queue", %{zone: zone} do
+        guid = enter_player(zone, @slinger_id, class: 7, level: 10)
+        session = session(zone, guid, unquote(options))
+        collect(300, @slinger_id)
+
+        for {id, down?} <- [{11, true}, {12, false}, {13, true}, {14, false}] do
+          send_key(session, unquote(packets), id, down?)
+          Process.sleep(35)
+        end
+
+        assert player_info(zone, guid).caster.queued == %{}
+        ops = for {op, _} <- collect(2_000, @slinger_id), do: op
+        assert Enum.count(ops, &(&1 == :server_spell_threshold_start)) == 1
+        refute charging?(zone, guid)
+      end
+    end
+
+    for {name, options, packets} <- tl(@options) do
       test "#{name}: a tap during the global cooldown fires as it ends", %{zone: zone} do
         guid = enter_player(zone, @slinger_id, class: 7, level: 10)
         session = session(zone, guid, unquote(options))
         Instance.cast_spell(zone, guid, %{@request | spell4_base_id: 27_638})
+        wait_for_queue_window(zone, guid)
 
         send_key(session, unquote(packets), 11, true)
         send_key(session, unquote(packets), 12, false)

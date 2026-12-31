@@ -230,7 +230,15 @@ Within each area the most gameplay-relevant entries come first.
   creature weapons), designed (variants, mode and seat swaps).
 - **A cast blocked only by the global cooldown is queued** (one slot per
   channel) rather than rejected. NF rejects. Where: `spell/caster.ex`
-  `queue/4`. Status: NF deviation. Not the ability whose own window (ClientSideInteraction) is open: its press is
+  `queue/5`. Status: NF deviation. **An ability is queued only in the last 500 ms of the cooldown**
+  (`@ability_queue_ms`); an earlier press is refused with SpellGlobalCooldown, without a word when its key is held
+  and the server presses it again. Basis (derived): the client's cvar player.abilityQueueMax, default 500
+  (0x140942c20). The client's own check queues a press only within it (0x1403b14c0), but a key sent as
+  ClientCastSpellContinuous skips that check (0x1403bd3d0). No packet carries the setting (its one reader is
+  0x1405653e0), so for those keys a player's lower setting has no effect. Only presses sent as
+  ClientCastSpell, ClientCastSpellContinuous or ClientMoveToCast are held to it (`queue_window`). **Our choice**:
+  default attacks, which the client resends while the button is held, vehicle and other bar buttons, and casts
+  the server makes for a player (scripts, resurrection, taxis) queue at any time. Not the ability whose own window (ClientSideInteraction) is open: its press is
   refused ("You cannot do that yet") and does not come back; after the cooldown a press restarts the window
   (`window_open?/2`, 2026-12-26, GitHub #2964). Basis (reference): both are in
   [a recording](https://www.youtube.com/watch?v=RY8AU5eXZic&t=517) of "Moodoo Voodoo" (6667), where the refused press comes
@@ -246,10 +254,11 @@ Within each area the most gameplay-relevant entries come first.
   presses belong to the cast. Basis: the client's own check (WildStar64.exe
   0x1403afb10) refuses a press with SpellAlreadyCasting while the current
   cast has more time left than its queue window, and queues it within the
-  window; the window's length is not read yet, so the server treats it as 0.
+  window (500 ms by default, player.abilityQueueMax); the server does not
+  queue such a press, as if the window were 0 here.
   NF starts a second cast. Where: `spell/caster.ex` `check_not_casting/5`,
   `spell/cast_method.ex` `repress_belongs_to_cast?/1`. Status: designed
-  (client check read; window unread).
+  (client check read).
 - **A second press of a spell with a cooldown of its own is refused while the first has still to execute** (CastResult
   SpellCooldown). The cooldown starts with the execution, so two presses that reach the zone together were two casts
   of a spell that no global cooldown holds back (the rocket of 6181, Spell4 32565). Not for a spell with charges or
