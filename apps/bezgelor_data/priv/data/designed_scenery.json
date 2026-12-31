@@ -18191,6 +18191,58 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52886,
+   "entity_type": 0,
+   "position": [
+    2487.37,
+    -786.618,
+    -3136.48
+   ],
+   "rotation": [
+    0.4083,
+    0.0,
+    0.0
+   ],
+   "area_id": 1814,
+   "display_info": 29211,
+   "outfit_info": 9412,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 12,
+   "respawn_time_ms": 60000,
+   "quest_id": 6979,
+   "role": "scenery",
+   "basis": "A Darkwhisper Alchemist of \"Godwood Ascension\" (6979), whose text has the alchemists at the entrance to the Godwood Tree. The client's own row for them is \"Q6979 Flavor NPC\"; no capture has one. One stands at each of the quest's two Alchemist's Fires (52872), 2.2 m from it on the side away from the gate, and faces it. Reference: that they stand at the entrance. Guess: how many, the places and the facings. The height is the client's terrain there (tools/placement_check).",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52886,
+   "entity_type": 0,
+   "position": [
+    2495.41,
+    -785.537,
+    -3142.41
+   ],
+   "rotation": [
+    1.0519,
+    0.0,
+    0.0
+   ],
+   "area_id": 1814,
+   "display_info": 29214,
+   "outfit_info": 9412,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 12,
+   "respawn_time_ms": 60000,
+   "quest_id": 6979,
+   "role": "scenery",
+   "basis": "A Darkwhisper Alchemist of \"Godwood Ascension\" (6979), whose text has the alchemists at the entrance to the Godwood Tree. The client's own row for them is \"Q6979 Flavor NPC\"; no capture has one. One stands at each of the quest's two Alchemist's Fires (52872), 2.2 m from it on the side away from the gate, and faces it. Reference: that they stand at the entrance. Guess: how many, the places and the facings. The height is the client's terrain there (tools/placement_check).",
+   "provenance": "guess"
   }
  ]
 }

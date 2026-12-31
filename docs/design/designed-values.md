@@ -14928,6 +14928,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Where: `CITIZENS` in `tools/designed_spawns/generate.py`, `designed_spawns.json` (roles `citizen` and `talker`), `idle_wander.json`. Test:
   `zone/thayd_citizens_test.exs`. Not tried in a client. Status: designed.
 
+- **Two Darkwhisper Alchemists stand before the gate of the Heart of the Godwood** (GitHub #4406). The text of "Godwood
+  Ascension" (6979, Exile, Celestion) has the alchemists at the entrance, and the client has a unit for them (Creature2
+  52886, "Q6979 Flavor NPC"), which no capture shows. One stands at each of the two Alchemist's Fires, 2.2 m from it on the
+  side away from the gate, and faces it. Where: `designed_scenery.json`. Status: reference (that they are there), guess (how
+  many, the places, the facings).
+
 ## Wounded quest units
 
 - **A unit there to be healed stands wounded** (2026-12-04, production report 1008, `Zone.WoundedUnits`). A unit
