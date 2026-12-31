@@ -41,7 +41,7 @@ Of the **33,930** pieces of generated data on this page, **6,925** (20.4%) come 
 | **derived** | Worked out from client data by a rule we wrote | 16,385 | 48.3% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 10,620 | 31.3% |
 
-Besides the data, 3,714 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 908 of them are guesses or still to be tuned.
+Besides the data, 3,715 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 908 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -160,7 +160,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
 | [Combat and classes](#combat-and-classes) | 2,156 | 1,085 | 42 | 1.3% | 65 / 543 |
-| [Quests, paths and progression](#quests-paths-and-progression) | 329 | 529 | 352 | 29.1% | 98 / 501 |
+| [Quests, paths and progression](#quests-paths-and-progression) | 329 | 529 | 352 | 29.1% | 98 / 502 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 24 |
 | [Open world and spawns](#open-world-and-spawns) | 1,615 | 3,420 | 1,559 | 23.6% | 74 / 374 |
 | [Instances and bosses](#instances-and-bosses) | 2,179 | 10,745 | 6,931 | 34.9% | 55 / 294 |
@@ -170,7 +170,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Housing](#housing) | 126 | 453 | 20 | 3.3% | 75 / 151 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 112 |
 | [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 441 / 1,267 |
-| **All** | 6,925 | 16,385 | 10,620 | 31.3% | 908 / 3,714 |
+| **All** | 6,925 | 16,385 | 10,620 | 31.3% | 908 / 3,715 |
 
 ## Combat and classes
 
@@ -720,7 +720,7 @@ The guesses, from `path_tracking.json`:
 
 ### Quests, paths and progression: chosen in code
 
-501 entries in the [designed-values register](../design/designed-values.md): 98 guess or to tune, 274 designed with a stated basis, 12 deviations from NexusForever, 117 taken from the client.
+502 entries in the [designed-values register](../design/designed-values.md): 98 guess or to tune, 274 designed with a stated basis, 12 deviations from NexusForever, 118 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -729,7 +729,7 @@ The guesses, from `path_tracking.json`:
 | Experience and progression | 11 | 1 | 5 | 3 | 2 |
 | Lore, exploration and tutorials | 14 | 1 | 10 | 3 | 0 |
 | Paths | 62 | 18 | 30 | 0 | 14 |
-| Quests | 340 | 70 | 188 | 4 | 78 |
+| Quests | 341 | 70 | 188 | 4 | 79 |
 
 The guesses and the values still to tune:
 
@@ -781,7 +781,7 @@ The guesses and the values still to tune:
 | Quests | The captives of Leave No Man Behind | reference (what the recording and the tables show), guess (the designed values) |
 | Quests | The prisoner of The Truth Comes Out | reference (what the recordings, the capture and the tables show), derived (his height), guess (the designed values) |
 | Quests | Who is freed in An Eight-Legged Heel-Turn | reference (what the recording shows), derived (the way up, how long a used unit's visual keeps it in view, the... |
-| Quests | The prisoners of Freedom at Snowshadow | reference (what the recordings and the tables show), derived (the two prisoners), guess (the designed values) |
+| Quests | The prisoners of Freedom at Snowshadow | reference (what the recordings and the tables show), guess (the designed values) |
 | Quests | The show in Fallen Stars | reference (what the recordings show), derived, guess (as listed) |
 | Quests | The Emissary: one of the three special agents, and the way out of Avra's Lair | reference (that one agent is enough, the arrival, where Boyd stands: the second recording at 0:26 and 0:36), guess... |
 | Quests | Avra's Lair | checked in a client beside the recording, the three agents and 5112. - `reference`... |
@@ -1313,9 +1313,9 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 
 | Name | Data file | Records | Reference | Derived | Guess | Basis, or what is guessed |
 |---|---|---:|---:|---:|---:|---|
-| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 710 | 68 | 358 | 284 | mostly spawns 284 |
+| [Designed scenery](#designed-scenery) | `designed_scenery.json` | 712 | 68 | 360 | 284 | mostly spawns 284 |
 | [Crashed ships](#crashed-ships) | `crashed_ships.json` | 670 | 0 | 480 | 190 | mostly spawns 190 |
-| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 3,141 | 1,245 | 1,724 | 172 | mostly spawns 172 |
+| [Designed spawns](#designed-spawns) | `designed_spawns.json` | 3,139 | 1,245 | 1,722 | 172 | mostly spawns 172 |
 | [Designed lifts](#designed-lifts) | `designed_lifts.json` | 22 | 0 | 0 | 22 | mostly lifts 22 |
 | Designed spawn moves | `designed_spawn_moves.json` | 1 | 0 | 0 | 1 | Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks) or in the air: each move names where a reporting player stood, or the terrain or floor under the... |
 | Jabbithole challenge units | `jabbithole_challenge_units.json` | 1 | 1 | 0 | 0 | Where Jabbithole's users saw the objects challenges count (reward pane units) that the captures lack (the coordinates table of Jabbithole's database, its users' copy): every sighting within 300... |
@@ -1324,7 +1324,7 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 
 #### Designed scenery
 
-`designed_scenery.json`: reference 68, derived 358, guess 284.
+`designed_scenery.json`: reference 68, derived 360, guess 284.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1544,7 +1544,7 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 
 #### Designed spawns
 
-`designed_spawns.json`: reference 1,245, derived 1,724, guess 172.
+`designed_spawns.json`: reference 1,245, derived 1,722, guess 172.
 
 <!-- guesses -->
 | Where | What | Basis |
@@ -1568,7 +1568,7 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 | `spawns[631]` | Warhammer of Ugreth Foe-Breaker | relic display of quest 9143, shown once it is handed in (prerequisiteIdVisibility 23925): stands in place on its pedestal 53834 (objective of 9143, designed position); |
 | `spawns[632]` | Primal Matrix Stabilizer | relic display of quest 9144, shown once it is handed in (prerequisiteIdVisibility 23906): stands in place on its pedestal 53837 (objective of 9144, designed position); |
 | `spawns[635]` | Darkwitch Totem | relic display of quest 9146, shown once it is handed in (prerequisiteIdVisibility 23919): stands in place on its pedestal 53856 (objective of 9146, designed position); |
-| `spawns[675, 2009]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
+| `spawns[675, 2007]` (2) | Freight Supervisor Lola | beside the quest giver 68637 (no receiver location in Quest2): guess |
 | `spawns[687, 797, 799–800, 810]` (5) | Thayd Citizen, Arborian Visitor | a citizen who stands in a talk, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess |
 | `spawns[688, 796, 798, 803]` (4) | Thayd Citizen | a citizen who stands in a talk, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess |
 | `spawns[689, 801, 805, 807–809]` (6) | Thayd Citizen, Arborian Visitor | a citizen who strolls, at Fortune's Ground: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess |
@@ -1588,49 +1588,49 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 | `spawns[1169]` | Bar Patron | objective 7465 has no marker: around the quest giver 21658: guess |
 | `spawns[1170]` | Bar Patron | objective 8848 has no marker: around the quest giver 21658: guess |
 | `spawns[1248–1250]` (3) | Snowshadow Saboteur | objective 7781 has no marker: around the place the rules give the quest giver 19935, who is not placed: guess |
-| `spawns[1539]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
-| `spawns[1890]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
-| `spawns[1908]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
-| `spawns[1939]` | Talon of Osiric | relic display of quest 9093, shown once it is handed in (prerequisiteIdVisibility 23722): stands in place on its pedestal 53434 (objective of 9093, captured position); |
-| `spawns[1940]` | Loftite Crystal Skull | relic display of quest 9136, shown once it is handed in (prerequisiteIdVisibility 23854): stands in place on its pedestal 53739 (objective of 9136, captured position); |
-| `spawns[1941]` | Eldan Prismatic Lens | relic display of quest 9137, shown once it is handed in (prerequisiteIdVisibility 23855): stands in place on its pedestal 53756 (objective of 9137, captured position); |
-| `spawns[1942]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
-| `spawns[1943]` | The Eye of Hydris | relic display of quest 9140, shown once it is handed in (prerequisiteIdVisibility 23891): stands in place on its pedestal 53816 (objective of 9140, captured position); |
-| `spawns[1944]` | Cracked Dreg Skull | relic display of quest 9142, shown once it is handed in (prerequisiteIdVisibility 23916): stands in place on its pedestal 53838 (objective of 9142, captured position); |
-| `spawns[1945]` | Cryogenically Frozen Squirg | relic display of quest 9145, shown once it is handed in (prerequisiteIdVisibility 23937): stands in place on its pedestal 53877 (objective of 9145, captured position); |
-| `spawns[1946]` | Genesis Prime Figurine | relic display of quest 9147, shown once it is handed in (prerequisiteIdVisibility 23936): stands in place on its pedestal 53848 (objective of 9147, captured position); |
-| `spawns[1947]` | Tresayne's Swordmaiden Helm | relic display of quest 9148, shown once it is handed in (prerequisiteIdVisibility 23921): stands in place on its pedestal 53859 (objective of 9148, captured position); |
-| `spawns[2020]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
-| `spawns[2021]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
-| `spawns[2022]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
-| `spawns[*]` (15 records, numbers 2131 to 2158) | Exanite Eruption | path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess |
-| `spawns[*]` (15 records, numbers 2132 to 2160) | Exanite Eruption | path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess |
-| `spawns[*]` (15 records, numbers 2161 to 2189) | Exanite Eruption | path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess |
-| `spawns[*]` (15 records, numbers 2162 to 2190) | Exanite Eruption | path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess |
-| `spawns[2241]` | Sparking Wire FX | path mission 3242: on the loose wire of the map nearest to the eastern controller (prp_wire_eldanwireparts_008): guess |
-| `spawns[2243]` | Sparking Wire FX | path mission 3242: on the loose wire of the map nearest to the western controller (prp_wire_eldanwireparts_002): guess |
-| `spawns[2502]` | Exanite Lantern | objective 14751 marker WorldLocation2 33429 (activate of 16); corrected by hand: inside the door of the Phagelab's first hall, where a recording of the quest has one lit (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 4:04; #2453); |
-| `spawns[2503–2505]` (3) | Phagelab Defector, Phagelab Probe | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; |
-| `spawns[2506–2507]` (2) | Depraved Rottenclaw | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; |
-| `spawns[2508]` | Depraved Rottenclaw | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:44 to 3:54; |
-| `spawns[2509–2513]` (5) | Depraved Rottenclaw, Depraved Viletooth | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; |
-| `spawns[2514]` | Phagelab Defender | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:55; |
-| `spawns[2515]` | Phagelab Defier | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:58; |
-| `spawns[2516]` | Phagelab Instigator | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:29 to 3:58; |
-| `spawns[2650, 2653–2654]` (3) | Corrupted Thought-Blaster | Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2651–2652]` (2) | Corrupted Thought-Blaster | Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2674]` | Corrupted Eyebyte | Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2675]` | Corrupted Eyebyte | Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2690]` | Corrupted Mind-Seizer | Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2691–2692]` (2) | Corrupted Mind-Seizer | Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2698]` | Corrupted Thought-Mender | Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2699–2700]` (2) | Corrupted Thought-Mender | Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; |
-| `spawns[2898–2900, 2902]` (4) | Crystal 2, Crystal 12, Crystal 72, Crystal 432 | on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess |
-| `spawns[2903]` | Code Fragment | what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess |
-| `spawns[2904]` | Adventurer's Notes | the notes speak of a console with a code: beside the explorer: guess |
-| `spawns[2905]` | Code Fragment | the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on the floor below it: guess |
-| `spawns[2906]` | Code Fragment | the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: guess |
-| `spawns[2907]` | Explorer Corpse | the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess |
+| `spawns[1537]` | Captain Milo | beside the quest giver 23532 (no receiver location in Quest2): guess |
+| `spawns[1888]` | Power Generator | objective 15366 has no marker: around the quest giver 43325: guess |
+| `spawns[1906]` | Odd Squirg | beside the quest giver 46520 (no receiver location in Quest2): guess |
+| `spawns[1937]` | Talon of Osiric | relic display of quest 9093, shown once it is handed in (prerequisiteIdVisibility 23722): stands in place on its pedestal 53434 (objective of 9093, captured position); |
+| `spawns[1938]` | Loftite Crystal Skull | relic display of quest 9136, shown once it is handed in (prerequisiteIdVisibility 23854): stands in place on its pedestal 53739 (objective of 9136, captured position); |
+| `spawns[1939]` | Eldan Prismatic Lens | relic display of quest 9137, shown once it is handed in (prerequisiteIdVisibility 23855): stands in place on its pedestal 53756 (objective of 9137, captured position); |
+| `spawns[1940]` | Artemis Zin | beside the quest giver 53812 (no receiver location in Quest2): guess |
+| `spawns[1941]` | The Eye of Hydris | relic display of quest 9140, shown once it is handed in (prerequisiteIdVisibility 23891): stands in place on its pedestal 53816 (objective of 9140, captured position); |
+| `spawns[1942]` | Cracked Dreg Skull | relic display of quest 9142, shown once it is handed in (prerequisiteIdVisibility 23916): stands in place on its pedestal 53838 (objective of 9142, captured position); |
+| `spawns[1943]` | Cryogenically Frozen Squirg | relic display of quest 9145, shown once it is handed in (prerequisiteIdVisibility 23937): stands in place on its pedestal 53877 (objective of 9145, captured position); |
+| `spawns[1944]` | Genesis Prime Figurine | relic display of quest 9147, shown once it is handed in (prerequisiteIdVisibility 23936): stands in place on its pedestal 53848 (objective of 9147, captured position); |
+| `spawns[1945]` | Tresayne's Swordmaiden Helm | relic display of quest 9148, shown once it is handed in (prerequisiteIdVisibility 23921): stands in place on its pedestal 53859 (objective of 9148, captured position); |
+| `spawns[2018]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite 15728 at (4899.3, -709.5, -5682.6), not on the ring players found inside the cave walls: guess |
+| `spawns[2019]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Skeech Scratcher 11910 at (4919.9, -709.1, -5670.8), not on the ring players found inside the cave walls: guess |
+| `spawns[2020]` | Imprisoned Survivor | top-up to count 5 for objective 4745 (marker WorldLocation2 8858): 1.5 m from the captured Xenobite Egg 12836 at (4931.8, -709.2, -5676.1), not on the ring players found inside the cave walls: guess |
+| `spawns[*]` (15 records, numbers 2129 to 2156) | Exanite Eruption | path mission 3227: one of the places where the users of Jabbithole (Datacube creature 27711) saw a unit of this name; which of the creatures of the name it was: guess |
+| `spawns[*]` (15 records, numbers 2130 to 2158) | Exanite Eruption | path mission 3178: one of the places where the users of Jabbithole (Datacube creature 27669) saw a unit of this name; which of the creatures of the name it was: guess |
+| `spawns[*]` (15 records, numbers 2159 to 2187) | Exanite Eruption | path mission 3227: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27711) saw a unit of this name; which of the creatures of the name it was: guess |
+| `spawns[*]` (15 records, numbers 2160 to 2188) | Exanite Eruption | path mission 3178: one of the places where the users of Jabbithole (Datacube creatures 20462 and 27669) saw a unit of this name; which of the creatures of the name it was: guess |
+| `spawns[2239]` | Sparking Wire FX | path mission 3242: on the loose wire of the map nearest to the eastern controller (prp_wire_eldanwireparts_008): guess |
+| `spawns[2241]` | Sparking Wire FX | path mission 3242: on the loose wire of the map nearest to the western controller (prp_wire_eldanwireparts_002): guess |
+| `spawns[2500]` | Exanite Lantern | objective 14751 marker WorldLocation2 33429 (activate of 16); corrected by hand: inside the door of the Phagelab's first hall, where a recording of the quest has one lit (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 4:04; #2453); |
+| `spawns[2501–2503]` (3) | Phagelab Defector, Phagelab Probe | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; |
+| `spawns[2504–2505]` (2) | Depraved Rottenclaw | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; |
+| `spawns[2506]` | Depraved Rottenclaw | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:44 to 3:54; |
+| `spawns[2507–2511]` (5) | Depraved Rottenclaw, Depraved Viletooth | objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; |
+| `spawns[2512]` | Phagelab Defender | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:55; |
+| `spawns[2513]` | Phagelab Defier | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:58; |
+| `spawns[2514]` | Phagelab Instigator | objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:29 to 3:58; |
+| `spawns[2648, 2651–2652]` (3) | Corrupted Thought-Blaster | Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2649–2650]` (2) | Corrupted Thought-Blaster | Jabbithole's database (Datacube creatures 21618 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2672]` | Corrupted Eyebyte | Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2673]` | Corrupted Eyebyte | Jabbithole's database (Datacube creatures 21684 and eleven more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2688]` | Corrupted Mind-Seizer | Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2689–2690]` (2) | Corrupted Mind-Seizer | Jabbithole's database (Datacube creatures 22132 and nine more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2696]` | Corrupted Thought-Mender | Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2697–2698]` (2) | Corrupted Thought-Mender | Jabbithole's database (Datacube creatures 21619 and ten more of the name): where its users saw this unit; the height is the floor's of the client's map; |
+| `spawns[2896–2898, 2900]` (4) | Crystal 2, Crystal 12, Crystal 72, Crystal 432 | on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess |
+| `spawns[2901]` | Code Fragment | what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess |
+| `spawns[2902]` | Adventurer's Notes | the notes speak of a console with a code: beside the explorer: guess |
+| `spawns[2903]` | Code Fragment | the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on the floor below it: guess |
+| `spawns[2904]` | Code Fragment | the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: guess |
+| `spawns[2905]` | Explorer Corpse | the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess |
 
 #### Designed lifts
 
