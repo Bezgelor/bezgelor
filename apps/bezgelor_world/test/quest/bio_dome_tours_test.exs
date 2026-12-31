@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
   use BezgelorWorld.ScriptCase, async: false
 
   import BezgelorWorld.ClientGate
+  import BezgelorWorld.TestHelpers, only: [soon?: 1]
 
   alias BezgelorProtocol.{Connection, TaxiFlight}
   alias BezgelorWorld.Quest.MemoryStore
@@ -23,8 +24,9 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
   @exile 167
   @dominion 166
 
-  # `calls`: the CommunicatorMessages rows in the order of the ride. `seen`: when the recording has their windows, in
-  # seconds after the first (nil: no recording). `ends`: where the ride ends, on the ledge's floor.
+  # `calls`: the CommunicatorMessages rows in the order of the ride. `seen`: when their windows are
+  # up on the recording, in its own seconds (nil: no recording), and `counted` the step. `ends`:
+  # where the ride ends, on the ledge's floor.
   @exile_3 %{
     quest: 8787,
     faction: @exile,
@@ -35,6 +37,7 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     spline: 13_767,
     calls: [4524, 4525, 4526, 4527, 4528, 4529],
     seen: nil,
+    counted: nil,
     ends: {2023.4, -726.66, -1233.1}
   }
   @dominion_3 %{
@@ -46,7 +49,8 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     at: {1797.0, -719.5, -2041.0},
     spline: 13_795,
     calls: [4543, 4527, 4526, 4525, 4546, 4529],
-    seen: [0.0, 19.0, 38.5, 68.7, 91.4, 144.3],
+    seen: [4.3, 23.3, 42.8, 73.0, 95.7, 148.6],
+    counted: 163.0,
     ends: {2021.7, -720.02, -1830.8}
   }
   @exile_4 %{
@@ -58,7 +62,8 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     at: {4188.0, -723.5, -1036.0},
     spline: 13_796,
     calls: [4532, 4534, 4535, 4536, 4537, 4533, 4538],
-    seen: [0.0, 16.0, 53.35, 83.4, 104.9, 128.9, 170.7],
+    seen: [17.12, 33.13, 70.47, 100.5, 122.02, 146.05, 187.79],
+    counted: 191.75,
     ends: {3946.6, -723.03, -1249.0}
   }
   @dominion_4 %{
@@ -70,7 +75,8 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     at: {4189.0, -725.5, -2035.0},
     spline: 13_797,
     calls: [4532, 4537, 4552, 4551, 4536, 4534, 4538],
-    seen: [0.0, 7.7, 20.0, 62.7, 88.1, 114.3, 168.8],
+    seen: [186.5, 194.2, 206.5, 249.2, 274.6, 300.8, 355.3],
+    counted: 365.0,
     ends: {3924.5, -725.42, -1804.6}
   }
   @tours [@exile_3, @dominion_3, @exile_4, @dominion_4]
@@ -80,7 +86,9 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
 
   setup_all do
     # (the scripts of a live server: what they bind to counts too)
-    {:ok, zone: start_zone(world_id: @farside, instance_id: 844_340, scripts: nil, load_timeout: 240_000)}
+    {:ok,
+     zone:
+       start_zone(world_id: @farside, instance_id: 844_340, scripts: nil, load_timeout: 240_000)}
   end
 
   setup do
@@ -111,10 +119,11 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
       end
     end
 
-    test "a yes is a platform of the player's own at the start of the route, and counts nothing", %{
-      zone: zone,
-      id: id
-    } do
+    test "a yes is a platform of the player's own at the start of the route, and counts nothing",
+         %{
+           zone: zone,
+           id: id
+         } do
       for %{platform: platform, spline: spline_id} = tour <- @tours do
         guid = beside_it(zone, id, tour)
         flight = board(zone, guid, tour)
@@ -123,7 +132,12 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
                  taken_in_air: true,
                  splines: [%{spline_id: ^spline_id, speed: @pace, points: [start | _]}],
                  origin: %{position: start},
-                 vehicle: %{creature_id: ^platform, display_info: 30_219, set_down_ms: 0, park_ms: 0},
+                 vehicle: %{
+                   creature_id: ^platform,
+                   display_info: 30_219,
+                   set_down_ms: 0,
+                   park_ms: 0
+                 },
                  destination: %{position: ends}
                } = flight
 
@@ -141,7 +155,10 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
       end
     end
 
-    test "two players at one panel each have a platform and a count of their own", %{zone: zone, id: id} do
+    test "two players at one panel each have a platform and a count of their own", %{
+      zone: zone,
+      id: id
+    } do
       times_as_fast(20)
       tour = @exile_3
       [one, two] = for i <- [id, id + 1], do: beside_it(zone, i, tour)
@@ -153,44 +170,48 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
 
       fly(first)
       assert saved(id, tour) == {2, [1]}
-      fly(second)
+      # (its time has passed as well)
+      fly_to_end(second)
       assert saved(id + 1, tour) == {2, [1]}
     end
   end
 
   describe "the ride" do
-    test "the Caretaker calls when the recordings have it, and the step comes last", %{zone: zone, id: id} do
+    test "the Caretaker calls when the recordings have it, and the step comes last", %{
+      zone: zone,
+      id: id
+    } do
       for tour <- @tours do
         guid = beside_it(zone, id, tour)
-        [%{ms: first, call: _} | _] = marks = marks(zone, guid, tour)
-        {step, calls} = List.pop_at(marks, -1)
+        {step, calls} = zone |> marks(guid, tour) |> List.pop_at(-1)
 
         assert Enum.map(calls, & &1.call) == tour.calls, "#{tour.quest}"
         assert step.call == nil, "#{tour.quest}: the last numbered node is the step's"
 
-        # The window takes about a third of a second to show, each time.
         if tour.seen do
-          for {%{ms: ms}, seen} <- Enum.zip(calls, tour.seen),
-              do: assert_in_delta((ms - first) / 1_000, seen, 0.5, "#{tour.quest}")
+          # One start of the ride in the recording fits all of them.
+          pairs = Enum.zip(for(%{ms: ms} <- calls, do: ms / 1_000), tour.seen)
+          start = Enum.sum(for {at, seen} <- pairs, do: seen - at) / length(pairs)
+
+          for {at, seen} <- pairs,
+              do: assert_in_delta(start + at, seen, 0.4, "#{tour.quest}")
+
+          assert_in_delta start + step.ms / 1_000, tour.counted, 0.8, "#{tour.quest}: the step"
         end
 
-        leave(zone, guid)
-      end
-
-      # The step on the recordings, from the first call: 8788 at 2:43.0 (the call at 0:04.3), 8789 at 3:11.75 (0:17.1),
-      # 8790 at 6:05.0 (3:06.5).
-      for {tour, seen} <- [{@dominion_3, 158.7}, {@exile_4, 174.65}, {@dominion_4, 178.5}] do
-        guid = beside_it(zone, id, tour)
-        marks = marks(zone, guid, tour)
-        assert_in_delta (List.last(marks).ms - hd(marks).ms) / 1_000, seen, 1.0, "#{tour.quest}"
         leave(zone, guid)
       end
     end
 
     for {tour, index} <- Enum.with_index([8787, 8788, 8789, 8790]) do
-      test "#{tour}: round the dome, the step at the last node, and down on the ledge", %{zone: zone, id: id} do
+      test "#{tour}: round the dome, the step at the last node, and down on the ledge", %{
+        zone: zone,
+        id: id
+      } do
         tour = Enum.at(@tours, unquote(index))
-        times_as_fast(10)
+        # (8790 has 1.8 s between the step and the end, the others 3.6 and more)
+        times_as_fast(if tour == @dominion_4, do: 10, else: 20)
+
         # (the tests' own waits are short: a platform that waited for its rider or stayed parked would show)
         waits_of(5_000)
         guid = beside_it(zone, id, tour)
@@ -209,7 +230,11 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
         refute is_map_key(state.session_data, :taxi_flight)
         assert calls(packets) == []
         assert :server_vehicle_passenger_remove in ops(packets)
-        assert vehicle in for({:server_entity_destroy, <<unit::little-32, _::bits>>} <- packets, do: unit)
+
+        assert vehicle in for(
+                 {:server_entity_destroy, <<unit::little-32, _::bits>>} <- packets,
+                 do: unit
+               )
 
         assert {:ok, %{position: at}} = Instance.get_entity(zone, guid)
         # (the rider drops from the platform: 2.1 to 6.5 m)
@@ -234,7 +259,10 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
       assert saved(id, tour) == {2, [1]}
     end
 
-    test "the panel used again on the way starts no second ride and no second row of calls", %{zone: zone, id: id} do
+    test "the panel used again on the way starts no second ride and no second row of calls", %{
+      zone: zone,
+      id: id
+    } do
       times_as_fast(20)
       tour = @exile_4
       guid = beside_it(zone, id, tour)
@@ -253,7 +281,10 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
       assert saved(id, tour) == {2, [1]}
     end
 
-    test "a quest dropped on the way: the ride goes on to its end, and nothing counts", %{zone: zone, id: id} do
+    test "a quest dropped on the way: the ride goes on to its end, and nothing counts", %{
+      zone: zone,
+      id: id
+    } do
       times_as_fast(20)
       tour = @exile_3
       guid = beside_it(zone, id, tour)
@@ -270,10 +301,11 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
   end
 
   describe "a ride cut short" do
-    test "who logs out on the way comes back on the ledge with the step open, and can ride again", %{
-      zone: zone,
-      id: id
-    } do
+    test "who logs out on the way comes back on the ledge with the step open, and can ride again",
+         %{
+           zone: zone,
+           id: id
+         } do
       times_as_fast(20)
       tour = @dominion_4
       guid = beside_it(zone, id, tour)
@@ -295,7 +327,10 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
       assert saved(id, tour) == {2, [1]}
     end
 
-    test "who leaves the zone on the way and is back on a second ride hears that one only", %{zone: zone, id: id} do
+    test "who leaves the zone on the way and is back on a second ride hears that one only", %{
+      zone: zone,
+      id: id
+    } do
       times_as_fast(20)
       tour = @exile_3
       guid = beside_it(zone, id, tour)
@@ -314,24 +349,30 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
 
   describe "a player whose tour is behind them" do
     # The old fault made the step count at the yes to the panel's question.
-    test "one the old fault achieved keeps it, and hands in", %{zone: zone, id: id} do
+    test "one the old fault achieved keeps it, and hands in over the Datachron", %{
+      zone: zone,
+      id: id
+    } do
       for tour <- @tours do
         guid = beside_it(zone, id, tour, 2, [1])
         Process.sleep(100)
         assert saved(id, tour) == {2, [1]}, "#{tour.quest}"
+        Instance.quest_complete(zone, guid, tour.quest, 0, true)
+        assert soon?(fn -> match?({3, _}, saved(id, tour)) end), "#{tour.quest}"
         leave(zone, guid)
       end
     end
 
     # The panels' only gate in the client is the player's side (Prerequisite 30785, 30786), and the Caretaker's calls have
     # none: only those of the player's companion ask for the open step (30774 to 30777).
-    test "the tour is offered again: achieved, handed in, or with no quest at all; and it changes no quest", %{
-      zone: zone,
-      id: id
-    } do
+    test "the tour is offered again with the quest handed in, or none at all, and changes no quest",
+         %{
+           zone: zone,
+           id: id
+         } do
       times_as_fast(20)
 
-      for {tour, state, objectives} <- [{@exile_3, 2, [1]}, {@dominion_3, 3, [1]}, {@dominion_4, nil, nil}] do
+      for {tour, state, objectives} <- [{@exile_3, 3, [1]}, {@dominion_4, nil, nil}] do
         guid =
           if state,
             do: beside_it(zone, id, tour, state, objectives),
@@ -425,7 +466,13 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
   # The client's use of the panel: the cast id of the window it opens. `far`: the player has flown off meanwhile.
   defp ask(zone, guid, tour, far \\ false) do
     [panel] = creatures_of(zone, tour.panel, tour.at, 3.0)
-    unless far, do: assert_offered(zone, guid, panel)
+
+    unless far do
+      assert_offered(zone, guid, panel)
+      # (the window of another player beside them, which they see open too)
+      collect_packets(50)
+    end
+
     Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
     <<cast_id::little-32, _::binary>> = await_spell_start(tour.question)
     cast_id
@@ -449,7 +496,9 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     state = start(zone, guid, board(zone, guid, tour))
 
     marks =
-      for %{action: {:timer, {:tour, ^guid, _event}, ms, {_quest, call}}} <- Instance.scripts(zone, :log),
+      for %{action: {:timer, {:tour, ^guid, _event}, ms, {quest, call}}} <-
+            Instance.scripts(zone, :log),
+          quest == tour.quest,
           do: %{ms: ms, call: call}
 
     fly_to_end(state)
@@ -458,7 +507,8 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
   end
 
   defp calls(packets) do
-    for {:server_communicator_message, <<bits::little-16>>} <- packets, do: Bitwise.band(bits, 0x7FFF)
+    for {:server_communicator_message, <<bits::little-16>>} <- packets,
+        do: Bitwise.band(bits, 0x7FFF)
   end
 
   defp ops(packets), do: Enum.map(packets, &elem(&1, 0))
@@ -503,8 +553,11 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
 
   defp timers(%{session_data: %{taxi_flight: %{ref: ref}}} = state) do
     receive do
-      {:taxi_flight, ^ref, :tick} -> timers(state)
-      {:taxi_flight, ^ref, _event} = message -> message |> TaxiFlight.handle(state) |> elem(1) |> timers()
+      {:taxi_flight, ^ref, :tick} ->
+        timers(state)
+
+      {:taxi_flight, ^ref, _event} = message ->
+        message |> TaxiFlight.handle(state) |> elem(1) |> timers()
     after
       0 -> state
     end
@@ -528,7 +581,8 @@ defmodule BezgelorWorld.Quest.BioDomeToursTest do
     end
   end
 
-  defp distance({ax, ay, az}, {bx, by, bz}), do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+  defp distance({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
   defp connection_state({world_id, instance_id} = zone, guid) do
     {:ok, entity} = Instance.get_entity(zone, guid)

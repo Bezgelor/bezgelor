@@ -1507,8 +1507,6 @@
   {"creature": 40049, "position": [4404.58, -964.78, -1935.16], "source": "designed_spawns", "verdict": "sunk", "world": 1421},
   {"creature": 43880, "position": [4751.97, -989.15, -1634.5], "source": "designed_spawns", "verdict": "sunk", "world": 1421},
   {"creature": 44223, "position": [4693.59, -974.24, -1943.35], "source": "designed_spawns", "verdict": "inside a prop", "world": 1421},
-  {"creature": 45642, "position": [1797.6, -720.01, -2042.07], "source": "designed_spawns", "verdict": "inside a prop", "world": 1421},
-  {"creature": 45649, "position": [4188.82, -723.12, -1035.56], "source": "designed_spawns", "verdict": "inside a prop", "world": 1421},
   {"creature": 45787, "position": [1867.94, -721.41, -1961.9], "source": "designed_spawns", "verdict": "inside a prop", "world": 1421},
   {"creature": 45789, "position": [4112.62, -726.72, -1964.12], "source": "designed_spawns", "verdict": "inside a prop", "world": 1421},
   {"creature": 49198, "position": [-1147.05, -111.38, -520.53], "source": "instances/genetic-archives.json", "verdict": "unknown", "world": 1462},

@@ -294,10 +294,21 @@ defmodule BezgelorWorld.VehicleRoutes do
   the spline}]`, in order; [] for a vehicle with no such route.
   """
   @spec numbered_nodes(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
-  def numbered_nodes(creature_id) do
+  def numbered_nodes(creature_id),
+    do: for({ordinal, _event, ms} <- route_passes(creature_id), do: {ordinal, ms})
+
+  @doc """
+  `numbered_nodes/1` by the numbers themselves, for a route whose nodes have one each
+  (`BezgelorWorld.Scripts.BioDomeTours`): `[{the node's eventId, ms from the start of the spline}]`, in order.
+  """
+  @spec numbered_events(non_neg_integer()) :: [{pos_integer(), non_neg_integer()}]
+  def numbered_events(creature_id),
+    do: for({_ordinal, event, ms} <- route_passes(creature_id), do: {event, ms})
+
+  defp route_passes(creature_id) do
     with {:ok, %{spline_ids: [spline_id]} = route} <- route(creature_id),
          {:ok, [spline]} <- hops(route) do
-      for {ordinal, _event, ms} <- passes(spline_id, spline), do: {ordinal, ms}
+      passes(spline_id, spline)
     else
       _ -> []
     end

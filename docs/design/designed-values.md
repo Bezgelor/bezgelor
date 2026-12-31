@@ -8983,7 +8983,7 @@ first; everything after them is ours and gives way to any recording of the event
   `objective_id` is the generator's reading of the text. A vehicle with no
   spline would get a designed straight line to its quest's receiver, 20 m above
   the highest terrain within 20 m (`guess` records); none does today. A Taxi
-  with no route (the lift of Farside's Bio-Dome 3, 45642) keeps the 5 s standing
+  with no route (the Deadrock Patrol Copter of Whitevale, 37464) keeps the 5 s standing
   ride. Ours, not the client's: flying it at all as a taxi flight
   (the copy, the takeoff and landing StandStates of Mount_Taxi.m3 sent to
   other models, how the copy ends: above), that the model's run speed is the
@@ -30516,6 +30516,31 @@ Where: `BezgelorWorld.Scripts.LightTheSky`, `tools/vehicle_routes/generate.py` (
 | Where taking the quest boards | within 30 m of the ship that gives it | designed | Who gets it from a friend elsewhere boards at the ship |
 | Where Vlogg's take-off is seen from | within 65 m of that ship as 6180 or 6517 is done | designed | Their last step counts within 44 m of its marker, which is 15 m from the ship |
 | A logout on the way | the player wakes where the flight ends, on the ground | designed | As on every quest vehicle's route |
+
+## The tours of the Bio-Domes (8787 to 8790, Farside, 2026-12-31)
+
+"Touring Bio-Dome 3" (8787 Exile, 8788 Dominion) and "Touring Bio-Dome 4" (8789 Exile, 8790 Dominion), GitHub #4434: an
+observation platform stood on each panel but one and did not move, and the yes to the panel's question counted the step. Where:
+`BezgelorWorld.Scripts.BioDomeTours`, `tools/vehicle_routes/generate.py` (`TOURS`), `tools/designed_spawns/generate.py`
+(`SCRIPT_SPAWNED`). Test: `test/quest/bio_dome_tours_test.exs`.
+
+Sources, three recordings of the live game: A, ZaralinGaming (2014-07-09), https://www.youtube.com/watch?v=bt0WaOUo8I8 (8788
+from 0:00, 8790 from 2:48); B, BlackSparrow (2014-06-10), https://www.youtube.com/watch?v=Zx1CipDk2UY (8790); C,
+SuperParsonian (2014-06-06), https://www.youtube.com/watch?v=vj4W0_Z50KA (8789). No recording of 8787 is known.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| How a tour begins | a yes to the panel's question (Spell4 44552, 44622); a platform of the player's own at the start of its spline, under way at once; none stands on the panel | `reference` | A and C: the platform fades in under the player, off the ledge, half a second to a second after the yes, and is under way within the next half second |
+| The way | Spline2 13795 (8788), 13796 (8789), 13797 (8790) and 13767 (8787), which nothing else uses; each starts 11 to 20 m from its panel's marker | `derived` | The Datacube archive has the platforms of both domes in 169 places, all of them on these four splines |
+| The speed | 15 units a second: 160 s (8787), 164 s, 181 s, 182 s | `reference`; 8787 `derived` | The call windows of A, B and C lie at the numbered nodes within 0.3 s at this speed |
+| What the Caretaker says, and where | the CommunicatorMessages row of each numbered node (Spline2Node `eventId`); the client adds the companion's answers | `reference`; 8787 `derived` | The words of A, B and C, call by call. The client's tables do not tie a row to a node. 13767 has the same numbers as 13795 in another order, and the Exile rows that go with them |
+| When the step counts | at the node numbered 1, the last one, 1.8 to 4.5 s before the end | `reference`; 8787 `derived` | The tracker: A 2:43.0 and 6:05, C 3:11.5 to 3:12; the platform is gone 2 to 5 s after that |
+| The end | the platform is gone as it stops, and its rider drops 2.1 to 6.5 m to the ledge | `derived` | A and C: gone at once, no landing. The drop is the spline's end over the client's own floor under it (a prop, which the terrain heights do not have) |
+| Who may ride | everybody of the panel's side who says yes, also with the quest done or without it; nothing counts then | `derived` | The panels' own condition is the side alone (Prerequisites 30785, 30786) and the Caretaker's calls have none; only the companion's answers ask for the open step. No recording shows a second tour |
+| A quest dropped on the way | the ride and the calls go on, nothing counts | `designed` | Nothing shows it |
+| A logout on the way | the rider is on the ledge at the end of the tour, with the step open, and can ride again | `designed` | As on every quest vehicle's ride |
+
+Not done: the two or three idle platforms that stand beside each ledge in all three recordings. No source has their places.
 
 ## What Goes Up...: the leap from Scourwind Peak (7414, 2026-12-26)
 

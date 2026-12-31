@@ -848,6 +848,11 @@ SCRIPT_SPAWNED = {
     # nobody stands there before the call, nor at Woodhaven, where 47728's marker is the end of the ride).
     (31734, 6805): 'BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls it (GitHub #1295)',
     (47728, 6805): 'BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls another (GitHub #1295)',
+    # The observation platforms of Farside's Bio-Domes: one of the player's own comes at a yes to the panel's question, at the
+    # start of its flight (three retail recordings); the rule stood them on the panels. (45650 of 8790 has no marker rule.)
+    (45469, 8787): 'BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)',
+    (45642, 8788): 'BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)',
+    (45649, 8789): 'BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)',
 }
 # Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
 # "Spy Hunter" (5075; GitHub #3741): the saboteur of the step (21599) comes out only when the player's device finds the hidden one

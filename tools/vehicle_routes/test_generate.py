@@ -192,7 +192,8 @@ class StingerToSkywatch(unittest.TestCase):
 class RealData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
+        cls.built = gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']
+        routes = {r['creature_id']: r for r in cls.built}
         # (the rides back after a path mission belong to no quest)
         cls.mission_rides = {c: routes.pop(c) for c in gen.MISSION_RIDES}
         cls.routes = routes
@@ -201,7 +202,7 @@ class RealData(unittest.TestCase):
         expected = {20169: 5470, 30875: 9066, 31734: 9447, 34026: 10208, 34027: 10209,
                     69653: 22053, 69654: 22091, 69655: 22092, 69791: 22113, 69795: 22114, 69796: 22115,
                     69943: 22144}
-        self.assertEqual({c: r['spline_ids'] for c, r in self.routes.items()},
+        self.assertEqual({c: r['spline_ids'] for c, r in self.routes.items() if c not in gen.TOURS},
                          {c: [s] for c, s in expected.items()})
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
@@ -274,7 +275,8 @@ class RealData(unittest.TestCase):
     def test_the_caravan_kurg_is_the_yes_to_the_dealers_question(self):
         # 34531 has no spawn; the step of its quest (7006) is the talk to 35625, and Spell4 56766 asks and counts it.
         asked = {c: (r['boarded_from'], r['asked_by']) for c, r in self.routes.items() if 'asked_by' in r}
-        self.assertEqual(asked, {34531: (35625, 56766), 33559: (34088, 38238)})
+        self.assertEqual({c: a for c, a in asked.items() if c not in gen.TOURS},
+                         {34531: (35625, 56766), 33559: (34088, 38238)})
         # Rio's ravenok, back from the race of Challenge 511, is no quest's.
         self.assertEqual(self.routes[33559]['spline_ids'], [10266])
         self.assertNotIn('quest_id', self.routes[33559])
@@ -291,6 +293,31 @@ class RealData(unittest.TestCase):
             route = self.routes[cid]
             self.assertEqual((route['boarded_from'], route['spline_ids']), (tram, [spline]))
             self.assertEqual(route['speed'], gen.OWN_TIMES)
+
+    def test_the_platforms_of_the_bio_domes_fly_the_spline_beside_their_panel(self):
+        # {the platform: (the panel that asks, its question, the Spline2, how sure)}
+        expected = {45469: (45490, 44552, 13767, 'derived'), 45642: (45644, 44552, 13795, 'reference'),
+                    45649: (45652, 44622, 13796, 'reference'), 45650: (45651, 44622, 13797, 'reference')}
+        # One record each: the rule for a vehicle that a script brings would give 45469 another spline as well.
+        self.assertEqual([r['creature_id'] for r in self.built if r['creature_id'] in expected], sorted(expected))
+        tables = gen.Tables(gen.data_dir(None))
+        committed = {r['creature_id']: r for r in gen.read_json(gen.OUT)['vehicle_routes']}
+        for cid, (panel, question, spline, provenance) in expected.items():
+            route = self.routes[cid]
+            self.assertEqual((route['boarded_from'], route['asked_by'], route['spline_ids'], route['provenance']),
+                             (panel, question, [spline], provenance))
+            # It is flown for whoever says yes: no quest, and no step that boarding would count.
+            self.assertFalse({'quest_id', 'objective_id'} & set(route))
+            # Each starts beside its own panel and ends on the ledge's floor, never on the ground of the dome far below.
+            points = [gen.pos(n) for n in gen.travelled(tables.nodes[spline])]
+            self.assertLess(gen.h(route['at'], points[0]), 20.0)
+            self.assertAlmostEqual(route['destination'][1] + route['seat_height'], points[-1][1], places=2)
+            self.assertTrue(2.0 < route['seat_height'] < 6.5)
+            self.assertEqual(committed[cid], route)
+        # The four are flown at the numbered nodes the Caretaker calls at: 1 the step's, 2 and up his.
+        for spline, events in ((13767, 7), (13795, 7), (13796, 8), (13797, 8)):
+            self.assertEqual(sorted(n['eventId'] for n in tables.nodes[spline] if n.get('eventId')),
+                             list(range(1, events + 1)))
 
     def test_a_vehicle_that_is_called_starts_from_its_steps_marker(self):
         # The Greenbough Guardian of 6805 stands nowhere until the quest's script brings it: its place is WorldLocation2

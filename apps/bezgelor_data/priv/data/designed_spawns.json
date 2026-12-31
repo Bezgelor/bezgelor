@@ -78606,31 +78606,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 45469,
-   "entity_type": 0,
-   "position": [
-    1796.987,
-    -726.622,
-    -1033.601
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2035,
-   "display_info": 30219,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8787,
-   "role": "activate",
-   "basis": "objective 15751 marker WorldLocation2 37329 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
    "creature_id": 45786,
    "entity_type": 0,
    "position": [
@@ -78656,31 +78631,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 45642,
-   "entity_type": 0,
-   "position": [
-    1797.596,
-    -720.01,
-    -2042.067
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2039,
-   "display_info": 30219,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8788,
-   "role": "activate",
-   "basis": "objective 15756 marker WorldLocation2 37459 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
    "creature_id": 45787,
    "entity_type": 0,
    "position": [
@@ -78702,31 +78652,6 @@
    "quest_id": 8788,
    "role": "receiver",
    "basis": "quest 8788 receiver location (WorldLocation2 37631)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 45649,
-   "entity_type": 0,
-   "position": [
-    4188.823,
-    -723.125,
-    -1035.561
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2030,
-   "display_info": 30219,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8789,
-   "role": "activate",
-   "basis": "objective 15757 marker WorldLocation2 37452 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -80779,6 +80704,24 @@
    "role": "activate",
    "quest_id": 8607,
    "reason": "objective 15366 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 45469,
+   "role": "activate",
+   "quest_id": 8787,
+   "reason": "BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)"
+  },
+  {
+   "creature_id": 45642,
+   "role": "activate",
+   "quest_id": 8788,
+   "reason": "BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)"
+  },
+  {
+   "creature_id": 45649,
+   "role": "activate",
+   "quest_id": 8789,
+   "reason": "BezgelorWorld.Scripts.BioDomeTours brings it to the player who says yes at the panel (GitHub #4434)"
   },
   {
    "creature_id": 47728,

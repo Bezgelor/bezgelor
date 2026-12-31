@@ -115,6 +115,9 @@ With none measured, and no terrain file for the world or no model, no `speed`: t
 (BezgelorWorld.Taxi.flight_speed/0). MEASURED holds what a recording of the ride shows instead: the speed, that the
 vehicle is made at the start of the route and leaves at once (`from_start`), and that it is gone as it arrives, its
 rider dropping from `seat_height` metres, or leaves at once and comes down with its rider at `descent_speed`.
+TOURS holds the four observation platforms of Farside's Bio-Domes: a yes to a panel's question is the ride, on the
+unused spline that starts beside the panel, for whoever says it (the record names no quest: the panel's own condition in
+the client is the player's side alone).
 RECORDED_IN_AIR holds the vehicles whose recorded ride starts in the air (`taken_in_air`) and that no rule finds: nothing
 in the tables says which quest they fly for. See docs/design/designed-values.md ("Quest vehicles fly a route") and
 docs/research/2026-10-21-quest-vehicle-routes.md.
@@ -241,6 +244,25 @@ QUESTLESS = {
             'Rio\'s ravenok, the way back from the race of Challenge 511 (the "Ch511 Return Taxi" of the client\'s tables). '
             'Boarded by a yes to the question (Spell4 38238) of 34088, who stands at the finish. A recording of the retail '
             'ride (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=402, 6:50 to 7:21) takes 31 s for it (20 u/s).'),
+}
+# The observation platforms of "Touring Bio-Dome 3" and "Touring Bio-Dome 4" on Farside (GitHub #4434): the step (quest,
+# objective), the panel that asks at the step's marker, its question, the Spline2, the client's floor under its end (the ledge
+# is a prop: the server's terrain heights lie under it), how sure, and what says so. The route is no quest's (see the docstring).
+TOUR_SPEED = 15.0
+TOURS = {
+    45469: ((8787, 15751), 45490, 44552, 13767, -726.66, 'derived',
+            'No recording of the ride is known: it is flown as that of its Dominion twin 45642, whose spline has the same '
+            'numbered nodes.'),
+    45642: ((8788, 15756), 45644, 44552, 13795, -720.02, 'reference',
+            'A recording of the retail ride (https://www.youtube.com/watch?v=bt0WaOUo8I8, 0:02 to 2:47) has it made there, under '
+            'way at once, 164 s on the way (15 u/s) and gone as it stops.'),
+    45649: ((8789, 15757), 45652, 44622, 13796, -723.03, 'reference',
+            'A recording of the retail ride (https://www.youtube.com/watch?v=vj4W0_Z50KA, 0:15 to 3:16) has it made there, under '
+            'way at once, 181 s on the way (15 u/s) and gone as it stops.'),
+    45650: ((8790, 15758), 45651, 44622, 13797, -725.42, 'reference',
+            'Two recordings of the retail ride (https://www.youtube.com/watch?v=bt0WaOUo8I8&t=182, 3:04 to 6:08; '
+            'https://www.youtube.com/watch?v=Zx1CipDk2UY) have it made there, under way at once, 182 s on the way (15 u/s) and '
+            'gone as it stops.'),
 }
 TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
 CSI = 5                      # Spell4Base castMethod: a window the client answers
@@ -682,6 +704,28 @@ def questless(t):
     return out
 
 
+def tours(t):
+    """The routes of TOURS: the platform is made at the start of its spline, beside the panel that asks."""
+    out = []
+    for cid, ((qid, oid), asker, question, spline, floor, provenance, seen_so) in sorted(TOURS.items()):
+        world, at = t.location(t.markers(oid)[0])
+        points = [pos(n) for n in travelled(t.nodes[spline])]
+        end = points[-1]
+        out.append({
+            'creature_id': cid, 'world_id': world, 'at': [r(v) for v in at],
+            'boarded_from': asker, 'asked_by': question, 'spline_ids': [spline],
+            'destination': [r(end[0]), floor, r(end[2])],
+            'destination_yaw': r(last_heading(points), 4),
+            'speed': TOUR_SPEED, 'ground': False, 'from_start': True, 'seat_height': r(end[1] - floor),
+            'provenance': provenance,
+            'basis': ('The observation platform of quest %d (objective %d). Boarded by a yes to the question (Spell4 %d) of the '
+                      'panel %d at the step\'s marker. Spline2 %d, which nothing else uses, starts %.1f m from it and is %.0f m '
+                      'long; its rider drops %.1f m to the client\'s floor under its end. %s'
+                      % (qid, oid, question, asker, spline, h(at, points[0]), length(points), end[1] - floor, seen_so)),
+        })
+    return out
+
+
 def ground_under(t, world, end, height=None):
     """The rider's landing point under a spline's `end`: the end itself, unless it hovers more than HOVER above
     the nearest unit standing within STANDING sideways and at most DROP below it; then at that unit's height
@@ -828,7 +872,7 @@ def build(d, terrain_dir, report=False):
     for (cid, world), at in sorted(seen.items()):
         twin = boarded_from.get((cid, world))
         naming = t.objective_naming(twin or cid, grouped=bool(twin))
-        if not naming:
+        if not naming or cid in TOURS:
             continue
         qid, oid = naming[0]
         goals = targets(t, world, qid, oid)
@@ -920,6 +964,7 @@ def build(d, terrain_dir, report=False):
         })
         routes.append(record)
     routes += questless(t)
+    routes += tours(t)
     routes += taken_in_air(t, spawned, {cid for cid, _world in boarded_from})
     routes += after_scene(t)
     routes += recorded_in_air(t)

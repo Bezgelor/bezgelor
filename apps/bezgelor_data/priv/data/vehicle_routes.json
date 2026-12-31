@@ -448,6 +448,110 @@
    "basis": "Boarded by a yes to the question (Spell4 56766) of 35625, whose spawn it takes. Spline2 10473, which nothing else uses, starts 11.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is read from the fall and is a guess."
   },
   {
+   "creature_id": 45469,
+   "world_id": 1421,
+   "at": [
+    1793.987,
+    -726.622,
+    -1033.601
+   ],
+   "boarded_from": 45490,
+   "asked_by": 44552,
+   "spline_ids": [
+    13767
+   ],
+   "destination": [
+    2023.372,
+    -726.66,
+    -1233.07
+   ],
+   "destination_yaw": 3.1092,
+   "speed": 15.0,
+   "ground": false,
+   "from_start": true,
+   "seat_height": 2.416,
+   "provenance": "derived",
+   "basis": "The observation platform of quest 8787 (objective 15751). Boarded by a yes to the question (Spell4 44552) of the panel 45490 at the step's marker. Spline2 13767, which nothing else uses, starts 19.9 m from it and is 2397 m long; its rider drops 2.4 m to the client's floor under its end. No recording of the ride is known: it is flown as that of its Dominion twin 45642, whose spline has the same numbered nodes."
+  },
+  {
+   "creature_id": 45642,
+   "world_id": 1421,
+   "at": [
+    1797.596,
+    -720.01,
+    -2042.067
+   ],
+   "boarded_from": 45644,
+   "asked_by": 44552,
+   "spline_ids": [
+    13795
+   ],
+   "destination": [
+    2021.738,
+    -720.02,
+    -1830.777
+   ],
+   "destination_yaw": 0.0121,
+   "speed": 15.0,
+   "ground": false,
+   "from_start": true,
+   "seat_height": 2.214,
+   "provenance": "reference",
+   "basis": "The observation platform of quest 8788 (objective 15756). Boarded by a yes to the question (Spell4 44552) of the panel 45644 at the step's marker. Spline2 13795, which nothing else uses, starts 16.0 m from it and is 2440 m long; its rider drops 2.2 m to the client's floor under its end. A recording of the retail ride (https://www.youtube.com/watch?v=bt0WaOUo8I8, 0:02 to 2:47) has it made there, under way at once, 164 s on the way (15 u/s) and gone as it stops."
+  },
+  {
+   "creature_id": 45649,
+   "world_id": 1421,
+   "at": [
+    4188.823,
+    -723.125,
+    -1035.561
+   ],
+   "boarded_from": 45652,
+   "asked_by": 44622,
+   "spline_ids": [
+    13796
+   ],
+   "destination": [
+    3946.624,
+    -723.03,
+    -1248.952
+   ],
+   "destination_yaw": -2.7586,
+   "speed": 15.0,
+   "ground": false,
+   "from_start": true,
+   "seat_height": 6.464,
+   "provenance": "reference",
+   "basis": "The observation platform of quest 8789 (objective 15757). Boarded by a yes to the question (Spell4 44622) of the panel 45652 at the step's marker. Spline2 13796, which nothing else uses, starts 10.6 m from it and is 2677 m long; its rider drops 6.5 m to the client's floor under its end. A recording of the retail ride (https://www.youtube.com/watch?v=vj4W0_Z50KA, 0:15 to 3:16) has it made there, under way at once, 181 s on the way (15 u/s) and gone as it stops."
+  },
+  {
+   "creature_id": 45650,
+   "world_id": 1421,
+   "at": [
+    4190.886,
+    -725.434,
+    -2031.67
+   ],
+   "boarded_from": 45651,
+   "asked_by": 44622,
+   "spline_ids": [
+    13797
+   ],
+   "destination": [
+    3924.493,
+    -725.42,
+    -1804.637
+   ],
+   "destination_yaw": -0.1644,
+   "speed": 15.0,
+   "ground": false,
+   "from_start": true,
+   "seat_height": 2.141,
+   "provenance": "reference",
+   "basis": "The observation platform of quest 8790 (objective 15758). Boarded by a yes to the question (Spell4 44622) of the panel 45651 at the step's marker. Spline2 13797, which nothing else uses, starts 13.8 m from it and is 2686 m long; its rider drops 2.1 m to the client's floor under its end. Two recordings of the retail ride (https://www.youtube.com/watch?v=bt0WaOUo8I8&t=182, 3:04 to 6:08; https://www.youtube.com/watch?v=Zx1CipDk2UY) have it made there, under way at once, 182 s on the way (15 u/s) and gone as it stops."
+  },
+  {
    "creature_id": 51506,
    "world_id": 51,
    "quest_id": 5669,
