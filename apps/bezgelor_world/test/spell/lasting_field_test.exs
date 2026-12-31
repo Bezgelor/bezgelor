@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
   alias BezgelorWorld.Spell.GroundField
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 120_000
@@ -25,7 +26,7 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
   @t0 34_426
   @bruiserbot 27_082
   @nerve_induction 88_169
-  @mind_over_body 71_011
+  @mind_over_body 54_912
   @annihilation_field 41_624
   @foe_health 1_000_000_000
 
@@ -63,6 +64,34 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
 
   defp fast?(zone, guid), do: speed(zone, guid) != []
 
+  # The ServerSpellGo entries that give the unit the speed row (217926), with the time each says is left.
+  defp given(packets, guid) do
+    for {:server_spell_go, bin} <- packets,
+        go = Decode.go(bin),
+        target <- go.targets,
+        target.unit_id == guid,
+        effect <- target.effects,
+        effect.spell4_effect_id == 217_926,
+        do: %{cast: go.server_unique_id, left: effect.time_remaining}
+  end
+
+  # What the client is told of `cast` on the unit, in order.
+  defp told(packets, cast, guid) do
+    Enum.flat_map(packets, fn
+      {:server_spell_go, _} = go ->
+        for %{cast: ^cast} <- given([go], guid), do: :given
+
+      {:server_spell_buff_remove, <<^cast::little-32, n::little-32, rest::binary>>} ->
+        for <<id::little-32 <- binary_part(rest, 0, 4 * n)>>, id == guid, do: :removed
+
+      {:server_spell_buff_remove_single, _} ->
+        [:removed_single]
+
+      _ ->
+        []
+    end)
+  end
+
   defp put_creature(zone, guid, position),
     do: :ok = Instance.update_creature(zone, guid, &put_in(&1.entity.position, position))
 
@@ -74,8 +103,11 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
       end
 
       assert side.(@speed) == :allies
-      assert side.(@mind_over_body) == :allies
       assert side.(@nerve_induction) == :foes
+
+      # Those drawn on a unit: Mind Over Body's two, and Defense Grid, which stands by a rule of its own.
+      for id <- [@mind_over_body, 71_011, 54_475, 57_685],
+          do: assert(side.(id) == nil, "Spell4 #{id}")
 
       # A field that ticks (Unsteady Miasma), those for their Esper alone (Locus of Power, Mental Prowess), a buff round
       # its caster (Soldier's March), and the lane that pulses at foes.
@@ -186,6 +218,64 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
       )
     end
 
+    test "the client is told once: nothing while the ally stands in it, one removal on leaving, one Go on return" do
+      {zone, _} = start_zone()
+      engineer = engineer(zone)
+      ally = enter_player(zone, @ally + 1, level: 50, position: at(10.0, 0.0))
+      cast(zone, engineer, {:spell4, @t0})
+      eventually(fn -> fast?(zone, ally) end)
+      Process.sleep(100)
+      assert [%{cast: cast, left: 3_000}] = given(collect(0, @ally + 1), ally)
+
+      # (three looks)
+      Process.sleep(750)
+      assert told(collect(0, @ally + 1), cast, ally) == []
+
+      move(zone, ally, at(10.0, 9.0))
+      eventually(fn -> not fast?(zone, ally) end, 1_000)
+      Process.sleep(300)
+      assert told(collect(0, @ally + 1), cast, ally) == [:removed]
+
+      move(zone, ally, at(10.0, 0.0))
+      eventually(fn -> fast?(zone, ally) end, 1_000)
+      [aura] = speed(zone, ally)
+      left = aura.expires_at - System.monotonic_time(:millisecond)
+      Process.sleep(300)
+      packets = collect(0, @ally + 1)
+      assert [%{cast: ^cast, left: shown}] = given(packets, ally)
+      assert told(packets, cast, ally) == [:given]
+      assert_in_delta shown, left, 150
+      assert shown < 2_300
+    end
+
+    # Each Engineer's is an aura of its own.
+    test "who leaves one of two Engineers' lanes keeps the speed of the other" do
+      {zone, _} = start_zone()
+      engineer = engineer(zone)
+
+      other =
+        enter_player(zone, @ally + 7,
+          class: 2,
+          level: 50,
+          position: at(10.0, 9.0),
+          yaw: 1.5708,
+          report: false
+        )
+
+      lane = Telegraph.point_for_telegraph(at(10.0, 9.0), 1.5708 + :math.pi() / 2, 9.0)
+      ally = ally(zone, 1, lane)
+      cast(zone, engineer, {:spell4, @t0})
+      cast(zone, other, {:spell4, @t0})
+      both = eventually(fn -> match?([_, _], speed(zone, ally)) && speed(zone, ally) end)
+      assert Enum.sort(Enum.map(both, & &1.caster_guid)) == Enum.sort([engineer, other])
+
+      # Out of the first lane by the side, along the second.
+      {x, y, z} = lane
+      {ox, _, oz} = at(10.0, 9.0)
+      move(zone, ally, {x + (ox - x) * 5 / 9, y, z + (oz - z) * 5 / 9})
+      eventually(fn -> match?([%{caster_guid: ^other}], speed(zone, ally)) end, 1_000)
+    end
+
     test "nobody in it at the press: the first to walk in gets the speed" do
       {zone, _} = start_zone()
       engineer = engineer(zone)
@@ -287,50 +377,21 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
     refute marked?.(medic)
   end
 
-  # Tier 8's field lies at the Esper (row 181738 of 54904, at the caster), 8 m round, property 163.
-  test "Mind Over Body's field is for the allies who stand in it, and stays when the Esper walks off" do
-    {zone, _} = start_zone()
-    esper = engineer(zone, class: 3)
-    leaves = ally(zone, 1, at(5.0, 0.0))
-    comes = ally(zone, 2, at(20.0, 0.0))
-
-    held? =
-      &Enum.any?(auras(zone, &1, @mind_over_body), fn aura ->
-        aura[:modifier][:property] == 163
-      end)
-
-    cast(zone, esper, {:spell4, @mind_over_body})
-    eventually(fn -> held?.(leaves) and held?.(esper) end)
-    refute held?.(comes)
-
-    move(zone, esper, at(20.0, 5.0))
-    move(zone, leaves, at(20.0, -5.0))
-    move(zone, comes, at(5.0, 0.0))
-
-    eventually(
-      fn -> not held?.(leaves) and not held?.(esper) end,
-      1_000,
-      "who left the field kept its buff"
-    )
-
-    eventually(fn -> held?.(comes) end, 1_000, "the ally who came into the field got no buff")
-  end
-
-  # The other field of tier 8 lies at the ally healed (54912, property 163), and does not go with them.
-  test "Mind Over Body's field at the ally it heals stays there when they walk out" do
+  # Tier 8's two fields (54912 at the ally healed, 71011 at the Esper) are drawn on that unit and go with it, as no unit is
+  # placed for them: a field that stayed on the ground would leave the circle the players see. So they keep to the press.
+  test "Mind Over Body's circle is on the ally it heals, who keeps its buff on walking off" do
     {zone, _} = start_zone()
     esper = engineer(zone, class: 3)
     healed = ally(zone, 1, at(15.0, 0.0))
-    comes = ally(zone, 2, at(15.0, 20.0))
-    held? = &Enum.any?(auras(zone, &1, 54_912), fn aura -> aura[:modifier][:property] == 163 end)
+
+    held? =
+      &Enum.any?(auras(zone, &1, @mind_over_body), fn a -> a[:modifier][:property] == 163 end)
+
     cast(zone, esper, {:spell4, 54_904}, healed)
     eventually(fn -> held?.(healed) end)
-    refute held?.(comes)
-
     move(zone, healed, at(15.0, 20.0))
-    move(zone, comes, at(15.0, 0.0))
-    eventually(fn -> not held?.(healed) end, 1_000, "the field went with the ally it was laid at")
-    eventually(fn -> held?.(comes) end, 1_000, "the ally who came into the field got no buff")
+    Process.sleep(800)
+    assert held?.(healed), "the buff stayed behind while the circle went with the ally"
   end
 
   # `caster` lays the field over the foe at `inside` and turns to the one at `beside`: only the first goes on losing health.

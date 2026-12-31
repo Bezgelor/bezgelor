@@ -2780,10 +2780,18 @@ Within each area the most gameplay-relevant entries come first.
   them for the time left, and the area stays where it was laid. The rule reads the rows
   (`GroundField.lasting_field/1`): an Aura spell of a class with a duration and telegraphs, cast at a place (target
   mechanic 7 or 8), a row of which stays on its telegraph targets until removed, none of which ticks, and whose
-  mechanic names allies or foes. It adds Energy Auger, the Medic's Nerve Induction (88169, 88220 to 88227, "foes
-  inside the field", text 767285) and the two fields of the Esper's tier 8 Mind Over Body (54912 at the ally, 71011 at
-  the Esper). Two such fields of one spell over one unit share its aura: who leaves the later one is without the row
-  until they come into a field again.
+  mechanic names allies or foes. It adds Energy Auger and the Medic's Nerve Induction (88169, 88220 to 88227, "foes
+  inside the field", text 767285). The Warrior's Defense Grid (54475 and its 8 tiers) is a field of the same kind and
+  already worked this way, by its own rule.
+  Not the two fields of the Esper's tier 8 Mind Over Body (54912 at the ally, 71011 at the Esper): their one telegraph
+  row (1392) lies at the unit the spell is cast at and has no flag that keeps it in place, so the client draws the circle
+  on that unit and it walks with them. A field that stayed on the ground would take the buff from who is in the circle
+  they see. The rule leaves such a row out (`moves_with_unit?/1`), and the two go to who is there at the cast, as before,
+  until their unit (33854, Spectral Lantern) is placed.
+  Two Engineers' lanes are separate auras: who leaves one keeps the speed of the other. Two Medics' Nerve Induction is
+  not (stack group 2465, one for all casters; at tier 8 group 2480, up to 10 in one aura): the later field takes the
+  mark over, and a foe who leaves it while still in the first is without the mark until they come into a field again.
+  A known gap, at every tier.
   Basis: retail logs, 12 fights with 55 casts of Energy Auger. Of 100 times an ally had the speed it was gone within
   2.75 s 78 times; 44 of the 100 began 250 ms or more after the cast. The Engineer had it at the press in 48 casts and
   lost it on stepping back about half a metre. They stand 1 m before the lane, so for this lane the whole hit radius
@@ -2794,7 +2802,7 @@ Within each area the most gameplay-relevant entries come first.
   whose area is on a unit that moves, and Mental Prowess (82388), whose mechanic names neither side.
   An Engineer who dies ends the looks: who is inside then keeps the speed to its end. Where: `spell/ground_field.ex`,
   `spell/caster.ex` `stand_field/10`; tests `test/spell/lasting_field_test.exs`. Status: reference (that who leaves
-  loses it and who comes in gets it: the logs, for Energy Auger), derived (the other two, from their rows and texts);
+  loses it and who comes in gets it: the logs, for Energy Auger), derived (Nerve Induction, from its rows and text);
   the interval is designed.
 - **A ChanneledField's field rows stay where the field was laid** (2026-12-30). The pulses of Energy Auger's damage
   lane (34458) and Annihilation's two (41624) were placed at the caster again each time, so they turned and walked

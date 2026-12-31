@@ -1904,7 +1904,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # So does a field that a creature's own ability lays to hurt who stands in it (`own_ability`, `Spell.GroundField`, GitHub
   # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
   # And so do the fields of the classes whose rows only last (`lasting_field`, `GroundField.lasting_field/1`: Energy Auger's
-  # speed, Nerve Induction, Mind Over Body).
+  # speed, Nerve Induction).
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do

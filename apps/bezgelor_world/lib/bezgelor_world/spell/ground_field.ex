@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Spell.GroundField do
   @at_a_place [7, 8]
   # TelegraphDamage targetTypeFlags: the row lies at the caster.
   @at_caster 0x1
+  # ... or at the unit the spell is cast at.
+  @at_target 0x2
   # telegraphDamageFlags of a row that stays where the cast put it; without one the client draws it on its unit, moving
   # with it (0x1000 at the InitialPositions, 0x4000 at the TelegraphPositions).
   @stays 0x5000
@@ -51,10 +53,12 @@ defmodule BezgelorWorld.Spell.GroundField do
 
   @doc """
   Whom `spell4` is for, `:allies` or `:foes`, when it is a field of a class whose rows only last: Energy Auger's speed ("Allies
-  in the field gain ..."), Nerve Induction ("foes inside the field"), Mind Over Body. nil for any other spell. An Aura spell
+  in the field gain ..."), Nerve Induction ("foes inside the field"). nil for any other spell. An Aura spell
   of a class (classIdPlayer) with a duration and telegraphs, cast at a place (target mechanic 7 or 8), a row of which
   stays on the units in them until removed. Not one that also ticks on them (Unsteady Miasma), nor one whose mechanic
-  names neither side (Locus of Power and Mental Prowess, for their Esper alone).
+  names neither side (Locus of Power and Mental Prowess, for their Esper alone). Nor one the client draws on the unit it is
+  cast at (`moves_with_unit?/1`): Mind Over Body's two (54912, 71011), whose circle walks with the ally or the Esper as long as
+  no unit is placed for it, and Defense Grid, which has its unit and stands by its own rule (`Spell.Caster`).
   """
   @spec lasting_field(map()) :: :allies | :foes | nil
   def lasting_field(%{id: id, duration: duration} = spell4)
@@ -72,7 +76,8 @@ defmodule BezgelorWorld.Spell.GroundField do
          true <-
            Enum.any?(rows, &lasts?/1) and
              not Enum.any?(rows, &((Map.get(&1, :tickTime) || 0) > 0)),
-         false <- Store.get_spell4_telegraphs(id) == [],
+         [_ | _] = telegraphs <- Store.get_spell4_telegraphs(id),
+         false <- Enum.any?(telegraphs, &moves_with_unit?/1),
          side when side in [:allies, :foes] <- AoeTargets.disposition(spell4) do
       side
     else
@@ -118,6 +123,8 @@ defmodule BezgelorWorld.Spell.GroundField do
     end)
   end
 
+  # A row laid at the unit the spell is cast at, with no flag that keeps it where it was laid.
+  defp moves_with_unit?(td), do: Map.get(td, :targetTypeFlags) == @at_target and not stays?(td)
   defp at_caster?(td), do: Map.get(td, :targetTypeFlags) == @at_caster
   defp stays?(td), do: band(Map.get(td, :telegraphDamageFlags) || 0, @stays) != 0
 end
