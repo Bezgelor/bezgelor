@@ -25,8 +25,11 @@ defmodule BezgelorWorld.Marketplace do
   """
 
   alias Bezgelor.Events
+  alias BezgelorData.ScaledItems
+  alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Marketplace
   alias BezgelorProtocol.Packets.World.{
+    MarketplaceWire,
     ServerAuctionBidResult,
     ServerAuctionCancelResult,
     ServerAuctionPostResult,
@@ -44,6 +47,7 @@ defmodule BezgelorWorld.Marketplace do
   alias BezgelorWorld.EconomyEvents
   alias BezgelorWorld.Inventory, as: Bags
   alias BezgelorWorld.Marketplace.{Notifier, PriceMemory, Rules, Wire}
+  alias BezgelorWorld.Runecrafting
   alias BezgelorWorld.SupplySatchel
 
   require Logger
@@ -194,14 +198,11 @@ defmodule BezgelorWorld.Marketplace do
 
       opts = [settings: s, now: now, order_limit: Rules.order_limit(tier, ents), escrow: escrow]
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
-
       # Whatever comes of it, the client's next request reads the book anew: a refusal can mean that an
       # offer it still shows has ended, and a lost answer that the order was placed after all.
       placed =
         try do
-          Marketplace.place_order(params, opts)
+          after_flush(ctx, fn -> Marketplace.place_order(params, opts) end)
         after
           PriceMemory.forget(req.item_id)
         end
@@ -388,12 +389,11 @@ defmodule BezgelorWorld.Marketplace do
         fee: fee
       }
 
-      escrow = fn -> take_listed_item(ctx.character_id, req.item_guid, escrow_ref) end
+      escrow = fn -> take_listed_item(ctx.character_id, item, escrow_ref) end
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
+      opts = [settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow]
 
-      case Marketplace.post_auction(params, settings: s, now: now, listing_limit: Rules.listing_limit(tier, ents), escrow: escrow) do
+      case after_flush(ctx, fn -> Marketplace.post_auction(params, opts) end) do
         {:ok, r} ->
           {inventory_packets, deltas} = Process.delete(escrow_ref) || {[], []}
           after_commit(ctx, r, deltas, :auction)
@@ -431,23 +431,38 @@ defmodule BezgelorWorld.Marketplace do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes:
+        Runecrafting.kept_runes(
+          Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
+          Map.get(stored, :runes)
+        ),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0,
+      # (`item_level` and `item_quality` are the listing's search fields.)
+      copy_level: Map.get(stored, :item_level),
+      copy_quality: Map.get(stored, :item_quality),
+      prime_tier: Map.get(stored, :prime_tier)
     }
     |> Map.merge(Rules.search_fields(item.item_id))
   end
 
-  # Take the listed stack out of the bags, inside the listing's transaction.
-  defp take_listed_item(character_id, guid, ref) do
-    model = Bags.load(character_id)
-
-    with {:ok, model, _item} <- Bags.take_whole(model, guid, :auction),
+  # Take the listed stack out of the bags, inside the listing's transaction: the stored row, locked, and only when it
+  # is still what the listing says (all that `attachment/1` holds).
+  defp take_listed_item(character_id, listed, ref) do
+    with %{} = row <- DbInventory.get_item_for_update(character_id, listed.id),
+         {:ok, model, taken} <- character_id |> Bags.new([row]) |> Bags.take_whole(listed.id, :auction),
+         true <- plain(attachment(taken)) == plain(attachment(listed)),
          {:ok, packets} <- Bags.commit(model, emit: false) do
       Process.put(ref, {packets, Bags.item_deltas(model)})
       :ok
     else
-      {:error, _} -> {:error, :item_bad_id}
+      _ -> {:error, :item_bad_id}
     end
   end
+
+  # As the database gives it back: the maps of an item made a moment ago still have atoms for keys.
+  defp plain(attachment), do: attachment |> Jason.encode!() |> Jason.decode!()
 
   @doc """
   ClientAuctionBuyOrderSubmit: bid on an auction, or buy it out when the amount is its buyout.
@@ -460,14 +475,9 @@ defmodule BezgelorWorld.Marketplace do
     with :ok <- check_open(ctx, :auction) do
       {tier, ents} = account(ctx)
 
-      # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-      BezgelorDb.WriteBehind.flush(ctx.character_id)
+      opts = [settings: Rules.settings(), now: now, bid_limit: Rules.bid_limit(tier, ents)]
 
-      case Marketplace.bid(req.auction_id, ctx.character_id, req.amount,
-             settings: Rules.settings(),
-             now: now,
-             bid_limit: Rules.bid_limit(tier, ents)
-           ) do
+      case after_flush(ctx, fn -> Marketplace.bid(req.auction_id, ctx.character_id, req.amount, opts) end) do
         {:ok, r} ->
           after_commit(ctx, r, [], :auction)
 
@@ -626,6 +636,9 @@ defmodule BezgelorWorld.Marketplace do
     {tier, Entitlements.counts(%{account_id: ctx.account_id, character_id: ctx.character_id})}
   end
 
+  # The player's queued write-behind writes (loot, credits) land first, before the transaction.
+  defp after_flush(ctx, fun), do: BezgelorDb.WriteBehind.after_flush(ctx.character_id, fun)
+
   defp check_open(ctx, kind) do
     group = if kind == :commodity, do: :commodities, else: :auctions
 
@@ -648,10 +661,10 @@ defmodule BezgelorWorld.Marketplace do
   defp check_item(true), do: :ok
   defp check_item(false), do: {:error, :item_bad_id}
 
-  # A database refusal as the client's result code.
+  # A database refusal as the client's result code; one it has no code for (a stack that changed
+  # while the order was placed, say) is a DbFailure.
   defp error_code({:escrow, reason}), do: error_code(reason)
-  defp error_code(reason) when is_atom(reason), do: reason
-  defp error_code(_), do: :db_failure
+  defp error_code(reason), do: if(reason in MarketplaceWire.atoms(), do: reason, else: :db_failure)
 
   defp refuse(ctx, op, reason, detail) do
     Logger.warning("[Marketplace] #{ctx.character_name} #{op} refused: #{inspect(reason)} (#{detail})")

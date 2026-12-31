@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
   use ExUnit.Case, async: false
 
-  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2]
+  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2, delete_account!: 1]
 
   alias BezgelorDb.{ActionSets, Inventory, Repo, Tradeskills, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
     account = create_account("respec")
 
     on_exit(fn ->
-      Sandbox.unboxed_run(Repo, fn -> Repo.delete!(account) end)
+      Sandbox.unboxed_run(Repo, fn -> delete_account!(account.id) end)
     end)
 
     character = create_character!(account.id, %{level: 50})

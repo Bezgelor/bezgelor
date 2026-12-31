@@ -254,10 +254,12 @@ defmodule BezgelorWorld.Trade.CoreTest do
       assert core.phase == :open
     end
 
-    test "a conflict with another write keeps the trade open to try again" do
-      {:ok, core, _} = Core.refused(committed(), :conflict)
-      assert core.phase == :open
-      assert length(core.a.items) == 1
+    test "a conflict with another write, or writes still waiting, keep the trade open to try again" do
+      for reason <- [:conflict, :timeout] do
+        {:ok, core, _} = Core.refused(committed(), reason)
+        assert core.phase == :open
+        assert length(core.a.items) == 1
+      end
     end
 
     test "anything else cancels" do

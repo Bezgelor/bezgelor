@@ -26,7 +26,8 @@ defmodule BezgelorWorld.FieldKit.ProtocolFuzzTest do
   alias BezgelorWorld.FieldKit.{Protocol, Requests}
 
   @player_ops ~w(hello client.error bug.context bug.submit bug.status why why.target why.quest
-                 known.quests quest.where bug.retest bug.confirm bug.reopen news)
+                 known.quests quest.where bug.retest bug.confirm bug.reopen
+                 bug.withdraw news)
 
   # The error codes a refused tester op may answer: refused at the argument check or the
   # permission check. Anything else (failed, not_in_world, no_target) means it ran.
@@ -302,6 +303,8 @@ defmodule BezgelorWorld.FieldKit.ProtocolFuzzTest do
       ~s({"v":1,"id":1,"op":"hello\\u0000"}),
       ~s({"v":1,"id":1,"op":"\\ud800"}),
       ~s({"v":1,"id":1,"op":"bug.confirm","args":{"report_id":1}}),
+      ~s({"v":1,"id":1,"op":"bug.withdraw","args":{"report_id":1}}),
+      ~s({"v":1,"id":1,"op":"bug.withdraw","args":{"report_id":[1,2]}}),
       ~s({"v":1,"id":1,"op":"bug.reopen","args":{"report_id":1,"note":"--help"}}),
       ~s({"v":1,"id":1,"op":"bug.reopen","args":{"report_id":1,"note":"Reply to player: hi"}}),
       ~s({"v":1,"id":1,"op":"quest.action","args":{"quest_id":3480,"action":"add"}}),

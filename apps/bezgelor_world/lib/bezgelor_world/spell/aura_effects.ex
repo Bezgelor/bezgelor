@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.AoeTargets
-  alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
+  alias BezgelorWorld.Spell.{CCResilience, DiminishingReturns, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
   alias BezgelorWorld.Spell.{DesignedLinks, ForcedAction, PersonalSpellModifiers, SpellModification}
   alias BezgelorWorld.Spell.{Auras, ThreatControl, Transfusion}
 
@@ -190,7 +190,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_personal_dmg_heal_mod 0x97
   @effect_modify_spell_cooldown 0x49
 
-  @cc_stun 0
   @cc_daze 23
   # Spell4Group of the spells whose holder can't be Dazed (`daze_immune?/1`).
   @daze_immunity_group 338
@@ -375,16 +374,37 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @doc """
   A lasting cooldown reduction is kept only while its aura gates hold.
   SupportEffects still applies the instant change when the aura is gated.
+
+  Any other row with an end (one that sets a cooldown: Rapid Fire's reset of its shared cooldown for 8 s) is held
+  without a `:cooldown_mod`: no cooldown that starts reads it, but it keeps its cast on the holder for its time. The
+  client counts the buff down by its longest row, and lost it with the cast's shorter ones.
   """
   def cooldown_aura(effect, effect_id, t, spell4, caster, modifier) do
     effect = bounded(effect, spell4)
 
-    if handles?(effect) and
+    extra =
+      cond do
+        handles?(effect) -> %{cooldown_mod: modifier}
+        (Map.get(effect, :durationTime) || 0) > 0 -> %{}
+        true -> nil
+      end
+
+    if extra != nil and
          Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit, caster) and
          caster_persistence_holds?(effect, caster) and
          not BezgelorWorld.Zone.Duels.interferes?(t.unit, caster) do
-      aura(effect, effect_id, spell4, caster, %{cooldown_mod: modifier})
+      aura(effect, effect_id, spell4, caster, extra)
     end
+  end
+
+  @doc """
+  `info`, a ServerSpellGo entry of `effect`, with the TimeRemaining of a lasting row: its duration (`bounded/2`), or
+  -1 when it lasts until removed. An instant row's entry is left without one.
+  """
+  @spec timed(map(), map(), map()) :: map()
+  def timed(info, effect, spell4) do
+    effect = bounded(effect, spell4)
+    if lasting?(effect), do: Map.put(info, :time_remaining, time_of(Map.get(effect, :durationTime))), else: info
   end
 
   @doc """
@@ -488,11 +508,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
             acc
 
           aura ->
-            # The client starts Stun breakout using this effect's SpellGo duration.
-            duration = if cc == @cc_stun, do: aura.duration
+            # Every state is listed with the time it holds, not its row's: the client times the buff's icon, the
+            # crowd-control bar and the Stun breakout by this effect's SpellGo time, which replaces its own table's
+            # (0x1405d6880), and no later message shortens the icon (ServerSpellUpdateEffectDuration, 0x14053f620,
+            # keeps the longer time). A Taunt or Detaunt the zone will shorten or refuse as it lands
+            # (Spell.DiminishingReturns, `cc_next`) is listed shortened, or not at all.
+            acc =
+              case DiminishingReturns.expected(aura, t.unit) do
+                :refused -> acc
+                duration -> listed(acc, t, index, effect, effect_id, duration)
+              end
 
             acc
-            |> listed(t, index, effect, effect_id, duration)
             |> add_action({:apply_aura, t.unit.guid, aura})
             |> cc_move(cc, effect, effect_id, t, spell4)
         end
@@ -1168,9 +1195,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp listed({targets, actions, proxies}, t, index, effect, effect_id, duration_override \\ nil) do
     t = Enum.at(targets, index, t)
     duration = duration_override || Map.get(effect, :durationTime) || 0
-    info = %{entry: effect, effect_unique_id: effect_id, time_remaining: if(duration > 0, do: duration, else: -1)}
+    info = %{entry: effect, effect_unique_id: effect_id, time_remaining: time_of(duration)}
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
+
+  defp time_of(duration) when is_integer(duration) and duration > 0, do: duration
+  defp time_of(_duration), do: -1
 
   defp add_action({targets, actions, proxies}, action), do: {targets, actions ++ [action], proxies}
 
@@ -1370,10 +1400,19 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # A quest's own spell, which its script has the player cast: 31105 "Q3751_Knockdown", 6 s
   # (`Scripts.CitizenConcerns`). No unit's activate spell, so `activate_cc?/4` does not take it.
   @quest_holds [31_105]
-  defp quest_cc?(t, effect, spell4, caster),
-    do:
-      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
-        Map.get(effect, :targetFlags) == 1 and Map.get(spell4, :id) in @quest_holds
+  # And a challenge's, whose row is aimed at the primary target: 36772 "Ch511 - Disable", which holds the rider for the
+  # 6 s before the race (`Scripts.RavenokRacer`).
+  @race_holds [36_772]
+  defp quest_cc?(t, effect, spell4, caster) do
+    held =
+      case Map.get(effect, :targetFlags) do
+        1 -> @quest_holds
+        2 -> @race_holds
+        _ -> []
+      end
+
+    t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in held
+  end
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

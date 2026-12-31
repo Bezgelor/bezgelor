@@ -51,7 +51,7 @@ defmodule BezgelorProtocol.Connection do
   use GenServer
   require Logger
 
-  alias BezgelorProtocol.{ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.{ArrivalVoice, ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
   alias BezgelorProtocol.Handler.EnteredWorldHandler
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerForceKick}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
@@ -557,6 +557,10 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The client draws the rotating quests from a new day's number now (BezgelorWorld.Quest.DayReset).
+  def handle_info({:daily_seed, seed}, state),
+    do: {:noreply, put_in(state.session_data[:daily_seed], seed)}
+
   # The zone accepted the player's ClientDash (the cast started): its distance is allowed
   # (BezgelorProtocol.MovementCheck.dashed/1). A refused dash sends nothing.
   def handle_info({:dash_granted}, state) do
@@ -827,15 +831,15 @@ defmodule BezgelorProtocol.Connection do
 
   defp say_why(state, _reason), do: state
 
-  defp queued?(session) do
-    Code.ensure_loaded?(BezgelorWorld.Instances) and
-      BezgelorWorld.Instances.waiting_for_match?(session)
-  end
-
   # The zone did not load, or what is saved of the player could not be read (`WorldEntryHandler`): the client is told
   # that the connection to the world is lost, and a new login tries again.
   defp not_let_in(state),
     do: {:stop, :normal, state |> say_why(:zone_not_loaded) |> disconnect_reason(:zone_not_loaded)}
+
+  defp queued?(session) do
+    Code.ensure_loaded?(BezgelorWorld.Instances) and
+      BezgelorWorld.Instances.waiting_for_match?(session)
+  end
 
   # Public API
 
@@ -1066,7 +1070,10 @@ defmodule BezgelorProtocol.Connection do
   defp teleport(location, state) do
     {_result, packets, state} =
       case travel(location, state) do
-        {:ok, packets, state} -> {:ok, packets, state}
+        {:ok, packets, state} ->
+          session = ArrivalVoice.started(state.session_data, location)
+          {:ok, packets, %{state | session_data: session}}
+
         {:error, reason, packets, state} ->
           Logger.info("Teleport refused: #{inspect(reason)}")
           {:error, packets, state}
@@ -1735,6 +1742,7 @@ defmodule BezgelorProtocol.Connection do
         :logout,
         # A world change that was loading, with what it carries (cooldowns, buffs): not for the next character.
         :pending_teleport,
+        :arrival_voice,
         :carried_cooldowns,
         :in_world,
         :move_state,

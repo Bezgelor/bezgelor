@@ -23,6 +23,16 @@ defmodule BezgelorWorld.Housing.InteriorOptionsTest do
   @wood 6
   @metal 8
   @none 5
+  # The slot of the music, and HousingWallpaperInfo 162 (500,000 credits) and 190 (100,000), two tracks.
+  @music 6
+  @boulderbacks 162
+  @bombing_run 190
+  # HousingPlugItem 367, the Spaceship, whose one room is @hall, and the player's place inside it (dev log).
+  @spaceship 367
+  @in_the_ship {1490.5, -902.2, 1440.0}
+  # What the client names where no room reaches: the plot's ground has no zone, the sky plot's is 1136.
+  @no_zone 0
+  @sky_plot 1136
   @chair 48
   # The longest wait for the zone, whose first tick takes seconds on a busy machine.
   @patience 15_000
@@ -190,6 +200,28 @@ defmodule BezgelorWorld.Housing.InteriorOptionsTest do
     assert Db.get(ctx.rid).unlocked_wallpapers == home.unlocked_wallpapers
     assert stored(ctx.rid) == %{}
     assert shown() == %{}
+  end
+
+  test "inside the house, an option chosen where the client knows no room is for the room behind the door", ctx do
+    {:ok, _} = Inventory.modify_currency(ctx.owner.id, :gold, 1_000_000)
+    before = Inventory.get_currency(ctx.owner.id, :gold)
+    {_, _} = Commands.run(["plug", "0", "#{@spaceship}"], ctx.state)
+    {world, instance} = ctx.key
+    :ok = Instance.player_moved({world, instance}, ctx.state.session_data.entity_guid, @in_the_ship, {0.0, 0.0, 0.0})
+
+    choose(ctx, @no_zone, @music, @boulderbacks)
+    assert stored(ctx.rid) == %{{@hall, @music} => @boulderbacks}
+
+    choose(ctx, @sky_plot, @music, @bombing_run)
+    assert stored(ctx.rid) == %{{@hall, @music} => @bombing_run}
+    assert shown() == %{{@hall, @music} => @bombing_run}
+
+    # Back to the first one, bought already, and then to none.
+    choose(ctx, @no_zone, @music, @boulderbacks)
+    assert stored(ctx.rid) == %{{@hall, @music} => @boulderbacks}
+    assert Inventory.get_currency(ctx.owner.id, :gold) == before - 600_000
+    choose(ctx, @no_zone, @music, @none)
+    assert stored(ctx.rid) == %{}
   end
 
   test "only the last choice per room and slot is stored, unlocked and charged", ctx do
