@@ -111,6 +111,16 @@ class RideEnd(unittest.TestCase):
         self.assertIsNone(gen.let_off(nodes, end, None))
         self.assertIsNone(gen.let_off([node(i) for i in range(7)], end, lambda x, z: 5.0))
 
+    def test_a_rider_is_never_set_down_under_the_terrain(self):
+        # Two units a few metres off on the slope below the end, 9 and 12 m under it.
+        t = self.Tables(spawns=[(51, 1, (4.0, 11.0, 0.0)), (51, 2, (9.0, 8.0, 0.0))])
+        end = (0.0, 20.0, 0.0)
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: 11.3), (0.0, 11.3, 0.0))
+        # A platform the terrain does not know, and a world with no terrain file: the unit's height.
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: 5.0), (0.0, 11.0, 0.0))
+        self.assertEqual(gen.ground_under(t, 51, end, lambda x, z: None), (0.0, 11.0, 0.0))
+        self.assertEqual(gen.ground_under(t, 51, end), (0.0, 11.0, 0.0))
+
     def test_a_marker_counts_in_its_own_circle(self):
         def at(radius):
             return {'worldId': 51, 'position0': 0.0, 'position1': 0.0, 'position2': 0.0, 'radius': radius}
@@ -119,11 +129,73 @@ class RideEnd(unittest.TestCase):
         self.assertEqual([(g[1], g[4]) for g in gen.targets(t, 51, 10587, 1)], [(11, gen.MARKER_RADIUS), (12, 75.0)])
 
 
+class EndZone(unittest.TestCase):
+    """A spline that ends far from every place the quest goes, in the receiver's own WorldZone (18515, quest 4930)."""
+
+    class Tables:
+        taxi_splines = entity_splines = ()
+        locations = {1: {'worldZoneId': 979}, 2: {'worldZoneId': 975}}
+
+        def __init__(self, ends):
+            self.splines = {sid: {'worldId': 51} for sid in ends}
+            self.nodes = {sid: [{'ordinal': i, 'position0': x, 'position1': 0.0, 'position2': 0.0}
+                                for i, x in enumerate((start, start, end, end))]
+                          for sid, (start, end) in ends.items()}
+
+    RECEIVER = ('the receiver of 4930', 1, (1000.0, 0.0, 0.0), 0, 0.0)
+    MARKER = ('a marker of objective 8156', 2, (5000.0, 0.0, 0.0), 3, 15.0)
+
+    @staticmethod
+    def zone(x, _z):
+        return 979 if 850.0 < x < 2000.0 else 975 if x < 6000.0 else None
+
+    def found(self, ends, zone=None, goals=(RECEIVER, MARKER)):
+        return [(c['spline_id'], c['zone_id'])
+                for c in gen.candidates(self.Tables(ends), 51, (0.0, 0.0, 0.0), goals, zone=zone)]
+
+    def test_the_nearest_start_of_those_that_end_in_the_receivers_zone(self):
+        # 3 ends in the zone of a marker, 4 off the map: neither is where the receiver is.
+        ends = {1: (16.0, 1090.0), 2: (1.4, 896.0), 3: (0.5, 600.0), 4: (0.2, 7000.0)}
+        self.assertEqual(self.found(ends, self.zone), [(2, 979), (1, 979)])
+        self.assertEqual(self.found(ends), [])
+
+    def test_one_that_ends_by_the_receiver_comes_before_them(self):
+        self.assertEqual(self.found({1: (1.4, 896.0), 2: (20.0, 970.0)}, self.zone), [(2, None)])
+
+    def test_the_zone_of_the_quests_receiver_only(self):
+        self.assertEqual(self.found({1: (1.4, 896.0)}, self.zone, [('a later receiver', 1, (1000.0, 0.0, 0.0), 2, 0.0)]),
+                         [])
+
+
+@unittest.skipUnless(os.path.exists(os.path.join(gen.data_dir(None), 'Spline2.json')) and os.path.exists(TERRAIN),
+                     'needs the client tables and the terrain')
+class StingerToSkywatch(unittest.TestCase):
+    def test_the_stinger_of_getting_out_alive_ends_in_skywatch(self):
+        d = gen.data_dir(None)
+        t = gen.Tables(d)
+        worlds = {w['ID']: w for w in gen.load(d, 'World.json')}
+        at = next(p for w, c, p in t.spawns if (w, c) == (51, 18515))
+        found = gen.candidates(t, 51, at, gen.targets(t, 51, 4930, 8156), zone=gen.zone_for(51, TERRAIN, worlds))
+        # (10717 and 10715, beside it: the two Stingers that fly along on the recordings)
+        self.assertEqual([(c['spline_id'], c['zone_id']) for c in found], [(4758, 979), (10717, 979), (10715, 979)])
+
+    def test_its_committed_record_is_the_recordings_ride(self):
+        route = next(r for r in gen.read_json(gen.OUT)['vehicle_routes'] if r['creature_id'] == 18515)
+        self.assertEqual((route['spline_ids'], route['speed'], route['from_start'], route['counts_at_end']),
+                         ([4758], 15.0, True, True))
+        # The rider drops from the spline's end to the ground of Skywatch.
+        self.assertAlmostEqual(route['seat_height'], 3.6, places=1)
+        self.assertEqual(route['provenance'], 'derived')
+
+
 @unittest.skipUnless(os.path.exists(os.path.join(gen.data_dir(None), 'Spline2.json')), 'needs the client tables')
 class RealData(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
+        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
+        # (the rides back after a path mission belong to no quest)
+        cls.mission_rides = {c: routes.pop(c) for c in gen.MISSION_RIDES}
+        cls.routes = routes
 
     def test_every_1_15_quest_vehicle_has_its_spline(self):
         expected = {20169: 5470, 30875: 9066, 31734: 9447, 34026: 10208, 34027: 10209,
@@ -135,18 +207,32 @@ class RealData(unittest.TestCase):
             self.assertEqual(r['provenance'], 'derived')
 
     def test_one_vehicle_takes_its_rider_in_the_air(self):
-        taken = [r for r in self.routes.values() if r.get('taken_in_air')]
+        taken = [r for r in self.routes.values() if r.get('taken_in_air') and 'hover_ms' not in r]
         self.assertEqual([(r['creature_id'], r['spline_ids'], r['speed'], r['objective_id'], r['passenger_spell4_id'])
                           for r in taken], [(58809, [20031], gen.OWN_TIMES, 13779, 69791)])
 
+    def test_the_choppers_of_junction_snowshadow(self):
+        # In: boarded on the pad, named by the step's reward pane alone. Out: seated by the scene, no unit of its own.
+        chopper_in, chopper_out = self.routes[20221], self.routes[20367]
+        self.assertEqual((chopper_in['spline_ids'], chopper_in['objective_id'], chopper_in.get('taken_in_air')),
+                         ([5468], 7319, None))
+        self.assertEqual((chopper_out['spline_ids'], chopper_out['objective_id'], chopper_out['hover_ms'], chopper_out['speed']),
+                         ([17636], 7357, 2000, 28.3))
+
     def test_the_two_blimps_fly_to_a_camp_whose_marker_is_75_m_wide(self):
         self.assertEqual([self.routes[c]['spline_ids'] for c in (75500, 75504)], [[22896], [22897]])
+
+    def test_the_starship_flies_as_its_recordings_show_it(self):
+        ship = self.routes[27757]
+        self.assertEqual((ship['spline_ids'], ship['speed'], ship['hover_ms'], ship['taken_in_air']),
+                         ([7892], 55.0, 500, True))
+        self.assertEqual((ship['quest_id'], ship['objective_id'], ship['provenance']), (6181, 9467, 'derived'))
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
     def test_the_blimps_riders_are_let_off_in_the_air_a_guess(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
         self.assertEqual({c: (r['let_off_event'], r['provenance']) for c, r in routes.items() if 'let_off_event' in r},
-                         {75500: (1, 'guess'), 75504: (1, 'guess')})
+                         {20221: (2, 'reference'), 75500: (1, 'guess'), 75504: (1, 'guess')})
         self.assertEqual(routes[20169]['provenance'], 'derived')
         self.assertEqual([c for c, r in routes.items() if gen.LET_OFF_BASIS in r['basis']], [75500, 75504])
 
@@ -164,17 +250,17 @@ class RealData(unittest.TestCase):
                          {29977: [9513], 25119: [10591], 25120: [10590]})
 
     def test_a_hovering_end_lands_on_the_units_ground(self):
-        # 9066 ends 8.6 m above the Shrine of the Guardian, where the Greenbough Guardian stands.
-        self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.082, places=2)
+        # 9066 ends 8.7 m above the Shrine of the Guardian: the captured 69093 stands on its ground, at -879.148.
+        self.assertAlmostEqual(self.routes[30875]['destination'][1], -879.148, places=2)
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
     def test_ground_routes_at_the_models_land_speed_flights_at_its_air_speed(self):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
         speeds = {c: (r['speed'], r['ground']) for c, r in routes.items()}
-        # The Stinger and the Fire Suppressor fly (runAir 30); the Greenbough Guardian walks
-        # (runLand 10); the hoverbikes and the tour Grinders and Hot Rods drive (model 1913, runLand 16).
+        # The Stinger flies (runAir 30), and so does the Fire Suppressor, at the pace of its recordings; the Greenbough
+        # Guardian walks (runLand 10); the hoverbikes and the tour Grinders and Hot Rods drive (model 1913, runLand 16).
         self.assertEqual(speeds[20169], (30.0, False))
-        self.assertEqual(speeds[30875], (30.0, False))
+        self.assertEqual(speeds[30875], (19.7, False))
         self.assertEqual(speeds[31734], (10.0, True))
         for cid in (34026, 34027, 69653, 69654, 69655, 69791, 69795, 69796):
             self.assertEqual(speeds[cid], (16.0, True), cid)
@@ -188,7 +274,10 @@ class RealData(unittest.TestCase):
     def test_the_caravan_kurg_is_the_yes_to_the_dealers_question(self):
         # 34531 has no spawn; the step of its quest (7006) is the talk to 35625, and Spell4 56766 asks and counts it.
         asked = {c: (r['boarded_from'], r['asked_by']) for c, r in self.routes.items() if 'asked_by' in r}
-        self.assertEqual(asked, {34531: (35625, 56766)})
+        self.assertEqual(asked, {34531: (35625, 56766), 33559: (34088, 38238)})
+        # Rio's ravenok, back from the race of Challenge 511, is no quest's.
+        self.assertEqual(self.routes[33559]['spline_ids'], [10266])
+        self.assertNotIn('quest_id', self.routes[33559])
         kurg = self.routes[34531]
         self.assertEqual((kurg['spline_ids'], kurg['objective_id']), ([10473], 12987))
         # As the recording has it, not the model's runLand 10.
@@ -203,9 +292,26 @@ class RealData(unittest.TestCase):
             self.assertEqual((route['boarded_from'], route['spline_ids']), (tram, [spline]))
             self.assertEqual(route['speed'], gen.OWN_TIMES)
 
-    def test_a_vehicle_no_objective_names_has_no_route(self):
-        # The Greenbough Guardian at Woodhaven (47728), a Taxi spawned for 6805's arrival.
+    def test_a_vehicle_that_is_called_starts_from_its_steps_marker(self):
+        # The Greenbough Guardian of 6805 stands nowhere until the quest's script brings it: its place is WorldLocation2
+        # 24672, the marker of the climb. The one brought for another call, 47728, has no route of its own.
+        guardian = self.routes[31734]
+        self.assertEqual((guardian['at'], guardian['called_again']), ([1568.969, -879.082, -3033.37], 47728))
+        self.assertEqual((guardian['spline_ids'], guardian['seat_height']), ([9447], 4.0))
         self.assertNotIn(47728, self.routes)
+        self.assertEqual([c for c, r in self.routes.items() if 'called_again' in r], [31734])
+
+    @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
+    def test_the_committed_records_of_the_two_rides_of_celestion_are_the_generators(self):
+        routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), TERRAIN)['vehicle_routes']}
+        committed = {r['creature_id']: r for r in gen.read_json(gen.OUT)['vehicle_routes']}
+        for cid in (30875, 31734):
+            self.assertEqual(committed[cid], routes[cid])
+
+        # The Fire Suppressor's rider stands on the terrain of Point Firestorm, 0.27 m over the unit beside it.
+        fire_suppressor = routes[30875]
+        self.assertEqual(fire_suppressor['destination'], [1572.421, -878.814, -3036.699])
+        self.assertEqual((fire_suppressor['speed'], fire_suppressor['descent_speed']), (19.7, 14.0))
 
     def test_a_tour_stop_has_two_lines_when_it_waits_for_two(self):
         tables = gen.Tables(gen.data_dir(None))
@@ -221,6 +327,11 @@ class RealData(unittest.TestCase):
     @staticmethod
     def texts(tables, text_id):
         return tables.texts.get(str(text_id))
+
+    def test_the_butterfly_takes_its_rider_back_after_the_path_mission(self):
+        butterfly = self.mission_rides[26513]
+        self.assertEqual((butterfly['spline_ids'], butterfly['speed'], butterfly['taken_in_air']), ([7408], 20.0, True))
+        self.assertNotIn('quest_id', butterfly)
 
 
 if __name__ == '__main__':

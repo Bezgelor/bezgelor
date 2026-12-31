@@ -49,6 +49,7 @@ defmodule BezgelorDb.Trades do
           | :nothing_to_trade
           | :duplicate_item
           | :conflict
+          | :timeout
           | {:item_missing, integer(), integer()}
           | {:item_refused, integer(), integer(), term()}
           | {:inventory_full, integer()}
@@ -103,24 +104,20 @@ defmodule BezgelorDb.Trades do
   defp transact(a, b, validate) do
     # Both characters' queued loot and credits are written first: the trade
     # locks and re-reads their rows (BezgelorDb.WriteBehind).
-    BezgelorDb.WriteBehind.flush_many([a.character_id, b.character_id])
-
     result =
       try do
-        Repo.transaction(fn -> run(a, b, validate) end)
+        BezgelorDb.WriteBehind.transaction([a.character_id, b.character_id], fn -> run(a, b, validate) end)
       rescue
         # A concurrent write took a slot we picked (loot arriving mid-trade).
         e in [Ecto.ConstraintError, Postgrex.Error] ->
           if conflict?(e), do: {:error, :conflict}, else: reraise(e, __STACKTRACE__)
       end
 
-    # The items changed owner and slot behind the session caches (BezgelorDb.WriteBehind).
-    Inventory.items_changed([a.character_id, b.character_id])
+    # The items changed owner and slot behind the session caches (BezgelorDb.WriteBehind). While queued writes
+    # wait, the cache is what the player was told and the rows are older: it stays.
+    if result != {:error, :timeout}, do: Inventory.items_changed([a.character_id, b.character_id])
 
-    case result do
-      {:ok, summaries} -> {:ok, summaries}
-      {:error, reason} -> {:error, reason}
-    end
+    result
   end
 
   defp conflict?(%Ecto.ConstraintError{}), do: true

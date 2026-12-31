@@ -432,6 +432,19 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     {Platforms.board(state, guard, car, {4.0, 6.1, 13.0}, :math.pi()), car, guard}
   end
 
+  test "a platform sent off back and forth rests at each end and turns round (a lift of Exo-Lab A37)" do
+    at = [-5122.45, -1147.0, 372.0]
+    spawn = %{creature_id: 35_050, position: at, rotation: {0.0, 0.0, 0.0}, entity_type: 11, keep_height: true}
+    {{:ok, lift}, creatures} = Creatures.spawn_dynamic(Creatures.new(22), spawn)
+    {:ok, state} = Platforms.start(%{zone_creatures: creatures, platforms: %{}}, lift, 10_568, 0, :back_and_forth)
+    platform = Platforms.get(state, lift)
+
+    for {ms, height} <- [{1_000, -1147.0}, {6_000, -1132.7}, {12_500, -1147.0}, {19_700, -1132.7}] do
+      {_, y, _} = Platforms.position(platform, ms)
+      assert_in_delta y, height, 0.1, "at #{ms} ms"
+    end
+  end
+
   test "a platform a script sends off runs its spline once, turned as the road, and what is aboard goes along" do
     {state, car, guard} = sent_off(1_000)
     assert Platforms.get(state, car).spline.mode == 0

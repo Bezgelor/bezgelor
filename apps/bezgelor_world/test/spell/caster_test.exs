@@ -787,6 +787,20 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert Enum.any?(actions, &match?({_, :server_spell_go, _}, &1))
     end
 
+    # "Dig for Treasure!" (44479, Whitevale 9212): 3.5 s of cast, no global cooldown, and a cooldown of 15 s that starts
+    # once its window is answered.
+    test "a spell with a cooldown whose own window is open is pressed anew too" do
+      dig = %{spell4_id: 44_479, target_id: 0, user_initiated: true, client_cast_id: 7}
+      {caster, actions} = Caster.cast(Caster.new(), dig, @unit, 0)
+      {:schedule, _, first} = List.last(actions)
+      assert %{csi: :waiting} = caster.pending[first]
+      {caster, _} = Caster.client_side_interaction(caster, first, :started, @unit, 16)
+
+      {caster, actions} = Caster.cast(caster, dig, @unit, 4_000)
+      assert Enum.any?(actions, &match?({_, :server_spell_start, _}, &1))
+      assert Enum.any?(caster.pending, fn {id, cast} -> id != first and cast.csi == :waiting end)
+    end
+
     test "with no window of its own open, a press inside the global cooldown is still queued" do
       fetish = %{spell4_id: 34_608, target_id: 0, user_initiated: true}
       {caster, _} = Caster.cast(Caster.new(), %{fetish | spell4_id: 34_610}, @unit, 0)

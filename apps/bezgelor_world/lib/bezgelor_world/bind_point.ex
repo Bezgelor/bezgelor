@@ -55,6 +55,9 @@ defmodule BezgelorWorld.BindPoint do
   @spot_max_radius 3.0
   @spot_min_dy 0.5
   @spot_max_dy 2.0
+  # A row close by may stand a little higher: Touchdown Site Bravo's (23043) is 3.9 m from its terminal, 2.4 m over it.
+  @spot_close 5.0
+  @spot_close_dy 2.5
 
   @type t :: %{
           id: pos_integer(),
@@ -162,8 +165,8 @@ defmodule BezgelorWorld.BindPoint do
   @doc """
   The arrival spot beside a terminal at `position` in `world_id`, from the
   WorldLocation2 rows (`rows`, default the world's), or nil. The rows name no bind
-  point; 30 of the 44 located terminals have one (5 more only one on the
-  terminal itself), 0.77 to 1.44 m above the
+  point; 34 of the 48 located terminals have one (5 more only one on the
+  terminal itself), 0.77 to 2.4 m above the
   terminal, most about 4 m from it (WorldLocation2 1731 beside Skywatch's).
   """
   @spec spot(non_neg_integer(), {number(), number(), number()}, [map()] | nil) :: spot()
@@ -175,9 +178,10 @@ defmodule BezgelorWorld.BindPoint do
           wl.worldId == world_id,
           (wl.radius || 0) <= @spot_max_radius,
           dy = wl.position1 - y,
-          dy >= @spot_min_dy and dy <= @spot_max_dy,
+          dy >= @spot_min_dy,
           d = :math.sqrt(:math.pow(wl.position0 - x, 2) + :math.pow(wl.position2 - z, 2)),
           d <= @spot_max,
+          dy <= if(d <= @spot_close, do: @spot_close_dy, else: @spot_max_dy),
           do: {d, wl}
 
     case Enum.filter(near, fn {d, _} -> d >= @spot_min end) do

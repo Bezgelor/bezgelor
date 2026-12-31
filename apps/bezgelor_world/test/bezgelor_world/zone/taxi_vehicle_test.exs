@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Zone.TaxiVehicleTest do
     ServerEntityStandState,
     ServerMovementControl,
     ServerTaxiLanding,
+    ServerUnitInUse,
     ServerVehiclePassengerAdd,
     ServerVehiclePassengerRemove
   }
@@ -324,6 +325,24 @@ defmodule BezgelorWorld.Zone.TaxiVehicleTest do
       {_taxi, [{:all, %ServerEntityCreate{stats: stats}} | _]} = TaxiVehicle.board(player, vehicle, 0x6000_0001)
       assert {10, 0, level} in stats
     end
+  end
+
+  # The Fire Suppressor of "Firefighting" (#1296) pulsed and offered "Embark" to its own rider all the way.
+  test "a quest vehicle with its rider aboard is in use, for everyone and for who comes later", %{
+    vehicle: vehicle
+  } do
+    player = %{guid: @rider, position: @pos, rotation: {0.0, 0.0, 0.0}}
+    suppressor = %{creature_id: 30_875, vehicle_id: 397, kind: :quest_vehicle}
+    in_use = %ServerUnitInUse{unit_id: 0x6000_0001, in_use: true}
+
+    {taxi, outbound} = TaxiVehicle.board(player, suppressor, 0x6000_0001)
+    assert {:all, in_use} in outbound
+    assert in_use in TaxiVehicle.introduce(taxi)
+
+    # A flight-path taxi is nothing to get into: it needs no such word.
+    {taxi, outbound} = TaxiVehicle.board(player, vehicle, 0x6000_0001)
+    refute {:all, in_use} in outbound
+    refute in_use in TaxiVehicle.introduce(taxi)
   end
 
   test "the taxi's stand state: created on the ground, takes off, seen flying or landed", %{

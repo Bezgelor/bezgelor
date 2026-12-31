@@ -12,7 +12,7 @@ You:  /c stuck
 Game: Hold still for 10 seconds and you will be moved to a safe place.
       Moving or being hit cancels it. /c stuck cancel stops it.
       ... ten seconds later ...
-Game: You are being moved to the Holo-Crypt at Gallow's Transmat Terminal.
+Game: You are being moved to the Holo-Crypt.
 ```
 
 While you wait:
@@ -25,9 +25,9 @@ While you wait:
 
 ### Where you end up
 
-- **Out in the world:** the nearest Holo-Crypt, the same place "Wake at Holo-Crypt" takes you
-  after dying ([dying and Holo-Crypts](dying.md)). If there is none in this part of the world,
-  your bind point. If you have never bound anywhere, the entry of the zone, where new
+- **Out in the world:** a Holo-Crypt or Transmat Terminal your faction can use, the same place
+  "Wake at Holo-Crypt" takes you after dying ([dying and Holo-Crypts](dying.md)). If this world has
+  none, your bind point. If you have never bound anywhere, the entry of the zone, where new
   characters appear.
 - **In a dungeon or other instance:** the start of the instance, so you stay with your group.
   If you are already at the start, `/c stuck` takes you out of the instance, back to where you

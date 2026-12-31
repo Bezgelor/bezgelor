@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{AccountItems, Entitlements, GenericUnlocks}
+  alias BezgelorDb.{AccountItems, Entitlements, GenericUnlocks, Repo}
+  alias BezgelorDb.Schema.InventoryItem
   alias BezgelorWorld.Account.{Currencies, Items}
   alias BezgelorWorld.Account.Entitlements, as: AccountEntitlements
   alias BezgelorWorld.Account.Unlocks
@@ -301,6 +302,64 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       assert [%{id: id}] = AccountItems.list(account.id)
       assert id == row.id
     end
+
+    test "an item whose bag slot was filled meanwhile goes to the next one", %{ctx: ctx, account: account} do
+      cid = ctx.character_id
+      BezgelorDb.WriteBehind.open_session(cid)
+      on_exit(fn -> BezgelorDb.WriteBehind.close_session(cid) end)
+      # The server holds the bags as empty; another writer fills the first slot.
+      assert Inventory.items(Inventory.load(cid)) == []
+      Repo.insert!(%InventoryItem{character_id: cid, item_id: 1131, slot: 0})
+      {:ok, row} = AccountItems.add(account.id, 27)
+      watch_gains(row)
+
+      assert {packets, [:items_changed, {:redeemed, 17_193}]} = Items.take(ctx, row.id)
+      assert %ServerAccountOperationResult{operation: 3, result: 0} = List.last(packets)
+      assert AccountItems.list(account.id) == []
+
+      stored = for i <- BezgelorDb.Inventory.get_items(cid), do: {i.slot, i.item_id}
+      assert Enum.sort(stored) == [{0, 1131}, {1, 17_193}]
+      assert Enum.sort(Enum.map(Inventory.items(Inventory.load(cid)), & &1.item_id)) == [1131, 17_193]
+
+      # One gain on the event stream, as an account item.
+      assert_received {[:bezgelor, :item, :acquired], %{item_id: 17_193, amount: 1, source: :account_item}}
+      assert_received {[:bezgelor, :account, :item_taken], %{account_item_id: 27}}
+      refute_received {[:bezgelor | _], _}
+    end
+
+    @tag :capture_log
+    test "an item the database does not store is refused and kept", %{ctx: ctx, account: account} do
+      refuse_writes!("inventory_items", "character_id", ctx.character_id)
+      {:ok, row} = AccountItems.add(account.id, 27)
+
+      assert_refused_and_kept(ctx, row)
+      assert BezgelorDb.Inventory.get_items(ctx.character_id) == []
+
+      # Once the database stores again, the same row can be taken.
+      Repo.query!("DROP TRIGGER test_refuse_write ON inventory_items")
+      assert {[%ServerAccountItemRemove{} | _], [:items_changed, _]} = Items.take(ctx, row.id)
+      assert [%{item_id: 17_193}] = BezgelorDb.Inventory.get_items(ctx.character_id)
+      assert AccountItems.list(account.id) == []
+    end
+
+    @tag :capture_log
+    test "an entitlement the database does not store is refused and its item kept", %{ctx: ctx, account: account} do
+      refuse_writes!("account_entitlements", "account_id", account.id)
+      {:ok, row} = AccountItems.add(account.id, 3)
+
+      assert_refused_and_kept(ctx, row)
+      assert Entitlements.list_account(account.id) == %{}
+    end
+
+    @tag :capture_log
+    test "a currency at its maximum refuses and keeps the item", %{ctx: ctx, account: account} do
+      max = 9_223_372_036_854_775_807
+      {:ok, ^max} = BezgelorDb.AccountCurrencies.set(account.id, 6, max, "test")
+      {:ok, row} = AccountItems.add(account.id, 85)
+
+      assert_refused_and_kept(ctx, row)
+      assert Currencies.balances(account.id) == %{6 => max}
+    end
   end
 
   describe "account items: pending, grants and the lists" do
@@ -340,6 +399,43 @@ defmodule BezgelorWorld.Account.AccountLayerTest do
       assert [%ServerAccountOperationResult{operation: 4, result: 16}] = Items.refuse_gift()
       assert [%ServerAccountOperationResult{operation: 2, result: 19}] = Items.refuse_return()
     end
+  end
+
+  # GenericFail, no effect, the same row still in the account inventory, and no gain on the event stream.
+  defp assert_refused_and_kept(ctx, row) do
+    watch_gains(row)
+
+    assert {[%ServerAccountOperationResult{operation: 3, result: 1}], []} = Items.take(ctx, row.id)
+    assert Enum.map(AccountItems.list(ctx.account_id), & &1.id) == [row.id]
+    refute_received {[:bezgelor | _], _}
+  end
+
+  # The take, and the items and currencies it gives, as `{event, metadata}` messages.
+  defp watch_gains(row) do
+    test = self()
+    name = "account-item-gains-#{row.id}"
+
+    events = [
+      [:bezgelor, :account, :item_taken],
+      Bezgelor.Events.Taxonomy.telemetry_event(:item_acquired),
+      Bezgelor.Events.Taxonomy.telemetry_event(:currency_changed)
+    ]
+
+    :telemetry.attach_many(name, events, fn event, _, meta, _ -> send(test, {event, meta}) end, nil)
+    on_exit(fn -> :telemetry.detach(name) end)
+  end
+
+  # Every insert and update of `table` for this `id` fails in the database.
+  defp refuse_writes!(table, column, id) do
+    Repo.query!("""
+    CREATE OR REPLACE FUNCTION test_refuse_write() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'refused by the test'; END $$ LANGUAGE plpgsql
+    """)
+
+    Repo.query!("""
+    CREATE TRIGGER test_refuse_write BEFORE INSERT OR UPDATE ON #{table}
+    FOR EACH ROW WHEN (NEW.#{column} = #{id}) EXECUTE FUNCTION test_refuse_write()
+    """)
   end
 
   # A stack of `count` of an item put in the character's bags and committed; the item as loaded.

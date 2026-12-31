@@ -12,6 +12,7 @@ defmodule BezgelorWorld.Appearance.StylistTest do
   alias BezgelorProtocol.{ClientOracle, PacketReader}
   alias BezgelorProtocol.CustomizationReference, as: Ref
   alias BezgelorProtocol.Packets.World.{ClientCharacterAppearanceChange, ServerCombatReward}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.ServerRealmBroadcast
   alias BezgelorWorld.Appearance.Stylist
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -303,6 +304,17 @@ defmodule BezgelorWorld.Appearance.StylistTest do
       crash = fn _character, _attrs -> raise "database connection lost" end
 
       assert {[], []} = Stylist.change(Map.put(ctx(a, c), :save, crash), request(values: with_value(4, 2)))
+      assert Inventory.get_currency(c.id, :gold) == gold
+      assert Characters.get_character(a.id, c.id).appearance.values == @values
+    end
+
+    test "earlier changes still being written: nothing is paid or stored, and the player is told",
+         %{account: a, character: c} do
+      {:ok, _} = Inventory.modify_currency(c.id, :gold, 5_000_000)
+      gold = Inventory.get_currency(c.id, :gold)
+      BezgelorWorld.HeldWrites.hold(c.id)
+
+      assert {[%ServerChat{}], []} = Stylist.change(ctx(a, c), request(values: with_value(4, 2)))
       assert Inventory.get_currency(c.id, :gold) == gold
       assert Characters.get_character(a.id, c.id).appearance.values == @values
     end
