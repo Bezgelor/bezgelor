@@ -49,6 +49,8 @@ defmodule BezgelorWorld.PublicEvent do
   @reason_success 1
   @reason_failure 2
   @reason_left_area 3
+  # A vote's winner that is none of its options (`close_vote/2`).
+  @no_option 0xFFFF_FFFF
 
   # PublicEventOperationType
   @op_add_event 0
@@ -471,7 +473,8 @@ defmodule BezgelorWorld.PublicEvent do
 
   @doc """
   A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
-  (`music`), then ServerPublicEventLeave with the reason (`:left_area`, `:logout`).
+  (`music`), an open vote closes for it (`close_vote/2`), then ServerPublicEventLeave with the reason (`:left_area`,
+  `:logout`).
   """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
@@ -485,6 +488,7 @@ defmodule BezgelorWorld.PublicEvent do
         {%{e | members: members},
          ability_shortcuts(e, guid, false) ++
            music(e, guid, false) ++
+           close_vote(e, {:send, guid}) ++
            [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
     end
   end
@@ -2206,7 +2210,9 @@ defmodule BezgelorWorld.PublicEvent do
         {e, out}
       end
 
-    e = %{e | status: result, finished_at: now}
+    # A vote still open is dropped with the event: nobody chooses any more.
+    out = out ++ close_vote(e, :members)
+    e = %{e | status: result, finished_at: now, vote: nil}
 
     # A run pays once, when it finishes with success: after the held goals above have succeeded, so the medal
     # is the one the run ends with (`run_completed/1`, once per event by `run_paid`).
@@ -2447,6 +2453,23 @@ defmodule BezgelorWorld.PublicEvent do
        {:members, %World.ServerPublicEventVoteEnd{event_id: e.id, vote_id: v.id, winner: winner}},
        {:vote_finished, v.id, winner}
      ]}
+  end
+
+  # The client keeps the votes it was told of in a list of their own, apart from the events, and
+  # ServerPublicEventVoteEnd takes one out (its handler, 0x1405F53F0). Without that packet the window stayed on the
+  # screen of a player who had left the event (#4401). A vote also gets a window only when the list is empty (the
+  # handler of ServerPublicEventDetailedVoteInitiate, 0x1405F54C0), so one left there would hide the next. The winner is
+  # none of the options: the window says that none was picked and closes after five seconds (the client's
+  # PublicEventVote addon).
+  defp close_vote(%__MODULE__{vote: nil}, _to), do: []
+
+  defp close_vote(%__MODULE__{vote: v} = e, to) do
+    packet = %World.ServerPublicEventVoteEnd{event_id: e.id, vote_id: v.id, winner: @no_option}
+
+    case to do
+      {:send, guid} -> [{:send, guid, packet}]
+      :members -> [{:members, packet}]
+    end
   end
 
   @doc "A vote in progress, for a member who joins late (DetailedVoteInitiate with the tallies)."

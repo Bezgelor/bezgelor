@@ -338,6 +338,57 @@ defmodule BezgelorWorld.PublicEventTest do
       {_e, out} = PublicEvent.vote_tick(e, 30_000)
       assert [{:members, %World.ServerPublicEventVoteEnd{winner: 1}}, {:vote_finished, 3, 1}] = out
     end
+
+    # The client takes a vote's window down on ServerPublicEventVoteEnd alone (#4401).
+    defp open_vote do
+      {e, _} = PublicEvent.new(Data.template(154), definition(154), 0)
+      {e, _} = PublicEvent.join(e, @player, 0)
+      {e, _} = PublicEvent.join(e, @other, 0)
+      {e, _} = PublicEvent.start_vote(e, %{id: 3, options: [0, 1], duration_ms: 30_000}, 1, 0)
+      e
+    end
+
+    test "a member who leaves has the open vote closed first, with none of its options; the others go on voting" do
+      {e, out} = PublicEvent.leave(open_vote(), @player.guid, :left_area)
+
+      sent = for {:send, guid, packet} <- out, do: {guid, packet}
+      closed = Enum.find_index(sent, &match?({_, %World.ServerPublicEventVoteEnd{}}, &1))
+      left = Enum.find_index(sent, &match?({_, %World.ServerPublicEventLeave{}}, &1))
+      assert closed < left
+
+      assert {guid, %{event_id: 154, vote_id: 3, winner: winner}} = Enum.at(sent, closed)
+      assert guid == @player.guid
+      refute winner in [0, 1]
+      refute Enum.any?(out, &match?({:members, _}, &1))
+
+      assert %{vote: %{id: 3}} = e
+      {_e, out} = PublicEvent.vote(e, @other.guid, 3, 1, 200)
+      assert {:vote_finished, 3, 1} in out
+    end
+
+    test "nothing is closed for a member who leaves when no vote is open" do
+      {e, _} = PublicEvent.new(Data.template(154), definition(154), 0)
+      {e, _} = PublicEvent.join(e, @player, 0)
+      {_e, out} = PublicEvent.leave(e, @player.guid, :left_area)
+      assert [] == for({_, _, %World.ServerPublicEventVoteEnd{} = p} <- out, do: p)
+    end
+
+    test "an event that ends during a vote closes it for everybody, and nothing is chosen" do
+      {e, out} = PublicEvent.finish(open_vote(), :failure, 100)
+
+      assert [{:members, %{vote_id: 3, winner: winner}}] =
+               for({_, %World.ServerPublicEventVoteEnd{}} = c <- out, do: c)
+
+      refute winner in [0, 1]
+      assert e.vote == nil
+      refute Enum.any?(out, &match?({:vote_finished, _, _}, &1))
+    end
+
+    test "an event stopped without a result closes the vote for each member" do
+      {_e, out} = PublicEvent.reset(open_vote(), 100)
+      closed = for {:send, guid, %World.ServerPublicEventVoteEnd{}} <- out, do: guid
+      assert Enum.sort(closed) == [@player.guid, @other.guid]
+    end
   end
 
   describe "Halls of the Bloodsworn (877 and its sub event 876)" do
