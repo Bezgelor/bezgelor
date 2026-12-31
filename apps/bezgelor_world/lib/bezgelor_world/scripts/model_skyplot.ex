@@ -74,8 +74,9 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   @resize 86_866
   # What the server does to the piece, ms after the talk (a retail recording, frame by frame).
   @decor_steps [
-    {150, :editor},
-    {400, :appears},
+    # (the client drops the effects on a unit whose model changes: the model goes first)
+    {250, :appears},
+    {400, :editor},
     {900, :slides},
     {2_600, :turns},
     {4_400, :turns_back},
@@ -284,13 +285,10 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     end
   end
 
-  defp decor(:editor, demo, ctx), do: effects(ctx, demo, @editor)
+  defp decor(:editor, demo, ctx), do: effects(ctx, demo, [@appears | @editor])
 
-  defp decor(:appears, %{guid: guid, spell: spell} = demo, ctx),
-    do: [
-      {:apply_aura, guid, spell},
-      {:keep_display, guid, @decor[spell]} | effects(ctx, demo, [@appears])
-    ]
+  defp decor(:appears, %{guid: guid, spell: spell}, _ctx),
+    do: [{:apply_aura, guid, spell}, {:keep_display, guid, @decor[spell]}]
 
   defp decor(:slides, %{at: at, look: look, aside: aside} = demo, _ctx),
     do: [

@@ -154,11 +154,23 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     [expert | _] = clones(zone, 73_662)
     conn = connection()
     guid = enter(zone, conn, position: expert.entity.position)
+    demos = clones(zone, @decor_demo)
+    for d <- demos, do: BezgelorWorld.CreatureViewers.add(d.entity.guid, conn)
     _ = Instance.info(zone)
     collect_packets(300)
     _ = Instance.entity_interact(zone, guid, expert.entity.guid)
     {last_ms, :gone} = List.last(ModelSkyplot.decor_steps())
     packets = collect_packets_for(last_ms + 500)
+
+    # The client drops the effects on a unit whose model changes: the piece's model comes before any of them, by enough
+    # for it to be there.
+    decor = for {_, creature} <- ModelSkyplot.decor(), do: display_of(creature)
+    model_at = Enum.find_index(packets, &match?([{_, _}], expert_shows([&1])))
+    assert [{_, model}] = expert_shows([Enum.at(packets, model_at)])
+    assert model in decor
+    assert model_at < Enum.find_index(packets, &(elem(&1, 0) == :server_spell_visual_list_add))
+    ms = Map.new(ModelSkyplot.decor_steps(), fn {ms, step} -> {step, ms} end)
+    assert ms.editor - ms.appears >= 100
 
     on = for {:server_spell_visual_list_add, data} <- packets, effect <- visuals(data), do: effect
 

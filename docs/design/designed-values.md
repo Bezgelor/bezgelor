@@ -24308,8 +24308,9 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   Manager put 85631 and 85632 (30 s) on the player; a Decorations Expert has the Decor Demo (73690) nearest to them, within
   10 units, show one piece of decor, always the same one: the Statue (85662) and the Fountain (85672) in the ruins, the
   Tiki Bar (85673) and the Lopp Altar (86878) by the tiki bar, the Lopp Plushie (86879) and the Garden Arch (86880) in the
-  tea garden. After the talk: 0.15 s the arrows, rings and glow of the housing editor (the VisualEffects of
-  Spell4VisualGroup 25043); 0.4 s the piece materialises (40903); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
+  tea garden. After the talk: 0.25 s the model of the piece; 0.4 s it materialises (40903) with the arrows, rings and
+  glow of the housing editor (the VisualEffects of Spell4VisualGroup 25043) on it, after the model since the client drops the
+  effects on a unit whose model changes (seen in the client, 2026-12-31); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
   turns 135 degrees in 1.6 s; 4.4 s it turns 120 degrees back in 0.9 s; 5.35 s it grows and shrinks (86866); 7.7 s the editor's effects end; 9.6 s it dissolves (40904); 10.8 s it is gone.
   A talk before that gets a line alone. Where: `scripts/model_skyplot.ex`. Status: reference (the steps and their times: the
   retail recording https://youtu.be/yJI9WfbEik8, 9:54-10:05; the Statue and the Fountain: also
