@@ -76,17 +76,22 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   @resize 86_866
   # What the server does to the piece, ms after the talk (a retail recording, frame by frame).
   @decor_steps [
-    # (the client drops the effects on a unit whose model changes: the model goes first. 250 ms
-    # were enough in the client: docs/design/designed-values.md, "The look of the unit a player used")
+    # (the client drops the effects on a unit whose model changes: the model goes first. With 250 ms between them the
+    # effects were lost in 2 of 7 talks in the client; 500 ms as in "The look of the unit a player used",
+    # docs/design/designed-values.md)
     {150, :appears},
-    {400, :editor},
+    {650, :editor},
     {900, :slides},
     {2_600, :turns},
     {4_400, :turns_back},
     {5_350, :resizes},
     {7_700, :placed},
     {9_600, :dissolves},
-    {10_800, :gone}
+    # (the dissolve, VisualEffect 40904, runs 1.5 s)
+    {11_000, :gone},
+    # (the client takes a new model a frame or two after a new place and size, and a new model alone resets the size:
+    # changed in view, the piece is seen to jump and to grow before it goes, so it is taken from view)
+    {11_600, :put_back}
   ]
   # (to its own left or right as the piece faces: measured in the recording from the experts, the stone and the lamp)
   @slide_m 4.5
@@ -323,14 +328,19 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
   defp decor(:placed, demo, ctx), do: effects_end(ctx, demo, @editor)
   defp decor(:dissolves, demo, ctx), do: effects(ctx, demo, [@dissolves])
 
-  # Nothing stands there again, at its own place.
-  defp decor(:gone, %{guid: guid} = demo, ctx) do
-    {[
-       {:remove_aura, guid, demo.spell, :any},
-       {:keep_display, guid, @decor_demo},
-       {:pose, guid, [{0, demo.at, demo.look}], :still}
-       | effects_end(ctx, demo, [@appears, @smoke, @dissolves | @editor])
-     ], %{Context.state(ctx) | decor: nil}}
+  # Taken from everyone's view as it stands, then emptied and put back at its own place with nobody to see it.
+  defp decor(:gone, %{guid: guid} = demo, _ctx),
+    do: [
+      {:hide_from, :players, guid},
+      {:remove_aura, guid, demo.spell, :any},
+      {:keep_display, guid, @decor_demo},
+      {:pose, guid, [{0, demo.at, demo.look}], :still}
+    ]
+
+  # The empty demo, ready for the next talk.
+  defp decor(:put_back, %{guid: guid} = demo, ctx) do
+    {effects_end(ctx, demo, [@appears, @smoke, @dissolves | @editor]) ++
+       [{:show_to, :players, guid}], %{Context.state(ctx) | decor: nil}}
   end
 
   defp effects(ctx, %{guid: guid} = demo, ids) do

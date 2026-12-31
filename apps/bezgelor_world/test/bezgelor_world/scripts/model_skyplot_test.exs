@@ -60,6 +60,32 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     end
   end
 
+  # What the client is sent of a unit's place, model and spells once its last effect, the dissolve, is on it.
+  defp ending(packets, guid) do
+    last_on =
+      packets
+      |> Enum.with_index()
+      |> Enum.filter(fn {{opcode, data}, _} ->
+        opcode == :server_spell_visual_list_add and unit_of(data) == guid
+      end)
+      |> List.last()
+      |> elem(1)
+
+    for {opcode, <<^guid::little-32, _::binary>>} <- Enum.drop(packets, last_on + 1),
+        opcode in [
+          :server_entity_destroy,
+          :server_entity_create,
+          :server_entity_visual_update,
+          :server_entity_command
+        ],
+        do: opcode
+  end
+
+  defp unit_of(visual_list) do
+    <<_count::little-32, _handle::little-32, unit::little-32, _::binary>> = visual_list
+    unit
+  end
+
   defp display_of(creature_id) do
     {:ok, %{display_group_id: group}} = BezgelorData.Store.get(:creatures, creature_id)
     BezgelorData.Store.display_info_for_group(group)
@@ -133,15 +159,26 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     for {demo, spell} <- own, do: assert(spell in auras(zone, demo))
     Instance.entity_interact(zone, guid, List.last(experts).entity.guid)
 
-    {last_ms, :gone} = List.last(ModelSkyplot.decor_steps())
+    {last_ms, :put_back} = List.last(ModelSkyplot.decor_steps())
     rest = collect_packets_for(last_ms - ModelSkyplot.quiet_ms() + 500)
     assert [_] = said(rest)
-    shown = expert_shows(first ++ rest)
+    packets = first ++ rest
+    shown = expert_shows(packets)
+    # (the effects go to the players near)
+    near = for {:server_spell_visual_list_add, data} <- packets, uniq: true, do: unit_of(data)
+    assert near != []
 
     for {demo, spell} <- own do
-      # The decor of the spell the unit wears, and then the empty demo again, in its place.
-      assert [display_of(ModelSkyplot.decor()[spell]), display_of(@decor_demo)] ==
+      # The decor of the spell the unit wears, and no other model while it is in view.
+      assert [display_of(ModelSkyplot.decor()[spell])] ==
                for({^demo, display} <- shown, do: display)
+
+      # It is taken from view as it stands (the client shows a new place, size or model before the piece goes), and then
+      # the empty demo is back, in its place.
+      if demo in near,
+        do: assert([:server_entity_destroy, :server_entity_create | _] = ending(packets, demo))
+
+      assert Instance.get_creature(zone, demo).node_display == display_of(@decor_demo)
 
       refute spell in auras(zone, demo)
       {position, {yaw, _, _}} = places[demo]
@@ -168,7 +205,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     _ = Instance.info(zone)
     collect_packets(300)
     _ = Instance.entity_interact(zone, guid, expert.entity.guid)
-    {last_ms, :gone} = List.last(ModelSkyplot.decor_steps())
+    {last_ms, :put_back} = List.last(ModelSkyplot.decor_steps())
     packets = collect_packets_for(last_ms + 500)
 
     # The client drops the effects on a unit whose model changes: the piece's model comes before any of them, by enough
@@ -179,7 +216,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     assert model in decor
     assert model_at < Enum.find_index(packets, &(elem(&1, 0) == :server_spell_visual_list_add))
     ms = Map.new(ModelSkyplot.decor_steps(), fn {ms, step} -> {step, ms} end)
-    assert ms.editor - ms.appears >= 250
+    assert ms.editor - ms.appears >= 500
 
     on = for {:server_spell_visual_list_add, data} <- packets, effect <- visuals(data), do: effect
 
