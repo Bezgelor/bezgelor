@@ -217,18 +217,6 @@ defmodule BezgelorWorld.Matching.CoreTest do
       assert Core.stats(state).proposals == 1
     end
 
-    test "players who ignore each other are not put in one team" do
-      ignores = fn a, b -> {a, b} == {1, 2} end
-      {state, _} = queue_all(core(ignores?: ignores), for(cid <- 1..5, do: req(player(cid), 107)))
-      # 1 and 2 conflict: the team of five can't be 1..5.
-      assert Core.stats(state).proposals == 0
-      {state, _} = queue(state, req(player(6), 107))
-      p = Core.proposal_of(state, 1)
-      assert p
-      refute Map.has_key?(p.responses, 2), "the oldest request (1) keeps its place; the ignored player waits"
-      assert Map.has_key?(p.responses, 6)
-    end
-
     test "the oldest request is served first" do
       {state, _} = queue_all(core(), for(cid <- 1..6, do: req(player(cid), 107)), 0)
       assert Core.proposal_of(state, 1)

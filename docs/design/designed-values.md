@@ -26076,12 +26076,12 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   of the members, 30 s, 5-minute personal cooldown. PvP surrender waits for
   PvP matches.** Where: `Match.initiate_disband/3`. Status: designed.
 - **Replacements: a member asks for roles (0 = any); waiting requests of the
-  same faction that share the map, are not on anyone's ignore list, fit the
+  same faction that share the map, fit the
   roles and are not "don't find others" are offered the place with
   ServerMatchingMatchInProgressReady; accepting adds them to the group and
   sends them in.** Where: `Match.fill_vacancies/3`. Status: designed.
-- **The ignore list is enforced in team building** (NF TODO); the **rating
-  hook** (`rating_ok?`) accepts everyone for PvE. Where: `Matcher`. Status:
+- **An ignore list does not matter to team building**: no text of the client's
+  says it did. The **rating hook** (`rating_ok?`) accepts everyone for PvE. Where: `Matcher`. Status:
   designed.
 - **The random-queue bonus (MatchingRandomReward) is paid on every completed
   random run, and is what the Content Finder shows the character.** The amounts
