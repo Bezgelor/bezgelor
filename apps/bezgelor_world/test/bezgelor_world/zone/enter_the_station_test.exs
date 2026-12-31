@@ -21,8 +21,6 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
     id = 70_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # At the teleporter step: the Star-Comm power is on (9205 done).
-    MemoryStore.save_quest(id, %{id: 5868, state: 1, flags: 2, objectives: [1, 0, 0], reset: nil})
     zone = start_zone(world_id: 1387, instance_id: 800_000 + System.unique_integer([:positive]))
     {:ok, id: id, zone: zone}
   end
@@ -31,14 +29,10 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
     id: id,
     zone: zone
   } do
-    guid =
-      enter(zone, connection(), id: id, position: @beside, character: [level: 3], health: 10_000)
+    # At the teleporter step: the Star-Comm power is on (9205 done).
+    MemoryStore.save_quest(id, quest(5868, 1, [1, 0, 0]))
 
-    collect_packets(200)
-
-    Instance.player_moved(zone, guid, {-2677.0, -1027.1, -5874.5}, nil)
-    _ = Instance.info(zone)
-    Instance.player_moved(zone, guid, @marker, nil)
+    step_onto_pad(zone, id, level: 3)
 
     assert_receive {:teleport_to, location}, 3_000
     assert location.world_id == 1387
@@ -52,9 +46,24 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
   # Reports after 1.1.0: the move above fires once, when 9206 completes. A player who did the step on
   # 1.0 (9206 already done, reports 31, 32 and 37) or who comes back later stood on the pad and nothing
   # happened. The surface pad is a standing teleporter into the vault now (eldan_teleporters.json,
-  # wl19318-wl20473:in), for anyone, as the vault's other doors are.
-  describe "the surface pad carries anyone into the Elder Vault" do
+  # wl19318-wl20473:in).
+  describe "the surface pad into the Elder Vault" do
+    # Report 1497: the terminal is used (9045), but the Power Cores (8784) are still at 0/6.
+    for {state, cores} <- [{1, 0}, {2, 6}] do
+      test "stays off until Eldan Insecurity is handed in (#{cores}/6 Power Cores)", %{
+        id: id,
+        zone: zone
+      } do
+        MemoryStore.save_quest(id, quest(5857, unquote(state), [1, unquote(cores)]))
+        guid = step_onto_pad(zone, id, level: 3, faction_id: 166)
+
+        assert {:ok, %{position: @marker}} = Instance.get_entity(zone, guid)
+        refute_receive {:teleport_to, _}, BezgelorWorld.Teleporters.carry_delay_ms() + 500
+      end
+    end
+
     test "a player whose teleporter step is already done", %{id: id, zone: zone} do
+      MemoryStore.save_quest(id, quest(5857, 3, [1, 6]))
       MemoryStore.save_quest(id, quest(5868, 1, [1, 1, 0]))
       assert_pad_carries(zone, id)
     end
@@ -77,6 +86,8 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
   # (BezgelorProtocol.Teleport.relocate/2).
   describe "the step's move and the surface pad move a player once" do
     test "an update that completes the step on the pad", %{id: id, zone: zone} do
+      MemoryStore.save_quest(id, quest(5868, 1, [1, 0, 0]))
+
       guid =
         enter(zone, connection(),
           id: id,
@@ -106,15 +117,20 @@ defmodule BezgelorWorld.Zone.EnterTheStationTest do
   defp quest(id, state, objectives),
     do: %{id: id, state: state, flags: 2, objectives: objectives, reset: nil}
 
-  defp assert_pad_carries(zone, id) do
+  defp step_onto_pad(zone, id, character) do
     guid =
-      enter(zone, connection(), id: id, position: @beside, character: [level: 5], health: 10_000)
+      enter(zone, connection(), id: id, position: @beside, character: character, health: 10_000)
 
     collect_packets(200)
 
     Instance.player_moved(zone, guid, {-2677.0, -1027.1, -5874.5}, nil)
     _ = Instance.info(zone)
     Instance.player_moved(zone, guid, @marker, nil)
+    guid
+  end
+
+  defp assert_pad_carries(zone, id) do
+    step_onto_pad(zone, id, level: 5)
 
     assert_receive {:teleport_to, location}, 3_000
     assert location.world_id == 1387
