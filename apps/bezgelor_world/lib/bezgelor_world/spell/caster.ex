@@ -3922,6 +3922,7 @@ defmodule BezgelorWorld.Spell.Caster do
         field_circle_ms: Map.get(cast, :field_circle_ms, 0)
       })
       |> Map.merge(Map.take(cast, [:probe]))
+      |> Map.merge(if(laid_and_left?(cast), do: %{laid: true}, else: %{}))
 
     # A missile still in flight or a swing still on its way (Spell.HitTiming) holds the cast until
     # it lands, and an aura that lands late a little longer, so `finish_due/4` finds it on its unit.
@@ -4907,14 +4908,14 @@ defmodule BezgelorWorld.Spell.Caster do
   @doc """
   The caster leaves the zone: as `interrupt/4`, and a cast that has run its last execution and waits for hits on their
   way gets its ServerSpellFinish now, whatever its cast method, and so does one that waits only for its auras. Its fields
-  that stand end (`end_fields/1`). Those
+  that stand end (`end_fields/2`). Those
   hits land only if the player is back under the same unit id by then, and as combat log entries (`landing_results/2`), so nothing would send it later, and the client
   keeps a cast, and its animation, until it is told of its end.
   """
   @spec leave(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
   def leave(%__MODULE__{} = caster, cast_result, unit, now) do
     {caster, actions} = interrupt(caster, cast_result, unit, now)
-    {caster, fields} = end_fields(caster)
+    {caster, fields} = end_fields(caster, unit.guid)
     {caster, over} = finish_over(caster)
     waiting = for {id, %{impact_results: n}} when n > 0 <- caster.finishing, do: id
 
@@ -4928,11 +4929,20 @@ defmodule BezgelorWorld.Spell.Caster do
   The caster is gone from the zone, by whatever way: every field of theirs that stands ends now (`stand_field/10`,
   `send_field/9`), since nobody looks after it any more. Its unit goes, the units inside lose what it put on them, and it gets
   its ServerSpellFinish. A field that travels keeps nobody inside: what it did to the units it passed stays.
+
+  The fields that tick as casts of their own (`laid_field`: Restrictor, Field Probes) end too: one still ticking is
+  interrupted, as a teleport does it, and one that has had its last tick and only waits for its end gets its Finish. What their
+  ticks cast (Snare, Beacon) runs its own time. Not a Fusion Probe, which flies on to its detonation (`Spell.FusionProbe`).
   """
-  @spec end_fields(t()) :: {t(), [action()]}
-  def end_fields(%__MODULE__{finishing: finishing} = caster) do
-    for {id, %{standing: field}} <- finishing, reduce: {caster, []} do
+  @spec end_fields(t(), non_neg_integer()) :: {t(), [action()]}
+  def end_fields(%__MODULE__{} = caster, guid) do
+    {down, kept} = Map.split_with(caster.pending, fn {_id, cast} -> laid_and_left?(cast) and field_down?(cast) end)
+    {caster, stopped} = interrupt_pending(caster, down, kept, @cast_result_caster_movement, guid)
+
+    for {id, entry} when is_map_key(entry, :standing) or is_map_key(entry, :laid) <- caster.finishing,
+        reduce: {caster, stopped} do
       {caster, actions} ->
+        field = Map.get(entry, :standing, %{inside: []})
         inside = if is_map_key(field, :path), do: [], else: field.inside
         off = for guid <- inside, do: {:remove_auras, guid, {:cast_id, id}, :removed, []}
 
@@ -5040,6 +5050,9 @@ defmodule BezgelorWorld.Spell.Caster do
   defp casts?(spell4), do: CastMethod.duration(spell4) > 0 and not DesignedLinks.casing?(spell4)
 
   defp field_down?(cast), do: Map.get(cast, :field) == true and Map.get(cast, :went) == true
+
+  # A field that lies where a player's ability left it, not one that flies on (a Fusion Probe).
+  defp laid_and_left?(cast), do: Map.get(cast, :laid_field) == true and Map.get(cast, :flying_field) != true
 
   @doc """
   The Spell4 id of the cast under way (one with a cast time or a channel, as `interrupt_under_way/3`

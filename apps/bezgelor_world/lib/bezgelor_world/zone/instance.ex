@@ -9809,7 +9809,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp end_fields_on_drop(state, guid) do
     case state.player_info[guid] do
       %{caster: %{} = caster} = info ->
-        case Caster.end_fields(caster) do
+        case Caster.end_fields(caster, guid) do
           {_caster, []} ->
             state
 

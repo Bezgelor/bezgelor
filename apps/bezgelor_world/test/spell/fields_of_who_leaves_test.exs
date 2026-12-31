@@ -86,6 +86,56 @@ defmodule BezgelorWorld.Spell.FieldsOfWhoLeavesTest do
     end
   end
 
+  # The fields a Medic lays and leaves tick as casts of their own: {name, press, fields, their unit}. After the last tick the cast
+  # waits for the field's end.
+  @laid [
+    {"Restrictor", 38_279, [38_287], 16_623},
+    {"Field Probes", 41_398, [41_404, 55_046], nil}
+  ]
+
+  for {name, press, fields, unit} <- @laid,
+      moment <- [:ticking, :after_the_last_tick],
+      way <- [:teleport, :logout] do
+    test "#{name} ends with its caster's #{way}, #{moment}" do
+      {zone, _world} = start_zone()
+      medic = enter_player(zone, @caster, class: 4, level: 50, position: @here, report: false)
+      enter_player(zone, @viewer, level: 50, position: @near)
+      cast(zone, medic, {:spell4, unquote(press)}, medic)
+
+      ids =
+        eventually(fn -> laid(zone, medic, unquote(fields)) end, 5_000, "the field was not laid")
+
+      Process.sleep(700)
+
+      if unquote(moment) == :after_the_last_tick,
+        do:
+          eventually(
+            fn -> Enum.all?(ids, &is_map_key(caster(zone, medic).finishing, &1)) end,
+            12_000,
+            "the field's ticks do not end"
+          )
+
+      if unquote(unit), do: assert(units(zone, unquote(unit)) != [])
+      flush_sent()
+
+      case unquote(way) do
+        :teleport -> {:ok, _, _, _} = Instance.transfer_out(zone, medic, :with_spec)
+        :logout -> {:ok, _} = Instance.leave(zone, medic)
+      end
+
+      assert units(zone, 16_623) == [], "the field's unit stays"
+
+      ended =
+        for {opcode, <<id::little-32, _::binary>>} <- collect(300, @viewer),
+            opcode in [:server_spell_finish, :server_spell_interrupted1],
+            id in ids,
+            do: id
+
+      assert Enum.sort(ended) == Enum.sort(ids),
+             "the others were not told once that the field is over"
+    end
+  end
+
   test "a Warrior who enters again in place of their old unit ends its field for the others, and is told nothing" do
     {zone, _world} = start_zone()
     warrior = enter_player(zone, @caster, class: 1, level: 50, position: @here)
@@ -110,6 +160,18 @@ defmodule BezgelorWorld.Spell.FieldsOfWhoLeavesTest do
     Process.sleep(ms)
     {:messages, messages} = Process.info(self(), :messages)
     messages
+  end
+
+  defp caster(zone, guid), do: zone_state(zone).player_info[guid].caster
+
+  # The cast ids of the fields, once every one has gone off.
+  defp laid(zone, guid, fields) do
+    ids =
+      for {id, %{went: true, spell4: %{id: spell4_id}}} <- caster(zone, guid).pending,
+          spell4_id in fields,
+          do: id
+
+    if length(ids) == length(fields), do: ids
   end
 
   defp standing(zone, caster, field) do

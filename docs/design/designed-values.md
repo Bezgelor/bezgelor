@@ -2889,10 +2889,12 @@ Within each area the most gameplay-relevant entries come first.
   54912, which has just put its 1 s look on the Esper with a higher priority, so its buff is refused. The logs show no lantern
   and no buff there either. Open: an Esper who stands in the lantern of an ally they healed has the buff here, as the
   mechanic's flag 0x20 says; in the logs they had it in 21% of 347 looks, about as often as outside (15%).
-  A field ends when its caster leaves the zone, by a teleport, a logout or a lost connection (`Caster.end_fields/1`): its unit
+  A field ends when its caster leaves the zone, by a teleport, a logout or a lost connection (`Caster.end_fields/2`): its unit
   goes, the units inside lose what it gave, and the others are sent its Finish. This holds for every field that stands or
   travels (the lantern, Defense Grid, Energy Auger, Nerve Induction, Locus of Power, Portable Black Hole, Electro-Drill): only
   its caster's looks keep it, so without them it gave its buff wherever the ally went and its unit stood until its limit of 60 s.
+  So do the fields that tick as casts of their own, Restrictor's and Field Probes' two, also in the time between their last
+  tick and their end; what a tick has cast (Snare, Beacon, Wound) runs its own time.
   Status: designed.
   Known limits: when the caster dies the field ends on time, but nobody new gets its buff and who is inside keeps it on
   leaving, since a dead caster's fields are not looked at. Who comes into view of a field later gets its buff but was never sent
