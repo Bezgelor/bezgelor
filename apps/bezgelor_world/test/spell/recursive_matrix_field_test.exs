@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Spell.RecursiveMatrixFieldTest do
   absorb 70484 at tier 4). They were cast at the press alone, so who walked in later got nothing.
 
   In the retail logs an ally gets both on walking in, wherever the Engineer is by then, and keeps them to their end on
-  walking out. Coming back renews the buff but gives no second absorb, and each ally's buff renews the Engineer's. A circle counts half a player's hit radius (1 m), so its edge
+  walking out. Coming back renews the buff but gives no second absorb, and each ally's buff renews the Engineer's. It is for 4
+  allies, and their pets have it besides. A circle counts half a player's hit radius (1 m), so its edge
   is 20.5 m.
   """
   use BezgelorDb.DataCase
@@ -151,6 +152,82 @@ defmodule BezgelorWorld.Spell.RecursiveMatrixFieldTest do
     refute has?(ctx, ally, @absorb), "stepping out and in gave a new absorb"
   end
 
+  test "who was blocked at the press, or on walking in, still gets their first absorb later",
+       ctx do
+    at_press = ally(ctx, 1, 10.0)
+    later = ally(ctx, 2, 30.0)
+    volatility(ctx, 90)
+    press(ctx, @t4)
+    eventually(fn -> has?(ctx, at_press, @t4_buff) end)
+    walk(ctx, later, 10.0)
+    eventually(fn -> has?(ctx, later, @t4_buff) end)
+    Process.sleep(300)
+    refute has?(ctx, at_press, @absorb)
+    refute has?(ctx, later, @absorb)
+
+    volatility(ctx, 50)
+    for ally <- [at_press, later], do: walk(ctx, ally, 30.0)
+    Process.sleep(600)
+    for ally <- [at_press, later], do: walk(ctx, ally, 10.0)
+
+    for {ally, when_blocked} <- [{at_press, "at the press"}, {later, "on walking in"}],
+        do:
+          eventually(
+            fn -> has?(ctx, ally, @absorb) end,
+            @soon,
+            "blocked #{when_blocked}: no first absorb later"
+          )
+
+    # That was their one.
+    for ally <- [at_press, later], do: spend(ctx, ally, @absorb)
+    for ally <- [at_press, later], do: walk(ctx, ally, 30.0)
+    Process.sleep(600)
+    for ally <- [at_press, later], do: walk(ctx, ally, 10.0)
+    Process.sleep(600)
+    for ally <- [at_press, later], do: refute(has?(ctx, ally, @absorb), "a second absorb")
+  end
+
+  test "a bot takes none of the 4 places, at the press or later, and has it besides", ctx do
+    bot = bot(ctx)
+    [first | _] = four = for n <- 1..4, do: ally(ctx, n, 10.0 + n)
+    fifth = ally(ctx, 5, 30.0)
+    put(ctx, bot, 3.0)
+    press(ctx, @t0, 2)
+    eventually(fn -> has?(ctx, bot, @buff) end, @soon, "the bot got nothing at the press")
+
+    eventually(
+      fn -> Enum.all?(four, &has?(ctx, &1, @buff)) end,
+      @soon,
+      "the bot took an ally's place at the press"
+    )
+
+    # With 3 allies and the bot inside, one place is free, and with 4 none.
+    walk(ctx, first, 30.0)
+    Process.sleep(600)
+    put(ctx, bot, 3.0)
+    walk(ctx, fifth, 10.0)
+    eventually(fn -> has?(ctx, fifth, @buff) end, @soon, "the bot held a place later")
+    sixth = ally(ctx, 6, 30.0)
+    walk(ctx, sixth, 10.0)
+    Process.sleep(600)
+    refute has?(ctx, sixth, @buff), "a fifth ally got a place"
+  end
+
+  test "a bot who comes in while 4 allies are inside has it", ctx do
+    bot = bot(ctx)
+    four = for n <- 1..4, do: ally(ctx, n, 5.0 + n)
+    put(ctx, bot, 60.0)
+    press(ctx, @t0, 2)
+    eventually(fn -> Enum.all?(four, &has?(ctx, &1, @buff)) end)
+    refute has?(ctx, bot, @buff)
+
+    eventually(
+      fn -> put(ctx, bot, 10.0) && has?(ctx, bot, @buff) end,
+      @soon,
+      "the bot who came in got nothing"
+    )
+  end
+
   test "who walks out keeps it to its end", ctx do
     ally = ally(ctx, 1, 10.0)
     press(ctx, @t0)
@@ -204,14 +281,7 @@ defmodule BezgelorWorld.Spell.RecursiveMatrixFieldTest do
   end
 
   test "the Engineer has it once; a bot who walks in has it, a foe has not", ctx do
-    cast(ctx.zone, ctx.engineer, @bruiserbot, ctx.engineer)
-
-    bot =
-      eventually(fn ->
-        List.first(Map.keys(zone_state(ctx.zone).player_info[ctx.engineer][:pets] || %{}))
-      end)
-
-    Process.sleep(1_200)
+    bot = bot(ctx)
     foe = spawn_creature(ctx.world, ahead(@centre, 0.0, 8.0), level: 50, health: 1_000_000)
     put(ctx, bot, 60.0)
     press(ctx, @t0, 2)
@@ -227,6 +297,19 @@ defmodule BezgelorWorld.Spell.RecursiveMatrixFieldTest do
     Process.sleep(600)
     assert [_] = held(ctx, ctx.engineer, @buff)
     refute has?(ctx, foe, @buff)
+  end
+
+  # (once its summon's global cooldown is over)
+  defp bot(ctx) do
+    cast(ctx.zone, ctx.engineer, @bruiserbot, ctx.engineer)
+
+    bot =
+      eventually(fn ->
+        List.first(Map.keys(zone_state(ctx.zone).player_info[ctx.engineer][:pets] || %{}))
+      end)
+
+    Process.sleep(1_200)
+    bot
   end
 
   defp ally(ctx, n, metres), do: player_at(ctx.zone, @ally + n, metres)

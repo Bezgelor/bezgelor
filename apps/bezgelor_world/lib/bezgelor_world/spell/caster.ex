@@ -1926,7 +1926,7 @@ defmodule BezgelorWorld.Spell.Caster do
       }
 
       field = if ground_harm?(cast), do: harmful_field(field, targets, unit, world), else: field
-      field = if giving?(cast), do: Map.put(field, :given, field.inside), else: field
+      field = if giving?(cast), do: Map.put(field, :given, []), else: field
 
       # Its Finish, which takes the field unit away, waits for the field's end even with nobody left in it.
       next =
@@ -1952,7 +1952,8 @@ defmodule BezgelorWorld.Spell.Caster do
       field_at_target?(spell4) or (Map.get(cast, :owns_field_unit) == true and field_at_caster?(spell4)) or
         ground_harm?(cast) or lasting_field(cast) != nil or giving?(cast)
 
-  # A field that casts its spells on each ally who comes in (Recursive Matrix); its `given` are those who have been in it.
+  # A field that casts its spells on each ally who comes in (Recursive Matrix); its `given` are those who had the spell it
+  # casts once on each (`note_given/3`).
   defp giving?(cast), do: Map.get(cast, :giving, false)
 
   # Whom a class's field whose rows only last is for, `:allies` or `:foes`; nil for any other cast.
@@ -2056,7 +2057,6 @@ defmodule BezgelorWorld.Spell.Caster do
   defp taken_back(field, _cast_id, _unit_guid, _world), do: field
 
   defp ticks_given(%{ticked: ticked, given_back: back} = field, came), do: %{field | ticked: ticked ++ (came -- back)}
-  defp ticks_given(%{given: given} = field, came), do: %{field | given: Enum.uniq(came ++ given)}
   defp ticks_given(field, _came), do: field
 
   # When a field looks again, nil for never. A creature's field looks once more just before its end, so that who has left
@@ -2118,7 +2118,7 @@ defmodule BezgelorWorld.Spell.Caster do
     entered =
       targets
       |> Enum.filter(&(in_field?(&1) and &1.unit.guid not in inside and takes_in?(field, &1.unit.guid, unit, world)))
-      |> Enum.take(field_places(cast.spell4, stayed))
+      |> take_field_places(cast, Enum.filter(stayed, &takes_place?(cast, &1, unit, world)))
 
     off = for guid <- left, do: {:remove_auras, guid, {:cast_id, cast_id}, :removed, []}
 
@@ -2140,6 +2140,21 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, off ++ on ++ again}
   end
 
+  defp take_field_places(entered, cast, stayed) do
+    taken =
+      entered
+      |> Enum.map(& &1.unit)
+      |> AoeTargets.take_places(cast, field_places(cast.spell4, stayed))
+      |> MapSet.new(& &1.guid)
+
+    Enum.filter(entered, &MapSet.member?(taken, &1.unit.guid))
+  end
+
+  defp takes_place?(cast, guid, unit, world) do
+    held = held_unit(guid, unit, world)
+    held == nil or AoeTargets.takes_place?(cast, held)
+  end
+
   defp field_places(spell4, stayed) do
     case Store.spell4_aoe_target_constraints(spell4.id) do
       %{targetCount: n} when is_integer(n) and n > 0 -> max(n - length(stayed), 0)
@@ -2147,15 +2162,18 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
-  defp still_in_field?(guid, %{cast: cast, telegraphs: telegraphs, params: params}, unit, world) do
+  defp held_unit(guid, unit, world) do
     lookup = Map.get(world, :unit)
 
-    held =
-      cond do
-        guid == unit.guid -> unit
-        is_function(lookup, 1) -> lookup.(guid)
-        true -> nil
-      end
+    cond do
+      guid == unit.guid -> unit
+      is_function(lookup, 1) -> lookup.(guid)
+      true -> nil
+    end
+  end
+
+  defp still_in_field?(guid, %{cast: cast, telegraphs: telegraphs, params: params}, unit, world) do
+    held = held_unit(guid, unit, world)
 
     held != nil and field_for?(cast, held, unit) and
       telegraphs
@@ -2199,7 +2217,8 @@ defmodule BezgelorWorld.Spell.Caster do
             user_initiated: false,
             parent_spell4_id: spell4.id,
             root_spell4_id: root_spell4_id(cast, spell4),
-            activate_root: params.cast_root
+            activate_root: params.cast_root,
+            given_by: if(giving?(cast), do: cast_id)
           })
           |> with_target_position(unit, world)
 
@@ -2220,8 +2239,33 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, actions ++ [{:to_all, :server_spell_go, go}] ++ proxied}
   end
 
+  # The units a spell of such a field has just put its aura on, when it is one the field casts once on each: only who had
+  # it is refused another. The absorb's rows ask for a Volatility of 30 to 70 (prerequisite 38897), so whoever stood in the
+  # field without it can still have their first.
+  defp note_given(caster, %{given_by: field_id, spell4: %{id: id}}, effect_actions)
+       when field_id != nil do
+    case caster.finishing[field_id] do
+      %{standing: %{given: given, cast: %{spell4: spell4}}} ->
+        if id in GroundField.once_spells(spell4) do
+          got = effect_actions |> Enum.flat_map(&landing/1) |> Enum.uniq()
+          put_in(caster.finishing[field_id].standing.given, Enum.uniq(got ++ given))
+        else
+          caster
+        end
+
+      _ ->
+        caster
+    end
+  end
+
+  defp note_given(caster, _cast, _effect_actions), do: caster
+
+  defp landing({:apply_aura, guid, _aura}), do: [guid]
+  defp landing({:impact, _ms, _guid, actions, _blocked}), do: Enum.flat_map(actions, &landing/1)
+  defp landing(_action), do: []
+
   # Without the spells a field like Recursive Matrix casts once on each (`GroundField.once_spells/1`: the absorb), for who
-  # has been in it before.
+  # had one of this cast before.
   defp not_again(proxies, %{cast: cast, given: given}) do
     once = GroundField.once_spells(cast.spell4)
     Enum.reject(proxies, &(Map.get(&1, :target_id) in given and &1.spell4_id in once))
@@ -3406,6 +3450,7 @@ defmodule BezgelorWorld.Spell.Caster do
               )
               # The field a creature's ability lays with a Proxy row is of that ability (`stand_field/10`).
               |> Map.merge(if(Map.get(cast, :own_ability, false), do: %{own_ability: true}, else: %{}))
+              |> Map.merge(if(giving?(cast), do: %{given_by: cast_id}, else: %{}))
               |> with_target_position(unit, world)
               |> where_warned(cast)
               |> with_ground_position(cast, unit)
@@ -3532,6 +3577,8 @@ defmodule BezgelorWorld.Spell.Caster do
           if last?,
             do: send_field(caster, next, cast_id, cast, targets, telegraphs, params, now, world),
             else: {caster, next}
+
+        caster = note_given(caster, cast, effect_actions)
 
         # Queue the capacity proxy before arming the heal that depends on it.
         {shield_heals, effect_actions} = Enum.split_with(effect_actions, &shield_heal_impact?/1)
@@ -5822,6 +5869,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # An ability of an unscripted creature of the open world (`Zone.CreatureCombat`): the field it lays is left by
       # stepping out of it (`stand_field/10`).
       own_ability: Map.get(request, :own_ability, false),
+      # The cast of the standing field that casts this on who is in it (`note_given/3`).
+      given_by: Map.get(request, :given_by),
       # Where a Subdue it lands drops the player's weapon (`{x, y, z}`), when the cast says
       # (a script's); else the zone places it (Zone.SubdueHooks).
       subdue_at: Map.get(request, :subdue_at),

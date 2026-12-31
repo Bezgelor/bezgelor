@@ -2900,9 +2900,11 @@ Within each area the most gameplay-relevant entries come first.
   an Aura of 10 s, 20 m round the Engineer, 4 allies) casts a spell of 10 s on each ally in it (41841, 55110 to 55117:
   Deflect Chance and CC Resilience) and from tier 4 the absorb 70484. It did so at the press alone. Now it looks every
   250 ms (`@field_check_ms`) for its 10 s, round where the Engineer is then. Who comes in is given the spells, for their
-  own full time, and who leaves keeps them. Who comes back has the buff renewed and gets no second absorb. The buff's
-  rows are for its caster too (targetFlags 3), so each ally's renews the Engineer's own. At most 4 allies hold a place at
-  one time (Spell4AoeTargetConstraints 572), and who walks out frees theirs. The rule reads the rows
+  own full time, and who leaves keeps them. Who comes back has the buff renewed and gets no second absorb; who was
+  inside without one, because the Engineer's Volatility was not 30 to 70 then, still gets a first on coming in again. The
+  buff's rows are for its caster too (targetFlags 3), so each ally's renews the Engineer's own. At most 4 allies hold a
+  place at one time (Spell4AoeTargetConstraints 572), and who walks out frees theirs, so more than 4 can have an absorb of one
+  cast over its 10 s. Pets take no place and have it besides (`AoeTargets.take_places/3`). The rule reads the rows
   (`GroundField.casts_on_entry?/1`): a class's Aura spell with a duration and telegraphs, for allies round its caster,
   whose rows on the telegraph targets are Proxy rows that cast a spell and do not tick. Only Recursive Matrix has them.
   Its Proxy rows with flag 0x2 are cast once on each unit (`GroundField.once_spells/1`): the absorb's have it, the buff's
@@ -2914,13 +2916,26 @@ Within each area the most gameplay-relevant entries come first.
   * 28 of 37 absorbs that ended on someone more than 22 m away had run their full time.
   * Of 44 players who came in from beyond 22.5 m for the first time 38 got the absorb; of 48 who came back when their
     first was gone 5 did. We cannot explain those 5.
-  * The buff is in one cast of one fight only (55113): a Medic who had been 30 m away and a Warrior who had been at the
-    edge had it renewed, a Spellslinger got it on walking in, each time with the Engineer's own, and each ran 10 s from
-    then.
-  Not settled: in 64 casts more than 4 allies had the absorb at the press, and it ran 5 s where the table says 10 s, so
-  those fights had other numbers; ours are the table's. Where: `spell/ground_field.ex`, `spell/caster.ex` `stand_field/10`;
-  tests `test/spell/recursive_matrix_field_test.exs`. Status: reference (late, kept, the moving circle; the renewed buff
-  from one cast), derived (which row is cast once), designed (the interval, and that a place is freed by walking out).
+  * The buff (55113) is logged in three fights. Who came back had it renewed five times, in three casts of two of
+    them: a Spellslinger twice in one cast, a Medic twice, a Warrior once. The Engineer's own was renewed at all 10
+    moments an ally was given it late, and each ran 10 s from then.
+  * Pets: 124 casts gave the absorb. In 63 the 4 others of the group had it at the press, and in 47 of those 1 to 8 pets
+    had it as well (Phantoms, Figments, bots), most in the same moment. No other spell is changed. Row 572 has a
+    count, a range and an order, nothing about pets, and Sustain uses it too. Of the other counted heals some go over their
+    count in the logs (Vitality Burst, Mending Probes' detonation) and some never do with pets there (Emission: 8,295
+    casts with pets, none with 4 allies and a pet; Warden).
+  * The absorb's amount goes by the Engineer's power when the ally comes in, not at the press: where the power had
+    changed between them, most amounts changed by the same factor (2915 to 3090 support power, 4088 to 4333).
+  Not settled:
+  * Volatility on walking in. We ask for 30 to 70 then as at the press. Three allies got the absorb at 80 after a press
+    at 50 to 55, and three who came in at 75 to 85 got none. Prerequisite 38897 also passes under an Exosuit bonus
+    (spell group 503), which may be why.
+  * Whether the count of 4 holds in a raid: every fight here is of a group of 5.
+  * It ran 5 s where the table says 10 s, so those fights had other numbers; ours are the table's.
+  Where: `spell/ground_field.ex`, `spell/aoe_targets.ex`, `spell/caster.ex` `stand_field/10`, `note_given/3`; tests
+  `test/spell/recursive_matrix_field_test.exs`. Status: reference (late, kept, the moving circle, the renewed buff, pets
+  besides), derived (which row is cast once, 4 at a time), designed (the interval, and that a place is freed by walking
+  out).
 - **A ChanneledField's field rows stay where the field was laid** (2026-12-30). The pulses of Energy Auger's damage
   lane (34458) and Annihilation's two (41624) were placed at the caster again each time, so they turned and walked
   with the player while the client draws the rows (targetTypeFlags 0x8) at the field's position. The rule for a
