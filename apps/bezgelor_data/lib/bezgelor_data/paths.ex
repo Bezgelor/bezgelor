@@ -353,8 +353,17 @@ defmodule BezgelorData.Paths do
 
   @doc """
   The holdout plan of a Soldier holdout mission: `%{event, type, location,
-  beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}]}],
-  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil.
+  beacons, defend, objects, boss, waves: [%{wave, boss, spawns: [{creature, n}], one_of}],
+  max_time_between_waves, max_event_time, initial_spawn_time}`, or nil. `one_of` holds the client's point the wave comes in
+  at, where the data has one, `defend_places` those of the people it defends (in the order of `defend`), `clear_pause_ms`
+  the measured pause after a wave is dead (nil: designed), `factions` the faction of an attacker that had another one than
+  its row's on the live servers, by creature, and `grounds` the ground that opens under a player: the unit
+  that casts it and the spell (`mark`) the player has for `mark_ms` before (nil: none).
+  `items` are what its thieves carry off (`places`, `thieves`, the spell `carry`, the `exits`; nil: none known), `burrows` what its
+  attackers come out of (`places`, the spell `cast`, `hatch_ms`, the `flare`; nil: none), with `draw` in a wave, how many for each
+  player; `stands` who only stands there, `panel` the text shown to who begins it, `body_ms` how long its dead lie there,
+  `beacon_goes?` whether the winners see the beacon go. A wave's `from` has the points each attacker can come in at, `late_ms` how
+  long after the first.
   """
   @spec holdout(non_neg_integer()) :: map() | nil
   def holdout(mission_id), do: get_in(targets(), [:holdouts, mission_id])
@@ -617,16 +626,73 @@ defmodule BezgelorData.Paths do
       defend: v["defend"],
       objects: v["objects"],
       boss: v["boss"],
+      defend_places: Enum.map(v["defend_places"] || [], &point/1),
+      clear_pause_ms: v["clear_pause_ms"],
+      factions: int_map(v["factions"]),
+      items: items(v["items"]),
+      burrows: burrows(v["burrows"]),
+      stands: for(s <- v["stands"] || [], do: %{creature_id: s["creature_id"], at: point(s["at"]), yaw: radians(s["yaw"])}),
+      panel: v["panel"] && %{text_id: v["panel"]["text_id"], ms: v["panel"]["ms"]},
+      body_ms: v["body_ms"],
+      beacon_goes?: v["beacon_goes"] == true,
+      grounds: grounds(v["grounds"]),
       waves:
         Enum.map(v["waves"], fn w ->
           %{
             wave: w["wave"],
             boss: w["boss"],
-            spawns: Enum.map(w["spawns"], fn [c, n] -> {c, n} end)
+            spawns: Enum.map(w["spawns"], fn [c, n] -> {c, n} end),
+            one_of: if(w["at"], do: [point(w["at"])], else: []),
+            from: from(w),
+            late_ms: w["late_ms"] || [],
+            draw: w["draw"]
           }
         end)
     }
   end
+
+  defp point([x, y, z]), do: {x / 1, y / 1, z / 1}
+
+  # Each attacker comes in at one of the wave's points (`from`), no two at the same one while there are enough.
+  defp from(%{"from" => [_ | _] = points, "spawns" => spawns}) do
+    any = {:any, Enum.map(points, &point/1)}
+    for [_creature, n] <- spawns, _ <- 1..n//1, do: any
+  end
+
+  defp from(_wave), do: []
+
+  # In the shape of a quest's (`BezgelorData.QuestHoldouts`), but with several ways out.
+  defp items(nil), do: nil
+
+  defp items(i) do
+    %{
+      creature_id: i["creature_id"],
+      places: for({at, yaw} <- Enum.zip(i["at"], i["yaws"]), do: %{at: point(at), yaw: radians(yaw)}),
+      thieves: i["thieves"],
+      carry: i["carry"],
+      exit: nil,
+      exits: Enum.map(i["exits"] || [], &point/1)
+    }
+  end
+
+  defp burrows(nil), do: nil
+
+  defp burrows(b),
+    do: %{
+      creature_id: b["creature_id"],
+      places: Enum.map(b["at"], &point/1),
+      cast: b["cast"],
+      hatch_ms: b["hatch_ms"],
+      flare: b["flare"],
+      flare_effect: b["flare_effect"]
+    }
+
+  defp radians(degrees), do: degrees * :math.pi() / 180
+
+  defp grounds(%{"unit" => unit, "mark" => mark, "mark_ms" => ms}),
+    do: %{unit: unit, mark: mark, mark_ms: ms}
+
+  defp grounds(nil), do: nil
 
   defp grouped(kind, field) do
     cached({:grouped, kind, field}, fn ->

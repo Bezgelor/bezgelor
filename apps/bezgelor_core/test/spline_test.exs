@@ -145,6 +145,14 @@ defmodule BezgelorCore.SplineTest do
       spline = spline(0)
       assert_in_delta x_at(spline, Spline.elapsed_beside(spline, {18.0, 0.5, 0.0}) / 1000), 18.0, 0.5
     end
+
+    test "elapsed_beside/2 finds it within a metre on a way of kilometres" do
+      far = for {x, y} <- [{-1_000.0, 0.0}, {0.0, 0.0}, {2_000.0, 0.0}, {4_300.0, 0.0}, {5_000.0, 0.0}], do: %{position: {x, y, 0.0}, delay: 0.0}
+      {:ok, spline} = Spline.new(42, far, 0, 0, 50.0)
+
+      for x <- [0.0, 7.0, 1_234.0, 3_990.0, 4_300.0],
+          do: assert_in_delta(x_at(spline, Spline.elapsed_beside(spline, {x, 0.0, 0.0}) / 1000), x, 1.0)
+    end
   end
 
   describe "AI spline patrol" do

@@ -25,6 +25,7 @@ bezgelor_protocol BezgelorProtocol.Handler.CastSpellHandler -> bezgelor_world Be
 bezgelor_protocol BezgelorProtocol.Handler.CastSpellHandler -> bezgelor_world BezgelorWorld.Zone.Instance
 bezgelor_protocol BezgelorProtocol.Handler.CharacterDeleteHandler -> bezgelor_world BezgelorWorld.Guild.Manager
 bezgelor_protocol BezgelorProtocol.Handler.CharacterListHandler -> bezgelor_world BezgelorWorld.Account.Currencies
+bezgelor_protocol BezgelorProtocol.Handler.CharacterListHandler -> bezgelor_world BezgelorWorld.Account.GiveBack  # #4030
 bezgelor_protocol BezgelorProtocol.Handler.CharacterListHandler -> bezgelor_world BezgelorWorld.Account.Unlocks
 bezgelor_protocol BezgelorProtocol.Handler.CharacterSelectHandler -> bezgelor_world BezgelorWorld.Instances
 bezgelor_protocol BezgelorProtocol.Handler.CharacterSelectHandler -> bezgelor_world BezgelorWorld.Vendor

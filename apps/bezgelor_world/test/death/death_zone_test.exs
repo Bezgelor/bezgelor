@@ -811,6 +811,8 @@ defmodule BezgelorWorld.DeathZoneTest do
         # A quarter of max health; a regeneration tick may land before the read.
         quarter = round(max_health(zone, dead) * 0.25)
         assert health(zone, dead) in quarter..(quarter + div(max_health(zone, dead), 50))
+        # It wakes where it lies: no teleport, and so no voice line of one (`BezgelorProtocol.ArrivalVoice`).
+        refute_received {:teleport_to, _}
       end
     end
   end

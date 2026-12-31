@@ -2016,10 +2016,11 @@
           "ids": [
             39279,
             70394,
-            41355
+            41355,
+            36374
           ],
           "issue": "#3265",
-          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) are flown by the player's client; a recording shows the first, the other two are read from their names and rows. No column read so far tells them from the other kind 4 rows"
+          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of E.D.P. Attack (Player) (36374, #2474) are flown by the player's client; recordings show the first and the last, the other two are read from their names and rows. No column read so far tells them from the other rows of these kinds"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
@@ -2339,6 +2340,13 @@
           "ids": [31105],
           "issue": "#2061",
           "reason": "Designed: \"Q3751_Knockdown\" (6 s) is what the crate of Citizen Concerns does to the player who delivers it; the quest's script has the player cast it. No unit has it as its activate spell, so the rule for those does not take it, and no column of the client's tables marks a quest's own spell (docs/design/designed-values.md)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@race_holds",
+          "ids": [36772],
+          "issue": "#3262",
+          "reason": "Designed: \"Ch511 - Disable\" (6 s) holds the rider for the countdown of Ravenok Racer; the race's script has the player cast it. Its row is aimed at the primary target, and no column of the client's tables says that it lands on the player who casts it (docs/design/designed-values.md)."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
@@ -8858,6 +8866,15 @@
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@forms",
+            "ids": [
+              33217
+            ],
+            "issue": "#3918",
+            "reason": "The Spirit Vind (Creature2 33217, CreationTypeEnum 3, UnitVehicle 417) of Sylvan Test of Spirit is ridden with ActionBarShortcutSet 333, which its form's spell 36424 names, in the vehicle slot; recordings show the bar in the class bar's place and \"You're dismounted\" at the end."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@vehicle_bars",
             "ids": [
               22404
@@ -8882,6 +8899,16 @@
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@held_vehicles",
+            "ids": [
+              33486,
+              36772
+            ],
+            "issue": "#3262",
+            "reason": "Runt, the ravenok of Ravenok Racer, and the spell that holds its rider for the countdown: the client moves the ravenok, so the hold and the rider's speed are sent for it too. No client table joins the two (docs/design/designed-values.md)."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@flying_vehicles",
             "ids": [
               54444,
@@ -8890,6 +8917,15 @@
             ],
             "issue": "#1256",
             "reason": "The drones of Rocket Surgery (9121, 9062) and their flight's spell, Drone Glide 55659; the spell's description names the quests, and no client table says who casts it."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@closed_taxis",
+            "ids": [
+              27757
+            ],
+            "issue": "#3901",
+            "reason": "The starship of Light the Sky (6181, 6518), a taxi whose rider sits unseen in it: the packets of its rockets name the ship. No client table says whether a taxi's rider is seen."
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",

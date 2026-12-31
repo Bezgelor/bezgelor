@@ -29,14 +29,16 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
   - the supply satchel: `BezgelorWorld.SupplySatchel.Moves`;
   - salvage and loot bags (ClientItemUseLootBag): `BezgelorWorld.Crafting.Salvage.use_item/2`;
   - talents (ClientTradeskillPickTalent / ResetTalents):
-    `BezgelorWorld.Tradeskills.pick_talent/3`, `reset_talents/2`.
+    `BezgelorWorld.Tradeskills.pick_talent/4`, `reset_talents/2`.
   """
 
   import BezgelorWorld.Handler.TradeskillHandler.Macros
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ClientTradeskills, ServerItemError}
   alias BezgelorWorld.{Crafting, Housing, Runecrafting, Tradeskills}
   alias BezgelorWorld.Crafting.{LootBags, QuestMaterials, Salvage}
+  alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.SupplySatchel.Moves
 
   require Logger
@@ -120,8 +122,8 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     end
   end
 
-  def run(ctx, :client_tradeskill_pick_talent, %{tradeskill_id: ts, bonus_id: bonus}),
-    do: Tradeskills.pick_talent(ctx.character, ts, bonus)
+  def run(ctx, :client_tradeskill_pick_talent, %{tradeskill_id: ts, tier: tier, bonus_id: bonus}),
+    do: Tradeskills.pick_talent(ctx.character, ts, tier, bonus)
 
   def run(ctx, :client_tradeskill_reset_talents, %{tradeskill_id: ts}),
     do: Tradeskills.reset_talents(ctx.character, ts)
@@ -161,6 +163,11 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     text = "You can't hold that much more of this currency. The item is still in your inventory."
     {:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}
   end
+
+  # The client's Salvage icon is grey for the login decor (seen in game). A request that comes all the same
+  # is told in the chat, as the client has no error for it.
+  def loot_bag_result({:error, :multi_claim}, _ctx, _message),
+    do: {:ok, [ServerChat.system("Items from a Multi-Claim account item can't be salvaged.")]}
 
   def loot_bag_result({:error, _} = error, _ctx, _message), do: error
 
@@ -253,6 +260,9 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     text = "Opening this item isn't enabled on this server. It's still in your inventory."
     reply({:ok, [BezgelorProtocol.Packets.World.Chat.ServerChat.system(text)]}, state)
   end
+
+  # A craft's start, a salvage or a satchel move.
+  defp reply({:error, :timeout}, state), do: reply({:ok, [InventoryHandler.still_saving()]}, state)
 
   defp reply({:error, _reason}, state), do: {:ok, state}
 end

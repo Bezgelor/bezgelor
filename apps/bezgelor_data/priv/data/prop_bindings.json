@@ -238,20 +238,6 @@
    "basis": "Designed spawn of 71103 (quest 10069 marker); it stands 0.38 m from the teleporter prop 7027422 (western), the model it is drawn with, so it is bound to it and moved onto it. The captured pads stand exactly on such props, by their id"
   },
   {
-   "world_id": 990,
-   "creature_id": 48242,
-   "position": [
-    -773.2515,
-    -904.217,
-    -2269.524
-   ],
-   "active_prop_id": 3349258,
-   "prop": 3349258,
-   "prop_model": "Cine_EverstarGrove_AurinArrival_collision.m3",
-   "provenance": "derived",
-   "basis": "capture spawn 1142 stands 0.001 m from the map prop 3349258 (Cine_EverstarGrove_AurinArrival_collision.m3); a map prop's ActivePropId is its id, as for the 2 captured units bound to one"
-  },
-  {
    "world_id": 22,
    "creature_id": 26211,
    "position": [
@@ -5152,6 +5138,86 @@
    "yaw": 1.1595,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.55 m from the map prop 5100130 (PRP_DefianceMilitary_LargeGenerator_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29787,
+   "position": [
+    4349.4,
+    -709.6,
+    -5615.4
+   ],
+   "active_prop_id": 1249232,
+   "prop": 1249232,
+   "prop_model": "PRP_RezStone_EldanGate_000.m3",
+   "move_to": [
+    4349.383,
+    -709.556,
+    -5615.438
+   ],
+   "yaw": 2.6804,
+   "provenance": "derived",
+   "basis": "Transmat Terminal on the Eldan gate 1249232 of the map (PRP_RezStone_EldanGate_000.m3): bound to it and turned as it is, as the 44 captured terminals on such a gate are"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29788,
+   "position": [
+    4025.8,
+    -722.5,
+    -5275.1
+   ],
+   "active_prop_id": 1249231,
+   "prop": 1249231,
+   "prop_model": "PRP_RezStone_EldanGate_000.m3",
+   "move_to": [
+    4025.773,
+    -722.525,
+    -5275.051
+   ],
+   "yaw": -2.4663,
+   "provenance": "derived",
+   "basis": "Transmat Terminal on the Eldan gate 1249231 of the map (PRP_RezStone_EldanGate_000.m3): bound to it and turned as it is, as the 44 captured terminals on such a gate are"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 53949,
+   "position": [
+    5888.1,
+    -496.6,
+    -4846.6
+   ],
+   "active_prop_id": 4696038,
+   "prop": 4696038,
+   "prop_model": "PRP_RezStone_EldanGate_000.m3",
+   "move_to": [
+    5888.107,
+    -496.584,
+    -4846.598
+   ],
+   "yaw": -2.6536,
+   "provenance": "derived",
+   "basis": "Transmat Terminal on the Eldan gate 4696038 of the map (PRP_RezStone_EldanGate_000.m3): bound to it and turned as it is, as the 44 captured terminals on such a gate are"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 53950,
+   "position": [
+    5353.5,
+    -496.6,
+    -4451.4
+   ],
+   "active_prop_id": 4696039,
+   "prop": 4696039,
+   "prop_model": "PRP_RezStone_EldanGate_000.m3",
+   "move_to": [
+    5353.504,
+    -496.552,
+    -4451.352
+   ],
+   "yaw": -2.6536,
+   "provenance": "derived",
+   "basis": "Transmat Terminal on the Eldan gate 4696039 of the map (PRP_RezStone_EldanGate_000.m3): bound to it and turned as it is, as the 44 captured terminals on such a gate are"
   }
  ],
  "designed_units": [

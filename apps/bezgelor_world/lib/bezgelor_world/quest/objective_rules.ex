@@ -161,13 +161,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @collectable_unit 8
 
   @doc """
-  Is `creature_id` a quest collectable with nothing to press: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
+  Is `creature_id` a collectable that is taken by touch too: a CollectableUnit (Creature2 CreationTypeEnum 8) with no
   activate spell, activation prompt, prompt of its own (`press_collectable?/1`) or datacube, in the reward pane of a
   VirtualCollect objective that holds only such units? No quest has one in the client tables. The reward pane of an Item or
   Collect challenge that holds only such units names a challenge one: the Data Beacon (33085) of "Record Time" (315, pane
   5336), the one such (issue #982).
-  So is a unit that `@virtual_named` gives an objective and that has nothing to press: the Incongruous Plushie (53556).
-  It is collected by running into it, and by a press should the client send one. Designed
+  It is collected by running into it, and by the client's "Collect" (`collected_unit?/1`). Designed
   (docs/design/designed-values.md, Quests).
   """
   @spec touch_collectable?(non_neg_integer()) :: boolean()
@@ -183,7 +182,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         units =
           build_touch_collectables(objectives)
           |> MapSet.union(challenge_touch_collectables())
-          |> MapSet.union(named_touch_collectables())
 
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :touch_collectables}, units)
@@ -195,12 +193,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   @doc """
+  Is `creature_id` a unit whose "Collect" comes as ClientLootItem: a CollectableUnit (CreationTypeEnum 8, activation 26,
+  WildStar64.exe 0x140479c54) without an activate spell (0x14039d0f0)? Whether the client offers the press (quest step,
+  AnimState prerequisite, uiFlags: 0x140479560) is not asked here, and whether it counts is for the credit rules to say.
+  """
+  @spec collected_unit?(non_neg_integer()) :: boolean()
+  def collected_unit?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> Map.get(creature, :CreationTypeEnum) == @collectable_unit and no_activate_spell?(creature)
+      _ -> false
+    end
+  end
+
+  @doc """
   Is `creature_id` a quest collectable that is pressed though it has no activate spell: one as `touch_collectable?/1` asks for,
   but with a prompt of its own (`genericStringGroupsIdInteractContext`)? "Collect Singed Pages" (The Burned Journal 7192,
   QuestObjective 13192, TargetGroup 8632 = 34983) is the one such in the client tables: prompt 26, "Collect". A recording
   of the live game (https://www.youtube.com/watch?v=zj7Ykms7Klo&t=1531) shows the button beside a page, and that riding up to
   one and standing beside it collects nothing (issue #3753). The client's "Collect" sends
   ClientLootItem naming the page, not an activation packet (WildStar64.exe 0x14039d0f0, for a unit without an activate spell).
+  So is a collectable without an activate spell that `@virtual_named` gives an objective: the Incongruous Plushie (53556),
+  whose key the client shows as "Activate".
   """
   @spec press_collectable?(non_neg_integer()) :: boolean()
   def press_collectable?(creature_id), do: MapSet.member?(press_collectables(), creature_id)
@@ -211,7 +224,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     case :persistent_term.get({__MODULE__, :press_collectables}, nil) do
       nil ->
         objectives = Store.list(:quest_objectives)
-        units = virtual_collect_units(objectives, &(spell_less_collectable?(&1) and own_prompt?(&1)))
+
+        units =
+          objectives
+          |> virtual_collect_units(&(spell_less_collectable?(&1) and own_prompt?(&1)))
+          |> MapSet.union(named_press_collectables())
+
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :press_collectables}, units)
         units
@@ -420,7 +438,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # Components for Life (8994) and Perfect Blemishes (9002): the hole 52619, used for the step before. The samples come
   # from the Grimwort and its parasites (`BezgelorWorld.Scripts.TerrainTremors`): in a retail recording the tracker stands
   # at 0 after two holes (docs/design/designed-values.md, Terrain Tremors; GitHub #3428).
-  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619}
+  # Aqua Hysteria (9374): the Ikthian Vent 59001, which throws its opener past the Aquaplasm Sample the step wants
+  # (`BezgelorWorld.Scripts.AquaHysteria`): in a retail recording the tracker rises as the sample is taken, 1.5 s or more
+  # after each opening (docs/design/designed-values.md, Ikthian Vents).
+  @uncovering_units %{13_216 => 34_794, 16_322 => 52_619, 16_512 => 52_619, 17_881 => 59_001}
 
   defp passed_over?(objective_id, {:kill, creature_id}),
     do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id
@@ -651,11 +672,15 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   def virtual_collect_reference(_objective), do: %{kill: [], use: []}
 
-  # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has nothing
-  # to press, its three fellows have an activate spell. The client writes "Activate" beside it and sends nothing for the key
-  # (seen in the client, 2026-12-24): it is taken by running into it.
-  defp named_touch_collectables do
-    for {_objective, %{use: units}} <- @virtual_named, unit <- units, bare_collectable?(unit), into: MapSet.new(), do: unit
+  # The units `@virtual_named` gives an objective that names none: the "Incongruous Plushie" (53556) of 9276 has no activate
+  # spell, its three fellows have one. The client writes "Activate" beside it and sends ClientLootItem for the key (seen in
+  # the client, 2026-12-27).
+  defp named_press_collectables do
+    for {_objective, %{use: units}} <- @virtual_named,
+        unit <- units,
+        spell_less_collectable?(unit),
+        into: MapSet.new(),
+        do: unit
   end
 
   @doc "The units used for virtual item `virtual_item_id` in a step that names none (`@virtual_named`), else none."
@@ -1065,6 +1090,61 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  # -- steps a unit's own activation condition names ---------------------------------------
+
+  # Prerequisite type 68: objective `value` of quest `objectId` is complete (`Spell.Prerequisite`), and the
+  # comparison "is not".
+  @objective_complete 68
+  @not_equal 2
+
+  @doc """
+  Is `objective` a hidden SucceedCSI (12) that names nothing: no `data` and no TargetGroup? Over the client data these are
+  the five wards of "The Cries of the Forest" (5118, 7344 to 7348). Each has a map marker, but a SucceedCSI is a use, so
+  the marker does nothing for it. The use of the unit tied to it does the step (`shuts_step?/2`).
+  """
+  @spec nameless_csi?(map()) :: boolean()
+  def nameless_csi?(%{type: @succeed_csi} = objective),
+    do:
+      hidden?(objective) and Map.get(objective, :data, 0) in [0, nil] and
+        Map.get(objective, :target_group, 0) in [0, nil]
+
+  def nameless_csi?(_objective), do: false
+
+  @doc """
+  Does the use of `creature_id` do `objective`, a step that names nothing (`nameless_csi?/1`), because the unit can be used
+  only while that step is not done?
+
+  Soul Sprout 1 (20201, "The Cries of the Forest" 5118) has the activate condition 17564, "objective 1 of 5118 is not
+  complete" and "5118 is in progress"; the other four have 17565 to 17568 for objectives 2 to 5. The text of the use
+  (LocalizedText 407448) says that it casts the ward the hidden step asks for. So the use does the step, and the step
+  shuts the sprout: in a retail recording the sprout's glow and prompt go as the ward is counted, and the fifth ward makes
+  the quest ready to hand in (docs/design/quest-5118-flora-ward.md).
+  """
+  @spec shuts_step?(map(), non_neg_integer()) :: boolean()
+  def shuts_step?(%{id: objective_id} = objective, creature_id),
+    do: nameless_csi?(objective) and objective_id in steps_shut_by_use(creature_id)
+
+  def shuts_step?(_objective, _creature_id), do: false
+
+  @doc "Every step the use of `creature_id` does by its own activate condition (`shuts_step?/2`), as objective ids."
+  @spec steps_shut_by_use(non_neg_integer()) :: [non_neg_integer()]
+  def steps_shut_by_use(creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id) do
+      for slot <- 0..3,
+          {:ok, row} <- [Store.get_prerequisite(Map.get(creature, :"prerequisiteIdActivateSpell0#{slot}") || 0)],
+          i <- 0..2,
+          Map.get(row, :"prerequisiteTypeId#{i}") == @objective_complete,
+          Map.get(row, :"prerequisiteComparisonId#{i}") == @not_equal,
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(Map.get(row, :"objectId#{i}") || 0)],
+          %{} = objective <- [Enum.at(info.objectives, Map.get(row, :"value#{i}") || 0)],
+          nameless_csi?(objective),
+          uniq: true,
+          do: objective.id
+    else
+      _ -> []
+    end
+  end
+
   # -- designed credit units --------------------------------------------------------------
 
   @recover_meadow_point_data 10_588
@@ -1162,6 +1242,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc "The objectives that stand for QuestObjective `objective_id`: when one of them is done, so is it."
   @spec alternatives(non_neg_integer()) :: [non_neg_integer()]
   def alternatives(objective_id), do: Map.get(@alternatives, objective_id, [])
+
+  # A hidden step done by the act that does another: %{step => the other}. "If It Ain't Broke, Break It" (4908; GitHub
+  # #2409), 6913: its unit is the Primal Air Draft (Creature2 18477, "Q4908 Boost Cloud"), which nobody can use. In a
+  # recording of the live game its name comes up each time the player moves into an Eldan Power Converter, the first time
+  # with the end of 7140 (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323) (docs/design/designed-values.md, Quests).
+  @done_with %{6_913 => 7_140}
+
+  @doc "The step whose act does the hidden QuestObjective `objective_id` too, or nil. A saved quest log is read so as well."
+  @spec done_with(non_neg_integer()) :: non_neg_integer() | nil
+  def done_with(objective_id), do: Map.get(@done_with, objective_id)
 
   @doc "The quest that leads to QuestObjective `objective_id`, one of several steps that stand for each other, or nil."
   @spec alternative_opener(non_neg_integer()) :: non_neg_integer() | nil
@@ -1264,15 +1354,25 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (prerequisite 15935); the bomb on a forge counts it (`BezgelorWorld.Scripts.FirebombTheForges`), nothing else uses one.
   @designed_credit_units Map.put(@designed_credit_units, 14_311, [{[:activate], 38_061}])
 
-  # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
-  # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
-  # on this server. The way in is the Unstable Ground 36236 on the step's marker (activate spell 64956 "Opening
-  # Sinkhole Door", offered only to holders of the two quests; `Scripts.UnstableGround`): using it counts, and the
-  # player stays in Malgrave. Arriving in the zone still counts. Report 2061.
-  @designed_credit_units Map.merge(@designed_credit_units, %{
-                           15_226 => [{[:activate], 36_236}],
-                           13_656 => [{[:activate], 36_236}]
-                         })
+  # The hidden step of Strange Skeech (7720, 14170) and of The Prime Skeech (7721, 14169), Farside; GitHub #2930: type 10
+  # with count 5 and neither `data` nor TargetGroup, before the sequential steps at the camp, which wait for it. Its units
+  # are the Skeech Remains 38413, in view while their bit of it is clear (`prerequisiteIdVisibility` 14897; no other
+  # creature reads these bits), the five the visible step before it asks for (14074, 14075): one use counts for both.
+  # Derived from the client's tables.
+  @remains_of_step %{14_170 => 14_074, 14_169 => 14_075}
+  @designed_credit_units Map.merge(
+                           @designed_credit_units,
+                           Map.new(@remains_of_step, fn {hidden, _step} ->
+                             {hidden, [{[:activate], 38_413}]}
+                           end)
+                         )
+
+  @doc """
+  The visible step whose units the hidden step `objective_id` counts with it, one for one, or nil. A quest saved before the
+  hidden step had units has counted them for the visible one alone (`QuestLog.new/1`).
+  """
+  @spec counted_with(non_neg_integer()) :: non_neg_integer() | nil
+  def counted_with(objective_id), do: Map.get(@remains_of_step, objective_id)
 
   # "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the
   # holdout 8924): an ActivateEntity whose TargetGroup 7875 is Laveka 25491, 216 m from the step's marker (the
@@ -2055,7 +2155,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         activate_names? or anim_stand_in?(objective, creature_id)
 
       {:activate, t} when t in [@activate_entity2, @succeed_csi] ->
-        names_creature?
+        names_creature? or shuts_step?(objective, creature_id)
 
       {:activate, t} when t in [@activate_target_group, @activate_target_group_checklist] ->
         in_group?.(data)
@@ -2400,6 +2500,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   @spec jump_crystal?(non_neg_integer()) :: boolean()
   def jump_crystal?(creature_id), do: creature_id in @jump_crystals
+
+  # Units that die as they are passed through. The Eldan Energy Shard of "Tresayne's Late Arrival" (7759, 18016): the one
+  # row of its own Creature2ActionSet (3914) is "SFX on Death" (event 1, VisualEffect 43699), nothing can fight it, and in a
+  # recording of the live game each shard bursts into light cubes as it counts
+  # (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424, 23:44 to 24:01; GitHub #2483). The action sets of the other
+  # pass-through units (13, 82, 367, 2963) have no such row.
+  @bursting_units [58_900]
+
+  @doc """
+  Does the unit of `creature_id` burst for the player who passes through it: dead for that player's client, whose model
+  and action set then play its death, and gone from their view once that has played (`Zone.Instance`,
+  `passed_unit_spent/5`)?
+  """
+  @spec bursting_unit?(non_neg_integer()) :: boolean()
+  def bursting_unit?(creature_id), do: creature_id in @bursting_units
 
   # -- passing through ------------------------------------------------------------
 

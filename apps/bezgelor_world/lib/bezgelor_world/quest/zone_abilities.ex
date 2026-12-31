@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   prerequisite is InSubZone Point Firestorm and whose only effect is a RavelSignal.
 
   `BezgelorWorld.Quest.Abilities` puts the spell on the quest tracker for the objective while it
-  is unfinished. A cast is for the nearest of the objective's units within `radius/1` of the
+  is unfinished, but for a spell of a quest form's own bar (`Abilities.on_the_forms_bar?/1`). A cast is for the nearest of the objective's units within `radius/1` of the
   player that they have not used up (`BezgelorWorld.Zone.Instance`): a press with none in reach is
   refused before the cast bar runs, and a cast that goes off uses that unit, or hands it to the
   spell's script (`BezgelorWorld.Scripts.CallOfTheGuardian`: the guardian smashes it, and the use
@@ -145,12 +145,20 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Use the bomb beacon to find Hidden Explosives in Fool's Hope" (Bomb Threat 8896, 15976; GitHub #1227): TargetGroup
   # 8870 = the Hidden Explosive 49672. Spell4 47427 "Wilderrun 1 - Bomb Beacon - Q8896" (3 s, "Scanning area for
   # explosives.", one RavelSignal). It has no range: 15 m is ours.
+  #
+  # "Use the CSP Disruptor to learn which of the XAS Staff has the Exo-Lab Key" (Spurious Logic 4850, Galeras; GitHub
+  # #1644, QuestObjective 6845: ActivateEntity, count 1, TargetGroup 1775 = the nine staff 18004, 18005 and 18318 to
+  # 18324, friendly, with nothing to press). Spell4 26955 "Q4850 - CSP Disruptor" (2 s, 10 m) has the same TargetGroup
+  # as its cast group. Its one other home is ActionBarShortcutSet 183, which no spell shows, so the tool's rules, which
+  # take a bar's spell as granted, leave it out; they also read no group of groups. Reach: its targetMaxRange. The one
+  # who is hit stays in view (`@aimed`). Any of the nine has the key: the client's step names all nine alike.
   @designed %{
     21_095 => {83_225, 20.0},
     21_096 => {83_244, 20.0},
     21_097 => {83_263, 20.0},
     21_115 => {83_263, 20.0},
     6_342 => {26_541, 10.0},
+    6_845 => {26_955, 10.0},
     7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
     10_304 => {34_573, 12.0},
@@ -170,7 +178,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     18_324 => {72_901, 20.0},
     13_745 => {42_957, 15.0}
   }
-  @aimed [40_662, 29_062, 26_606, 26_541, 41_204]
+  @aimed [40_662, 29_062, 26_606, 26_541, 41_204, 26_955]
 
   # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
   # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
@@ -247,8 +255,9 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   def every_unit?(spell4_id), do: MapSet.member?(data().every_unit, link_spell(spell4_id))
 
   # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
-  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37).
-  @anywhere [28_343]
+  # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37). The vind's Dig (`BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar`): the last of its rows
+  # is for a dig beyond 5 m of all three Dig Spots, so it went off anywhere.
+  @anywhere [28_343, 38_040]
 
   @doc """
   May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone

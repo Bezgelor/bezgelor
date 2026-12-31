@@ -56,6 +56,18 @@ defmodule BezgelorWorld.Quest.WriteBehindStoreTest do
     assert %{total_xp: 500, level: 3} = Characters.get_character(cid)
   end
 
+  test "a weekly quest finished on a Tuesday opens again on that Wednesday", %{cid: cid} do
+    # No reset is saved: it is worked out from the time the quest was finished (9814, a Weekly Elder Gem bonus).
+    BezgelorDb.Repo.insert!(%BezgelorDb.Schema.QuestHistory{
+      character_id: cid,
+      quest_id: 9814,
+      completed_at: ~U[2026-12-29 12:00:00Z],
+      last_completion: ~U[2026-12-29 12:00:00Z]
+    })
+
+    assert %{state: 3, reset: ~U[2026-12-30 10:00:00Z]} = cid |> DbStore.load() |> Enum.find(&(&1.id == 9814))
+  end
+
   test "inside a transaction a save is made at once, after the queued ones", %{cid: cid} do
     :ok = DbStore.save_quest(cid, %{id: 3480, state: 1, flags: 0, objectives: [1], reset: nil})
 

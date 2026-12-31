@@ -65,8 +65,9 @@ defmodule BezgelorWorld.Quest.QuestSpellFoeTest do
   end
 
   test "Tinder: so does one the ability killed that casts the quest's spell" do
-    # 39991 burns; 39992, which the step names, has no damage of its own. A Ravenous (32497, faction 740).
-    hit = cast(6904, [1, 3], 39_991, {32_497, 740}, health: 1)
+    # 39991 burns; 39992, which the step names, has no damage of its own. A Ravenous (32497, faction 740). It fires in its
+    # quest's zone only (`Abilities.fires_in?/2`): Grimhold's Last Stand (1757) is a place of the step.
+    hit = cast(6904, [1, 3], 39_991, {32_497, 740}, health: 1, area: 1757)
     assert eventually(fn -> objectives(hit) == [1, 4] and dead?(hit) end, 10_000)
     packets = collect_packets_for(1_000)
 
@@ -142,7 +143,7 @@ defmodule BezgelorWorld.Quest.QuestSpellFoeTest do
     end
 
     conn = connection()
-    character_row = [class: 3, level: 12, faction_id: opts[:side] || @exile]
+    character_row = [class: 3, level: 12, faction_id: opts[:side] || @exile, world_zone_id: opts[:area]]
     player = enter(zone, conn, id: character, position: @position, character: character_row)
     view(target, conn)
     collect_packets(100)

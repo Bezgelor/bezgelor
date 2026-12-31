@@ -24,13 +24,13 @@ Events that need a script are grouped by zone in [Left for scripts](#left-for-sc
 | Completed by | Before | Now |
 |---|---:|---:|
 | a run of the event (open-world, or instanced in the world the quest is done in) | 2 | 1 |
-| a map marker standing in for an event the server does not run | 86 | 111 |
+| a map marker standing in for an event the server does not run | 85 | 111 |
 | the step before it (no event, no marker) | 14 | 14 |
-| only a run of an adventure, dungeon or arena of another world | 24 | 0 |
+| only a run of an adventure, dungeon or arena of another world | 25 | 0 |
 
 Quests that moved to a real run of the event: 8914.
 
-The quests Dominion levelling stopped on, **6606 Recognition of Faith** (CompleteEvent 289) and **5501 Dark Moodie Magic** (148), name events that are not open-world events: 289 "Galixio's List" is a step of the Crimelords of Whitevale adventure (PublicEvent type 11, map AdventureWhitevale, entry level 40) and 148 "No Merrier Place Than Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective's marker in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): neither waits for such a run now, nor does any other of the 24 quests of the kind. See [#343](https://github.com/Bezgelor/bezgelor/issues/343) and [#2020](https://github.com/Bezgelor/bezgelor/issues/2020).
+The quests Dominion levelling stopped on, **6606 Recognition of Faith** (CompleteEvent 289) and **5501 Dark Moodie Magic** (148), name events that are not open-world events: 289 "Galixio's List" is a step of the Crimelords of Whitevale adventure (PublicEvent type 11, map AdventureWhitevale, entry level 40) and 148 "No Merrier Place Than Hell" is the Skullcano dungeon (type 1, entry level 35). The objective texts ("Protect the Provisions from enraged wildlife", "Eliminate Ancient Skeletons in caverns near ...") describe open-world tasks at the objective's marker in Deradune, and the quests are level 6 and 8. A quest is not held by a run of another world (below): neither waits for such a run now, nor does any other of the 25 quests of the kind. See [#343](https://github.com/Bezgelor/bezgelor/issues/343) and [#2020](https://github.com/Bezgelor/bezgelor/issues/2020).
 
 ## Mechanics added with the generated definitions
 
@@ -39,7 +39,7 @@ Every rule below is generic (a field of the definition or a change of the zone),
 * **`scope: "zone"`**: an event named after a WorldZone (a cave, a lab: "Hidden Cavern", "Beast Den") starts when a player enters the zone and takes every player inside it as a member, wherever they stand. 14 events.
 * **`not_required`**: Main objectives that do not hold up an event with no completes-flag objective (a countdown beside the steps, the failure branch of a chain, "The event has failed, but will restart momentarily"). 11 events.
 * **Plain activation counts for events**: pressing the key on a unit with no activate spell credited quests and paths but not public events or challenges (`Zone.Instance`); it does now.
-* **A quest is not held by a run of another world** (`ObjectiveRules.unserved?/1`): a CompleteEvent that names an event of an adventure, dungeon or arena of a world that is none of the quest's is stood in for by the objective's marker like an event the server does not run, or done by the script that runs the step's fight, at any level (designed; #343, then #2020). 24 quests.
+* **A quest is not held by a run of another world** (`ObjectiveRules.unserved?/1`): a CompleteEvent that names an event of an adventure, dungeon or arena of a world that is none of the quest's is stood in for by the objective's marker like an event the server does not run, or done by the script that runs the step's fight, at any level (designed; #343, then #2020). 25 quests.
 * **A quest that waits for an event restarts it**: an event resting after a run starts again for a player in its area (or zone) whose quest has an unfinished CompleteEvent objective naming it (`QuestLog.waiting_for_event?/2`).
 
 ## Per zone

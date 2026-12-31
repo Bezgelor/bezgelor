@@ -260,6 +260,58 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     end
   end
 
+  describe "a ward's rift that was not sealed in its two minutes" do
+    # The ward's own two minutes, over at once: its rift step began that long ago.
+    defp two_minutes_pass({world, instance}, event, step) do
+      :sys.replace_state(GenServer.whereis(Instance.via_tuple(world, instance)), fn state ->
+        update_in(state.public_events.events[event].objectives[step], fn o ->
+          assert %{status: :active, def: %{failure_ms: 120_000}} = o
+          %{o | activated_at: o.activated_at - 120_000}
+        end)
+      end)
+    end
+
+    test "can be sealed after the ward's next run", %{id: id} do
+      {event, rift_step} = {703, 4560}
+      hold(id, 9792, [1, 0, 1, 1, 1, 1])
+      # (half an hour in the game, a second and a half here)
+      rests = %{cooldown_ms: 1_500, untouched_cooldown_ms: 1_500}
+
+      zone =
+        zone(1061, public_events: [Map.merge(Definitions.get(event), rests)], scripts: [])
+
+      guid = join_ward(zone, id, event)
+
+      assert eventually(
+               fn -> match?(%{^event => %{status: :active}}, public_events(zone)) end,
+               5_000
+             )
+
+      {_, {_, rift, [step]}} = List.keyfind(@wards, event, 0)
+      defend(zone, guid, event, rift, step)
+
+      sealable? = fn ->
+        Enum.any?(units(zone, event, rift), &(offer(zone, guid, &1) == :offered))
+      end
+
+      assert eventually(sealable?, 8_000)
+
+      two_minutes_pass(zone, event, rift_step)
+
+      assert eventually(
+               fn -> not match?(%{^event => %{status: :active}}, public_events(zone)) end,
+               8_000
+             )
+
+      refute sealable?.()
+      assert quest(id, 9792).objectives == [1, 0, 1, 1, 1, 1]
+
+      # The next run: the ward is defended once more, and its rift counts.
+      seal(zone, id, guid, event)
+      assert script_errors(zone) == []
+    end
+  end
+
   describe "a new login in the middle" do
     defp relog(zone, id, guid, at, faction \\ @exile) do
       {:ok, _} = Instance.leave(zone, guid)
@@ -287,13 +339,14 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
       zone = zone(2997)
       [first, second | _] = creatures_of(zone, 36_211, at, radius)
       guid = join(zone, id, beside(first.entity.position))
-      press(zone, guid, first)
-      assert eventually(fn -> counted(id, 7463, 0) == 1 end, 8_000), inspect(quest(id, 7463))
+      :ok = lasting(zone, guid)
+      take(zone, guid, id, 7463, first)
+      taken = counted(id, 7463, 0)
 
       guid = relog(zone, id, guid, beside(second.entity.position))
-      assert counted(id, 7463, 0) == 1
-      press(zone, guid, second)
-      assert eventually(fn -> counted(id, 7463, 0) == 2 end, 8_000), inspect(quest(id, 7463))
+      :ok = lasting(zone, guid)
+      assert counted(id, 7463, 0) == taken
+      take(zone, guid, id, 7463, second)
       assert script_errors(zone) == []
     end
   end
@@ -576,13 +629,15 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
     defp lasting(zone, guid),
       do: Instance.update_entity(zone, guid, &%{&1 | health: @lasting, max_health: @lasting})
 
-    # Takes the crate, the `n`th that counts. A player the camp has killed takes none, and the test says so.
-    defp take(zone, guid, id, quest, crate, n) do
+    # Takes the crate, which holds two to four. A player the camp has killed takes none, and the test says so.
+    defp take(zone, guid, id, quest, crate) do
+      had = counted(id, quest, 0)
       press(zone, guid, crate)
-      counted? = eventually(fn -> counted(id, quest, 0) == n end, 8_000)
+      counted? = eventually(fn -> counted(id, quest, 0) > had end, 8_000)
       {:ok, %{health: health}} = Instance.get_entity(zone, guid)
-      assert health > 0, "the camp killed the player before crate #{n} counted"
+      assert health > 0, "the camp killed the player before the crate counted"
       assert counted?, inspect(quest(id, quest))
+      assert (counted(id, quest, 0) - had) in 2..4
     end
 
     for {quest, faction} <- [{7463, @exile}, {7467, @dominion}] do
@@ -594,9 +649,9 @@ defmodule BezgelorWorld.Quest.Level50QuestUnitsTest do
         guid = join(zone, id, beside(first.entity.position), unquote(faction))
         :ok = lasting(zone, guid)
 
-        take(zone, guid, id, unquote(quest), first, 1)
+        take(zone, guid, id, unquote(quest), first)
         Instance.player_moved(zone, guid, beside(second.entity.position), nil)
-        take(zone, guid, id, unquote(quest), second, 2)
+        take(zone, guid, id, unquote(quest), second)
 
         assert script_errors(zone) == []
       end
