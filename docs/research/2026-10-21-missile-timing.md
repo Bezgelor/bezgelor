@@ -44,8 +44,8 @@ Spell4ClientMissile 3966 (`Esper_Finisher.m3`, missileType 2, castStage 0): `cli
 
   (the speed term only when speedMps > 0). When the unit hit is the caster it measures to the
   spell's primary target instead. A per-target value the server sent in ServerSpellGo's MissileInfo
-  list (MissileTravelTime, read by 0x1405450f0) would take precedence; we send none, as NexusForever
-  does not.
+  list (MissileTravelTime, read by 0x1405450f0) would take precedence; we send one for the
+  rockets of a vehicle alone (`Spell.Missile.vehicle_speed/2`, GitHub #3901), NexusForever none.
 
 So the client already held Mind Burst's number back until the bird arrived; what came early was
 everything the server sent with the Go. ServerPlayerHealthUpdate (0x1403da0b0) fires the

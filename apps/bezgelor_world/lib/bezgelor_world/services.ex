@@ -280,7 +280,7 @@ defmodule BezgelorWorld.Services do
         item_row(item)
         |> Map.merge(%{
           percent: percent,
-          repair_cost: Durability.repair_cost(item.item_id, percent)
+          repair_cost: Durability.repair_cost(Map.put(item.stored, :item_id, item.item_id))
         })
       end)
 

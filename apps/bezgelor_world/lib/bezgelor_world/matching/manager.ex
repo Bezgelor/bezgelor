@@ -98,6 +98,12 @@ defmodule BezgelorWorld.Matching.Manager do
   """
   def board, do: call(:board, 2_000)
 
+  @doc """
+  Does this character wait for a match: in a queue, in a role check, or with an offered match on screen? Asked from a
+  player's connection, so it waits 2 seconds at most.
+  """
+  def waiting?(cid), do: call({:waiting?, cid}, 2_000)
+
   @doc "GM and portal: put these online players into a match for `map_id` now."
   def force_match(cids, map_id, opts \\ []), do: call({:force_match, cids, map_id, opts})
 
@@ -200,6 +206,14 @@ defmodule BezgelorWorld.Matching.Manager do
   def handle_call(:board, _from, state) do
     {_at, board} = shared = Board.shared(state[:board], state.core, now())
     {:reply, board, Map.put(state, :board, shared)}
+  end
+
+  def handle_call({:waiting?, cid}, _from, %{core: core} = state) do
+    waiting =
+      map_size(Map.get(core.char_entries, cid, %{})) > 0 or Map.has_key?(core.char_role_check, cid) or
+        Map.has_key?(core.char_proposal, cid)
+
+    {:reply, waiting, state}
   end
 
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}

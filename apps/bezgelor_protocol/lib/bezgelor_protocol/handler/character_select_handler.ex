@@ -54,12 +54,21 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
   end
 
   defp do_select(account_id, character_id, state) do
-    # A quick relog: the last session's queued writes land first (BezgelorDb.WriteBehind).
-    if is_integer(character_id), do: BezgelorDb.WriteBehind.flush(character_id)
+    # A quick relog: the last session's queued writes land first (BezgelorDb.WriteBehind). While they can't, the character
+    # would be read as it was before them.
+    case is_integer(character_id) and BezgelorDb.WriteBehind.flush(character_id) do
+      {:error, :timeout} -> refuse(state)
+      _ -> select_stored(account_id, character_id, state)
+    end
+  end
 
+  defp select_stored(account_id, character_id, state) do
     this_realm_id = BezgelorCore.Realm.id()
 
-    case Characters.get_character(account_id, character_id) do
+    case stored_character(account_id, character_id) do
+      {:error, :unavailable} ->
+        refuse(state)
+
       nil ->
         Logger.warning(
           "Character #{character_id} not found or doesn't belong to account #{account_id}"
@@ -80,6 +89,15 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
       character ->
         select_for_entry(account_id, character, state)
     end
+  end
+
+  # A database that is away is no reason to lose the connection: the player can choose again.
+  defp stored_character(account_id, character_id) do
+    Characters.get_character(account_id, character_id)
+  rescue
+    error in DBConnection.ConnectionError ->
+      Logger.error("Character #{character_id} not read: #{Exception.message(error)}")
+      {:error, :unavailable}
   end
 
   defp select_for_entry(account_id, character, state) do
@@ -153,6 +171,8 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
 
     %{character | rest_bonus_xp: rest}
   rescue
-    _ -> character
+    error ->
+      Logger.error("Character #{character.id} rest experience not saved: #{Exception.message(error)}")
+      character
   end
 end

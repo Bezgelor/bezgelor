@@ -88,6 +88,14 @@ defmodule BezgelorData.Loot do
   def class_proficiency(nil), do: 0
   def class_proficiency(class_id), do: Map.get(tables().gear.class_proficiency, class_id, 0)
 
+  @doc """
+  The ItemProficiency bit a kind of gear asks for (Item2FamilyId and Item2CategoryId), read from the gear pool, whose
+  items carry it; nil for a kind the pool has nothing of.
+  """
+  @spec category_proficiency(non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def category_proficiency(family, category),
+    do: Map.get(tables().gear.category_proficiency, {family, category})
+
   @typedoc "Who a gear roll is for: a class id, or `{class id, faction id}`; a class alone asks nothing of the faction."
   @type looter :: non_neg_integer() | {non_neg_integer(), non_neg_integer()} | nil
 
@@ -286,6 +294,8 @@ defmodule BezgelorData.Loot do
           Map.new(Map.get(gear, "class_proficiency", %{}), fn {k, v} ->
             {String.to_integer(k), v}
           end),
+        category_proficiency:
+          Map.new(Map.get(gear, "items", []), &{{&1["family"], &1["category"]}, &1["prof"]}),
         by_quality:
           gear_items
           |> Enum.group_by(& &1.q)

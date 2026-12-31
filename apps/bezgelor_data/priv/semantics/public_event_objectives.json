@@ -1567,6 +1567,15 @@
      ],
      "issue": "#369",
      "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): the script brings the boss when the step opens; the kill counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@ravager 1911",
+     "ids": [
+      1911
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1911 (type 0) is a step of the lab's run; the Ravager's death ends it, and it cannot be hurt before the step opens. The row has no column for the scene or for a unit the script spawned."
     }
    ],
    "next_experiment": "",
@@ -2077,6 +2086,42 @@
      ],
      "issue": "#1204",
      "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the sixteen Seeds of Hope count when a form is chosen for them, not when they are used (`script_counts`), so the script advances the step; it closes it at the end of the build phase."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@find_device 1899",
+     "ids": [
+      1899
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1899 (type 3) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@first_cube 1904",
+     "ids": [
+      1904
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1904 (type 3) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@second_cube 1906",
+     "ids": [
+      1906
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1906 (type 3) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@third_cube 1909",
+     "ids": [
+      1909
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1909 (type 3) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
     }
    ],
    "next_experiment": "",
@@ -2719,6 +2764,15 @@
      ],
      "issue": "#242",
      "reason": "A dungeon or expedition script names objective 4519 (type 5, Challenge) of event 667 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex",
+     "match": "@blitz 4933",
+     "ids": [
+      4933
+     ],
+     "issue": "#224",
+     "reason": "A dungeon or expedition script names objective 4933 (type 5, Challenge) of event 667 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/protogames_academy.ex",
@@ -3876,6 +3930,168 @@
      ],
      "issue": "#1204",
      "reason": "Guardians of the Grove (event 523), a battle its script runs (docs/design/designed-values.md): the step without a text that the whole battle hangs on; the script does it when the battle is won. The table gives a Script step without a unit or a rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@listen 2485",
+     "ids": [
+      2485
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2485 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@attempt 2111",
+     "ids": [
+      2111
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2111 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@enter 2105",
+     "ids": [
+      2105
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2105 (type 5) is a step of the lab's run; it is done when the laser wall is burnt. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@clear 1961",
+     "ids": [
+      1961
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1961 (type 5) is a step of the lab's run; it is done when the growth in the corridor is burnt. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@first_room 1901",
+     "ids": [
+      1901
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1901 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@eggs 1902",
+     "ids": [
+      1902
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1902 (type 5) is a step of the lab's run; only the egg that has grown round the datacube ends the step. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@access 1958",
+     "ids": [
+      1958
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1958 (type 5) is a step of the lab's run; it is done when the console's memory game is over, won or lost. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@to_second 1903",
+     "ids": [
+      1903
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1903 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@ambush 2081",
+     "ids": [
+      2081
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2081 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@second_room 2114",
+     "ids": [
+      2114
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2114 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@waves 1905",
+     "ids": [
+      1905
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1905 (type 5) is a step of the lab's run; the last of the five waves brings the datacube and ends the step. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@programming 1959",
+     "ids": [
+      1959
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1959 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@to_chamber 1907",
+     "ids": [
+      1907
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1907 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@find_controls 2102",
+     "ids": [
+      2102
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2102 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@deactivate 1908",
+     "ids": [
+      1908
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1908 (type 5) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@leave 1910",
+     "ids": [
+      1910
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1910 (type 5) is a step of the lab's run; it ends with the scene in which Drusera is found. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@flee 1912",
+     "ids": [
+      1912
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1912 (type 5) is a step of the lab's run; it is done on the ramp of the pod the player arrived on. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "when step != 1913",
+     "ids": [
+      1913
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): the sterilizer (1913) stands beside the steps from 2105 on; the script leaves it out when it opens a step."
     }
    ],
    "next_experiment": "",
@@ -5816,6 +6032,24 @@
      ],
      "issue": "#1563",
      "reason": "After the lab datacube, speaking with Drusera directs the player to the Genesis Mainframe."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@speak 1898",
+     "ids": [
+      1898
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 1898 (type 17) is a step of the lab's run; its opening plays the step's own scene, and the script knows by it where the run stands. The row has no column for the scene or for a unit the script spawned."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/the_strain.ex",
+     "match": "@about_cube 2080",
+     "ids": [
+      2080
+     ],
+     "issue": "#2347",
+     "reason": "Straining to be Heard (event 448): objective 2080 (type 17) is a step of the lab's run; talking to Drusera in the second specimen room starts the waves. The row has no column for the scene or for a unit the script spawned."
     }
    ],
    "next_experiment": "",

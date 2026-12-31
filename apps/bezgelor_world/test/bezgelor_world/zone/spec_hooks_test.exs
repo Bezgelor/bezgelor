@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
   alias BezgelorWorld.AmpWire
   alias BezgelorWorld.Spell.PropertyModifiers
   alias BezgelorWorld.TestHelpers
-  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerResources}
+  alias BezgelorWorld.Zone.{Duels, Instance, InstanceSupervisor, PlayerResources}
 
   # Warrior abilities: Emergency Reserves (self cast, 9 tiers), Relentless Strikes, Kick
   @reserves 18585
@@ -115,6 +115,37 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
   end
 
   defp flush(pid), do: :sys.get_state(pid)
+
+  # Puts the player in an active duel. Every creature tick (250 ms) works out again who is in combat, so a guid only
+  # put in `players_in_combat` is out of combat again at the next tick.
+  defp fight(pid) do
+    opponent = @guid + 1
+
+    duel = %{
+      id: 1,
+      challenger: @guid,
+      opponent: opponent,
+      names: %{@guid => "Spec", opponent => "Opponent"},
+      character_ids: %{@guid => @id, opponent => @id + 1},
+      faction: 167,
+      phase: :active,
+      requested_at: 0,
+      accepted_at: 0,
+      started_at: 0,
+      center: @pos,
+      flag: nil,
+      outside: MapSet.new(),
+      timers: %{}
+    }
+
+    :sys.replace_state(pid, fn st ->
+      duels = %{Duels.new() | duels: %{1 => duel}, by_player: %{@guid => 1, opponent => 1}, next_id: 2}
+
+      st
+      |> Map.put(:duels, duels)
+      |> Map.put(:players_in_combat, MapSet.put(st.players_in_combat, @guid))
+    end)
+  end
 
   # Let the zone finish what a request set going (the casts of spells run on timers).
   defp settle(pid) do
@@ -841,7 +872,7 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
 
     test "not in combat only", %{zone: zone, pid: pid} do
       enter(zone)
-      :sys.replace_state(pid, fn st -> %{st | players_in_combat: MapSet.put(st.players_in_combat, @guid)} end)
+      fight(pid)
       _ = sent()
 
       Instance.spec_request(zone, @guid, {:set_spec, 1})

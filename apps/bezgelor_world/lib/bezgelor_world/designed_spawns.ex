@@ -109,6 +109,9 @@ defmodule BezgelorWorld.DesignedSpawns do
       # None unless the entry gives one: the zone numbers a checklist objective's units
       # (`BezgelorWorld.Quest.ChecklistIndex`); a client reads none as 0.
       quest_checklist_idx: e["quest_checklist_idx"],
+      # None unless the entry gives one: the Prerequisite a player's quests must meet to see this unit
+      # (`BezgelorWorld.Zone.VisibilityGates`).
+      prerequisite_id: e["prerequisite_id"],
       # None unless the entry gives one: the unit's hit radius in place of its model's (`Spell.Unit`).
       hit_radius: e["hit_radius"] && e["hit_radius"] * 1.0,
       position: Enum.map(e["position"], &(&1 * 1.0)),
@@ -208,7 +211,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_switch(spawn_def, _name), do: spawn_def
   # An entry may give the StandState (Stat 12) the unit is created in, as a captured spawn's
   # entity stats do: a corpse lying on the ground (StandState 9).
-  defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
+  @stat_stand_state 12
+  defp stand_state(state) when is_integer(state), do: [%{stat_id: @stat_stand_state, value: state}]
   defp stand_state(_state), do: []
 
   # An entry may give the unit's health (stat 0) as the captures of its creature carry it: a
@@ -251,7 +255,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   Ship Controls of "Last Resistance" (39962) stood 6 m above the dock, on a transport ship the
   world data lacks (bez-in1x). A move marked `"retire": true` takes the captured unit out of the
   world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls). A move
-  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays.
+  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays. A
+  `"stand_state"` is the pose it is created in (StandState 9: a corpse, lying), in place of the capture's.
   Missing file: no moves.
   """
   @spec apply_moves([map()], non_neg_integer(), %{non_neg_integer() => [map()]}) :: [map()]
@@ -271,7 +276,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     case Enum.find(moves, &(&1.creature_id == id and near?(&1.from, position))) do
       nil -> spawn_def
       %{retire: true} -> :retired
-      m -> turn(%{spawn_def | position: m.to}, m.rotation)
+      m -> %{spawn_def | position: m.to} |> turn(m.rotation) |> pose(m.stand_state)
     end
   end
 
@@ -280,6 +285,13 @@ defmodule BezgelorWorld.DesignedSpawns do
   # A move may turn the unit too: the move's own rotation replaces the capture's.
   defp turn(spawn_def, nil), do: spawn_def
   defp turn(spawn_def, rotation), do: Map.put(spawn_def, :rotation, rotation)
+
+  defp pose(spawn_def, nil), do: spawn_def
+
+  defp pose(spawn_def, state) do
+    others = Enum.reject(spawn_def[:stat_overrides] || [], &(&1.stat_id == @stat_stand_state))
+    Map.put(spawn_def, :stat_overrides, others ++ stand_state(state))
+  end
 
   defp near?(a, b) do
     d = a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) * (x - y) end) |> Enum.sum()
@@ -310,6 +322,7 @@ defmodule BezgelorWorld.DesignedSpawns do
         from: Enum.map(m["from"], &(&1 * 1.0)),
         to: Enum.map(m["to"] || m["from"], &(&1 * 1.0)),
         rotation: m["rotation"] && Enum.map(m["rotation"], &(&1 * 1.0)),
+        stand_state: m["stand_state"],
         retire: m["retire"] == true
       }
     end)

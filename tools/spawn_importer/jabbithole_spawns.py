@@ -80,12 +80,12 @@ units per captured spawn there):
 
   6. Step 2 takes one place for all sightings within 25 m (collectables: 35 m), so objects that stand closer together
      lost some of theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists lost places of
-     objects a quest, path mission or challenge counts; `add_close_units` puts a spawn on each that has none. Only of
+     objects a quest, path mission or challenge uses; `add_close_units` puts a spawn on each that has none. Only of
      objects that stand still: their sightings are single cells, where a walker leaves a chain of them a metre apart. In
      seven captured worlds (3,866 sightings of such objects 3 to 25 m from the next one) eight in ten lie on a captured
      spawn of the object, as many as of those 25 to 35 m apart (collectables alone: 73 and 75 %), so a near sighting is
      as good a place as a further one. Sightings within 2.5 m of each other are one object, unless each has a map prop
-     of its own. Looked at and left out:
+     of its own or their places are more than `LEVEL_APART` apart in height. Looked at and left out:
        * walkers and what lands or is thrown anywhere, chains of cells: Spybot (34020), Surveillancebot (34021), Daily
          Rations (36403), Eldan Salvage (58604), Dreg Mutagen (36080), Vicious Vlogg's Ship (27759), Eldan Test Subject
          (34147, 34178); on the moon also Meteorite Fall (45161), whose cells lie 1 to 5 m apart in small groups. In
@@ -112,6 +112,33 @@ units per captured spawn there):
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
      of a floor is that floor's. Run it after a new import.
 
+  10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
+     compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
+     the ones looked up since, with the places step 2 gives their sightings, or step 6 for an object that stands still
+     (every sighting of its own); `add_plural_names` puts the unit on each that has none and `still_left_out` takes the
+     archive's rows off the `skipped` list. It runs after steps 5 to 8, which are for units the extract does know, and
+     before step 9. Left out:
+       * Stolen Munitions (36211) at (-22803, -28502), (-22704, -28487) and (-22620, -28407): a platform or a walkway lies
+         6 to 19 m over the ground there and nothing tells on which of the two the crate stood.
+       * Eldan Maintenance Construct Bay (58829) at (0, 0): the top of a tower 10 m over the ground, and the world's
+         origin, so most likely a sighting without a place.
+       * Released Aurin (34134): the ghost a Risen Aurin leaves for some seconds as it dies, which the server spawns
+         (BezgelorWorld.Scripts.ReleasedExiles); the Released Granok, whose name has no plural, is in `WRONG_ROWS`.
+
+  11. Step 2 takes each creature of the archive by itself. Where the live servers put one of several units on a place,
+     each of them was seen there and each got a spawn, and an area with several zone names has one creature for each
+     name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
+     rule over the sightings of all of them together gives the places, and a recording how many stand on one.
+     `share_places` leaves out the others and puts a spawn that stays on its spot, for units that came to stand in each
+     other.
+
+  12. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
+      Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
+      one of `TRANSIENT_UNITS`. The server makes each when the ability is cast. The check: of the 78,027 captured spawns
+      of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
+      and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
+      step 5: these units have no sightings to give away.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -122,7 +149,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -177,6 +204,25 @@ EVENT_UNITS = frozenset({
     32083, 32085, 32086, 32087, 32088, 73406,          # Relic Security Probes
     69320,                                             # Omni-Plasm Laboratory Teleporter
 })
+
+# Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
+TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
+# The same, where the description has no such mark.
+TRANSIENT_UNITS = {
+    33916: "the anchor of a Tether (GameFormula 646)",
+    58782: "the anchor of a Storm Tether",
+    51942: "the anchor of a Loftite Tether",
+    16341: "the base unit of a field a spell lays",
+    69390: "the field of a spell (71975)",
+    40025: "a mine an ability lays",
+    39703: "a mine an ability lays",
+    46321: "a construct an ability calls",
+    60245: "a swarm an ability calls",
+    51021: "the tornado of a boss's ability",
+    51075: "an Engineer's bot",
+    33854: "an Esper's lantern",
+    12014: "a Scientist's scanbot",
+}
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -282,6 +328,36 @@ def skip_reason(jh, candidate):
     return None
 
 
+def creature_spawn(spawn_id, candidate, position):
+    """A row of `creature_spawns`."""
+    return {
+        "id": spawn_id,
+        "entity_type": entity_type(candidate),
+        "creature_id": candidate["id"],
+        "quest_checklist_idx": 0,
+        "position": position,
+        "rotation": [0.0, 0.0, 0.0],
+        "area_id": 0,
+        "display_info": display(candidate, position),
+        "outfit_info": 0,
+        "faction1": candidate.get("factionId") or 0,
+        "faction2": candidate.get("factionId") or 0,
+        "respawn_time_ms": RESPAWN_MS,
+        "patrol_path_id": None,
+    }
+
+
+def object_spawn(candidate, position):
+    """A row of `object_spawns`."""
+    return {
+        "creature_id": candidate["id"],
+        "position": position,
+        "rotation": [0.0, 0.0, 0.0],
+        "display_info": display(candidate, position),
+        "entity_type": entity_type(candidate),
+    }
+
+
 def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
     jh = {int(c["id"]): c for c in extract["jh_creatures"]}
     matched = {m["jh_id"]: m for m in extract["creature2"]}
@@ -334,29 +410,9 @@ def build(extract, resolved=(), world_id=WORLD_ID, zone_name=ZONE_NAME):
             taken.add(key)
             position = [p[0], round(p[1], 1), p[2]]
             if etype in CREATURE_TYPES:
-                creature_spawns.append({
-                    "id": len(creature_spawns) + 1,
-                    "entity_type": etype,
-                    "creature_id": candidate["id"],
-                    "quest_checklist_idx": 0,
-                    "position": position,
-                    "rotation": [0.0, 0.0, 0.0],
-                    "area_id": 0,
-                    "display_info": display(candidate, position),
-                    "outfit_info": 0,
-                    "faction1": candidate.get("factionId") or 0,
-                    "faction2": candidate.get("factionId") or 0,
-                    "respawn_time_ms": RESPAWN_MS,
-                    "patrol_path_id": None,
-                })
+                creature_spawns.append(creature_spawn(len(creature_spawns) + 1, candidate, position))
             else:
-                object_spawns.append({
-                    "creature_id": candidate["id"],
-                    "position": position,
-                    "rotation": [0.0, 0.0, 0.0],
-                    "display_info": display(candidate, position),
-                    "entity_type": etype,
-                })
+                object_spawns.append(object_spawn(candidate, position))
     zone = {
         "world_id": world_id,
         "zone_name": zone_name,
@@ -394,6 +450,10 @@ ONE_PLACE = {
     # Rotter the Undying ("drybore hollow boss"): 43850 is the last marker of QuestDirection 2011. Two of its other
     # places were 3 and 5 m from where the ways into Drybore Hollow end.
     2997: [(37025, 43850)],
+    # Augmentor KEL ("Extra Investigations", 7100 and 7101): 26569 is the first marker of their QuestDirection 183. It
+    # stood in its room four times, once or twice for each zone name of the lab, and twice where one sighting lies on
+    # the surface.
+    1658: [(34159, 26569)],
 }
 
 
@@ -561,9 +621,10 @@ def share_sightings(zone, tables, designed=frozenset()):
     return done
 
 
-# Step 6: places the archive saw objects a step counts at, by (world, Creature2). x and z are the archive's whole
-# metres (Datacube, https://datacube.nexus). y is the client's own floor there: Datacube gives no height. It is used
-# only for a place step 2 dropped. The first two list every place, as many as the mission's count (PathSoldierActivate).
+# Step 6: places where the archive saw objects a quest, path mission or challenge uses, by (world, Creature2). x and z are
+# the archive's whole metres (Datacube, https://datacube.nexus). Datacube gives no height, so y is the client's own floor
+# there, unless a comment below says otherwise. y is the height of a place step 2 dropped, and tells two places one over
+# the other apart (LEVEL_APART). The first two list every place, as many as the mission's count (PathSoldierActivate).
 CLOSE_UNITS = {
     # Dustrunner Transit Cage, "RESCUE OP: Exotic Extraterrestrials" (PathMission 1563 and 1676), count 8.
     (1421, 28868): [(3282.0, -738.8, -5709.0), (3295.0, -739.5, -5753.0), (3298.0, -739.6, -5700.0),
@@ -573,9 +634,26 @@ CLOSE_UNITS = {
     (1421, 28729): [(3862.0, -723.8, -5663.0), (3876.0, -727.3, -5660.0), (3924.0, -738.0, -5663.0),
                     (3944.0, -739.4, -5672.0), (3966.0, -743.8, -5709.0), (3976.0, -746.9, -5729.0)],
     # From here on only the places step 2 dropped. A unit that stands on a prop of the map has the prop's height
-    # (tools/research/npe/prop_bindings.py then binds it), any other the client's floor.
+    # (tools/research/npe/prop_bindings.py then binds it), any other the client's floor, but for the Charge Targets, which hang.
     # Dustrunner Debris, quests 6178 and 6516.
     (1421, 27950): [(3995.0, -737.5, -5440.0)],
+    # Charge Target, quests 7927 and 8002 (GitHub #3950): one hangs over each platform of the two walls (map prop
+    # PRP_PlayerPaths_Explorer_EldanPlatform_001), and the Charge Retractor flies the player from one to the next. Without
+    # these, neighbours on the Exiles' wall lay up to 100 m apart and the retractor reaches 50. The height is the platform's
+    # and how far the others hang over theirs: 8.3 m on the Exiles' wall, 5.7 m on the Dominion's (medians). The first two
+    # hang over the deck on top, beside the climbing step's marker (WorldLocation2 30659, 32102), at that height over it: a
+    # recording of the Exiles' quest has the last shot from the last platform at a target over the deck's edge (4euUaA8luac, 9:40).
+    (1421, 38594): [(1447.0, -649.4, -949.0), (1373.0, -651.6, -2109.0),
+                    (1432.0, -873.0, -1064.0), (1436.0, -855.9, -1031.0), (1404.0, -841.1, -1016.0),
+                    (1404.0, -828.7, -974.0), (1387.0, -813.1, -977.0), (1407.0, -805.0, -981.0),
+                    (1430.0, -798.1, -991.0), (1415.0, -781.7, -971.0), (1430.0, -768.7, -989.0),
+                    (1415.0, -756.5, -997.0), (1435.0, -737.1, -987.0), (1399.0, -734.5, -995.0),
+                    (1436.0, -718.0, -965.0), (1446.0, -697.3, -950.0), (1417.0, -875.6, -1998.0),
+                    (1441.0, -843.7, -2062.0), (1424.0, -831.3, -2090.0), (1418.0, -825.1, -2068.0),
+                    (1441.0, -815.7, -2089.0), (1399.0, -800.7, -2070.0), (1428.0, -792.4, -2081.0),
+                    (1413.0, -784.3, -2092.0), (1394.0, -772.2, -2073.0), (1416.0, -759.1, -2066.0),
+                    (1421.0, -748.2, -2094.0), (1399.0, -728.2, -2057.0), (1391.0, -720.6, -2092.0),
+                    (1380.0, -699.9, -2103.0)],
     # Farside Target Dummy, challenge 442.
     (1421, 30002): [(2204.0, -603.9, -5859.0), (2259.0, -553.5, -6010.0), (2361.0, -613.0, -5303.0),
                     (2397.0, -478.0, -5215.0), (2474.0, -623.5, -5224.0), (2626.0, -468.2, -5870.0),
@@ -775,7 +853,8 @@ CLOSE_UNITS = {
     # Salvaged Tech, quest 7498.
     (2997, 36516): [(-22969.0, -995.1, -27326.0)],
 }
-SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place
+SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that place, unless LEVEL_APART says otherwise
+LEVEL_APART = 20.0      # two places one over the other, this far apart in height, are two (the Charge Targets of a wall)
 
 
 # Step 7: the units step 3 took the wrong Creature2 row of the archive's name for: (world, wrong row, the right one or
@@ -783,6 +862,12 @@ SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that pl
 # max z), why).
 WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
+    (1421, 10470, [(29787, (4349.4, -709.6, -5615.4)), (29788, (4025.8, -722.5, -5275.1)),
+                   (53949, (5888.1, -496.6, -4846.6)), (53950, (5353.5, -496.6, -4451.4))], None,
+     "the archive's terminals are all named \"Transmat Terminal\"; 10470 is the Northern Wilds' and binds nowhere. The four "
+     "units of Farside name their places themselves (BindPoint 40, 41, 54, 55): Touchdown Site Bravo, Sovereign's "
+     "Landing, Walker's Landing and Virtue's Landing. Each stands on the Eldan gate of the map 1.3 to 2.0 m from its "
+     "sighting, as every captured terminal does"),
     (1421, 45161, 45961, (-2976.0, 0.0), "\"Meteorite Fall - Farside - Tract 1\"; 45161 is Tract 2's, the moon's"),
     (1421, 39638, 39656, (-2976.0, -1500.0), "challenge 661's own Elemental Heart, in and round the Dominion's lab"),
     (1421, 28961, 37918, (-1281.0, -1279.0), "the boards of Farside are all named \"Bounty Board\"; this one stands in the "
@@ -798,11 +883,27 @@ WRONG_ROWS = [
      "place, Cascade Cliffs and Camp Flameward for 7734 and 7948, which 37918 and 37920 offer alike"),
     (1421, 28961, 37919, (-2051.0, -2049.0), "the Dominion's hub of the first tract: mission 2325 does so for 7735 and 8014, "
      "which 37919 and 37921 offer alike"),
+    (1421, 38593, 39970, (-2100.0, -2050.0), "the Eldan Cache on the Dominion's wall is that of \"The Observer's Terrace\" "
+     "(8002, objective 14492); 38593 is the Exiles' (7927, objective 14167), and both have one name"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
      "Bio-Dome Expedition Gear: the three units quest 8791 counts and the three of 8792, on the three places the "
      "archive saw in each camp; which of the three stands on which place is a guess"),
+    (1421, 30053, None, None, "\"M1570 M1572 - Burrow - Soldier\": the burrows the wave defences of 1570 and 1572 bring; "
+                              "all seven stood on their places"),
+    (1421, 44497, None, None, "\"M1570 M1572 - Derelict Squirg Boss\": the boss of the same, all eight round the two beacons"),
+    (1421, 28903, None, (-11971.5, -11970.5), "the Exiles' beacon of 1570 at the place of the Dominion's (28904, 1572): its own "
+     "is at (5644, -11970), and its burrows are 130 m from this one"),
+    (1421, 27986, None, (-6110.0, -6030.0), "Vicious Vlogg on his way to Spigo (6182 and 6472): the archive saw the escort's "
+     "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
+     "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
+    (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
+    (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
+    (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
+    (1421, 28494, None, None, "\"Battlebot Flamethrower\" at the second stop of each way: the escort's, the same"),
     (2997, 36353, None, None, "\"Q7464 Target - Holdout\": an attacker of the wave defence of 7464, which brings it"),
     (2997, 36360, None, None, "\"Q7464 Target - Holdout\": the same"),
     (2997, 36361, None, None, "\"Q7464 Target - Holdout\": the same"),
@@ -823,8 +924,24 @@ WRONG_ROWS = [
     (2997, 36403, None, None, "\"Daily Rations - Holdout\": the crates the same defences bring"),
     (2997, 36379, None, None, "\"Q7488_SurgeBeacon\": the beacon a player has placed (BezgelorWorld.Scripts.SurgeBeacons); a "
                               "recording shows none on either overlook before the use"),
+    (1421, 27759, None, None, "\"Vicious Vlogg's Ship\" of 6181 and 6518: the archive saw it in flight, along the client's "
+                              "Spline2 7889 and 7893, up to 330 m over the ground; it flies for each player who chases it "
+                              "(BezgelorWorld.Scripts.LightTheSky)"),
+    (1421, 28239, None, (-6200.0, -6050.0), "the ship that gives 6181 and 6518: these eight sightings lie in the air "
+     "along Spline2 7888; recordings (see BezgelorWorld.Scripts.LightTheSky) show one, on the ground at the ninth"),
+    (2979, 59013, None, None, "\"Enraged Elemental - Q9374\": what a player's opening of an Ikthian Vent lets out "
+                              "(BezgelorWorld.Scripts.AquaHysteria); a recording shows none standing round the vents"),
+    (2979, 59003, None, None, "the Aquaplasm Sample, which the vent's spell (69530) puts over it for 6 s: all 18 were seen "
+                              "over vents, 22.5 to 24 m up"),
+    (2979, 59007, None, None, "the Ikthian Geyser, which the same spell puts on the vent for 30 s"),
     (2979, 53480, None, None, "the adventure hub's 70221, which tools/designed_spawns puts on quest 9956's four "
                               "markers, where the archive saw them; 53480 is the Thayd sim core's"),
+    (2979, 58865, None, None, "the Eldan Support Construct a Scientist's scan of a bay (58829) brings for five seconds "
+                              "(BezgelorWorld.Scripts.StationOptimization): all eight places are bays', and recordings "
+                              "show none on a bay before its scan"),
+    (1658, 34133, None, None, "the ghost a Risen Granok (33978) leaves for some seconds as it dies "
+                              "(BezgelorWorld.Scripts.ReleasedExiles): the archive's sightings lie round the Risen's places, "
+                              "and recordings show none where no Risen has just died"),
 ]
 
 
@@ -846,6 +963,7 @@ EMPTY_PLACES = [
      "nobody there before the panel is used, and nothing of what players had set up"),
     (2997, -22165.0, -28302.3, 8.0, {36371}, "the first rock overlook of 7488: the same recording shows only its mound"),
     (2997, -22446.4, -28440.2, 8.0, {36373}, "the second rock overlook of 7488: the same"),
+    (2979, -269.0, -198.0, 3.0, {58829}, "a Settler's Campfire, which a player had set, on a bay of 9396 (step 10)"),
 ]
 
 
@@ -908,7 +1026,8 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
             if not spawns:
                 continue
             free = [p for p in spots
-                    if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE for s in spawns)]
+                    if all(math.hypot(p[0] - s["position"][0], p[2] - s["position"][2]) > SAME_PLACE
+                           or abs(p[1] - s["position"][1]) > LEVEL_APART for s in spawns)]
             for p in free:
                 new = dict(spawns[0], position=list(p))
                 if "id" in new:
@@ -919,6 +1038,224 @@ def add_close_units(zone, close=CLOSE_UNITS, displays=None):
             if free:
                 done.append((unit, len(free)))
     return done
+
+
+# Step 10: units the extract has no Creature2 row for, because the client's name carries its plural, by (world, Creature2):
+# the archive's creatures (Datacube, https://datacube.nexus/#/creatures/<id>) and the places step 2 gives their
+# sightings. x and z are the archive's whole metres, y the client's own floor there: Datacube gives no height.
+PLURAL_NAMES = {
+    # Shard of Aggregor, "Boulders to Pebbles" (quests 7572 and 7573, #3892). 3042 has 111 sightings in Aggregor's Gulch.
+    # 30904 has 4 under the name of Drybore Hollow, on the ground above it: three within 7 m of these places and one
+    # 30 m off, with no height to tell the cave from the gulch. It adds no place.
+    (2997, 36138): ((3042, 30904), [
+        (-22393.0, -989.2, -28173.0), (-22367.0, -988.8, -28141.0), (-22367.0, -976.4, -28027.0),
+        (-22352.0, -977.0, -27995.0), (-22340.0, -990.7, -28143.0), (-22326.0, -990.6, -28202.0),
+        (-22325.0, -991.9, -28170.0), (-22325.0, -982.2, -28015.0), (-22311.0, -984.4, -28039.0),
+        (-22306.0, -979.4, -27955.0), (-22302.0, -988.0, -28074.0), (-22299.0, -988.5, -28099.0),
+        (-22298.0, -989.6, -28140.0), (-22282.0, -985.9, -27985.0), (-22276.0, -989.2, -28044.0),
+        (-22255.0, -988.0, -28080.0), (-22247.0, -985.7, -27964.0), (-22236.0, -989.2, -28141.0),
+        (-22233.0, -989.8, -28201.0)]),
+    # Stolen Munitions, "Guarding the Front" (quests 7463 and 7467), a crate that stands still: each of the 63 sightings
+    # is a place, as in step 6 (16 m and more apart), but for the three the docstring names. A recording
+    # (https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212) shows the player's coordinates at eight crates taken within 80 s:
+    # all eight are places of this list, five of them nearer than step 2's 35 m to another. Where a prop is the floor, y is
+    # the prop's: the two landing pads, the ramp, the bridge's foot, the bunker, the walkway by Control Panel Beta and the
+    # platform of the Radar Dish Control Panel. The same recording shows a crate on the eastern pad (3:30), on that
+    # walkway (4:21), on that platform (22:14) and on the ground by the tent under the tower of Panel Beta (4:32).
+    (2997, 36211): ((7569,), [
+        # Megatech Station
+        (-22817.0, -941.2, -28471.0), (-22815.0, -941.2, -28440.0), (-22801.0, -941.2, -28525.0),
+        (-22800.0, -926.6, -28400.0), (-22780.0, -940.6, -28549.0), (-22776.0, -941.2, -28494.0),
+        (-22771.0, -941.2, -28423.0), (-22759.0, -940.1, -28584.0), (-22743.0, -941.2, -28585.0),
+        (-22729.0, -941.2, -28433.0), (-22710.0, -941.2, -28592.0), (-22699.0, -939.9, -28607.0),
+        (-22666.0, -941.1, -28599.0), (-22648.0, -940.4, -28577.0), (-22638.0, -949.1, -28429.0),
+        (-22630.0, -945.2, -28465.0), (-22609.0, -950.4, -28483.0), (-22603.0, -949.8, -28514.0),
+        (-22602.0, -949.7, -28581.0), (-22585.0, -950.0, -28590.0), (-22547.0, -950.1, -28588.0),
+        (-22530.0, -950.1, -28407.0), (-22527.0, -950.2, -28552.0), (-22507.0, -933.8, -28545.0),
+        (-22504.0, -949.9, -28519.0), (-22469.0, -955.1, -28512.0), (-22463.0, -952.5, -28431.0),
+        (-22432.0, -955.3, -28499.0), (-22425.0, -955.1, -28455.0),
+        # Megatech Shield Generator
+        (-22737.0, -954.6, -27460.0), (-22736.0, -952.5, -27494.0), (-22705.0, -954.6, -27412.0),
+        (-22692.0, -951.3, -27453.0), (-22663.0, -949.8, -27397.0), (-22656.0, -943.6, -27538.0),
+        (-22654.0, -948.1, -27440.0), (-22642.0, -945.1, -27499.0), (-22638.0, -945.0, -27525.0),
+        (-22632.0, -947.4, -27424.0), (-22604.0, -944.1, -27539.0), (-22589.0, -948.2, -27370.0),
+        (-22586.0, -948.4, -27441.0), (-22586.0, -948.4, -27392.0), (-22584.0, -931.1, -27418.0),
+        (-22571.0, -945.5, -27527.0), (-22565.0, -947.9, -27476.0), (-22560.0, -950.2, -27365.0),
+        (-22557.0, -943.2, -27557.0), (-22554.0, -948.0, -27502.0), (-22550.0, -948.4, -27433.0),
+        (-22549.0, -948.5, -27394.0), (-22536.0, -958.2, -27351.0), (-22531.0, -948.0, -27469.0),
+        (-22517.0, -943.6, -27546.0), (-22516.0, -949.8, -27430.0), (-22509.0, -943.7, -27509.0),
+        (-22501.0, -958.1, -27374.0), (-22493.0, -942.6, -27539.0), (-22480.0, -950.6, -27448.0),
+        (-22469.0, -955.6, -27411.0)]),
+    # Augmented Aurin, "Timely Observations" (quests 7090 and 7091, #3940): one creature for each of the lab's three zone
+    # names (Northern Wastes, Kinetic Enhancement Lab, Exo-Lab 729), 220 sightings taken together. y is the lab's floor
+    # in the client's map. It shares its places with the other Augmented; these four are its part (SHARED_PLACES).
+    (1658, 34083): ((20461, 26133, 27695), [
+        (-28889.0, -847.9, -29542.0), (-28876.0, -847.9, -29626.0), (-28872.0, -847.9, -29586.0),
+        (-28570.0, -848.3, -29522.0)]),
+    # Risen Aurin, "Moodie Mash" (quests 7083 and 7084): 140 sightings all over the Ghostpyre Plains. y is the client's
+    # ground, at two of the places the paving of a ruin 0.2 and 0.6 m over it. Ten of the places lie 2 to 10 m from a Risen
+    # Granok's (33978): recordings show the two side by side.
+    (1658, 33988): ((20509,), [
+        (-28464.0, -746.9, -29161.0), (-28458.0, -751.4, -29264.0), (-28436.0, -746.3, -29164.0),
+        (-28426.0, -738.4, -29068.0), (-28341.0, -744.5, -29200.0), (-28341.0, -744.1, -29081.0),
+        (-28313.0, -741.8, -29228.0), (-28253.0, -739.4, -29124.0), (-28250.0, -741.1, -29099.0),
+        (-28245.0, -738.1, -29169.0), (-28241.0, -742.7, -29037.0), (-28236.0, -736.2, -29197.0),
+        (-28215.0, -740.4, -29062.0), (-28193.0, -741.1, -29027.0)]),
+    # Eldan Maintenance Construct Bay, the Scientist's "Station Optimization" (quest 9396), a pad that stands still: each
+    # of the 20 sightings is a place, as in step 6 (53 m and more apart), but for the one the docstring names. The basin
+    # has one floor at each of them.
+    (2979, 58829): ((31430,), [
+        (-405.0, -1080.9, 4.0), (-357.0, -1080.9, -82.0), (-336.0, -1080.9, 61.0), (-317.0, -1080.9, 121.0),
+        (-295.0, -1080.9, -134.0), (-269.0, -1080.9, -198.0), (-239.0, -1091.0, 53.0), (-216.0, -1091.0, -166.0),
+        (-186.0, -1091.0, 13.0), (-173.0, -1091.0, 65.0), (-146.0, -1091.0, 121.0), (-77.0, -1091.0, -222.0),
+        (-23.0, -1080.9, -342.0), (5.0, -1091.0, 77.0), (34.0, -1080.9, -310.0), (34.0, -1091.0, -86.0),
+        (63.0, -1091.0, -17.0), (66.0, -1091.0, 41.0), (186.0, -1080.9, 69.0)]),
+}
+
+
+def add_plural_names(zone, tables, plural=PLURAL_NAMES):
+    """Step 10 on `zone` (changed in place): a spawn on each place of PLURAL_NAMES that has none. Returns
+    [(unit, how many)]."""
+    done = []
+    for (world, unit), (_archive, spots) in sorted(plural.items()):
+        if world != zone["world_id"]:
+            continue
+        row = tables["creatures"][unit]
+        candidate = {"id": unit, "creationTypeEnum": row.get("CreationTypeEnum") or 0, "factionId": row.get("factionId"),
+                     "display_infos": tables["displays"](unit)}
+        creature = entity_type(candidate) in CREATURE_TYPES
+        listed = zone["creature_spawns" if creature else "object_spawns"]
+        stand = [s["position"] for s in listed if s["creature_id"] == unit]
+        free = [p for p in spots if all(math.hypot(p[0] - q[0], p[2] - q[2]) > SAME_PLACE for q in stand)]
+        for p in free:
+            listed.append(creature_spawn(max((s["id"] for s in listed), default=0) + 1, candidate, list(p)) if creature
+                          else object_spawn(candidate, list(p)))
+        if free:
+            done.append((unit, len(free)))
+    return done
+
+
+# Step 11: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
+# with the floor's y in the client's map as a fourth where step 2's height is half a metre under it.
+SHARED_PLACES = {
+    # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
+    # 34084. The archive has all four on the same places of the west room, and Human and Mordesh on those of the middle
+    # room. The 691 places it saw any of them at (Datacube creatures 20486, 26144, 27161, 25068; 20491, 26128, 27369,
+    # 23897; 20498, 26141, 28499; 20461, 26133, 27695) give 16 by step 2's rule. A recording
+    # (https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=751, 12:31 to 12:34) names who stands in the west room: nine, two
+    # on each of three places and one on each of three more; the red dots of its minimap at 12:51 lie on the seven
+    # places of that room. The three with two are among the four with more than 100 sightings, so those four have two
+    # here and the others one. Which unit has which place follows the units' shares of the room's sightings.
+    (1658, (34081, 34082, 34083, 34084)): [
+        # the west room, first the four places with two
+        (34083, -28876.0, -29626.0), (34082, -28879.0, -29632.0), (34083, -28889.0, -29542.0),
+        (34082, -28889.0, -29538.0), (34082, -28910.0, -29565.0), (34084, -28914.0, -29564.0),
+        (34083, -28872.0, -29586.0), (34081, -28872.0, -29589.0),
+        (34081, -28863.0, -29561.0), (34084, -28902.0, -29600.0), (34081, -28869.0, -29520.0),
+        # the middle room
+        (34081, -28691.0, -29650.0), (34081, -28745.0, -29640.0), (34081, -28734.0, -29602.0),
+        (34084, -28692.0, -29601.0),
+        # the east room
+        (34081, -28524.0, -29560.0), (34083, -28570.0, -29522.0), (34084, -28590.0, -29556.0),
+        (34082, -28564.0, -29590.0), (34084, -28525.0, -29594.0)],
+    # The robots of the same lab ("Eldan Eradication", 7077 and 7078): KE-42 Guardian 33986, KE-73 Enhancer 33987, KE-19
+    # Watcher 50043 (Datacube creatures 20516, 26146, 27411, 24270; 20458, 26127, 26130, 25067; 20535, 26142, 27339,
+    # 24300). The same recording goes round the middle room (8:58 to 13:26), and until 11:54 its markers name the robots
+    # too. Guardians stand alone: six by the walls and two that walk, on the places step 2's rule gives. Watchers
+    # come in threes (9:36, 10:10), or two about an Enhancer (9:36, 11:37; their sightings lie on a ring round its own).
+    # In the corners one robot stands by the Augmented, eight times of eight, a Watcher six times and an Enhancer twice,
+    # not always the same in one corner. The outer rooms are not in the recording: there step 2's rule alone thins out
+    # the Guardians, and nothing else goes.
+    (1658, (33986, 33987, 50043)): [
+        # Guardians: the west room and its door, the middle room, the east room
+        (33986, -28899.0, -29576.0), (33986, -28878.0, -29612.0), (33986, -28873.0, -29552.0),
+        (33986, -28854.0, -29523.0), (33986, -28810.0, -29610.0),
+        (33986, -28786.0, -29631.0), (33986, -28786.0, -29596.0), (33986, -28774.0, -29676.0),
+        (33986, -28747.0, -29576.0), (33986, -28675.0, -29590.0), (33986, -28667.0, -29668.0),
+        (33986, -28653.0, -29630.0), (33986, -28650.0, -29591.0),
+        (33986, -28586.0, -29517.0), (33986, -28561.0, -29611.0), (33986, -28547.0, -29573.0),
+        (33986, -28535.0, -29596.0),
+        # the corners of the middle room: the kind the recording shows in each, an Enhancer where it shows both
+        (50043, -28742.0, -29646.0), (50043, -28696.0, -29602.0),
+        (33987, -28736.0, -29600.0), (33987, -28695.0, -29653.0),
+        # the three places in its south
+        (50043, -28772.0, -29569.0), (50043, -28773.0, -29571.0), (50043, -28775.0, -29568.0),
+        (33987, -28714.0, -29565.0), (50043, -28714.0, -29559.0), (50043, -28719.0, -29570.0),
+        (50043, -28672.0, -29564.0, -840.0), (50043, -28674.0, -29558.0, -840.0), (50043, -28671.0, -29555.0, -840.0),
+        # the west room and the east room
+        (50043, -28845.0, -29514.0, -847.9), (50043, -28849.0, -29515.0), (33987, -28891.0, -29576.0, -847.9),
+        (33987, -28871.0, -29515.0, -847.9), (33987, -28867.0, -29563.0, -847.9), (33987, -28906.0, -29598.0),
+        (50043, -28590.0, -29520.0), (50043, -28587.0, -29521.0), (50043, -28581.0, -29519.0),
+        (33987, -28588.0, -29553.0), (33987, -28546.0, -29578.0), (33987, -28521.0, -29562.0),
+        # the halls above the lab
+        (33987, -28649.0, -29407.0), (33987, -28688.0, -29431.0), (33987, -28656.0, -29479.0),
+        (33987, -28671.0, -29515.0), (33987, -28654.0, -29444.0)],
+}
+SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot of SHARED_PLACES
+
+
+def share_places(zone, shared=SHARED_PLACES):
+    """Step 11 on `zone` (changed in place): of the units of SHARED_PLACES only the spawns it names stay, each on its
+    spot. Returns [(units, how many went, how many were moved)]."""
+    done = []
+    for (world, units), stay in sorted(shared.items()):
+        if world != zone["world_id"]:
+            continue
+        mine = [s for s in zone["creature_spawns"] if s["creature_id"] in units]
+        pairs = sorted((d2(s["position"], (x, 0, z)), i, k) for i, (unit, x, z, *_y) in enumerate(stay)
+                       for k, s in enumerate(mine) if s["creature_id"] == unit)
+        chosen = {}
+        for d, i, k in pairs:
+            if d <= SHARE_REACH ** 2 and i not in chosen and k not in chosen.values():
+                chosen[i] = k
+        moved = 0
+        for i, (unit, x, z, *y) in enumerate(stay):
+            if i not in chosen:
+                raise ValueError("world %d: no spawn of %d near (%s, %s)" % (world, unit, x, z))
+            position = mine[chosen[i]]["position"]
+            spot = [x, *(y or position[1:2]), z]
+            moved += position != spot
+            position[:] = spot
+        gone = {id(s) for k, s in enumerate(mine) if k not in chosen.values()}
+        zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if id(s) not in gone]
+        if gone or moved:
+            done.append((units, len(gone), moved))
+    return done
+
+
+def still_left_out(skipped, plural=PLURAL_NAMES):
+    """The left-out list without the archive's rows step 10 has a unit for."""
+    found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
+    return [e for e in skipped if (e.get("world_id", WORLD_ID), e.get("jh_id")) not in found]
+
+
+def counted(tables):
+    """The Creature2 ids the steps of any quest count."""
+    return frozenset(c for o in tables["objectives"].values()
+                     for c in step_units(o, tables["creatures"], tables["groups"]))
+
+
+def transient(creature_id, row):
+    """Why a unit is one an ability makes for a while, or None."""
+    if creature_id in TRANSIENT_UNITS:
+        return "made for a while: " + TRANSIENT_UNITS[creature_id]
+    if TRANSIENT.search(row.get("description") or ""):
+        return "made for a while by an ability (description)"
+    return None
+
+
+def leave_out_transients(zone, tables):
+    """Step 12 on `zone` (changed in place). Returns the left-out entries, one for each unit."""
+    keep, reasons = counted(tables), {}
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        c = s["creature_id"]
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        if reason:
+            reasons[c] = reason
+    for kind in ("creature_spawns", "object_spawns"):
+        zone[kind] = [s for s in zone[kind] if s["creature_id"] not in reasons]
+    return [tag({"name": tables["name"](c), "creature_id": c, "reason": reasons[c]}, zone["world_id"])
+            for c in sorted(reasons)]
 
 
 def client_tables():
@@ -974,7 +1311,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8 and 6 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -986,12 +1323,18 @@ def finish(zone, tables):
         print("world %d: %d spawn(s) out of places where nobody stands" % (zone["world_id"], cleared))
     for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
+    for unit, n in add_plural_names(zone, tables):
+        print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
+    for units, n, moved in share_places(zone):
+        print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
+              % (zone["world_id"], list(units), n, moved))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
-    ap.add_argument("--share-only", action="store_true", help="only steps 5 to 8, on every world of the file as it is")
+    ap.add_argument("--share-only", action="store_true",
+                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
@@ -1001,7 +1344,9 @@ def main():
         out = Path(args.out)
         doc, tables = json.loads(out.read_text()), client_tables()
         for zone in doc["zone_spawns"]:
+            doc["skipped"] += leave_out_transients(zone, tables)
             finish(zone, tables)
+        doc["skipped"] = still_left_out(doc["skipped"])
         out.write_text(json.dumps(doc, indent=1) + "\n")
         return
     if not args.extract:
@@ -1013,7 +1358,9 @@ def main():
         resolved = more.get("resolved", [])
         extract.setdefault("farside_quest_creatures", more.get("farside_quest_creatures", []))
     zone, skipped = build(extract, resolved, args.world, args.zone_name)
-    finish(zone, client_tables())
+    tables = client_tables()
+    skipped += leave_out_transients(zone, tables)
+    finish(zone, tables)
     out = Path(args.out)
     zones, skipped = merge(json.loads(out.read_text()) if out.exists() else None, zone, skipped)
     doc = {
@@ -1025,7 +1372,7 @@ def main():
         "provenance": "derived",
         "basis": BASIS,
         "zone_spawns": zones,
-        "skipped": skipped,
+        "skipped": still_left_out(skipped),
     }
     out.write_text(json.dumps(doc, indent=1) + "\n")
     print("world %d: %d creature spawns, %d object spawns, %d archive creatures left out"

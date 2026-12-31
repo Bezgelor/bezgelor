@@ -189,6 +189,35 @@ defmodule BezgelorProtocol.ClientOracle.CombatPacketsTest do
     assert words == [101, 102, 103, 104, 105, 106, 1, 0, 0, 2, 8, @caster, @mob, 58591, 2]
   end
 
+  # The unpacked struct (0x14009f6b0): the damage, its type, then what the event 0x14060e330 names nShield, nAbsorption,
+  # nOverkill and nGlanceAmount, the vulnerable bit, the heals (a count and a pointer), the cast data.
+  test "ServerCombatLog Transference entry: the client reads every field as sent" do
+    entry =
+      {:transference,
+       %{
+         mitigated_damage: 101,
+         damage_type: 2,
+         shield: 102,
+         absorption: 103,
+         overkill: 104,
+         glance: 105,
+         target_vulnerable: true,
+         heals: [%{unit_id: @caster, amount: 106, overheal: 107}],
+         cast_data: @cast_data
+       }}
+
+    payload = ClientOracle.encode(ServerCombatLog, %ServerCombatLog{entry: entry})
+    assert :ok = ClientOracle.accepts?(:server_combat_log, payload)
+
+    {:ok, %{struct: struct}} = ClientOracle.unpack(:server_combat_log, payload)
+    <<type::little-32, _::32, fields::binary>> = Base.decode16!(struct, case: :mixed)
+    <<amounts::binary-size(32), _heals::binary-size(8), cast_data::binary-size(16), _::binary>> = fields
+
+    assert type == 15
+    assert for(<<w::little-32 <- amounts>>, do: w) == [101, 2, 102, 103, 104, 105, 1, 1]
+    assert for(<<w::little-32 <- cast_data>>, do: w) == [@caster, @mob, 58591, 2]
+  end
+
   test "ServerSpellGo with a Multi-Hit as the hit's additional result" do
     multi = %{raw_damage: 4, raw_scaled_damage: 4, adjusted_damage: 3, absorbed_amount: 1}
     effect = %{spell4_effect_id: 100, effect_unique_id: 1, damage: Map.put(@damage, :multi_hit, multi)}

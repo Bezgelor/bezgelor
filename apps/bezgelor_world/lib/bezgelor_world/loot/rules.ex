@@ -22,7 +22,9 @@ defmodule BezgelorWorld.Loot.Rules do
       item is free for all;
     * **master**: only the master looter (the group leader) can assign it, to
       a member near the corpse; after `master_ffa_after_ms`, or if the master
-      leaves, anyone.
+      leaves, anyone;
+    * **personal** (no rule of the group's): its owner alone, for as long as it
+      lies there.
 
   Need is allowed when the roller can use the item: by class, as the client's
   `GameLib.IsNeedRollAllowed` asks (FUN_14070cce0: the item's proficiency
@@ -32,7 +34,8 @@ defmodule BezgelorWorld.Loot.Rules do
 
   @rules %{0 => :ffa, 1 => :round_robin, 2 => :need_before_greed, 3 => :master}
 
-  @type rule :: :ffa | :round_robin | :need_before_greed | :master
+  @type rule ::
+          :ffa | :round_robin | :need_before_greed | :master | {:personal, non_neg_integer()}
   @type settings :: %{
           loot_rule: 0..3,
           loot_rule_threshold: 0..3,
@@ -60,17 +63,21 @@ defmodule BezgelorWorld.Loot.Rules do
   @doc """
   The initial state of a drop for `members` (the party's guids, ordered):
   `%{rule, can_loot (MapSet), state (:open | :rolling | :master), master,
-  rolls, ffa_at}`, and the round-robin counter after it.
+  rolls, ffa_at, owned_by}` (`owned_by`: the player a personal drop belongs
+  to, else nil), and the round-robin counter after it.
   """
   @spec open(rule(), [non_neg_integer()], map()) :: {map(), non_neg_integer()}
   def open(rule, members, opts) do
     now = Map.fetch!(opts, :now)
     counter = Map.get(opts, :round_robin, 0)
-    base = %{rule: rule, master: nil, rolls: %{}, roll_deadline: nil, ffa_at: nil}
+    base = %{rule: rule, master: nil, rolls: %{}, roll_deadline: nil, ffa_at: nil, owned_by: nil}
 
     case rule do
       :ffa ->
         {Map.merge(base, %{can_loot: MapSet.new(members), state: :open}), counter}
+
+      {:personal, guid} ->
+        {Map.merge(base, %{can_loot: MapSet.new([guid]), state: :open, owned_by: guid}), counter}
 
       :round_robin ->
         owner = Enum.at(members, rem(counter, max(length(members), 1)))

@@ -1,5 +1,5 @@
 {
- "_comment": "Designed moves of captured units (docs/design/designed-values.md, 'Designed spawns'): a captured unit the player cannot reach where the capture put it is moved to where the player can use it. Each entry names the captured spawn (creature and position, matched within 5 cm), where it goes, and the basis. Hand-written, not generated.",
+ "_comment": "Designed moves of captured units (docs/design/designed-values.md, 'Designed spawns'): a captured unit the player cannot reach where the capture put it is moved to where the player can use it. Each entry names the captured spawn (creature and position, matched within 5 cm), where it goes (or the way it faces, or the pose it stands in), and the basis. An entry with `one_unit` says something of that unit alone: it is put on the floor under it, or it is a second capture of another and goes. It and the others of its creature walk about by the rules of tools/idle_wander as before; without the mark all of a creature that is named here stand. Hand-written, not generated.",
  "moves": [
   {
    "world_id": 870,
@@ -659,6 +659,557 @@
    ],
    "label": "World Destroyer Control Panel, Megatech Station (quest 7488 Electrical Disturbance)",
    "basis": "derived: the archive's sighting is cut to whole metres; the unit's own step marks its place, WorldLocation2 28612 (step 13570). The facing is that row's. The height is the archive's: the panel sits on its stand (36580, designed_scenery.json), whose model is 1.81 m high, on the platform's floor at -935.29, as a recording shows it (https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276)."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 23977,
+   "from": [
+    -4582.715,
+    -855.942,
+    -2041.042
+   ],
+   "to": [
+    -4582.715,
+    -858.316,
+    -2041.042
+   ],
+   "label": "Q5513 - Keeper Akhin - Deradune Tr 2 - Bloodtalon Hold [DR2-CBC]",
+   "basis": "designed: the capture has this unit 2.4 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36127,
+   "from": [
+    -2275.959,
+    -927.202,
+    -1604.985
+   ],
+   "label": "Strawgrazer Calf (Auroria), a second capture of one calf (retired)",
+   "basis": "designed: the capture holds this calf twice at the same x and z, 1.9 m apart in height; this one hangs 2.5 m over the ground above the other. A designed removal, not retail evidence.",
+   "retire": true,
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31931,
+   "from": [
+    -1520.695,
+    -925.6385,
+    -484.4478
+   ],
+   "to": [
+    -1520.695,
+    -927.849,
+    -484.4478
+   ],
+   "label": "Voreth Bonebinder - Auroria - Tract 4 - D5 - Osun F Caster - Warherald's Way",
+   "basis": "designed: the capture has this unit 2.2 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 27505,
+   "from": [
+    1281.349,
+    -721.0351,
+    -2109.656
+   ],
+   "to": [
+    1281.349,
+    -723.25,
+    -2109.656
+   ],
+   "label": "Warpwood Rootgrabber - Q6190 Tear'em Out... - Wilderrun [WI1-CBC]",
+   "basis": "designed: the capture has this unit 2.2 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 61957,
+   "from": [
+    2612.921,
+    -767.1917,
+    -4544.222
+   ],
+   "to": [
+    2612.921,
+    -772.121,
+    -4544.222
+   ],
+   "label": "[BAM] Manglepaw Devourer - Girrok - D6 - Bruiser - Wilderrun - T2 - MB [WI2-CBC] DJU",
+   "basis": "designed: the capture has this unit 4.9 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 48935,
+   "from": [
+    2727.826,
+    -682.6944,
+    -2773.265
+   ],
+   "to": [
+    2727.826,
+    -684.79,
+    -2773.265
+   ],
+   "label": "Undergrove Sporeling - Rootbrute Cluster Adds - Wilderrun [WI1-CBC]",
+   "basis": "designed: the capture has this unit 2.1 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 26003,
+   "from": [
+    2242.85,
+    -1053.966,
+    1025.566
+   ],
+   "to": [
+    2242.85,
+    -1061.232,
+    1025.566
+   ],
+   "label": "Colossal Gronyx - Whitevale Tract 4 - BB3 [WV4-CBC]",
+   "basis": "designed: the capture has this unit 7.3 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 26861,
+   "from": [
+    3554.268,
+    -985.0027,
+    1230.724
+   ],
+   "to": [
+    3554.268,
+    -989.324,
+    1230.724
+   ],
+   "label": "Snowswept Yeti - Whitevale Tract 4.1 - BB3 [WV4-CBC]",
+   "basis": "designed: the capture has this unit 4.3 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16665,
+   "from": [
+    5508.713,
+    -1003.374,
+    -2823.598
+   ],
+   "to": [
+    5508.713,
+    -1005.794,
+    -2823.598
+   ],
+   "label": "Galeras - Shaleclaw Stinger - Tract 3 [GA3-CBC]",
+   "basis": "designed: the capture has this unit 2.4 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 71965,
+   "from": [
+    6886.38,
+    -535.4409,
+    -2503.11
+   ],
+   "to": [
+    6886.38,
+    -537.863,
+    -2503.11
+   ],
+   "label": "Galeras - 4 - King Plush Striker - D8 - [WBT] - KDM",
+   "basis": "designed: the capture has this unit 2.4 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 426,
+   "creature_id": 13118,
+   "from": [
+    4566.415,
+    -737.0848,
+    -5544.462
+   ],
+   "to": [
+    4566.415,
+    -739.765,
+    -5544.462
+   ],
+   "label": "Northern Wilds - MeleeDPS [NW-CBC]",
+   "basis": "designed: the capture has this unit 2.7 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 990,
+   "creature_id": 27449,
+   "from": [
+    -588.2647,
+    -945.6163,
+    -3604.237
+   ],
+   "to": [
+    -588.2647,
+    -948.75,
+    -3604.237
+   ],
+   "label": "Barkblight Feeder - Standard 1 - Everstar Grove [EG-CBC]",
+   "basis": "designed: the capture has this unit 3.1 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 990,
+   "creature_id": 29870,
+   "from": [
+    -2.8938,
+    -918.1422,
+    -3540.993
+   ],
+   "to": [
+    -2.8938,
+    -920.149,
+    -3540.993
+   ],
+   "label": "Bloodbloom Avenger - Aurin Female - Combat NPC",
+   "basis": "designed: the capture has this unit 2.0 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 52840,
+   "from": [
+    412.8158,
+    -946.0274,
+    -4478.085
+   ],
+   "to": [
+    412.8158,
+    -948.308,
+    -4478.085
+   ],
+   "label": "Silvertail Stinger - Grimvault - T2 - E1 - [GV2-CBC]",
+   "basis": "designed: the capture has this unit 2.3 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 52840,
+   "from": [
+    420.6232,
+    -949.0137,
+    -4472.542
+   ],
+   "to": [
+    420.6232,
+    -951.036,
+    -4472.542
+   ],
+   "label": "Silvertail Stinger - Grimvault - T2 - E1 - [GV2-CBC]",
+   "basis": "designed: the capture has this unit 2.0 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 46459,
+   "from": [
+    -738.9001,
+    -944.5516,
+    -3853.84
+   ],
+   "to": [
+    -738.9001,
+    -955.0,
+    -3853.84
+   ],
+   "label": "Jacked Jabbit - Grimvault - T2 - E1 - [GV2-CBC] - T1E3 - MLB1",
+   "basis": "designed: the capture has this unit 10.4 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 46459,
+   "from": [
+    -397.9132,
+    -945.2382,
+    -3776.512
+   ],
+   "to": [
+    -397.9132,
+    -955.0,
+    -3776.512
+   ],
+   "label": "Jacked Jabbit - Grimvault - T2 - E1 - [GV2-CBC] - T1E3 - MLB1",
+   "basis": "designed: the capture has this unit 9.8 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 47457,
+   "from": [
+    1209.817,
+    -951.9894,
+    287.4228
+   ],
+   "to": [
+    1209.817,
+    -954.403,
+    287.4228
+   ],
+   "label": "Wildmane Howler - Grimvault - T1 - E1 - [GV1-CBC]",
+   "basis": "designed: the capture has this unit 2.4 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 47775,
+   "from": [
+    1576.426,
+    -696.3728,
+    1864.841
+   ],
+   "to": [
+    1576.426,
+    -698.655,
+    1864.841
+   ],
+   "label": "Subject S- Leviathan - Malgrave PC - Stage 2 Friendly Capture - ARY",
+   "basis": "designed: the capture has this unit 2.3 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38079,
+   "from": [
+    2698.415,
+    -1011.911,
+    -1181.656
+   ],
+   "to": [
+    2699.715,
+    -1014.224,
+    -1182.956
+   ],
+   "label": "Spineridge Agent - D2 Claws - Grimvault - T1 - E2 - & - T2 - E3 - [GV1-CBC] - Tract 1.2 - BB7",
+   "basis": "designed: the capture has this unit 2.3 m over the floor, at a slanting wall of light that the client treats as a solid: the client draws it hanging there, and a character dropped there comes to rest 1 to 1.3 m over the floor. Moved 1.8 m away from the wall onto the floor, where a dropped character stands.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 49369,
+   "from": [
+    2146.517,
+    -981.5941,
+    -1150.655
+   ],
+   "to": [
+    2146.517,
+    -985.116,
+    -1150.655
+   ],
+   "label": "Filthclaw Freak (was Creeping Malverine) - D2 Melee - Grimvault - T1 - E2 - & - T2 - E3 - [GV1-CBC] - Tract 1.2 - BB7",
+   "basis": "designed: the capture has this unit 3.5 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 48145,
+   "from": [
+    1908.304,
+    -998.419,
+    -1197.228
+   ],
+   "to": [
+    1908.304,
+    -1000.433,
+    -1197.228
+   ],
+   "label": "Rotwind Creeper - Grimvault - T1 - E2 - & - T2 - E3- [GV1-CBC] - ALT",
+   "basis": "designed: the capture has this unit 2.0 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 49369,
+   "from": [
+    1827.265,
+    -982.7334,
+    -1166.724
+   ],
+   "to": [
+    1827.265,
+    -985.533,
+    -1166.724
+   ],
+   "label": "Filthclaw Freak (was Creeping Malverine) - D2 Melee - Grimvault - T1 - E2 - & - T2 - E3 - [GV1-CBC] - Tract 1.2 - BB7",
+   "basis": "designed: the capture has this unit 2.8 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 55000,
+   "from": [
+    3878.966,
+    -851.7314,
+    -3868.751
+   ],
+   "to": [
+    3878.966,
+    -853.904,
+    -3868.751
+   ],
+   "label": "Grimvault - T4 - Snoglug - Corrupted",
+   "basis": "designed: the capture has this unit 2.2 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54997,
+   "from": [
+    3479.547,
+    -843.8089,
+    -3936.493
+   ],
+   "to": [
+    3479.547,
+    -848.894,
+    -3936.493
+   ],
+   "label": "Grimvault - T4 - Shadow Peep - Corrupted",
+   "basis": "designed: the capture has this unit 5.1 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 47186,
+   "from": [
+    3055.649,
+    -775.2886,
+    2977.203
+   ],
+   "to": [
+    3055.649,
+    -777.296,
+    2977.203
+   ],
+   "label": "Malgrave PC - Exile Citizen NPC M - ARY",
+   "basis": "designed: the capture has this unit 2.0 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54857,
+   "from": [
+    4364.972,
+    -976.1308,
+    -4641.479
+   ],
+   "to": [
+    4364.972,
+    -978.364,
+    -4641.479
+   ],
+   "label": "Grimvault - T4 - Eldan Protector",
+   "basis": "designed: the capture has this unit 2.2 m in the air. In the client's own map (terrain, buildings and props, tools/placement_check) nothing holds it up, and no captured unit it could stand on is there. Lowered onto the floor under it, same x and z, where it stands free.",
+   "one_unit": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25264,
+   "from": [
+    -2676.64,
+    -880.6394,
+    -1785.201
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2686.125,
+    -880.6746,
+    -1751.487
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2650.552,
+    -880.4846,
+    -1749.831
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25265,
+   "from": [
+    -2688.037,
+    -880.579,
+    -1774.113
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25266,
+   "from": [
+    -2661.194,
+    -880.3191,
+    -1780.654
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2662.846,
+    -880.4644,
+    -1758.086
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2681.403,
+    -880.4644,
+    -1745.324
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 25267,
+   "from": [
+    -2661.597,
+    -880.5383,
+    -1750.614
+   ],
+   "stand_state": 9,
+   "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
+   "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
   }
  ]
 }

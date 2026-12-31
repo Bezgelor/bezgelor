@@ -21,6 +21,7 @@ defmodule BezgelorWorld.CinematicTest do
     ElderootBurns,
     EverstarGroveOnCreate,
     FallenStars,
+    ForestFightsBack,
     InfestationArrival,
     InfestationDeparture,
     LevianBayElderCube,
@@ -72,6 +73,7 @@ defmodule BezgelorWorld.CinematicTest do
     RageLogicDeparture,
     TreacherousTerritory,
     TresayneIntro,
+    ForestFightsBack,
     FallenStars.Morgano,
     FallenStars.Ravar
   ]
