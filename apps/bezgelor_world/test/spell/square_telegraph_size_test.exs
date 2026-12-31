@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.SquareTelegraphSizeTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
+  alias BezgelorWorld.Spell.{Caster, TelegraphRows}
 
   # {ability, Spell4 id of tier 1, how far ahead of the caster its squares end}
   @squares [
@@ -73,6 +74,28 @@ defmodule BezgelorWorld.Spell.SquareTelegraphSizeTest do
       refute hit?.({side * (1.85 + radius), 0.0, -10.0}, radius)
       assert hit?.({0.0, 0.0, -(34.9 + radius)}, radius)
       refute hit?.({0.0, 0.0, -(35.1 + radius)}, radius)
+    end
+  end
+
+  # Lanes that go off piece after piece. Stinger Charge hit its target once in all 287 retail casts read; Furious Charge has
+  # pieces of 5 m with 1 m between them.
+  for {name, spell4_id, one, two} <- [
+        {"Furious Charge", 53_506, [4.0, 5.4, 5.6, 11.4, 11.6, 15.0], []},
+        {"Bum Rush", 58_512, [3.0, 4.4, 5.6, 9.4, 10.6, 14.4, 15.6], [5.0, 10.0, 15.0]}
+      ] do
+    test "#{name}'s pieces take a player near a joint once, at the joint itself twice where they touch" do
+      {:ok, spell4} = Store.get(:spells, unquote(spell4_id))
+      unit = %{position: {0.0, 0.0, 0.0}, rotation: {0.0, 0.0, 0.0}, hit_radius: 1.0}
+      pieces = for t <- Caster.telegraphs(spell4, unit), TelegraphRows.segment?(t), do: t
+      hits = fn ahead, side -> Enum.count(pieces, &Telegraph.inside?(&1, {side, 0.0, -ahead}, 1.0)) end
+
+      for d <- unquote(one), do: assert(hits.(d, 0.0) == 1, "#{hits.(d, 0.0)} pieces at #{d} m")
+      # A known limit, as before (docs/design/designed-values.md).
+      for d <- unquote(two), do: assert(hits.(d, 0.0) == 2, "#{hits.(d, 0.0)} pieces at #{d} m")
+      # The sides take the whole radius.
+      half = hd(pieces).telegraph_damage.param00 / 2
+      assert hits.(3.0, half + 0.9) == 1
+      assert hits.(3.0, half + 1.1) == 0
     end
   end
 end

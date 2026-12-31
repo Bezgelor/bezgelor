@@ -10848,6 +10848,7 @@ defmodule BezgelorWorld.Spell.Caster do
          do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
+    |> then(&if(CastMethod.of(spell4) == CastMethod.multiphase(), do: TelegraphRows.mark_segments(&1), else: &1))
   end
 
   # A spell for a point (`@target_type_field`) with a row the client draws at its field position.

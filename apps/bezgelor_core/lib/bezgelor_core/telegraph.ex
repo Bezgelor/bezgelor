@@ -114,8 +114,20 @@ defmodule BezgelorCore.Telegraph do
   Is a unit at `position` with `hit_radius` inside the telegraph? A Rectangle takes a unit whose body touches it, the
   whole hit radius from its edge; every other shape counts half the hit radius, as NexusForever does. Retail logs show
   the whole radius for lanes (docs/design/designed-values.md, "Telegraphs: squares and rectangles").
+
+  A piece of a lane that goes off piece after piece (`segment?` in its row, set by
+  `BezgelorWorld.Spell.TelegraphRows.mark_segments/1`) counts half at its two ends, or two pieces would hit whoever stands
+  near where they meet; its sides count the whole.
   """
   @spec inside?(t(), vec3(), number()) :: boolean()
+  def inside?(%__MODULE__{telegraph_damage: %{segment?: true} = td} = t, position, hit_radius) do
+    {along, _across} = in_frame(t, position)
+    margin = hit_radius * 0.5
+
+    along >= -margin and along <= param(td, :param02) + margin and
+      inside?(%{t | telegraph_damage: %{td | segment?: false}}, position, hit_radius)
+  end
+
   def inside?(%__MODULE__{telegraph_damage: td} = t, position, hit_radius) do
     whole_radius = hit_radius
     hit_radius = hit_radius * 0.5
@@ -158,6 +170,15 @@ defmodule BezgelorCore.Telegraph do
       _ ->
         false
     end
+  end
+
+  @doc "How far ahead of where a telegraph is placed, and how far beside it, a point lies (units, as the telegraph faces)."
+  @spec in_frame(t(), vec3()) :: {along :: float(), across :: float()}
+  def in_frame(%__MODULE__{position: {cx, _, cz}, yaw: yaw}, {px, _, pz}) do
+    a = yaw + @pi / 2
+    {fx, fz} = {:math.cos(a), -:math.sin(a)}
+    {dx, dz} = {px - cx, pz - cz}
+    {dx * fx + dz * fz, dz * fx - dx * fz}
   end
 
   # From where a box is placed to its farthest corner: a square lies about that point, a rectangle ahead of it.

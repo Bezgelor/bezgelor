@@ -101,6 +101,8 @@ def inside(area, x, z, caster):
         return a - r <= away <= b + r
     if shape in (2, 7):  # square, rectangle: a wide and c long, whole sizes; a rectangle starts at the caster
         near, far = (0.0, c) if shape == 7 else (-c / 2, c / 2)
+        if area.get('segment') and not near - r <= z <= far + r:  # half the radius at the ends of a piece of a lane
+            return False
         return math.hypot(max(abs(x) - a / 2, 0.0), max(near - z, z - far, 0.0)) <= edge(shape)
     if shape == 3:  # cross
         return min(abs(x), abs(z)) <= a / 2 + r and max(abs(x), abs(z)) <= c / 2 + r
@@ -115,6 +117,23 @@ def inside(area, x, z, caster):
 def edge(shape):
     """How far from an area's edge a player is still hit: a rectangle takes the whole hit radius, other shapes half."""
     return 2 * PLAYER_RADIUS if shape == 7 else PLAYER_RADIUS
+
+
+def follows(a, b):
+    """Does the piece `b` of a lane begin where `a` ends and go off in another phase (Spell.TelegraphRows `mark_segments/1`)?"""
+    if a.get('damageShapeEnum') != 7 or b.get('damageShapeEnum') != 7:
+        return False
+    if (a.get('rotationDegrees') or 0) != (b.get('rotationDegrees') or 0) \
+            or ((a.get('telegraphDamageFlags') or 0) ^ (b.get('telegraphDamageFlags') or 0)) & 0x40:
+        return False
+    fa, fb = a.get('phaseFlags') or 0, b.get('phaseFlags') or 0
+    if not fa or not fb or fb & fa & -fa or fa & fb & -fb:
+        return False
+    x, z = ((b.get(k) or 0.0) - (a.get(k) or 0.0) for k in ('xPositionOffset', 'zPositionOffset'))
+    turn = math.radians(a.get('rotationDegrees') or 0.0)
+    x, z = x * math.cos(turn) - z * math.sin(turn), x * math.sin(turn) + z * math.cos(turn)
+    long, other = a.get('param02') or 0.0, b.get('param02') or 0.0
+    return abs(x) <= 0.1 and abs(z - long) <= min(long, other) / 2
 
 
 def in_cone(away, angle, start, end, width):
@@ -496,18 +515,28 @@ class Model:
     def rank(self, cid):
         return self.creatures[cid]['creature2DifficultyId']
 
-    def spots(self, wheres, caster):
+    def shapes(self, sid, ids):
+        """{id: TelegraphDamage row} of a spell, the pieces of a lane that goes off piece after piece marked `segment`."""
+        lanes = [self.telegraph_damage[t['telegraphDamageId']] for t in self.telegraphs.get(sid, [])
+                 if t.get('telegraphDamageId') in self.telegraph_damage]
+        rows = {i: self.telegraph_damage[i] for i in ids}
+        pieces = {i for i, row in rows.items() if any(follows(row, other) or follows(other, row) for other in lanes)}
+        if not pieces or all(phase < 0 for _, phase in self.steps(sid)):
+            return rows
+        return {i: {**row, 'segment': True} if i in pieces else row for i, row in rows.items()}
+
+    def spots(self, sid, wheres, caster):
         """The sets of telegraphs (`lands`) that a player can stand in at once, for every place around the creature."""
-        if (wheres, caster) not in self._spots:
-            rows = {i: self.telegraph_damage[i] for w in wheres for i in w}
+        if (sid, wheres, caster) not in self._spots:
+            rows = self.shapes(sid, {i for w in wheres for i in w})
             n = math.ceil(max(reach(t, caster) for t in rows.values()) / STEP)
             # Half a step off the middle: no place lies on the edge of a shape with whole or quarter sizes.
             steps, hits = [(i + 0.5) * STEP for i in range(-n - 1, n + 1)], set()
             for x in steps:
                 for z in steps:
                     hits.add(frozenset(i for i, t in rows.items() if inside(t, x, z, caster)))
-            self._spots[wheres, caster] = list({frozenset(w for w in wheres if not hit.isdisjoint(w)) for hit in hits})
-        return self._spots[wheres, caster]
+            self._spots[sid, wheres, caster] = list({frozenset(w for w in wheres if not hit.isdisjoint(w)) for hit in hits})
+        return self._spots[sid, wheres, caster]
 
     def cones(self, sid):
         """Has the spell a cone, the only shape that grows with its caster?"""
@@ -531,7 +560,7 @@ class Model:
             moved = any(at < last and (e['effectType'] == FORCED_MOVE or e['effectType'] == CC_STATE_SET
                                        and (e.get('dataBits00') or 0) in MOVED_BY) for at, e, _ in cast)
             apart = not moved and len({(t.get('targetTypeFlags') or 0) & AT_TARGET for t in rows.values()}) == 1
-            spots = self.spots(frozenset(wheres), key[1]) if len(wheres) > 1 and apart else [frozenset(wheres)]
+            spots = self.spots(sid, frozenset(wheres), key[1]) if len(wheres) > 1 and apart else [frozenset(wheres)]
             self._places[key] = [[(at, e) for at, e, where in hits if spot.issuperset(where)] for spot in spots]
         return self._places[key]
 
@@ -564,7 +593,7 @@ class Model:
         # A late row takes who stood there at its execution.
         hits = sorted(((at - self.late(e['spellId'], e), e, where) for at, e, _, where in self.executions(sid, rank=rank)
                        if (e.get('targetFlags') or 0) & HITS_OTHERS and e['effectType'] in DAMAGES), key=lambda h: h[0])
-        rows = {i: self.telegraph_damage[i] for _, _, where in hits for w in where for i in w}
+        rows = self.shapes(sid, {i for _, _, where in hits for w in where for i in w})
         if len(self.places(sid, caster, rank)) < 2:
             return []
         n = math.ceil(max(reach(t, caster) for t in rows.values()) / RUN_STEP)
