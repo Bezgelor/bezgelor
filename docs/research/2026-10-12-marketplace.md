@@ -250,10 +250,9 @@ makes them fail.
 2. **`OwnerCharacterId` and `TopBidderCharacterId`** are the character's database
    id; if the client compares them with a different identity form, "own
    auction" and "top bidder" labels will be wrong (the checklist checks both).
-3. **Which items the client lists as commodities** comes from a predicate in its
-   tables we did not decode (`GetCommodityFamilies`); the server accepts any
-   stackable, non-bag, non-retired item. An item the client lists but the
-   server refuses shows as "invalid item".
+3. **Which items the client lists as commodities.** Answered 2026-12-30: the
+   check at 0x1406197b0 (flags of family, category and type; no stack size), which
+   the server now makes too (`Rules.commodity_item?/1`).
 4. **The listing fee shown by the window** (`CreateSellOrderCostBox`) is the
    client's own calculation. Answered 2026-12-10: the server charged
    `max(100, 25% x value x quantity)`; the client takes 25% of the vendor sell

@@ -24255,12 +24255,16 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   `nMaxSlots - nBuy` and `nMaxSlots - nSell` separately. Where:
   `Rules.order_limit/2`, `Db.place_order(:order_limit)`. Status: designed
   (reading of the Lua).
-- **A CX order is for stackable, non-bag, non-retired items; an AH listing for
+- **A CX order is for what the client lists as a commodity; an AH listing for
   any non-retired item that is not bound** (a bound stack of a commodity is
-  skipped when selling). The client lists commodity categories from its own
-  tables (`GetCommodityFamilies`), whose predicate we did not decode; this is
-  the server's check that an item could be one. Where:
-  `Rules.commodity_item?/1`, `Rules.auctionable?/1`. Status: designed.
+  skipped when selling). A commodity: the flags of the item's family, category and
+  type together have 0x8000 and 0x80, it does not bind on pickup (bindFlags 8), does
+  not vanish on logout or a zone change (flags 0xC0) and is not retired (0x4000).
+  Its stack size does not count: most dyes do not stack (GitHub 4405), and a large
+  order of them comes in several mails. Source: the client's own check
+  (WildStar64.exe 1.7.8.16042, 0x1406197b0; the flags are joined at 0x1404448f1).
+  Where: `Rules.commodity_item?/1`, `Rules.auctionable?/1`. Status: reference (CX),
+  designed (AH).
 - **The commodity price statistics are unit-weighted averages of the best 1,
   10 and 50 units per side, rounded to the nearest copper; 0 when the side is
   empty or has fewer units than asked** (it averages what there is). The

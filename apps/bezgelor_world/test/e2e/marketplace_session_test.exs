@@ -28,7 +28,8 @@ defmodule BezgelorWorld.E2E.MarketplaceSessionTest do
   # marketplace_test.exs. 13176, the weapon this test used before, carries 0x08 and the auction
   # house refuses it (Trade.Rules.soulbound?/2).
   @weapon 50_873
-  @material 15_891
+  # Major Potion of Vision: stacks to 99.
+  @material 11_531
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
 
   # InteractionType

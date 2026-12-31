@@ -86,7 +86,8 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   # (Item2 bind_flags 0x08): mail, the auction house and the guild bank refuse soulbound items.
   @single 175
   @weapon 50_873
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @vendor_item 13_179
   @sword 5465
   @guild_stack 6_066

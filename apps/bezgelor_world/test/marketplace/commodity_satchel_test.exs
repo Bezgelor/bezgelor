@@ -115,8 +115,8 @@ defmodule BezgelorWorld.Marketplace.CommoditySatchelTest do
     )
   end
 
-  test "the Eldan Power Fragment is a bind-on-pickup commodity and a satchel material" do
-    assert BezgelorWorld.Marketplace.Rules.commodity_item?(@eldan_fragment)
+  test "the Eldan Power Fragment is a bind-on-pickup satchel material and no commodity" do
+    refute BezgelorWorld.Marketplace.Rules.commodity_item?(@eldan_fragment)
     assert BezgelorWorld.SupplySatchel.material_id(@eldan_fragment) == @eldan_material
     assert BezgelorWorld.Trade.Rules.soulbound?(@eldan_fragment)
   end
@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Marketplace.CommoditySatchelTest do
     assert Db.holdings().open_orders == 0
   end
 
-  test "a bind-on-pickup commodity in the bags cannot be sold, and stays", %{seller: s} do
+  test "a bind-on-pickup material in the bags cannot be sold, and stays", %{seller: s} do
     give(s, @eldan_fragment, 10, 250)
 
     assert %ServerCommodityOrderResult{result: :item_bad_id} = result(sell_item(s, @eldan_fragment, 10))

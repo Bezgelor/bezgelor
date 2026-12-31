@@ -26,7 +26,8 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
   # greatsword; Technologist 2958: 2 Omni-Plasm (satchel) + 5 Yellowbell -> 5 Yellowbell Serum.
   @single 175
   @weapon 50_873
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @vendor_item 13_179
   @sword 5465
   @omni_plasm 14_781
