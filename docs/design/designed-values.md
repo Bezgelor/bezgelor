@@ -6899,6 +6899,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+- **A speed multiplier row with no value holds the unit still** (2026-12-31): a UnitPropertyModifier of
+  MoveSpeedMultiplier (100) or MountSpeedMultiplier (191) whose dataBits02 to 04 are all 0 multiplies by 0. Basis:
+  derived. 199054 is the only row of "Generic Quest - Speed to Zero - Stop Movement" (76732), and 189464 stands beside a
+  Root in the Datascape's "Root (Single Target)" (73179). The client multiplies its unit's speed by the value it is sent
+  and sets no least value (WildStar64 0x1405b4758). No recording of it was found. It holds the Medic of Extricate for
+  200 ms, 600 ms from Tier 1, and the player on an Eldan teleporter (29073) for 1650 ms. The rows of the Engineer's
+  Bruiser Bot, of the Stalker's clones and of creatures have it too, but the server moves those units without reading
+  their speed auras. Before, such a row was read as no change, as it still is on every other property but
+  GravityMultiplier (130), falling damage and Endurance regeneration, which have rules of their own. Open: Polarity
+  Field's and To the Pain's rows that stop a foe's or the Warrior's regeneration. Where: `spell/property_modifiers.ex`
+  `to_zero?/1`. Status: derived.
+
 ## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
 
 - **The SuperMall is the live event `supermall`, off by default.** Its world (3094) and public event 679 belong to it; Winterfest keeps the cities, the holiday dailies and the bags. Provenance derived, basis `designed_live_events.json`. No calendar rule switches it on; it is on by `LIVE_EVENTS`, a GM's `/c holiday supermall on`, or a calendar rule added later. Opening it later is a data edit and a restart, or the GM command live.

@@ -131,15 +131,27 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       per_level: float(Map.get(effect, :dataBits04, 0)),
       budget: budget_scale(effect, property)
     }
-    |> then(&if(weightless?(effect), do: Map.put(&1, :zero, true), else: &1))
+    |> then(&if(to_zero?(effect), do: Map.put(&1, :zero, true), else: &1))
   end
 
-  # A row that multiplies GravityMultiplier by nothing: Drone Glide 55659 (row 132815), whose drone hangs in the air in a
-  # recording. In the rows of other properties a multiplier of 0 is read as none.
-  defp weightless?(%{dataBits00: 130, dataBits01: 1} = effect),
-    do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
+  # A row with no value at all multiplies its property by 0, on the properties where that is known:
+  #   * MoveSpeedMultiplier (100) and MountSpeedMultiplier (191): the unit stands still. 199054 is the only row of
+  #     "Generic Quest - Speed to Zero - Stop Movement" (76732), and 189464 stands beside the Root of the Datascape's
+  #     "Root (Single Target)" (73179). Extricate holds its Medic so for 200 ms, 600 ms from Tier 1. The client
+  #     multiplies its unit's speed by the value it is sent, with no least value (WildStar64 0x1405b4758).
+  #   * GravityMultiplier (130), priority 1: Drone Glide 55659 (row 132815), whose drone hangs in the air in a recording.
+  # `Zone.FallDamage` (FallingDamageMultiplier) and `Zone.Mobility.regen_blocked/1` read such rows of theirs themselves;
+  # on every other property a multiplier of 0 is read as none.
+  @speed_multipliers [100, 191]
 
-  defp weightless?(_effect), do: false
+  defp to_zero?(%{dataBits00: property} = effect) when property in @speed_multipliers,
+    do: valueless?(effect)
+
+  defp to_zero?(%{dataBits00: 130, dataBits01: 1} = effect), do: valueless?(effect)
+  defp to_zero?(_effect), do: false
+
+  defp valueless?(effect),
+    do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
 
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
