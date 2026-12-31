@@ -66,7 +66,7 @@ A fifth rule links a spell whose RavelSignals each wait on the caster standing n
 the ..." steps of Sylvan Test of Spirit (7023, QuestObjectives 12826-12828) are SucceedCSI on the Dig
 Spots 33216, 33224 and 33225, none with an activate spell. Spell4 38040 "Q7023 Dig" (tooltip, a 5 s
 cast) sits only in ActionBarShortcutSet 333, the bar of the quest's Spirit Vind disguise (36424,
-which nothing casts and the server does not model). Its four effects are RavelSignals behind caster
+which no table casts: `BezgelorWorld.Quest.StepForms` puts the player in it). Its four effects are RavelSignals behind caster
 prerequisites of type 16 (the caster's distance to a WorldLocation2): "within 5 m of" 25525, 25526,
 25527 (the Dig Spots' places) and "beyond 5 m of all three". The rule: a quest-tagged,
 tooltip-bearing Spell4 granted by no table but an action bar set, whose effects are all RavelSignals

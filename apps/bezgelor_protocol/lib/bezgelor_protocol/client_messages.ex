@@ -123,6 +123,22 @@ defmodule BezgelorProtocol.ClientMessages do
     |> PacketWriter.to_binary()
   end
 
+  @doc """
+  ClientGameCommand: a press of button `index` of the action bar in ShortcutSet slot `set` (0 the vehicle's): the cast
+  counter u32, the button and the slot 4 bits each, the target's UnitId u32 and Position (3 x float32).
+  """
+  def bar_button(cast_id, set, index, target, {x, y, z} \\ {0.0, 0.0, 0.0}) do
+    PacketWriter.new()
+    |> PacketWriter.write_uint32(cast_id)
+    |> PacketWriter.write_bits(index, 4)
+    |> PacketWriter.write_bits(set, 4)
+    |> PacketWriter.write_uint32(target)
+    |> PacketWriter.write_float32(x / 1)
+    |> PacketWriter.write_float32(y / 1)
+    |> PacketWriter.write_float32(z / 1)
+    |> PacketWriter.to_binary()
+  end
+
   @doc "ClientEntitySelect: UnitId u32."
   def entity_select(unit), do: <<unit::little-32>>
 

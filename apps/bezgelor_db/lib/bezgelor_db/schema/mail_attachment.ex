@@ -26,6 +26,14 @@ defmodule BezgelorDb.Schema.MailAttachment do
     field :random_seed, :integer
     field :enchant_id, :integer
     field :gem_ids, {:array, :integer}, default: []
+    field :circuit, :map
+    field :runes, :map
+    field :imbuement_progress, :integer, default: 0
+
+    # The copy's own level, quality and Prime tier (BezgelorData.ScaledItems); nil: its Item2 row's
+    field :item_level, :integer
+    field :item_quality, :integer
+    field :prime_tier, :integer
   end
 
   @doc false
@@ -43,7 +51,13 @@ defmodule BezgelorDb.Schema.MailAttachment do
       :charges,
       :random_seed,
       :enchant_id,
-      :gem_ids
+      :gem_ids,
+      :circuit,
+      :runes,
+      :imbuement_progress,
+      :item_level,
+      :item_quality,
+      :prime_tier
     ])
     |> validate_required([:index, :item_id])
     |> validate_number(:quantity, greater_than: 0)

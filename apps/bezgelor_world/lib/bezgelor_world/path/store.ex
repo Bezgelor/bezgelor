@@ -2,7 +2,9 @@ defmodule BezgelorWorld.Path.Store do
   @moduledoc """
   Persistence for a player's paths and path missions, used by the zone
   instance that owns the player (`BezgelorWorld.Zone.PlayerPaths`). Writes are
-  made as changes happen, like `BezgelorWorld.Quest.Store`.
+  made as changes happen, like `BezgelorWorld.Quest.Store`; a write inside a
+  database transaction answers `{:error, reason}` when it fails, so that what
+  it belongs to can be undone.
 
   The implementation is `Application.get_env(:bezgelor_world, :path_store)`,
   default `BezgelorWorld.Path.DbStore`. Tests use `BezgelorWorld.Path.MemoryStore`.
@@ -17,9 +19,9 @@ defmodule BezgelorWorld.Path.Store do
               missions: %{non_neg_integer() => mission()},
               activated_at: DateTime.t() | nil
             }
-  @callback save_entry(character_id :: integer(), entry()) :: :ok
-  @callback save_mission(character_id :: integer(), mission()) :: :ok
-  @callback set_active_path(character_id :: integer(), path :: 0..3, at :: DateTime.t()) :: :ok
+  @callback save_entry(character_id :: integer(), entry()) :: :ok | {:error, term()}
+  @callback save_mission(character_id :: integer(), mission()) :: :ok | {:error, term()}
+  @callback set_active_path(character_id :: integer(), path :: 0..3, at :: DateTime.t()) :: :ok | {:error, term()}
 
   @doc "The configured implementation."
   @spec impl() :: module()
@@ -44,7 +46,7 @@ defmodule BezgelorWorld.Path.DbStore do
 
   @impl true
   def load(character_id, active_path) do
-    WriteBehind.flush(character_id, [:paths])
+    WriteBehind.flush!(character_id, [:paths])
 
     %{
       entries: Paths.entries(character_id, active_path),
@@ -76,9 +78,9 @@ defmodule BezgelorWorld.Path.DbStore do
 
   defp logged(:ok, _what), do: :ok
 
-  defp logged({:error, reason}, what) do
+  defp logged({:error, reason} = error, what) do
     Logger.warning("[Path] saving #{what} failed: #{inspect(reason)}")
-    :ok
+    error
   end
 end
 

@@ -70,6 +70,35 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLiveTest do
     assert has_element?(view, "#report-#{r2.id}")
   end
 
+  test "a withdrawn report has its badge, its filter, and when and from what it was withdrawn", %{conn: conn, admin: admin} do
+    kept = report(admin.id)
+    r = report(admin.id)
+    {:ok, _} = BugReports.withdraw(admin.id, r.id, ~U[2026-12-28 20:15:00.000000Z])
+
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports")
+    assert has_element?(view, "#report-#{r.id} .badge", "withdrawn")
+    assert has_element?(view, "#status-counts", "withdrawn: 1")
+    view |> form("form[phx-change=filter]", %{"status" => "withdrawn"}) |> render_change()
+    assert has_element?(view, "#report-#{r.id}")
+    refute has_element?(view, "#report-#{kept.id}")
+
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{r.id}")
+    assert has_element?(view, "#withdrawn", "withdrew this report on 2026-12-28 20:15 UTC. It was received before. They get no mail about it.")
+
+    # Open again without an undo (a server on the release before ran its sync): the line would be wrong.
+    {:ok, _} = BugReports.update(BugReports.get(r.id), %{status: "filed", bead_id: "bz-again"})
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{r.id}")
+    refute has_element?(view, "#withdrawn")
+
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{kept.id}")
+    refute has_element?(view, "#withdrawn")
+
+    # Nothing in the server sets the status without a date; the page opens even so.
+    {:ok, _} = BugReports.update(kept, %{status: "withdrawn"})
+    {:ok, view, _} = live(conn, ~p"/admin/bug-reports/#{kept.id}")
+    refute has_element?(view, "#withdrawn")
+  end
+
   test "opening a report shows the captured context and writes an audit entry", %{conn: conn, admin: admin} do
     {:ok, r} = BugReports.update(report(admin.id), %{bead_id: "bz-abc", status: "filed"})
 

@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
   quest objective asks for the unit (0x140479560): the Prosperity Caverns 'Tunnel' (45987, 1050) has one,
   the Necrohive Entrance (26655, "Top Tier Taste") and the other Explorer doors with no activate spell
   have none, so a player saw a door and no way to use it (reports 1732, 1967, 2491, 2640).
-  (An Explorer may get the path's own ExplorerDoor click, 0x140722830.) The
+  (An Explorer gets the path's own ExplorerDoor click, 0x140722830. An entry with `"pressed": true` is used
+  by that click alone, as a retail recording shows of the two panels of "Dark Mysteries", 26475 and 26476.) The
   trigger is the Eldan Teleporters' (`Teleporters.radius/0`). A press, should a client send one, still
   works (`Zone.Instance.plain_exit_unit/4`).
 
@@ -181,13 +182,13 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   @doc """
   Is Creature2 `creature_id` a door a player uses by walking into it: no portal, an exit unit of
-  `objective_teleports.json` for anyone, with no activate spell and no `prerequisiteIdAnimState`, so
+  `objective_teleports.json` for anyone that is not `pressed`, with no activate spell and no `prerequisiteIdAnimState`, so
   that the client offers no press for it (see "Doors without a press").
   """
   @spec walk_in_door?(non_neg_integer()) :: boolean()
   def walk_in_door?(creature_id) do
     case ObjectiveTeleports.exit_unit(creature_id, nil) do
-      %{quest: nil} -> no_press?(creature_id)
+      %{quest: nil, pressed: false} -> no_press?(creature_id)
       _ -> false
     end
   end

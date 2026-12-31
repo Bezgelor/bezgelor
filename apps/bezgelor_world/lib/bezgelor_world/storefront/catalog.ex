@@ -202,6 +202,18 @@ defmodule BezgelorWorld.Storefront.Catalog do
     MapSet.new(tracks ++ daily)
   end
 
+  @doc """
+  AccountItem ids the store sells, an offer that staff switched off too: retail's catalog, or the designed one
+  when its file is missing. The setting that picks the designed one (`build/0`) is not followed: that one sells
+  nearly every row, and a bought row is found in the buyer's account inventory
+  (`BezgelorWorld.Account.Items.claimable_again?/2`).
+  """
+  @spec sold_account_items() :: MapSet.t()
+  def sold_account_items do
+    catalog = if data = retail_data(), do: build_retail(data), else: build_designed()
+    for {_id, offer} <- catalog.offers, item <- offer.items, into: MapSet.new(), do: item.account_item_id
+  end
+
   # -- building ------------------------------------------------------------------------
 
   @retail_file "store_catalog.json"

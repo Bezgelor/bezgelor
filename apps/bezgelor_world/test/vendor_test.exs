@@ -12,11 +12,14 @@ defmodule BezgelorWorld.VendorTest do
   }
 
   alias BezgelorWorld.{Inventory, Vendor}
+  alias BezgelorWorld.Trade.Rules
 
   # Supply Officer Mazzu (NexusForever world DB entity 263029)
   @mazzu 24491
   # Mazzu's first item: power level 5, quality 2, vendor multiplier 1.4
   @item 13179
+  # A chest piece that binds when it is worn (Item2 bind_flags 0x10)
+  @chest 1138
 
   defp model(items \\ []) do
     Inventory.new(
@@ -174,22 +177,6 @@ defmodule BezgelorWorld.VendorTest do
              Vendor.open(empty.creature_id, 93)
   end
 
-  test "the Path Hoard-O-Tron 4000 is closed for now: nothing to buy, selling still works" do
-    # Thayd, Illium
-    for creature <- [65_986, 66_022] do
-      assert {:ok, %{items: [_ | _]}} = Vendor.stock(creature)
-
-      assert {:ok, %ServerVendorItemsUpdated{guid: 94, items: [], categories: []}} = Vendor.open(creature, 94)
-
-      assert Vendor.purchase(model(), %{1 => 1_000_000}, 1, 1) == {:ignore, :no_item}
-
-      assert {:ok, _model, [{1, 78}], _} =
-               Vendor.sell(model([{5, @item, 2, 1}]), %{location: 1, bag_index: 2}, 1)
-    end
-
-    assert {:ok, %ServerVendorItemsUpdated{items: [_ | _]}} = Vendor.open(312, 94)
-  end
-
   test "buying from an archived vendor charges the client's price and creates the item" do
     {:ok, %ServerVendorItemsUpdated{items: [first | _]}} = Vendor.open(312, 91)
     [{1, price}, _] = Vendor.buy_price(first.item_id)
@@ -238,6 +225,35 @@ defmodule BezgelorWorld.VendorTest do
     assert [{:item_add, _, :no_reason}, {:item_add, _, :no_reason}] = model.packets
   end
 
+  test "a purchase names at least one item, and no more than there is money and room for" do
+    # Goods priced in credits, in Elder Gems (Merchant Gigax) and in Glory (Supplier Krystof).
+    for {vendor, item_id, currency} <- [
+          {@mazzu, @item, 1},
+          {55_030, 44_138, 3},
+          {70_005, 83_761, 7}
+        ] do
+      {:ok, shop} = Vendor.open(vendor, 77)
+      %{index: index} = Enum.find(shop.items, &(&1.item_id == item_id))
+
+      rich = %{1 => 1_000_000_000_000, 3 => 1_000_000_000, 7 => 1_000_000_000}
+      empty = model()
+
+      assert {:ok, bought, [{^currency, price}], []} = Vendor.purchase(empty, rich, index, 1)
+      assert price < 0 and bought.packets != []
+
+      for count <- [0, -1, -4_294_967_296],
+          do: assert({:ignore, :no_quantity} = Vendor.purchase(empty, rich, index, count))
+
+      # The largest count the message can hold: too dear, or with money for it no room.
+      most = 4_294_967_295
+      assert {:ignore, :cannot_afford} = Vendor.purchase(empty, rich, index, most)
+      all = Map.new(rich, fn {type, _} -> {type, most * 1_000_000_000} end)
+
+      assert {:error, %ServerItemError{error_code: :item_inventory_full}} =
+               Vendor.purchase(empty, all, index, most)
+    end
+  end
+
   test "purchase into a full inventory fails before charging" do
     {:ok, _} = Vendor.open(@mazzu, 77)
     full = model(for i <- 0..15, do: {100 + i, 447, i, 1})
@@ -262,6 +278,39 @@ defmodule BezgelorWorld.VendorTest do
 
     assert [{:item_add, _, :no_reason}] = model.packets
     assert {:ignore, :no_item} = Vendor.buyback(model(), %{1 => 100}, 1)
+  end
+
+  # Buyback re-created the item with its durability alone: an item bound by wearing it came back
+  # unbound (free to trade and auction), without its runes, circuit, charges and imbuements.
+  test "an item bought back is still bound and keeps its runes, circuit, charges and imbuements" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+
+    state = %{
+      durability: 80,
+      max_durability: 90,
+      bound: true,
+      charges: 3,
+      random_seed: 12,
+      enchant_id: 34,
+      gem_ids: [56],
+      circuit: %{"stat" => 1},
+      runes: %{"slots" => [1], "installed" => [78]},
+      imbuement_progress: 2
+    }
+
+    place = %{id: 5, item_id: @chest, container_type: :bag, slot: 2, quantity: 1, max_stack: 1}
+    sold = Inventory.new(1, [Map.merge(place, state)])
+
+    assert {:ok, _, _, _} = Vendor.sell(sold, %{location: 1, bag_index: 2}, 1)
+    assert {:ok, bought, _, _} = Vendor.buyback(model(), %{1 => 1_000_000}, 1)
+
+    # The row that is written
+    assert [{:insert, row}] = Inventory.changes(bought)
+    assert Map.take(row, Map.keys(state)) == state
+
+    # The chest binds when worn, not when picked up: only its row says that it is bound.
+    refute Rules.soulbound?(@chest)
+    assert Rules.soulbound?(@chest, row.bound)
   end
 
   # Issue 914: a sale that pays nothing (here a worn-down item at 0%) left the buyback record with no

@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Scripts.OpeningDoors.Lines do
   @moduledoc """
-  What the units of Exo-Lab Prime say: [NPC Say] with a bubble, for the one player whose step it is. The players of a
-  group share the units, each at a step of their own.
+  What the units of Exo-Lab Prime and Exo-Lab X39 say: [NPC Say] with a bubble, for one player at a time. In Exo-Lab
+  Prime the players of a group share the units, each at a step of their own; in Exo-Lab X39 they share the run, and
+  `Scripts.TheStrain` says a line to each of them.
   """
 
   alias BezgelorProtocol.Packets.World
@@ -11,7 +12,7 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Lines do
   alias BezgelorWorld.Script.Context
 
   @npc_say 20
-  @tag ~r/\$\(self\.visual=(\d+)[\d,]*\)/
+  @tag ~r/\$\(self\.visual=(\d+)[\d,]*\)/i
 
   @doc """
   `who` (`{:spawned, tag}`, `{:creature_id, id}` or a unit) says LocalizedText `id` to the player. The text's
@@ -32,6 +33,19 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Lines do
     else
       _ -> []
     end
+  end
+
+  @doc "The line of a figure that only a scene has: `unit_id` in that scene, under the name of LocalizedText `name`."
+  @spec spoken(non_neg_integer(), pos_integer(), pos_integer()) :: %ServerChat{}
+  def spoken(unit_id, name, text_id) do
+    {:ok, text} = BezgelorData.get_text(text_id)
+
+    %ServerChat{
+      channel_type: @npc_say,
+      from_name: said_by(name) || "",
+      text: plain(text, ""),
+      unit_id: unit_id
+    }
   end
 
   @doc "A unit's look for this player alone (a StandState of its model)."
@@ -56,7 +70,9 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Lines do
     end
   end
 
-  defp plain(text, name),
+  @doc "A text as the chat shows it: without the token that names the gesture, and with the player's name in it."
+  @spec plain(String.t(), String.t()) :: String.t()
+  def plain(text, name),
     do: @tag |> Regex.replace(text, "") |> String.replace("$(player.name)", name) |> String.trim()
 
   # The script action `:visual_effect` as private packets: its batch of frames ends the one another player's client is

@@ -862,25 +862,34 @@ defmodule BezgelorDb.Accounts do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
     end_time = if duration_days, do: DateTime.add(now, duration_days * 86400, :second)
 
-    %AccountSuspension{}
-    |> AccountSuspension.changeset(%{
-      account_id: account.id,
-      reason: reason,
-      start_time: now,
-      end_time: end_time
-    })
-    |> Repo.insert()
-    |> tap(&end_login_values/1)
+    changeset =
+      AccountSuspension.changeset(%AccountSuspension{}, %{
+        account_id: account.id,
+        reason: reason,
+        start_time: now,
+        end_time: end_time
+      })
+
+    # One transaction: a ban whose second write fails is not stored either. Whoever asked for it is
+    # told so and tries again; a stored one that nobody announced would leave its player in the game.
+    Repo.transaction(fn ->
+      case Repo.insert(changeset) do
+        {:ok, suspension} ->
+          end_login_values(suspension)
+          suspension
+
+        {:error, changeset} ->
+          Repo.rollback(changeset)
+      end
+    end)
     |> tap(&announce_suspension/1)
   end
 
   # A suspension in force ends the game login values already issued: the world server would
   # otherwise take a session key from before the ban for up to 30 minutes.
-  defp end_login_values({:ok, %AccountSuspension{} = suspension}) do
+  defp end_login_values(%AccountSuspension{} = suspension) do
     if AccountSuspension.active?(suspension), do: clear_login_values(suspension.account_id)
   end
-
-  defp end_login_values(_error), do: :ok
 
   # The one place a suspension (ban) comes into being, so the one place that tells the
   # world: `[:bezgelor, :account, :suspended]`, which each world server turns into a kick

@@ -272,6 +272,34 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
+  # Each hit of a held cast brought the beam's endless visual again, one more aura on the beam every time.
+  for {creature_id, name} <- [{36_198, "Exo-Lab 71"}, {33_874, "Celestion"}] do
+    test "the security beam of #{name} has one aura however long it is in view, and who comes later sees it",
+         %{
+           zone: zone,
+           world_id: w
+         } do
+      enter(zone, 167, self())
+      guid = hazard(w, unquote(creature_id), {1010.0, 10.0, 1000.0})
+      CreatureViewers.add(guid, self())
+      assert eventually?(fn -> auras_of(zone, guid) != [] end, 3_000), "the beam has no visual"
+
+      Process.sleep(5 * Hazards.all()[unquote(creature_id)].hold_ms + 500)
+      assert [%{type: 0x11}] = auras_of(zone, guid)
+
+      packets = seen_as(zone, guid)
+      assert :server_spell_start in packets and :server_spell_go in packets
+
+      # Let go and held on anew: the visual is the new cast's, and there is one.
+      [%{cast_id: before}] = auras_of(zone, guid)
+      CreatureViewers.remove(guid, self())
+      assert eventually?(fn -> :server_spell_start not in seen_as(zone, guid) end, 3_000)
+      CreatureViewers.add(guid, self())
+      anew? = &(match?([%{type: 0x11}], &1) and hd(&1).cast_id != before)
+      assert eventually?(fn -> anew?.(auras_of(zone, guid)) end, 3_000)
+    end
+  end
+
   # Celestion's beam takes 15 % of the maximum health a hit, once a second (designed), where its spell says every 250 ms.
   test "the security beam of Celestion hits once a second", %{zone: zone, world_id: w} do
     enter(zone, 167, self())
@@ -376,6 +404,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     |> Instance.creatures_in_range(@at, 100.0)
     |> Enum.find(&(&1.entity.guid == guid))
   end
+
+  defp auras_of(zone, guid), do: zone |> creature(guid) |> Map.get(:auras, %{}) |> Map.values()
 
   defp x_of(zone, guid) do
     %{entity: %{position: {x, _, _}}} = creature(zone, guid)

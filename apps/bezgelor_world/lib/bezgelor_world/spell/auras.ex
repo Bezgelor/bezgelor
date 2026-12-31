@@ -14,7 +14,9 @@ defmodule BezgelorWorld.Spell.Auras do
 
   The effects of one cast on one unit form an **application** (same
   `cast_id` and caster). Its later phases add no stack, except for a spell that
-  counts its own (`counts_own_stacks?/1`: Fissure). Stacking works on applications:
+  counts its own (`counts_own_stacks?/1`: Fissure). A cast that is held on (`:held_on`)
+  puts its endless visual (a Fluff row) on once: a repeat that finds it there changes
+  nothing. Stacking works on applications:
 
     * Spell4.spell4StackGroupId names a Spell4StackGroup (stackCap,
       stackTypeEnum). Group 2 (cap 0, type 4: 26,699 spells) and the other
@@ -88,10 +90,30 @@ defmodule BezgelorWorld.Spell.Auras do
   lasting-until-removed aura stays, as before.
   """
   @spec ends_on_death?(aura()) :: boolean()
-  def ends_on_death?(aura) do
-    is_integer(aura[:expires_at]) and not Map.has_key?(aura, :reward_bonus) and
-      not BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
+  def ends_on_death?(aura), do: is_integer(aura[:expires_at]) and not outlasts_death?(aura)
+
+  defp outlasts_death?(aura) do
+    Map.has_key?(aura, :reward_bonus) or
+      BezgelorWorld.Spell.CarriedBuffs.licence?(aura[:spell4_id])
   end
+
+  @doc """
+  The selector for `remove/4` at the death of the player who has `auras`: those that end (`ends_on_death?/1`), but none of a
+  cast that also put on one that outlasts it. A removal takes a cast's auras together, so the store's experience
+  flasks (81727 to 81729, 87210: a reward bonus and two timed properties) were lost whole at every death (GitHub #4278).
+  """
+  @spec ending_at_death(t()) :: (aura() -> boolean())
+  def ending_at_death(auras) do
+    kept =
+      for {_id, aura} <- auras,
+          outlasts_death?(aura),
+          into: MapSet.new(),
+          do: application_of(aura)
+
+    &(ends_on_death?(&1) and not MapSet.member?(kept, application_of(&1)))
+  end
+
+  defp application_of(aura), do: {aura[:cast_key], aura[:spell4_id]}
 
   @doc "An empty container."
   @spec new() :: t()
@@ -121,11 +143,31 @@ defmodule BezgelorWorld.Spell.Auras do
 
       true ->
         case application(auras, aura) do
-          [] -> add_application(auras, aura, stack_count)
-          rows -> add_to_application(auras, aura, rows)
+          [] ->
+            add_application(auras, aura, stack_count)
+
+          rows ->
+            if still_held?(aura, rows),
+              do: {auras, []},
+              else: add_to_application(auras, aura, rows)
         end
     end
   end
+
+  # A repeat of a held cast (`Spell.Caster`, `held_on/2`) brings its endless Fluff row, which only shows, while the
+  # one of an earlier repeat is still on the unit. Each repeat has a new effect id, so they piled up for as long as the
+  # cast was held on.
+  # (Until removed: a duration of 0, or that of a spell of endless duration, 0xFFFFFFFF ms, `AuraEffects.bounded/2`.
+  # Not for a spell that removes its own earlier copy with each execution, `AuraEffects.landed_before/2`: held on, its
+  # visual would go with the old copy. None that is held on does.)
+  @effect_fluff 0x11
+  @until_removed [0, 0xFFFF_FFFF]
+
+  defp still_held?(%{held_on: true, type: @effect_fluff, duration: ms, effect_id: row}, rows)
+       when ms in @until_removed,
+       do: Enum.any?(rows, &(&1.effect_id == row and &1.duration in @until_removed))
+
+  defp still_held?(_aura, _rows), do: false
 
   defp add_to_application(auras, aura, rows) do
     counted? = counts_own_stacks?(aura.spell4_id)
@@ -347,6 +389,15 @@ defmodule BezgelorWorld.Spell.Auras do
           a.spell4_id == aura.spell4_id and a.caster_guid == aura.caster_guid
         end
     end)
+  end
+
+  @doc "Do applications of `spell4_id` by these two casters share one place on a unit (`scope/3`)?"
+  @spec one_place?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def one_place?(_spell4_id, caster_guid, caster_guid), do: true
+
+  def one_place?(spell4_id, _caster_guid, _other) do
+    rule = rule(spell4_id)
+    rule.grouped and rule.shared
   end
 
   @doc """

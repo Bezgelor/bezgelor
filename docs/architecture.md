@@ -744,11 +744,22 @@ the Vacuum key. Now the player never waits for the disk.
   of the process that owns it. The inventory is the first tag; the others
   (`:currency`, `:character`, `:quests`, `:paths`, `:satchel`) follow the same
   pattern once every writer of their rows invalidates.
+- **A gain is added, not set.** Loot does not wait for a craft or a move that is
+  under way, so either may write first. A stack and a satchel slot are therefore
+  written as a change to the stored count (`BezgelorDb.Inventory.apply_changes/2`,
+  `BezgelorDb.Tradeskills.change_satchel/2`), as credits are, and both count.
+  Where the count ends up different from what the client was told, the client is
+  sent the stored one. A gain for a stack that is gone by then becomes a new stack
+  in the first free place, as does what a stack has no room for and a new item whose
+  place was taken; with no place free it goes by mail, as loot does for full bags. A
+  satchel slot keeps what is above its limit.
 - **Flush before reads and synchronous paths.** `WriteBehind.flush(cid, tags)`
   waits until nothing with those tags is queued or running for the character.
   Login, a zone change, the quest log and currency reads flush first; so does
   every path that moves value (below), before it opens its transaction
-  (`WriteBehind.transaction/3` does both).
+  (`WriteBehind.transaction/3` does both). When the writes are not made in time
+  (`flush_timeout`), the transaction is not opened: the player is told, and
+  nothing is taken or given.
 
 **Batches and asynchronous commit.** A writer takes its queued jobs a batch at
 a time (`batch_max_jobs`, 50, or `batch_max_ms`, 250 ms of work) and runs them in

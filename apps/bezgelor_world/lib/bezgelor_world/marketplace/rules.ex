@@ -230,7 +230,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   A property filter or sort uses the item's base properties
   (`BezgelorWorld.ItemProperties`); a rune slot filter matches nothing but a
-  minimum of 0 (our items have no rune slots yet).
+  minimum of 0 (counting the slots of the listed item is not built).
   """
   @spec search_opts(map()) :: keyword()
   def search_opts(request) do
