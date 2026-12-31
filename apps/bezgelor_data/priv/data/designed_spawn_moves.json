@@ -755,6 +755,30 @@
    "stand_state": 9,
    "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
    "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 3460,
+   "creature_id": 73435,
+   "from": [
+    1344.0,
+    -495.32764,
+    336.0
+   ],
+   "label": "Under Construction 2x1 - Protostar's Model Skyplot (quests 10525/10526 A Claim to Stake; retired: a talk to the Landscape Architect spawns it)",
+   "basis": "derived: a retail recording (youtu.be/uv02rcsRDSE, 0:40-0:47) has no frame on the plot before the talk; it builds itself up at the talk and is gone once the next building stands. The capture was taken between the two. scripts/model_skyplot.ex spawns it at the same place.",
+   "retire": true
+  },
+  {
+   "world_id": 3460,
+   "creature_id": 73437,
+   "from": [
+    1392.0,
+    -495.32764,
+    272.0
+   ],
+   "label": "Under Construction 1x1 - Protostar's Model Skyplot (quests 10525/10526 A Claim to Stake; retired: a talk to the Landscape Architect spawns it)",
+   "basis": "derived: a retail recording (youtu.be/uv02rcsRDSE, 0:40-0:47) has no frame on the plot before the talk; it builds itself up at the talk and is gone once the next building stands. The capture was taken between the two. scripts/model_skyplot.ex spawns it at the same place.",
+   "retire": true
   }
  ]
 }

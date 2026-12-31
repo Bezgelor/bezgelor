@@ -3787,6 +3787,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = BezgelorWorld.Zone.HousingHooks.entered(state, entity.guid, connection)
     # The live events' plugs its map entry did not send (Zone.LiveEventPlugs).
     state = LiveEventPlugs.entered(state, entity.guid)
+    # The plugs the map's scripts have laid (Zone.ScriptPlugs).
+    state = BezgelorWorld.Zone.ScriptPlugs.entered(state, entity.guid)
     # Entitlement buffs (the 2-Step Verification reward) and the XP bonus they give.
     state = BezgelorWorld.Zone.EntitlementHooks.entered(state, entity.guid)
     # The world auras of a live event and of the zone (Zone.LiveEventAuras, Zone.ZoneAuras), after the

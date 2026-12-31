@@ -2224,6 +2224,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  defp apply_action(state, _key, {:plug, socket_id, plug_id}, _e),
+    do: BezgelorWorld.Zone.ScriptPlugs.put(state, socket_id, plug_id)
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)

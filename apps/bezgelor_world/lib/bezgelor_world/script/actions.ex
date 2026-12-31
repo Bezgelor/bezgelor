@@ -69,6 +69,9 @@ defmodule BezgelorWorld.Script.Actions do
       creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
+    * `{:plug, socket_id, plug_id}` - lay a plug (a World row of type 4: a piece of another map, ground and props) on a
+      WorldSocket of the map in place of the one there, for every player of the zone and whoever enters later; nil
+      takes it away (`BezgelorWorld.Zone.ScriptPlugs`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:clear_corpse, who}` - a dead creature's body leaves at once, for everyone; its respawn stays as it
@@ -432,7 +435,7 @@ defmodule BezgelorWorld.Script.Actions do
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item take_item give_credits mail stand_state
-            keep_stand_state keep_scale keep_display
+            keep_stand_state keep_scale keep_display plug
             bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."

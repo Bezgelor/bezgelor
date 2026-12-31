@@ -24306,10 +24306,27 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
   Decorations Expert (73662), Sky Specialist (73663) or Music Manager (73664) has them say one of their five or six lines
   (LocalizedText 749805-749855), at random; a clone that has answered stays quiet for 3 s. The Sky Specialist and the Music
   Manager put 85631 and 85632 (30 s) on the player; a Decorations Expert has the Decor Demo (73690) nearest to them, within
-  10 units, wear another of six decors (85662, 85672, 85673, 86878, 86879, 86880), at random, until the next talk. Where:
-  `scripts/model_skyplot.ex`. Status: derived (the texts, the spells and what they are for: their names in the client's
-  tables; which clone has which line: their subject and order, 749816 being the least sure), designed (random choice, the
-  3 s, the 10 units). Not done: the Landscape Architects' "Summon Housing Plot", for which the tables name no spell.
+  10 units, show one piece of decor, always the same one: the Statue (85662) and the Fountain (85672) in the ruins, the
+  Tiki Bar (85673) and the Lopp Altar (86878) by the tiki bar, the Lopp Plushie (86879) and the Garden Arch (86880) in the
+  tea garden. After the talk: 0.15 s the arrows, rings and glow of the housing editor (the VisualEffects of
+  Spell4VisualGroup 25043); 0.4 s the piece materialises (40903); 0.9 s it slides 4.5 units sideways in 0.45 s; 2.6 s it
+  turns 135 degrees in 1.6 s; 4.4 s it turns 120 degrees back in 0.9 s; 5.35 s it grows and shrinks (86866); 7.7 s the editor's effects end; 9.6 s it dissolves (40904); 10.8 s it is gone.
+  A talk before that gets a line alone. Where: `scripts/model_skyplot.ex`. Status: reference (the steps and their times: the
+  retail recording https://youtu.be/yJI9WfbEik8, 9:54-10:05; the Statue and the Fountain: also
+  https://youtu.be/uv02rcsRDSE, 0:52 and 0:57; the slide and the turns are measured in its frames, to about 1 unit and 15 degrees), derived (the texts, the spells and what they are for: their names in the
+  client's tables; one piece at each demo: each spell takes off its own earlier copy alone; 25043: no spell or creature
+  names it, and its rows are numbered with the decor's; which clone has which line: their subject and order, 749816 being
+  the least sure), designed (the random line, the 3 s, the 10 units, which piece stands at the other four demos, 40903 and 40904 among the effects of that look).
+- **The plots of the Model Skyplot (10525/10526).** Each of the seven Landscape Architects stands before a WorldSocket of
+  world 3460 (2408, 2409, 2420-2422, 2424, 2425) with a building on it, a plug. A talk takes the building away and has an "Under
+  Construction" frame (73435, 73437) build itself up; 6 s later the plot's other building stands there and the frame falls apart
+  (killed: its Default_Death, 3.3 s, as the same model's in `Scripts.HorizonTeleporter`), and is removed after 3 s.
+  The two captured frames are retired (`designed_spawn_moves.json`). Where: `scripts/model_skyplot.ex`, `Zone.ScriptPlugs`.
+  Status: captured (place, facing and creature of two frames), derived (the order and the 6 s: retail recording
+  https://youtu.be/uv02rcsRDSE, 0:40-0:47; the plugs 3469-3479: World rows that follow the map's own, of the sockets' three
+  sizes, named by no HousingPlugItem, three of them seen in the recordings; the other five frames: the middle of the
+  socket), designed (which two buildings a plot has and which stands first, by the instance: two recordings,
+  the other https://youtu.be/yJI9WfbEik8, start with different ones on the same plot; 3480 is left out, it has the props of 3477).
 - **The Virtual Eldan Defense Construct spawns when the player reaches its
   platform (objective 21295/21308)** and again on a later visit while the kill
   is not done. Where: `Tutorial.objective_changed/6`, `arrival/4`. Status:

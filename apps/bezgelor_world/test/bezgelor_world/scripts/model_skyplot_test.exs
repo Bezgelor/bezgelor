@@ -107,52 +107,231 @@ defmodule BezgelorWorld.Scripts.ModelSkyplotTest do
     end
   end
 
-  test "each Decorations Expert swaps the decor beside them, and only one decor stays on", %{
+  test "each Decorations Expert has the decor of their own place shown, edited and taken away", %{
     zone: zone
   } do
     experts = clones(zone, 73_662)
     assert length(experts) == 6
+    demos = clones(zone, @decor_demo)
+    own = Map.new(demos, &{&1.entity.guid, ModelSkyplot.decor_at(&1.entity.position)})
+    assert own |> Map.values() |> Enum.uniq() |> length() == 6
+
     conn = connection()
     guid = enter(zone, conn, position: hd(experts).entity.position)
     # (the client's own connection does this as it is sent a unit)
-    for d <- clones(zone, @decor_demo), do: BezgelorWorld.CreatureViewers.add(d.entity.guid, conn)
+    for d <- demos, do: BezgelorWorld.CreatureViewers.add(d.entity.guid, conn)
+    places = Map.new(demos, &{&1.entity.guid, &1.entity.position})
 
-    worn = fn ->
-      for d <- clones(zone, @decor_demo), into: %{} do
-        auras = Unit.from_creature(Instance.get_creature(zone, d.entity.guid)).auras
-        {d.entity.guid, Enum.filter(Map.keys(ModelSkyplot.decor()), &(&1 in auras))}
-      end
+    for expert <- experts do
+      Instance.player_moved(zone, guid, expert.entity.position, nil)
+      Instance.entity_interact(zone, guid, expert.entity.guid)
     end
 
-    shown =
-      for expert <- experts, into: %{} do
-        Instance.player_moved(zone, guid, expert.entity.position, nil)
-        assert [{demo, display}] = expert_shows(talk(zone, guid, expert, :interact))
-        {demo, display}
+    # A talk while the piece is shown says a line and starts nothing.
+    first = collect_packets_for(ModelSkyplot.quiet_ms() + 200)
+    assert length(said(first)) == 6
+    for {demo, spell} <- own, do: assert(spell in auras(zone, demo))
+    Instance.entity_interact(zone, guid, List.last(experts).entity.guid)
+
+    {last_ms, :gone} = List.last(ModelSkyplot.decor_steps())
+    rest = collect_packets_for(last_ms - ModelSkyplot.quiet_ms() + 500)
+    assert [_] = said(rest)
+    shown = expert_shows(first ++ rest)
+
+    for {demo, spell} <- own do
+      # The decor of the spell the unit wears, and then the empty demo again, in its place.
+      assert [display_of(ModelSkyplot.decor()[spell]), display_of(@decor_demo)] ==
+               for({^demo, display} <- shown, do: display)
+
+      refute spell in auras(zone, demo)
+      assert Instance.get_creature(zone, demo).entity.position == places[demo]
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "the housing editor's effects are put on the decor and all are taken off", %{zone: zone} do
+    [expert | _] = clones(zone, 73_662)
+    conn = connection()
+    guid = enter(zone, conn, position: expert.entity.position)
+    _ = Instance.info(zone)
+    collect_packets(300)
+    _ = Instance.entity_interact(zone, guid, expert.entity.guid)
+    {last_ms, :gone} = List.last(ModelSkyplot.decor_steps())
+    packets = collect_packets_for(last_ms + 500)
+
+    on = for {:server_spell_visual_list_add, data} <- packets, effect <- visuals(data), do: effect
+
+    off =
+      for {:server_spell_visual_effect_remove_list, <<_::32, ids::binary>>} <- packets,
+          <<id::little-32 <- ids>>,
+          do: id
+
+    assert ModelSkyplot.editor() -- Enum.map(on, &elem(&1, 1)) == []
+
+    # The editor lets go of the piece before it dissolves (the last effect put on).
+    last_on =
+      packets
+      |> Enum.reverse()
+      |> Enum.find_index(&(elem(&1, 0) == :server_spell_visual_list_add))
+
+    before = Enum.drop(packets, -last_on)
+
+    let_go =
+      for {:server_spell_visual_effect_remove_list, <<_::32, ids::binary>>} <- before,
+          <<id::little-32 <- ids>>,
+          do: id
+
+    assert for({handle, effect} <- on, effect in ModelSkyplot.editor(), do: handle) -- let_go ==
+             []
+
+    assert Enum.map(on, &elem(&1, 0)) -- off == []
+    assert script_errors(zone) == []
+  end
+
+  defp auras(zone, guid), do: Unit.from_creature(Instance.get_creature(zone, guid)).auras
+
+  # {handle, visual effect} of a ServerSpellVisualListAdd.
+  defp visuals(data) do
+    {:ok, count, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+
+    {list, _} =
+      Enum.map_reduce(1..count//1, r, fn _, r ->
+        {:ok, handle, r} = PacketReader.read_bits(r, 32)
+        {:ok, _unit, r} = PacketReader.read_bits(r, 32)
+        {:ok, effect, r} = PacketReader.read_bits(r, 17)
+
+        r =
+          Enum.reduce([17, 17, 32, 32, 32, 32], r, fn n, r ->
+            elem(PacketReader.read_bits(r, n), 2)
+          end)
+
+        {{handle, effect}, r}
+      end)
+
+    list
+  end
+
+  # {unit id, socket, plug} of every plug sent.
+  defp plugs(packets) do
+    Enum.flat_map(packets, fn
+      {:server_entity_create, data} ->
+        with {:ok, guid, r} <- PacketReader.read_uint32(PacketReader.new(data)),
+             {:ok, 15, r} <- PacketReader.read_bits(r, 6),
+             {:ok, socket, r} <- PacketReader.read_bits(r, 14),
+             {:ok, plug, _} <- PacketReader.read_bits(r, 15) do
+          [{guid, socket, plug}]
+        else
+          _ -> []
+        end
+
+      _ ->
+        []
+    end)
+  end
+
+  defp destroyed(packets),
+    do: for({:server_entity_destroy, <<guid::little-32, _::bitstring>>} <- packets, do: guid)
+
+  defp frames(zone), do: clones(zone, 73_435) ++ clones(zone, 73_437)
+
+  test "a player who comes in is sent a building on every plot, no two alike", %{zone: zone} do
+    enter(zone, connection(), position: {1290.0, -494.0, 200.0})
+    _ = Instance.info(zone)
+    sent = plugs(collect_packets(500))
+
+    wanted = for {_, plots} <- ModelSkyplot.plots(), {socket, _} <- plots, do: socket
+    assert Enum.sort(for {_, socket, _} <- sent, do: socket) == Enum.sort(wanted)
+    assert length(Enum.uniq_by(sent, &elem(&1, 2))) == 7
+
+    for {size, plots} <- ModelSkyplot.plots(), {socket, _} <- plots do
+      {_, _, plug} = List.keyfind(sent, socket, 1)
+      assert plug in ModelSkyplot.buildings()[size]
+    end
+
+    # The two frames of the capture are not there before a talk.
+    assert frames(zone) == []
+  end
+
+  test "each architect has a frame built on their own plot, and then another building", %{
+    zone: zone
+  } do
+    architects = clones(zone, 73_422)
+    assert length(architects) == 7
+    guid = enter(zone, connection(), position: {1290.0, -494.0, 200.0})
+    _ = Instance.info(zone)
+
+    before =
+      Map.new(plugs(collect_packets(500)), fn {unit, socket, plug} -> {socket, {unit, plug}} end)
+
+    built =
+      for architect <- architects do
+        Instance.player_moved(zone, guid, architect.entity.position, nil)
+        packets = talk(zone, guid, architect, :interact)
+        assert plugs(packets) == []
+
+        assert [socket] =
+                 for({socket, {unit, _}} <- before, unit in destroyed(packets), do: socket)
+
+        socket
       end
 
-    first = worn.()
-    # What the client is told to draw is the decor of the spell the unit wears.
-    for {demo, [spell]} <- first,
-        do: assert(shown[demo] == display_of(ModelSkyplot.decor()[spell]))
+    assert Enum.sort(built) == Enum.sort(Map.keys(before))
 
-    # A player who comes later is shown it too (the display the unit's create carries).
-    for {demo, display} <- shown,
-        do:
-          assert(
-            BezgelorProtocol.CreatureView.node_display(Instance.get_creature(zone, demo)) ==
-              display
-          )
+    middles = for {_, plots} <- ModelSkyplot.plots(), {_, middle} <- plots, do: middle
+    stand = for %{entity: %{position: {x, _, z}}} <- frames(zone), do: {x, z}
+    assert Enum.sort(stand) == Enum.sort(middles)
 
-    assert map_size(first) == 6
-    assert Enum.all?(first, fn {_, on} -> length(on) == 1 end), inspect(first)
-
+    # A second talk while the frame stands builds nothing more. (The first plots are done by then.)
     Process.sleep(ModelSkyplot.quiet_ms())
-    Instance.player_moved(zone, guid, hd(experts).entity.position, nil)
-    talk(zone, guid, hd(experts), :interact)
-    second = worn.()
-    assert Enum.all?(second, fn {_, on} -> length(on) == 1 end), inspect(second)
-    assert Enum.count(second, fn {demo, on} -> on != first[demo] end) == 1
+    standing = length(frames(zone))
+    again = talk(zone, guid, List.last(architects), :interact)
+    assert [_] = said(again)
+    assert length(frames(zone)) <= standing
+
+    later = plugs(again ++ collect_packets(ModelSkyplot.build_ms()))
+    assert Enum.sort(for {_, socket, _} <- later, do: socket) == Enum.sort(built)
+    for {_, socket, plug} <- later, do: refute(plug == elem(before[socket], 1))
+    assert frames(zone) == []
+
+    # Who comes in now is sent the new buildings.
+    enter(zone, connection(), position: {1290.0, -494.0, 200.0})
+    _ = Instance.info(zone)
+    assert Enum.sort(plugs(collect_packets(500))) == Enum.sort(later)
+    assert script_errors(zone) == []
+  end
+
+  test "the frame falls apart as the next building comes, and is then taken away", %{zone: zone} do
+    [architect | _] = clones(zone, 73_422)
+    conn = connection()
+    guid = enter(zone, conn, position: architect.entity.position)
+    _ = Instance.info(zone)
+    collect_packets(500)
+    talk(zone, guid, architect, :interact)
+
+    assert [%{entity: %{guid: frame, health: health}}] = frames(zone)
+    assert health > 0
+    # (the client's own connection does this as it is sent a unit)
+    BezgelorWorld.CreatureViewers.add(frame, conn)
+
+    packets = collect_packets_for(ModelSkyplot.build_ms() + 500)
+    assert [_] = plugs(packets)
+
+    assert [_] =
+             for(
+               {:server_entity_death_state, <<^frame::little-32, _::bitstring>>} <- packets,
+               do: frame
+             )
+
+    refute frame in destroyed(packets)
+
+    # A talk while it falls builds nothing, and one after it does.
+    assert [_] = said(talk(zone, guid, architect, :interact))
+    Process.sleep(ModelSkyplot.collapse_ms())
+    assert Instance.get_creature(zone, frame) in [nil, :error]
+    talk(zone, guid, architect, :interact)
+    assert [%{entity: %{guid: next}}] = frames(zone)
+    assert next != frame
     assert script_errors(zone) == []
   end
 end
