@@ -750,8 +750,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
             # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
             e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
+            # The same for a recording of the retail quest (the Caretaker of the Divergence, #2453).
+            e["basis"] =~ "corrected by hand: where a recording of the quest has him" -> "reference"
             # A unit for each place of its step's direction, which are the places of the sightings (#3491).
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
+            # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
+            e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
@@ -1122,16 +1126,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   end
 
   describe "an activation checklist with no marker in a spawned world (bez-wla)" do
-    # {quest, objective, creature, count, world}: activation objectives whose count the
-    # captures and the marker rules left short (one unit, beside the giver, or none).
+    # {quest, objective, creature, count, units, world}: activation objectives whose count the
+    # captures and the marker rules left short (one unit, beside the giver, or none). The nine of
+    # "The Truth Comes Out" (3753) are counted on one prisoner, used again and again (#1461).
     @direction_objectives [
-      {5694, 8491, 25_248, 6, 22},
-      {3753, 4822, 25_337, 9, 22},
-      {6639, 10_436, 30_903, 8, 22}
+      {5694, 8491, 25_248, 6, 6, 22},
+      {3753, 4822, 25_337, 9, 1, 22},
+      {6639, 10_436, 30_903, 8, 8, 22}
     ]
 
     test "each gets its count of units where its QuestDirection leads" do
-      for {quest, objective, creature, count, world} <- @direction_objectives do
+      for {quest, objective, creature, count, units, world} <- @direction_objectives do
         {:ok, row} = Store.get_quest_objective(objective)
         assert row.count == count
 
@@ -1140,8 +1145,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
         designed = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id == creature))
 
-        assert length(designed) == count,
-               "objective #{objective}: #{length(designed)} of #{count} units"
+        assert length(designed) == units,
+               "objective #{objective}: #{length(designed)} of #{units} units"
 
         [first | _] = Store.quest_direction_locations(row.questDirectionId)
         {:ok, place} = Store.get_world_location(first)
@@ -1160,7 +1165,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         end
 
         # the distinct units the server counts: all of them, the old guess beside the giver gone
-        assert length(Scope.places(creature)) >= count
+        assert length(Scope.places(creature)) >= units
         refute Enum.any?(designed, &(&1.label =~ "around the quest giver"))
       end
     end

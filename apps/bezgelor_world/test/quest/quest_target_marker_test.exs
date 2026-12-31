@@ -34,8 +34,11 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   # A step that is done only after a later one, and that later one: "The Sunken Temple" (6794) powers its generator when
   # the circuit is whole (`BezgelorWorld.Quest.TempleCircuit`). A log with the generator done and the circuit open is one
-  # from before the circuit was counted, which the server mends as it reads it.
-  @done_after %{11_491 => 11_509}
+  # from before the circuit was counted, which the server mends as it reads it. The same for a hidden step that counts
+  # together with a visible one before it (`ObjectiveRules.counted_with/1`): "Strange Skeech" (7720) and "The Prime Skeech"
+  # (7721), the five Skeech Remains. So is a log of "The Black Hoods" (5070) with both agents found (7452) and the talk
+  # with Agent Zero (7465) open (`BezgelorWorld.Scripts.BlackHoods.mend/2`).
+  @done_after %{11_491 => 11_509, 14_074 => 14_170, 14_075 => 14_169, 7_452 => 7_465}
 
   defp init_flags(log) do
     [%{flags: flags}] = QuestLog.init_packet(log).active
@@ -114,10 +117,11 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
 
   # Every earlier objective done (a sequential one waits for them), this one at zero: set it
   # to its maximum as any progress path does, then read the update and a fresh init. The steps that
-  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one. A step that is
-  # done only after a later one (`@done_after`) stays at zero while that one is open, and is done with it.
+  # stand for this one (The Emissary's three agents) stay at zero too: one of them done, so is this one. So does the step
+  # whose act does this hidden one (the converter of If It Ain't Broke, Break It). A step that is done only after a later
+  # one (`@done_after`) stays at zero while that one is open, and is done with it.
   defp check(info, o, i) do
-    alternatives = ObjectiveRules.alternatives(o.id)
+    alternatives = [ObjectiveRules.done_with(o.id) | ObjectiveRules.alternatives(o.id)]
 
     earlier = info.objectives |> Enum.take(i) |> Enum.reject(&(@done_after[&1.id] == o.id))
     done = MapSet.new(Enum.flat_map(earlier, &[&1.id, @done_after[&1.id]]))

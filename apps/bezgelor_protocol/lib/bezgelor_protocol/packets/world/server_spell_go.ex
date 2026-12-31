@@ -9,9 +9,15 @@ defmodule BezgelorProtocol.Packets.World.ServerSpellGo do
   target_infos        : count(8) + TargetInfo   (hit units and their effects)
   initial_positions   : count(8) + InitialPosition
   telegraph_positions : count(8) + TelegraphPosition
-  missile_infos       : count(8) + MissileInfo  (not used yet)
+  missile_infos       : count(8) + MissileInfo
   phase               : int8
+
+  MissileInfo: from Position, travel_ms uint32, target_id uint32, to Position, hit bit
   ```
+
+  A `missile_infos` entry is `%{from: position, travel_ms: ms, target_id: guid, to: position}`. The client draws a missile
+  whose Spell4ClientMissile row waits for the server's flight time only with one (seen in the client with Spell4 32565:
+  without it no rocket, with a time of 0 the blast at once at `to`): `BezgelorWorld.Spell.Missile.served_speed/1`.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
@@ -24,6 +30,7 @@ defmodule BezgelorProtocol.Packets.World.ServerSpellGo do
             target_infos: [],
             initial_positions: [],
             telegraph_positions: [],
+            missile_infos: [],
             phase: -1
 
   @impl true
@@ -39,7 +46,18 @@ defmodule BezgelorProtocol.Packets.World.ServerSpellGo do
      |> SpellTargetInfo.write_target_infos(p.target_infos)
      |> SpellPositions.write_initial_positions(p.initial_positions)
      |> SpellPositions.write_telegraph_positions(p.telegraph_positions)
-     |> PacketWriter.write_bits(0, 8)
+     |> write_missile_infos(p.missile_infos)
      |> PacketWriter.write_bits(Bitwise.band(p.phase, 0xFF), 8)}
+  end
+
+  defp write_missile_infos(writer, infos) do
+    Enum.reduce(infos, PacketWriter.write_bits(writer, length(infos), 8), fn info, writer ->
+      writer
+      |> SpellPositions.write_position(info.from)
+      |> PacketWriter.write_uint32(info.travel_ms)
+      |> PacketWriter.write_uint32(info.target_id)
+      |> SpellPositions.write_position(info.to)
+      |> PacketWriter.write_bits(1, 1)
+    end)
   end
 end

@@ -198,6 +198,18 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   @doc """
+  A stored item's EffectiveItemLevel: its own saved level, quality and tier packed for the client
+  (`BezgelorData.ScaledItems.pack/1`), else the level of its Item2 row (`item_level/1`).
+  """
+  @spec effective_item_level(map()) :: non_neg_integer()
+  def effective_item_level(%{item_id: item_id} = item) do
+    case BezgelorData.ScaledItems.saved(item) do
+      nil -> item_level(item_id)
+      saved -> BezgelorData.ScaledItems.pack(saved)
+    end
+  end
+
+  @doc """
   The item's level (Item2 PowerLevel), sent as EffectiveItemLevel. The client averages it over an inspected
   player's equipped items for `Unit:GetEffectiveItemLevel` (its ServerInspectPlayerResponse handler,
   WildStar64 `0x1403deff0`); with 0 every inspected player reads 0.
@@ -224,7 +236,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       bag_index: item.slot,
       stack_count: item.quantity,
       charges: item.charges || default_charges(item.item_id),
-      effective_item_level: item_level(item.item_id),
+      effective_item_level: effective_item_level(item),
       durability: item.durability,
       # ItemFlags: Soulbound for a bound item, so the client doesn't ask again to bind an
       # item it already bound (bind on equip, BezgelorWorld.Inventory).
@@ -232,6 +244,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     }
     |> Map.merge(circuit_fields(Map.get(item, :circuit)))
     |> Map.merge(rune_fields(item))
+    |> mark_circuit_present()
+  end
+
+  @doc """
+  The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
+  as `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
+  what they would be depends on the row it gets once it is taken.
+  """
+  @spec state_fields(map()) :: map()
+  def state_fields(%{item_id: item_id, circuit: circuit, runes: runes} = item) do
+    %{item_id: item_id}
+    |> Map.merge(circuit_fields(circuit))
+    |> Map.merge(if(runes, do: rune_fields(item), else: %{}))
     |> mark_circuit_present()
   end
 
@@ -283,13 +308,17 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     * `Glyphs`: the rune item in each slot (0 for empty), one entry per slot.
 
   The slots are the stored ones (`item.runes`, once the item was engraved) or
-  the item's default ones, drawn from its database id. Items that cannot carry
+  the item's default ones, drawn from its database id. How many goes by the copy's
+  own quality when it has one (`BezgelorData.ScaledItems`). Items that cannot carry
   runes send nothing.
   """
   @spec rune_fields(map()) :: map()
   def rune_fields(%{item_id: item_id} = item) do
     with {:ok, row} <- BezgelorData.Store.get(:items, item_id),
-         row = Map.put(row, :id, item_id),
+         row =
+           row
+           |> BezgelorData.ScaledItems.row(BezgelorData.ScaledItems.saved(item))
+           |> Map.put(:id, item_id),
          true <- BezgelorData.Runes.max_for(row) > 0 do
       {slots, installed} =
         case Map.get(item, :runes) do

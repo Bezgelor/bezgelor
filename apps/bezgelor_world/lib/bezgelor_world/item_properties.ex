@@ -9,7 +9,7 @@ defmodule BezgelorWorld.ItemProperties do
   A done imbuement adds its property bonus (`BezgelorWorld.Imbuements.budgets/2`).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
 
   # Property
   @base_health 7
@@ -49,7 +49,8 @@ defmodule BezgelorWorld.ItemProperties do
   @doc """
   Summed properties (`%{property_id => value}`) of equipped items: Item2 ids,
   or stored items (`%{item_id, circuit}`; crafted gear's circuit choices and
-  the power level of the core it was made with count).
+  the power level of the core it was made with count, and so does a level of
+  the copy's own, `BezgelorData.ScaledItems`).
 
   `max_power_level` caps every item's power level (a player scaled down to a
   lower level, `BezgelorWorld.LevelScaling`); `{:scale, factor}` multiplies them (a boosted
@@ -62,10 +63,11 @@ defmodule BezgelorWorld.ItemProperties do
       %{item_id: id} = item ->
         circuit = Map.get(item, :circuit)
         progress = Map.get(item, :imbuement_progress)
+        saved = ScaledItems.saved(item)
 
-        properties(id, circuit, max_power_level)
+        properties(id, circuit, max_power_level, saved)
         |> merge(rune_properties(Map.get(item, :runes), max_power_level))
-        |> merge(imbuement_properties(id, circuit, progress, max_power_level))
+        |> merge(imbuement_properties(id, circuit, progress, max_power_level, saved))
 
       id ->
         properties(id, nil, max_power_level)
@@ -168,12 +170,13 @@ defmodule BezgelorWorld.ItemProperties do
   (`BezgelorWorld.Crafting.Circuit.crafted_data/3`): its sockets give the
   properties the maker chose, scaled by their charge, at the power level of
   the core it was made with, and its Assault/Support split replaces the
-  item's own. `max_power_level` caps its power level (see `sum/2`).
+  item's own. `max_power_level` caps its power level (see `sum/2`). `saved` is
+  the copy's own level (`BezgelorData.ScaledItems.saved/1`), nil without one.
   """
-  @spec properties(non_neg_integer(), map() | nil, pos_integer() | nil) ::
+  @spec properties(non_neg_integer(), map() | nil, pos_integer() | nil, ScaledItems.saved() | nil) ::
           %{non_neg_integer() => float()}
-  def properties(item_id, circuit \\ nil, max_power_level \\ nil) do
-    case item_info(item_id, circuit, max_power_level) do
+  def properties(item_id, circuit \\ nil, max_power_level \\ nil, saved \\ nil) do
+    case item_info(item_id, circuit, max_power_level, saved) do
       nil ->
         %{}
 
@@ -185,11 +188,11 @@ defmodule BezgelorWorld.ItemProperties do
 
   # What an item's done imbuements add: each property reward is a stat budget, scaled like the
   # item's own (client FUN_14040ce50: item power x valuePerPoint x reward value).
-  defp imbuement_properties(item_id, circuit, progress, max_power_level) do
+  defp imbuement_properties(item_id, circuit, progress, max_power_level, saved) do
     budgets = BezgelorWorld.Imbuements.budgets(item_id, progress)
 
     with true <- budgets != %{},
-         %{} = info <- item_info(item_id, circuit, max_power_level) do
+         %{} = info <- item_info(item_id, circuit, max_power_level, saved) do
       property_values(budgets, info)
     else
       _ -> %{}
@@ -197,8 +200,9 @@ defmodule BezgelorWorld.ItemProperties do
   end
 
   # What the stat formulas need to know of an item, or nil for an unknown one.
-  defp item_info(item_id, circuit, max_power_level) do
+  defp item_info(item_id, circuit, max_power_level, saved) do
     with {:ok, item} <- Store.get(:items, item_id),
+         item = ScaledItems.row(item, saved),
          {:ok, family} <- Store.get(:item_families, item.family_id),
          {:ok, category} <- Store.get(:item_categories, item.category_id),
          {:ok, type} <- Store.get(:item_types, item.type_id) do
@@ -213,6 +217,7 @@ defmodule BezgelorWorld.ItemProperties do
       info = %{
         item: item,
         circuit: circuit,
+        scaled?: saved != nil,
         family_id: family.id,
         category: category,
         slot: slot,
@@ -235,22 +240,28 @@ defmodule BezgelorWorld.ItemProperties do
 
   defp item_power(info) do
     formula_id =
-      if info.family_id == @family_runes do
-        cond do
-          info.power_level < 50 -> 991
-          info.power_level < 130 -> 65
-          true -> 253
-        end
-      else
-        cond do
-          info.power_level < 50 -> 1028
-          info.power_level < 130 -> 1027
-          true -> 1255
-        end
+      cond do
+        info.scaled? -> scaled_formula(info.power_level)
+        info.family_id == @family_runes and info.power_level < 50 -> 991
+        info.family_id == @family_runes and info.power_level < 130 -> 65
+        info.family_id == @family_runes -> 253
+        info.power_level < 50 -> 1028
+        info.power_level < 130 -> 1027
+        true -> 1255
       end
 
     power_curve(formula(formula_id), info.power_level) *
       slot_value(info.slot, :armorModifier, 1.0)
+  end
+
+  # Items with a level of their own have their own curves (the client's 0x14041ec10, next to 0x14041e670 for the
+  # others): 2387, then 2388 and 2390 from the level each of the two starts at (its dataint0).
+  defp scaled_formula(level) do
+    cond do
+      level < formula(2388).dataint0 -> 2387
+      level < formula(2390).dataint0 -> 2388
+      true -> 2390
+    end
   end
 
   # e^(f01 x p) x f0 + p^f03 x f02, with p = power level - dataint0

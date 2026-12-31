@@ -36,13 +36,16 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 
 
-def ability(name, spell, first_ms, every_ms, target, phases=None, jitter_ms=0, hazard=None, label=None, basis=None):
+def ability(name, spell, first_ms, every_ms, target, phases=None, jitter_ms=0, hazard=None, label=None, basis=None,
+            stand_ms=None):
     a = {'name': name, 'spell4_id': spell, 'first_ms': first_ms, 'every_ms': every_ms, 'jitter_ms': jitter_ms,
          'target': target}
     if phases:
         a['phases'] = phases
     if hazard:
         a['hazard'] = hazard
+    if stand_ms:
+        a['stand_ms'] = stand_ms
     a['label'] = label
     a['basis'] = basis
     return a
@@ -66,6 +69,8 @@ KONDOVICH = {
     ],
     'script': {
         'label': 'derived (ability, texts) / guess (cadence, leash)',
+        # How the sweep strikes (a field, its knockback, its end): scripts/evil_from_the_ether/kondovich.ex
+        'module': 'EvilFromTheEther.Kondovich',
         'basis': 'The client tables hold one ability for the Security Chief (the Security Sweep whirlwind) and the Ravenous Mordesh texts (Creature2ActionText 1099). A second phase or further abilities would be invented, so there is one phase. The pull and leash follow the room (a corridor, "blocking your way")',
         'encounter': {
             'leash_range': 60.0,
@@ -77,7 +82,7 @@ KONDOVICH = {
                  'basis': 'one phase: the tables have no health thresholds for Kondovich'},
             ],
             'abilities': [
-                ability('Security Sweep', 87229, 9000, 20000, 'self', jitter_ms=1500,
+                ability('Security Sweep', 87229, 9000, 20000, 'self', jitter_ms=1500, stand_ms=9000,
                         label='derived (spell, telegraph) / guess (first cast, repeat)',
                         basis='Spell4 87229 cooldown 10000 ms plus the 9000 ms whirlwind of 87230 = a whirlwind every 19 s at best, rounded to 20 s; the first at 9 s after the pull (the length of one whirlwind) is a guess. Cast on himself: the telegraph circle[10] is placed on the caster'),
             ],

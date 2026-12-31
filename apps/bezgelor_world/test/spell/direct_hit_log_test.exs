@@ -29,6 +29,11 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
   # Emission (Medic, Spell4Base 38210): its Heal lands with the Go.
   @emission 58_841
 
+  # The target's properties: what share of a hit its shield takes, its chance to glance and how much a glance takes off.
+  @shield_mitigation_max 175
+  @base_glance_chance 164
+  @base_glance_amount 195
+
   @pos {100.0, 0.0, 100.0}
 
   defp player(class, attrs \\ %{}) do
@@ -199,7 +204,10 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
       assert entry.caster_id == stalker.guid and entry.target_id == foe.guid
       assert entry.damage > 0
       assert entry.damage_type == 2
-      assert [%{unit: unit, amount: heal, vital: 0, overheal: 0}] = entry.heals
+      # No shield, no absorb, no kill, no glance: the client adds what it reads as shield damage to the number.
+      assert %{shield: 0, absorption: 0, overkill: 0, glance: 0} = entry
+      # The vital is Health (1 in the client's Vital table; 0 is "Invalid", the name its combat log would show).
+      assert [%{unit: unit, amount: heal, vital: 1, overheal: 0}] = entry.heals
       assert unit == stalker.guid
 
       # The caster heals a share of the damage dealt (the Transference row's dataBits05).
@@ -262,27 +270,63 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
     assert [_] = for({:damage, guid, _, _} when guid == foe.guid <- actions, do: guid)
   end
 
+  # Each target takes the same roll; what its defenses do with it is told in the entry's own fields, and nowhere else.
+  test "a Transference hit tells its shield, absorb, overkill and glance amounts" do
+    foe = creature(5.0)
+    plain = nano_virus_entry(foe)
+    total = plain.damage
+    assert total > 8
+
+    shielded =
+      Map.merge(foe, %{shield: 5_000, max_shield: 5_000, properties: Map.put(foe.properties, @shield_mitigation_max, 0.25)})
+
+    taken = trunc(total * 0.25)
+
+    assert %{shield: ^taken, absorption: 0, overkill: 0, glance: 0} = entry = nano_virus_entry(shielded)
+    assert entry.damage == total - taken
+
+    assert %{shield: 0, absorption: 3, overkill: 0, glance: 0} = entry = nano_virus_entry(absorbing(foe, 3))
+    assert entry.damage == total - 3
+
+    # As in a plain damage entry, the damage includes what the kill did not need.
+    left = total - 2
+    assert %{shield: 0, absorption: 0, overkill: 2, glance: 0} = entry = nano_virus_entry(%{foe | health: left})
+    assert entry.damage == total
+
+    # GlanceChance 100%, BaseGlanceAmount 30%.
+    glancing = %{foe | properties: Map.merge(foe.properties, %{@base_glance_chance => 1.0, @base_glance_amount => 0.3})}
+    assert %{shield: 0, absorption: 0, overkill: 0, glance: glance} = entry = nano_virus_entry(glancing)
+    assert glance > 0
+    assert entry.damage + glance == total
+  end
+
+  defp absorbing(foe, amount), do: Map.merge(foe, %{absorb: amount, absorb_pools: [amount]})
+
+  defp nano_virus_entry(foe) do
+    stalker = player(5, %{health: 500})
+    actions = run(%{spell4_id: @nano_virus, target_id: foe.guid}, stalker, [foe])
+    [bin] = for {:server_combat_log, bin} <- packets(actions), entry_type(bin) == 15, do: bin
+    decode_transference(bin)
+  end
+
   defp entry_type(bin) do
     {:ok, type, _} = PacketReader.read_bits(PacketReader.new(bin), 6)
     type
   end
 
-  defp skip_uint32s(r, 0), do: r
-
-  defp skip_uint32s(r, n) do
-    {:ok, _, r} = PacketReader.read_uint32(r)
-    skip_uint32s(r, n - 1)
-  end
-
   # CombatLogTransference (type 15, the client's unpack 0x14009f6b0): the damage after mitigation
-  # (uint32), the damage type (3 bits), four uint32 amounts, a bit, the number of heals (uint32), each
-  # heal (unit healed, amount, vital 5 bits, overheal, absorption) and the cast data.
+  # (uint32), the damage type (3 bits), the shield, absorption, overkill and glance amounts (uint32 each), the
+  # vulnerable bit, the number of heals (uint32), each heal (unit healed, amount, vital 5 bits, overheal,
+  # absorption) and the cast data.
   defp decode_transference(bin) do
     r = PacketReader.new(bin)
     {:ok, 15, r} = PacketReader.read_bits(r, 6)
     {:ok, damage, r} = PacketReader.read_uint32(r)
     {:ok, damage_type, r} = PacketReader.read_bits(r, 3)
-    r = skip_uint32s(r, 4)
+    {:ok, shield, r} = PacketReader.read_uint32(r)
+    {:ok, absorption, r} = PacketReader.read_uint32(r)
+    {:ok, overkill, r} = PacketReader.read_uint32(r)
+    {:ok, glance, r} = PacketReader.read_uint32(r)
     {:ok, _vulnerable, r} = PacketReader.read_bits(r, 1)
     {:ok, count, r} = PacketReader.read_uint32(r)
 
@@ -305,6 +349,10 @@ defmodule BezgelorWorld.Spell.DirectHitLogTest do
     %{
       damage: damage,
       damage_type: damage_type,
+      shield: shield,
+      absorption: absorption,
+      overkill: overkill,
+      glance: glance,
       heals: heals,
       caster_id: caster,
       target_id: target,

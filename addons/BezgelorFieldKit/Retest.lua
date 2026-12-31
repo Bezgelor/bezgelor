@@ -7,6 +7,8 @@
 --     Teleport there, which the server allows only to them);
 --   * Works now: closes the report (/c bug confirm <n>); a thank-you mail follows;
 --   * Still broken: reopens it with your words (/c bug reopen <n> <words>).
+-- A report still open has Delete, which takes it off your list (/c bug withdraw <n>): the first press
+-- asks, the second does it.
 -- Testers also see the beads marked for a retest, each with "Set it up" (the quest setup that
 -- resets the quest, raises the level, gives it and goes to its giver).
 -----------------------------------------------------------------------------------------------
@@ -57,12 +59,14 @@ end
 -- My reports: the list, and the queue under it
 -----------------------------------------------------------------------------------------------
 
--- A retest row's lines, top to bottom (RetestActions in FieldKit.xml): the words, the buttons, the
--- note box (shown while Still broken is being answered), Teleport there.
+-- A retest row's lines, top to bottom (RetestActions in FieldKit.xml): the words, the question Delete
+-- asks, the buttons, the note box (shown while Still broken is being answered), Teleport there.
 local function retestRowLines(wndRow)
 	return {
 		{ wnds = { wndRow:FindChild("RetestHead") } },
-		{ wnds = { wndRow:FindChild("TakeBtn"), wndRow:FindChild("WorksBtn"), wndRow:FindChild("BrokenBtn"), wndRow:FindChild("SetupBtn") } },
+		{ wnds = { wndRow:FindChild("DeleteAsk") } },
+		{ wnds = { wndRow:FindChild("TakeBtn"), wndRow:FindChild("WorksBtn"), wndRow:FindChild("BrokenBtn"), wndRow:FindChild("SetupBtn"),
+			wndRow:FindChild("DeleteBtn"), wndRow:FindChild("KeepBtn") } },
 		{ wnds = { wndRow:FindChild("NoteBox") } },
 		{ wnds = { wndRow:FindChild("TeleportBtn") } },
 	}
@@ -70,9 +74,10 @@ end
 
 -- A row's buttons for an entry: Take me there for a quest; Works now and Still broken for a fixed
 -- report to check; Set it up and Teleport there for a tester (the server sends the setup and
--- allows the teleport). The row is laid out again, so a button that is not shown takes no room.
+-- allows the teleport); Delete for a report the server says can be withdrawn, when it knows how (an
+-- older server does not). The row is laid out again, so a button that is not shown takes no room.
 function FieldKit:RetestRowButtons(wndRow, tEntry, bTeleport)
-	for _, strName in ipairs({ "TakeBtn", "WorksBtn", "BrokenBtn", "SetupBtn", "TeleportBtn" }) do
+	for _, strName in ipairs({ "TakeBtn", "WorksBtn", "BrokenBtn", "SetupBtn", "TeleportBtn", "DeleteBtn" }) do
 		wndRow:FindChild(strName):SetData(tEntry)
 	end
 	local bMine = tEntry.kind == "report" and tEntry.state == "check"
@@ -81,6 +86,15 @@ function FieldKit:RetestRowButtons(wndRow, tEntry, bTeleport)
 	wndRow:FindChild("BrokenBtn"):Show(bMine)
 	wndRow:FindChild("SetupBtn"):Show(type(tEntry.setup_plan) == "table")
 	wndRow:FindChild("TeleportBtn"):Show(bTeleport == true and tEntry.quest_id ~= nil)
+	wndRow:FindChild("DeleteBtn"):Show(tEntry.withdrawable == true and self.link:Allows("bug.withdraw"))
+	self:RetestAskDelete(wndRow, false)
+end
+
+-- Opens or closes the question Delete asks, and lays the row out for it.
+function FieldKit:RetestAskDelete(wndRow, bAsk)
+	wndRow:FindChild("DeleteAsk"):Show(bAsk)
+	wndRow:FindChild("KeepBtn"):Show(bAsk)
+	wndRow:FindChild("DeleteBtn"):SetText(bAsk and "Yes, delete" or "Delete")
 	FK.LayoutRow(wndRow, retestRowLines(wndRow))
 end
 
@@ -180,6 +194,40 @@ function FieldKit:OnRetestBroken(wndHandler, wndControl)
 			wndControl:Enable(true)
 		end
 	end)
+end
+
+-- The first press asks; the second withdraws the report, and its row goes.
+function FieldKit:OnRetestDelete(wndHandler, wndControl)
+	local tEntry = wndControl:GetData() or {}
+	local wndRow = wndControl:GetParent()
+	if not wndRow:FindChild("DeleteAsk"):IsShown() then
+		self:RetestAskDelete(wndRow, true)
+		return
+	end
+	wndControl:Enable(false)
+	self:RequestLoading(self.wndBug:FindChild("ReportLoading"), "Deleting your report", "bug.withdraw", { report_id = tEntry.report_id }, function(tReply)
+		-- My reports may have been read again meanwhile: only the row still listed for the report is ours.
+		local bListed = self.tListedRows and self.tListedRows[tEntry.report_id] == wndRow
+		if tReply.ok and bListed then
+			self.tListedRows[tEntry.report_id] = nil
+			wndRow:Destroy()
+		elseif bListed then
+			wndControl:Enable(true)
+			self:RetestAskDelete(wndRow, false)
+		end
+		if not tReply.ok then
+			self:WizardAddReportLine((tReply.error and tReply.error.message) or "That could not be saved.")
+			return
+		end
+		-- One line each: the second is the command that brings the report back.
+		for _, strLine in ipairs(tReply.lines or { "Your report is removed from your list." }) do
+			self:WizardAddReportLine(strLine)
+		end
+	end)
+end
+
+function FieldKit:OnRetestKeep(wndHandler, wndControl)
+	self:RetestAskDelete(wndControl:GetParent(), false)
 end
 
 -- Testers: the quest setup the server suggested for this item (quest.setup, the same as typing

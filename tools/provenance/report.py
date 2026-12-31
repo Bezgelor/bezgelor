@@ -530,6 +530,21 @@ DIFFERENT = [
     # BezgelorWorld.Loot.Settings
     ('Loot amounts', 'Set by the live servers',
      'The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1'),
+    # Crafting.LootBags (@rolled_bags), designed-values.md "Tradeskills, gathering and crafting"; release 1.2.13
+    ('Bags with unknown contents',
+     'The Fruit Basket, the Prestigious Bag of Signs, and the Prestigious Bag of Fragments. What was in them is not known',
+     'The contents are our own guess. Fruit Basket: 3 to 5 crafting materials and a Superb Runecrafting Bag. Signs: 24 to '
+     '30 signs, Fusion among them. Fragments: 10 to 12 Pure Rune Fragments'),
+    # REMOVED_ITEMS in tools/vendor_inventory_generator.py; release 1.2.13
+    ('Two bags off sale', 'Vendors sold the Bag of Infinite Frustration and the Corrupted Primal Pattern',
+     'No vendor sells them for now, because we do not know what was in them and they cannot be opened yet'),
+    # public_event_definitions.json, public_event_open_world.json (events 699 to 704); release 1.2.13
+    ('The six wards of the Lightspire', 'How long they rested between two attacks is not known',
+     'A ward rests for 30 minutes after a run, won or not, and for 5 minutes when nobody did anything in it'),
+    # KillExperience (@designed_weights), designed-values.md "The Bug Bomb and the Dreadwatcher"; release 1.2.13
+    ('The Dreadwatcher in The Defile', 'The last boss of a large event, the Siege of the Lightspire',
+     'The event does not run yet. The Dreadwatcher stands there without it, returns every hour, and gives about a tenth '
+     'of the experience and guild influence of a world boss'),
     # docs/design/player-commands.md, docs/design/field-kit.md
     ('Commands', 'No commands of this kind',
      '`/c` commands, and an optional add-on, to [report a problem](../players/reporting-bugs.md) or to '
