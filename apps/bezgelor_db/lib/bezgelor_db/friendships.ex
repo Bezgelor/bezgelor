@@ -128,6 +128,18 @@ defmodule BezgelorDb.Friendships do
     |> Repo.all()
   end
 
+  @doc "Does any character of the account have `character_id` on the ignore list?"
+  @spec account_ignores?(integer(), integer()) :: boolean()
+  def account_ignores?(account_id, character_id) do
+    from(f in Friendship,
+      join: c in Character,
+      on: c.id == f.character_id,
+      where: c.account_id == ^account_id and is_nil(c.deleted_at),
+      where: f.friend_character_id == ^character_id and f.type == 1
+    )
+    |> Repo.exists?()
+  end
+
   @doc "Every character that has `character_id` listed as an ignore."
   @spec ignored_by(integer()) :: [integer()]
   def ignored_by(character_id) do

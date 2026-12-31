@@ -548,7 +548,7 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
        %{owner: owner, visitor: visitor, state: state} do
     {:ok, %{id: rid}} = Housing.ensure_residence(owner)
     name = owner.name
-    {_, state} = log_in(state, visitor)
+    {_, state} = log_in(as_account_of(state, visitor), visitor)
     {:ok, _} = Friendships.put(owner.id, visitor.id, 1)
 
     for request <- [
@@ -571,7 +571,7 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
        %{owner: owner, visitor: visitor, state: state} do
     {:ok, %{id: rid}} = Housing.ensure_residence(owner)
     {:ok, %{id: own}} = Housing.ensure_residence(visitor)
-    {_, state} = log_in(state, visitor)
+    {_, state} = log_in(as_account_of(state, visitor), visitor)
     {_, state} = Housing.visit(state, %{player_name: owner.name, target: {0, 0}})
     state = enter_world(state)
     assert house(state) == rid
@@ -593,6 +593,10 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     state = sign_in_again(state, visitor)
     assert house(state) == own
   end
+
+  # The connection of a player signed in with the character's own account.
+  defp as_account_of(state, character),
+    do: %{state | session_data: %{account_id: character.account_id}}
 
   defp sign_in_again(state, character) do
     state = Connection.leave_world(state)

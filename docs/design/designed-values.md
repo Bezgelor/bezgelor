@@ -19125,7 +19125,9 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   sender gets the normal accept (the list isn't revealed); channel, Trade,
   Nexus, Zone and Say lines are skipped for the ignorer; group invites and
   join requests are declined at once; friend invites are denied with "request
-  denied"; the ignorer may still whisper the ignored player. Duel challenges,
+  denied", account friend invites too when any character of the account ignores
+  the inviter; the ignorer may still whisper the ignored player, and emote
+  animations stay visible (their text is skipped). Duel challenges,
   neighbour invites, house visits and mail are refused with the client's own
   reason for it. NF has no ignore
   checks. Where: `Social.Whisper`, `Social.Chat.deliver/6`,
