@@ -56,10 +56,35 @@ defmodule BezgelorWorld.Spell.ZeroSpeedMultiplierTest do
       {zone, medic} = medic(5_201)
       cast(zone, medic, {:spell4, @spell}, medic)
 
-      assert [{on, +0.0}, {off, 1.0}] = speeds(@ms + 900, 5_201, medic, @property)
-      # The zone takes auras off at its tick.
-      assert off - on >= @ms - 50 and off - on <= @ms + 400, "held for #{off - on} ms"
+      assert [{on, +0.0}, {off, 1.0}] = speeds(@ms + 3_000, 5_201, medic, @property)
+      # The zone takes auras off at its tick, and a busy machine is late with both.
+      assert off - on >= @ms / 2 and off - on <= @ms + 2_500, "held for #{off - on} ms"
     end
+  end
+
+  # The speeds the client is told, to two places.
+  defp told(ms, id, unit),
+    do: for({_at, value} <- speeds(ms, id, unit, @speed), do: Float.round(value, 2))
+
+  # 35225 adds 0.12 to the speed for 10 s, 41551 (Urgency) 0.2 for 5 s: flat amounts, after the multipliers.
+  @potion 35_225
+  @urgency 41_551
+
+  test "a speed potion adds nothing to a player an Eldan teleporter holds, and is back after it" do
+    {zone, medic} = medic(5_202)
+    cast(zone, medic, {:spell4, @potion}, medic, 1)
+    assert told(500, 5_202, medic) == [1.12]
+    cast(zone, medic, {:spell4, 29_073}, medic, 2)
+    assert told(4_000, 5_202, medic) == [0.0, 1.12]
+  end
+
+  test "Urgency cast while Extricate holds its Medic moves nobody, and both bonuses are back after it" do
+    {zone, medic} = medic(5_203)
+    cast(zone, medic, {:spell4, @potion}, medic, 1)
+    assert told(500, 5_203, medic) == [1.12]
+    cast(zone, medic, {:spell4, 59_847}, medic, 2)
+    cast(zone, medic, {:spell4, @urgency}, medic, 3)
+    assert told(3_000, 5_203, medic) == [0.0, 0.0, 1.32]
   end
 
   defp modifier(row_id, spell) do

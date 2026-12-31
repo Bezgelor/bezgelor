@@ -247,8 +247,10 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
       |> Enum.map(&stacked/1)
       |> Enum.split_with(&Map.has_key?(&1, :conversion))
 
+    # A zero (`to_zero?/1`) comes last, whatever its priority: what stands still gains no speed from a flat bonus
+    # (Urgency 41551, the potion 35225).
     ordinary
-    |> Enum.sort_by(& &1.priority, :desc)
+    |> Enum.sort_by(&{Map.get(&1, :zero, false), -&1.priority})
     |> Enum.reduce(properties, fn m, props ->
       value = Map.get_lazy(props, m.property, fn -> default.(m.property) end) / 1
       flat = m.flat + budget_amount(Map.get(m, :budget, 0.0), level)

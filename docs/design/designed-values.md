@@ -590,9 +590,17 @@ Within each area the most gameplay-relevant entries come first.
   200 ms, 600 ms from Tier 1, and the player on an Eldan teleporter (29073) for 1650 ms. The rows of the Engineer's
   Bruiser Bot, of the Stalker's clones and of creatures have it too, but the server moves those units without reading
   their speed auras. Before, such a row was read as no change, as it still is on every other property but
-  GravityMultiplier (130), falling damage and Endurance regeneration, which have rules of their own. Open: Polarity
-  Field's and To the Pain's rows that stop a foe's or the Warrior's regeneration. Where: `spell/property_modifiers.ex`
-  `to_zero?/1`. Status: derived.
+  GravityMultiplier (130), falling damage and Endurance regeneration (Sprint, Polarity Field), which have rules of their
+  own. Where: `spell/property_modifiers.ex` `to_zero?/1`. Status: derived.
+  - **A zero wins over flat bonuses**, whatever the rows' priorities: a speed potion (35225, +0.12) or Urgency (41551,
+    +0.2) adds nothing while the hold lasts, and is back after it. Basis: a unit told to stand still does not creep; no
+    source says how the two combine. Where: `apply/4`. Status: designed.
+  - **The jump of "High Level Infiltration" (5108)** has such a row too: the rocket pack 28444 (row 50982) holds the
+    speed at 0 for 8 s of the fall, from 0.6 to 8.6 s after the jump. The rider is let off at (5437.4, -707.6, 112.5), 238 m
+    over open ground (-945.8 in the client's terrain, 2 to 5 m of slope within 20 m), and the step is done by a timer at
+    10.8 s, some 20 m over the ground in the recording. So the hold ends in the air, at least 2 s before the landing, and
+    neither the landing nor the step waits for it. The fall itself is the client's, by the gravity row (48916). What may
+    change is the steering in those 8 s. Status: derived; untested in a client.
 - **ForcedMove kind 8 on the caster goes to its target** (2026-12-07): as kind 9, stopping 1.5 m
   short of the primary target; without one nothing moves. Basis: Envelop's first tier (2566) is
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target
