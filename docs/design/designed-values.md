@@ -6903,13 +6903,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Break ...", proc trigger 153): the cast of a class CC break (Spell4Group 623), with or without a crowd control to
   break, and the dive that ends a knockdown (Spell4 28770 to 28773, GameFormula 477 to 480, whose one row is a
   CCStateBreak of Knockdown). Basis: 23 Quick Dodge procs (60728) in the retail logs. 14 came in the same millisecond as
-  Calm's shield heal, 5 of them on a Medic with no crowd control. 5 came as a Knockdown ended, with no Calm; two of those
-  had lasted 988 and 1157 ms, just past the 900 ms before which the client offers no dive (GameFormula 614), where the
-  same spells held others 1.5 to 2.7 s. 4 show neither. A Knockdown that ran its 0.5 s gave none. The logs hold no
-  casts, so that the 5 were dives is derived; that the other three AMPs follow is derived from the shared trigger.
-  Not counted, for want of a case in the logs: the breaks outside the group (Urgency and Phase Shift from Tier 4,
-  Projected Spirit's Tier 8, Extricate's on allies). Before, a dive counted for none of the four. With Breakaway a dive
-  now costs no Dash Token, once in 5 s. Where: `zone/instance.ex` `cast_procs/3`, `zone/mobility.ex`
+  Calm's shield heal, 5 of them on a Medic with no crowd control. 5 came as a Knockdown ended, with no Calm, 988 to
+  2331 ms after it had landed: all past the 900 ms before which the client offers no dive (GameFormula 614). How long the
+  same spells held others does not show that these ended early: others lasted 1.5 to 2.7 s, but one Nightmare Ripple held a
+  Stalker 913 ms, and the Warrior's Charge among the 5 lasted 1533 ms, longer than its usual 0.5 s. 4 show neither. A
+  Knockdown that ran its 0.5 s gave none. The logs hold no casts, so that the 5 were dives is derived; that the other
+  three AMPs follow is derived from the shared trigger. Not counted, for want of evidence either way: the breaks outside
+  the group (Urgency and Phase Shift from Tier 4, Projected Spirit's Tier 8, Extricate's on allies, the "Break Free" PvP
+  gadget), breaking out of a stun by keys, and destroying a tether's anchor. Before, a dive counted for none of the four.
+  With Breakaway every dive now gives its Dash Token back: its row (93823) allows 1,000 times in 5 s, and the server
+  reads that number as the allowed count. Where: `zone/instance.ex` `cast_procs/3`, `zone/mobility.ex`
   `knockdown_dive?/1`. Status: derived.
 
 ## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
