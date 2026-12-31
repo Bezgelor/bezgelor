@@ -5952,7 +5952,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
           case pet_cast_field(state, pet, request) do
             nil ->
-              update_creature_caster(state, pet, &Caster.cast(&1, request, &2, now()))
+              update_creature_caster(state, pet, &Caster.cast(&1, with_aim(state, pet, request), &2, now()))
 
             field ->
               request = Map.merge(request, %{target_id: field.guid, field_unit: field, places_field_unit: true, field_spawned: true})
@@ -7915,23 +7915,20 @@ defmodule BezgelorWorld.Zone.Instance do
           state |> cancel_creature_casts(guid) |> clear_creature_cooldowns(guid)
 
         {guid, %{pull_to: position} = request}, state ->
-          state
-          |> pull_onto(request.target_id, position)
-          |> update_creature_caster(
-            guid,
-            &Caster.cast(&1, Map.delete(request, :pull_to), &2, now)
-          )
+          state = pull_onto(state, request.target_id, position)
+          request = with_aim(state, guid, Map.delete(request, :pull_to))
+          update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))
 
         # A mine's blast, but for whom it is not meant and who has just been caught by another (Zone.Hazards).
         {guid, %{blast: true} = request}, state ->
           {spared, state} = hazard_blast(state, guid, now)
-          request = request |> Map.delete(:blast) |> Map.put(:spared, spared)
+          request = with_aim(state, guid, request |> Map.delete(:blast) |> Map.put(:spared, spared))
           update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now))
 
         {guid, request}, state ->
           state
           |> aim_creature_cast(guid, request, now)
-          |> update_creature_caster(guid, &Caster.cast(&1, request, &2, now))
+          |> update_creature_caster(guid, &Caster.cast(&1, with_aim(state, guid, request), &2, now))
       end)
 
     t3 = TickPhases.now_us()
@@ -8753,6 +8750,38 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A creature's cast at another unit, with where that unit stands and faces (`target_position`, `target_yaw`), for the
+  # telegraphs and effects placed on it (`Spell.Caster`). A place the request has already is kept.
+  defp with_aim(state, caster_guid, %{target_id: target} = request)
+       when is_integer(target) and target > 0 and target != caster_guid do
+    entity =
+      case Map.get(state.entities, target) do
+        nil ->
+          case Creatures.get(state.zone_creatures, target, now()) do
+            %{entity: entity} -> entity
+            _ -> nil
+          end
+
+        entity ->
+          entity
+      end
+
+    case entity do
+      %{position: {_, _, _} = position} ->
+        request = Map.put_new(request, :target_position, position)
+
+        case Map.get(entity, :rotation) do
+          {yaw, _, _} when is_number(yaw) -> Map.put_new(request, :target_yaw, yaw / 1)
+          _ -> request
+        end
+
+      _ ->
+        request
+    end
+  end
+
+  defp with_aim(_state, _caster_guid, request), do: request
+
   # A cast by a player or a creature that isn't the one acting now (a
   # periodic proxy, a proc): through its own caster.
   defp cast_for(state, caster_guid, request, now) do
@@ -8764,7 +8793,7 @@ defmodule BezgelorWorld.Zone.Instance do
         update_caster(state, caster_guid, fn caster, unit, info ->
           Caster.cast(caster, SpecHooks.with_tier(request, info), unit, now, spell_world(state))
         end),
-      else: update_creature_caster(state, caster_guid, &Caster.cast(&1, request, &2, now))
+      else: update_creature_caster(state, caster_guid, &Caster.cast(&1, with_aim(state, caster_guid, request), &2, now))
   end
 
   # Expire player auras, check persistence prerequisites (Spell Surge's buff below 25 Spell
@@ -16504,7 +16533,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # What script actions need from the zone's own machinery, applied in order.
   defp script_effect(state, {:creature_cast, guid, request}),
-    do: update_creature_caster(state, guid, &Caster.cast(&1, request, &2, now()))
+    do: update_creature_caster(state, guid, &Caster.cast(&1, with_aim(state, guid, request), &2, now()))
 
   defp script_effect(state, {:player_cast, guid, request}),
     do:

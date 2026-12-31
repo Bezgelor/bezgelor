@@ -2188,7 +2188,7 @@ defmodule BezgelorWorld.Spell.Caster do
         server_unique_id: cast_id,
         primary_destination: Map.get(cast, :ground_position) || unit.position,
         target_infos: target_infos(targets, spell4, unit.guid, 0, true),
-        initial_positions: [initial_position(unit)],
+        initial_positions: field_go_positions(unit, cast),
         telegraph_positions: [],
         phase: params.phase
       })
@@ -3423,13 +3423,15 @@ defmodule BezgelorWorld.Spell.Caster do
             visuals_in?(Map.get(cast, :target_visuals, true), step.phase)
           )
 
+        go_positions = go_initial_positions(line_start(unit, spell4, cast), cast, aim, followed != nil, world)
+
         go =
           %ServerSpellGo{
             server_unique_id: cast_id,
             primary_destination: Map.get(cast, :ground_position) || unit.position,
             target_infos: infos,
-            initial_positions: go_initial_positions(line_start(unit, spell4, cast), cast, aim),
-            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit),
+            initial_positions: go_positions,
+            telegraph_positions: go_telegraph_positions(telegraphs, cast, unit, go_positions),
             missile_infos: missile_infos(unit, spell4, targets),
             phase: step.phase
           }
@@ -5675,6 +5677,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     go_shift = if schedule.kind == :single, do: early, else: 0
 
+    # (before the positions of the start, which name a ground cast's field unit)
+    ground = ground_position(spell4, request, unit)
+    {request, field, own_field?} = field_unit(spell4, request, ground, unit)
+
     # NexusForever Spell.Cast: a non-player caster's telegraphs are placed when
     # the cast starts ("non-player entities will be stood still to cast") and
     # shown with ServerSpellStart, so players see where a boss ability will land
@@ -5686,13 +5692,15 @@ defmodule BezgelorWorld.Spell.Caster do
           spell4
           |> telegraphs(
             placed_unit(unit, request),
-            Map.get(request, :target_position) || point_of(request)
+            Map.get(request, :target_position) || point_of(request),
+            locked_aim_yaw(spell4, unit, request)
           )
           |> keep_drawn(Map.get(request, :drawn_telegraphs)),
         else: []
 
-    ground = ground_position(spell4, request, unit)
-    {request, field, own_field?} = field_unit(spell4, request, ground, unit)
+    # Where the start says its caster and its target are (InitialPositions).
+    start_positions = start_initial_positions(unit, spell4, request, start_telegraphs)
+
     probe_field? = probe_field?(spell4, request, unit)
     laid? = probe_field? or laid_field?(spell4, request, unit)
 
@@ -5766,6 +5774,8 @@ defmodule BezgelorWorld.Spell.Caster do
       step: 0,
       costs: if(carried?, do: [], else: cast_costs(spell4, unit)),
       telegraphs: if(placed_telegraphs == [], do: nil, else: placed_telegraphs),
+      # A creature's: the InitialPositions its start names, for its Gos (`go_initial_positions/5`).
+      start_positions: if(Map.get(unit, :type) == :creature, do: start_positions),
       pre_move_origin: Map.get(request, :pre_move_origin),
       # Where its caster stood and faced as it began: its field position (`field_rows_at_origin/5`).
       field_origin: field_origin(placed_unit(unit, request)),
@@ -5920,11 +5930,11 @@ defmodule BezgelorWorld.Spell.Caster do
         primary_target_id: if(self_cast?(unit, spell4), do: unit.guid, else: primary_target(unit, request)),
         field_position: ground || unit.position,
         yaw: yaw(unit),
-        initial_positions: start_initial_positions(unit, request),
+        initial_positions: start_positions,
         telegraph_positions:
           if(Map.get(request, :draw_telegraphs, true) == false,
             do: [],
-            else: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
+            else: Enum.map(start_telegraphs, &telegraph_position(&1, unit, start_positions))
           ),
         user_initiated_spell_cast: user_initiated?(request),
         use_creature_overrides: activation?(request)
@@ -5992,7 +6002,7 @@ defmodule BezgelorWorld.Spell.Caster do
     begins =
       if cast.aura_tick,
         do: [],
-        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, start_telegraphs, start_packet)
+        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, {start_positions, start_telegraphs}, start_packet)
 
     {caster,
      begins ++
@@ -6190,7 +6200,7 @@ defmodule BezgelorWorld.Spell.Caster do
          %{confirm_cast: true} = request,
          cast_id,
          unit,
-         start_telegraphs,
+         {start_positions, start_telegraphs},
          start_packet
        ) do
     confirm =
@@ -6200,8 +6210,8 @@ defmodule BezgelorWorld.Spell.Caster do
         primary_target_id: primary_target(unit, request),
         position: Map.get(request, :field_position, unit.position),
         yaw: yaw(unit),
-        initial_positions: start_initial_positions(unit, request),
-        telegraph_positions: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
+        initial_positions: start_positions,
+        telegraph_positions: Enum.map(start_telegraphs, &telegraph_position(&1, unit, start_positions))
       } |> as_shown(unit, Map.get(request, :spell4_id)))
 
     [
@@ -6210,7 +6220,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ]
   end
 
-  defp start_packets(_request, _cast_id, _unit, _start_telegraphs, start_packet),
+  defp start_packets(_request, _cast_id, _unit, _shown, start_packet),
     do: [{:to_all, :server_spell_start, start_packet}]
 
   # A cast the player's client predicted, as the server casts it: from a ClientCastSpell
@@ -11186,7 +11196,14 @@ defmodule BezgelorWorld.Spell.Caster do
   @initial_primary_target 0x2
   @initial_caster 0x1
 
-  defp start_initial_positions(unit, request) do
+  defp start_initial_positions(%{type: :creature} = unit, spell4, request, telegraphs) do
+    case creature_aim(unit, spell4, request, telegraphs) do
+      nil -> [initial_position(unit)]
+      aim -> creature_positions(unit, aim)
+    end
+  end
+
+  defp start_initial_positions(unit, _spell4, request, _telegraphs) do
     case {aimed_at(unit, request), aimed_field(unit, request)} do
       {nil, nil} ->
         if Map.get(unit, :type) == :player,
@@ -11199,6 +11216,63 @@ defmodule BezgelorWorld.Spell.Caster do
       {target, _field} ->
         aimed_initial_positions(unit, target, Map.get(request, :target_position))
     end
+  end
+
+  # The other unit a creature's cast is aimed at, `%{guid, position, yaw}` where it stood when the cast began, or nil: for
+  # a cast at itself, at a field unit, or at a unit whose place is not known. The client places the rows on the primary
+  # target (targetTypeFlags 0x2 or 0) that have telegraphDamageFlags 0x1000, and the effect models of the target, at the
+  # InitialPosition of that unit: with the creature named as both (0x3), Fire Storm's (34074) circles lay under the
+  # creature and its fire had no place. A cast that is placed again at each execution from its caster (`repeat_ms`,
+  # `turning`, `track`) names its caster alone, as its telegraphs lie there.
+  defp creature_aim(%{guid: guid} = unit, spell4, request, telegraphs) do
+    placed_again? =
+      is_integer(Map.get(request, :repeat_ms)) or Map.get(request, :turning, false) or Map.get(request, :track, false)
+
+    with false <- placed_again? or Map.has_key?(request, :field_unit) or self_cast?(unit, spell4),
+         target when is_integer(target) and target != guid <- primary_target(unit, request),
+         {_, _, _} = position <- Map.get(request, :target_position) do
+      # (its telegraphs kept where its parent drew them, `keep_drawn/2`: so is its target)
+      case request do
+        %{drawn_at: %{guid: ^target} = drawn, drawn_telegraphs: [_ | _] = kept} ->
+          if Enum.any?(telegraphs, &(&1 in kept)), do: drawn, else: aim(target, position, unit, request)
+
+        _ ->
+          aim(target, position, unit, request)
+      end
+    else
+      _ -> nil
+    end
+  end
+
+  defp aim(target, position, unit, request),
+    do: %{guid: target, position: position, yaw: Map.get(request, :target_yaw) || yaw(unit)}
+
+  defp creature_positions(unit, aim) do
+    [
+      Map.put(initial_position(unit), :target_flags, @initial_caster),
+      %{unit_id: aim.guid, target_flags: @initial_primary_target, position: aim.position, yaw: aim.yaw}
+    ]
+  end
+
+  # The yaw the target rows of a creature's ground-locked cast at another unit are placed with: that unit's, as its
+  # InitialPosition has it. nil: placed as any other cast's.
+  defp locked_aim_yaw(spell4, unit, request) do
+    with true <- ground_locked?(spell4),
+         %{yaw: yaw} <- creature_aim(unit, spell4, request, []) do
+      yaw
+    else
+      _ -> nil
+    end
+  end
+
+  # Has the spell a telegraph the client leaves where it was first drawn: at an InitialPosition (telegraphDamageFlags
+  # 0x1000), at a TelegraphPositions entry (0x4000) or at the field position (targetTypeFlags 0x8)?
+  @telegraph_locked 0x5000
+  defp ground_locked?(spell4) do
+    Enum.any?(
+      Store.get_spell4_telegraphs(spell4.id),
+      &(at_field?(&1) or Bitwise.band(Map.get(&1, :telegraphDamageFlags) || 0, @telegraph_locked) != 0)
+    )
   end
 
   # A player's cast whose primary target is a field unit (`Spell.FieldUnit`): the cast that placed it, or one proxied
@@ -11264,13 +11338,49 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # ServerSpellGo's InitialPositions: the caster (0x3), or for a player's cast at another unit
   # (`aimed_at/2`) the caster and that unit where it now stands, or for one at a field unit the caster and the point.
-  defp go_initial_positions(unit, cast, aim) do
+  # A creature's: those of its start for a ground-locked spell, whose telegraphs stay there (each Go overwrites them, and
+  # the effects of a later phase are placed at them); else where the caster and the target are now. A cast whose
+  # telegraphs are placed again (`repeat_ms`, `turning`, `track`, `follow_target`, `follows_target`) moves with them.
+  defp go_initial_positions(unit, %{start_positions: [_ | _] = began} = cast, _aim, followed?, world) do
+    moves? =
+      followed? or repeats?(cast) or Enum.any?([:turning, :track, :follow_target], &(Map.get(cast, &1, false) == true))
+
+    cond do
+      not moves? and ground_locked?(cast.spell4) ->
+        began
+
+      match?([_, _], began) ->
+        [_, target] = began
+        creature_positions(unit, target_now(target, world))
+
+      true ->
+        [initial_position(unit)]
+    end
+  end
+
+  defp go_initial_positions(unit, cast, aim, _followed?, _world) do
     case {Map.get(cast, :aimed_at), aimed_field(unit, cast)} do
       {nil, nil} -> [initial_position(unit)]
       {nil, field} -> aimed_initial_positions(unit, field.guid, field.position)
       {target, _field} -> aimed_initial_positions(unit, target, aim)
     end
   end
+
+  # Where the target of a start is now, or where it was when it is gone.
+  defp target_now(%{unit_id: guid} = began, world) do
+    with lookup when is_function(lookup, 1) <- Map.get(world || %{}, :unit),
+         %{position: {_, _, _} = position} = target <- lookup.(guid) do
+      %{guid: guid, position: position, yaw: yaw(target)}
+    else
+      _ -> %{guid: guid, position: began.position, yaw: began.yaw}
+    end
+  end
+
+  # The InitialPositions of the Go a field sends for who came in: a creature's ground-locked field stays where it was laid.
+  defp field_go_positions(unit, %{start_positions: [_ | _] = began, spell4: spell4} = cast),
+    do: if(ground_locked?(spell4) and not repeats?(cast), do: began, else: [initial_position(unit)])
+
+  defp field_go_positions(unit, _cast), do: [initial_position(unit)]
 
   # TelegraphDamage.targetTypeFlags 0x2: the shape is placed on the spell's
   # target, not its caster (designed reading of the client table: 1 on cones
@@ -11317,9 +11427,12 @@ defmodule BezgelorWorld.Spell.Caster do
   0x100, whatever their target flag: the client shows them at the aimed point while the player aims).
   The Mark IX Rocket Bike's Rocket Barrage (36177, row
   9327: no flag, a 5 m circle) landed under the pilot instead of where it was aimed.
+
+  `target_yaw` is given for a creature's ground-locked cast at another unit: the rows on the target face as that unit
+  does, and those with no target flag, which the client draws on the primary target, are at it too.
   """
-  @spec telegraphs(map(), map()) :: [BezgelorCore.Telegraph.t()]
-  def telegraphs(spell4, unit, target_position \\ nil) do
+  @spec telegraphs(map(), map(), tuple() | nil, float() | nil) :: [BezgelorCore.Telegraph.t()]
+  def telegraphs(spell4, unit, target_position \\ nil, target_yaw \\ nil) do
     # The caster's own hit radius comes off a cone's start and goes onto its radius
     # (NexusForever Telegraph.casterHitRadius): a unit against the caster's body is in the cone.
     opts = [caster_hit_radius: Map.get(unit, :hit_radius) || 0.0]
@@ -11341,10 +11454,17 @@ defmodule BezgelorWorld.Spell.Caster do
 
       if target_position != nil and
            (Bitwise.band(flags, @telegraph_at_target) != 0 or (field_at_point? and at_field?(td)) or
+              (target_yaw != nil and flags == 0) or
               (at_point? and
                  (flags == 0 or Bitwise.band(flags, @telegraph_at_field) != 0 or
                     ground_reticle?(td)))),
-         do: BezgelorCore.Telegraph.new(td, target_position, yaw(unit), opts),
+         do:
+           BezgelorCore.Telegraph.new(
+             td,
+             target_position,
+             if(flags in [0, @telegraph_at_target], do: target_yaw || yaw(unit), else: yaw(unit)),
+             opts
+           ),
          else: BezgelorCore.Telegraph.new(td, unit.position, yaw(unit), opts)
     end)
   end
@@ -11366,8 +11486,8 @@ defmodule BezgelorWorld.Spell.Caster do
        when type in [:creature, :player] and is_integer(id) and id != 0 do
     with false <- id == unit.guid,
          lookup when is_function(lookup, 1) <- Map.get(world || %{}, :unit),
-         %{position: {_, _, _} = position} <- lookup.(id) do
-      Map.put(request, :target_position, position)
+         %{position: {_, _, _} = position} = target <- lookup.(id) do
+      Map.merge(request, %{target_position: position, target_yaw: yaw(target)})
     else
       _ -> request
     end
@@ -11414,10 +11534,21 @@ defmodule BezgelorWorld.Spell.Caster do
   # A creature's warning on its target is often followed by a spell it proxies at execution that
   # carries the same TelegraphDamage and the damage (Girrok's Hurl Boulder 45260 -> 58752). That
   # spell must land where the warning was drawn, not where the target has stepped to since.
-  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs}, %{type: :creature}) do
+  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs} = cast, %{type: :creature}) do
     case Enum.filter(telegraphs, &at_target?(&1.telegraph_damage)) do
-      [] -> request
-      drawn -> Map.put(request, :drawn_telegraphs, drawn)
+      [] ->
+        request
+
+      drawn ->
+        request = Map.put(request, :drawn_telegraphs, drawn)
+
+        case Map.get(cast, :start_positions) do
+          [_, %{unit_id: guid, position: at, yaw: yaw}] ->
+            Map.put(request, :drawn_at, %{guid: guid, position: at, yaw: yaw})
+
+          _ ->
+            request
+        end
     end
   end
 
@@ -11558,13 +11689,29 @@ defmodule BezgelorWorld.Spell.Caster do
   defp point_of(%{proxy_point: %{position: {_, _, _} = position}}), do: position
   defp point_of(_request), do: nil
 
-  defp telegraph_position(%BezgelorCore.Telegraph{} = t, unit) do
+  # The client looks up the entry of a row it draws only at one (telegraphDamageFlags 0x4000) by row and unit: the unit
+  # of an InitialPosition whose TargetFlags share a bit with the row's targetTypeFlags, 0x2 for a row with none
+  # (WildStar64.exe 0x140547394 to 0x1405473c3). `positions` are the InitialPositions of the same packet.
+  defp telegraph_position(%BezgelorCore.Telegraph{} = t, unit, positions) do
     %{
       telegraph_id: t.telegraph_damage.id,
-      attached_unit_id: unit.guid,
+      attached_unit_id: placed_at_unit(t.telegraph_damage, unit, positions),
       position: t.position,
       yaw: t.yaw
     }
+  end
+
+  defp placed_at_unit(td, unit, positions) do
+    wanted =
+      case Map.get(td, :targetTypeFlags) || 0 do
+        0 -> @initial_primary_target
+        flags -> flags
+      end
+
+    Enum.find_value(positions, unit.guid, fn position ->
+      flags = Map.get(position, :target_flags, @initial_caster + @initial_primary_target)
+      if Bitwise.band(flags, wanted) != 0, do: position.unit_id
+    end)
   end
 
   # ServerSpellGo's TelegraphPositions. A player's channeled cast lists none: the client already
@@ -11574,7 +11721,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # placed at each pulse from where the player then was, followed them). Creatures', and players'
   # other casts, keep them.
   # A cast with `draw_telegraphs: false` lists none either.
-  defp go_telegraph_positions(telegraphs, cast, unit) do
+  defp go_telegraph_positions(telegraphs, cast, unit, positions) do
     cond do
       Map.get(cast, :draw_telegraphs, true) == false ->
         []
@@ -11583,7 +11730,7 @@ defmodule BezgelorWorld.Spell.Caster do
         []
 
       true ->
-        Enum.map(telegraphs, &telegraph_position(&1, unit))
+        Enum.map(telegraphs, &telegraph_position(&1, unit, positions))
     end
   end
 

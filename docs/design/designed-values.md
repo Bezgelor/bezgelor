@@ -379,6 +379,26 @@ Within each area the most gameplay-relevant entries come first.
   own heal); inferred (the place, that a unit counts once and the 5 over all phases,
   the Esper's own heal for the cooldown). No retail recording was compared. Open (GitHub
   #3639): a dash stopped by a wall keeps the whole 25 m, so an ally behind the wall can be healed.
+- **A creature's cast at another unit names both, and a ground-locked spell keeps
+  them where they were as it began.** ServerSpellStart's InitialPositions name
+  the creature as caster (TargetFlags 0x1) and the other unit as primary target
+  (0x2), each with its own place and facing; a cast at itself, at a field unit
+  or one placed again at each execution names the creature alone (0x3), as
+  before. A spell with a ground-locked telegraph (telegraphDamageFlags 0x1000 or
+  0x4000, or targetTypeFlags 0x8) sends the same entries in every ServerSpellGo;
+  any other spell sends where the two are then. In a ground-locked spell the
+  rows of the primary target (targetTypeFlags 0x2 or none) lie at the target,
+  facing as it does, and hit there. A TelegraphPositions entry names the unit
+  whose InitialPosition the client looks it up by. A creature's plain attack now
+  has its target's place too, as its abilities had. Before, Fire Storm (34074)
+  drew and hit under the creature when it was its attack, its fire had no place,
+  and what its later phases drew moved with the creature. Basis: the client
+  places a 0x1000 row at the InitialPosition whose TargetFlags match the row
+  (0x140546e60), and each Go overwrites them (0x14053e5a0). Where:
+  `spell/caster.ex` `creature_aim/4`, `go_initial_positions/5`, `zone/instance.ex`
+  `with_aim/3`; tests `test/spell/creature_recorded_positions_test.exs`. Status:
+  derived (the client's placement); that the places stay fixed is inferred, no
+  capture shows it.
 - **Without a hidden row, rows of identical geometry are one target** (shape,
   parameters, placement and facing): two preview decals (displayFlags 1 and
   2), a placement reticle (0x100) and its decal, duplicated data (Precision
