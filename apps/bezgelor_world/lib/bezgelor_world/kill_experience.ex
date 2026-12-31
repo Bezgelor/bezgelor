@@ -35,6 +35,10 @@ defmodule BezgelorWorld.KillExperience do
 
   There is no kill XP at the level cap here (the bar is Elder Points there): `for_kill/4`
   is 0 for a level 50 player. Their guild counts the kill (`for_guild/3`).
+
+  The Dreadwatcher (55019) has a weight of our own, 10 in place of a world boss's 100: it returns after an hour, a world
+  boss after a day or two (designed, docs/design/designed-values.md). Only what a kill pays reads it (experience, and the
+  guild's influence at the cap); quests, challenges and kill credit read the creature's own.
   """
 
   alias BezgelorData.Store
@@ -58,6 +62,8 @@ defmodule BezgelorWorld.KillExperience do
   @max_level 50
   # UnitProperty2 131
   @xp_multiplier 131
+  # What a kill pays by where a weight of ours stands in for the client's: %{creature => weight}.
+  @designed_weights %{55_019 => 10.0}
 
   @doc """
   Experience a player at `player_level` earns for killing `creature_id` at `creature_level` in `world_id`.
@@ -139,6 +145,9 @@ defmodule BezgelorWorld.KillExperience do
 
   # The creature's XpMultiplier (its own, else Creature2Difficulty x Tier x ArcheType; in an adventure
   # always the latter); 0 when the creature is unknown (nothing to kill).
+  defp xp_weight(creature_id, _level, _kind) when is_map_key(@designed_weights, creature_id),
+    do: Map.fetch!(@designed_weights, creature_id)
+
   defp xp_weight(creature_id, level, kind) do
     case Store.get(:creatures, creature_id) do
       {:ok, _} when kind == :adventure -> CreatureProperties.table_value(creature_id, level, @xp_multiplier)

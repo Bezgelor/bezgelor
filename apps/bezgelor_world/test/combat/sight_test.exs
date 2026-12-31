@@ -163,6 +163,27 @@ defmodule BezgelorWorld.Combat.SightTest do
       assert Sight.reaches(hidden, c, attack, @world) == :out_of_view
     end
 
+    test "a unit seen from afar is in view as far as it is sent", %{player: p, creature: c} do
+      far = %{c | position: {80.0, -100.0, 260.0}}
+      rocket = %{id: 32_565, max_range: 300.0}
+      assert Sight.reaches(p, far, rocket, @world) == :out_of_view
+      assert Sight.reaches(p, Map.put(far, :spawn_def, %{far_view: true}), rocket, @world) == :ok
+
+      assert Sight.reaches(p, Map.put(far, :spawn_def, %{far_view: 205.0}), rocket, @world) ==
+               :out_of_view
+    end
+
+    test "a unit that is there for another player alone is not in view", %{
+      player: p,
+      creature: c,
+      attack: attack
+    } do
+      assert Sight.reaches(p, Map.put(c, :spawn_def, %{only_for: p.guid}), attack, @world) == :ok
+      theirs = Map.put(c, :spawn_def, %{only_for: p.guid + 100})
+      assert Sight.reaches(p, theirs, attack, @world) == :out_of_view
+      assert Sight.reaches(theirs, p, attack, @world) == :out_of_view
+    end
+
     test "a spell with no range is held to the view range", %{player: p, creature: c} do
       assert Sight.reaches(c, p, %{id: 1, max_range: 0.0}, @world) == :ok
       far = %{c | position: {80.0, -100.0, 260.0}}

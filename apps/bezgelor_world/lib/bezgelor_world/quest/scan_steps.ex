@@ -21,11 +21,22 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   last three have no spawns.
 
   The scan itself is `BezgelorWorld.Zone.PathHooks`, the credit `BezgelorWorld.Zone.PlayerQuests.scanned/4`.
+
+  **A scan with a bar.** "Scan Eldan Maintenance Construct Bays" (Station Optimization 9396, QuestObjective 18039) is a
+  SucceedCSI (12) step that names its unit, the bay 58829. The bay has an activate spell with a bar (Spell4 70263,
+  ClientSideInteraction 59), but its `prerequisiteIdAnimState` 6232, a level less than 1, holds for nobody, so the client offers
+  nobody its use. It offers the scan: PathScientistCreatureInfo 771 has `prerequisiteIdRawScan` 28895, quest 9396 is accepted
+  (type 6). A recording of the live game shows the two together: the scanbot flies to the bay, and as its beam starts the
+  spell's bar opens for the player (https://www.youtube.com/watch?v=27IZASXYfq4&t=5150). So a scan info whose raw-scan
+  prerequisite asks for a taken quest belongs to the units that the quest's SucceedCSI steps name, when their activate
+  spell has a bar (`bar/1`). The bar's spell counts the unit, not the end of the scan, and a unit counted once is not
+  offered again (`Zone.PathHooks`). The client data has this one.
   """
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.{Info, QuestLog}
+  alias BezgelorWorld.Zone.ClientSideInteractions
 
   @type step :: {quest_id :: non_neg_integer(), index :: non_neg_integer()}
 
@@ -34,6 +45,11 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   @checklist_bit 94
   @not_equal 2
   @max_depth 4
+  # Prerequisite type QuestState, comparison Equal, value Accepted; QuestObjective type SucceedCSI.
+  @quest_state 6
+  @equal 1
+  @accepted 1
+  @succeed_csi 12
 
   @unit_fields [
     :prerequisiteIdAnimState,
@@ -46,17 +62,36 @@ defmodule BezgelorWorld.Quest.ScanSteps do
 
   @doc "Every scanned unit: creature id => `[{step, PathScientistCreatureInfo id}]`, built once."
   @spec all() :: %{non_neg_integer() => [{step(), non_neg_integer()}]}
-  def all do
-    case :persistent_term.get({__MODULE__, :all}, nil) do
+  def all, do: index().units
+
+  @doc """
+  The activate spell whose bar a scan of `creature_id` opens, or nil. The step of such a unit is counted by that spell,
+  not by the scan.
+  """
+  @spec bar(non_neg_integer()) :: non_neg_integer() | nil
+  def bar(creature_id), do: Map.get(index().bars, creature_id)
+
+  defp index do
+    case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         creatures = Store.list(:creatures_full)
-        units = build(creatures)
-        # Static data not loaded yet (a test without the Store): don't cache.
-        if creatures != [], do: :persistent_term.put({__MODULE__, :all}, units)
-        units
+        barred = barred()
 
-      units ->
-        units
+        index = %{
+          units:
+            Map.merge(
+              build(creatures),
+              Map.new(barred, fn {id, {_spell, steps}} -> {id, steps} end)
+            ),
+          bars: Map.new(barred, fn {id, {spell, _steps}} -> {id, spell} end)
+        }
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if creatures != [], do: :persistent_term.put({__MODULE__, :index}, index)
+        index
+
+      index ->
+        index
     end
   end
 
@@ -67,9 +102,10 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   @doc "Does a scan of `creature_id` count for objective `objective_id` of quest `quest_id`?"
   @spec counts?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
   def counts?(quest_id, objective_id, creature_id) do
-    Enum.any?(Map.get(all(), creature_id, []), fn {{quest, index}, _info} ->
-      quest == quest_id and match?(%{id: ^objective_id}, objective(quest, index))
-    end)
+    bar(creature_id) == nil and
+      Enum.any?(Map.get(all(), creature_id, []), fn {{quest, index}, _info} ->
+        quest == quest_id and match?(%{id: ^objective_id}, objective(quest, index))
+      end)
   end
 
   @doc """
@@ -118,6 +154,40 @@ defmodule BezgelorWorld.Quest.ScanSteps do
 
     Enum.group_by(units, &elem(&1, 0), &elem(&1, 1))
   end
+
+  # The units scanned with a bar: creature id => `{its spell, [{step, PathScientistCreatureInfo id}]}`.
+  defp barred do
+    steps =
+      for row <- PathData.rows(:scientist_creature_info),
+          quest <- taken_quests(Map.get(row, :prerequisiteIdRawScan)),
+          {:ok, info} <- [Info.get(quest)],
+          {%{type: @succeed_csi, data: creature_id}, index} <- Enum.with_index(info.objectives),
+          {:ok, creature} <- [Store.get_creature_full(creature_id)],
+          spell = ClientSideInteractions.creature_spell(creature),
+          uniq: true,
+          do: {{creature_id, spell}, {{quest, index}, row.id}}
+
+    steps
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {{creature_id, spell}, steps} -> {creature_id, {spell, steps}} end)
+  end
+
+  # The quests a prerequisite asks to have been accepted.
+  defp taken_quests(id) when is_integer(id) and id > 0 do
+    case Store.get_prerequisite(id) do
+      {:ok, row} ->
+        for i <- 0..2,
+            Map.get(row, :"prerequisiteTypeId#{i}") == @quest_state,
+            Map.get(row, :"prerequisiteComparisonId#{i}") == @equal,
+            Map.get(row, :"value#{i}") == @accepted,
+            do: Map.get(row, :"objectId#{i}")
+
+      _ ->
+        []
+    end
+  end
+
+  defp taken_quests(_id), do: []
 
   # The checklist bits a prerequisite reads, through the prerequisites it refers to: `{comparison, step}`.
   defp bits(id, depth) when is_integer(id) and id > 0 and depth > 0 do

@@ -4998,6 +4998,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 61375,
+   "entity_type": 10,
+   "position": [
+    -3280.84,
+    -896.25,
+    -1147.75
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2192,
+   "display_info": 23279,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "the middle of the circle of clue 516 of path mission 3209 (WorldLocation2 42371)",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
    "creature_id": 9768,
    "entity_type": 10,
    "position": [
@@ -5951,212 +5976,12 @@
    "creature_id": 25337,
    "entity_type": 10,
    "position": [
-    -2478.987,
-    -926.357,
-    -1846.917
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2478.987,
-    -926.357,
-    -1844.864
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2477.668,
-    -926.357,
-    -1848.489
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2477.668,
-    -926.357,
-    -1843.292
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2475.647,
-    -926.357,
-    -1848.845
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2475.647,
-    -926.357,
-    -1842.936
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2473.87,
-    -926.357,
-    -1847.819
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2473.87,
-    -926.357,
-    -1843.962
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1363,
-   "display_info": 26335,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 3753,
-   "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 25337,
-   "entity_type": 10,
-   "position": [
-    -2473.168,
-    -926.357,
+    -2476.168,
+    -925.352,
     -1845.891
    ],
    "rotation": [
-    0.0,
+    1.570796,
     0.0,
     0.0
    ],
@@ -6168,8 +5993,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 3753,
    "role": "activate",
-   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 9)",
-   "provenance": "derived"
+   "basis": "objective 4822 has no marker: QuestDirection 434 entry 801, WorldLocation2 18851 (activate of 1); corrected by hand: on the plate of the interrogation table (25328), 0.974 m over the planks it stands on (-926.326), as two recordings of the quest show him, turned as the marker is; Jabbithole's users saw him at (-2476, -925, -1845)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
@@ -7527,7 +7353,7 @@
    "entity_type": 10,
    "position": [
     -4588.16,
-    -950.162,
+    -954.317,
     22.041
    ],
    "rotation": [
@@ -7594,31 +7420,6 @@
    "quest_id": 5916,
    "role": "giver",
    "basis": "quest 5916 giver at the first objective marker (WorldLocation2 19476)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
-   "creature_id": 26436,
-   "entity_type": 0,
-   "position": [
-    -5132.52,
-    -977.653,
-    57.557
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1880,
-   "display_info": 23868,
-   "faction1": 256,
-   "faction2": 256,
-   "level": 12,
-   "respawn_time_ms": 60000,
-   "quest_id": 5918,
-   "role": "activate",
-   "basis": "objective 9002 marker WorldLocation2 19699 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -10985,31 +10786,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 33665,
-   "entity_type": 0,
-   "position": [
-    -2335.957,
-    -745.36,
-    -2975.254
-   ],
-   "rotation": [
-    1.745331,
-    0.0,
-    0.0
-   ],
-   "area_id": 404,
-   "display_info": 27260,
-   "faction1": 1059,
-   "faction2": 1059,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 6597,
-   "role": "activate",
-   "basis": "objective 12906 marker WorldLocation2 25955 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 33773,
    "entity_type": 0,
    "position": [
@@ -14340,9 +14116,9 @@
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1430.952,
-    -685.375,
-    -3471.563
+    1430.7,
+    -683.4,
+    -3476.3
    ],
    "rotation": [
     0.0,
@@ -14357,17 +14133,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "objective 18016 marker WorldLocation2 44922 (activate of 5); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1430.952,
-    -685.375,
-    -3457.456
+    1431.3,
+    -684.1,
+    -3473.7
    ],
    "rotation": [
     0.0,
@@ -14382,17 +14158,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1444.369,
-    -685.375,
-    -3475.922
+    1439.0,
+    -682.5,
+    -3481.2
    ],
    "rotation": [
     0.0,
@@ -14407,17 +14183,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1444.369,
-    -685.375,
-    -3453.097
+    1439.5,
+    -682.8,
+    -3451.6
    ],
    "rotation": [
     0.0,
@@ -14432,17 +14208,17 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 58900,
    "entity_type": 0,
    "position": [
-    1452.66,
-    -685.375,
-    -3464.51
+    1452.6,
+    -682.35,
+    -3472.9
    ],
    "rotation": [
     0.0,
@@ -14457,8 +14233,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 7759,
    "role": "activate",
-   "basis": "objective 18016 marker WorldLocation2 44922 (activate of 5)",
-   "provenance": "derived"
+   "basis": "top-up to count 5 for objective 18016 (marker WorldLocation2 44922); corrected by hand: over the pond of the Strange Glade, where a recording of the quest has the five a player finds (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1417): the balls' centres, solved from eleven of its frames and the client's own pond, to 0.6 m across and 0.15 m in height (#2483)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -14470,7 +14246,7 @@
     -3734.866
    ],
    "rotation": [
-    0.0,
+    3.141593,
     0.0,
     0.0
    ],
@@ -14482,7 +14258,7 @@
    "respawn_time_ms": 0,
    "quest_id": 7760,
    "role": "receiver",
-   "basis": "quest 7760 receiver location (WorldLocation2 44995): no receiver of the quest within 50 m of it",
+   "basis": "quest 7760 receiver location (WorldLocation2 44995): no receiver of the quest within 50 m of it; corrected by hand: on his marker, which has no facing: he faces the hall, to who comes up it, as a recording of the quest shows (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1841, 30:41 to 30:54, before he is talked to)",
    "provenance": "derived"
   },
   {
@@ -15651,7 +15427,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8870,
    "role": "entrance",
-   "basis": "quest 8870 shows this instance entrance (Creature2 prerequisiteIdVisibility 20634); its objective 15939 has QuestDirection 2099, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8870, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -15676,7 +15452,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8873,
    "role": "entrance",
-   "basis": "quest 8873 shows this instance entrance (Creature2 prerequisiteIdVisibility 20645); its objective 15942 has QuestDirection 2180, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8873, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -15926,7 +15702,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9085,
    "role": "entrance",
-   "basis": "quest 9085 shows this instance entrance (Creature2 prerequisiteIdVisibility 23605); its objective 16417 has QuestDirection 2316, whose location in world 22 (WorldLocation2 40027) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 9085, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40027)",
    "provenance": "derived"
   },
   {
@@ -16336,6 +16112,56 @@
    "switch": "museum_displays",
    "basis": "relic display of quest 9146, shown once it is handed in (prerequisiteIdVisibility 23919): stands in place on its pedestal 53856 (objective of 9146, designed position); whether retail's display stands there is unconfirmed, no capture or table places it: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 56782,
+   "entity_type": 0,
+   "position": [
+    1455.771,
+    -749.343,
+    -2994.865
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 26849,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9270,
+   "role": "talk",
+   "basis": "objective 17732 marker WorldLocation2 43951 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 58309,
+   "entity_type": 0,
+   "position": [
+    1434.407,
+    -760.776,
+    -2954.335
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 33165,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 9277,
+   "role": "talk",
+   "basis": "objective 17743 marker WorldLocation2 44829 (talk of 1)",
+   "provenance": "derived"
   },
   {
    "world_id": 22,
@@ -17688,6 +17514,156 @@
    "basis": "a citizen who strolls, at the Transmat square and the east auction: our own design, not retail's, no capture or table has anybody there (tools/designed_spawns/citizens.py); the look is one of this creature captured in Thayd: guess",
    "provenance": "guess",
    "outfit_info": 8332
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4055.0,
+    -987.107,
+    -4578.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4063.0,
+    -978.44,
+    -4634.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4067.0,
+    -988.94,
+    -4555.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4082.0,
+    -999.049,
+    -4503.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4083.0,
+    -968.587,
+    -4688.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22310,
+   "entity_type": 10,
+   "position": [
+    4165.0,
+    -983.899,
+    -4607.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23434,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height is the nearest captured unit's or the ground's (https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
@@ -25779,7 +25755,7 @@
    "entity_type": 0,
    "position": [
     4096.67,
-    -1053.412,
+    -1055.965,
     -4014.105
    ],
    "rotation": [
@@ -25804,7 +25780,7 @@
    "entity_type": 0,
    "position": [
     4096.67,
-    -1053.412,
+    -1056.291,
     -3990.707
    ],
    "rotation": [
@@ -25829,7 +25805,7 @@
    "entity_type": 0,
    "position": [
     4082.0,
-    -1053.412,
+    -1055.75,
     -4002.406
    ],
    "rotation": [
@@ -25854,7 +25830,7 @@
    "entity_type": 0,
    "position": [
     4091.33,
-    -1053.412,
+    -1056.013,
     -4014.105
    ],
    "rotation": [
@@ -25879,7 +25855,7 @@
    "entity_type": 0,
    "position": [
     4091.33,
-    -1053.412,
+    -1056.667,
     -3990.707
    ],
    "rotation": [
@@ -25904,7 +25880,7 @@
    "entity_type": 0,
    "position": [
     4083.188,
-    -1053.412,
+    -1055.625,
     -4007.613
    ],
    "rotation": [
@@ -25929,7 +25905,7 @@
    "entity_type": 0,
    "position": [
     4086.518,
-    -1053.412,
+    -1055.862,
     -4011.788
    ],
    "rotation": [
@@ -25954,7 +25930,7 @@
    "entity_type": 0,
    "position": [
     4083.188,
-    -1053.412,
+    -1056.401,
     -3997.2
    ],
    "rotation": [
@@ -25979,7 +25955,7 @@
    "entity_type": 0,
    "position": [
     4104.812,
-    -1053.412,
+    -1056.0,
     -3997.2
    ],
    "rotation": [
@@ -26004,7 +25980,7 @@
    "entity_type": 0,
    "position": [
     4101.482,
-    -1053.412,
+    -1055.862,
     -4011.788
    ],
    "rotation": [
@@ -26029,7 +26005,7 @@
    "entity_type": 0,
    "position": [
     4106.0,
-    -1053.412,
+    -1055.975,
     -4002.406
    ],
    "rotation": [
@@ -26054,7 +26030,7 @@
    "entity_type": 0,
    "position": [
     4086.518,
-    -1053.412,
+    -1056.625,
     -3993.024
    ],
    "rotation": [
@@ -26079,7 +26055,7 @@
    "entity_type": 0,
    "position": [
     4104.812,
-    -1053.412,
+    -1055.675,
     -4007.613
    ],
    "rotation": [
@@ -26103,9 +26079,9 @@
    "creature_id": 17781,
    "entity_type": 0,
    "position": [
-    4101.482,
-    -1053.412,
-    -3993.024
+    4082.146,
+    -1055.733,
+    -4004.27
    ],
    "rotation": [
     0.0,
@@ -26721,31 +26697,6 @@
    "quest_id": 4762,
    "role": "giver",
    "basis": "quest 4762 giver at the first objective marker (WorldLocation2 12990)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 17621,
-   "entity_type": 0,
-   "position": [
-    4553.412,
-    -857.779,
-    -2254.736
-   ],
-   "rotation": [
-    -1.187423,
-    0.0,
-    0.0
-   ],
-   "area_id": 1089,
-   "display_info": 26025,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4766,
-   "role": "activate",
-   "basis": "objective 6583 marker WorldLocation2 12972 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -27578,16 +27529,16 @@
    "creature_id": 18477,
    "entity_type": 0,
    "position": [
-    5663.304,
-    -983.451,
-    -3170.023
+    5571.06,
+    -1006.712,
+    -3013.792
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 0,
+   "area_id": 940,
    "display_info": 23887,
    "faction1": 219,
    "faction2": 219,
@@ -27595,8 +27546,61 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "objective 6913 has no marker: around the quest giver 18489: guess",
-   "provenance": "guess"
+   "basis": "in the Eldan Power Converter, the captured unit 4047 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 18477,
+   "entity_type": 0,
+   "position": [
+    5679.918,
+    -1003.586,
+    -2992.851
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 940,
+   "display_info": 23887,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 20,
+   "respawn_time_ms": 60000,
+   "quest_id": 4908,
+   "role": "activate",
+   "basis": "in the Eldan Power Converter, the captured unit 4046 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 18477,
+   "entity_type": 0,
+   "position": [
+    5707.469,
+    -995.681,
+    -3079.125
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 940,
+   "display_info": 23887,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 20,
+   "respawn_time_ms": 60000,
+   "quest_id": 4908,
+   "role": "activate",
+   "basis": "in the Eldan Power Converter, the captured unit 4045 (index 0): in a recording of the live game its name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -31458,7 +31462,7 @@
     0.0
    ],
    "area_id": 1141,
-   "display_info": 21560,
+   "display_info": 25001,
    "faction1": 0,
    "faction2": 0,
    "level": 1,
@@ -31848,9 +31852,9 @@
    "creature_id": 20368,
    "entity_type": 10,
    "position": [
-    6283.613,
-    -887.684,
-    -130.492
+    6281.5,
+    -885.2,
+    -124.5
    ],
    "rotation": [
     0.0,
@@ -31865,8 +31869,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7336 marker WorldLocation2 15107 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7336 marker WorldLocation2 15107 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6281, -885, -124) (Jabbithole creature 534): the panel on the wall of the back room, 2.4 m over its floor, as two recordings show it",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -31874,8 +31879,8 @@
    "entity_type": 10,
    "position": [
     6366.983,
-    -891.554,
-    -86.274
+    -887.9,
+    -76.5
    ],
    "rotation": [
     0.0,
@@ -31890,8 +31895,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7479 marker WorldLocation2 15328 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7479 marker WorldLocation2 15328 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6366, -887, -76) (Jabbithole creature 644): on the dais at the end of the hall, whose floor is at -887.9, as two recordings show it",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
@@ -31948,12 +31953,12 @@
    "creature_id": 52811,
    "entity_type": 10,
    "position": [
-    6375.98,
-    -696.511,
-    -90.929
+    6370.5,
+    -693.25,
+    -73.5
    ],
    "rotation": [
-    2.16529,
+    1.2,
     0.0,
     0.0
    ],
@@ -31965,8 +31970,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5112,
    "role": "activate",
-   "basis": "objective 7357 marker WorldLocation2 14960 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 7357 marker WorldLocation2 14960 (activate of 1); corrected by hand: where Jabbithole's users saw it, at (6370, -693, -73) (Jabbithole creature 29033): over the slope behind the hatch on the roof; height and facing matched in the client against a recording",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -32787,7 +32793,7 @@
     -144.358
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32800,7 +32806,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970431,
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -32812,7 +32820,7 @@
     -175.349
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -32825,7 +32833,9 @@
    "quest_id": 5315,
    "role": "activate",
    "basis": "top-up to count 3 for objective 7793 (QuestDirection 353 entry 654, WorldLocation2 30715); corrected by hand: where Jabbithole's users saw a Snowshadow Energy Cage, on the origin of a cage prop of the client's map in the Snowshadow cave compound (#2597)",
-   "provenance": "reference"
+   "provenance": "reference",
+   "active_prop_id": 970432,
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -33208,7 +33218,7 @@
    "entity_type": 0,
    "position": [
     2264.325,
-    -993.956,
+    -997.155,
     -342.936
    ],
    "rotation": [
@@ -33233,7 +33243,7 @@
    "entity_type": 0,
    "position": [
     2270.325,
-    -993.956,
+    -996.754,
     -332.544
    ],
    "rotation": [
@@ -33258,7 +33268,7 @@
    "entity_type": 0,
    "position": [
     2264.325,
-    -993.956,
+    -995.059,
     -322.152
    ],
    "rotation": [
@@ -33274,7 +33284,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5359,
    "role": "kill",
-   "basis": "objective 7872 marker WorldLocation2 16340 (kill of 6)",
+   "basis": "objective 7872 marker WorldLocation2 16340 (kill of 6); corrected by hand: on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand",
    "provenance": "derived"
   },
   {
@@ -33283,7 +33293,7 @@
    "entity_type": 0,
    "position": [
     2252.325,
-    -993.956,
+    -994.364,
     -322.152
    ],
    "rotation": [
@@ -33308,7 +33318,7 @@
    "entity_type": 0,
    "position": [
     2246.325,
-    -993.956,
+    -997.207,
     -332.544
    ],
    "rotation": [
@@ -33333,7 +33343,7 @@
    "entity_type": 0,
    "position": [
     2252.325,
-    -993.956,
+    -998.375,
     -342.936
    ],
    "rotation": [
@@ -36035,9 +36045,9 @@
    "creature_id": 24363,
    "entity_type": 0,
    "position": [
-    3562.928,
-    -937.664,
-    -395.559
+    3561.93,
+    -938.05,
+    -395.56
    ],
    "rotation": [
     0.0,
@@ -36052,7 +36062,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5576,
    "role": "giver",
-   "basis": "quest 5576 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17775), after quest 5574",
+   "basis": "quest 5576 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17775), after quest 5574; corrected by hand: on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m over the ground",
    "provenance": "derived"
   },
   {
@@ -37529,56 +37539,6 @@
    "quest_id": 6673,
    "role": "activate",
    "basis": "objective 10422 marker WorldLocation2 23817 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 31734,
-   "entity_type": 0,
-   "position": [
-    1571.969,
-    -879.204,
-    -3033.37
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2839,
-   "display_info": 21921,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 7,
-   "respawn_time_ms": 60000,
-   "quest_id": 6805,
-   "role": "activate",
-   "basis": "objective 11578 marker WorldLocation2 24672 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 47728,
-   "entity_type": 0,
-   "position": [
-    1245.04,
-    -949.091,
-    -2578.234
-   ],
-   "rotation": [
-    -0.335023,
-    0.0,
-    0.0
-   ],
-   "area_id": 1559,
-   "display_info": 21921,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 7,
-   "respawn_time_ms": 60000,
-   "quest_id": 6805,
-   "role": "activate",
-   "basis": "objective 11579 marker WorldLocation2 24596 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -39411,9 +39371,9 @@
    "creature_id": 41516,
    "entity_type": 0,
    "position": [
-    3206.094,
+    3218.094,
     -968.578,
-    3090.462
+    3086.0
    ],
    "rotation": [
     0.0,
@@ -39428,7 +39388,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8167,
    "role": "kill",
-   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12)",
+   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12); corrected by hand: on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and the ring put it 9.8 m over the ground beside it",
    "provenance": "derived"
   },
   {
@@ -39436,9 +39396,9 @@
    "creature_id": 41516,
    "entity_type": 0,
    "position": [
-    3230.094,
+    3218.094,
     -968.578,
-    3090.462
+    3095.0
    ],
    "rotation": [
     0.0,
@@ -39453,7 +39413,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8167,
    "role": "kill",
-   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12)",
+   "basis": "objective 14977 marker WorldLocation2 33766 (kill of 12); corrected by hand: on the walkway its marker is on, between the Lugwrench Security 41512: the walkway is 4 m wide, and the ring put it 9.8 m over the ground beside it",
    "provenance": "derived"
   },
   {
@@ -39537,7 +39497,7 @@
    "entity_type": 0,
    "position": [
     3273.64,
-    -924.874,
+    -927.632,
     3114.148
    ],
    "rotation": [
@@ -39553,7 +39513,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8168,
    "role": "kill",
-   "basis": "objective 14990 marker WorldLocation2 33799 (kill of 1)",
+   "basis": "objective 14990 marker WorldLocation2 33799 (kill of 1); corrected by hand: on the floor under the marker, which is 2.8 m over it",
    "provenance": "derived"
   },
   {
@@ -48431,7 +48391,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8869,
    "role": "entrance",
-   "basis": "quest 8869 shows this instance entrance (Creature2 prerequisiteIdVisibility 20634); its objective 15936 has QuestDirection 2099, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8869, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
@@ -48456,7 +48416,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8872,
    "role": "entrance",
-   "basis": "quest 8872 shows this instance entrance (Creature2 prerequisiteIdVisibility 20645); its objective 15945 has QuestDirection 2180, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 8872, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
@@ -48831,7 +48791,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9084,
    "role": "entrance",
-   "basis": "quest 9084 shows this instance entrance (Creature2 prerequisiteIdVisibility 23605); its objective 16411 has QuestDirection 2316, whose location in world 51 (WorldLocation2 40023) is where the client points the player; the world database has no object spawn of it",
+   "basis": "the instance entrance of quest 9084, at the place its definition gives, with its source (instances/drusera-micro-instances.json, WorldLocation2 40023)",
    "provenance": "derived"
   },
   {
@@ -50823,12 +50783,12 @@
    "creature_id": 12484,
    "entity_type": 0,
    "position": [
-    4801.809,
-    -710.664,
-    -5651.879
+    4800.97,
+    -710.4,
+    -5651.67
    ],
    "rotation": [
-    0.0,
+    0.5,
     0.0,
     0.0
    ],
@@ -50840,8 +50800,9 @@
    "respawn_time_ms": 0,
    "quest_id": 3668,
    "role": "talk",
-   "basis": "objective 4744 marker WorldLocation2 8857 (talk of 1)",
-   "provenance": "derived"
+   "basis": "objective 4744 marker WorldLocation2 8857 (talk of 1); corrected by hand: where Jabbithole's users saw Scientist Lusk, in the soup of the captured Skeech Pot (18686, by its row's name the scientist's), head and shoulders above it: place, height and turn matched in the client against two recordings of the quest (https://www.youtube.com/watch?v=GVFRAFZiURI&t=1110, https://www.youtube.com/watch?v=SJpYBvc5Npw&t=445; #1341)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 426,
@@ -51948,8 +51909,8 @@
    "creature_id": 36240,
    "entity_type": 0,
    "position": [
-    -513.22,
-    -905.24,
+    -514.22,
+    -905.34,
     -3312.32
    ],
    "rotation": [
@@ -51965,7 +51926,7 @@
    "respawn_time_ms": 0,
    "quest_id": 7539,
    "role": "giver",
-   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270)",
+   "basis": "quest 7539 giver at the receiver location of the quest it follows, 8784 (WorldLocation2 22270); corrected by hand: on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m over the ground (#2274)",
    "provenance": "derived"
   },
   {
@@ -55523,10 +55484,10 @@
    "faction1": 978,
    "faction2": 978,
    "level": 50,
-   "respawn_time_ms": 60000,
+   "respawn_time_ms": 3600000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "path mission 3249 location WorldLocation2 43787 (1 of 1)",
+   "basis": "path mission 3249 location WorldLocation2 43787 (1 of 1); back after 3600 s, a guess (designed-values.md)",
    "provenance": "derived"
   },
   {
@@ -58471,31 +58432,6 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 36265,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 26075,
-   "faction1": 1064,
-   "faction2": 1064,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7376,
-   "role": "activate",
-   "basis": "objective 13899 has no marker: QuestDirection 416 entry 773, WorldLocation2 32715 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 42671,
    "entity_type": 0,
    "position": [
@@ -58517,206 +58453,6 @@
    "quest_id": 7377,
    "role": "receiver",
    "basis": "quest 7377 receiver location (WorldLocation2 34370)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35924,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3773.698
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 1115,
-   "faction2": 1115,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35924,
-   "entity_type": 0,
-   "position": [
-    2234.207,
-    -868.121,
-    3764.319
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 1115,
-   "faction2": 1115,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35925,
-   "entity_type": 0,
-   "position": [
-    2226.437,
-    -868.121,
-    3772.089
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30426,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35926,
-   "entity_type": 0,
-   "position": [
-    2230.322,
-    -868.121,
-    3762.71
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35926,
-   "entity_type": 0,
-   "position": [
-    2234.207,
-    -868.121,
-    3772.089
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35927,
-   "entity_type": 0,
-   "position": [
-    2226.437,
-    -868.121,
-    3764.319
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35927,
-   "entity_type": 0,
-   "position": [
-    2235.816,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30425,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 45,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 35928,
-   "entity_type": 0,
-   "position": [
-    2224.828,
-    -868.121,
-    3768.204
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1948,
-   "display_info": 30421,
-   "faction1": 233,
-   "faction2": 233,
-   "level": 46,
-   "respawn_time_ms": 60000,
-   "quest_id": 7384,
-   "role": "kill",
-   "basis": "objective 13771 has no marker: QuestDirection 410 entry 773, WorldLocation2 32715 (kill of 8)",
    "provenance": "derived"
   },
   {
@@ -59391,9 +59127,9 @@
    "creature_id": 38715,
    "entity_type": 8,
    "position": [
-    2736.168,
-    -886.56,
-    964.022
+    2598.5,
+    -869.78,
+    969.5
    ],
    "rotation": [
     0.0,
@@ -59408,17 +59144,193 @@
    "respawn_time_ms": 60000,
    "quest_id": 7668,
    "role": "activate",
-   "basis": "objective 14228 marker WorldLocation2 30699 (activate of 1)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2614.5,
+    -870.5,
+    872.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2654.7,
+    -880.89,
+    879.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2757.5,
+    -885.28,
+    926.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2800.5,
+    -879.25,
+    1056.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2808.5,
+    -868.41,
+    901.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2844.5,
+    -878.78,
+    1044.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38715,
+   "entity_type": 8,
+   "position": [
+    2889.5,
+    -879.38,
+    994.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2115,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
    "creature_id": 38720,
    "entity_type": 8,
    "position": [
-    3162.0,
-    -973.5,
-    821.0
+    3093.5,
+    -961.06,
+    883.5
    ],
    "rotation": [
     0.0,
@@ -59433,7 +59345,107 @@
    "respawn_time_ms": 60000,
    "quest_id": 7668,
    "role": "activate",
-   "basis": "objective 14229 marker WorldLocation2 49372 (activate of 1); corrected by hand: where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38720,
+   "entity_type": 8,
+   "position": [
+    3147.5,
+    -965.84,
+    771.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2116,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38720,
+   "entity_type": 8,
+   "position": [
+    3162.5,
+    -972.94,
+    821.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2116,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38720,
+   "entity_type": 8,
+   "position": [
+    3180.5,
+    -965.47,
+    790.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2116,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38720,
+   "entity_type": 8,
+   "position": [
+    3189.5,
+    -962.97,
+    855.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2116,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
    "provenance": "reference"
   },
   {
@@ -59441,9 +59453,9 @@
    "creature_id": 38722,
    "entity_type": 8,
    "position": [
-    3225.865,
-    -953.092,
-    513.907
+    3150.5,
+    -952.69,
+    459.5
    ],
    "rotation": [
     0.0,
@@ -59458,8 +59470,183 @@
    "respawn_time_ms": 60000,
    "quest_id": 7668,
    "role": "activate",
-   "basis": "objective 14230 marker WorldLocation2 49365 (activate of 1)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3156.5,
+    -949.78,
+    371.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3160.5,
+    -958.31,
+    567.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3215.5,
+    -957.06,
+    556.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3221.5,
+    -963.47,
+    633.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3225.5,
+    -952.72,
+    392.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3236.5,
+    -950.19,
+    325.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 38722,
+   "entity_type": 8,
+   "position": [
+    3322.5,
+    -951.84,
+    521.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4223,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7668,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -61391,9 +61578,9 @@
    "creature_id": 40241,
    "entity_type": 8,
    "position": [
-    820.82,
-    -961.448,
-    714.537
+    687.5,
+    -934.59,
+    764.5
    ],
    "rotation": [
     0.0,
@@ -61408,17 +61595,192 @@
    "respawn_time_ms": 60000,
    "quest_id": 8058,
    "role": "activate",
-   "basis": "objective 14579 marker WorldLocation2 32624 (activate of 1)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    742.5,
+    -948.03,
+    586.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    752.5,
+    -949.22,
+    824.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    760.5,
+    -947.97,
+    724.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    782.5,
+    -946.56,
+    616.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    838.5,
+    -957.91,
+    727.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    850.5,
+    -952.38,
+    666.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40241,
+   "entity_type": 8,
+   "position": [
+    855.5,
+    -930.47,
+    829.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2683,
+   "display_info": 23805,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7622): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
    "creature_id": 40242,
    "entity_type": 8,
    "position": [
-    587.651,
-    -950.59,
-    455.912
+    494.5,
+    -947.38,
+    532.5
    ],
    "rotation": [
     0.0,
@@ -61433,17 +61795,292 @@
    "respawn_time_ms": 60000,
    "quest_id": 8058,
    "role": "activate",
-   "basis": "objective 14580 marker WorldLocation2 49368 (activate of 1)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    494.5,
+    -944.16,
+    439.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    511.5,
+    -953.94,
+    509.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    514.5,
+    -947.22,
+    391.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    551.5,
+    -958.81,
+    465.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    570.5,
+    -948.5,
+    331.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    574.5,
+    -955.34,
+    385.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    590.5,
+    -946.19,
+    480.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2684,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    693.5,
+    -931.88,
+    513.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2175,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    722.5,
+    -939.25,
+    414.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2175,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    777.5,
+    -938.0,
+    432.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2175,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40242,
+   "entity_type": 8,
+   "position": [
+    837.5,
+    -949.09,
+    412.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2175,
+   "display_info": 21486,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7451): one of 18 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
    "creature_id": 40243,
    "entity_type": 8,
    "position": [
-    789.034,
-    -932.457,
-    203.989
+    708.5,
+    -924.91,
+    171.5
    ],
    "rotation": [
     0.0,
@@ -61458,8 +62095,283 @@
    "respawn_time_ms": 60000,
    "quest_id": 8058,
    "role": "activate",
-   "basis": "objective 14581 marker WorldLocation2 49364 (activate of 1)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    717.5,
+    -927.78,
+    134.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    739.5,
+    -908.62,
+    307.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    745.5,
+    -919.81,
+    254.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    758.5,
+    -927.0,
+    201.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    782.5,
+    -929.88,
+    224.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    807.5,
+    -933.34,
+    139.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    820.5,
+    -934.12,
+    217.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    834.5,
+    -934.06,
+    109.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    849.5,
+    -941.62,
+    276.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    863.5,
+    -936.75,
+    206.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 40243,
+   "entity_type": 8,
+   "position": [
+    872.5,
+    -945.44,
+    331.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4224,
+   "display_info": 27951,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8058,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 7626): one of 20 places where its users saw this unit; the height is the client's surface there",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -62116,16 +63028,16 @@
    "creature_id": 41405,
    "entity_type": 0,
    "position": [
-    -1023.562,
-    -1199.869,
-    -4095.991
+    -1268.2214,
+    -1020.6102,
+    -5374.6587
    ],
    "rotation": [
-    0.0,
+    2.59744,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2299,
    "display_info": 24983,
    "faction1": 1065,
    "faction2": 1065,
@@ -62133,24 +63045,24 @@
    "respawn_time_ms": 0,
    "quest_id": 8155,
    "role": "giver",
-   "basis": "quest 8155 giver at the receiver location of the quest it follows, 8164 (WorldLocation2 33429)",
-   "provenance": "derived"
+   "basis": "quest 8155 giver at the receiver location of the quest it follows, 8164 (WorldLocation2 33429); corrected by hand: where a recording of the quest has him (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:50 to 2:36; #2453): on WorldLocation2 34780 in the Divergence, facing as that row does",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
    "creature_id": 41696,
    "entity_type": 10,
    "position": [
-    -1020.562,
-    -1199.869,
-    -4095.991
+    -767.0,
+    -1032.504,
+    -5407.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28589,
    "faction1": 219,
    "faction2": 219,
@@ -62158,24 +63070,24 @@
    "respawn_time_ms": 60000,
    "quest_id": 8155,
    "role": "activate",
-   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 16)",
-   "provenance": "derived"
+   "basis": "objective 14751 marker WorldLocation2 33429 (activate of 16); corrected by hand: inside the door of the Phagelab's first hall, where a recording of the quest has one lit (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 4:04; #2453); its spot, within a few metres: guess",
+   "provenance": "guess"
   },
   {
    "world_id": 1061,
    "creature_id": 41977,
    "entity_type": 0,
    "position": [
-    -1026.383,
-    -1199.869,
-    -4094.969
+    -731.3,
+    -1030.79,
+    -5399.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62183,24 +63095,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 41977,
    "entity_type": 0,
    "position": [
-    -1020.744,
-    -1199.869,
-    -4094.962
+    -727.8,
+    -1030.79,
+    -5397.2
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62208,24 +63121,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 41991,
    "entity_type": 0,
    "position": [
-    -1022.297,
-    -1199.869,
-    -4093.271
+    -731.3,
+    -1030.79,
+    -5402.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 23881,
    "faction1": 1067,
    "faction2": 1067,
@@ -62233,24 +63147,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:26 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1026.562,
-    -1199.869,
-    -4095.991
+    -780.0,
+    -1032.183,
+    -5378.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2336,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62258,24 +63173,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1025.774,
-    -1199.869,
-    -4093.965
+    -778.5,
+    -1031.559,
+    -5380.3
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2336,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62283,24 +63199,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:33; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1023.562,
-    -1199.869,
-    -4092.991
+    -745.8,
+    -1030.696,
+    -5361.3
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62308,24 +63225,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:44 to 3:54; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50457,
    "entity_type": 0,
    "position": [
-    -1021.181,
-    -1199.869,
-    -4097.817
+    -736.1,
+    -1031.623,
+    -5366.7
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62333,24 +63251,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1025.683,
-    -1199.869,
-    -4098.113
+    -778.7,
+    -1031.623,
+    -5410.1
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62358,24 +63277,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1024.714,
-    -1199.869,
-    -4093.221
+    -769.8,
+    -1031.623,
+    -5416.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62383,24 +63303,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1023.431,
-    -1199.869,
-    -4098.988
+    -766.4,
+    -1032.055,
+    -5419.4
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62408,24 +63329,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 50458,
    "entity_type": 0,
    "position": [
-    -1021.441,
-    -1199.869,
-    -4093.87
+    -758.2,
+    -1032.504,
+    -5416.7
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 28396,
    "faction1": 1157,
    "faction2": 1157,
@@ -62433,24 +63355,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 16088 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:16 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 52072,
    "entity_type": 0,
    "position": [
-    -1024.707,
-    -1199.869,
-    -4098.764
+    -705.7,
+    -1032.504,
+    -5383.1
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 23868,
    "faction1": 1067,
    "faction2": 1067,
@@ -62458,24 +63381,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:55; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 62248,
    "entity_type": 0,
    "position": [
-    -1022.411,
-    -1199.869,
-    -4098.761
+    -705.5,
+    -1032.504,
+    -5373.4
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62483,24 +63407,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:28 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
    "creature_id": 62249,
    "entity_type": 0,
    "position": [
-    -1026.38,
-    -1199.869,
-    -4097.02
+    -696.7,
+    -1032.055,
+    -5405.0
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 4262,
+   "area_id": 2337,
    "display_info": 24399,
    "faction1": 1067,
    "faction2": 1067,
@@ -62508,8 +63433,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 8156,
    "role": "kill",
-   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8)",
-   "provenance": "derived"
+   "basis": "objective 14753 marker WorldLocation2 33429 (kill of 8); corrected by hand: where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 3:29 to 3:58; #2453), read off its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1061,
@@ -69512,7 +70438,7 @@
    "entity_type": 0,
    "position": [
     2371.14,
-    -1079.192,
+    -1081.162,
     -5052.447
    ],
    "rotation": [
@@ -69528,7 +70454,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9052,
    "role": "talk",
-   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1)",
+   "basis": "objective 16292 marker WorldLocation2 41431 (talk of 1); corrected by hand: on the floor under the marker, which is 2 m over it; turned as the marker is",
    "provenance": "derived"
   },
   {
@@ -75738,7 +76664,7 @@
     -6093.0
    ],
    "rotation": [
-    0.0,
+    3.1416,
     0.0,
     0.0
    ],
@@ -75750,32 +76676,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6181,
    "role": "receiver",
-   "basis": "quest 6181 receiver location (WorldLocation2 21577)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28108,
-   "entity_type": 0,
-   "position": [
-    3966.254,
-    -746.534,
-    -6093.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1476,
-   "display_info": 24356,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 32,
-   "respawn_time_ms": 60000,
-   "quest_id": 6182,
-   "role": "activate",
-   "basis": "objective 9828 marker WorldLocation2 21577 (activate of 1)",
+   "basis": "quest 6181 receiver location (WorldLocation2 21577); corrected by hand: facing south, as Kirsti's recording shows him (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=246)",
    "provenance": "derived"
   },
   {
@@ -77526,31 +78427,6 @@
    "quest_id": 8001,
    "role": "activate",
    "basis": "objective 14489 marker WorldLocation2 32097 (activate of 10)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 39970,
-   "entity_type": 10,
-   "position": [
-    1403.618,
-    -657.65,
-    -2076.458
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2036,
-   "display_info": 24046,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 8002,
-   "role": "activate",
-   "basis": "objective 14492 marker WorldLocation2 32103 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -79527,6 +80403,12 @@
    "reason": "objective 6324 has no map marker in a world the server spawns"
   },
   {
+   "creature_id": 17621,
+   "role": "activate",
+   "quest_id": 4766,
+   "reason": "BezgelorWorld.Scripts.ShowAndTell spawns him in the cage for the player who has talked to Mesmer Radu (GitHub #3966)"
+  },
+  {
    "creature_id": 18463,
    "role": "giver",
    "quest_id": 4905,
@@ -79689,10 +80571,40 @@
    "reason": "no receiver location in Quest2, and no other source row"
   },
   {
+   "creature_id": 26436,
+   "role": "activate",
+   "quest_id": 5918,
+   "reason": "BezgelorWorld.Scripts.EldanDecryption spawns it for the player who activates the inactive one (GitHub #1337)"
+  },
+  {
    "creature_id": 26779,
    "role": "giver",
    "quest_id": 6005,
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (26654) within 5 m of where a rule placed it"
+  },
+  {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6181,
+   "reason": "BezgelorWorld.Scripts.LightTheSky spawns it for the player in the starship"
+  },
+  {
+   "creature_id": 27759,
+   "role": "activate",
+   "quest_id": 6518,
+   "reason": "BezgelorWorld.Scripts.LightTheSky spawns it for the player in the starship"
+  },
+  {
+   "creature_id": 28108,
+   "role": "activate",
+   "quest_id": 6182,
+   "reason": "BezgelorWorld.Scripts.BringingBackTheBounty walks him to Spigo for each player on the quest"
+  },
+  {
+   "creature_id": 28483,
+   "role": "kill",
+   "quest_id": 6182,
+   "reason": "BezgelorWorld.Scripts.BringingBackTheBounty spawns it at the seventh Smack"
   },
   {
    "creature_id": 28944,
@@ -79725,6 +80637,12 @@
    "reason": "the face of the communicator call that delivers the quest, which gives it; the capture has the NPC (30542) within 5 m of where a rule placed it"
   },
   {
+   "creature_id": 31734,
+   "role": "activate",
+   "quest_id": 6805,
+   "reason": "BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls it (GitHub #1295)"
+  },
+  {
    "creature_id": 31899,
    "role": "giver",
    "quest_id": 6632,
@@ -79737,6 +80655,12 @@
    "reason": "objective 12547 has no map marker in a world the server spawns"
   },
   {
+   "creature_id": 33665,
+   "role": "activate",
+   "quest_id": 6597,
+   "reason": "BezgelorWorld.Scripts.RavingRavenok spawns her once the bait lies on the Bait Rock (GitHub #3847)"
+  },
+  {
    "creature_id": 33720,
    "role": "talk",
    "quest_id": 6972,
@@ -79747,6 +80671,48 @@
    "role": "talk",
    "quest_id": 6972,
    "reason": "BezgelorWorld.Scripts.CaretakerShowdown spawns him for the player as the showdown ends (GitHub #2502)"
+  },
+  {
+   "creature_id": 35924,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35925,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35926,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35927,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 35928,
+   "role": "kill",
+   "quest_id": 7384,
+   "reason": "objective 13771 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 36265,
+   "role": "activate",
+   "quest_id": 7376,
+   "reason": "BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)"
+  },
+  {
+   "creature_id": 36265,
+   "role": "activate",
+   "quest_id": 7377,
+   "reason": "BezgelorWorld.Scripts.ExoLabXc42 spawns him in the cube room of Exo-Lab XC42 (GitHub #2598)"
   },
   {
    "creature_id": 36606,
@@ -79813,6 +80779,12 @@
    "role": "activate",
    "quest_id": 8607,
    "reason": "objective 15366 has no map marker in a world the server spawns"
+  },
+  {
+   "creature_id": 47728,
+   "role": "activate",
+   "quest_id": 6805,
+   "reason": "BezgelorWorld.Scripts.JourneyToWoodhaven spawns it for the player who calls another (GitHub #1295)"
   },
   {
    "creature_id": 50989,

@@ -170,6 +170,90 @@ defmodule BezgelorWorld.CreatureViewTest do
     end
   end
 
+  # A script's `{:move_path, ...}` (the Strain on its way round the Grove of Hope, issue 4186) is sent once, to who has
+  # the unit then. Who came into view later had it standing still, until its next move began somewhere else.
+  describe "a creature a script sent on its way" do
+    alias BezgelorWorld.Zone.CreatureCombat
+
+    @started_ago 5_000
+
+    defp sent(changes \\ %{}, ago \\ @started_ago) do
+      patroller(0)
+      |> Map.put(:ai, BezgelorCore.AI.new({0.0, 0.0, 0.0}, wander_enabled: false))
+      |> put_in([:entity, Access.key(:position)], {0.0, 0.0, 0.0})
+      |> CreatureCombat.script_path(
+        [@corner, @lap_end],
+        @speed,
+        System.monotonic_time(:millisecond) - ago
+      )
+      |> then(&%{&1 | move: Map.merge(&1.move, changes)})
+    end
+
+    # The packets of a unit and what `expected` makes at the time `now`, all within one millisecond (a packet of
+    # commands carries its time).
+    defp at_once(unit, expected) do
+      now = System.monotonic_time(:millisecond)
+      made = {CreatureView.packets_for(unit), expected.(now)}
+      if System.monotonic_time(:millisecond) == now, do: made, else: at_once(unit, expected)
+    end
+
+    # The command for what is left of its way at `now`.
+    defp rest_of_the_way(unit, now, mode) do
+      [{x, _, _}, @corner, @lap_end] =
+        ahead =
+        BezgelorCore.Movement.remaining_path(
+          [{0.0, 0.0, 0.0}, @corner, @lap_end],
+          (now - unit.move.started_at) / 20_000
+        )
+
+      assert x >= 15.0
+
+      BezgelorProtocol.CreatureMovement.encode(
+        78,
+        BezgelorProtocol.CreatureMovement.path_commands(ahead, @speed, mode)
+      )
+    end
+
+    test "a viewer who comes later is sent the rest of the way, at its pace" do
+      unit = sent()
+      mode = BezgelorProtocol.Packets.World.ServerEntityCreate.movement_mode(unit)
+
+      assert {[{:server_entity_create, _}, {:server_entity_command, command}], expected} =
+               at_once(unit, &rest_of_the_way(unit, &1, mode))
+
+      assert command == expected
+    end
+
+    test "in the mode the others were sent, also where its own state would say another by now" do
+      unit = sent(%{mode: :raised})
+
+      assert {[_create, {:server_entity_command, command}], {as_sent, by_its_state}} =
+               at_once(unit, &{rest_of_the_way(unit, &1, :raised), rest_of_the_way(unit, &1, 0)})
+
+      assert command == as_sent
+      refute command == by_its_state
+    end
+
+    test "a leg of a chase or of a script's move keeps its mode for who comes later" do
+      unit = patroller(0) |> put_in([:entity, Access.key(:position)], {0.0, 0.0, 0.0})
+      now = System.monotonic_time(:millisecond)
+
+      moving =
+        %{unit | ai: BezgelorCore.AI.new({0.0, 0.0, 0.0}, wander_enabled: false)}
+        |> CreatureCombat.script_move(@corner, @speed, now)
+
+      assert List.keymember?(CreatureView.packets_for(moving), :server_entity_command, 0)
+    end
+
+    test "one that has arrived, one that died on its way and a scene's motion are sent no way" do
+      dead = put_in(sent(), [:ai, Access.key(:state)], :dead)
+
+      for unit <- [sent(%{}, 21_000), dead, sent(%{posed: true})] do
+        refute List.keymember?(CreatureView.packets_for(unit), :server_entity_command, 0)
+      end
+    end
+  end
+
   test "a creature killed in view stays in view as a corpse" do
     {:ok, guid} = CreatureManager.spawn_creature(1, {15_000.0, 0.0, 15_000.0}, @world)
     {_packets, session} = CreatureView.enter_world(%{}, @world, {15_000.0, 0.0, 15_000.0})

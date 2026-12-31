@@ -67,6 +67,10 @@ DEFAULT_RADIUS = 100.0
 SPAWN_RING = 14.0          # units the event spawns stand on a ring this wide round the anchor
 EXTERMINATE_COUNT = 6      # an Exterminate objective with no count: the event spawns this many
 COOLDOWN_MS = 300_000      # a proximity event can start again after five minutes
+# The wards of the Lightspire rest for half an hour after a run (their sisters 702 and 703 are written by hand in
+# public_event_definitions.json), and five minutes after one in which nobody did anything.
+WARDS = (699, 700, 701, 704)
+WARD_COOLDOWN_MS = 1_800_000
 MAX_SPAWN = 40
 # Units a quest needs while an event's last countdown runs. "Defense of the Lightspire" (9792) seals a Dimensional Rift
 # at the Ward of the Archon (68422) and the Ward of the Watcher (68429), whose Creature2 visibility prerequisites (36238,
@@ -674,8 +678,10 @@ def build_definition(ctx, ev):
         'start': {'kind': 'zone', 'zone_id': ev.zone_start} if ev.zone_start else {'kind': 'proximity'},
         'anchor': [r1(pos[0]), r1(pos[1]), r1(pos[2])],
         'radius': int(round(radius)),
-        'cooldown_ms': COOLDOWN_MS,
+        'cooldown_ms': WARD_COOLDOWN_MS if ev.id in WARDS else COOLDOWN_MS,
     }
+    if ev.id in WARDS:
+        d['untouched_cooldown_ms'] = COOLDOWN_MS
     if ev.zone_start:
         d['scope'] = 'zone'
     if ev.units:

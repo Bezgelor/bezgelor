@@ -7,13 +7,23 @@ defmodule BezgelorWorld.Guild.BankTest do
   """
   use ExUnit.Case, async: false
 
-  import BezgelorWorld.MailFixtures, only: [player: 2, give: 3, give: 4, credits: 1, bag_items: 1]
+  import BezgelorWorld.MailFixtures,
+    only: [
+      player: 2,
+      give: 3,
+      give: 4,
+      give_crafted: 1,
+      crafted_state: 0,
+      credits: 1,
+      bag_items: 1
+    ]
 
   alias BezgelorDb.Guilds
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorProtocol.Packets.World.NetworkItem
   alias BezgelorWorld.Guild.{Bank, Manager, Permissions, Result}
-  alias BezgelorWorld.{Social, SocialCase}
+  alias BezgelorWorld.{Runecrafting, Social, SocialCase}
 
   @moduletag :database
 
@@ -217,6 +227,52 @@ defmodule BezgelorWorld.Guild.BankTest do
       assert [%P.Result{result: c}] = Bank.withdraw(ctx(l), gid, %{tab: 0, slot: 2, count: 0})
       assert Result.atom(c) == :no_bank_item_selected
       assert Guilds.bank_items(gid, 0) == []
+    end
+  end
+
+  describe "an item's own state" do
+    # Into the bank, to another slot there, and out again.
+    defp through_the_bank(gid, l, item) do
+      Bank.deposit(ctx(l), gid, %{tab: 0, slot: 2, inventory_guid: item.id, count: 0})
+      assert [_] = Guilds.bank_items(gid, 0)
+      Bank.move(ctx(l), gid, %{from: {0, 2}, to: {0, 5}, count: 0})
+      [%P.BankTabInventory{items: [shown]}] = Bank.open_tab(ctx(l), gid, 100)
+      Bank.withdraw(ctx(l), gid, %{tab: 0, slot: 5, count: 0})
+      assert [taken] = bag_items(l)
+      {shown, taken}
+    end
+
+    test "a crafted item keeps its circuit, runes and imbuements", %{gid: gid, leader: l} do
+      {_shown, taken} = through_the_bank(gid, l, give_crafted(l))
+      assert Map.take(taken, Map.keys(crafted_state())) == crafted_state()
+    end
+
+    # The slots of an item nobody engraved are drawn from its row's id, and the bank gives it another row.
+    test "an item nobody engraved keeps the rune slots it had", %{gid: gid, leader: l} do
+      item = give(l, 81_698, 1)
+      slots = Runecrafting.state(item, item.runes).slots
+      assert length(slots) == 4
+
+      {_shown, taken} = through_the_bank(gid, l, item)
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
+    # Item2 61610, a chest piece whose level belongs to the copy.
+    test "an item with a level of its own keeps it, and its rune slots", %{gid: gid, leader: l} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = l |> give(61_610, 1) |> Ecto.Changeset.change(own) |> BezgelorDb.Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+
+      {_shown, taken} = through_the_bank(gid, l, item)
+      assert Map.take(taken, Map.keys(own)) == own
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
+    test "the bank shows the item as the bags do", %{gid: gid, leader: l} do
+      item = give_crafted(l)
+      {shown, _taken} = through_the_bank(gid, l, item)
+      fields = [:random_circuit_data, :random_glyph_data, :core_item_id, :microchips, :glyphs]
+      assert Map.take(shown, fields) == item |> NetworkItem.from_db() |> Map.take(fields)
     end
   end
 

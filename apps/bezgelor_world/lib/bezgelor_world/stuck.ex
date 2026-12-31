@@ -17,10 +17,10 @@ defmodule BezgelorWorld.Stuck do
 
   The first that applies:
 
-  1. **Open world: the nearest Holo-Crypt** in the same world (`BezgelorWorld.HoloCrypt.open_world/1`,
-     the place "Wake at Holo-Crypt" uses: the Holo-Crypt units of the world's spawns, and the
-     Transmat Terminals the player's faction may use, which stand in the camps and towns where
-     retail's Holo-Crypts stood; GitHub #100). **Instance: the instance's start**, so a group
+  1. **Open world: a Holo-Crypt** of the same world, the nearest of the player's region first
+     (`BezgelorWorld.HoloCrypt.open_world/1`,
+     the place "Wake at Holo-Crypt" uses: the Holo-Crypts of the client's maps the player's side may
+     use, and the Transmat Terminals only in a region without one; GitHub #100). **Instance: the instance's start**, so a group
      stays together (a deviation from "bind point first", which would take the player out of
      the dungeon).
   2. The player's **bind point**.

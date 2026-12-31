@@ -30,6 +30,11 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(_op, :invalid_quest, _quest_id, _snap), do: "The game has no quest with that number."
 
+  def text(_op, :not_loaded, _quest_id, _snap),
+    do:
+      "Your saved progress on this quest could not be loaded. " <>
+        "It is kept as it is, and the quest is back in your log once it is repaired."
+
   def text(_op, :inventory_full, _quest_id, _snap),
     do: "Your bags are full. Free a slot for each item the quest gives, then try again."
 
@@ -57,6 +62,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(:accept, :not_offered_today, _quest_id, _snap),
     do: "This quest is not offered today. The holiday's dailies change every day."
+
+  def text(:accept, :periodic_limit, _quest_id, _snap),
+    do: "You have already taken all the quests of this group you may take before it resets."
 
   def text(:accept, :not_reset, quest_id, snap) do
     case snap.log.quests |> Map.get(quest_id, %{}) |> Map.get(:reset) do
@@ -158,6 +166,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :no_quest_giver,
              :no_call,
              :not_offered_today,
+             :periodic_limit,
              :prerequisites
            ],
       do: text(:accept, reason, quest_id, snap)

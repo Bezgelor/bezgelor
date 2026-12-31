@@ -164,7 +164,18 @@ STAYS = frozenset({
     (22, 1005.4, -4010.2),                                                  # its only ways lead more than 4 m down from its rock
     (22, -5949.3, -1486.7), (22, -5922.3, -1499.4), (22, -5918.8, -1629.0), (22, -5925.5, -1520.8), (22, -5799.9, -1636.1),
     (22, -5331.8, -1127.0),                                                 # stir a pot
-    (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1)})     # at a forge, a blade
+    (51, 2336.4, -2836.2), (51, 2607.1, -2787.8), (51, 2343.1, -3111.6), (51, 2372.2, -3279.6), (51, 2551.3, -3016.1),     # at a forge, a blade
+    (1421, 3075.0, -6248.0), (2997, -22401.0, -28429.0),                    # their walk comes near where the dead wake at a Holo-Crypt
+    # The Kinetic Enhancement Lab's middle room: a recording of the live game (https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=538, 8:58 to
+    # 13:26) shows on its minimap who keeps the place. The Augmented of the four corners do:
+    (1658, -28745.0, -29640.0), (1658, -28734.0, -29602.0), (1658, -28691.0, -29650.0), (1658, -28692.0, -29601.0),
+    # and so do the robot beside each of them, the Watchers and the Enhancer in the south, and six of the eight Guardians, by the walls.
+    # (The other two walk: (-28747, -29576) in the south-west, (-28675, -29590) in the east.)
+    (1658, -28742.0, -29646.0), (1658, -28736.0, -29600.0), (1658, -28695.0, -29653.0), (1658, -28696.0, -29602.0),
+    (1658, -28775.0, -29568.0), (1658, -28773.0, -29571.0), (1658, -28772.0, -29569.0), (1658, -28719.0, -29570.0), (1658, -28714.0, -29565.0),
+    (1658, -28714.0, -29559.0), (1658, -28674.0, -29558.0), (1658, -28672.0, -29564.0), (1658, -28671.0, -29555.0),
+    (1658, -28786.0, -29596.0), (1658, -28786.0, -29631.0), (1658, -28774.0, -29676.0), (1658, -28667.0, -29668.0), (1658, -28653.0, -29630.0),
+    (1658, -28650.0, -29591.0)})
 # The capital cities, Illium and Thayd: world, the middle (x, z) and how far they reach. All of the plain people in them who may walk do (`citizens`).
 CITIES = ((22, -3185.0, -948.0, 640.0), (51, 4080.0, -2010.0, 560.0))
 # A number of four to six digits in a script (4000 or 40_000), but no part of a decimal, as in a coordinate; or a range of two such numbers.
@@ -181,6 +192,7 @@ MISREAD = {
     26778: ('a spell', 'crowd'), 35914: ('a spell', 'rage_logic_vents'), 38231: ('a spell', 'anti_air_support'),
     34578: ('a spell', 'outpost_m13_asteroids'), 40797: ('a spell', 'metal_maw'), 45104: ('a spell', 'maelstrom_authority'),
     52014: ('a spell', 'ruins_of_kel_voreth'), 52413: ('a spell', 'controls'), 50298: ('a spell', 'everstar_radioactive_pools'),
+    35409: ('a spell', 'firefighting'), 47275: ('a spell', 'the_strain'),
     43610: ('a spell', 'sanctuary_of_the_swordmaiden'), 44851: ('a spell', 'plug_bars', 'tiki_lounge'), 41503: ('a spell', 'octog'),
     9596: ('a quest', 'squirg_attack'), 9597: ('a quest', 'squirg_attack'), 9615: ('a quest', 'rose_forgotten'),
     26000: ('a time', 'calmwater_ritual', 'evasive_maneuvers', 'exo_lab_14_purifiers'),
@@ -271,9 +283,9 @@ HANDS = {5, 34, 62, 84, 85, 87, 95, 111, 119, 148, 178, 184, 188, 189, 198, 299,
 ROOTED = {61}       # stemdragons: plants
 OBJECT = 29         # Creature2ArcheType of objects
 SWIMMER, HOVERS = 0x200, 0x1000     # Creature2.flags
-# Swimmers whose models have no walk, only a swim, and that were captured where the map files hold no water: Longsnouts, Hookjaws,
-# Coastal Hunters, Chaars, Medusas and Piranhas. (More models have no walk; those of them that walk were captured in water the map knows.)
-FISH = frozenset({9608, 9609, 19249, 19879, 22610, 26045, 34811, 34964, 50812})
+# Swimmers whose models have no walk, only a swim, and that were captured in the sea, which the map files don't hold (README.md): Longsnouts, Hookjaws,
+# Coastal Hunters, Shellarks, Chaars, Medusas and Piranhas. (More models have no walk; those of them that walk were captured in water the map knows.)
+FISH = frozenset({9608, 9609, 19249, 19879, 19885, 22610, 22611, 26045, 34811, 34964, 50812})
 # Units that stand whatever their race did: the archive has people of these trades at their posts (90 to 100 %).
 POSTED = re.compile(r'\b(guards?|guardsman|soldiers?|troopers?|sentry|sentries|sentinel|miners?|lookout|watchman|gunner|'
                     r'marine|officer|captain|commander|sergeant|merchant|vendor|trader|citizen|patron|turret|security\w*)\b', re.I)
@@ -383,7 +395,8 @@ class Rules:
         self.vendors = ints(captured.load('npc_vendors.json'), 'creature_id', set())
         self.sold_at = {(v['world_id'], *(round(p, 1) for p in v['position']))
                         for v in captured.load('entity_vendors.json')['entity_vendors']}
-        self.moved = ints(captured.load('designed_spawn_moves.json'), 'creature_id', set())
+        # Who was put where a player can use it stands, with all of its creature; who only hung in the air stays what it was (`captured.lowered`).
+        self.moved = ints([m for m in captured.load('designed_spawn_moves.json')['moves'] if not m.get('one_unit')], 'creature_id', set())
         self.plays = {int(i): e['emotes'] for i, e in
                       captured.load('creature_ambient_emotes.json')['creature_ambient_emotes'].items()}
         self.lifeless = self._lifeless()
@@ -800,15 +813,15 @@ class Rules:
         return id(unit) in self.parades
 
 
-def camps(units):
+def camps(units, reach=CAMP):
     """The units of one name and world in camps, each in the order of a walk from one to the nearest next."""
     left, out = sorted(units, key=lambda u: (u['position'], u['creature'])), []
     while left:
         camp = [left.pop(0)]
         while left:
             near = min(left, key=lambda u: math.dist(u['position'], camp[-1]['position']))
-            if min(math.dist(near['position'], u['position']) for u in camp) > CAMP:
-                near = next((u for u in left if any(math.dist(u['position'], c['position']) <= CAMP for c in camp)), None)
+            if min(math.dist(near['position'], u['position']) for u in camp) > reach:
+                near = next((u for u in left if any(math.dist(u['position'], c['position']) <= reach for c in camp)), None)
             if near is None:
                 break
             left.remove(near)
@@ -1026,6 +1039,14 @@ def fuller(rules, units, walkers, stuck, still=()):
     return asked(rules, units, walkers, stuck, rules.most, Full, still)
 
 
+def shoals(rules, units, walkers, stuck, still=()):
+    """Who swims besides `walkers` of the sea creatures (FISH): they live alone or far from each other, and three quarters of a camp of one are
+    nobody, so here all of a name in a world are one camp. By the rules of `fuller`, after everybody else, so that nobody else's walk changes."""
+    out = asked(rules, [u for u in units if u['creature'] in FISH], walkers, stuck, rules.most, Full, [u for u in still if u['creature'] in FISH], math.inf)
+    nearer(rules, out, walkers + out, stuck)
+    return out
+
+
 def nearer(rules, some, walkers, stuck):
     """Those of `some` that have no way to go in the circle of their kind and may have one close by are CLOSE from then on, where they have
     room besides `walkers`."""
@@ -1064,7 +1085,7 @@ def strollers(rules, table):
     return out
 
 
-def asked(rules, units, walkers, stuck, who, crowd, still=()):
+def asked(rules, units, walkers, stuck, who, crowd, still=(), reach=CAMP):
     """Who walks besides `walkers`: `who` gives the kind each one may walk as and the share of its camp that does. After all others, so that nobody
     else's walk changes: of each
     camp as many as its share wants, those counted who walk already. One always stands: of two or more of a camp, and of the posts nearer to
@@ -1082,7 +1103,7 @@ def asked(rules, units, walkers, stuck, who, crowd, still=()):
         if id(u) in those or id(u) in taken or id(u) in rests:
             groups[(u['world'], u['name'])].append(u)
     for _, group in sorted(groups.items()):
-        for camp in camps(group):
+        for camp in camps(group, reach):
             left = [u for u in camp if id(u) in those]
             if not left:
                 continue
@@ -1269,6 +1290,9 @@ def chosen():
     walk += more
     more = strollers(rules, table)
     why['citizens of our own design'] = len(more)
+    walk += more
+    more = shoals(rules, [u for u in wide if not rules.by_hand(u)], walk, stuck(), [u for u in wide if rules.by_hand(u)])
+    why['sea creatures that live alone'] = len(more)
     walk += more
     why['wanders'] = len(walk)
     return rules, walk, why

@@ -109,8 +109,10 @@ defmodule BezgelorWorld.Quest.ElectricalDisturbanceTest do
     # (the stand's model is 1.81 m high)
     assert_in_delta top - floor, 1.8, 0.05
 
-    # (nobody, and nothing players had set up: the archive saw campfires, a lantern and a supply drop)
-    stay = [31_934, @panel, @stand, @first, @second]
+    # (nobody, and nothing players had set up: the archive saw campfires, a lantern and a supply drop. The Stolen
+    # Munitions of 7463, 36211, have a crate at the foot of the stairs in the recording that shows the place empty of
+    # everything else, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=272)
+    stay = [31_934, 36_211, @panel, @stand, @first, @second]
     around = [{{-22_782.0, -938.0, -28_485.0}, 24.0}, {places[0], 8.0}, {places[1], 8.0}]
 
     for {at, radius} <- around, c <- Instance.creatures_in_range(zone, at, radius, true) do

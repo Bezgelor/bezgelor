@@ -81,7 +81,8 @@ defmodule BezgelorWorld.Instances.Manager do
                   created_at: now,
                   occupants: occupants,
                   reserved: %{},
-                  empty_since: if(occupants == %{}, do: now)
+                  empty_since: if(occupants == %{}, do: now),
+                  defeated: Enum.uniq(meta.defeated ++ saved_encounters(meta, instance_id))
                 })
 
               {owner, difficulty} = {meta.owner, meta.difficulty}
@@ -106,6 +107,14 @@ defmodule BezgelorWorld.Instances.Manager do
         end
     end
   end
+
+  # The encounters defeated since the zone started, which it does not know: those of its lockouts.
+  defp saved_encounters(%{lockout: lockout}, instance_id) when lockout not in [nil, :none] do
+    lockouts = safe_db(fn -> BezgelorDb.Instances.lockouts_for_instance(instance_id) end) || []
+    Enum.flat_map(lockouts, & &1.encounters)
+  end
+
+  defp saved_encounters(_meta, _instance_id), do: []
 
   # The world's own range (World.primeLevelMax; 0 without Prime levels), whichever way the instance is asked for.
   defp known_prime_level(%{world_id: world_id, prime_level: level} = req) when is_integer(level),

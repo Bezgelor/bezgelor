@@ -47,12 +47,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   Krazog's Gutpunch Brew 5126 and its twin 5463: Spell4 28451). Of the five SpellSuccess objectives with no
   spell, these two have such a spell; the other three have none.
 
+  Not the spells of a quest's form, which are on the form's own bar (`@on_the_forms_bar`).
+
   Where the button goes: the tracker draws an objective's ability only on the rows
   `Quest:GetVisibleObjectiveData()` returns (QuestTracker.lua `DrawObjective`), so a hidden objective
   (QuestObjective flag 0x08) would carry an ability nobody sees. Its shortcut goes on the quest
   instead (reason 1, `DrawQuestSpell`: "Use quest ability" under the quest), once for all the
-  quest's hidden objectives that want it: the three hidden digs of Sylvan Test of Spirit (7023,
-  Spell4 38040 "Q7023 Dig"). Designed, docs/design/designed-values.md, "Quest abilities".
+  quest's hidden objectives that want it. Designed, docs/design/designed-values.md, "Quest abilities".
 
   A fifth: an ability that does no step, the Marauder costume of "So, Ye Wanna Be a Pirate" (`@costume_lines`).
 
@@ -66,6 +67,7 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
+  alias BezgelorProtocol.WorldZone
   alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ZoneAbilities}
 
   @spell_success_types [11, 13, 35, 36]
@@ -127,11 +129,46 @@ defmodule BezgelorWorld.Quest.Abilities do
   @covert_a_tron 28_343
   @revealing %{7306 => @covert_a_tron}
 
+  # "Climb the wall using the Charge Retractor" (The Observation Platform 7927, The Observer's Terrace 8002, Farside;
+  # GitHub #3950, report 4345): Spell4 40934 "q7927/8002 - charge retractor" (0.75 s, 50 m) has a ForcedMove that flies the
+  # caster to its target, a Charge Target (38594), and no table grants it. A shot does no step: the step (EnterArea) is done
+  # by coming to its marker on top of the wall. The button then stays on the line of the cache up there, until that is opened
+  # (recorded, 4euUaA8luac 9:42 to 9:55): a player who falls can climb again.
+  @charge_retractor 40_934
+  @climbing %{
+    14_393 => @charge_retractor,
+    14_167 => @charge_retractor,
+    14_491 => @charge_retractor,
+    14_492 => @charge_retractor
+  }
+
+  # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Dominion 7668, Exile 8058, Southern
+  # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
+  # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
+  # health of the step's creatures (TargetGroup 12709) in a cone of 15 m, a tenth of others', and three tenths of its user's.
+  # The kill does the step, with the blaster or without it. It fires in the quest's own zone (Quest2 worldZoneId 2067) and
+  # the areas inside it, where all its map markers are (`fires_in?/2`).
+  @blasters %{14_232 => 41_085, 14_583 => 41_925}
+
+  # Quest abilities that fire only in a zone and the areas inside it, by WorldZone (`fires_in?/2`): the two blasters, and the
+  # flamethrowers of And Don't Come Back (6941, Grimhaven) and Tinder (6904, Northeastern Celestion). The zone is Quest2's
+  # worldZoneId; every map marker of the steps that use them is in it.
+  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675}
+
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
-  @quest_line_devices %{5074 => {@covert_a_tron, [7272, 7491, 7492]}}
+  # Journey to Woodhaven (6805; GitHub #1295): so is the call of the Greenbough Guardian, Spell4 35424 (Locb3H-F3X4 0:04 to
+  # 1:32), with which a player calls another when the first is gone (`BezgelorWorld.Scripts.JourneyToWoodhaven`).
+  @quest_line_devices %{
+    5074 => {@covert_a_tron, [7272, 7491, 7492]},
+    6805 => {35_424, [11_577, 11_578, 11_579]}
+  }
   @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
+
+  # Spells of a quest's form, on the form's own bar (`BezgelorWorld.Quest.StepForms`): the tracker shows no button for them.
+  # The vind's Sense and Dig (Sylvan Test of Spirit 7023): a recording has none (L5Cy1bhWilY 1:08 to 2:36).
+  @on_the_forms_bar [36_715, 38_040]
 
   # Quest2's objective columns.
   @quest_objective_keys [
@@ -158,6 +195,14 @@ defmodule BezgelorWorld.Quest.Abilities do
   @doc "QuestObjectiveTypes whose `data` is a Spell4 id the player must cast."
   def spell_success_types, do: @spell_success_types
 
+  @doc "Is Spell4 `spell4_id` on the bar of a quest's form, and so not on the tracker?"
+  @spec on_the_forms_bar?(non_neg_integer()) :: boolean()
+  def on_the_forms_bar?(spell4_id), do: spell4_id in @on_the_forms_bar
+
+  @doc "The open steps of `log` done with a spell of a quest form's bar, as `wanted/1` has those of the tracker."
+  @spec on_the_forms_bar(QuestLog.t()) :: MapSet.t(shortcut())
+  def on_the_forms_bar(log), do: for({cast, step} <- open_casts(log), cast in @on_the_forms_bar, into: MapSet.new(), do: {cast, step})
+
   @doc """
   The shortcuts `log` calls for: unfinished SpellSuccess objectives of Accepted quests, and
   unfinished objectives with a zone ability (`BezgelorWorld.Quest.ZoneAbilities`) or
@@ -165,6 +210,13 @@ defmodule BezgelorWorld.Quest.Abilities do
   """
   @spec wanted(QuestLog.t()) :: MapSet.t(shortcut())
   def wanted(log) do
+    for {cast, step} <- open_casts(log),
+        cast not in @on_the_forms_bar,
+        into: MapSet.union(costumes(log), quest_line_devices(log)),
+        do: {shortcut_spell(cast), step}
+  end
+
+  defp open_casts(log) do
     accepted = QuestLog.state(:accepted)
 
     for quest <- QuestLog.active(log),
@@ -173,8 +225,7 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
-        into: MapSet.union(costumes(log), quest_line_devices(log)),
-        do: {shortcut_spell(cast), o.id}
+        do: {cast, o.id}
   end
 
   defp quest_line_devices(log) do
@@ -459,12 +510,26 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: 8388}), do: 30_849
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
-    do: Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+    do:
+      Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@climbing, id) ||
+        Map.get(@blasters, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
   def allowed?(log, spell4_id),
     do: Enum.any?(wanted(log), fn {spell, _} -> spell == spell4_id end)
+
+  @doc """
+  Whether quest spell `spell4_id` can be cast in `area` (the player's WorldZone, nil when no zone is known of them): one of `@fires_in` only in its
+  quest's zone, every other one anywhere this module knows of.
+  """
+  @spec fires_in?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def fires_in?(spell4_id, area) do
+    case @fires_in do
+      %{^spell4_id => zone} -> is_integer(area) and (area == zone or zone in WorldZone.ancestors(area))
+      _ -> true
+    end
+  end
 
   @doc "Whether an open shortcut is a spell cast or uses one of the given item IDs."
   @spec cast_source(QuestLog.t(), non_neg_integer()) ::

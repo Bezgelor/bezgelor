@@ -45,6 +45,16 @@ defmodule BezgelorWorld.Zone.ExoLabPrimeExitTest do
     assert is_function(fun, 1)
   end
 
+  test "the lab of Straining to be Heard is left by the pod the player arrives on" do
+    assert %{world_id: 2189, exit: "instance"} = pad = Teleporters.get("exo-lab-x39:exit")
+
+    %{position: arrival} =
+      BezgelorData.Instances.start(BezgelorData.Instances.for_world(2189), nil)
+
+    # The arrival stands on it, so it is not armed until the player has stepped off.
+    assert Teleporters.step([pad], arrival, nil) |> elem(1) |> MapSet.member?(pad.id)
+  end
+
   test "walking forward from the portal's arrival does not fire the exit pad" do
     # Owner report (T2-Q-OPENINGDOORS): after arriving in the lab, the first steps forward sent the
     # player straight back out. The arrival disarms the pads it stands in, so it must be on the pad.

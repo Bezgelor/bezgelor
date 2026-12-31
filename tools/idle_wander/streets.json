@@ -1,0 +1,11 @@
+{"_comment": "Who walks a whole street (tools/idle_wander/streets.py), drawn by hand: a creature of idle_wander.json by world, id and home, and its ways from home, each a list of rough points [x, height, z] the way comes by, the last its end. `through`: two of the ways (counted from 1) it also walks in one go, past its home.",
+ "streets": [
+  {"what": "Woodhaven, the village street", "world": 51, "creature": 31138, "home": [1026.43, -949.6494, -2460.643],
+   "ways": [[[1063, -949.9, -2467], [1095, -950.3, -2456], [1113, -949.7, -2428], [1109, -950.0, -2390]]]},
+  {"what": "Bloodfire Village, from the square north and south", "world": 22, "creature": 24328, "home": [-5645.101, -976.2661, -718.1678],
+   "ways": [[[-5638, -974.9, -699], [-5639, -976.1, -681], [-5645, -974.2, -661]],
+            [[-5626, -976.8, -733], [-5613, -981.4, -762], [-5588, -985.1, -759]]],
+   "through": [[1, 2]]},
+  {"what": "Elderoot, the road through the village", "world": 990, "creature": 45776, "home": [-572.716, -906.2954, -3301.925],
+   "ways": [[[-540, -907.3, -3288], [-513, -909.0, -3290], [-490, -914.5, -3254], [-469, -914.3, -3215]]]}
+ ]}

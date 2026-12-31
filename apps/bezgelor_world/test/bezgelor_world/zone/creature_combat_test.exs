@@ -737,9 +737,7 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     # CCState: Stun 0, Sleep 1, Root 2, Hold 7, Knockdown 8.
     @stun 0
     @root 2
-    # Yeti Snowstalker of the Landing Site (quest 3479 "From the Wreckage", 3480 "Reporting for
-    # Duty": target group 1463) and its Freeze Breath (3 s cast bar, no telegraph).
-    @landing_yeti 51_126
+    # Yeti - Freeze Breath: a 3 s cast bar, no telegraph.
     @freeze_breath 47_146
 
     defp yeti(opts \\ []) do
@@ -909,6 +907,20 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       refute CreatureCombat.incapacitated?(c, now + 1_100)
     end
 
+    test "a creature that never dies is hit as any other and keeps the last point of its health" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      cs = update_in(cs.creatures[guid].spawn_def, &Map.put(&1, :undying, true))
+
+      for _ <- 1..2, reduce: cs do
+        cs ->
+          {{:ok, :damaged, info}, cs} = Creatures.damage(cs, guid, @target, 1_000_000, now)
+          assert info.remaining_health == 1
+          refute Map.has_key?(info, :yielded)
+          cs
+      end
+    end
+
     test "a creature that gives up loses its auras, has its armor back and takes no crowd control" do
       now = System.monotonic_time(:millisecond)
       {guid, cs} = yeti()
@@ -1016,17 +1028,18 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       assert flush_facing(guid) == []
     end
 
-    # Freeze Breath (47146): a 3 s cast bar, no telegraph, the Landing Site yeti's own ability
-    # (creature_abilities.json, captured). Only a telegraphed cast held its facing
+    # Freeze Breath (47146): a 3 s cast bar, no telegraph. The Landing Site's yeti cast it when the report
+    # came, and no longer does (#4026), so the yeti here is given it. Only a telegraphed cast held its facing
     # (`Spell.Caster`'s `{:hold_facing, yaw}`); this one let the client keep turning the yeti to
     # the player who walked round it. It stands for the cast facing where it started, and faces
     # its target again once the cast has gone off.
     test "a cast with a cast bar and no telegraph holds its facing until it is done" do
       assert [] = BezgelorData.Store.get_spell4_telegraphs(@freeze_breath)
-      assert @freeze_breath in BezgelorData.CreatureAbilities.spell_ids(@landing_yeti)
+      BezgelorData.CreatureAbilities.put_index(%{@snowstalker => {:designed, [@freeze_breath]}})
+      on_exit(fn -> BezgelorData.CreatureAbilities.reload() end)
 
       now = System.monotonic_time(:millisecond)
-      {guid, cs} = yeti(creature_id: @landing_yeti)
+      {guid, cs} = yeti()
       # Its Freeze Breath has come up; nothing else has.
       cs = put_in(cs.creatures[guid][:ability_ready], %{@freeze_breath => now})
 

@@ -99,6 +99,23 @@ defmodule BezgelorProtocol.ClientOracle.SpellPacketsTest do
     assert :ok = accepts(:server_spell_go, ServerSpellGo, packet)
   end
 
+  # GitHub #3901: the flight of a rocket the client draws only when the server tells it (257 bits each).
+  test "ServerSpellGo with missile flights, and the same bytes as ever without one" do
+    packet = %ServerSpellGo{server_unique_id: 42, primary_destination: @pos, initial_positions: @initial}
+    flight = %{from: @pos, to: {4200.0, -680.0, -5300.0}, target_id: 0x2000_0002, travel_ms: 1_900}
+
+    for flights <- [[flight], [flight, flight]] do
+      bin = ClientOracle.encode(ServerSpellGo, %{packet | missile_infos: flights})
+      assert :ok = ClientOracle.accepts?(:server_spell_go, bin)
+      assert {:error, _} = ClientOracle.accepts?(:server_spell_go, binary_part(bin, 0, byte_size(bin) - 1))
+    end
+
+    # (as main wrote it before the field was there)
+    without = ClientOracle.encode(ServerSpellGo, packet)
+    assert without == ClientOracle.encode(ServerSpellGo, Map.put(packet, :missile_infos, []))
+    assert Base.encode16(without) == "2A00000000A0008B34F355880130478B0102020000400600A0008B34F355880130478B0100407F000000000000FE01"
+  end
+
   # #393: the answer to the player's own cast. The client's struct (unpack 0x140094e10):
   # +0 client cast id, +4 server cast id, +8 primary target, +0xC position, +0x18 yaw,
   # +0x1C initial positions count, +0x28 telegraph positions count.
