@@ -131,7 +131,7 @@ defmodule BezgelorWorld.Scripts.ModelSkyplot do
     {1, 2} => {73_435, 0.0},
     {1, 1} => {73_437, -3.1241398}
   }
-  @frame_height -495.32764
+  @frame_height -495.328
   # (SimpleCollidable, as in the capture)
   @frame_entity_type 32
   # A plot's middle is 21 to 22 units from its architect, the next plot's over 50.
