@@ -61,7 +61,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
-      whose creatures weigh differently).
+      whose creatures weigh differently). A unit of `kill` that no player can fight turns hostile when the objective opens
+      (`BezgelorWorld.Zone.EventFoes`).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a
@@ -153,6 +154,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       reward comes from the group finder, `Pvp.Rewards`).
     * `cooldown_ms` - before a proximity or zone event can start again
       (default #{60_000}).
+    * `untouched_cooldown_ms` - the same after a run in which nobody killed anything or contributed
+      (`PublicEvent.touched?/1`): somebody who only passed by keeps the event from nobody for long. Without it,
+      `cooldown_ms`.
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
       empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
@@ -307,6 +311,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
         end),
       run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
+      untouched_cooldown_ms: e["untouched_cooldown_ms"],
       idle_reset_ms: e["idle_reset_ms"] || idle_reset_ms(e["scope"])
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)

@@ -24,15 +24,18 @@ defmodule BezgelorProtocol.Packets.World.MarketplaceWire do
   ```
   AuctionId u64, OwnerCharacterId u64, MinimumBid u64, BuyoutPrice u64,
   CurrentBid u64, TopBidderCharacterId u64, ExpirationTime u64 (seconds left),
-  Item2Id 18, Quantity u32, WorldRequirementItem2Id 18,
-  ExtraCount 3 + ExtraCount x u32, CircuitData u64, GlyphData u32,
-  ThresholdData u64, Unknown u32
+  Item2Id 18, Quantity u32, CoreItem2Id 18,
+  MicrochipCount 3 + MicrochipCount x u32, RandomCircuitData u64,
+  RandomGlyphData u32, ThresholdData u64, Unknown u32
   ```
 
   The client compares `ExpirationTime` with the thresholds of GameFormula 1056
   (300, 1800, 7200, 43200) in **seconds**, so it is the time left, not a date.
-  The item's instance data (circuit, glyph and threshold rune data) is all zero:
-  our items carry none yet.
+  The item's circuit and rune slots are the fields `NetworkItem.state_fields/1` gives:
+  the auction window (`0x1406a1530`) hands them to the item stat calculation, the
+  18 bits after the quantity as the power core and the counted words as the
+  circuit's multipliers. The runes in the slots have no place here, so a listing
+  shows the slots empty. ThresholdData is not modelled and sent as zero.
   """
 
   alias BezgelorProtocol.PacketWriter
@@ -100,7 +103,7 @@ defmodule BezgelorProtocol.Packets.World.MarketplaceWire do
   @doc "Write an AuctionInfo."
   @spec write_auction(PacketWriter.t(), map()) :: PacketWriter.t()
   def write_auction(writer, a) do
-    extra = Map.get(a, :extra, [])
+    microchips = Map.get(a, :microchips, [])
 
     writer
     |> PacketWriter.write_uint64(Map.get(a, :auction_id, 0))
@@ -112,11 +115,11 @@ defmodule BezgelorProtocol.Packets.World.MarketplaceWire do
     |> PacketWriter.write_uint64(Map.get(a, :seconds_left, 0))
     |> PacketWriter.write_bits(a.item_id, 18)
     |> PacketWriter.write_uint32(Map.get(a, :quantity, 1))
-    |> PacketWriter.write_bits(Map.get(a, :world_requirement_item_id, 0), 18)
-    |> PacketWriter.write_bits(length(extra), 3)
-    |> then(fn w -> Enum.reduce(extra, w, &PacketWriter.write_uint32(&2, &1)) end)
-    |> PacketWriter.write_uint64(Map.get(a, :circuit_data, 0))
-    |> PacketWriter.write_uint32(Map.get(a, :glyph_data, 0))
+    |> PacketWriter.write_bits(Map.get(a, :core_item_id, 0), 18)
+    |> PacketWriter.write_bits(length(microchips), 3)
+    |> then(fn w -> Enum.reduce(microchips, w, &PacketWriter.write_uint32(&2, &1)) end)
+    |> PacketWriter.write_uint64(Map.get(a, :random_circuit_data, 0))
+    |> PacketWriter.write_uint32(Map.get(a, :random_glyph_data, 0))
     |> PacketWriter.write_uint64(Map.get(a, :threshold_data, 0))
     |> PacketWriter.write_uint32(Map.get(a, :unknown, 0))
   end

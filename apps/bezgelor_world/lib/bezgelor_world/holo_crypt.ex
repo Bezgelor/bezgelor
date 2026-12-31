@@ -12,27 +12,33 @@ defmodule BezgelorWorld.HoloCrypt do
   Datascape "players ... will now be able to unlock new holocrypts after
   defeating certain mini-bosses", 2014-07-01; Skullcano "Upon entering
   Mordechai's terraformer room, players now unlock a holocrypt just outside").
-  The places were server data: the client tables have no graveyard table, and
-  the Holo-Crypt structures are part of the map geometry, not units.
+  Which one a player woke at was the server's: the client tables have no
+  graveyard table. The structures themselves are props of the client's maps, one
+  model everywhere, and recordings show players waking beside it.
 
   ## What is used here (nearest first)
 
-  **Open world** (`open_world/1`), the nearest of:
+  **Open world** (`open_world/1`), the nearest Holo-Crypt the player's side may use:
 
-    1. the Holo-Crypt units of the world's spawns (Creature2 rows named
-       "Holo-Crypt", from NexusForever's retail capture; two stand in
-       Auroria): reference;
-    2. the Transmat Terminals the player's faction may use: the terminals stand
-       in the same camps and towns as retail's Holo-Crypts, so they stand in
-       for them (guess, `docs/design/designed-values.md` "Death").
+    1. the structures of the client's maps (`apps/bezgelor_data/priv/data/holo_crypts.json`,
+       made by `tools/holo_crypts/generate.py`), each with the spot beside it where
+       the player wakes and, where it has one, its side (derived or a guess);
+    2. the Holo-Crypt units of the world's spawns (Creature2 rows named
+       "Holo-Crypt", from NexusForever's retail capture; two of the
+       Dominion's stand in Wilderrun): reference.
 
-  The search is first made within the player's own WorldZone, then its parent,
-  and so up (`BezgelorData.ZoneMap` places the player; each candidate has the
-  WorldZone of its spawn or terminal, or the map's zone at its place when it has
-  none). Only when no zone of the player's chain holds a candidate, or the
-  player's zone is unknown, is the nearest of the whole world taken, and that
-  fallback takes every candidate, zoned or not. A world holds several zones with
-  their own places: Galeras and Algoroc are both in world 51 (#1770).
+  Only where the player's region has none for them, the Transmat Terminals their
+  faction may use stand in (guess, `docs/design/designed-values.md` "Death"): Illium
+  has no Holo-Crypt in the client's map.
+
+  The search is first made within the player's region, the top zone over the
+  WorldZone they are in (`BezgelorData.ZoneMap` places the player; each candidate has
+  the WorldZone of its spawn or terminal, or the map's zone at its place when it has
+  none). Only when the region holds no candidate, or the player's zone is unknown, is
+  the nearest Holo-Crypt of the whole world taken, zoned or not, and a terminal only when
+  the world has no Holo-Crypt for them. A world holds several regions with their own places: Galeras and Algoroc are
+  both in world 51 (#1770). Within a region the smaller zones do not
+  count (our choice): the button of the death window says "nearest".
 
   **Instance** (`instance/2`), the nearest of the checkpoints the group has
   reached:
@@ -85,6 +91,17 @@ defmodule BezgelorWorld.HoloCrypt do
     73_134
   ]
 
+  # The side whose Holo-Crypt the unit is, as its Creature2 row says ("Holocrypt - Wilderrun - Tract 1 - Dominion
+  # Holocrypt"); the others are anybody's.
+  @unit_sides %{
+    38_605 => :dominion,
+    38_613 => :dominion,
+    38_614 => :dominion,
+    47_640 => :dominion,
+    47_882 => :dominion,
+    47_883 => :exile
+  }
+
   # Instance objective texts that name a Holo-Crypt.
   @named ~r/holo-?crypt/i
 
@@ -92,7 +109,7 @@ defmodule BezgelorWorld.HoloCrypt do
   def creature_ids, do: @holo_crypt_creatures
 
   @doc """
-  The nearest open-world Holo-Crypt, in the player's WorldZone first (see the
+  The nearest open-world Holo-Crypt, in the player's region first (see the
   moduledoc). `ctx`: `world_id`, `position`, `faction_id`; tests may pass `crypts`,
   `terminals` and `player_zone` (nil when the zone is unknown; otherwise the zone
   is read from the map files, `BezgelorData.ZoneMap`).
@@ -100,25 +117,35 @@ defmodule BezgelorWorld.HoloCrypt do
   @spec open_world(map()) :: {:ok, map(), String.t()} | nil
   def open_world(ctx) do
     crypts =
-      Map.get_lazy(ctx, :crypts, fn -> spawned_crypts(ctx.world_id) end)
-      |> Enum.map(fn c ->
+      for c <- Map.get_lazy(ctx, :crypts, fn -> world_crypts(ctx.world_id) end),
+          c[:side] in [nil, side(ctx[:faction_id])] do
         zone = candidate_zone(ctx.world_id, c.position, c[:zone_id])
-        {c.position, location(ctx.world_id, c.position, c[:yaw] || 0.0), "the Holo-Crypt", zone}
-      end)
+        wake = location(ctx.world_id, c[:wake] || c.position, c[:yaw] || 0.0)
+        # (the zone goes with it, as a terminal's does: else the player kept the one they died in)
+        {c.position, if(zone, do: Map.put(wake, :zone_id, zone), else: wake), "the Holo-Crypt", zone}
+      end
 
-    terminals =
-      Map.get_lazy(ctx, :terminals, fn -> Map.values(BindPoint.all()) end)
-      |> Enum.filter(&(&1.world_id == ctx.world_id and BindPoint.faction_allowed?(&1, ctx[:faction_id])))
-      |> Enum.map(fn t ->
-        zone = candidate_zone(t.world_id, t.position, t[:zone_id])
-        label = "the Holo-Crypt at #{t.name || "a Transmat Terminal"}"
-        {t.position, BindPoint.arrival(t), label, zone}
-      end)
+    # (the terminals are asked for only where the region, or the world, has no Holo-Crypt for the player)
+    zone = player_zone(ctx)
 
-    candidates = crypts ++ terminals
+    nearest_in_region(crypts, zone, ctx.position) ||
+      nearest_in_region(terminals(ctx), zone, ctx.position) ||
+      nearest(crypts, ctx.position) ||
+      nearest(terminals(ctx), ctx.position)
+  end
 
-    nearest_in_zone(candidates, player_zone(ctx), ctx.position) ||
-      nearest(candidates, ctx.position)
+  defp side(166), do: :dominion
+  defp side(167), do: :exile
+  defp side(_faction_id), do: nil
+
+  defp terminals(ctx) do
+    Map.get_lazy(ctx, :terminals, fn -> Map.values(BindPoint.all()) end)
+    |> Enum.filter(&(&1.world_id == ctx.world_id and BindPoint.faction_allowed?(&1, ctx[:faction_id])))
+    |> Enum.map(fn t ->
+      zone = candidate_zone(t.world_id, t.position, t[:zone_id])
+      label = "the Holo-Crypt at #{t.name || "a Transmat Terminal"}"
+      {t.position, BindPoint.arrival(t), label, zone}
+    end)
   end
 
   @doc """
@@ -217,28 +244,29 @@ defmodule BezgelorWorld.HoloCrypt do
 
   # -- helpers ---------------------------------------------------------------------
 
-  @doc "Read every world's Holo-Crypt units now (at boot), so that no revive has to."
+  @doc "Read every world's Holo-Crypts now (at boot), so that no revive has to."
   def warm do
-    spawned()
+    all()
     :ok
   end
 
-  defp spawned_crypts(world_id) do
-    Map.get(spawned(), world_id, [])
+  defp world_crypts(world_id) do
+    Map.get(all(), world_id, [])
   rescue
     _ -> []
   end
 
-  # `%{world_id => [crypt]}` of every world's spawns, read once: the spawns are static data, and
-  # a world's whole spawn term is copied to whoever reads it.
-  defp spawned do
-    case :persistent_term.get({__MODULE__, :spawned}, nil) do
+  # `%{world_id => [crypt]}` of every world: the client maps' structures and the spawned units, read
+  # once: both are static data, and a world's whole spawn term is copied to whoever reads it.
+  defp all do
+    case :persistent_term.get({__MODULE__, :all}, nil) do
       nil ->
         ids = MapSet.new(@holo_crypt_creatures)
         zones = BezgelorData.Store.get_all_spawn_zones()
-        found = Map.new(zones, &{&1.world_id, crypts_of(&1.creature_spawns, ids)})
+        units = Map.new(zones, &{&1.world_id, crypts_of(&1.creature_spawns, ids)})
+        found = Map.merge(map_crypts(), units, fn _world, structures, units -> structures ++ units end)
         # Static data not loaded yet: don't cache.
-        if zones != [], do: :persistent_term.put({__MODULE__, :spawned}, found)
+        if zones != [], do: :persistent_term.put({__MODULE__, :all}, found)
         found
 
       found ->
@@ -246,10 +274,39 @@ defmodule BezgelorWorld.HoloCrypt do
     end
   end
 
+  @doc "The Holo-Crypts of the client's maps (`holo_crypts.json`): `%{world_id => [crypt]}`."
+  @spec map_crypts() :: %{non_neg_integer() => [map()]}
+  def map_crypts do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/holo_crypts.json")
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"crypts" => rows}} <- Jason.decode(body) do
+      rows |> Enum.map(&map_crypt/1) |> Enum.group_by(& &1.world_id)
+    else
+      error ->
+        Logger.warning("[HoloCrypt] No Holo-Crypts of the maps (#{path}): #{inspect(error)}")
+        %{}
+    end
+  end
+
+  defp map_crypt(%{"world_id" => world_id, "wake" => %{"position" => wake, "yaw" => yaw}} = row) do
+    position = to_tuple(row["position"])
+
+    %{
+      prop: row["prop"],
+      world_id: world_id,
+      position: position,
+      wake: to_tuple(wake),
+      yaw: yaw / 1,
+      side: %{"dominion" => :dominion, "exile" => :exile}[row["side"]],
+      zone_id: candidate_zone(world_id, position, nil)
+    }
+  end
+
   defp crypts_of(spawns, ids) do
     for s <- spawns, MapSet.member?(ids, s.creature_id) do
       {x, y, z} = to_tuple(s.position)
-      %{position: {x, y, z}, yaw: yaw_of(s), zone_id: Map.get(s, :area_id)}
+      %{position: {x, y, z}, yaw: yaw_of(s), zone_id: Map.get(s, :area_id), side: @unit_sides[s.creature_id]}
     end
   end
 
@@ -306,17 +363,19 @@ defmodule BezgelorWorld.HoloCrypt do
     end)
   end
 
-  # The nearest candidate in the nearest zone of the player's chain (its WorldZone, then each
-  # parent) that holds any: nil when no zone of the chain does, or the player's zone is unknown.
-  defp nearest_in_zone(_candidates, nil, _position), do: nil
+  # The nearest candidate of the player's region (`region/1`): nil when it holds none, or the player's zone is
+  # unknown.
+  defp nearest_in_region(_candidates, nil, _position), do: nil
 
-  defp nearest_in_zone(candidates, zone, position) do
-    chains = Enum.map(candidates, &{&1, zone_chain(elem(&1, 3))})
+  defp nearest_in_region(candidates, zone, position) do
+    region = region(zone)
 
-    Enum.find_value(zone_chain(zone), fn level ->
-      for({candidate, chain} <- chains, level in chain, do: candidate) |> nearest(position)
-    end)
+    for(candidate <- candidates, elem(candidate, 3) != nil, region(elem(candidate, 3)) == region, do: candidate)
+    |> nearest(position)
   end
+
+  # The top zone over a WorldZone (Celestion over The Verdant Vale), itself where it has no parent.
+  defp region(zone), do: List.last(zone_chain(zone))
 
   # The WorldZone and its parents, nearest first (`zones.parent_zone_id`); [] for no zone.
   defp zone_chain(zone), do: zone_chain(zone, [], 0)

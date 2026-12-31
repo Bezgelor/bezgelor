@@ -13,6 +13,10 @@ defmodule BezgelorWorld.ImprintPricesTest do
 
   @vendors [70_002, 70_004]
   @imprints 60_399..60_434
+  # The Rune Exchangers ask fragments of one level for a fragment of the next, and an item for nothing else they sell
+  # (`BezgelorWorld.Tradeskills.RuneExchangeTest`).
+  @rune_exchangers [72_973, 72_974]
+  @fragments 78_096..78_103
   # More of every currency than anything costs.
   @rich Map.new(1..20, &{&1, 1_000_000_000})
 
@@ -158,7 +162,7 @@ defmodule BezgelorWorld.ImprintPricesTest do
     end
   end
 
-  test "no other vendor sells an imprint or one of the pieces, or asks an item as its price" do
+  test "no other vendor sells an imprint or one of the pieces, or asks an item as its price but fragments for a fragment" do
     pieces = for vendor <- @vendors, item <- goods(vendor), into: MapSet.new(), do: item.item_id
 
     for %{creature_id: id} <- Store.get_all_vendors(),
@@ -167,7 +171,14 @@ defmodule BezgelorWorld.ImprintPricesTest do
         item <- shop.items do
       refute item.item_id in @imprints, "vendor #{id} sells imprint #{item.item_id}"
       refute item.item_id in pieces, "vendor #{id} sells piece #{item.item_id}"
-      refute Enum.any?(item[:costs] || [], &(&1.type == 1)), "vendor #{id}, item #{item.item_id}"
+      paid = for %{type: 1, item_or_currency_id: paid} <- item[:costs] || [], do: paid
+
+      if id in @rune_exchangers and item.item_id in @fragments do
+        assert [fragment] = paid, "vendor #{id}, item #{item.item_id}"
+        assert fragment in @fragments, "vendor #{id}, item #{item.item_id}"
+      else
+        assert paid == [], "vendor #{id}, item #{item.item_id}"
+      end
     end
   end
 end

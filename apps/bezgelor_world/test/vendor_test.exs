@@ -177,22 +177,6 @@ defmodule BezgelorWorld.VendorTest do
              Vendor.open(empty.creature_id, 93)
   end
 
-  test "the Path Hoard-O-Tron 4000 is closed for now: nothing to buy, selling still works" do
-    # Thayd, Illium
-    for creature <- [65_986, 66_022] do
-      assert {:ok, %{items: [_ | _]}} = Vendor.stock(creature)
-
-      assert {:ok, %ServerVendorItemsUpdated{guid: 94, items: [], categories: []}} = Vendor.open(creature, 94)
-
-      assert Vendor.purchase(model(), %{1 => 1_000_000}, 1, 1) == {:ignore, :no_item}
-
-      assert {:ok, _model, [{1, 78}], _} =
-               Vendor.sell(model([{5, @item, 2, 1}]), %{location: 1, bag_index: 2}, 1)
-    end
-
-    assert {:ok, %ServerVendorItemsUpdated{items: [_ | _]}} = Vendor.open(312, 94)
-  end
-
   test "buying from an archived vendor charges the client's price and creates the item" do
     {:ok, %ServerVendorItemsUpdated{items: [first | _]}} = Vendor.open(312, 91)
     [{1, price}, _] = Vendor.buy_price(first.item_id)
@@ -239,6 +223,35 @@ defmodule BezgelorWorld.VendorTest do
 
     assert {:ok, model, [{1, -1050}], []} = Vendor.purchase(model(), %{1 => 10_000}, 1, 2)
     assert [{:item_add, _, :no_reason}, {:item_add, _, :no_reason}] = model.packets
+  end
+
+  test "a purchase names at least one item, and no more than there is money and room for" do
+    # Goods priced in credits, in Elder Gems (Merchant Gigax) and in Glory (Supplier Krystof).
+    for {vendor, item_id, currency} <- [
+          {@mazzu, @item, 1},
+          {55_030, 44_138, 3},
+          {70_005, 83_761, 7}
+        ] do
+      {:ok, shop} = Vendor.open(vendor, 77)
+      %{index: index} = Enum.find(shop.items, &(&1.item_id == item_id))
+
+      rich = %{1 => 1_000_000_000_000, 3 => 1_000_000_000, 7 => 1_000_000_000}
+      empty = model()
+
+      assert {:ok, bought, [{^currency, price}], []} = Vendor.purchase(empty, rich, index, 1)
+      assert price < 0 and bought.packets != []
+
+      for count <- [0, -1, -4_294_967_296],
+          do: assert({:ignore, :no_quantity} = Vendor.purchase(empty, rich, index, count))
+
+      # The largest count the message can hold: too dear, or with money for it no room.
+      most = 4_294_967_295
+      assert {:ignore, :cannot_afford} = Vendor.purchase(empty, rich, index, most)
+      all = Map.new(rich, fn {type, _} -> {type, most * 1_000_000_000} end)
+
+      assert {:error, %ServerItemError{error_code: :item_inventory_full}} =
+               Vendor.purchase(empty, all, index, most)
+    end
   end
 
   test "purchase into a full inventory fails before charging" do

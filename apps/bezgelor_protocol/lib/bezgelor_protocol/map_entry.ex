@@ -147,7 +147,7 @@ defmodule BezgelorProtocol.MapEntry do
     {live_plug_packets, live_plugs} = BezgelorWorld.LiveEvents.Plugs.map_entry(spawn)
 
     # The number the client draws the day's rotating quests from: sent at login, and kept with the session
-    # because the client keeps it until the next one.
+    # because the client keeps it until the next one, or a new quest day (Quest.DayReset).
     daily_seed =
       if player_create?,
         do: BezgelorWorld.Quest.QuestLog.daily_seed(),

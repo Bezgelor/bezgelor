@@ -506,8 +506,10 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
   test "daily and weekly resets at 10:00 UTC" do
     assert QuestLog.next_reset(1, ~U[2026-10-10 09:00:00Z]) == ~U[2026-10-10 10:00:00Z]
     assert QuestLog.next_reset(1, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-11 10:00:00Z]
-    # 2026-10-10 is a Saturday; the next Tuesday is the 13th.
-    assert QuestLog.next_reset(2, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-13 10:00:00Z]
+    # 2026-10-10 is a Saturday; the next Wednesday is the 14th.
+    assert QuestLog.next_reset(2, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-14 10:00:00Z]
+    assert QuestLog.next_reset(2, ~U[2026-10-14 09:59:59Z]) == ~U[2026-10-14 10:00:00Z]
+    assert QuestLog.next_reset(2, ~U[2026-10-14 10:00:00Z]) == ~U[2026-10-21 10:00:00Z]
     assert QuestLog.next_reset(0, ~U[2026-10-10 12:00:00Z]) == nil
   end
 

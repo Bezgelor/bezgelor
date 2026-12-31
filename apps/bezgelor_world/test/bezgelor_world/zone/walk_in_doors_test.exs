@@ -25,8 +25,8 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     {:ok, id: id}
   end
 
-  defp start(id, at) do
-    zone = start_zone(world_id: 22, instance_id: 820_000 + System.unique_integer([:positive]))
+  defp start(id, at, world \\ 22) do
+    zone = start_zone(world_id: world, instance_id: 820_000 + System.unique_integer([:positive]))
 
     MemoryStore.save_quest(id, %{
       id: 5973,
@@ -146,13 +146,15 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
 
   # {mission, faction, world, zone, entrance, where it stands}: door missions whose surface entrance is walked into.
   @door_missions [
-    {1335, 166, 22, 36, 26_599, {-1823.964, -889.121, -2156.129}},
-    {884, 166, 51, 137, 23_183, {1311.156, -990.099, -41.255}},
-    {789, 167, 51, 29, 57_037, {5087.67, -902.94, -2418.98}}
+    {1335, 166, 22, 36, 26_599, {-1823.964, -889.121, -2156.129}, 1374},
+    {884, 166, 51, 137, 23_183, {1311.156, -990.099, -41.255}, 1188},
+    {789, 167, 51, 29, 57_037, {5087.67, -902.94, -2418.98}, nil}
   ]
+  # (last: the zone inside. A door with no target of its own is done there, not at the entrance; 789 names one, nil: the
+  # entrance completes it)
 
-  for {mission, faction, world, zone_id, entrance, at} <- @door_missions do
-    test "walking into door #{entrance} completes Explorer mission #{mission}", %{id: id} do
+  for {mission, faction, world, zone_id, entrance, at, inside} <- @door_missions do
+    test "walking into door #{entrance} leads to the end of Explorer mission #{mission}", %{id: id} do
       {x, y, z} = unquote(Macro.escape(at))
       BezgelorWorld.Path.MemoryStore.reset(id)
       on_exit(fn -> BezgelorWorld.Path.MemoryStore.reset(id) end)
@@ -183,8 +185,31 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
 
       walk(zone, guid, [{x - 1.0, y, z}])
       assert_receive {:connection_message, {:use_portal, ^door}}, 3_000
+
+      if inside = unquote(inside) do
+        Process.sleep(500)
+        refute completed?(id, unquote(mission))
+        BezgelorWorld.Zone.Instance.path(zone, guid, {:zone, inside})
+      end
+
       assert eventually(fn -> completed?(id, unquote(mission)) end, 3_000)
     end
+  end
+
+  test "an Explorer's press on an entrance without a prompt does what walking in does", %{id: id} do
+    at = {1311.156, -990.099, -41.255}
+    {zone, guid} = start(id, at, 51)
+    door = unit(zone, 23_183, at)
+    Instance.activate_unit(zone, guid, door, :plain, 0)
+    assert_receive {:teleport_to, to}, 3_000
+    assert distance(to.position, marker(20_734)) < 0.5
+  end
+
+  test "a press on a dark pad moves nobody (33884, Blinding Light)", %{id: id} do
+    at = {-3019.316, -1080.265, -2440.345}
+    {zone, guid} = start(id, at)
+    Instance.activate_unit(zone, guid, unit(zone, 33_884, at), :plain, 0)
+    refute_receive {:teleport_to, _}, 1_000
   end
 
   defp completed?(id, mission) do

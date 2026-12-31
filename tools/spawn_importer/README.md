@@ -37,10 +37,14 @@ file and `build_spawns.py` are not involved. One run places one world (`--world`
 
 The archive keys a creature by name, so one of two units with the same name had the sightings of both. Step 5 gives
 a quest's unit that stood nowhere its own back (`share_sightings`). Step 6 puts back places of objects a quest,
-path mission or challenge counts that step 2 had merged with a neighbour (`add_close_units`, 408 places of 49 objects;
+path mission or challenge uses that step 2 had merged with a neighbour (`add_close_units`, from a list of 438 places of 50 objects;
 the docstring names those looked at and left out). Step 7 corrects names that several units share (`right_rows`).
-Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`).
-`--share-only` runs steps 5 to 8 on the file as it is.
+Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`). Step 10 places units the extract
+has no Creature2 row for because the client's name carries its plural (`add_plural_names`, `PLURAL_NAMES`).
+Step 11 thins out units that shared their places and got a spawn each, and puts those that stay on their spots
+(`share_places`, `SHARED_PLACES`). Step 12, which runs before step 5, leaves out what an ability makes for a while: tether
+anchors, mines, vortexes (`leave_out_transients`).
+`--share-only` runs step 12, steps 5 to 8, 10 and 11 on the file as it is.
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit

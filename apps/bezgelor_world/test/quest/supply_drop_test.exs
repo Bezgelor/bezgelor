@@ -256,9 +256,11 @@ defmodule BezgelorWorld.Quest.SupplyDropTest do
         for m <- Store.list(:path_missions),
             {:ok, plan} <- [plan(m)],
             plan.type in [7, 8],
-            do: Holdout.thieves?(plan)
+            do: {m.id, Holdout.thieves?(plan)}
 
-      assert soldier != [] and not Enum.any?(soldier)
+      # (the Soldiers' whose crates and points are known, `mission_rules_test.exs`)
+      assert Enum.sort(for {mission, true} <- soldier, do: mission) == [1743, 2079]
+      assert length(soldier) > 2
     end
   end
 

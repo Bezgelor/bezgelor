@@ -156,6 +156,9 @@ defmodule BezgelorWorld.Zone.DuelHooks do
   @doc "`guid` summoned a mount: a duellist forfeits (see the research doc)."
   def mounted(state, guid), do: left_in_place(state, guid, :mount)
 
+  @doc "Is `guid` in a duel that is counting down or on?"
+  def fighting?(state, guid), do: match?(%{phase: phase} when phase in [:countdown, :active], Duels.duel_of(duels(state), guid))
+
   @doc "`guid` entered world zone `zone_id`: a sanctuary ends its duel or declines its challenge."
   def zone_entered(state, guid, zone_id) do
     state = Map.put(state, :duels, Duels.put_world_zone(duels(state), guid, zone_id))
@@ -409,6 +412,9 @@ defmodule BezgelorWorld.Zone.DuelHooks do
 
     log(:info, text, s, state)
     duel_finished(state, s)
+
+    # A quest's form waits for the end of a duel. By a message: one of the two may be just leaving.
+    for guid <- [s.challenger, s.opponent], do: send(self(), {:step_forms, guid})
 
     # Duels that got as far as the countdown go in the history.
     if s.phase in [:countdown, :active], do: record(state, s)

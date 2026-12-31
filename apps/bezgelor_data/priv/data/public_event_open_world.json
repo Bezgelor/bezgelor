@@ -1053,7 +1053,8 @@
     -3193.3
    ],
    "radius": 120,
-   "cooldown_ms": 300000,
+   "cooldown_ms": 1800000,
+   "untouched_cooldown_ms": 300000,
    "objective_spawns": {
     "4506": [
      {
@@ -1132,7 +1133,8 @@
     -2765.7
    ],
    "radius": 100,
-   "cooldown_ms": 300000,
+   "cooldown_ms": 1800000,
+   "untouched_cooldown_ms": 300000,
    "objective_spawns": {
     "4507": [
      {
@@ -1200,7 +1202,8 @@
     -3636.1
    ],
    "radius": 100,
-   "cooldown_ms": 300000,
+   "cooldown_ms": 1800000,
+   "untouched_cooldown_ms": 300000,
    "objective_spawns": {
     "4514": [
      {
@@ -1297,7 +1300,8 @@
     -2666.9
    ],
    "radius": 100,
-   "cooldown_ms": 300000,
+   "cooldown_ms": 1800000,
+   "untouched_cooldown_ms": 300000,
    "objective_spawns": {
     "4544": [
      {

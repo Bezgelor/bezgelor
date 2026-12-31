@@ -265,9 +265,10 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   defp cell({x, _y, z}), do: {floor(x / 10), floor(z / 10)}
 
-  # A unit faces atan2(dx, dz) = yaw + pi.
-  defp facing?(%{position: {ax, _, az}, yaw: yaw}, %{position: {bx, _, bz}}) do
-    angle_between(:math.atan2(bx - ax, bz - az), yaw + :math.pi()) <= @max_facing
+  @doc "Does `a` (`%{position, yaw}`) face `b` within `most` radians? A unit faces atan2(dx, dz) = yaw + pi."
+  @spec facing?(map(), map(), float()) :: boolean()
+  def facing?(%{position: {ax, _, az}, yaw: yaw}, %{position: {bx, _, bz}}, most \\ @max_facing) do
+    angle_between(:math.atan2(bx - ax, bz - az), yaw + :math.pi()) <= most
   end
 
   defp angle_between(x, y) do

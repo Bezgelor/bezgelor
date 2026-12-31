@@ -123,12 +123,12 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
       items
       |> Enum.reject(&BezgelorWorld.Durability.broken?/1)
       |> Enum.map(
-        &%{
+        &Map.merge(BezgelorData.ScaledItems.carry(&1), %{
           item_id: &1.item_id,
           circuit: Map.get(&1, :circuit),
           runes: Map.get(&1, :runes),
           imbuement_progress: Map.get(&1, :imbuement_progress)
-        }
+        })
       )
 
     # Rune set bonuses: offsets add to the property, scalars multiply its total.

@@ -144,6 +144,12 @@
     "spawns"
    ]
   },
+  "holo_crypts.json": {
+   "area": "Open world and spawns: Holo-Crypts",
+   "sections": [
+    "crypts"
+   ]
+  },
   "designed_lifts.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [
@@ -320,6 +326,12 @@
     "escort_routes"
    ]
   },
+  "path_tracking.json": {
+   "area": "Quests and paths: Tracking missions",
+   "sections": [
+    "path_tracking"
+   ]
+  },
   "anomaly_chases.json": {
    "area": "Quests: Anomaly chases",
    "sections": [
@@ -442,12 +454,12 @@
   "creature_gestures.json": {
    "area": "Open world and spawns: Creature ambient emotes",
    "provenance": "guess",
-   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 848 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. 25 of the kinds are people we placed ourselves (designed_spawns.json). Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
+   "basis": "Standing gestures (talk, laugh, nod, shake of the head, shrug, point, wave; for two kinds a drink) for 889 kinds of people of the open worlds that have no entry in creature_ambient_emotes.json (tools/ambient_gestures/generate.py). Our choice, not a record of what they did on retail: each has the weights and the gap of the recorded people of its name, else of its role (townsfolk, workers and scientists), else of all people, and of those only what at least two recorded kinds of its race did. Three kinds whose name was recorded at something else do as the recorded people of their own series, at the same place, do. 23 of the kinds are people we placed ourselves (designed_spawns.json). Who guards or fights has none. The bounds of the gap (8 to 30 s), the 45 s of who has a weapon or a tool in the hand, and the range (80 m) are ours. Ids and numbers only."
   },
   "creature_visual_effects.json": {
    "area": "Open world and spawns: Creature visual effects",
    "provenance": "reference",
-   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay). Ids only."
+   "basis": "VisualEffect ids per creature reported by a contributor (quanticascience) as seen in retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Effects with a duration in VisualEffect are left out, and so are despawn effects (the Invisible_Despawn model, which hides the creature after a delay) and the Aquaplasm Sample's burst (59003, 34393), which its action set plays as it dies. Ids only."
   },
   "burrowed_harvest_nodes.json": {
    "area": "Open world and spawns: Burrowed harvest nodes",
@@ -467,7 +479,7 @@
   "creature_respawns.json": {
    "area": "Open world and spawns: Respawn delays",
    "provenance": "reference",
-   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown)."
+   "basis": "Respawn delays reported by a contributor (quanticascience) as measured from retail packet captures. Accepted on the contributor's account: the captures and the script are not published and the values have not been checked by us. Ids and milliseconds only. Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from a recording of the retail game (docs/design/designed-values.md, Kill clusters), and so is the Eldan Maintenance Construct Bay 58829 (0.3 s; The bays and support constructs of Star-Comm Basin). The Power Core 33721 (10 s) is chosen (docs/design/designed-values.md, Caretaker Showdown). The Freebot Miner 59261 (30 s) is chosen between two looks of a recording (docs/design/designed-values.md, Quests). The Purewater Sentinel 63526 (60 s) is chosen (docs/design/designed-values.md, Per-creature respawn delays)."
   },
   "jabbithole_positions.json": {
    "area": "Open world and spawns: Quest spawns",
@@ -612,7 +624,7 @@
   "designed_spawn_moves.json": {
    "area": "Open world and spawns: Quest spawns",
    "provenance": "guess",
-   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks): each move names where a reporting player stood or the terrain under the unit; docs/design/designed-values.md."
+   "basis": "Hand-chosen heights for captured units that stood out of reach (the deck of a ship our data lacks) or in the air: each move names where a reporting player stood, or the terrain or floor under the unit in the client's map; docs/design/designed-values.md."
   },
   "designed_holotable.json": {
    "area": "Server and tooling: Holotable",
@@ -632,7 +644,22 @@
   "idle_wander.json": {
    "area": "Open world and spawns: Creature movement",
    "provenance": "derived",
-   "basis": "Which captured creatures walk about while idle, by the share of their kind that the archived Jabbithole NPC pages show at one place (tools/idle_wander/kinds.json; of a kind part of which stood, the other part walks), and the straight walks round each one's captured position that the client's floors, walls, props and water and the units that stand there leave free (tools/idle_wander/generate.py). Each entry says whether the share is its own name's, only its race's, or ours: 415 ordinary animals that no page shows walk by our choice, from a named list (designed), with the median share of the names that moved. 4,205 more (guards, soldiers and other kinds that stood on the pages or that no page shows) walk by our choice too, half of each camp, and three quarters of a camp of plain wild creatures that no page shows (designed, against the pages where they have figures), and so do small animals that players click, catch or kill, from a list picked by hand; the flitterflies among them fly (designed). Creatures whose row in the client names no model walk by the same rules, at the walking speed of their look (`speeds`, m/s by creature: worked out from the client's look table by tools/idle_wander; derived), but for a list picked by hand that stands (designed). Of the people who still stood after that three quarters of a camp walk, half at the least of kinds with figures of their own, and who is one of a kind takes a few steps (designed). Last, the lower limits aside, three quarters of every camp walk, also of kinds of which the pages show less, up to 150 walkers in sight of a place, and animals and monsters that found no way in the usual circle try one of 4 m (designed). Who stood only because a script holds the same number for something else, a spell or a time, walks by the same rules (designed). The creatures of the starting station (an instance) walk by the same rules (designed). Of the creatures we placed by hand (designed_spawns.json) those that are there to be fought walk by the same rules (designed), and 11 of the citizens we placed in Thayd stroll (designed). On Farside, which nobody captured, the creatures walk by the same rules round the places where players saw them (creature_spawns_jabbithole.json; designed). So do those of the Crimson Badlands, the Northern Wastes and the Star-Comm Basin, which nobody captured either (designed). The figures behind the choice are the archive's; the limits (the shares, which units of a camp walk, the circle, the slope, the step and the 15 m a creature that starts fights keeps from the people players come to) are ours. Ids, distances, speeds and shares only."
+   "basis": "Which captured creatures walk about while idle, by the share of their kind that the archived Jabbithole NPC pages show at one place (tools/idle_wander/kinds.json; of a kind part of which stood, the other part walks), and the straight walks round each one's captured position that the client's floors, walls, props and water and the units that stand there leave free (tools/idle_wander/generate.py). Each entry says whether the share is its own name's, only its race's, or ours: 415 ordinary animals that no page shows walk by our choice, from a named list (designed), with the median share of the names that moved. 4,240 more (guards, soldiers and other kinds that stood on the pages or that no page shows) walk by our choice too, half of each camp, and three quarters of a camp of plain wild creatures that no page shows (designed, against the pages where they have figures), and so do small animals that players click, catch or kill, from a list picked by hand; the flitterflies among them fly (designed). Creatures whose row in the client names no model walk by the same rules, at the walking speed of their look (`speeds`, m/s by creature: worked out from the client's look table by tools/idle_wander; derived), but for a list picked by hand that stands (designed). Of the people who still stood after that three quarters of a camp walk, half at the least of kinds with figures of their own, and who is one of a kind takes a few steps (designed). Last, the lower limits aside, three quarters of every camp walk, also of kinds of which the pages show less, up to 150 walkers in sight of a place, and animals and monsters that found no way in the usual circle try one of 4 m (designed). Who stood only because a script holds the same number for something else, a spell or a time, walks by the same rules (designed). The creatures of the starting station (an instance) walk by the same rules (designed). Of the creatures we placed by hand (designed_spawns.json) those that are there to be fought walk by the same rules (designed), and 11 of the citizens we placed in Thayd stroll (designed). On Farside, which nobody captured, the creatures walk by the same rules round the places where players saw them (creature_spawns_jabbithole.json; designed). So do those of the Crimson Badlands, the Northern Wastes and the Star-Comm Basin, which nobody captured either (designed). Sea creatures swim in the sea, whose height and cells are read from the client (derived); that they swim about, and 2 m under the surface at least, is ours (designed). The figures behind the choice are the archive's; the limits (the shares, which units of a camp walk, the circle, the slope, the step and the 15 m a creature that starts fights keeps from the people players come to) are ours. Ids, distances, speeds and shares only."
+  },
+  "fish.json": {
+   "area": "Open world and spawns: Creature movement",
+   "provenance": "derived",
+   "basis": "The placed swimmers whose models have animations for swimming and none for a walk, by Creature2 id: worked out from the creatures of creature_spawns.json, their Creature2 flags, and the animations their models list in the client (tools/idle_wander/fish.py)."
+  },
+  "settler_resource_places.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "derived",
+   "basis": "Where the resources of Settler hubs and projects stand round their depots, where the client names no place: a ring round the depot is our design; each place is the nearest one to its point of the ring that a player can walk to and stand on, by the geometry of the client's maps (tools/settler_nodes/generate.py)."
+  },
+  "street_walks.json": {
+   "area": "Open world and spawns: Creature movement",
+   "provenance": "guess",
+   "basis": "Three people of idle_wander.json who walk the whole street of their village instead of a circle: who, and by which points, is drawn by hand (tools/idle_wander/streets.json; designed). The ways between are worked out from the client's floors, walls, props and water and the roads painted on its terrain, clear of everybody who is placed there (tools/idle_wander/streets.py). No recording shows such walks. Ids and distances only."
   }
  },
  "excluded": {

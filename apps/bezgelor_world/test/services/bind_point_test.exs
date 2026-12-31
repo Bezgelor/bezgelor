@@ -28,6 +28,33 @@ defmodule BezgelorWorld.BindPointTest do
     assert %{id: 21, world_id: 51, zone_id: 122, name: "Thayd", faction: 1} = BindPoint.get(21)
   end
 
+  test "Farside's four terminals bind, each where its own unit says, on the map's gate" do
+    for {id, creature, name, faction, {x, _, z}, marker} <- [
+          {40, 29_787, "Touchdown Site Bravo", 1, {4349.4, -709.6, -5615.4}, 23_043},
+          {41, 29_788, "Sovereign's Landing", 2, {4025.8, -722.5, -5275.1}, 23_044},
+          {54, 53_949, "Walker's Landing", 1, {5888.1, -496.6, -4846.6}, 42_430},
+          {55, 53_950, "Virtue's Landing", 2, {5353.5, -496.6, -4451.4}, 42_431}
+        ] do
+      assert %{creature_id: ^creature, world_id: 1421, name: ^name, faction: ^faction, position: {px, _, pz}} =
+               bind_point = BindPoint.get(id)
+
+      assert_in_delta px, x, 0.1
+      assert_in_delta pz, z, 0.1
+
+      # A recall lands on the client's marker beside the terminal.
+      {:ok, l} = BezgelorData.Store.get_world_location(marker)
+      assert %{world_id: 1421, position: {ax, _, az}} = BindPoint.arrival(bind_point)
+      assert_in_delta ax, l.position0, 0.1
+      assert_in_delta az, l.position2, 0.1
+
+      # The unit takes the place of the gate the map draws.
+      assert %{active_prop_id: prop} =
+               Enum.find(BezgelorWorld.PropBindings.all()[1421], &(&1.creature_id == creature))
+
+      assert prop > 0
+    end
+  end
+
   test "a creature's bind point is Creature2.bindPointId" do
     assert BindPoint.for_creature(10_483) == 6
     assert BindPoint.for_creature(20_897) == 21
@@ -146,9 +173,9 @@ defmodule BezgelorWorld.BindPointTest do
       assert_in_delta ay - y, 1.41, 0.01
     end
 
-    test "30 terminals have a row beside them, 5 only one on the terminal, 9 none" do
+    test "34 terminals have a row beside them, 5 only one on the terminal, 9 none" do
       kinds = BindPoint.all() |> Map.values() |> Enum.frequencies_by(&(&1.spot && &1.spot.kind))
-      assert kinds == %{nil => 9, location: 30, height: 5}
+      assert kinds == %{nil => 9, location: 34, height: 5}
     end
 
     test "every located terminal arrives above its foot" do

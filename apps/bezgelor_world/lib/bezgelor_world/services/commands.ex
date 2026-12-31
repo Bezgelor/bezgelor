@@ -66,6 +66,9 @@ defmodule BezgelorWorld.Services.Commands do
       {:error, :not_enough_credits} ->
         "You can't afford the next bank bag slot."
 
+      {:error, :timeout} ->
+        "Your last changes are still being saved. Nothing was charged. Please try again."
+
       {:error, reason} ->
         "Could not buy a bank bag slot: #{reason}."
     end)
