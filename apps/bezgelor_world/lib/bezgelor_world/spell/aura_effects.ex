@@ -1125,23 +1125,33 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     end
   end
 
-  # A spell of a shown class, all of whose lasting rows tick this way (another lasting row makes the buff itself, and
-  # this one's time could only stretch it) and have a time in the table (`bounded/2` gives some of the others one). Not
-  # one that lasts until removed: the logs show a buff for some of those spells and none for others, and nothing in the
-  # tables tells them apart. Not one beside an instant
-  # ModifySpellCooldown row (Fixation from its fifth tier): that entry would get the buff's time (`Caster`
-  # `time_remaining/2`), and whether the client then changes the cooldowns that start in that time too is not known.
+  # Spell4Aura uiFlags of a spell that never makes a buff: the client's loader keeps the bit (0x140568d03) and the routine
+  # that makes a buff leaves without one when it is set (0x140717b53).
+  @ui_no_buff 0x4
+
+  # A spell of a shown class, not marked as one without a buff, whose ticking rows are all that lasts of it: another
+  # lasting row makes the buff itself, and this one's time could only stretch it. A Proxy that is cast once is over as it
+  # lands, whatever its durationTime says (the 25 ms row of Nano Field from its fifth tier), and an instant
+  # ModifySpellCooldown row (Fixation) is sent without the buff's time (`Caster` `time_remaining/2`). A row that lasts
+  # until removed counts as one with a time does.
   # (docs/design/designed-values.md, "Buffs of rows that only tick")
   defp shown_by_ticks?(%{id: id}) do
-    rows = BezgelorData.Store.get_spell4_effects(id)
-
     Auras.spell_class(id) in @shown_classes and
-      Enum.all?(rows, &(not lasting?(&1) or (ticks?(&1) and (Map.get(&1, :durationTime) || 0) > 0))) and
-      not Enum.any?(rows, &(Map.get(&1, :effectType) == @effect_modify_spell_cooldown and not lasting?(&1)))
+      Bitwise.band(Map.get(BezgelorData.Store.get_spell4_aura(id), :uiFlags) || 0, @ui_no_buff) ==
+        0 and
+      Enum.all?(
+        BezgelorData.Store.get_spell4_effects(id),
+        &(not lasting?(&1) or ticks?(&1) or cast_once?(&1))
+      )
   end
 
   defp ticks?(row),
-    do: Map.get(row, :effectType) in [@effect_vital_modifier, @effect_proxy] and (Map.get(row, :tickTime) || 0) > 0
+    do:
+      Map.get(row, :effectType) in [@effect_vital_modifier, @effect_proxy] and
+        (Map.get(row, :tickTime) || 0) > 0
+
+  defp cast_once?(row),
+    do: Map.get(row, :effectType) == @effect_proxy and (Map.get(row, :tickTime) || 0) == 0
 
   @doc """
   The aura for `effect` landing from `caster` (the cast id is filled in by

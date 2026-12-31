@@ -1907,23 +1907,25 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `finish_hold/1`, `finish_due/4`, `finish_after_impacts/4`, `let_go/2`, `landing_results/2`, `leave/4`, `holds_unit?/1`,
   `spell/cast_method.ex` `finish_waits_for_auras?/1`, `zone/spell_finish.ex`. Status: derived (when; a field's auras), reference (a multiphase cast's auras), guess (cap,
   margin, re-check, waiting for proxied casts).
-- **Buffs of rows that only tick.** A VitalModifier or Proxy row with a tickTime and a duration is listed in the
-  ServerSpellGo with its time when the spell's Spell4Base spellClass is 14 or 36 to 39 (the buff and debuff classes) and
-  it has no lasting row of another kind: the client makes the buff from that entry (0x140718120). Without it Invigorate
-  (Tier 8 Shred and Whiplash), Fatal Wounds, Follow Up, Regeneration, Nano Field and Nano Virus's regeneration had no
-  icon. Basis: WildStar Logs, 1,120 fights in 1,151 files. Of the spells whose lasting rows all tick this way, 23 with a
-  time were logged with a buff or debuff event, every one of these classes: the 18 of them the rule lists (70831, 79002,
-  60868, 60900 and 40935 among them; 61167 with one buff and one debuff event beside 30 ticks) and five tiers of Fixation
-  (55239 to 55243). None of class 40 was, though the spells that some of them proxy were logged (Power Link Tier 9 57722,
-  Attrition's counter 60755, the Accelerants 83582 and 83584). Some the rule lists were not logged as a buff while the
-  spells they proxy were logged, among them the Accelerant 79971, whose stacking buff is that of the proxied 79972,
-  and Nano Field's first two tiers (39180, 60240). Spells that never appear prove nothing alone, so this is a rule fitted to what the logs
-  hold: 327 spells. Left out: rows that last until removed (8 such spells were logged with a buff event, 57404 and 57139
-  among them, and Energy Pulse 79284, Atomic Charge's ticks 82529 and two creatures' without one though the spells they
-  proxy were; no column of the tables tells them apart), and rows beside an
-  instant ModifySpellCooldown row (Fixation from its fifth tier, which the logs do show: that entry would be sent with
-  the buff's time, and what the client does with such a cooldown change is not known). Where:
-  `spell/aura_effects.ex` `ticking/8`, `shown_by_ticks?/1`. Status: derived.
+- **Buffs of rows that only tick.** A VitalModifier or Proxy row with a tickTime that lasts, for a time or until removed,
+  is listed in the ServerSpellGo with its time (-1 until removed) when three things hold: the spell's Spell4Base spellClass
+  is 14 or 36 to 39 (the buff and debuff classes), its Spell4Aura uiFlags lack 0x4, and no other lasting row makes the
+  buff. The client makes the buff from that entry (0x140718120). A spell with 0x4 never gets one: the client's loader keeps
+  the bit (0x140568d03) and the routine that makes a buff leaves without one (0x140717b53). A Proxy cast once is no lasting
+  row, whatever its durationTime (180112, 25 ms, beside Nano Field's ticking row from its fifth tier), and an instant
+  ModifySpellCooldown row beside it (Fixation) is sent with a time of 0. Without the entry Invigorate (Tier 8 Shred and
+  Whiplash), Fatal Wounds, Follow Up, Regeneration, Nano Field, Nano Virus's regeneration, Fixation, Volatility Rising,
+  Readiness, the Warrior's Energy Banks and the Medic's Resource Probes had no icon. Basis: the client, read and not
+  observed, and WildStar Logs, 1,120 fights in 1,151 files. Of the spells whose lasting rows all tick this way, 31 were logged
+  with a buff or debuff event, and the rule lists every one (Volatility Rising 57404 3,739 times, Readiness 57139 2,319,
+  Resource Probes 82564 1,784, Energy Banks 79967 34, and Fixation 55239 to 55243 59 times, for 12.0 s). The rule lists 377
+  spells, 119 of them of a class (56 of these deprecated or for tests). Most were never logged, which proves nothing
+  either way. No event of their own shows Energy Pulse (79284), whose client icon text is written for its caster and
+  whose damage is in no log that holds buff events, or the upper tiers of Nano Field (60243 to 60246), whose ticking row
+  is that of the logged 60242. Two deprecated Polarity Field spells (50117, 50127) had their ticks logged and no buff.
+  Left out: a spell with another lasting row, which makes its own buff, and one with 0x4, such as the Accelerant 79971,
+  whose stacking buff is that of the proxied 79972. Where: `spell/aura_effects.ex` `ticking/8`, `shown_by_ticks?/1`.
+  Status: derived.
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets
