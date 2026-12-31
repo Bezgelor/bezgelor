@@ -299,6 +299,15 @@ class Place(unittest.TestCase):
         self.assertTrue(damage.inside(cone, 5.6, 5, 0))   # 0.42 m from the edge
         self.assertFalse(damage.inside(cone, 5.8, 5, 0))  # 0.57 m
 
+    def test_a_square_and_a_rectangle_are_as_wide_as_the_client_draws_them(self):
+        square, lane = dict(damageShapeEnum=2, param00=10, param02=6), dict(damageShapeEnum=7, param00=5, param02=20)
+        self.assertEqual([damage.inside(square, x, z, 0) for x, z in ((5.4, 0), (5.6, 0), (0, -3.4), (0, 3.6))],
+                         [True, False, True, False])
+        self.assertEqual([damage.inside(lane, x, z, 0) for x, z in ((3.4, 10), (3.6, 10), (0, 20.9), (0, -1.1))],
+                         [True, False, True, False])
+        self.assertAlmostEqual(damage.reach(square, 0), 5.831 + 0.5, 3)
+        self.assertAlmostEqual(damage.reach(lane, 0), 20.156 + 1.0, 3)  # the whole hit radius at a lane's edge
+
     def test_the_hit_radius_comes_from_the_model_or_the_display(self):
         spells = spell([], [])
         spells.models, spells.displays = {7: {'hitRadius': 2.0}}, {8: {'hitRadius': 1.5, 'scale': 2.0}}

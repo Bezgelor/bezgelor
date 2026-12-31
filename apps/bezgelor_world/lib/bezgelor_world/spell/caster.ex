@@ -735,6 +735,7 @@ defmodule BezgelorWorld.Spell.Caster do
          request = with_pressed(request, switched, spell4),
          :ok <- check_held_charge(caster, spell4, request, now),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
+         cast_request = with_self_target(cast_request, spell4, unit),
          spell4 = apply_barrier_bonus(spell4, cast_request, unit),
          spell4 = apply_spell_mods(spell4, cast_request, unit),
          :ok <- check_threshold_costs(threshold, unit),
@@ -5657,16 +5658,15 @@ defmodule BezgelorWorld.Spell.Caster do
           |> keep_drawn(Map.get(request, :drawn_telegraphs)),
         else: []
 
+    probe_field? = probe_field?(spell4, request, unit)
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
-    probe_field? = probe_field?(spell4, request, unit)
     laid? = probe_field? or laid_field?(spell4, request, unit)
 
-    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves (Field Probes'
-    # where its press was aimed, `probe_field?/3`).
+    # A laid field's telegraphs are placed now, where its caster stands and faces before it moves.
     placed_telegraphs =
       if laid?,
-        do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
+        do: telegraphs(spell4, placed_unit(unit, request), ground),
         else: start_telegraphs
 
     lethal_crit_group = lethal_crit_group(request, unit, now)
@@ -6012,6 +6012,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # +0x160 as the shape's position for targetType 4). See
   # docs/research/2026-10-21-ground-targeted-casts.md.
   @target_type_ground 4
+  @target_type_no_unit 0
 
   # A ground point beyond the spell's range by more than this is pulled back onto that circle
   # (designed: the client checks the range itself; this only bounds a point sent from afar).
@@ -6062,6 +6063,35 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp ground_position(_spell4, _request, _unit), do: nil
 
+  @doc """
+  Is the caster the primary target of a player's press of `spell4`, whatever unit is selected? Its target mechanic is
+  "self" (Spell4TargetMechanics targetType 0) and it has a row for the primary target alone (targetFlags 0x2 without 0x1),
+  the visual rows aside. The client sends the selected unit with every press, so Field Probes and Nullifier, whose Proxy
+  rows cast their fields so, laid none when that unit was out of their range or none was selected (GitHub #2288). They
+  are the only abilities with such rows: the primary target of the other "self" ones gets nothing.
+  """
+  @spec self_press?(map()) :: boolean()
+  def self_press?(%{id: id} = spell4) do
+    Store.spell4_target_type(spell4) == @target_type_no_unit and
+      Enum.any?(Store.get_spell4_effects(id), fn row ->
+        flags = Map.get(row, :targetFlags) || 0
+
+        Map.get(row, :effectType) != @fluff and Bitwise.band(flags, @target_primary) != 0 and
+          Bitwise.band(flags, @target_caster) == 0
+      end)
+  end
+
+  # (The key of a quest's ability, an item and a unit's activate spell are used on the unit they name.)
+  @doc false
+  def with_self_target(request, spell4, %{type: :player, guid: guid}) do
+    if user_initiated?(request) and not activation?(request) and not is_map_key(request, :objective_ability) and
+         not is_map_key(request, :item_use) and self_press?(spell4),
+       do: Map.put(request, :target_id, guid),
+       else: request
+  end
+
+  def with_self_target(request, _spell4, _unit), do: request
+
   # A player's press of a spell that places its trap ahead of the caster (Rejuvenator, `Traps.point_ahead/4`): the
   # client sends no point for it, so the server takes the one the spell's rows give.
   defp with_point_ahead(request, spell4, %{type: :player} = unit, world) do
@@ -6101,8 +6131,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # foes ("... - Det Field", 35779), every tier: text 361255, "Grants a Beacon to allies and a Wound to enemies" (GitHub
   # #2911). Their rows are those of Restrictor's field: the Aura cast method, positional unit 16623, a duration, and
   # Proxy rows that cast Beacon or Wound (4 s) every 0.5 s at the units in the telegraph. So each takes whoever stands
-  # in it at each tick (`field_step/2`). Both lie where their telegraphs, of one shape and offset, were placed before
-  # (targetTypeFlags 0x2: at the unit the press was aimed at, else ahead of the Medic).
+  # in it at each tick (`field_step/2`). Both lie ahead of the Medic, where the press draws its telegraph, of the same
+  # shape and offset (14 x 14, 8 m ahead): their rows go to the primary target (targetTypeFlags 0x2), and that of the
+  # press is the Medic (`self_press?/1`).
   @probe_fields [25_601, 35_779]
 
   defp probe_field?(%{base_spell_id: base}, request, %{type: :player, position: {_, _, _}})
@@ -6122,6 +6153,15 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp field_at_caster?(%{base_spell_id: base} = spell4),
     do: base in @fields_at_caster or proxied_field_spell?(spell4)
+
+  # Field Probes' fields begin 1 m ahead of the Medic, whom retail's took from their first tick (64 of the 69 fields of
+  # tier 8 in retail logs): the Medic counts with their whole hit radius, not half, and a hand's breadth for rounding.
+  @probe_field_margin 0.1
+
+  defp own_hit_radius(%{spell4: %{base_spell_id: base}}, unit) when base in @probe_fields,
+    do: 2 * (Map.get(unit, :hit_radius, 1.0) + @probe_field_margin)
+
+  defp own_hit_radius(_cast, unit), do: Map.get(unit, :hit_radius, 1.0)
 
   # The hole of Portable Black Hole ("Engineer - Portable Black Hole - AOE", every tier: 88034, 88143 to 88150), opened
   # at the foe it is cast at: "pulls in up to ... foes ... and collapses over 6s. Foes caught within the event horizon
@@ -6809,7 +6849,7 @@ defmodule BezgelorWorld.Spell.Caster do
           own =
             for t <- hit_areas,
                 where == :always or
-                  Telegraph.inside?(t, flat_position(cast, t, unit.position), Map.get(unit, :hit_radius, 1.0)),
+                  Telegraph.inside?(t, flat_position(cast, t, unit.position), own_hit_radius(cast, unit)),
                 do: {t, unit.guid, target(@target_telegraph, unit)}
 
           own ++ telegraphed

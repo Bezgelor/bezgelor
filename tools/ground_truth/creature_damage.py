@@ -99,8 +99,9 @@ def inside(area, x, z, caster):
         return away <= a + r
     if shape == 1:  # ring
         return a - r <= away <= b + r
-    if shape in (2, 7):  # square, rectangle
-        return math.hypot(max(abs(x) - a, 0.0), max((0.0 if shape == 7 else -c) - z, z - c, 0.0)) <= r
+    if shape in (2, 7):  # square, rectangle: a wide and c long, whole sizes; a rectangle starts at the caster
+        near, far = (0.0, c) if shape == 7 else (-c / 2, c / 2)
+        return math.hypot(max(abs(x) - a / 2, 0.0), max(near - z, z - far, 0.0)) <= edge(shape)
     if shape == 3:  # cross
         return min(abs(x), abs(z)) <= a / 2 + r and max(abs(x), abs(z)) <= c / 2 + r
     angle = abs(math.degrees(math.atan2(x, z)))
@@ -109,6 +110,11 @@ def inside(area, x, z, caster):
     if shape == 5:  # pie
         return away <= b + r and not in_cone(away, angle, 0.0, b, c)
     return False
+
+
+def edge(shape):
+    """How far from an area's edge a player is still hit: a rectangle takes the whole hit radius, other shapes half."""
+    return 2 * PLAYER_RADIUS if shape == 7 else PLAYER_RADIUS
 
 
 def in_cone(away, angle, start, end, width):
@@ -125,9 +131,10 @@ def in_cone(away, angle, start, end, width):
 
 def reach(area, caster):
     a, b, c = (area.get('param0%d' % i) or 0.0 for i in range(3))
-    far = {0: a, 1: b, 2: math.hypot(a, c), 3: a + c / 2, 4: b + caster, 5: b, 7: math.hypot(a, c), 8: b + caster}
+    far = {0: a, 1: b, 2: math.hypot(a, c) / 2, 3: a + c / 2, 4: b + caster, 5: b, 7: math.hypot(a / 2, c), 8: b + caster}
     offset = math.hypot(area.get('xPositionOffset') or 0.0, area.get('zPositionOffset') or 0.0)
-    return far.get(area.get('damageShapeEnum') or 0, 0.0) + offset + PLAYER_RADIUS
+    shape = area.get('damageShapeEnum') or 0
+    return far.get(shape, 0.0) + offset + edge(shape)
 
 
 def read(path, columns=None):

@@ -2164,7 +2164,7 @@
        "every_ms": 12000,
        "jitter_ms": 0,
        "target": "target",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (at the tank) / guess (cadence: no published timer); Spell4 47271 line (half-width 12, 85 m) + circle r8; destroys the last platform it touches (module)",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (at the tank) / guess (cadence: no published timer); Spell4 47271 line (12 m wide, 85 m) + circle r8; destroys the last platform it touches (module)",
        "provenance": "guess"
       },
       {
