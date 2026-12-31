@@ -112,7 +112,8 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
       assert side.(@speed) == :allies
       assert side.(@nerve_induction) == :foes
 
-      # Those drawn on a unit: Mind Over Body's two, and Defense Grid, which stands by a rule of its own.
+      # Those drawn on a unit: Mind Over Body's two (the ally's has a unit of its own to stand on: mind_over_body_lantern_test),
+      # and Defense Grid, which stands by a rule of its own.
       for id <- [@mind_over_body, 71_011, 54_475, 57_685],
           do: assert(side.(id) == nil, "Spell4 #{id}")
 
@@ -382,23 +383,6 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
     eventually(fn -> not marked?.(leaves) end, 1_000, "the foe who left the field kept the mark")
     eventually(fn -> marked?.(comes) end, 1_000, "the foe who came into the field got no mark")
     refute marked?.(medic)
-  end
-
-  # Tier 8's two fields (54912 at the ally healed, 71011 at the Esper) are drawn on that unit and go with it, as no unit is
-  # placed for them: a field that stayed on the ground would leave the circle the players see. So they keep to the press.
-  test "Mind Over Body's circle is on the ally it heals, who keeps its buff on walking off" do
-    {zone, _} = start_zone()
-    esper = engineer(zone, class: 3)
-    healed = ally(zone, 1, at(15.0, 0.0))
-
-    held? =
-      &Enum.any?(auras(zone, &1, @mind_over_body), fn a -> a[:modifier][:property] == 163 end)
-
-    cast(zone, esper, {:spell4, 54_904}, healed)
-    eventually(fn -> held?.(healed) end)
-    move(zone, healed, at(15.0, 20.0))
-    Process.sleep(800)
-    assert held?.(healed), "the buff stayed behind while the circle went with the ally"
   end
 
   # `caster` lays the field over the foe at `inside` and turns to the one at `beside`: only the first goes on losing health.

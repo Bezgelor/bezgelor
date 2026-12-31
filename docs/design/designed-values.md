@@ -2875,11 +2875,20 @@ Within each area the most gameplay-relevant entries come first.
   mechanic names allies or foes. It adds Energy Auger and the Medic's Nerve Induction (88169, 88220 to 88227, "foes
   inside the field", text 767285). The Warrior's Defense Grid (54475 and its 8 tiers) is a field of the same kind and
   already worked this way, by its own rule.
-  Not the two fields of the Esper's tier 8 Mind Over Body (54912 at the ally, 71011 at the Esper): their one telegraph
-  row (1392) lies at the unit the spell is cast at and has no flag that keeps it in place, so the client draws the circle
-  on that unit and it walks with them. A field that stayed on the ground would take the buff from who is in the circle
-  they see. The rule leaves such a row out (`moves_with_unit?/1`), and the two go to who is there at the cast, as before,
-  until their unit (33854, Spectral Lantern) is placed.
+  And the field of the Esper's tier 8 Mind Over Body (54912), once its unit is placed: the Spectral Lantern (33854). Its one
+  telegraph row (1392) is drawn on the unit the spell is cast at, with no flag that keeps it in place, so without a unit of its
+  own the circle would walk with the ally. A field cast at the unit that stands for a place (target mechanic type 8) whose base
+  names that unit now sets it down where the healed unit stands, and has its area there (`GroundField.placed_at_target?/1`).
+  Basis: retail logs, 5 reports with 581 lanterns. A lantern ends 6 s after a heal, a median of 0.3 m from where the healed unit
+  stood; when that unit was more than 8 m away by then (288 times) the lantern was always nearer to the place of the heal.
+  Allies within 7 m of one of an Esper's lanterns had the buff in 94% of 4,893 looks, beyond 11 m in 3% of 3,476. Lanterns of
+  one Esper overlap: who leaves the later one while still in an earlier one gets the buff back at that one's next look.
+  Tiers below 8 have no row that casts such a field. Status: client (unit, circle, time), reference (it stands still, who has the
+  buff), designed (the look every 250 ms, the buff given back).
+  The second field, at the Esper (71011, cast when they are not under 54912), places no unit: it shares stack group 1549 with
+  54912, which has just put its 1 s look on the Esper with a higher priority, so its buff is refused. The logs show no lantern
+  and no buff there either. Open: an Esper who stands in the lantern of an ally they healed has the buff here, as the
+  mechanic's flag 0x20 says; in the logs they had it in 21% of 347 looks, about as often as outside (15%).
   Two Engineers' lanes are separate auras: who leaves one keeps the speed of the other. Two Medics' Nerve Induction is
   not (stack group 2465, one for all casters; at tier 8 group 2480, up to 10 in one aura): the later field takes the
   mark over, and a foe who leaves it while still in the first is without the mark until they come into a field again.

@@ -1907,7 +1907,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # So does a field that a creature's own ability lays to hurt who stands in it (`own_ability`, `Spell.GroundField`, GitHub
   # #2304): who leaves is rid of its ticks, and who comes in while the client draws it takes them for the time left.
   # And so do the fields of the classes whose rows only last (`lasting_field`, `GroundField.lasting_field/1`: Energy Auger's
-  # speed, Nerve Induction).
+  # speed, Nerve Induction, the Spectral Lantern of Mind Over Body).
   @field_check_ms 250
 
   defp stand_field(caster, next, cast_id, cast, targets, telegraphs, params, unit, world, now) do
@@ -2039,6 +2039,33 @@ defmodule BezgelorWorld.Spell.Caster do
     yielded = for {guid, auras} <- held, Enum.any?(auras, & &1.ticks?), Enum.all?(auras, &(&1.cast_id != cast_id)), do: guid
 
     Map.merge(field, %{yielded: yielded, ticked: ticked, given_back: look_alone, inside: inside -- (gone ++ look_alone)})
+  end
+
+  # An Esper lays a lantern with every Mind Over Body, so their lanterns overlap. Who leaves the later one while still in this
+  # one has the buff again from this one (in retail logs an ally in any of an Esper's lanterns had it). Who lost it another
+  # way does not.
+  defp taken_back(
+         %{cast: %{lasting_field: side, owns_field_unit: true, spell4: %{id: id}}, inside: inside} = field,
+         cast_id,
+         unit_guid,
+         world
+       )
+       when side != nil do
+    case Map.get(world, :aura_casts) do
+      casts when is_function(casts, 3) ->
+        held = Map.new(inside, &{&1, casts.(&1, id, unit_guid)})
+        gone = for guid <- Map.get(field, :yielded, []), held[guid] == [], do: guid
+
+        yielded =
+          for {guid, [_ | _] = auras} <- held,
+              Enum.all?(auras, &(&1.cast_id != cast_id)),
+              do: guid
+
+        Map.merge(field, %{yielded: yielded, inside: inside -- gone})
+
+      _ ->
+        field
+    end
   end
 
   defp taken_back(field, _cast_id, _unit_guid, _world), do: field
@@ -5870,7 +5897,7 @@ defmodule BezgelorWorld.Spell.Caster do
         if(
           Map.get(unit, :type) == :player and not laid? and not carried? and
             Map.get(request, :visual_only, false) != true,
-          do: GroundField.lasting_field(spell4)
+          do: GroundField.lasting_field(spell4, own_field? and placed_at_target?(spell4, request, unit))
         ),
       # (the Medic's Fusion Probe, which flies off from there: Spell.FusionProbe)
       flying_field: laid? and FusionProbe.launch?(spell4),
@@ -6046,7 +6073,7 @@ defmodule BezgelorWorld.Spell.Caster do
     with true <-
            user_initiated?(request) or Map.get(request, :place_field_unit, false) or
              laid_field?(spell4, request, unit) or proxied_field?(spell4, request, unit) or
-             TravellingField.travels?(spell4),
+             TravellingField.travels?(spell4) or placed_at_target?(spell4, request, unit),
          %{} = field <- FieldUnit.new(spell4, ground, unit) do
       {Map.merge(request, %{target_id: field.guid, field_unit: field}), field, true}
     else
@@ -6109,8 +6136,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A field that moves sets off from its caster, whether pressed or proxied by its ability; one laid by a proxy
   # (`laid_field?/3`) stays where the player stands.
+  # The Spectral Lantern of Mind Over Body lies where the ally it heals stands at that moment (`placed_at_target?/3`).
   defp ground_position(spell4, request, %{position: {_, _, _} = position} = unit) do
-    if TravellingField.travels?(spell4) or laid_field?(spell4, request, unit), do: position, else: nil
+    cond do
+      TravellingField.travels?(spell4) or laid_field?(spell4, request, unit) -> position
+      placed_at_target?(spell4, request, unit) -> target_place(request, unit)
+      true -> nil
+    end
   end
 
   defp ground_position(_spell4, _request, _unit), do: nil
@@ -6199,6 +6231,23 @@ defmodule BezgelorWorld.Spell.Caster do
        do: not user_initiated?(request)
 
   defp proxied_field?(_spell4, _request, _unit), do: false
+
+  # A field whose own unit is set down where the unit the player's ability cast it at stands (`GroundField.placed_at_target?/1`).
+  # Not a buff that came with a player through a change of world, nor a cast for its visuals alone.
+  defp placed_at_target?(spell4, request, %{type: :player}),
+    do:
+      not user_initiated?(request) and not is_map(Map.get(request, :carried_rows)) and
+        Map.get(request, :visual_only, false) != true and GroundField.placed_at_target?(spell4)
+
+  defp placed_at_target?(_spell4, _request, _unit), do: false
+
+  # Where the cast's target stood when it was made (`with_target_position/3`), or its caster's place when it is at them (a
+  # proxy at its caster names no target); nil when the target is gone.
+  defp target_place(request, %{guid: guid, position: position}) do
+    if Map.get(request, :target_id, 0) in [0, guid],
+      do: position,
+      else: Map.get(request, :target_position)
+  end
 
   defp proxied_field_spell?(spell4),
     do: Map.get(spell4, :base_spell_id) in @proxied_fields_at_caster
