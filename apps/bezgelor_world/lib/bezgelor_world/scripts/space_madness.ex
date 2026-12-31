@@ -22,3 +22,11 @@ defmodule BezgelorWorld.Scripts.SpaceMadness.Event do
   """
   use BezgelorWorld.Scripts.Shiphand.Phases, world: 2149, event: 390
 end
+
+defmodule BezgelorWorld.Scripts.SpaceMadness.Doors do
+  @moduledoc """
+  Space Madness's doors that open on the way (issue 3747): the airlock's, Access Control's and the lab's, as the instance
+  document's `shiphand` block says (`BezgelorWorld.Scripts.Shiphand.Doors`). The others stand open from the start.
+  """
+  use BezgelorWorld.Scripts.Shiphand.Doors, world: 2149
+end

@@ -184,6 +184,81 @@ defmodule BezgelorCore.TelegraphTest do
     refute Telegraph.inside?(t, {0.0, 1.5, 0.0}, 1.0)
   end
 
+  describe "Frigid Slam's four squares (4288 to 4291, GitHub #2288)" do
+    # Each 4 m wide and long, their middles 2, 6, 10, and 14 m ahead: one lane from the caster's feet to 16 m.
+    defp slam(origin, yaw, first_id \\ 4288) do
+      for {offset, i} <- Enum.with_index([2.0, 6.0, 10.0, 14.0]) do
+        td = %{
+          id: first_id + i,
+          damageShapeEnum: 2,
+          param00: 4.0,
+          param01: 10.0,
+          param02: 4.0,
+          zPositionOffset: offset
+        }
+
+        Telegraph.new(td, origin, yaw)
+      end
+    end
+
+    # `along` metres ahead of the caster and `side` metres to its left (negative: right).
+    defp on_lane(origin, yaw, along, side) do
+      ahead = Telegraph.point_for_telegraph(origin, yaw + :math.pi() / 2, along)
+      Telegraph.point_for_telegraph(ahead, yaw + :math.pi(), side)
+    end
+
+    defp squares(lane, point), do: Enum.map(lane, &Telegraph.inside?(&1, point, 1.0))
+
+    @places for x <- [@origin, {4123.37, -812.5, -2874.91}],
+                yaw <- [0.0, 0.7, 2.4, -1.3, :math.pi(), 5.9],
+                do: {x, yaw}
+
+    test "a point on the lane, a seam too, is on exactly one square" do
+      for {origin, yaw} <- @places, tenth <- 1..159, side <- [0.0, 1.0, -1.9] do
+        along = tenth / 10
+        on = squares(slam(origin, yaw), on_lane(origin, yaw, along, side))
+
+        assert on == for(i <- 0..3, do: i == floor(along / 4)),
+               "#{along} m ahead, #{side} m aside, facing #{yaw}: #{inspect(on)}"
+      end
+    end
+
+    test "beside the lane, behind the caster and past the end nobody is hit, however big" do
+      for {origin, yaw} <- @places,
+          {along, side} <- [
+            {6.0, 2.1},
+            {6.0, -2.1},
+            {4.0, 2.1},
+            {2.0, 3.5},
+            {-0.1, 0.0},
+            {-1.5, 0.0},
+            {16.1, 0.0},
+            {17.5, 0.0}
+          ],
+          t <- slam(origin, yaw) do
+        refute Telegraph.inside?(t, on_lane(origin, yaw, along, side), 1.0),
+               "#{along} m ahead, #{side} m aside"
+
+        refute Telegraph.inside?(t, on_lane(origin, yaw, along, side), 6.0),
+               "#{along} m ahead, #{side} m aside"
+      end
+    end
+
+    test "its height is every box's" do
+      [first | _] = slam(@origin, 0.0)
+      assert Telegraph.inside?(first, {0.0, 9.9, -2.0}, 1.0)
+      refute Telegraph.inside?(first, {0.0, 10.0, -2.0}, 1.0)
+      refute Telegraph.inside?(first, {0.0, -10.0, -2.0}, 1.0)
+    end
+
+    test "the same squares under other rows' ids read as before" do
+      lane = slam(@origin, 0.0, 10)
+      assert squares(lane, on_lane(@origin, 0.0, 6.0, 0.0)) == [true, true, true, false]
+      assert squares(lane, on_lane(@origin, 0.0, 6.0, 4.4)) == [true, true, true, false]
+      assert squares(lane, on_lane(@origin, 0.0, -2.4, 0.0)) == [true, false, false, false]
+    end
+  end
+
   describe "a cone's answer does not depend on how the facing is written" do
     # A facing outside -pi..pi (the yaw plus a turn can leave the range) names the same direction as
     # the facing minus a whole turn. The side of the edge a unit past the half-angle is tested against

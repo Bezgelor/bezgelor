@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Storefront.Mode do
       spend.
     * **`:free`**: the catalog shows every price as 0 and a purchase costs nothing
       (it is granted). The free store hands out items; account currencies are not part
-      of it. Service-token costs elsewhere (costume dyes) are waived.
+      of it. Service-token costs elsewhere (costume dyes, the stylist, paths) are waived.
       Purchases are still recorded, with the list price, so the portal shows what
       players would have paid, and they still earn Cosmic Reward Points on the list
       price.

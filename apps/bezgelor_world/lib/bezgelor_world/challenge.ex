@@ -70,6 +70,9 @@ defmodule BezgelorWorld.Challenge do
   @cooldown_ms 1_800_000
   @area_fail_ms 10_000
   @start_radius 30.0
+  # Ravenok Racer starts at its "GO!" and not as the player walks up to the ravenok it is ridden on (recordings,
+  # `BezgelorWorld.Scripts.RavenokRacer`). Its row is like that of the races that do start so (flags 0x0C, a start place).
+  @started_by_script [511]
   @reach_radius 6.0
   @share_timeout_ms 30_000
   @unlimited 0xFFFFFFFF
@@ -1743,6 +1746,8 @@ defmodule BezgelorWorld.Challenge do
 
   # Where a challenge starts by itself (0: it does not): a challenge that starts on its first event
   # (`starts_on_event?/1`) has no start place to walk into.
+  defp start_place(%{id: id}) when id in @started_by_script, do: 0
+
   defp start_place(info) do
     if starts_on_event?(info), do: 0, else: legacy_start_place(info)
   end

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Addon Name="BezgelorFieldKit" Version="1.1.14" APIVersion="16" Author="Bezgelor" Description="Testing and bug reporting for Bezgelor servers.">
+<Addon Name="BezgelorFieldKit" Version="1.1.15" APIVersion="16" Author="Bezgelor" Description="Testing and bug reporting for Bezgelor servers.">
     <Script Name="Config.lua"/>
     <Script Name="Errors.lua"/>
     <Script Name="Json.lua"/>

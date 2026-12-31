@@ -82,6 +82,14 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the agents of The Black Hoods, whose script owns the step: whom to ask, and that a patron does not count" do
+    {:ok, result} = Objective.explain(5070, 0, snap(%{log: in_progress(5070)}))
+    counts = inspect(first_step(result), printable_limit: :infinity)
+    assert counts =~ "two of them are the agents"
+    assert counts =~ "The other patrons do not count"
+    refute counts =~ "I can't tell"
+  end
+
   test "Buried Shinies! Exploding Mines! says that the treasure counts and not the dig" do
     {:ok, result} = Objective.explain(7149, 0, snap(%{log: in_progress(7149)}))
     counts = inspect(first_step(result), printable_limit: :infinity)
@@ -111,6 +119,15 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     counts = inspect(first_step(result), printable_limit: :infinity)
     assert counts =~ "Darkspur Microphone"
     refute counts =~ "I can't tell"
+  end
+
+  test "the walk of Bringing Back the Bounty, whose script owns the step, says to smack Vlogg and not to kill him" do
+    for quest <- [6182, 6472] do
+      {:ok, result} = Objective.explain(quest, 0, snap(%{log: in_progress(quest)}))
+      counts = inspect(first_step(result), printable_limit: :infinity)
+      assert counts =~ "use Smack on the action bar"
+      refute counts =~ "I can't tell"
+    end
   end
 
   test "the step of somebody eaten says what to defeat, though its script owns it" do
@@ -241,6 +258,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       {:ok, result} = Objective.explain(quest, defeat + 1, snap(%{log: in_progress(quest)}))
       assert inspect(result) =~ "gives you the sword"
     end
+  end
+
+  test "Raving Ravenok's Goldy: the bait, the rock and when it counts" do
+    log = QuestLog.new([%{id: 6597, state: 1, flags: 2, objectives: [5, 0], reset: nil}])
+    {:ok, result} = Objective.explain(6597, 1, snap(%{log: log}))
+    assert first_step(result).counts =~ "Bait Rock"
+    assert first_step(result).counts =~ "gives up the fight"
   end
 
   describe "a step in progress" do

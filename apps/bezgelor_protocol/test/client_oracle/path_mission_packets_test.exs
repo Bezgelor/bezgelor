@@ -240,7 +240,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
       )
 
       check(W.ServerPathExplorerPowerMapStarted, %W.ServerPathExplorerPowerMapStarted{
-        path_mission_id: 1234,
+        path_explorer_power_map_id: 1234,
         unit_id: 0x0200_0005
       })
 
@@ -250,7 +250,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
             W.ServerPathExplorerPowerMapFailed,
             W.ServerPathExplorerPowerMapWaiting
           ],
-          do: check(module, struct(module, path_mission_id: 1234))
+          do: check(module, struct(module, path_explorer_power_map_id: 1234))
     end
   end
 
@@ -362,7 +362,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
                  PacketReader.new(bits([{7, 32}, {2, 2}, {33, 14}]))
                )
 
-      assert {:ok, %{path_mission_id: 99}, _} =
+      assert {:ok, %{path_explorer_power_map_id: 99}, _} =
                W.ClientPathExplorerPowerMapProgress.read(PacketReader.new(bits([{99, 14}])))
 
       assert {:ok, %{scanbot_profile: 1, is_game_command: 1}, _} =

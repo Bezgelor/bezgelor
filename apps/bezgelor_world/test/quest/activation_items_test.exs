@@ -182,7 +182,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
   defp offset({x, y, z}, n), do: {x + n * 2.0, y, z}
 
-  defp spawn_creature(zone, creature_id, position, faction \\ 171) do
+  defp spawn_creature(zone, creature_id, position, faction \\ 171, checklist_idx \\ 0) do
     {:ok, guid} = Instance.spawn_creature(zone, 1, position)
 
     :ok =
@@ -193,7 +193,12 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
         c
         |> Map.put(:entity, entity)
-        |> Map.put(:spawn_def, %{faction1: faction, faction2: faction, entity_type: 0})
+        |> Map.put(:spawn_def, %{
+          faction1: faction,
+          faction2: faction,
+          entity_type: 0,
+          quest_checklist_idx: checklist_idx
+        })
         |> Map.put(:spawn_position, position)
       end)
 
@@ -337,7 +342,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
 
     shacks =
       for {creature_id, n} <- Enum.with_index(@shacks, 1),
-          do: spawn_creature(zone, creature_id, offset(@pos, n))
+          do: spawn_creature(zone, creature_id, offset(@pos, n), 171, n - 1)
 
     # The first shack: the grenade credits objective 0.
     use_on(state, character.id, Enum.at(shacks, 0))
@@ -363,7 +368,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     assert item_count(character.id, @item) == 1
   end
 
-  test "the grenade reports its hit and lets the flames play before hiding the spent shack", %{
+  test "the grenade reports its hit, and the burned shack stays in view", %{
     character: character,
     state: state,
     zone: zone,
@@ -387,8 +392,9 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
              SpellPacketDecode.go(payload).targets
 
     assert Bitwise.band(flags, 0x04) == 0x04
-    refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 150
-    assert_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
+
+    # It burns on (`Quest.BurnedUnits`): in a retail recording each shack stands to the hand-in and after (#1595).
+    refute_receive {:sent, :server_entity_destroy, <<^shack::little-32, _::binary>>}, 3_000
   end
 
   test "the grenade's shortcut on the quest tracker names the shack it is pressed at, for the client flies it there", %{
