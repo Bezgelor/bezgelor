@@ -589,12 +589,25 @@ Within each area the most gameplay-relevant entries come first.
   and sets no least value (WildStar64 0x1405b4758). No recording of it was found. It holds the Medic of Extricate for
   200 ms, 600 ms from Tier 1, and the player on an Eldan teleporter (29073) for 1650 ms. The rows of the Engineer's
   Bruiser Bot, of the Stalker's clones and of creatures have it too, but the server moves those units without reading
-  their speed auras. Before, such a row was read as no change, as it still is on every other property but
+  their speed auras. Of the 52 spells with such a row that lasts 3 s or has no end, followed back through proxies, thresholds
+  and procs to every script, encounter, ability list, quest and item, one holds a player today: 28444 (5108, below). Kondovich's
+  (87230) and Korgh's (85731) whirlwinds and the NPCs' "Generic Quest Teleport" (41121) hold their caster. In the data, but
+  cast by nothing of ours: Typhoon's knockback (45164 to 45166, 69064, 72932, 72933; 15 s) and "Detain" (75932, 77346;
+  10 s), both on players, 71234 (its area group is one creature, 61463) and Primal Entanglement (73178, 73179), which is in
+  Visceralus' ability list, but he is scripted and does not use the list. Before, such a row was read as no change, as it still is on every other property but
   GravityMultiplier (130), falling damage and Endurance regeneration (Sprint, Polarity Field), which have rules of their
   own. Where: `spell/property_modifiers.ex` `to_zero?/1`. Status: derived.
   - **A zero wins over flat bonuses**, whatever the rows' priorities: a speed potion (35225, +0.12) or Urgency (41551,
     +0.2) adds nothing while the hold lasts, and is back after it. Basis: a unit told to stand still does not creep; no
     source says how the two combine. Where: `apply/4`. Status: designed.
+  - **Without an end it holds no player**: a speed row of 0 with no duration is read as no change on a player, as before,
+    and as it stands on any other unit. Primal Entanglement's 73179 has a Root beside it, and the speed would have
+    stayed at 0 when that Root was broken. Where: `ending_hold/3`. Status: designed.
+  - **The Starmap's Catastrophic Solar Event takes planets, not players.** 87547 puts the "Planet Detector" 87545 on the
+    sun, which each second for 20 s casts the "Death Beam" 87546, with an endless row of 0 (229054), on one unit in its
+    beam; the beam then takes the detector off the sun. Both bases name the client's TargetGroup 11101, the
+    three planets (66155, 66165, 66166): 62619 as its `targetGroupIdAoeGroup`, 62620 as its `targetGroupIdCastGroup`.
+    We did not read that and put the beam on the nearest player. Where: `Spell.AoeTargets` `@aoe_groups`. Status: derived.
   - **The jump of "High Level Infiltration" (5108)** has such a row too: the rocket pack 28444 (row 50982) holds the
     speed at 0 for 8 s of the fall, from 0.6 to 8.6 s after the jump. The rider is let off at (5437.4, -707.6, 112.5), 238 m
     over open ground (-945.8 in the client's terrain, 2 to 5 m of slope within 20 m), and the step is done by a timer at

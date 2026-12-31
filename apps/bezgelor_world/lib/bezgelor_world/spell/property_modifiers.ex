@@ -153,6 +153,19 @@ defmodule BezgelorWorld.Spell.PropertyModifiers do
   defp valueless?(effect),
     do: Enum.all?([:dataBits02, :dataBits03, :dataBits04], &(Map.get(effect, &1, 0) in [0, nil]))
 
+  @doc """
+  `modifier` as it lands on `unit`: a speed row of 0 (`to_zero?/1`) without a duration holds no player, who would never
+  walk again. Designed: such a row is read as no change on a player, on any other unit as it stands. "Root (Single
+  Target)" 73179 roots its player by its other row, and the speed must not stay at 0 when the root is broken.
+  """
+  @spec ending_hold(map(), map(), map()) :: map()
+  def ending_hold(%{zero: true, property: property} = modifier, effect, %{type: :player})
+      when property in @speed_multipliers do
+    if (Map.get(effect, :durationTime) || 0) > 0, do: modifier, else: Map.delete(modifier, :zero)
+  end
+
+  def ending_hold(modifier, _effect, _unit), do: modifier
+
   @doc "A supported type 145 rating conversion, or nil for an unverified row."
   @spec conversion_from_effect(map()) :: map() | nil
   def conversion_from_effect(%{

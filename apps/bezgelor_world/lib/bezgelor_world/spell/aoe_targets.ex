@@ -155,6 +155,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     whose ThreatTransfer rows would make them spells for allied players; 42792 (8214) group 5540.
   #   * Snow Ball Barrage 84032 (Snow Man's Land, a housing plug): group 14299, the plug's Lopp Vandals (73132), who are
   #     neutral to a player, and the players' factions. Of the players only those who throw themselves (`plays?/2`).
+  #   * The "Planet Detector" of the Starmap's Catastrophic Solar Event 87545 (base 62619): group 11101, the simulation's
+  #     three planets (66155, 66165, 66166). Its beam 87546 (base 62620) names the same group for its cast. Its foes'
+  #     mechanic put the beam, a hold without an end, on the nearest player.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition. What a player's spell listed here
   # controls (a CCState row) it controls hostile or not (`Spell.AuraEffects`, `group_cc?/4`).
   @aoe_groups %{
@@ -181,7 +184,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     40_913 => 4763,
     41_754 => 12_175,
     65_242 => 8865,
-    42_792 => 5540
+    42_792 => 5540,
+    87_545 => 11_101
   }
   # A group of groups (type 11) is followed this deep.
   @group_depth 3
