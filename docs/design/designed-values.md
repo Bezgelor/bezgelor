@@ -5851,6 +5851,22 @@ Within each area the most gameplay-relevant entries come first.
   `zone/instance.ex` `regenerate_players/1`. Status: NF deviation (rate from
   NF, in-combat suppression ours). *Corrected from the seed: the 2% is NF's
   formula, not our own, and the combat gate was missing.*
+- **An aura on HealthRegenMultiplier with no value stops that regeneration** (2026-12-31): a UnitPropertyModifier of
+  property 8 whose dataBits02 to 04 are all 0. Before, it was not read: a Warrior out of combat regained about 200 of
+  every 250 health that To the Pain's drain took. Basis: such a row is the only one of "Regeneration to Zero" (60876) and
+  "QA - Shut off regeneration" (72823), and is named "Health Regen Debuff" in the hazards' spells; Endurance's works the
+  same way (Sprint). No recording was measured. Heals are not touched, and in combat nobody regenerates anyway.
+  Where: `zone/mobility.ex` `health_regen_stopped?/1`, `zone/instance.ex` `regenerate_players/1`. Status: derived.
+  - Who loses it, and for how long: To the Pain's Warrior (41137, 10 s, with the drain; the only class spell). 40192, 8 s
+    from the last hit: mines (26443, 30674, 30675, 73172), avalanches and rapids (26298, 42078, 66661), asteroids (34578),
+    and 25108, 27709, 29668, 41327, 41332. 40375, 8 s: the poison barrels (29025), 40516, 69800. The poison of Everstar's
+    radioactive pools (50276, 50298, 50299) until the meter falls or ends. 34665 (quest 6590), 15 s. 76218 (an
+    adventure's Unstable Node), 20 s. 27938, 10 s; 46970, 5 s; 44187, 8 s (adventures' creatures). Kozrek's Toxin (41259,
+    69242) lasts in combat only, so nothing changes. The quests' "Enraged" (61296, 61374, 71947, 72044), 60 s, and 45286, 4 s,
+    are meant for creatures, which do not regenerate this way.
+  - No spell or script of ours was found to cast 41898, 43164 on players, 44790, 58700, 60876, 61470, 69241 and 72655, most of
+    them without an end.
+  - Still not read: rows on property 8 that have a value (5426 "Health Regen tripled", the settlers' x1.25 and x1.5).
 - **Dead players can't teleport** ("You can't teleport while dead."); NF would
   keep them dead across the teleport, here the death record lives in the
   zone being left. Where: `bezgelor_protocol/teleport.ex`. Status: NF deviation.

@@ -10408,13 +10408,15 @@ defmodule BezgelorWorld.Zone.Instance do
   # unit below full health heals MaxHealth / 200. Unlike NexusForever, only out
   # of combat (it heals in combat too, which a level 3 Warrior would out-heal a
   # same-level creature with); creatures heal fully when they evade instead.
+  # Not while an aura stops it (`Mobility.health_regen_stopped?/1`: To the Pain's drain).
   defp regenerate_players(state) do
     Enum.reduce(state.player_info, state, fn {guid, info}, state ->
       with nil <- info.ghost,
            false <- MapSet.member?(state.players_in_combat, guid),
            %Entity{health: health, max_health: max} = entity
            when is_integer(health) and is_integer(max) and health > 0 and health < max <-
-             state.entities[guid] do
+             state.entities[guid],
+           false <- Mobility.health_regen_stopped?(info) do
         health = min(health + max(div(max, 200), 1), max)
         state = put_in(state.entities[guid], %{entity | health: health})
 
