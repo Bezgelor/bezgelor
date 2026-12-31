@@ -22,16 +22,23 @@ defmodule BezgelorCore.KillChain do
 
   @type t :: {kills :: pos_integer(), last_kill_at :: integer()}
 
+  @typedoc "What a kill calls: a step the chain has reached, by its CombatReward row, or nothing."
+  @type call :: {:step, pos_integer()} | nil
+
   @doc "How long after a kill the next one still belongs to the chain."
   @spec window_ms() :: pos_integer()
   def window_ms, do: @window_ms
 
-  @doc "The chain after a kill at `now` (ms); nil is no chain."
-  @spec kill(t() | nil, integer()) :: t()
-  def kill({kills, last}, now) when now - last <= @window_ms, do: {kills + 1, now}
-  def kill(_chain, now), do: {1, now}
+  @doc "The chain after a kill at `now` (ms), and what that kill calls; nil is no chain."
+  @spec kill(t() | nil, integer()) :: {t(), call()}
+  def kill(chain, now) do
+    {kills, _} = chain = longer(chain, now)
+    {chain, call(kills)}
+  end
 
-  @doc "The CombatReward row of the step a chain reaches with its `kills`th kill, nil when it reaches none."
-  @spec reward(pos_integer()) :: pos_integer() | nil
-  def reward(kills), do: @rewards[kills]
+  defp longer({kills, last}, now) when now - last <= @window_ms, do: {kills + 1, now}
+  defp longer(_chain, now), do: {1, now}
+
+  defp call(kills) when is_map_key(@rewards, kills), do: {:step, @rewards[kills]}
+  defp call(_kills), do: nil
 end

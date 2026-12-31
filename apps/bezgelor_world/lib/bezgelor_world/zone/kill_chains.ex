@@ -51,15 +51,15 @@ defmodule BezgelorWorld.Zone.KillChains do
              player.level || 1,
              state.zone_id
            ) do
-      {kills, _} = chain = KillChain.kill(info[:kill_chain], now)
+      {chain, call} = KillChain.kill(info[:kill_chain], now)
       state = put_in(state.player_info[killer], Map.put(info, :kill_chain, chain))
 
-      case KillChain.reward(kills) do
+      case call do
         nil ->
           state
 
-        reward ->
-          send_step(info.connection, kills, reward)
+        {:step, reward} ->
+          send_step(info.connection, elem(chain, 0), reward)
           credit(state, killer, info, reward, effect)
       end
     else
