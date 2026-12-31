@@ -92,8 +92,15 @@ defmodule BezgelorWorld.Spell.LastingFieldTest do
     end)
   end
 
+  # (one that walks is where its move has it, whatever its entity's position says)
   defp put_creature(zone, guid, position),
-    do: :ok = Instance.update_creature(zone, guid, &put_in(&1.entity.position, position))
+    do:
+      :ok =
+        Instance.update_creature(
+          zone,
+          guid,
+          &(&1 |> Map.delete(:move) |> put_in([:entity, Access.key(:position)], position))
+        )
 
   describe "the rule" do
     test "is for the class fields whose rows only last, and says whom they are for" do
