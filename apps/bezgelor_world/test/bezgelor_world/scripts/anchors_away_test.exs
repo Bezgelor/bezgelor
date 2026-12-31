@@ -69,7 +69,8 @@ defmodule BezgelorWorld.Scripts.AnchorsAwayTest do
       assert length(units(zone, @ship)) == 1, "the ship leaves before anchor #{n}"
       [anchor] = units(zone, creature)
       use_unit(zone, guid, anchor, :cast)
-      Process.sleep(1_000)
+      # Its cast (Spell4 1817) takes two seconds and stops when the player moves on.
+      Process.sleep(2_500)
     end
 
     assert eventually(fn -> MemoryStore.dump(id).missions[@mission].completed end, 5_000)
@@ -90,7 +91,7 @@ defmodule BezgelorWorld.Scripts.AnchorsAwayTest do
 
     assert eventually(fn -> length(units(zone, @ship)) == 2 end, 3_000), "no ship takes off"
     [flying] = Enum.reject(units(zone, @ship), &(&1.entity.guid == captured))
-    assert flying.only_for == guid
+    assert flying.spawn_def.only_for == guid
     assert %{from: {^x, ^y, ^z}, to: {^x, top, ^z}} = flying.move
 
     # The client's own path, from its first node to its last.
