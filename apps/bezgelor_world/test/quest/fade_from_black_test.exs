@@ -166,6 +166,9 @@ defmodule BezgelorWorld.Quest.FadeFromBlackTest do
     assert eventually(fn -> attacks?(zone, creature, player) end, 3_000)
     assert eventually(fn -> match?(%{objectives: [1, @inspected, 1, 0]}, quest(id)) end, 3_000)
 
+    # Free, it fights like any other of its kind: a unit with a flag left uses none of its own abilities.
+    refute Map.has_key?(Instance.get_creature(zone, creature), :script_flags)
+
     # The other creatures of the zone stay in their cells.
     for augmented <- @augmented,
         %{entity: %{guid: other}} <- creatures_of(zone, augmented, @wings, 160.0),

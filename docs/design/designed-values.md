@@ -7744,7 +7744,9 @@ first; everything after them is ours and gives way to any recording of the event
   66471, 28126 needs 66470, 12164 the inspections done), its interaction gate 11964 (offered during steps 2 to 4)
   and the captured places: each monitor 7 to 9 m from one cell, 14 m or more from the next. The general rule for a
   creature freed from an object (`Faction.kill_target?/1`) leaves these out because quest 6884 and challenge 507 name
-  them as well; both also count the free creatures of the complex. Not known: retail's faction, and what the cell
+  them as well; both also count the free creatures of the complex: of the 21 captured spawns of their TargetGroup 3796,
+  8 stand in cells and 13 are free (and one more is placed by us). Quest 6884 needs 6; the third tier of challenge 507
+  needs 12, so it takes nearly every free one, or those that come back. Not known: retail's faction, and what the cell
   itself shows as it opens. Where: `scripts/fade_from_black.ex`. Status: designed; client check: the creature's name
   turns red after the window and it attacks, the others stay in their cells.
 - **A quest foe waits for an earlier scan of the same creature** (2026-12-16, report 2677). A kill objective does

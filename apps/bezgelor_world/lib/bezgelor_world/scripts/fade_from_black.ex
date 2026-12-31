@@ -43,7 +43,6 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
   @second_shock 66_471
 
   @held %{passive: true, stationary: true, invulnerable: true, untargetable: true}
-  @free %{passive: false, stationary: false, invulnerable: false, untargetable: false}
 
   @doc """
   Is `creature_id` a Holding Cell Monitor that a player with this quest log still needs? Its use counts one step,
@@ -95,7 +94,8 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
 
       %{guid: creature} ->
         [
-          {:set_flags, creature, @free},
+          # (without any flag left it fights like every other creature: its own abilities, an end to the fight)
+          {:clear_flags, creature, Map.keys(@held)},
           {:set_faction, creature, Foes.turned_faction()},
           {:engage, creature, player}
         ]
