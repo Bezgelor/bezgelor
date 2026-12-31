@@ -14187,7 +14187,7 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   2015, 2014, 2017 and 2018 recordings, and has 1.1, 1.1, 1.4 and 1.9 times now: it stays on the full side. Left as they are: Maw and Kalifa
   (rare, several places on purpose), the Banespore and the Timber ravenok of its quests, eight units no recording had in view. Nine
   of the 50 are the attackers of the Soldier holdout "Grimtail Ambush" (2223), which brings them itself, so they go in any case. For "Alchemical Potential"
-  and "Destructive Potential" (7854, 7855) and the animals of "Miner Yeti Report" (7698) 81 of 111 are left. Of world 1421's creatures
+  and "Destructive Potential" (7854, 7855) 81 of 111 animals are left. Of world 1421's creatures
   1,655 walk now, 1,681 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
   there), designed (15 m, 20 %, 100 frames).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
