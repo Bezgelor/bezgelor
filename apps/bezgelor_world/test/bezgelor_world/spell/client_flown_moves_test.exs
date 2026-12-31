@@ -156,6 +156,14 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     assert thrown(41_355, body, player(), 0x04) == [{:thrown, 7, 0, 500}]
   end
 
+  # "E.D.P. Attack (Player)": a station of Bug Zapper (6891) used out of turn, friendly to everyone. Kind 12 with damage.
+  test "a station of the Electric Defense Perimeter throws who uses it out of turn, and the landing is free" do
+    assert %{dataBits00: 12, dataBits03: 500} = move(36_374)
+    station = unit(9, :creature, 219)
+    assert land(36_374, station, [{player(), 0x04}]) == {%{7 => [12]}, []}
+    assert thrown(36_374, station, player(), 0x04) == [{:thrown, 7, 0, 500}]
+  end
+
   test "a creature is not moved by these kinds" do
     assert %{dataBits00: 6} = move(@meteorite)
     assert land(@meteorite, player(), [{unit(9, :creature, 170), 0x04}]) == {%{9 => []}, []}

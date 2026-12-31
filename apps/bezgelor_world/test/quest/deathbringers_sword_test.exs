@@ -138,8 +138,8 @@ defmodule BezgelorWorld.Quest.DeathbringersSwordTest do
     end
   end
 
-  # What a change of zone in Wilderrun, or `fun`, publishes to the tracker of a character with the quest in `state`
-  # (`Progress.publish/2` keeps it back in a quest transaction).
+  # What a change of zone in Wilderrun, or `fun`, publishes to the tracker of a character with the quest in `state`: this
+  # process is their tracker.
   defp published(state, fun \\ &PlayerQuests.zone_entered(&1, 22, 1405)) do
     info = %{
       character: %{id: @character, level: 39, faction_id: 166},
@@ -147,13 +147,18 @@ defmodule BezgelorWorld.Quest.DeathbringersSwordTest do
       guid: 1
     }
 
-    Process.put(:quest_tx, true)
-    Process.put(:quest_tx_publish, [])
+    {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, @character, nil)
     fun.(info)
-    events = for {@character, event} <- Process.get(:quest_tx_publish, []), do: event
-    Process.delete(:quest_tx)
-    Process.delete(:quest_tx_publish)
-    events
+    Registry.unregister(BezgelorWorld.Progress.Registry, @character)
+    received()
+  end
+
+  defp received do
+    receive do
+      {:progress, event} -> [event | received()]
+    after
+      0 -> []
+    end
   end
 
   defp zone_pid({world_id, instance}),

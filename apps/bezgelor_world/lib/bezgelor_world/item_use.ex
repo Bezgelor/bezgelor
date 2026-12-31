@@ -41,20 +41,19 @@ defmodule BezgelorWorld.ItemUse do
   @spec consume_with(map(), (-> :ok | {:error, term()})) ::
           {:ok, {[struct()], [{integer(), integer()}], map() | nil}} | {:error, term()}
   def consume_with(%{guid: guid, character_id: character_id} = use, save_effect) do
-    with :ok <- WriteBehind.flush(character_id, [:inventory]) do
-      Repo.transaction(fn ->
-        with :ok <- Characters.lock_for_write(character_id),
-             :ok <- check_completion(character_id, use[:completion_gate]),
-             {:ok, model} <- use_locked_item(character_id, guid),
-             {:ok, packets} <- Inventory.commit(model, emit: false, flush_pending: false),
-             :ok <- save_effect.(),
-             {:ok, completion} <- save_completion(character_id, use[:completion_gate]) do
-          {packets, Inventory.item_deltas(model), completion}
-        else
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
-    end
+    # All queued writes first: what `save_effect` flushes was waited for before the transaction took its locks.
+    WriteBehind.transaction(character_id, fn ->
+      with :ok <- Characters.lock_for_write(character_id),
+           :ok <- check_completion(character_id, use[:completion_gate]),
+           {:ok, model} <- use_locked_item(character_id, guid),
+           {:ok, packets} <- Inventory.commit(model, emit: false, flush_pending: false),
+           :ok <- save_effect.(),
+           {:ok, completion} <- save_completion(character_id, use[:completion_gate]) do
+        {packets, Inventory.item_deltas(model), completion}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
   rescue
     error -> {:error, error}
   catch

@@ -26,12 +26,12 @@ defmodule BezgelorWorld.Mail do
 
   import Bitwise, only: [|||: 2]
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
   alias BezgelorDb.{Characters, Repo}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.Mail, as: MailRow
-  alias BezgelorWorld.{EconomyEvents, Inventory, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Inventory, Runecrafting, Vendor}
   alias BezgelorWorld.Mail.{Rules, Service}
   alias BezgelorWorld.Social.Moderation
 
@@ -217,8 +217,16 @@ defmodule BezgelorWorld.Mail do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes:
+        Runecrafting.kept_runes(
+          Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
+          Map.get(stored, :runes)
+        ),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
+    |> Map.merge(ScaledItems.carry(stored))
   end
 
   # The item's stack at its vendor sell price, in credits (for instant postage).
@@ -228,8 +236,10 @@ defmodule BezgelorWorld.Mail do
     # An item the client tables don't know has no price.
     case Store.get(:items, item.item_id) do
       {:ok, _} ->
+        saved = item.stored |> Map.put(:item_id, item.item_id) |> ScaledItems.saved()
+
         item.item_id
-        |> Vendor.sell_price()
+        |> Vendor.sell_price(saved)
         |> Enum.filter(fn {type, _} -> type == @credits end)
         |> Enum.map(fn {_, amount} -> amount * item.quantity end)
         |> Enum.sum()
@@ -340,8 +350,12 @@ defmodule BezgelorWorld.Mail do
       charges: a.charges,
       random_seed: a.random_seed,
       enchant_id: a.enchant_id,
-      gem_ids: a.gem_ids
+      gem_ids: a.gem_ids,
+      circuit: a.circuit,
+      runes: a.runes,
+      imbuement_progress: a.imbuement_progress
     }
+    |> Map.merge(ScaledItems.carry(a))
   end
 
   @doc """
@@ -665,7 +679,8 @@ defmodule BezgelorWorld.Mail do
               "#{inspect(mail.sender_name || mail.creature_id)}: #{length(attachments)} attachment(s), #{credits} credits"
           )
 
-          Service.push(recipient.id, [mail.id])
+          # Inside a caller's transaction the mail can only be read once that has ended.
+          Repo.after_transaction(fn -> Service.push(recipient.id, [mail.id]) end)
           {:ok, mail}
 
         {:error, reason} ->
@@ -677,6 +692,18 @@ defmodule BezgelorWorld.Mail do
         Logger.warning("[Mail] system mail to #{character_id} refused: #{inspect(reason)}")
         error
     end
+  end
+
+  @doc "Loot that found no place in the bags, by mail."
+  @spec send_loot(integer(), pos_integer(), pos_integer()) :: {:ok, MailRow.t()} | {:error, term()}
+  def send_loot(character_id, item_id, count) do
+    send_system(character_id,
+      sender: {:name, "Loot"},
+      subject: "Loot: your bags were full",
+      message: "This was waiting for you when your bags were full.",
+      items: [{item_id, count}],
+      source: "loot"
+    )
   end
 
   @doc "Check system mail options without sending: `:ok` or `{:error, reason}` (as `send_system/2` would)."
@@ -717,20 +744,28 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  # [{item_id, count}] (or maps) -> attachment attrs, split into stacks.
+  # [{item_id, count}] (or maps) -> attachment attrs, split into stacks. A map may carry the item's own level
+  # (`BezgelorData.ScaledItems`): refused on an item whose level is fixed, as the inventory would not use it.
   defp build_attachments(items) do
     items
     |> Enum.map(&normalize_item/1)
     |> Enum.reduce_while({:ok, []}, fn
-      {item_id, count}, {:ok, acc} when is_integer(item_id) and is_integer(count) and count > 0 ->
-        case Store.get(:items, item_id) do
-          {:ok, item} ->
+      {item_id, count, level}, {:ok, acc}
+      when is_integer(item_id) and is_integer(count) and count > 0 ->
+        case {Store.get(:items, item_id), own_level(item_id, level)} do
+          {{:ok, item}, {:ok, level}} ->
             max = max(Map.get(item, :max_stack_count) || 1, 1)
-            {:cont, {:ok, acc ++ stacks(item_id, count, max)}}
+            {:cont, {:ok, acc ++ Enum.map(stacks(item_id, count, max), &Map.merge(&1, level))}}
 
-          :error ->
+          {{:ok, _item}, {:error, reason}} ->
+            {:halt, {:error, {reason, item_id}}}
+
+          {:error, _} ->
             {:halt, {:error, {:unknown_item, item_id}}}
         end
+
+      {item_id, count, _level}, _ ->
+        {:halt, {:error, {:invalid_item, {item_id, count}}}}
 
       other, _ ->
         {:halt, {:error, {:invalid_item, other}}}
@@ -741,10 +776,21 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  defp normalize_item({id, count}), do: {id, count}
-  defp normalize_item(%{item_id: id, quantity: count}), do: {id, count}
-  defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count}
+  defp normalize_item({id, count}), do: {id, count, %{}}
+
+  defp normalize_item(%{item_id: id, quantity: count} = item),
+    do: {id, count, ScaledItems.carry(item)}
+
+  defp normalize_item(%{"item_id" => id, "quantity" => count}), do: {id, count, %{}}
   defp normalize_item(other), do: other
+
+  defp own_level(item_id, level) do
+    cond do
+      Enum.all?(level, fn {_field, value} -> value == nil end) -> {:ok, %{}}
+      saved = ScaledItems.saved(Map.put(level, :item_id, item_id)) -> {:ok, saved}
+      true -> {:error, :invalid_item_level}
+    end
+  end
 
   defp stacks(item_id, count, max) do
     full = div(count, max)
@@ -768,10 +814,7 @@ defmodule BezgelorWorld.Mail do
 
   # Run in a transaction; a `Repo.rollback(reason)` gives `{:error, reason}`.
   # With the player's context, its queued write-behind writes (loot) land first.
-  defp tx(%{character_id: cid}, fun) do
-    BezgelorDb.WriteBehind.flush(cid)
-    tx(fun)
-  end
+  defp tx(%{character_id: cid}, fun), do: BezgelorDb.WriteBehind.after_flush(cid, fn -> tx(fun) end)
 
   defp tx(fun) do
     Repo.transaction(fun)

@@ -47,10 +47,11 @@ defmodule BezgelorWorld.Zone.InstanceSupervisor do
     do: start_instance(zone_id, instance_id, zone_data, 5)
 
   defp start_instance(zone_id, instance_id, zone_data, attempts) do
-    child_spec = {
-      Instance,
-      [zone_id: zone_id, instance_id: instance_id, zone_data: zone_data]
-    }
+    child_spec =
+      Supervisor.child_spec(
+        {Instance, [zone_id: zone_id, instance_id: instance_id, zone_data: zone_data]},
+        restart: restart(zone_data)
+      )
 
     with {:ok, world_sup} <- world_supervisor(zone_id) do
       case DynamicSupervisor.start_child(world_sup, child_spec) do
@@ -77,6 +78,14 @@ defmodule BezgelorWorld.Zone.InstanceSupervisor do
       start_instance(zone_id, instance_id, zone_data, attempts - 1)
   end
 
+  # A zone that fails is started again at once, from the data of its first start. Not one with a
+  # lockout (a raid): the encounters defeated since are not in that data, so their bosses would stand
+  # again, with their loot. It stays down until somebody enters it, and `Instances.Manager` starts it
+  # with the encounters defeated by then, as it does a saved one. A dungeon has no lockout and begins
+  # anew: nothing but a boss's death opens the door behind him.
+  defp restart(%{instance: %{lockout: lockout}}) when lockout not in [nil, :none], do: :temporary
+  defp restart(_zone_data), do: :permanent
+
   defp world_supervisor(world_id) do
     case WorldSupervisor.whereis(world_id) do
       nil ->
@@ -101,16 +110,25 @@ defmodule BezgelorWorld.Zone.InstanceSupervisor do
       DynamicSupervisor.terminate_child(world_sup, pid)
       Logger.info("Stopped zone instance: zone=#{zone_id} instance=#{instance_id}")
       Bezgelor.Events.emit(:zone_stopped, %{character_id: nil, world_id: zone_id, instance_id: instance_id, reason: :stopped})
-
-      if DynamicSupervisor.count_children(world_sup).active == 0,
-        do: DynamicSupervisor.terminate_child(__MODULE__, world_sup)
-
+      stop_empty_world(world_sup)
       :ok
     else
-      _ -> {:error, :not_found}
+      _ ->
+        # A raid's zone that failed and was not entered again leaves its world's supervisor.
+        stop_empty_world(WorldSupervisor.whereis(zone_id))
+        {:error, :not_found}
     end
   catch
     :exit, _ -> {:error, :not_found}
+  end
+
+  defp stop_empty_world(nil), do: :ok
+
+  defp stop_empty_world(world_sup) do
+    if DynamicSupervisor.count_children(world_sup).active == 0,
+      do: DynamicSupervisor.terminate_child(__MODULE__, world_sup)
+
+    :ok
   end
 
   @doc """

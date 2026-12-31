@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Appearance.Costumes
-  alias BezgelorWorld.Housing.{Mannequins, PlugPayment, Plugs, Residence, Rules}
+  alias BezgelorWorld.Housing.{Exterior, Mannequins, PlugPayment, Plugs, Residence, Rules}
   alias BezgelorWorld.Spell.Unit, as: Spell
   alias BezgelorWorld.Zone.{HouseBar, HousingBuffs, HousingDoors, HousingMicrophone, HousingPlugs, HousingProps}
 
@@ -318,8 +318,6 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     with %{} = r <- residence(state),
          %{character: %{id: cid} = character, connection: connection} <-
            get_in(state, [:player_info, guid]) do
-      Logger.metadata(character_id: cid, character: character.name)
-
       ctx = %{
         guid: guid,
         character: character,
@@ -327,7 +325,9 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         relation: Residence.relation(r, character)
       }
 
-      state |> handle(r, ctx, request) |> reconcile_props(r.decor)
+      BezgelorWorld.LogPlayer.during([character_id: cid, character: character.name], fn ->
+        state |> handle(r, ctx, request) |> reconcile_props(r.decor)
+      end)
     else
       _ ->
         Logger.warning("[Housing] #{inspect(elem(request, 0))} from #{guid} outside a residence")
@@ -459,7 +459,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     # The room (WorldZone id) comes in the entry's flags.
     # Keep the last choice (including removal) before pricing or unlocking any option.
     slots =
-      entries
+      state
+      |> name_room(r, ctx, entries)
       |> Enum.reverse()
       |> Enum.reject(&(&1.decor_info_id == 0))
       |> Enum.uniq_by(&{&1.flags, &1.hook_index})
@@ -627,6 +628,25 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp handle(state, _r, _ctx, request) do
     Logger.warning("[Housing] unknown request #{inspect(request, limit: 5)}")
     state
+  end
+
+  # The client names the zone of the spot the player stands on. Where no room of the house reaches (its sectors
+  # leave gaps), that is the plot's ground, which has no zone (0), or the sky plot's (1136): an option filed
+  # there shows in no room. The player is in the house all the same, so the option is for the room behind its door.
+  defp name_room(state, r, ctx, entries) do
+    with %{position: position} <- Map.get(state.entities, ctx.guid),
+         true <- HousingDoors.in_house?(r, position),
+         [_ | _] = lost <- for(e <- entries, e.decor_info_id != 0, not Exterior.room?(e.flags), do: e.flags) do
+      room = Exterior.entrance_room(r)
+
+      Logger.info(
+        "[Housing] #{ctx.character.name} at #{inspect(position)} in residence #{r.id} chose for zone #{hd(lost)}, no room of the house: taken as room #{room}"
+      )
+
+      Enum.map(entries, &if(Exterior.room?(&1.flags), do: &1, else: %{&1 | flags: room}))
+    else
+      _ -> entries
+    end
   end
 
   # An interior wallpaper (a HousingWallpaperInfo row) the residence has bought before, or shows now,

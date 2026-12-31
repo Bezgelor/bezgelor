@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ClientVendorPurchase
   alias BezgelorWorld.Handler.InventoryHandler
-  alias BezgelorWorld.Vendor
+  alias BezgelorWorld.{SupplySatchel, Vendor}
 
   require Logger
 
@@ -31,7 +31,10 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
     InventoryHandler.run_vendor(
       state,
       "ClientVendorPurchase",
-      fn model, money -> Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty) end,
+      fn model, money ->
+        satchel = fn -> SupplySatchel.stored(model.character_id) end
+        Vendor.purchase(model, money, p.vendor_index, p.vendor_item_qty, satchel)
+      end,
       Vendor.expire_buyback(),
       purchase_notice(state.session_data, p.vendor_index)
     )
@@ -53,7 +56,7 @@ defmodule BezgelorWorld.Handler.VendorPurchaseHandler do
 end
 
 defmodule BezgelorWorld.Handler.VendorSellHandler do
-  @moduledoc "ClientSellItemToVendor (0x0166), NexusForever `ClientVendorSellHandler` (see `BezgelorWorld.Vendor.sell/3`)."
+  @moduledoc "ClientSellItemToVendor (0x0166), NexusForever `ClientVendorSellHandler` (see `BezgelorWorld.Vendor.sell/4`)."
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorProtocol.PacketReader
@@ -68,7 +71,7 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
         InventoryHandler.run_vendor(
           state,
           "ClientSellItemToVendor",
-          fn model -> Vendor.sell(model, p.item_location, p.quantity) end,
+          fn model -> Vendor.sell(model, p.item_location, p.quantity, state.session_data[:account_id]) end,
           Vendor.expire_buyback()
         )
 
@@ -79,7 +82,7 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
 end
 
 defmodule BezgelorWorld.Handler.VendorSellJunkHandler do
-  @moduledoc "ClientSellJunkToVendor (0x0167), the Vendor window's Sell Junk button (see `BezgelorWorld.Vendor.sell_junk/1`); not in NexusForever."
+  @moduledoc "ClientSellJunkToVendor (0x0167), the Vendor window's Sell Junk button (see `BezgelorWorld.Vendor.sell_junk/2`); not in NexusForever."
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorProtocol.PacketReader
@@ -94,7 +97,7 @@ defmodule BezgelorWorld.Handler.VendorSellJunkHandler do
     InventoryHandler.run_vendor(
       state,
       "ClientSellJunkToVendor",
-      &Vendor.sell_junk/1,
+      &Vendor.sell_junk(&1, state.session_data[:account_id]),
       Vendor.expire_buyback()
     )
   end

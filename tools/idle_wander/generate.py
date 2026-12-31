@@ -60,8 +60,11 @@ CLIMB = 4.0          # the most a place may lie above or below home
 WADE = 0.3
 DEEPEST = 1.2        # one captured standing in the water wades, no deeper than there, and never deeper than this or its body's radius
 SHALLOW = 1.5        # in water no deeper than this one that can walk belongs on the bed, not over it
+SWUM = 1.0           # one that is so deep at home and at all its places is in the client's Swim mode there (`ServerEntityCreate.walk_mode/2`)
 AFLOAT = 1.0         # who swims higher than this over the bed keeps its level; nearer to it, its height over the bed
 UNDER = 0.5          # and stays so much below the surface, or as much as at home if that is less
+UNDER_SEA = 2.0      # the same in the sea, where nothing was captured higher
+DOWN, DOWN_SEA = 25, 60      # how far below the units of an area its shapes are read: the bed of the sea lies deep
 OFF_FLOOR = (-0.6, 1.0)      # how far from its floor a unit that stands on it was captured
 LOWERED = 2.0        # over terrain up to so far: the client draws a unit in Walk mode on the terrain it is so much above
 SUNK = 0.5           # so far over the terrain may a walk on the ground go: over a curb or a step, for the client draws it on the terrain
@@ -76,7 +79,7 @@ COMMENT = ('Where idle creatures may walk (BezgelorData.IdleWander, issue 1291):
            'Units by world: [creature, home x, y, z, kind, evidence, circle in m, '
            '[x, y, z of each place, cm from home], [[from, to, [x, y, z of each bend, cm from home]]]]; place 0 is home. '
            'The sixth value is \'name\', \'race\' or \'ours\': \'name\' and \'race\' say whose figures the kind has, '
-           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
+           'and \'ours\' has no evidence, or against it: we chose it. A 1 behind the legs: it walks on a prop of the map, at the heights given. A 2: so do its ways in deep water, and it swims. A kind with `post` paces at a post, one with `fly` flies, one with `quick` rests shortly and goes fast (all three our choice). `kinds`: the share of a kind that was seen at home on archived '
            'pages (kinds.json), and of how many units; a kind with `stood` had that share at home, only a part of its units '
            'walks (choose.py), and `home` is the median of the kinds that moved. `speeds`: how fast the creatures walk (m/s) '
            'whose row in the client names no model; worked out from the look of each by tools/idle_wander (captured.py, `looks`).')
@@ -93,19 +96,24 @@ class Water:
         if key not in self.cells:
             while len(self.cells) >= 6:
                 self.cells.popitem(last=False)
-            found, path = {}, self.tiles.get(key)
+            found, sea, path = {}, set(), self.tiles.get(key)
             if path:
-                parse_area(self.geo._asset(path), None, found)
+                parse_area(self.geo._asset(path), None, found, sea)
             self.cells[key] = {
-                i: [tuple(vs[t] for t in ts[k:k + 3]) for k in range(0, len(ts), 3)] for i, (vs, ts) in found.items()}
+                i: [tuple(vs[t] for t in ts[k:k + 3]) for k in range(0, len(ts), 3)] for i, (vs, ts) in found.items()}, sea
         return self.cells[key]
+
+    def _cell(self, x, z):
+        """(the water surfaces of the cell, does it lie in the sea) at a point."""
+        tx, tz = x + 64 * 512, z + 64 * 512
+        cells, sea = self._tile((int(tx // 512), int(tz // 512)))
+        i = int(tz % 512 // 32) * 16 + int(tx % 512 // 32)
+        return cells.get(i, ()), i in sea
 
     def depth(self, x, y, z):
         """Metres of water over the point (0: none)."""
-        tx, tz = x + 64 * 512, z + 64 * 512
-        cell = self._tile((int(tx // 512), int(tz // 512))).get(int(tz % 512 // 32) * 16 + int(tx % 512 // 32), ())
         top = y
-        for a, b, c in cell:
+        for a, b, c in self._cell(x, z)[0]:
             d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
             if abs(d) < 1e-9:
                 continue
@@ -114,6 +122,15 @@ class Water:
             if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6:
                 top = max(top, u * a[1] + v * b[1] + (1 - u - v) * c[1])
         return top - y
+
+
+class Sea(Water):
+    """The same with the sea, which is in no file: the client has it in its code, at one height for every map (README.md, "The sea").
+    Only the sea creatures (`choose.FISH`) are asked with it."""
+
+    def depth(self, x, y, z):
+        from extract_terrain import SEA_LEVEL
+        return max(super().depth(x, y, z), SEA_LEVEL - y if self._cell(x, z)[1] else 0.0)
 
 
 def bends(path, most=BEND):
@@ -330,10 +347,10 @@ class Open(Walks):
 class Swim(Open):
     """The ways of one that swims, in the water: level, clear of the bed, or over the bed at its own height when it is captured near it."""
 
-    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile):
+    def __init__(self, scene, water, home, radius, width, height, seed, unit, others, hostile, under=UNDER):
         super().__init__(scene, water, home, radius, width, height, seed, unit, others, hostile)
         if self.ground:
-            self.margin = min(self.surface(home[0], self.ground[0], home[2]) - home[1], UNDER)
+            self.margin = min(self.surface(home[0], self.ground[0], home[2]) - home[1], under)
 
     def surface(self, x, bed, z):
         return bed + self.water.depth(x, bed, z)
@@ -407,16 +424,18 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
         places, legs = ways.all()
         return written((x, y, z), places, legs)
     depth = water.depth(x, floor, z) if floor is not None else 0.0
+    if fish and (floor is None or inside):
+        return None, 'inside a prop' if inside else 'no floor'
     if fish and depth <= WADE:
         return None, 'its water is not on the map'
     if swims and depth > WADE and not inside:
-        ways = Swim(scene, water, (x, y, z), radius, width, height, seed, unit, others, hostile)
+        ways = Swim(scene, water, (x, y, z), radius, width, height, seed, unit, others, hostile, UNDER_SEA if fish else UNDER)
         if not ways.ground or not OFF_FLOOR[0] <= ways.high:
             return None, 'not on the ground'
         if not fish and ON_PROP < ways.high <= AFLOAT and depth < SHALLOW:
             return None, 'over the bed of shallow water'
         places, legs = ways.all()
-        return written((x, y, z), places, legs, raised=True)
+        return written((x, y, z), places, legs, 2 if deep(water, [(x, y, z), *places]) else 1)
     if floor is None or not OFF_FLOOR[0] <= y - floor <= (FLIGHT if flies else LOWERED if source == 0 else OFF_FLOOR[1]):
         return None, 'not on the ground'
     if inside:
@@ -431,20 +450,25 @@ def unit_walks(scene, names, water, unit, radius, width, height, others, hostile
         if abs(y - floor) > ON_PROP:
             return None, 'not on the ground'
         places, legs = Raised(scene, water, (x, floor, z), radius, width, height, seed, unit, others, hostile, wade=wade).all()
-        return written((x, y, z), places, legs, raised=True)
+        return written((x, y, z), places, legs, 1)
     lift = max(y - floor, 0.0) if flies else 0.0
     places, legs = Walks(scene, water, (x, floor, z), radius, width, height + lift, seed, unit, others, hostile, lift, wade).all()
     return written((x, floor + lift, z), places, legs)
 
 
-def written(home, places, legs, raised=False):
-    """The places and legs in cm from home, as the file has them, and a 1 behind them for walks on a prop."""
+def deep(water, points):
+    """Is each of these so far under water that whoever goes there swims?"""
+    return all(water.depth(*p) >= SWUM for p in points)
+
+
+def written(home, places, legs, mark=0):
+    """The places and legs in cm from home, as the file has them, and behind them a 1 for walks on a prop or a 2 for ways in deep water."""
     if not places:
         return None, NO_WAY
 
     def rel(p):
         return [round((p[k] - home[k]) * 100) for k in range(3)]
-    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs], *([1] if raised else [])), None
+    return ([v for p in places for v in rel(p)], [[a, b, [v for p in ps for v in rel(p)]] for a, b, ps in legs], *([mark] if mark else [])), None
 
 
 def way(row, leg):
@@ -578,16 +602,17 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
     boxes = collections.defaultdict(list)
     for u in units:
         if u['world'] in worlds:
-            boxes[(u['world'], math.floor(u['position'][0] / TILE), math.floor(u['position'][2] / TILE))].append(u)
+            # (the sea creatures after all others, so that nobody else's walk depends on them)
+            boxes[(u['creature'] in choose.FISH, u['world'], math.floor(u['position'][0] / TILE), math.floor(u['position'][2] / TILE))].append(u)
     out = {w: list(old.get(w, ())) for w in worlds}
     stands_new = {w: [] for w in worlds}
     why, bad = collections.Counter(), set()
     with geometry(args.index) as geo:
-        waters = {w: Water(geo, w) for w in worlds}
-        for n, ((world, bx, bz), group) in enumerate(sorted(boxes.items())):
-            ys = [u['position'][1] for u in group]
+        waters = {(kind is Sea, w): kind(geo, w) for w in worlds for kind in (Water, Sea)}
+        for n, ((fish, world, bx, bz), group) in enumerate(sorted(boxes.items())):
+            ys, down = [u['position'][1] for u in group], DOWN_SEA if fish else DOWN
             scene, names, unread = geo.scene(
-                world, [bx * TILE - MARGIN, min(ys) - 25, bz * TILE - MARGIN],
+                world, [bx * TILE - MARGIN, min(ys) - down, bz * TILE - MARGIN],
                 [(bx + 1) * TILE + MARGIN, max(ys) + 25, (bz + 1) * TILE + MARGIN])
             bad.update(unread)
             for u in group:
@@ -600,13 +625,13 @@ def look_at(args, worlds, units=None, rows=None, stands=None, rules=None):
                 if here is None or unread:
                     # Something in the area cannot be read: is it near this one?
                     (x, y, z), r = u['position'], rules.radius(u) + NEAR
-                    here, called, unread_here = geo.scene(world, [x - r, y - 25, z - r], [x + r, y + 25, z + r])
+                    here, called, unread_here = geo.scene(world, [x - r, y - down, z - r], [x + r, y + 25, z + r])
                     if here is None or unread_here:
                         here = None
                 for circle in circles(rules, u):
                     got, reason = (None, 'the map could not be read') if here is None else unit_walks(
-                        here, called, waters[world], u, circle, rules.width(u), headroom(max(rules.body(u), rules.width(u))), others[world],
-                        rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u), u['creature'] in choose.FISH)
+                        here, called, waters[fish, world], u, circle, rules.width(u), headroom(max(rules.body(u), rules.width(u))), others[world],
+                        rules.hostile(u), rules.kind(u)[0] == choose.FLYER, rules.hovers(u), rules.swims(u), fish)
                     if reason != NO_WAY:
                         break
                 why[reason or 'wanders'] += 1

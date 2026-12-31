@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Platforms, QuestFoes, Scripts}
+  alias BezgelorWorld.Zone.EventFoes
   alias BezgelorWorld.Zone.PlayerChallenges
 
   @max_depth 8
@@ -852,7 +853,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc """
   A player activated (`:activate`: ClientActivateUnitCast, `:plain`:
   ClientActivateUnit, or the "Collect" of a unit that
-  `ObjectiveRules.press_collectable?/1` names), interacted with (`:interact`), collected (`:loot`:
+  `ObjectiveRules.collected_unit?/1` names), interacted with (`:interact`), collected (`:loot`:
   ClientLootItem naming any other unit, see `Zone.Instance`) or, with a Scientist's
   scanbot, scanned (`:scan`, `Zone.PathHooks`) creature unit
   `unit_id`: `on_activate(player, unit, kind, ctx)` of the zone's map scripts,
@@ -1693,7 +1694,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :finish_ms,
           :every_area,
           :field,
-          :stand_ms
+          :stand_ms,
+          :keep_rotation,
+          :instant
         ])
       )
 
@@ -2248,6 +2251,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:spent, player, who}, effect),
     do: per_viewer(state, key, player, who, :unit_spent, effect)
 
+  defp apply_action(state, key, {:spent, player, who, :dies}, effect),
+    do: per_viewer(state, key, player, who, :unit_spent_dies, effect)
+
+  defp apply_action(state, key, {:thaw, who}, effect),
+    do: Enum.reduce(units(state, key, who), state, fn guid, state -> effect.(state, {:thaw_unit, guid}) end)
+
   defp apply_action(state, key, {:hide_from, player, who}, effect),
     do: per_viewer(state, key, player, who, :hide_unit, effect)
 
@@ -2332,7 +2341,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         &effect.(
           &2,
           {:player_quests, &1,
-           fn info -> BezgelorWorld.Zone.PlayerQuests.finish(info, quest_id) end}
+           fn info -> BezgelorWorld.Zone.PlayerQuests.finish_beside(info, quest_id) end}
         )
       )
 
@@ -2345,6 +2354,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
 
     state
+  end
+
+  # `{:leave_loot, player, unit, drops}`: loot at the unit for the player alone (`Zone.Loot.left/4`; what a Lopp Treasure
+  # Hunter leaves: `BezgelorWorld.Scripts.AquaHysteria`).
+  defp apply_action(state, key, {:leave_loot, player, who, drops}, effect) when is_list(drops) do
+    for guid <- units(state, key, player), unit <- units(state, key, who), reduce: state do
+      state -> effect.(state, {:leave_loot, guid, unit, drops})
+    end
   end
 
   # `{:give_item, player, item_id, count}`: into the player's bags, as a GiveItemToPlayer effect would
@@ -2543,7 +2560,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         packet <-
           BezgelorWorld.TalkingHeads.packets(
             lines,
-            BezgelorWorld.Spell.Unit.player_facts(character)
+            BezgelorWorld.Spell.Unit.player_facts(character, %{guid: guid, name: Map.get(character || %{}, :name)})
           ) do
       send_packet(state, guid, packet)
     end
@@ -2926,9 +2943,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
-      if Map.has_key?(state.player_info, guid),
-        do: effect.(state, {:carry, guid, position, opts}),
-        else: state
+      cond do
+        Map.has_key?(state.player_info, guid) ->
+          effect.(state, {:carry, guid, position, opts})
+
+        flight = opts[:flight] ->
+          to = if opts[:ground], do: stand_on_ground(state, position), else: position
+          update_creatures(state, [guid], &CreatureCombat.script_flight(&1, to, flight, now()))
+
+        true ->
+          state
+      end
     end)
   end
 
@@ -3151,6 +3176,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # `socket_id`: the residence's plot it belongs to (`Housing.Plugs.plot_socket_id/2`), as a plug's own units have.
         # `keep_height`: sent at its own height (a console on a wall), not set down on the terrain.
         # `floor`: the height of the floor it is spawned on, a building's, where a flyer comes down (`Zone.CorpseFall`).
+        # `corpse_ms`: how long its body lies there, where that is not the usual time.
         # `scale`: ServerEntityCreate's SetScale, on top of the Creature2 modelScale.
         |> then(
           &Map.merge(
@@ -3174,7 +3200,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               :training_dummy,
               :keeps_wounds,
               :wears,
-              :credit
+              :credit,
+              :corpse_ms
             ])
           )
         )
@@ -3189,6 +3216,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             _ -> &1
           end
         )
+        # `undying`: hit as any other unit, and never killed (`Zone.Creatures`).
+        |> then(&if(opts[:undying], do: Map.put(&1, :undying, true), else: &1))
         # `only_for`: the player the unit is for, shown to no one else (`CreatureView.shown_to?/2`).
         |> then(&if(opts[:only_for], do: Map.put(&1, :only_for, opts[:only_for]), else: &1))
         |> then(&if(overrides == [], do: &1, else: Map.put(&1, :stat_overrides, overrides)))
@@ -3207,6 +3236,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state =
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
 
+          state = EventFoes.placed(state, guid)
           Logger.debug("[Script] Spawned #{creature_id} (#{guid}) at #{inspect(position)}")
 
           state =
@@ -3235,11 +3265,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
-  # `rail:` the spawned unit runs that spline of the client's once (`Zone.Platforms.start/4`).
+  # `rail:` the spawned unit runs that spline of the client's (`Zone.Platforms.start/5`).
   defp send_off(state, _guid, nil), do: state
+  defp send_off(state, guid, spline_id) when is_integer(spline_id), do: send_off(state, guid, {spline_id, :once})
 
-  defp send_off(state, guid, spline_id) do
-    case Platforms.start(state, guid, spline_id, now()) do
+  defp send_off(state, guid, {spline_id, how}) do
+    case Platforms.start(state, guid, spline_id, now(), how) do
       {:ok, state} ->
         state
 
@@ -3395,7 +3426,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
     put(
       state,
-      Enum.reduce(Map.keys(scripts(state).instances), scripts(state), fn key, s ->
+      # (most of a continent's scripts have spawned nothing)
+      Enum.reduce(for({key, %{spawned: spawned}} when spawned != %{} <- scripts(state).instances, do: key), scripts(state), fn key, s ->
         Scripts.update(s, key, fn i ->
           %{
             i
@@ -3577,10 +3609,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           end
 
         # A unit placed tipped over (created in the Free mode) keeps the way it was placed: a hull breach
-        # pulling its victim does not turn to it.
+        # pulling its victim does not turn to it. Nor does a thing whose script says so (`keep_rotation:`).
+        {keep_rotation?, extra} = Map.pop(extra, :keep_rotation, false)
+
         {yaw, pitch, roll} =
-          if get_in(c, [Access.key(:spawn_def, %{}), :mode]) == @mode_free,
-            do: c.entity.rotation,
+          if keep_rotation? or get_in(c, [Access.key(:spawn_def, %{}), :mode]) == @mode_free,
+            do: c.entity.rotation || {0.0, 0.0, 0.0},
             else: {yaw, pitch, roll}
 
         # (`stand_ms:` a script that holds the caster longer than its cast bar: Grond's Thrash, a

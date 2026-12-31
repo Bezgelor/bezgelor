@@ -332,14 +332,15 @@ defmodule BezgelorWorld.Guild.Manager do
         last_online: nil
       }
 
-      Logger.metadata(character_id: cid, character: character.name)
-
       state =
-        state
-        |> put_core(&Core.put_chars(&1, %{cid => facts}))
-        |> monitor(cid, connection)
+        BezgelorWorld.LogPlayer.during([character_id: cid, character: character.name], fn ->
+          state
+          |> put_core(&Core.put_chars(&1, %{cid => facts}))
+          |> monitor(cid, connection)
+          |> run(cid, &Core.login(&1, cid, &2))
+        end)
 
-      {:noreply, run(state, cid, &Core.login(&1, cid, &2))}
+      {:noreply, state}
     end
   end
 
@@ -617,9 +618,7 @@ defmodule BezgelorWorld.Guild.Manager do
         }
 
         # The founder's queued write-behind credits land first, before the fee's transaction.
-        BezgelorDb.WriteBehind.flush(cid)
-
-        case Guilds.create(attrs) do
+        case BezgelorDb.WriteBehind.after_flush(cid, fn -> Guilds.create(attrs) end) do
           {:ok, row} ->
             guild = Store.from_row(row)
             chars = Store.load_chars([cid])

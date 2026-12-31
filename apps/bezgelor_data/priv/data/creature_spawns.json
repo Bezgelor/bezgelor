@@ -562752,7 +562752,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -562813,7 +562813,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -562870,7 +562870,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -562927,7 +562927,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -562984,7 +562984,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563041,7 +563041,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563098,7 +563098,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563155,7 +563155,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563212,7 +563212,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563269,7 +563269,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563326,7 +563326,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563383,7 +563383,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563440,7 +563440,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563497,7 +563497,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563554,7 +563554,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {
@@ -563615,7 +563615,7 @@
           "outfit_info": 0,
           "faction1": 1053,
           "faction2": 1053,
-          "respawn_time_ms": 300000,
+          "respawn_time_ms": 60000,
           "patrol_path_id": null,
           "stat_overrides": [
             {

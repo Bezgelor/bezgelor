@@ -28,8 +28,8 @@ defmodule BezgelorWorld.Imbuements do
   # KillTargetGroups (BezgelorWorld.Quest.ObjectiveRules).
   @kill_types [2, 8, 16]
 
-  # Imbuement quests of one VirtualCollect (32) step, or more, by what gives the virtual item. All are the first and
-  # only imbuement of their items. Those not here are listed in docs/design/designed-values.md, "Imbuements".
+  # Imbuement quests of one VirtualCollect (32) step, or more, by what gives the virtual item, and one of objects that
+  # are only used. All are the first and only imbuement of their items. Those not here are listed in docs/design/designed-values.md, "Imbuements".
   @collecting [
     # objects: The Eldan Giant, Incongruous Implications, Veggie Might!, Eager Egg Hunt, Malevolent Marbles
     9265,
@@ -51,7 +51,9 @@ defmodule BezgelorWorld.Imbuements do
     9298,
     9302,
     # an object, then a walk with a ghost (`BezgelorWorld.Escorts`): An Earnest Request
-    9306
+    9306,
+    # nothing collected, four altars used and then a chest: The Secret of Kel
+    9312
   ]
 
   # ItemImbuementReward type 0: a property bonus.
@@ -59,9 +61,6 @@ defmodule BezgelorWorld.Imbuements do
 
   # ItemImbuementReward type 1: an ItemSpecial, whose `spell4IdOnEquip` is a passive on the wearer while it is worn.
   @reward_special 1
-
-  # Quest2 questCategoryId: ItemImbuements.
-  @quest_category 62
 
   @quest_columns for n <- 0..14, do: :"quest2Id#{String.pad_leading("#{n}", 2, "0")}"
   @reward_columns for n <- 0..14, do: :"itemImbuementRewardId#{String.pad_leading("#{n}", 2, "0")}"
@@ -81,12 +80,33 @@ defmodule BezgelorWorld.Imbuements do
     end
   end
 
-  @doc "Whether `quest_id` is an imbuement quest."
+  @doc """
+  Whether `quest_id` is an imbuement quest: an `ItemImbuement` row names it. The quest category of that name (62) does not
+  tell: it also holds the story around them, which no item asks for ("A Sister Signal" 9270 and 9277, GitHub #2448).
+  """
   @spec quest?(non_neg_integer()) :: boolean()
-  def quest?(quest_id) do
-    case Info.get(quest_id) do
-      {:ok, info} -> Info.field(info, :questCategoryId) == @quest_category
-      _ -> false
+  def quest?(quest_id), do: MapSet.member?(quest_ids(), quest_id)
+
+  # The quests of every row, built once from the client table.
+  defp quest_ids do
+    case :persistent_term.get({__MODULE__, :quest_ids}, nil) do
+      nil ->
+        rows = Store.list(:item_imbuements)
+
+        ids =
+          for row <- rows,
+              column <- @quest_columns,
+              id = Map.get(row, column, 0),
+              id > 0,
+              into: MapSet.new(),
+              do: id
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if rows != [], do: :persistent_term.put({__MODULE__, :quest_ids}, ids)
+        ids
+
+      ids ->
+        ids
     end
   end
 

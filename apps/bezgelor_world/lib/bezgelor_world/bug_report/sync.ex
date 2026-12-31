@@ -25,6 +25,11 @@ defmodule BezgelorWorld.BugReport.Sync do
      player is mailed (`BezgelorWorld.BugReport.Replies`, the bead's `Reply to player:` comment
      is added). The status is marked as told only after the mail was stored, so a failed mail is
      retried by the next run and never sent twice.
+
+     A report its player withdrew (`BezgelorWorld.BugReport.Withdrawal`) is left out of all four: no
+     bead, no mirrored status, no mail. A run reads its reports first, so one withdrawn while it goes on
+     is caught before its bead is made, at the write (`BezgelorDb.BugReports.update_from_tracker/2`) and before
+     the mail.
   5. **Marked beads**: the beads labelled `known-issue` or `retest` (any bead, not only player
      reports) are read with their comments and written to `tracker_issues`
      (`BezgelorDb.BugReports.replace_tracker_issues/1`): their `quest-<id>` and
@@ -113,8 +118,18 @@ defmodule BezgelorWorld.BugReport.Sync do
   defp file_new(summary, by_ref, opts) do
     BugReports.unfiled()
     |> Enum.reduce_while({:ok, summary, MapSet.new()}, fn report, {:ok, summary, new_ids} ->
-      case by_ref[Bead.external_ref(report.id)] do
-        nil ->
+      bead = by_ref[Bead.external_ref(report.id)]
+
+      cond do
+        bead ->
+          link(report, bead["id"])
+          {:cont, {:ok, %{summary | adopted: summary.adopted + 1}, new_ids}}
+
+        # Withdrawn since the reports were read.
+        BugReports.withdrawn?(report.id) ->
+          {:cont, {:ok, summary, new_ids}}
+
+        true ->
           case Br.create(Bead.build(report), opts) do
             {:ok, bead_id} ->
               link(report, bead_id)
@@ -123,22 +138,21 @@ defmodule BezgelorWorld.BugReport.Sync do
             {:error, reason} ->
               {:halt, {:error, {:create_failed, report.id, reason}}}
           end
-
-        bead ->
-          link(report, bead["id"])
-          {:cont, {:ok, %{summary | adopted: summary.adopted + 1}, new_ids}}
       end
     end)
   end
 
   defp link(report, bead_id) do
-    case BugReports.update(report, %{bead_id: bead_id, bead_status: "open", status: "filed", synced_at: DateTime.utc_now()}) do
-      {:ok, report} ->
+    attrs = %{bead_id: bead_id, bead_status: "open", status: "filed", synced_at: DateTime.utc_now()}
+
+    case BugReports.update_from_tracker(report, attrs) do
+      {:error, reason} when reason != :withdrawn ->
+        Logger.warning("[BugReport] report #{report.id}: bead #{bead_id} could not be linked: #{inspect(reason)}")
+
+      # Also one withdrawn while its bead was made: it knows its bead and stays withdrawn.
+      _filed ->
         Logger.info("[BugReport] report #{report.id} filed as #{bead_id}")
         Bezgelor.Events.emit(:bug_filed, %{bug_report_id: report.id, bead_id: bead_id, area: report.area})
-
-      {:error, changeset} ->
-        Logger.warning("[BugReport] report #{report.id}: bead #{bead_id} could not be linked: #{inspect(changeset.errors)}")
     end
   end
 
@@ -180,7 +194,7 @@ defmodule BezgelorWorld.BugReport.Sync do
         attrs = if note, do: Map.put(attrs, :reply_note, note), else: attrs
         attrs = Map.merge(attrs, fix)
 
-        case BugReports.update(report, attrs) do
+        case BugReports.update_from_tracker(report, attrs) do
           {:ok, updated} ->
             if previous != status do
               Logger.info("[BugReport] report #{updated.id}: #{previous} -> #{status} (bead #{updated.bead_id})")
@@ -218,7 +232,9 @@ defmodule BezgelorWorld.BugReport.Sync do
         {report, summary}
       end
 
-    if needs_note? and Keyword.get(opts, :reply, true), do: reply(summary, report, status), else: summary
+    if needs_note? and Keyword.get(opts, :reply, true) and not BugReports.withdrawn?(report.id),
+      do: reply(summary, report, status),
+      else: summary
   end
 
   # Was the player told about `status`? The thank-you for a confirmed fix ("verified") comes after

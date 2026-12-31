@@ -11,11 +11,13 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   `ItemDeleteHandler` (ClientItemDelete).
   """
 
+  alias BezgelorData.Tradeskills
   alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Inventory, as: DbInventory
-  alias BezgelorProtocol.Packets.World.ServerGenericError
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorProtocol.Packets.World.{ServerGenericError, ServerItemError}
   alias BezgelorProtocol.PacketWriter
-  alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Interaction, Inventory, SupplySatchel, Vendor}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
@@ -72,9 +74,9 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
     run_operation(state, label, before, on_commit, fn character_id ->
       case vendor_transaction(character_id, operation) do
-        {:ok, {:saved, model, packets, currency_changes}} ->
+        {:ok, {:saved, model, packets, currency_changes, satchel_items}} ->
           Vendor.publish_currency(character_id, currency_changes, currency_reason)
-          EconomyEvents.items(character_id, Inventory.item_deltas(model), item_reason)
+          EconomyEvents.items(character_id, Inventory.item_deltas(model) ++ satchel_items, item_reason)
           {:saved, model, packets}
 
         {:ok, refusal} ->
@@ -108,7 +110,7 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
           {:save_failed, reason} ->
             Logger.warning("[Inventory] #{label} failed to save: #{inspect(reason)}")
             Vendor.restore_session(vendor_session)
-            reply(before, state)
+            reply(before ++ not_saved(reason), state)
 
           # a refusal is any packet struct: a ServerItemError, or a guild result for a repair a guild won't pay
           {:error, %{__struct__: _} = error} ->
@@ -124,6 +126,13 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
         end
     end
   end
+
+  # What the player is told of a change that was refused as it was written.
+  defp not_saved(:timeout), do: [still_saving()]
+  defp not_saved(:item_inventory_full), do: [%ServerItemError{error_code: :item_inventory_full}]
+  # Something else took from the stack, or moved the item, since the change was planned.
+  defp not_saved(stale) when stale in [:stale_stack, :stale_item], do: [%ServerItemError{error_code: :item_unknown_item}]
+  defp not_saved(_reason), do: []
 
   defp plan(character_id, operation, locked?) do
     read_opts = [flush_pending: not locked?]
@@ -152,12 +161,14 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     # use persisted rows, not the optimistic inventory overlay, for the plan.
     # Keep new loot out of the queue until the exchange has committed.
     Inventory.with_write_lock(character_id, fn ->
-      with :ok <- WriteBehind.flush(character_id, [:inventory, :currency, :paths]) do
-        Repo.transaction(fn ->
-          case Characters.lock_for_write(character_id) do
-            :ok -> save_vendor_plan(character_id, operation)
-            {:error, reason} -> Repo.rollback(reason)
-          end
+      with :ok <- WriteBehind.flush(character_id, [:inventory, :currency, :paths, :satchel]) do
+        WriteBehind.refuse_locked(fn ->
+          Repo.transaction(fn ->
+            case Characters.lock_for_write(character_id) do
+              :ok -> save_vendor_plan(character_id, operation)
+              {:error, reason} -> Repo.rollback(reason)
+            end
+          end)
         end)
       end
     end)
@@ -167,16 +178,32 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
 
   defp save_vendor_plan(character_id, operation) do
     with {:ok, model, deltas, after_packets} <- plan(character_id, operation, true) do
+      {from_satchel, deltas} = Enum.split_with(deltas, &match?({{:satchel, _}, _}, &1))
+
       {rewards, currency_changes} =
         Vendor.stage_currency(character_id, deltas, flush_pending: false)
 
       # Splits and moves can still touch the item rows without taking the
       # character lock. A stale stack rolls back the items and the price.
       case Inventory.commit(model, emit: false, flush_pending: false, check_stack_changes: true) do
-        {:ok, packets} -> {:saved, model, rewards ++ packets ++ after_packets, currency_changes}
-        {:error, reason} -> Repo.rollback(reason)
+        {:ok, packets} ->
+          satchel_packets = pay_from_satchel(character_id, from_satchel)
+          satchel_items = for {{:satchel, id}, n} <- from_satchel, do: {Tradeskills.material(id).item2IdStatRevolution, n}
+          {:saved, model, rewards ++ packets ++ satchel_packets ++ after_packets, currency_changes, satchel_items}
+
+        {:error, reason} ->
+          Repo.rollback(reason)
       end
     end
+  end
+
+  # What a purchase pays from the supply satchel (`Vendor.purchase/5`), in the purchase's transaction.
+  defp pay_from_satchel(_character_id, []), do: []
+
+  defp pay_from_satchel(character_id, deltas) do
+    before = SupplySatchel.stored(character_id)
+    left = Enum.reduce(deltas, before, fn {{:satchel, id}, n}, s -> Map.update!(s, id, &(&1 + n)) end)
+    SupplySatchel.save(character_id, before, left)
   end
 
   # CollectItem quest objectives count what's in the bags.
@@ -211,14 +238,16 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
     # the character lock. Do not wait for the writer again inside this repair.
     with :ok <- WriteBehind.flush(character_id),
          {:ok, {packets, currency_changes}} <-
-           Repo.transaction(fn ->
-             {rewards, currency_changes} =
-               Vendor.stage_currency(character_id, deltas, flush_pending: false)
+           WriteBehind.refuse_locked(fn ->
+             Repo.transaction(fn ->
+               {rewards, currency_changes} =
+                 Vendor.stage_currency(character_id, deltas, flush_pending: false)
 
-             case Inventory.commit(model, [flush_pending: false] ++ item_opts(item_reason)) do
-               {:ok, packets} -> {rewards ++ packets, currency_changes}
-               {:error, reason} -> Repo.rollback(reason)
-             end
+               case Inventory.commit(model, [flush_pending: false] ++ item_opts(item_reason)) do
+                 {:ok, packets} -> {rewards ++ packets, currency_changes}
+                 {:error, reason} -> Repo.rollback(reason)
+               end
+             end)
            end) do
       Vendor.publish_currency(character_id, currency_changes, currency_reason)
       {:ok, packets}
@@ -248,6 +277,11 @@ defmodule BezgelorWorld.Handler.InventoryHandler do
   rescue
     error -> {:error, Exception.message(error)}
   end
+
+  @doc "The answer to a request refused because the player's earlier changes are still being written."
+  @spec still_saving() :: struct()
+  def still_saving,
+    do: ServerChat.system("Your last changes are still being saved. Nothing was done. Please try again.")
 
   defp item_opts(nil), do: []
   defp item_opts(reason), do: [reason: reason]
