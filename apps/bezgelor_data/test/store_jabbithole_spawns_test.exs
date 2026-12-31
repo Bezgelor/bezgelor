@@ -88,6 +88,93 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
            ]
   end
 
+  test "the staff of the Alpha Complex's two camps is each camp's own" do
+    # One name has a unit for each side ("Dominion - Flavor 1", "Exile - Flavor 1"); the archive names both alike.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+    of = fn id -> Enum.filter(zone.creature_spawns, &(&1.creature_id == id)) end
+
+    away = fn %{position: [x, _, z]}, %{position: [x2, _, z2]} ->
+      :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2))
+    end
+
+    exile = [40_207, 40_209, 40_211, 46_149, 54_038, 54_044]
+    dominion = [40_212, 40_215, 40_216, 46_154, 53_963, 53_964]
+
+    for {warbot, own, own_side, others} <- [
+          {45_815, exile, 171, dominion},
+          {45_813, dominion, 170, exile}
+        ] do
+      beside = fn ids ->
+        for id <- ids,
+            unit <- of.(id),
+            Enum.any?(of.(warbot), &(away.(unit, &1) < 100.0)),
+            do: unit
+      end
+
+      assert length(beside.(own)) > 20
+      assert Enum.all?(beside.(own), &(&1.faction1 == own_side))
+
+      assert beside.(others) == [],
+             "enemies in the camp of #{warbot}: #{inspect(for u <- beside.(others), do: {u.creature_id, u.position})}"
+    end
+
+    # The Eldan Probes are Farside's own, friendly to both sides; 18002 is Galeras's, of the Dominion's side.
+    assert of.(18_002) == []
+    assert length(of.(46_167)) == 16
+    assert Enum.all?(of.(46_167), &(&1.faction1 == 219))
+
+    # Three of the Settlers' Corporate Vendors are in a camp of the Dominion's, three in one of the Exiles'.
+    assert Enum.sort(for %{position: [_, _, z], faction1: 170} <- of.(28_975), do: round(z)) == [
+             -12_025,
+             -5390,
+             -5206
+           ]
+
+    assert Enum.sort(for %{position: [_, _, z], faction1: 171} <- of.(28_970), do: round(z)) == [
+             -12_021,
+             -5631,
+             -5353
+           ]
+  end
+
+  test "a quest giver of Farside stands on the client's marker, and no second copy of him beside it" do
+    # The archive's copy of another place (a hologram, a holdout's Rusty) stood on the marker and the giver 3 m off.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+
+    %{"spawns" => designed} =
+      Application.app_dir(:bezgelor_data, "priv/data/designed_spawns.json")
+      |> File.read!()
+      |> Jason.decode!()
+
+    name = fn id ->
+      {:ok, creature} = Store.get(:creatures, id)
+      Map.get(creature, :localizedTextIdName) || Map.fetch!(creature, :name_text_id)
+    end
+
+    for giver <- [27_404, 27_780, 27_787, 38_211, 38_212, 38_213, 38_215, 38_532, 38_533, 45_786] do
+      # Artemis Zin (38212) has a second place in the zone; each of a giver's places is on a marker.
+      spawns =
+        Enum.filter(designed, &(&1["world_id"] == @farside and &1["creature_id"] == giver))
+
+      assert spawns != [], "#{giver} has no spawn"
+
+      for %{"position" => [x, _, z], "basis" => basis} <- spawns do
+        [_, marker] = Regex.run(~r/WorldLocation2 (\d+)/, basis)
+        {:ok, at} = Store.get(:world_locations, String.to_integer(marker))
+        assert_in_delta x, at.position0, 0.01, "#{giver}"
+        assert_in_delta z, at.position2, 0.01, "#{giver}"
+
+        same =
+          for %{creature_id: id, position: [x2, _, z2]} <- zone.creature_spawns,
+              :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2)) < 5.0,
+              name.(id) == name.(giver),
+              do: id
+
+        assert same == [], "#{inspect(same)} beside #{giver}"
+      end
+    end
+  end
+
   test "one Caretaker stands at each place that has a quest of his" do
     # The Exiles' giver of 7939 (37916) stood in the Caretakers of 8005 and 8787 to 8790 as well.
     {:ok, zone} = Store.get_creature_spawns(@farside)

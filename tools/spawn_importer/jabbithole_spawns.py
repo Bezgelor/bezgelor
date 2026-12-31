@@ -955,7 +955,53 @@ WRONG_ROWS = [
     (1421, 43669, None, None, "Belle Walker as the enemy of the Halon Ring (7814), 3 m from the quest giver of the name (38211), "
      "whom the archive saw"),
     (1421, 50803, None, None, "the hostile Kezrek Warbringer of a fight in world 2352; the sightings are of the friendly "
-     "quest units of the name (27957 to 27962, 44721), and he stood a metre from two of them"),
+     "quest units of the name (27957, 27958, 27960, 27962, 44721), and he stood a metre from two of them"),
+    # The flavor units of the first tract's camps. The archive has one creature for a name, and both sides' camps have the
+    # name: the Dominion's camps lie south of z -1540, the Exiles' north of it. Each unit below has the faction of the
+    # other side by its Creature2 row and attacked the players who live there; the one put in its place is the camp's own
+    # with the same name and part ("Flavor 1" for "Flavor 1"). Only places with a guard, vendor, or quest giver of the
+    # camp's side within 120 m and none of the other's: the domes between the camps are left as they are.
+    (1421, 40207, 40212, (-2098.0, -1967.0), "Bio-Dome Researcher, the Exiles' (faction 171), in a Dominion camp: \"Dominion - Flavor 1\" (170)"),
+    (1421, 40207, 40212, (-1961.0, -1955.0), "the same"),
+    (1421, 40207, 40212, (-1900.0, -1898.0), "the same"),
+    (1421, 40207, 40212, (-1868.0, -1844.0), "the same"),
+    (1421, 40211, 40216, (-2102.0, -1968.0), "Bio-Dome Archaeologist, the Exiles' (171), in a Dominion camp: \"Dominion - Flavor 4\" (170)"),
+    (1421, 40211, 40216, (-1900.0, -1898.0), "the same"),
+    (1421, 40211, 40216, (-1856.0, -1854.0), "the same"),
+    (1421, 53963, 54038, (-1252.0, -1217.0), "Bio-Dome Engineer, the Dominion's Chua (170), in an Exile camp: the Granok (171)"),
+    (1421, 53963, 54038, (-1191.0, -1189.0), "the same"),
+    (1421, 53963, 54038, (-1175.0, -1173.0), "the same"),
+    (1421, 53963, 54038, (-1129.0, -1117.0), "the same"),
+    (1421, 53963, 54038, (-1109.0, -1107.0), "the same"),
+    (1421, 53963, 54038, (-1099.0, -1097.0), "the same"),
+    (1421, 53963, 54038, (-1084.0, -1050.0), "the same"),
+    (1421, 53963, 54038, (-994.0, -985.0), "the same"),
+    (1421, 53964, 54044, (-1224.0, -1218.0), "Bio-Dome Biologist, the Dominion's Mechari (170), in an Exile camp: the Aurin (171)"),
+    (1421, 53964, 54044, (-1191.0, -1189.0), "the same"),
+    (1421, 53964, 54044, (-1175.0, -1173.0), "the same"),
+    (1421, 53964, 54044, (-1159.0, -1157.0), "the same"),
+    (1421, 53964, 54044, (-1110.0, -1108.0), "the same"),
+    (1421, 53964, 54044, (-1080.0, -1039.0), "the same"),
+    (1421, 53964, 54044, (-1010.0, -982.0), "the same"),
+    (1421, 46149, 46154, (-1902.0, -1900.0), "Bio-Dome Surveyor, the Exiles' (171), in the Dominion's camp: \"Dom Flavor\" (170)"),
+    (1421, 40209, 40215, (-1868.0, -1866.0), "Bio-Dome Geologist, the Exiles' (171), in the Dominion's camp: \"Dominion - "
+     "Flavor 3\" (170)"),
+    (1421, 28970, 28975, (-5391.0, -5389.0), "the Settlers' Protostar Corporate Vendor of the Exiles (171) in the Dominion's camp: "
+     "\"Settler - Dominion Farside Tract 2\" (170)"),
+    (1421, 28970, 28975, (-5207.0, -5205.0), "the same"),
+    (1421, 28970, 28975, (-12026.0, -12024.0), "the same, at the Dominion's side of the Derelict Silo: WorldLocation2 22475, "
+     "the depot of the Dominion's 29010"),
+    (1421, 18002, 46167, None, "Eldan Probe, \"Q4850 Horde Bot - Galeras\" of level 15 to 18 and the Dominion's side (170), in the "
+     "camps of both sides; Farside's own of the name is 46167, friendly to both (219)"),
+    # A second copy of a quest giver, from another place, 3 m from him: the archive saw him.
+    (1421, 26081, None, None, "Kevo of Levian Bay (5864), beside Farside's Kevo (38215)"),
+    (1421, 14515, None, None, "Rusty of a holdout in Algoroc, beside Farside's Rusty (38532)"),
+    (1421, 23449, None, None, "Bolt of Algoroc (4826), beside Farside's Bolt (38533)"),
+    (1421, 49696, None, None, "the hologram of Artemis Zin of another place, beside Farside's Artemis Zin (38212)"),
+    (1421, 49697, None, None, "the hologram of Dorian Walker of another place, beside Farside's Dorian Walker (38213)"),
+    (1421, 50149, None, (-6418.0, -6416.0), "the hologram of the Dominion's arkship, beside Commander Durek (27780)"),
+    (1421, 50149, None, (-6513.0, -6511.0), "the same, beside Commander Durek (27787)"),
+    (1421, 50149, None, (-5505.0, -5503.0), "the same, beside Commander Durek (27404)"),
 ]
 
 
