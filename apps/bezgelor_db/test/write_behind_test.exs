@@ -94,6 +94,28 @@ defmodule BezgelorDb.WriteBehindTest do
     assert :ok = Task.await(flusher)
   end
 
+  test "nothing runs after a flush that was not made in time", %{cid: cid} do
+    test = self()
+    settings = Application.get_env(:bezgelor_db, :write_behind)
+    other = cid - 1_000_000
+    :ok = WriteBehind.enqueue(cid, :character, gated(test, :xp))
+    assert_receive {:started, :xp}
+    Application.put_env(:bezgelor_db, :write_behind, Keyword.put(settings, :flush_timeout, 50))
+    run = fn -> send(test, :ran) end
+
+    capture_log(fn ->
+      assert {:error, :timeout} = WriteBehind.flush_many([other, cid])
+      assert {:error, :timeout} = WriteBehind.after_flush([other, cid], run)
+      assert {:error, :timeout} = WriteBehind.transaction(cid, run)
+    end)
+
+    refute_received :ran
+    Application.put_env(:bezgelor_db, :write_behind, settings)
+    send(writer(cid), {:go, :xp})
+    assert :ran = WriteBehind.after_flush([other, cid], run)
+    assert {:ok, :ran} = WriteBehind.transaction(cid, run)
+  end
+
   test "a keyed job is skipped when a later one has its key and no keyless job is between", %{
     cid: cid
   } do

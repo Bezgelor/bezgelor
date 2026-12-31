@@ -568,6 +568,166 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     end
   end
 
+  test "the path a player changes away from is still unlocked in the next zone" do
+    # The path chosen at character creation: active, and never saved until it earns experience.
+    {info, _} = PlayerPaths.request(info(), {:force_unlock, 2})
+    {info, out} = PlayerPaths.request(info, {:change, 2, false})
+    assert [<<0x00>>] = payloads(out, :server_path_change_result)
+    assert info.path.entries[0].unlocked
+
+    next_zone = info(%{active_path: 2})
+    assert next_zone.path.entries[0].unlocked
+    assert next_zone.path.entries[2].unlocked
+    refute next_zone.path.entries[1].unlocked
+  end
+
+  describe "paths and service tokens" do
+    alias BezgelorDb.AccountCurrencies
+    alias BezgelorWorld.Account.Currencies
+
+    # GameFormula 2365 (unlock) and 2366 (activate while cooling down): what the client's
+    # GetPathUnlockCost and GetPathChangeCooldownBypassCost show in its service token prompt.
+    @unlock_cost 60
+    @bypass_cost 10
+
+    setup do
+      account = create_account()
+      {:ok, account_id: account.id}
+    end
+
+    defp tokens(account_id), do: AccountCurrencies.balance(account_id, Currencies.service_token())
+
+    defp give_tokens(account_id, amount),
+      do: {:ok, _, _} = Currencies.grant(account_id, Currencies.service_token(), amount, "test")
+
+    defp unlocked(info, path), do: put_in(info.path.entries[path].unlocked, true)
+
+    test "a path is unlocked for 60 service tokens", %{account_id: account_id} do
+      give_tokens(account_id, 100)
+      {info, out} = PlayerPaths.request(info(%{account_id: account_id}), {:unlock, 2})
+      oracle!(out)
+
+      assert [<<0x00, 0b0101>>] = payloads(out, :server_path_unlock_result)
+      assert info.path.entries[2].unlocked
+      assert MemoryStore.dump(@character_id).entries[2].unlocked
+      assert tokens(account_id) == 100 - @unlock_cost
+      # the client is told its new balance, and nothing is active that wasn't
+      assert :server_account_currency_grant in opcodes(out)
+      assert info.path.active == 0
+
+      # bought already: not a second time
+      {_info, out} = PlayerPaths.request(info, {:unlock, 2})
+      assert [<<0xA2, _>>] = payloads(out, :server_path_unlock_result)
+      assert tokens(account_id) == 100 - @unlock_cost
+    end
+
+    test "one token short, a path stays locked and nothing is taken", %{account_id: account_id} do
+      give_tokens(account_id, @unlock_cost - 1)
+      {info, out} = PlayerPaths.request(info(%{account_id: account_id}), {:unlock, 2})
+      oracle!(out)
+
+      assert [<<0xA3, 0b0001>>] = payloads(out, :server_path_unlock_result)
+      refute info.path.entries[2].unlocked
+      assert MemoryStore.dump(@character_id).entries == %{}
+      assert tokens(account_id) == @unlock_cost - 1
+    end
+
+    test "10 service tokens activate a path while the change cools down", %{account_id: account_id} do
+      give_tokens(account_id, 15)
+      {info, _} = PlayerPaths.request(unlocked(info(%{account_id: account_id}), 2), {:force_change, 2})
+      info = unlocked(info, 0)
+
+      # without tokens the player waits
+      {info, out} = PlayerPaths.request(info, {:change, 0, false})
+      assert [<<0xA6>>] = payloads(out, :server_path_change_result)
+
+      {info, out} = PlayerPaths.request(info, {:change, 0, true})
+      oracle!(out)
+      assert [<<0x00>>] = payloads(out, :server_path_change_result)
+      assert info.path.active == 0
+      assert MemoryStore.dump(@character_id).active_path == 0
+      assert :server_account_currency_grant in opcodes(out)
+      assert tokens(account_id) == 15 - @bypass_cost
+
+      # the change starts a new cooldown, and 5 tokens don't pay for it
+      {info, out} = PlayerPaths.request(info, {:change, 2, true})
+      assert [<<0xA4>>] = payloads(out, :server_path_change_result)
+      assert info.path.active == 0
+      assert tokens(account_id) == 15 - @bypass_cost
+    end
+
+    test "tokens are not taken for a locked path, nor once the cooldown is over", %{account_id: account_id} do
+      give_tokens(account_id, 100)
+      {info, _} = PlayerPaths.request(unlocked(info(%{account_id: account_id}), 2), {:force_change, 2})
+
+      {info, out} = PlayerPaths.request(info, {:change, 3, true})
+      assert [<<0xA5>>] = payloads(out, :server_path_change_result)
+      assert tokens(account_id) == 100
+
+      later = DateTime.add(DateTime.utc_now(), 1801, :second)
+      {info, out} = PlayerPaths.change_path(unlocked(info, 0), 0, true, now: later)
+      assert [<<0x00>>] = payloads(out, :server_path_change_result)
+      assert info.path.active == 0
+      refute :server_account_currency_grant in opcodes(out)
+      assert tokens(account_id) == 100
+    end
+
+    test "a server whose store is free takes no tokens", %{account_id: account_id} do
+      BezgelorWorld.Storefront.Mode.put(:free)
+      on_exit(fn -> BezgelorWorld.Storefront.Mode.put(:paid) end)
+
+      {info, out} = PlayerPaths.request(info(%{account_id: account_id}), {:unlock, 1})
+      assert [<<0x00, 0b0011>>] = payloads(out, :server_path_unlock_result)
+      assert MemoryStore.dump(@character_id).entries[1].unlocked
+      {info, _} = PlayerPaths.request(info, {:change, 1, false})
+      {info, out} = PlayerPaths.request(info, {:change, 0, true})
+      assert [<<0x00>>] = payloads(out, :server_path_change_result)
+      assert info.path.active == 0
+      assert tokens(account_id) == 0
+    end
+  end
+
+  describe "paths and service tokens in the database" do
+    alias BezgelorDb.{AccountCurrencies, Paths}
+    alias BezgelorWorld.Account.Currencies
+
+    setup do
+      store = Application.get_env(:bezgelor_world, :path_store)
+      Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.DbStore)
+      on_exit(fn -> Application.put_env(:bezgelor_world, :path_store, store) end)
+
+      {account, character} = account_with_character()
+      {:ok, _, _} = Currencies.grant(account.id, Currencies.service_token(), 100, "test")
+      {:ok, account_id: account.id, character_id: character.id}
+    end
+
+    test "what was paid for is still there after a relog", %{account_id: account_id, character_id: id} do
+      player = %{id: id, account_id: account_id}
+      {info, _} = PlayerPaths.request(info(player), {:force_unlock, 1})
+      {info, _} = PlayerPaths.request(info, {:change, 1, false})
+      {info, _} = PlayerPaths.request(info, {:unlock, 2})
+      {info, _} = PlayerPaths.request(info, {:change, 2, true})
+      assert info.path.active == 2
+
+      # saved with the payment, not later: read past the write-behind queue
+      assert Paths.entries(id, 2)[2].unlocked
+      assert BezgelorDb.Repo.get!(BezgelorDb.Schema.Character, id).active_path == 2
+      assert AccountCurrencies.balance(account_id, Currencies.service_token()) == 30
+
+      again = info(Map.put(player, :active_path, 2))
+      assert again.path.entries[1].unlocked and again.path.entries[2].unlocked
+      assert again.path.activated_at
+    end
+
+    test "a path that can't be saved is not paid for", %{account_id: account_id} do
+      # (no character has this id, so the database refuses its path row)
+      {info, out} = PlayerPaths.request(info(%{id: 2_000_000_000, account_id: account_id}), {:unlock, 2})
+      assert [<<0xA3, 0b0001>>] = payloads(out, :server_path_unlock_result)
+      refute info.path.entries[2].unlocked
+      assert AccountCurrencies.balance(account_id, Currencies.service_token()) == 100
+    end
+  end
+
   test "describe lists the current episode's missions" do
     {info, _} = PlayerPaths.entered(info(), @algoroc)
     {_info, out} = PlayerPaths.request(info, :describe)

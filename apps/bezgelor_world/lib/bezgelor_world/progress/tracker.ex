@@ -23,12 +23,14 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerAchievementList
-  alias BezgelorWorld.Progress.{Achievements, Effects, Engine, PlayerCache, Store, Titles}
+  alias BezgelorWorld.Progress.{Achievements, Effects, Engine, Owed, PlayerCache, Store, Titles}
 
   require Logger
 
   # Timed titles (CharacterTitle lifeTimeSeconds) count down once a minute.
   @title_tick_ms 60_000
+  # The reputation a hand-in is owed, when the database did not take it.
+  @settle_again_ms 5_000
 
   # `listed_to`: the connection that has had the achievement list (`list_once/1`).
   defstruct [:engine, :connection, :monitor, :pending, :zone, :guid, :timer, :ticked_at, :listed_to]
@@ -49,11 +51,18 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   # Server
 
+  # A tracker starts from what is saved. Without it there is none, and the login is refused.
   @impl true
-  def init(%{character: character, connection: connection}) do
+  def init(%{character: character} = args) do
     Logger.metadata(character_id: character.id, character: character.name)
-    loaded = Store.impl().load(character.id)
 
+    case Store.read(character.id) do
+      {:ok, loaded} -> start(args, loaded)
+      {:error, reason} -> {:stop, reason}
+    end
+  end
+
+  defp start(%{character: character, connection: connection}, loaded) do
     engine =
       Engine.new(
         character.id,
@@ -81,6 +90,10 @@ defmodule BezgelorWorld.Progress.Tracker do
         "#{map_size(engine.reputation)} reputations"
     )
 
+    # Reputation of a hand-in that nobody was left to add (`handle_info({:progress, {:owed, ...}})`).
+    for {ref, entry} <- Map.get(loaded, :owed, []),
+        do: send(self(), {:progress, {:owed, ref, Owed.gains(entry)}})
+
     # Level achievements for a character that was already past the level when
     # this system started counting (idempotent: a completed one stays complete).
     if is_integer(character[:level]), do: send(self(), {:progress, {:level, character.level}})
@@ -101,6 +114,50 @@ defmodule BezgelorWorld.Progress.Tracker do
     engine = update_in(engine.achievements.rows, &Map.merge(&1, rows))
     cache(state, engine)
     {:noreply, %{state | engine: engine}}
+  end
+
+  # The reputation of a quest hand-in, stored with it as owed (`Zone.PlayerQuests`): the amounts and taking the entry off
+  # are one write, so it is added once. When it cannot be written it is tried again, and the next login adds it too.
+  def handle_info({:progress, {:owed, ref, gains}}, state) do
+    state = list_once(state)
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    {engine, effects} =
+      Enum.reduce(gains, {state.engine, []}, fn gain, {engine, effects} ->
+        {engine, more} = Engine.handle(engine, gain, now)
+        {engine, effects ++ more}
+      end)
+
+    {writes, others} = Enum.split_with(effects, &write?/1)
+
+    case Store.impl().settle(engine.character_id, ref, fn -> run(writes, state) end) do
+      {:ok, _} ->
+        run(others, state)
+        cache(state, engine)
+        for gain <- gains, do: BezgelorWorld.Guild.Manager.member_event(engine.character_id, gain)
+        {:noreply, schedule(%{state | engine: engine})}
+
+      # Written before, by a try whose answer was lost: the amounts are in the store, not here.
+      {:error, :settled} ->
+        case Store.read(engine.character_id) do
+          {:error, :unavailable} ->
+            Process.send_after(self(), {:progress, {:owed, ref, gains}}, @settle_again_ms)
+            {:noreply, state}
+
+          {:ok, %{reputations: stored}} when map_size(stored) > 0 ->
+            engine = %{state.engine | reputation: stored}
+            cache(state, engine)
+            {:noreply, %{state | engine: engine}}
+
+          _ ->
+            {:noreply, state}
+        end
+
+      {:error, reason} ->
+        Logger.error("[Progress] Reputation of a hand-in not stored, still owed: #{inspect(reason, limit: 8)}")
+        Process.send_after(self(), {:progress, {:owed, ref, gains}}, @settle_again_ms)
+        {:noreply, state}
+    end
   end
 
   def handle_info({:progress, event}, state) do
@@ -280,6 +337,8 @@ defmodule BezgelorWorld.Progress.Tracker do
       guid: state.guid
     })
   end
+
+  defp write?(effect), do: effect |> elem(0) |> Atom.to_string() |> String.starts_with?("save_")
 
   # (Re)arm the title countdown while a timed title is owned.
   defp schedule(%{timer: nil} = state) do

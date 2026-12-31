@@ -9,12 +9,14 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   server cannot credit from its data is a gap, returned with the reason (`describe_gap/2` words it for the
   report) and never played around:
 
-    * **Door** (12): activating or killing one of its creatures completes it. A door row that names none
-      (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
+    * **Door** (12): activating or killing one of its targets completes it; a door without targets completes at its
+      entrance or in its inside zone (`Explorer.door_by_entrance?/2`, `door_inside?/2`). A door row that names no
+      creature (`PathExplorerDoor` with no target group and entrances with creature 0) has nothing to use.
     * **Scavenger hunt** (13): activate the start creature, then solve every clue: an ActivateCreature clue by
       activating a unit of its creatures, a CreatureDrop clue by killing one, a Dig clue by searching within
-      its radius of its place. A clue that names no creature (creature and group 0), or a
-      creature with no spawn in the world, cannot be solved, so the hunt cannot be finished.
+      its radius of its place. A clue that names no creature (creature and group 0) and has no unit of its own
+      (`Explorer.clue_units/0`), or a creature with no spawn in the world, cannot be solved, so the hunt cannot be
+      finished.
   """
 
   alias BezgelorData.Paths, as: PathData
@@ -239,9 +241,8 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   # -- power maps (18) -------------------------------------------------------------------------------
 
   @doc """
-  A power map mission has no plan: the client runs the minigame (orbs placed by the client from the
-  PathExplorerPowerMap row, announced by ServerPathExplorerPowerMapStarted / Waiting), and the server only counts
-  each ClientPathExplorerPowerMapProgress without any orb, place or Started message of its own. `{:error, :power_map}`.
+  A power map (TRACKING) mission has no plan: the bot does not follow a traveler
+  (`BezgelorWorld.Path.Tracking`). `{:error, :power_map}`.
   """
   @spec power_map_plan(map()) :: {:error, reason()}
   def power_map_plan(_row), do: {:error, :power_map}
@@ -270,7 +271,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
   def describe_gap(id, :no_door_creature) do
     door = PathData.mission(id) |> Map.get(:objectId)
 
-    "path mission #{id} (door): server gap, PathExplorerDoor #{door} names no activate or kill creature and its entrances have no surface creature; the server credits a door only by a creature"
+    "path mission #{id} (door): server gap, PathExplorerDoor #{door} names no activate or kill creature and its entrances have no surface creature; no use or kill can complete it"
   end
 
   def describe_gap(id, {:door_no_spawn, ids}),
@@ -301,7 +302,16 @@ defmodule BezgelorWorld.DayOne.ExplorerPlan do
     row = PathData.mission(id)
     map = PathData.row(:power_map, row.objectId) || %{}
 
-    "path mission #{id} (power map): server gap, the orbs are not modelled (PathExplorerPowerMap #{row.objectId}: collect #{Map.get(map, :collectQuantity, "?")}, threshold #{Map.get(map, :distanceThreshold, "?")}, no orb places or creatures in the data, and the server never sends ServerPathExplorerPowerMapStarted); the server counts each ClientPathExplorerPowerMapProgress unchecked, which a bot could only fake"
+    collect = Map.get(map, :collectQuantity, "?")
+    threshold = Map.get(map, :distanceThreshold, "?")
+
+    case BezgelorWorld.Path.Tracking.plan(id) do
+      {:ok, _plan} ->
+        "path mission #{id} (power map): bot gap, it does not follow a traveler (collect #{collect}, threshold #{threshold})"
+
+      :error ->
+        "path mission #{id} (power map): server gap, no row in path_tracking.json (collect #{collect}, threshold #{threshold})"
+    end
   end
 
   def describe_gap(id, {:clue_no_site, index}),

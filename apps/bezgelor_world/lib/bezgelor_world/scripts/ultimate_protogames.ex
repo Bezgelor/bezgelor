@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       and the **rules** that the client's optional and challenge objectives become: `within` (a clock between two moments),
       `no_death`, `hits` (a spell must not hit a player more than `max` times), `kills` (n of a kind, in a window), `event`
       (something a boss or the room reports, counted or forbidden), `lifetime` (a creature of a wave must not outlive `ms`
-      from its wave's arrival) and `unbuilt` (failed when the room begins, so that no
+      from its wave's arrival), `health_low` (each of its creatures stands at `pct` percent of its health or less at one
+      moment, before one of them is destroyed) and `unbuilt` (failed when the room begins, so that no
       points are given for what is not built);
     * between rooms the group is put at the next start after the loot time (20 s); the room begins when a living player
       steps out of the starter ring (`routes.transfer.ring_m` around the start), checked from 6 s after arrival; the turnstile
@@ -45,6 +46,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   @fast_wave_ms 30_000
   @big_crate 62_549
   @tanks [62_542, 62_543, 62_546]
+  # How often a `health_low` rule looks at its creatures (ours).
+  @health_low_ms 500
   @tank_fast_ms 60_000
   @big_crate_fast_ms 60_000
   @veggie 62_674
@@ -239,6 +242,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def on_timer({:next_boss, index}, _data, ctx), do: guard(state(ctx), index, &spawn_boss(&1, ctx))
   def on_timer({:within, index, id}, _data, ctx), do: guard(state(ctx), index, &within_expired(&1, ctx, id))
   def on_timer({:lifetime, index, id, n}, _data, ctx), do: guard(state(ctx), index, &lifetime_expired(&1, ctx, id, n))
+  def on_timer({:health_low, index}, _data, ctx), do: guard(state(ctx), index, &health_low(&1, ctx))
   def on_timer({:room_time, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, true))
   def on_timer({:room_fail, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, false))
   def on_timer({:regroup, index}, _data, ctx), do: guard(state(ctx), index, &regroup(&1, ctx))
@@ -365,7 +369,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
           is_integer(ms),
           do: {:timer, {name, index}, ms}
 
-    {a0 ++ a1 ++ a2 ++ a3 ++ timers, s}
+    {a0 ++ a1 ++ a2 ++ a3 ++ timers ++ health_low_timer(s.room), s}
   end
 
   # The objectives the client shows from the start (not the timed ones: the event's own clock would run them),
@@ -738,6 +742,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
     case s.room do
       %{done: false} = room ->
+        {a0, s} = health_low_lost(s, id)
         {a1, s} = count_kill(s, ctx, id)
         {a2, s} = if id in @tanks, do: tank_down(s, ctx), else: {[], s}
         {a3, s} = if id == @big_crate, do: big_crate(s, ctx), else: {[], s}
@@ -745,7 +750,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         {a5, s} = check_waves(s, ctx)
         {a6, s} = if room.pending_boss == id and s.room.bosses_spawned == [], do: spawn_boss(s, ctx), else: {[], s}
         {a7, s} = check_done(s, ctx)
-        {a1 ++ a2 ++ a3 ++ a4 ++ a5 ++ a6 ++ a7, s}
+        {a0 ++ a1 ++ a2 ++ a3 ++ a4 ++ a5 ++ a6 ++ a7, s}
 
       _ ->
         :ok
@@ -876,6 +881,52 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         %{status: :hold, cfg: %{"kind" => ^kind}} -> {acc ++ [{:public_event, :fail, @event, id}], put_rule(s, id, :failed)}
         _ -> {acc, s}
       end
+    end)
+  end
+
+  # `health_low` rules ("get all of the tanks to 50% health without destroying any of them"): looked at every
+  # `@health_low_ms` while one is open.
+  defp health_low_timer(room) do
+    if Enum.any?(room.rules, &match?({_, %{status: :hold, cfg: %{"kind" => "health_low"}}}, &1)),
+      do: [{:timer, {:health_low, room.index}, @health_low_ms}],
+      else: []
+  end
+
+  defp health_low(%{room: room} = s, ctx) do
+    {actions, s} =
+      Enum.reduce(room.rules, {[], s}, fn
+        {id,
+         %{
+           status: :hold,
+           cfg: %{"kind" => "health_low", "creatures" => creatures, "pct" => pct} = rc
+         }},
+        {acc, s} ->
+          low? = fn creature ->
+            units = Context.creatures(ctx, creature)
+            units != [] and Enum.all?(units, &(&1.alive? and &1.health_pct <= pct))
+          end
+
+          if Enum.all?(creatures, low?),
+            do: {acc ++ ensure(rc, id), put_rule(s, id, :done)},
+            else: {acc, s}
+
+        _, acc ->
+          acc
+      end)
+
+    {actions ++ health_low_timer(s.room), s}
+  end
+
+  defp health_low_lost(%{room: room} = s, creature) do
+    Enum.reduce(room.rules, {[], s}, fn
+      {id, %{status: :hold, cfg: %{"kind" => "health_low", "creatures" => creatures}}},
+      {acc, s} ->
+        if creature in creatures,
+          do: {acc ++ [{:public_event, :fail, @event, id}], put_rule(s, id, :failed)},
+          else: {acc, s}
+
+      _, acc ->
+        acc
     end)
   end
 

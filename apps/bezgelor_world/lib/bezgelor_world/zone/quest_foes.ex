@@ -47,8 +47,7 @@ defmodule BezgelorWorld.Zone.QuestFoes do
 
       candidates =
         for c <- Creatures.list(state.zone_creatures),
-            MapSet.member?(wanted, c.entity.creature_id) and alive?(c) and
-              not Map.has_key?(c, :turned_from),
+            MapSet.member?(wanted, c.entity.creature_id) and turnable?(c),
             do: {c.entity.guid, faction_view(c)}
 
       # Most kill targets can be fought already: decide once per creature, faction and vendor flag.
@@ -75,7 +74,7 @@ defmodule BezgelorWorld.Zone.QuestFoes do
 
         for guid <- guids,
             c = state.zone_creatures.creatures[guid],
-            alive?(c) and not Map.has_key?(c, :turned_from),
+            turnable?(c),
             reduce: state,
             do: (state -> turn(state, guid, player_guid, player))
 
@@ -121,8 +120,23 @@ defmodule BezgelorWorld.Zone.QuestFoes do
   end
 
   defp turn(state, guid, player_guid, player) do
-    faction = Foes.turned_faction()
+    state = change_side(state, guid, Foes.turned_faction())
 
+    if near?(state.zone_creatures.creatures[guid], player.position) do
+      now = System.monotonic_time(:millisecond)
+      cs = Creatures.enter_combat(state.zone_creatures, guid, player_guid, now)
+      %{state | zone_creatures: cs}
+    else
+      state
+    end
+  end
+
+  @doc """
+  Unit `guid` takes faction `faction`, for everybody who sees it, and keeps what it had for its respawn (`respawned/2`). It
+  starts no fight by this alone (`BezgelorWorld.Zone.EventFoes`, a public event's foes, turn so).
+  """
+  @spec change_side(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def change_side(state, guid, faction) do
     cs =
       Creatures.update(state.zone_creatures, guid, fn c ->
         spawn_def = Map.get(c, :spawn_def) || %{}
@@ -138,12 +152,6 @@ defmodule BezgelorWorld.Zone.QuestFoes do
       end)
 
     to_viewers(guid, %ServerEntityFaction{unit_id: guid, faction: faction})
-
-    cs =
-      if near?(cs.creatures[guid], player.position),
-        do: Creatures.enter_combat(cs, guid, player_guid, System.monotonic_time(:millisecond)),
-        else: cs
-
     %{state | zone_creatures: cs}
   end
 
@@ -172,8 +180,9 @@ defmodule BezgelorWorld.Zone.QuestFoes do
 
   defp restored(c), do: c
 
-  # What `Faction.units_hostile?/2` and `Faction.service_npc?/1` read of a creature (as `Spell.Unit` has it).
-  defp faction_view(c) do
+  @doc "What `Faction.units_hostile?/2` and `Faction.service_npc?/1` read of a creature (as `Spell.Unit` has it)."
+  @spec faction_view(map()) :: map()
+  def faction_view(c) do
     {faction, _} = ServerEntityCreate.creature_factions(c)
 
     %{
@@ -182,6 +191,10 @@ defmodule BezgelorWorld.Zone.QuestFoes do
       vendor?: (Map.get(c, :spawn_def) || %{})[:vendor] == true
     }
   end
+
+  @doc "Can the creature be turned: it lives and has not turned yet."
+  @spec turnable?(map()) :: boolean()
+  def turnable?(c), do: alive?(c) and not Map.has_key?(c, :turned_from)
 
   defp alive?(%{ai: %{state: :dead}}), do: false
   defp alive?(c), do: not Map.get(c, :despawned, false)

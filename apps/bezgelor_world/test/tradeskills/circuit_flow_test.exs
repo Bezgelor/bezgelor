@@ -12,9 +12,11 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.Tradeskills, as: Db
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.Crafting.Circuit
-  alias BezgelorWorld.{Crafting, Inventory, ItemProperties, Tradeskills}
+  alias BezgelorWorld.Handler.TradeskillHandler
+  alias BezgelorWorld.{Crafting, Inventory, ItemProperties, MetLocks, Tradeskills}
 
   @weaponsmith 1
   @fire 4
@@ -162,6 +164,23 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     assert Db.crafting_state(cid).current_craft["schematic_id"] == 5599
     assert {:ok, _} = Crafting.complete(ctx(c), :circuit, request(%{charge_counts: [0xFFFFFFFE]}))
     assert count(cid, 81_281) == 1
+  end
+
+  test "a completion refused while earlier changes are saved keeps the craft, its groups and the materials", %{character: c, cid: cid} do
+    {:ok, _} = start(ctx(c))
+    kept = Crafting.resume(cid)
+    MetLocks.next("inventory_items")
+
+    assert {:ok, [%ServerChat{}, %P.ServerCraftingFinish{pass: false, schematic_id: 5599} | again]} =
+             TradeskillHandler.run(ctx(c), :client_crafting_complex_craft, request())
+
+    assert again == kept
+    assert Crafting.resume(cid) == kept
+    assert Enum.map([81_821, 81_866, 13_940, 81_281], &count(cid, &1)) == [4, 2, 2, 0]
+
+    assert {:ok, packets} = TradeskillHandler.run(ctx(c), :client_crafting_complex_craft, request())
+    assert %P.ServerCraftingFinish{pass: true, item_id: 81_281} = List.last(packets)
+    assert Enum.map([81_821, 81_866, 13_940, 81_281], &count(cid, &1)) == [0, 0, 1, 1]
   end
 
   test "a failed craft costs the materials and the core and yields the fail item and fail XP", %{character: c, cid: cid} do

@@ -19,21 +19,26 @@ defmodule BezgelorDb.BugReports do
   # player's own list or retest queue.
   @not_by_player ["field_kit_error", "client_crash"]
 
+  # Ids are bigint and start at 1. A player can type a number outside that range, which the database driver refuses
+  # with an error; it is no report's.
+  @max_id 0x7FFFFFFFFFFFFFFF
+
   @doc "Store a new report (status `received`)."
   @spec create(map()) :: {:ok, BugReport.t()} | {:error, Ecto.Changeset.t()}
   def create(attrs), do: %BugReport{} |> BugReport.changeset(attrs) |> Repo.insert()
 
   @spec get(integer()) :: BugReport.t() | nil
+  def get(id) when is_integer(id) and (id < 1 or id > @max_id), do: nil
   def get(id), do: Repo.get(BugReport, id)
 
   @spec get_by_bead(String.t()) :: BugReport.t() | nil
   def get_by_bead(bead_id), do: Repo.get_by(BugReport, bead_id: bead_id)
 
-  @doc "An account's own reports, newest first."
+  @doc "An account's own reports, newest first, without those it withdrew (`page_for_account/3` has them)."
   @spec list_for_account(integer(), pos_integer()) :: [BugReport.t()]
   def list_for_account(account_id, limit \\ 20) do
     BugReport
-    |> where([r], r.account_id == ^account_id and r.source not in @not_by_player)
+    |> where([r], r.account_id == ^account_id and r.source not in @not_by_player and r.status != "withdrawn")
     |> order_by(desc: :inserted_at, desc: :id)
     |> limit(^limit)
     |> Repo.all()
@@ -46,7 +51,7 @@ defmodule BezgelorDb.BugReports do
   def per_page_max, do: @per_page_max
 
   @doc """
-  One page of an account's own reports, newest first: page 1 is the newest `per_page` (at most
+  One page of an account's own reports, the withdrawn ones too, newest first: page 1 is the newest `per_page` (at most
   #{@per_page_max}; a larger ask gets #{@per_page_max}).
   """
   @spec page_for_account(integer(), pos_integer(), pos_integer()) :: [BugReport.t()]
@@ -63,7 +68,7 @@ defmodule BezgelorDb.BugReports do
     |> Repo.all()
   end
 
-  @doc "How many reports an account wrote (its own list's length, `list_for_account/2`)."
+  @doc "How many reports an account wrote, the withdrawn ones too (all pages of `page_for_account/3`)."
   @spec count_for_account(integer()) :: non_neg_integer()
   def count_for_account(account_id) when is_integer(account_id) do
     Repo.aggregate(
@@ -110,9 +115,9 @@ defmodule BezgelorDb.BugReports do
 
   # -- add-on errors (source field_kit_error) -------------------------------------------------
 
-  # The statuses of a report still open: an add-on error joins such a report rather than filing
-  # another; once staff closed it (fixed, won't fix, ...) the same error files a new one.
-  @open_statuses ~w(received filed confirmed)
+  # An add-on error joins a report still open rather than filing another; once staff closed it (fixed,
+  # won't fix, ...) the same error files a new one.
+  @open_statuses BugReport.open_statuses()
   # Distinct messages kept on a report that several errors joined.
   @max_addon_error_messages 10
 
@@ -293,19 +298,129 @@ defmodule BezgelorDb.BugReports do
     )
   end
 
-  @doc "Reports with no bead yet, oldest first."
+  @doc "Reports with no bead yet, oldest first. One its player withdrew gets none."
   @spec unfiled(pos_integer()) :: [BugReport.t()]
   def unfiled(limit \\ 100) do
-    BugReport |> where([r], is_nil(r.bead_id)) |> order_by(asc: :id) |> limit(^limit) |> Repo.all()
+    BugReport
+    |> where([r], is_nil(r.bead_id) and r.status != "withdrawn")
+    |> order_by(asc: :id)
+    |> limit(^limit)
+    |> Repo.all()
   end
 
-  @doc "Reports that have a bead (their status is mirrored from it)."
+  @doc "Reports that have a bead and take their status from it: all but the withdrawn ones."
   @spec with_bead() :: [BugReport.t()]
-  def with_bead, do: BugReport |> where([r], not is_nil(r.bead_id)) |> order_by(asc: :id) |> Repo.all()
+  def with_bead do
+    BugReport
+    |> where([r], not is_nil(r.bead_id) and r.status != "withdrawn")
+    |> order_by(asc: :id)
+    |> Repo.all()
+  end
 
   @doc "Change the sync-owned fields of a report (`BugReport.update_changeset/2`)."
   @spec update(BugReport.t(), map()) :: {:ok, BugReport.t()} | {:error, Ecto.Changeset.t()}
   def update(%BugReport{} = report, attrs), do: report |> BugReport.update_changeset(attrs) |> Repo.update()
+
+  @doc """
+  `update/2` for what the tracker says about a report (`attrs` has a `status`). The sync job reads its reports first
+  and writes later, so the row is locked and read again: one its player withdrew in the meantime stays withdrawn and
+  answers `{:error, :withdrawn}`. It still learns its bead, and the new status is what an undo gives back.
+  """
+  @spec update_from_tracker(BugReport.t(), map()) :: {:ok, BugReport.t()} | {:error, :withdrawn | :not_found | Ecto.Changeset.t()}
+  def update_from_tracker(%BugReport{id: id}, attrs) do
+    Repo.transaction(fn ->
+      case Repo.one(from(r in BugReport, where: r.id == ^id, lock: "FOR UPDATE")) do
+        nil -> Repo.rollback(:not_found)
+        %{status: "withdrawn"} = report -> {:withdrawn, write!(report, Map.delete(attrs, :status), attrs.status)}
+        report -> {:updated, write!(report, attrs, nil)}
+      end
+    end)
+    |> case do
+      {:ok, {:updated, report}} -> {:ok, report}
+      {:ok, {:withdrawn, _}} -> {:error, :withdrawn}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp write!(report, attrs, withdrawn_from) do
+    changeset = BugReport.update_changeset(report, attrs)
+    changeset = if withdrawn_from, do: Ecto.Changeset.put_change(changeset, :withdrawn_from, withdrawn_from), else: changeset
+
+    case Repo.update(changeset) do
+      {:ok, report} -> report
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
+
+  # -- withdrawn by the player ------------------------------------------------------------------
+
+  @doc """
+  Mark an account's own open report (`BugReport.open_statuses/0`) as withdrawn at `now`; its status is kept for
+  `restore/3`. Nothing is deleted. One statement, so of two presses at once one marks it. `{:error, reason}`:
+  `:not_found` (no such report of this account, or one the account did not write itself), `:already` (withdrawn
+  before) or `:not_open` (staff decided about it).
+  """
+  @spec withdraw(integer(), integer(), DateTime.t()) :: {:ok, BugReport.t()} | {:error, :not_found | :already | :not_open}
+  def withdraw(account_id, id, now \\ DateTime.utc_now()) do
+    query =
+      from(r in own(account_id, id),
+        where: r.status in @open_statuses,
+        update: [set: [status: "withdrawn", withdrawn_from: r.status, withdrawn_at: ^now, updated_at: ^now]],
+        select: r
+      )
+
+    case change_own(query, account_id, id) do
+      {:ok, report} -> {:ok, report}
+      {:refused, nil} -> {:error, :not_found}
+      {:refused, "withdrawn"} -> {:error, :already}
+      {:refused, _status} -> {:error, :not_open}
+    end
+  end
+
+  @doc """
+  Undo `withdraw/3`: the report has the status it had before. The next sync brings it to what the tracker says by
+  now. `{:error, reason}`: `:not_found` or `:not_withdrawn`.
+  """
+  @spec restore(integer(), integer(), DateTime.t()) :: {:ok, BugReport.t()} | {:error, :not_found | :not_withdrawn}
+  def restore(account_id, id, now \\ DateTime.utc_now()) do
+    query =
+      from(r in own(account_id, id),
+        where: r.status == "withdrawn",
+        update: [
+          set: [
+            status: fragment("coalesce(?, 'received')", r.withdrawn_from),
+            withdrawn_from: ^nil,
+            withdrawn_at: ^nil,
+            updated_at: ^now
+          ]
+        ],
+        select: r
+      )
+
+    case change_own(query, account_id, id) do
+      {:ok, report} -> {:ok, report}
+      {:refused, nil} -> {:error, :not_found}
+      {:refused, _status} -> {:error, :not_withdrawn}
+    end
+  end
+
+  @doc "Has the player withdrawn the report `id` (read now)?"
+  @spec withdrawn?(integer()) :: boolean()
+  def withdrawn?(id), do: Repo.exists?(from(r in BugReport, where: r.id == ^id and r.status == "withdrawn"))
+
+  # Only the account's own reports; another account's is "not found", so nothing about it leaks.
+  defp own(account_id, id) when is_integer(account_id) and is_integer(id) and id > 0 and id <= @max_id,
+    do: from(r in BugReport, where: r.id == ^id and r.account_id == ^account_id and r.source not in @not_by_player)
+
+  defp own(_account_id, _id), do: from(r in BugReport, where: false)
+
+  # The changed report, or the status of the report the query did not apply to (nil: no such report).
+  defp change_own(query, account_id, id) do
+    case Repo.update_all(query, []) do
+      {1, [report]} -> {:ok, report}
+      {0, _} -> {:refused, Repo.one(from(r in own(account_id, id), select: r.status))}
+    end
+  end
 
   @doc "Reports about one quest, to see how many players hit the same problem."
   @spec count_by_quest(integer()) :: non_neg_integer()
@@ -353,7 +468,8 @@ defmodule BezgelorDb.BugReports do
     BugReport
     |> where(
       [r],
-      not is_nil(r.bead_id) and not is_nil(r.player_verdict) and is_nil(r.verdict_synced_at)
+      not is_nil(r.bead_id) and not is_nil(r.player_verdict) and is_nil(r.verdict_synced_at) and
+        r.status != "withdrawn"
     )
     |> order_by(asc: :id)
     |> Repo.all()

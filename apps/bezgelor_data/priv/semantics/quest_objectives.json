@@ -845,6 +845,15 @@
      "reason": "Derived, not retail evidence (docs/design/designed-values.md, Quests): 'Speak with the Black Hoods Secret Agent' stands three times in The Emissary 5263, once for each of the three quests that open it (preq_flags 1), and each agent takes the player to Avra; speaking with one does the other two, and the accept does those of the quests the player did not come from, as in a recording of the live game (#3576)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@done_with",
+     "ids": [
+      6913
+     ],
+     "issue": "#2409",
+     "reason": "Designed on retail evidence (docs/design/designed-values.md, Quests): the hidden step of If It Ain't Broke, Break It 4908 names the Primal Air Draft 18477, which nobody can use; in a recording of the live game its name comes up as the player moves into an Eldan Power Converter, so the step is done with 7140, the converter's (GitHub 2409)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
      "match": "@unlisted_reputations",
      "ids": [
@@ -946,26 +955,65 @@
      "reason": "Spy Hunter (5075): the kill step has the Covert-A-Tron Detection Device (Spell4 28343, tagged Q5074/Q5075, granted by no table) on its line in three recordings. The device brings the hidden saboteur out; the kill does the step, so no rule links the two."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "def done_look?(21_511)",
+     "ids": [
+      21511
+     ],
+     "issue": "#2183",
+     "reason": "Nobody Left Behind (5254): a Fallen Crewman's row has no animation priority that reads his checklist bit, by which the general rule knows a unit with a look of its own for done; his script has him stand up."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@blasters",
+     "ids": [
+      14232,
+      14583,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "I Shall Call Her... (7668, 8058): the last step asks for the \"Big Mama\" Blaster, Spell4 41085 and 41925, granted by no table. 14232 names 41085 in `data` and is not done by its cast alone; 14583 names no spell. The kill does the step, so no rule links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@fires_in",
+     "ids": [
+      36077,
+      39991,
+      41085,
+      41925
+     ],
+     "issue": "#4060",
+     "reason": "Four tools of a quest fire in its own zone and the areas inside it: the two blasters of I Shall Call Her... (7668, 8058), and the flamethrowers of And Don't Come Back (6941) and Tinder (6904). The zone is Quest2's worldZoneId, which every map marker of their steps is in; no client row links the spell to it."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@quest_line_devices",
      "ids": [
       5074,
+      6805,
       7272,
       7491,
       7492,
-      28343
+      11577,
+      11578,
+      11579,
+      28343,
+      35424
      ],
      "issue": "#3742",
-     "reason": "Bug Sweep (5074): the same device is on the quest's own line in two recordings, in one of them until the hand-in. No table says on which line a quest ability goes."
+     "reason": "Bug Sweep (5074): the same device is on the quest's own line in two recordings, in one of them until the hand-in. Journey to Woodhaven (6805, #1295): so is the call of the Greenbough Guardian in two recordings, in every step and on the finished quest. No table says on which line a quest ability goes."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
      "match": "@anywhere",
      "ids": [
-      28343
+      28343,
+      38040
      ],
      "issue": "#3742",
-     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide."
+     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -1359,6 +1407,16 @@
      "reason": "Firebomb the Forges 7911: the hidden 'Invisible Script checklist for Forge destroyed state' has neither data, TargetGroup nor marker, the shape of a step the server finishes by itself. Its units are known: the Kel Ulgar Forges 38061, whose destroyed look reads their bit of it (prerequisite 15935). A recording of the live game has the quest done with the fourth explosion, not with the fourth bomb."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@remains_of_step",
+     "ids": [
+      14170,
+      14169
+     ],
+     "issue": "#2930",
+     "reason": "Strange Skeech 7720 and The Prime Skeech 7721: the hidden steps have neither data, TargetGroup nor marker, the shape of a step the server finishes by itself with the others, and the sequential steps after them waited for them. Their units are known: the Skeech Remains 38413, in view while their bit of the step is clear (prerequisite 14897), as many as the visible steps 14074 and 14075 ask for. Derived from the client's tables; a rule for every such row of this type would touch seven other quests, not looked at here."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/temple_circuit.ex",
      "match": "@parts",
      "ids": [
@@ -1405,13 +1463,33 @@
     "apps/bezgelor_world/test/quest/quest_abilities_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@on_the_forms_bar",
+     "ids": [
+      36715,
+      38040
+     ],
+     "issue": "#3918",
+     "reason": "The vind's Sense and Dig (Sylvan Test of Spirit 7023) stand on the bar of the quest's form, ActionBarShortcutSet 333; three recordings show no button for them on the quest tracker."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/step_forms.ex",
+     "match": "@texts",
+     "ids": [
+      36424
+     ],
+     "issue": "#3918",
+     "reason": "Texts of the client's that no table ties to the vind form (Spell4 36424): 494859 as its player leaves Sylvan Glade, 347862 as they get out of it. Designed, no recording shows either."
+    }
+   ],
    "next_experiment": "What distinguishes 11/13/35/36 on the client? Look for the objective type in the quest-ability shortcut code (ServerQuestSpellShortcut 0x0176).",
    "coverage": "data names an existing Spell4"
   },
   "12": {
    "name": "SucceedCSI",
-   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts).",
+   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts). A hidden one with neither `data` nor TargetGroup is done by the use of the unit whose activate condition asks that the step is not complete.",
    "status": "established",
    "hypotheses": [
     {
@@ -1445,13 +1523,24 @@
      "kind": "observation",
      "source": "https://www.youtube.com/watch?v=vy4R4hTk2cI (2016)",
      "note": "the three steps of 6618 are done by the victory of the holdout that using the stone starts, not by the use"
+    },
+    {
+     "kind": "data-correlation",
+     "source": "Creature2.tbl (prerequisiteIdActivateSpell00) and Prerequisite.tbl 17564 to 17568",
+     "note": "the five hidden rows with neither data nor TargetGroup (7344 to 7348, quest 5118) are each named by the activate condition of one Soul Sprout (20201, 20203 to 20206): objective n not complete"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=S7_c_-wqYuo&t=533 (2014)",
+     "note": "the use of the fifth Soul Sprout makes quest 5118 ready to hand in; no other step stands between"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
     "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Tutorial",
-    "BezgelorWorld.Quest.ObjectiveRules.trail?/1"
+    "BezgelorWorld.Quest.ObjectiveRules.trail?/1",
+    "BezgelorWorld.Quest.ObjectiveRules.shuts_step?/2"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/quest_log_test.exs",
@@ -1459,7 +1548,8 @@
     "apps/bezgelor_world/test/bezgelor_world/tutorial/tutorial_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs",
-    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs"
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/cries_of_the_forest_test.exs"
    ],
    "special_cases": [
     {
@@ -1495,10 +1585,24 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [20_626, 52_811]",
+     "ids": [20626, 52811],
+     "issue": "#3835",
+     "reason": "The Info Column of Escape from Junction Snowshadow (5112) stays in view once used in two recordings of the quest; the chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "in [20_478, 20_479, 20_480, 20_481]",
      "ids": [20478, 20479, 20480, 20481],
      "issue": "#2465",
      "reason": "The four test animals of Some Testing Required (5057) stay in view once fed, the two that died too, as the recording of the quest shows."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "in [20_527, 20_554, 20_555, 21_517]",
+     "ids": [20527, 20554, 20555, 21517],
+     "issue": "#2466",
+     "reason": "The ordinary patrons of The Black Hoods (5070) stay in view once asked, as the recording of the quest shows."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -1510,11 +1614,28 @@
      "reason": "A Fence Control Panel of Leave No Man Behind (4799) counts the four captives of its pen; the number is read off a recording of the quest."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(20_427)",
+     "ids": [20427],
+     "issue": "#3996",
+     "reason": "The Snowshadow Energy Cages of Freedom at Snowshadow (5315) stay in view once hacked, as the recording of the quest shows; the client draws each open by its bit of the step."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/flank_tanks.ex",
      "match": "@call_steps",
      "ids": [14042, 14043, 14573, 14574],
      "issue": "#963",
      "reason": "The two steps after the ride beside which a recording has Call in Flank Tank (Spell4 61038) on the quest tracker; no client table links the spell to them."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@defense_consoles",
+     "ids": [
+      45364,
+      45365
+     ],
+     "issue": "#3949",
+     "reason": "The Matrix Defense Consoles of 7922 and 7997 stay in the view of the player who used them: a recording of the quest shows the used console's screen red, which the client draws by the unit's own gate. A rule that reads the done look from Creature2 `prerequisiteIdPriority00` would remove the list."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
@@ -1544,7 +1665,7 @@
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
-   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts)"
+   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts), or the use of the unit its own step shuts (ObjectiveRules.shuts_step?/2)"
   },
   "13": {
    "name": "SpellSuccess2",
@@ -1617,6 +1738,23 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/burned_units.ex",
+     "match": "@fires",
+     "ids": [
+      17397,
+      17398,
+      17399,
+      23342,
+      24312,
+      25264,
+      25265,
+      25266,
+      25267
+     ],
+     "issue": "#3959",
+     "reason": "The units that a step of 4743, 5376, 5609 or 5754 has the player burn, each with the fire unit that shows it. No table joins the two. The pairs are derived from the rows' names and the fires' visibility gates (the unit's checklist bit, or the hidden step whose data is the unit); for 5609 and 4743 recordings of the live game show the fires. Such a unit stays in view and counts once by its checklist bit."
+    },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/checklist_index.ex",
      "match": "defp scan_group(709, creature)",
@@ -1980,7 +2118,20 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@climbing",
+     "ids": [
+      14393,
+      14167,
+      14491,
+      14492
+     ],
+     "issue": "#3950",
+     "reason": "The Charge Retractor (Spell4 40934, named \"q7927/8002 - charge retractor\") is granted by no table, and a recording has its button on the line of the climbing step and then of the cache's. The climbing step is an EnterArea, so no rule links the spell to it."
+    }
+   ],
    "next_experiment": "Client test Q1 in the quest audit; read trigger volumes from the map files if they become available.",
    "coverage": "the objective has a map marker that exists, or a questDirectionId whose first entry exists (the designed stand-in)"
   },
@@ -2334,6 +2485,25 @@
      ],
      "issue": "#3327",
      "reason": "The client names the nests of Eager Egg Hunt (9304) \"Vind Eggs (1)\", \"(2)\" and \"(3)\" (Creature2 53548 to 53550); the archive's four places of the first and six of the others, taken as the second, hold the 16 eggs of 17787 (derived; docs/design/designed-values.md, Imbuements)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@bursting_units",
+     "ids": [
+      58900
+     ],
+     "issue": "#2483",
+     "reason": "The Eldan Energy Shard of Tresayne's Late Arrival (7759, objective 18016) bursts for the player who passes through it: in a recording of the live quest (https://www.youtube.com/watch?v=Tqs8uenz6b4&t=1424) each one does as it counts (reference; docs/design/designed-values.md, \"An Eldan Energy Shard bursts as it is taken\"). The client's own row says so as well, a \"SFX on Death\" in the shard's Creature2ActionSet 3914, which no other unit a player passes through has; the server has no table of the action sets, and with one the row would replace the list."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@uncovering_units",
+     "ids": [
+      17881,
+      59001
+     ],
+     "issue": "#322",
+     "reason": "For 17881 (Aqua Hysteria 9374) the use of an Ikthian Vent 59001, a member of the TargetGroup 8937, does not count: it throws its opener past the Aquaplasm Sample 59003, the group's other member, which does when it is taken. Seen in a retail recording's tracker at ten openings (docs/design/designed-values.md, Ikthian Vents)."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",

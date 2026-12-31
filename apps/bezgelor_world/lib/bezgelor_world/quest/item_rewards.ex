@@ -38,12 +38,14 @@ defmodule BezgelorWorld.Quest.ItemRewards do
           | :supply_item
           | :return_item
 
-  @spec handle(kind(), integer() | nil, non_neg_integer(), non_neg_integer()) :: [struct()]
-  def handle(_kind, nil, _item_id, _count), do: []
-  def handle(_kind, _character_id, _item_id, count) when count < 1, do: []
+  @doc "`attrs` are the stored fields of a copy with a level of its own (`BezgelorData.ScaledItems`), of an `:item` only."
+  @spec handle(kind(), integer() | nil, non_neg_integer(), non_neg_integer(), map()) :: [struct()]
+  def handle(kind, character_id, item_id, count, attrs \\ %{})
+  def handle(_kind, nil, _item_id, _count, _attrs), do: []
+  def handle(_kind, _character_id, _item_id, count, _attrs) when count < 1, do: []
 
   # A supplied quest item is given once: the player keeps the one they have.
-  def handle(:supply_item, character_id, item_id, count) do
+  def handle(:supply_item, character_id, item_id, count, _attrs) do
     if Inventory.item_count(Inventory.load(character_id), item_id) > 0 do
       []
     else
@@ -51,13 +53,13 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     end
   end
 
-  def handle(:return_item, character_id, item_id, count) do
+  def handle(:return_item, character_id, item_id, count, _attrs) do
     if Inventory.item_count(Inventory.load(character_id), item_id) > 0,
       do: [],
       else: handle(:item, character_id, item_id, count)
   end
 
-  def handle(:hand_in_item, character_id, item_id, count) do
+  def handle(:hand_in_item, character_id, item_id, count, _attrs) do
     model = Inventory.load(character_id)
 
     with true <- Inventory.item_count(model, item_id) >= count,
@@ -78,7 +80,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
     end
   end
 
-  def handle(kind, character_id, item_id, count) do
+  def handle(kind, character_id, item_id, count, attrs) do
     model = Inventory.load(character_id)
     turn_in? = Process.get(:quest_turn_in) == true
 
@@ -86,7 +88,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
       case kind do
         :take_item -> {:ok, Inventory.remove_count(model, item_id, count, :quest)}
         :quest_drop -> Inventory.create(model, item_id, count, :loot)
-        _ -> Inventory.create(model, item_id, count, :quest)
+        _ -> Inventory.create(model, item_id, count, :quest, attrs: attrs)
       end
 
     # What a turn-in takes and the bags do not hold comes from the supply satchel, where
@@ -105,7 +107,7 @@ defmodule BezgelorWorld.Quest.ItemRewards do
 
       {:error, :item_inventory_full} when kind == :item ->
         Logger.info("[Quest] reward item #{item_id} x#{count}: inventory full, mailing it")
-        mail_reward(character_id, item_id, count)
+        mail_reward(character_id, item_id, count, attrs)
 
       {:error, :item_inventory_full} ->
         Logger.info("[Quest] #{kind} item #{item_id} x#{count}: inventory full")
@@ -133,10 +135,13 @@ defmodule BezgelorWorld.Quest.ItemRewards do
         []
 
       material_id ->
-        unless BezgelorDb.Repo.in_transaction?(), do: BezgelorDb.WriteBehind.flush(character_id)
+        transaction =
+          if BezgelorDb.Repo.in_transaction?(),
+            do: &BezgelorDb.Repo.transaction/1,
+            else: &BezgelorDb.WriteBehind.transaction(character_id, &1)
 
-        {:ok, packets} =
-          BezgelorDb.Repo.transaction(fn ->
+        taken =
+          transaction.(fn ->
             BezgelorDb.Tradeskills.lock_character!(character_id)
             satchel = SupplySatchel.load(character_id)
 
@@ -151,17 +156,21 @@ defmodule BezgelorWorld.Quest.ItemRewards do
             end
           end)
 
-        packets
+        case taken do
+          {:ok, packets} -> packets
+          # Undoes a turn-in (`handle/4`).
+          {:error, reason} -> raise "item #{item_id} x#{count} not taken from the satchel: #{inspect(reason)}"
+        end
     end
   end
 
   # A reward that doesn't fit the bags arrives by mail instead.
-  defp mail_reward(character_id, item_id, count) do
+  defp mail_reward(character_id, item_id, count, attrs) do
     case BezgelorWorld.Mail.send_system(character_id,
            sender: {:name, "Quest Rewards"},
            subject: "Your quest reward",
            message: "Your bags were full, so your reward was sent to you by mail.",
-           items: [{item_id, count}],
+           items: [Map.merge(attrs, %{item_id: item_id, quantity: count})],
            source: "quest_overflow"
          ) do
       {:ok, _mail} ->

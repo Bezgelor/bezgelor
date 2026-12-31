@@ -336,6 +336,38 @@
     "https://www.youtube.com/watch?v=ZfO6-7dilJs&t=127"
    ]
   },
+  "13496": {
+   "quest": 7463,
+   "name": "Guarding the Front",
+   "collected": {
+    "36211": [
+     2,
+     4
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 20 as the crates of Stolen Munitions are taken, nothing else counts: an Exile 2, 4, 2, 2, 4, 4 and the last 2 or more; a Dominion player 2, 2, 2, 2, 4, 3, 4 and the last 1 or more. That every number of the range is as likely is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=cK2sqiyaDn8&t=204",
+    "https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212"
+   ]
+  },
+  "13504": {
+   "quest": 7467,
+   "name": "Guarding the Front",
+   "collected": {
+    "36211": [
+     2,
+     4
+    ]
+   },
+   "provenance": "guess",
+   "basis": "As 13496, the other faction's step on the same crates.",
+   "source": [
+    "https://www.youtube.com/watch?v=cK2sqiyaDn8&t=204",
+    "https://www.youtube.com/watch?v=cK2sqiyaDn8&t=1212"
+   ]
+  },
   "13704": {
    "quest": 7430,
    "name": "Small Parts Hazard",

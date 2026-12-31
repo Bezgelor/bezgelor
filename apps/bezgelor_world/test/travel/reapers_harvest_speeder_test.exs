@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Travel.ReapersHarvestSpeederTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import ExUnit.CaptureLog
+
   alias BezgelorCore.Telegraph
   alias BezgelorWorld.Quest.MemoryStore
 
@@ -64,6 +66,39 @@ defmodule BezgelorWorld.Travel.ReapersHarvestSpeederTest do
     # The quarantine camp: about 30 m from the escape marker (WorldLocation2 26072).
     assert :math.sqrt((dx - 3203.26) ** 2 + (dz + 2889.47) ** 2) < 35.0
     assert objectives(id) == [1, 0]
+  end
+
+  # The use counts, so a player left standing has nothing to press again: the log says why.
+  test "a ride that can't start is logged with its reason", %{id: id, zone: zone} do
+    {x, y, z} = @speeder_at
+    near = {x + 1.5, y, z}
+    guid = enter(zone, connection(), id: id, position: near, character: [level: 14])
+
+    [%{entity: %{guid: speeder}}] = creatures_of(zone, @speeder, @speeder_at, 1.0)
+    Instance.player_moved(zone, guid, near, {Telegraph.angle_to(near, @speeder_at), 0.0, 0.0})
+    _ = collect_packets(300)
+
+    log =
+      capture_log(fn ->
+        Instance.activate_unit(zone, guid, speeder, :cast, 7)
+        _ = collect_packets(500)
+        {world, instance} = zone
+
+        # On a taxi by the time the cast ends.
+        :sys.replace_state(
+          Instance.via_tuple(world, instance),
+          &put_in(&1.player_info[guid].taxi, %{guid: 8})
+        )
+
+        assert_receive {:sent, :server_quest_objective_update, _data, _verdict}, 5_000
+        _ = Instance.info(zone)
+      end)
+
+    assert log =~ "[Ride] zone 51/"
+    assert log =~ "the ride of #{@utility} from creature #{@speeder}"
+    assert log =~ "did not start: the player is on a taxi"
+    refute log =~ "Scripted"
+    refute_received {:connection_message, {:vehicle_route, _flight}}
   end
 
   test "the end of the ride is the escape" do

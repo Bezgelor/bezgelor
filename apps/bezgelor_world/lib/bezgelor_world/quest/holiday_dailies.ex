@@ -19,8 +19,8 @@ defmodule BezgelorWorld.Quest.HolidayDailies do
   and the DailyRandomSeed the server sent at login (`BezgelorCore.PeriodicDraw`, read from the
   client). The server sends that seed (`Quest.QuestLog.seed/2`), and the server draws the same
   quests from it, so what a giver shows is what the accept takes. The seed is the day's number
-  (`Quest.QuestLog.daily_seed/1`) unless the player's login gave another, which the client keeps
-  until the next login. Every quest of a group comes up over the days, and a daily the client
+  (`Quest.QuestLog.daily_seed/1`) unless the player's client still draws from an earlier one (until
+  `Quest.DayReset` gives it the new day's). Every quest of a group comes up over the days, and a daily the client
   shows is never refused.
 
   A set is offered only while its live event is on (`BezgelorWorld.LiveEvents.active?/1`).

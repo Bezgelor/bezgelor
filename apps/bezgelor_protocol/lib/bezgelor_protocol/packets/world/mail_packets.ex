@@ -180,7 +180,7 @@ defmodule BezgelorProtocol.Packets.World.ServerMailAvailable do
     AttachmentCount      : uint32
     Attachment[]:
       Item2Id 18, StackCount u32, Charges u32, RandomCircuitData u64,
-      RandomGlyphData u32, ThresholdData u64, Unknown7 18,
+      RandomGlyphData u32, ThresholdData u64, CoreItem2Id 18,
       Microchip u32[5], Glyph u32[8]
   ```
 
@@ -317,7 +317,7 @@ defmodule BezgelorProtocol.Packets.World.ServerMailAvailable do
     |> PacketWriter.write_uint64(att[:random_circuit_data] || 0)
     |> PacketWriter.write_uint32(att[:random_glyph_data] || 0)
     |> PacketWriter.write_uint64(att[:threshold_data] || 0)
-    |> PacketWriter.write_bits(att[:unknown7] || 0, 18)
+    |> PacketWriter.write_bits(att[:core_item_id] || 0, 18)
     |> then(fn w -> Enum.reduce(microchips, w, &PacketWriter.write_uint32(&2, &1)) end)
     |> then(fn w -> Enum.reduce(glyphs, w, &PacketWriter.write_uint32(&2, &1)) end)
   end

@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
 
   bez-2m8: a quest vehicle with a route (`BezgelorWorld.VehicleRoutes`, the Stinger's is
   Spline2 5470 to Tempest Refuge) flies it as a taxi does, in a copy of the vehicle, and sets
-  the rider down at its end; one without (the Greenbough Guardian at Woodhaven, 47728) still
-  seats the rider for 5 s.
+  the rider down at its end; one without (the lift of Farside's Bio-Dome 3, 45642) still seats the
+  rider for 5 s.
 
   The owner's ride of 4767 (2026-10-21): "it touched the landing pad diagonally, waited/froze
   for a few seconds then exploded". The copy ended as a flight-path taxi does: StandState 0,
@@ -46,17 +46,18 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
   @stinger 20_169
   # The Stinger's designed spawn: the objective's marker (WorldLocation2 14423) in Galeras.
   @stinger_at {4619.56, -846.473, -2291.065}
-  # The Greenbough Guardian waiting at Woodhaven (6805's arrival; designed spawn), a Taxi no
-  # objective names: no route.
-  @guardian 47_728
-  @guardian_at {1245.04, -949.091, -2578.234}
+  # The Bio-Dome 3 Observation Platform on Farside (8788), a Taxi with no route.
+  @lift 45_642
+  @lift_world 1421
+  @lift_at {1797.596, -720.01, -2042.067}
   # Every quest vehicle with a route that is boarded where it stands (tools/vehicle_routes/generate.py; the Caravan
-  # Kurg 34531, the yes to a question, has on_to_sylvan_glade_test.exs).
+  # Kurg 34531, the yes to a question, has on_to_sylvan_glade_test.exs; the Greenbough Guardian 31734, which stands
+  # nowhere until it is called, journey_to_woodhaven_test.exs).
   @routed [
     20_169,
+    20_221,
     27_086,
     30_875,
-    31_734,
     34_026,
     34_027,
     69_653,
@@ -197,7 +198,10 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
         # The vehicle model's own speed (generate.py: runLand on the ground, runAir in the air).
         assert spline.speed == VehicleRoutes.speed(route)
         assert spline.speed == (route[:speed] || BezgelorWorld.Taxi.flight_speed())
-        assert origin.position == {x, y, z}
+
+        # (at the start of the route for one that is under way at once: the Fire Suppressor, 1 m from where it stands)
+        start = if route[:descent_speed], do: hd(spline.points), else: {x, y, z}
+        assert origin.position == start
 
         assert %{world_id: ^world_id, position: {_, _, _}, rotation: {_, +0.0, +0.0}} =
                  destination
@@ -218,11 +222,10 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
             into: %{},
             do: {creature_id, {VehicleRoutes.speed(route), route[:ground]}}
 
-      # Creature2ModelInfo 3502 (the Stinger) and 4518 (the Fire Suppressor): runAir 30; 831 (the
-      # Greenbough Guardian): runLand 10; 1913 (the hoverbikes, tour Grinders and Hot Rods): runLand 16.
+      # Creature2ModelInfo 3502 (the Stinger): runAir 30; 1913 (the hoverbikes, tour Grinders and Hot Rods): runLand 16.
+      # The Fire Suppressor flies at the pace of its recordings.
       assert speeds[20_169] == {30.0, false}
-      assert speeds[30_875] == {30.0, false}
-      assert speeds[31_734] == {10.0, true}
+      assert speeds[30_875] == {19.7, false}
 
       for creature_id <- [34_026, 34_027, 69_653, 69_654, 69_655, 69_791, 69_795, 69_796],
           do: assert(speeds[creature_id] == {16.0, true}, "#{creature_id}")
@@ -237,8 +240,9 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       refute VehicleRoutes.flight(22, @stinger, 288, unit)
       {x, y, z} = @stinger_at
       refute VehicleRoutes.flight(51, @stinger, 288, %{unit | position: {x + 100.0, y, z}})
-      {gx, gy, gz} = @guardian_at
-      refute VehicleRoutes.flight(51, @guardian, 403, %{position: {gx, gy, gz}})
+
+      %{unit_vehicle_id: vehicle_id} = VehicleSeats.vehicle(@lift)
+      refute VehicleRoutes.flight(@lift_world, @lift, vehicle_id, %{unit | position: @lift_at})
     end
 
     test "a quest vehicle faces its destination on the way down; a taxi keeps its heading" do
@@ -666,23 +670,24 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
     end
   end
 
-  describe "at Woodhaven: the Greenbough Guardian has no route" do
+  describe "on Farside: the lift of Bio-Dome 3 has no route" do
     setup do
       id = 72_000 + System.unique_integer([:positive])
-      zone = start_zone(world_id: 51, instance_id: 820_000 + System.unique_integer([:positive]))
-      [guardian] = creatures_of(zone, @guardian, @guardian_at, 5.0)
-      {:ok, id: id, zone: zone, guardian: guardian}
+      instance_id = 820_000 + System.unique_integer([:positive])
+      zone = start_zone(world_id: @lift_world, instance_id: instance_id)
+      [lift] = creatures_of(zone, @lift, @lift_at, 5.0)
+      {:ok, id: id, zone: zone, lift: lift}
     end
 
     test "boarding it seats the rider: the passenger seat, no movement control, no flight", %{
       id: id,
       zone: zone,
-      guardian: guardian
+      lift: lift
     } do
-      guid = enter_near(zone, id, @guardian_at)
+      guid = enter_near(zone, id, @lift_at)
       collect_packets(300)
 
-      Instance.board_vehicle(zone, guid, guardian.entity.guid, 3, 0)
+      Instance.board_vehicle(zone, guid, lift.entity.guid, 3, 0)
       packets = collect_packets(500)
       ops = Enum.map(packets, &elem(&1, 0))
 
@@ -698,7 +703,7 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
 
       assert payload(packets, :server_vehicle_passenger_add) ==
                encode(%ServerVehiclePassengerAdd{
-                 self: guardian.entity.guid,
+                 self: lift.entity.guid,
                  seat_type: 1,
                  seat_position: 0,
                  unit_id: guid
@@ -706,7 +711,7 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
 
       refute_received {:connection_message, {:vehicle_route, _}}
 
-      # Seated: the Guardian stays in the player's view, and the player stays seated.
+      # Seated: the lift stays in the player's view, and the player stays seated.
       refute :server_entity_destroy in ops
       refute :server_vehicle_passenger_remove in ops
     end
@@ -715,15 +720,15 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
          %{
            id: id,
            zone: zone,
-           guardian: guardian
+           lift: lift
          } do
       assert VehicleSeats.ride_ms() == 5_000
       Application.put_env(:bezgelor_world, :world_vehicle_ride_ms, 300)
       on_exit(fn -> Application.delete_env(:bezgelor_world, :world_vehicle_ride_ms) end)
 
-      guid = enter_near(zone, id, @guardian_at)
+      guid = enter_near(zone, id, @lift_at)
       collect_packets(300)
-      Instance.board_vehicle(zone, guid, guardian.entity.guid, 3, 0)
+      Instance.board_vehicle(zone, guid, lift.entity.guid, 3, 0)
 
       # The client of a Taxi's rider sends no exit: the server sets them down, in the taxi
       # landing's order (Zone.Vehicles: off the platform before anything else).
@@ -744,51 +749,51 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       assert payload(off, :server_movement_control) ==
                encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})
 
-      # The player's unit is back in the world where the Guardian stands; the Guardian (a world
+      # The player's unit is back in the world where the lift stands; the lift (a world
       # unit, not the player's) stays in the zone.
       assert {:ok, %{position: position}} = Instance.get_entity(zone, guid)
-      assert position == guardian.entity.position
-      assert [_] = creatures_of(zone, @guardian, @guardian_at, 5.0)
+      assert position == lift.entity.position
+      assert [_] = creatures_of(zone, @lift, @lift_at, 5.0)
 
       # Its seat is free again.
-      assert %{passengers: []} = passengers(zone, guardian)
+      assert %{passengers: []} = passengers(zone, lift)
     end
 
     test "the client's exit (ClientVehicleDisembark) also sets the rider down", %{
       id: id,
       zone: zone,
-      guardian: guardian
+      lift: lift
     } do
-      guid = enter_near(zone, id, @guardian_at)
+      guid = enter_near(zone, id, @lift_at)
       collect_packets(300)
-      Instance.board_vehicle(zone, guid, guardian.entity.guid, 3, 0)
+      Instance.board_vehicle(zone, guid, lift.entity.guid, 3, 0)
       await_packet(:server_vehicle_passenger_add)
 
       Instance.dismount(zone, guid)
       off = collect_packets(500)
 
       assert payload(off, :server_vehicle_passenger_remove) ==
-               encode(%ServerVehiclePassengerRemove{self: guardian.entity.guid, passenger: guid})
+               encode(%ServerVehiclePassengerRemove{self: lift.entity.guid, passenger: guid})
 
       assert :server_movement_control in Enum.map(off, &elem(&1, 0))
     end
 
-    test "logging out seated: the others see the seat emptied, the Guardian stays, the seat is free",
+    test "logging out seated: the others see the seat emptied, the lift stays, the seat is free",
          %{
            id: id,
            zone: zone,
-           guardian: guardian
+           lift: lift
          } do
-      guid = enter_near(zone, id, @guardian_at)
+      guid = enter_near(zone, id, @lift_at)
       collect_packets(300)
-      Instance.board_vehicle(zone, guid, guardian.entity.guid, 3, 0)
+      Instance.board_vehicle(zone, guid, lift.entity.guid, 3, 0)
       await_packet(:server_vehicle_passenger_add)
 
       # Another player watching, then the rider logs out.
       other =
         enter(zone, connection(),
           id: id + 1,
-          position: @guardian_at,
+          position: @lift_at,
           character: [level: 14],
           health: 1_000
         )
@@ -798,8 +803,8 @@ defmodule BezgelorWorld.Travel.VehicleBoardTest do
       ops = collect_packets(400) |> Enum.map(&elem(&1, 0))
       assert :server_vehicle_passenger_remove in ops
 
-      assert %{passengers: []} = passengers(zone, guardian)
-      assert [_] = creatures_of(zone, @guardian, @guardian_at, 5.0)
+      assert %{passengers: []} = passengers(zone, lift)
+      assert [_] = creatures_of(zone, @lift, @lift_at, 5.0)
       assert {:ok, _} = Instance.get_entity(zone, other)
     end
   end

@@ -675,7 +675,7 @@ function FieldKit:OnMyReports()
 		end
 		local tReports = (tReply.data and tReply.data.reports) or {}
 		if #tReports == 0 then
-			self:WizardAddReportLine("You have not sent any reports yet.")
+			self:WizardAddReportLine("No reports in your list.")
 		end
 		-- One row per report, with its words (FK.ReportRowText); a fixed one to check gets its answers
 		-- here too, and the retest queue below fills in the rest for the same row.
@@ -694,6 +694,7 @@ function FieldKit:OnMyReports()
 				note = tReport.note,
 				status_text = tReport.status_text or tReport.status,
 				state = tReport.retest,
+				withdrawable = tReport.withdrawable,
 			}
 			local wndRow = Apollo.LoadForm(self.xmlDoc, "RetestActions", wndList, self)
 			FK.FillReportRow(wndRow, wndRow:FindChild("RetestHead"), tEntry, FK.RowTextWidth(wndList))
