@@ -245,8 +245,8 @@ defmodule BezgelorWorld.Housing do
   @doc """
   Where a character that logged out in a residence world appears (from
   `BezgelorWorld.Instances.login_spawn/2`): the residence it was in if it
-  still may visit it (that residence's instance, started again if it had
-  unloaded), else its own residence (NexusForever
+  still may visit it and its owner doesn't ignore it (that residence's
+  instance, started again if it had unloaded), else its own residence (NexusForever
   `ResidenceMapInstance.GetPlayerReturnLocation`), at its saved position
   (every residence has the same layout), else, owning none, where it came from.
   `{spawn, session_changes}`.
@@ -260,7 +260,8 @@ defmodule BezgelorWorld.Housing do
            true <- w == spawn.world_id,
            %{owner: {:residence, rid}} <- instance_at({w, id}),
            %{} = r <- safe(fn -> Db.get(rid) end),
-           true <- may_visit?(r, character) do
+           true <- may_visit?(r, character),
+           false <- ignored_by_owner?(r, character.id) and not gm?(character.id) do
         r
       else
         _ -> nil
@@ -393,7 +394,8 @@ defmodule BezgelorWorld.Housing do
   @doc """
   ClientHousingVisit: visit a player's residence by name or by identity (a
   character's, or a residence's), if its privacy lets the player in
-  (NexusForever has the privacy TODOs). Returns `{packets, state}`.
+  (NexusForever has the privacy TODOs) and its owner doesn't ignore them.
+  Returns `{packets, state}`.
   """
   @spec visit(map(), map()) :: {list(), map()}
   def visit(state, request) do
@@ -416,6 +418,10 @@ defmodule BezgelorWorld.Housing do
 
         {[result_packet(target.id, character.name, Rules.visit_refusal())], state}
 
+      ignored_by_owner?(target, character.id) and not gm?(character.id) ->
+        Logger.info("[Housing] #{character.name} may not visit residence #{target.id}: ignored")
+        {[result_packet(target.id, owner_name(target), Rules.visit_ignored())], state}
+
       true ->
         enter(state, target, :visit)
     end
@@ -435,6 +441,21 @@ defmodule BezgelorWorld.Housing do
   end
 
   defp find_visit_target(_), do: nil
+
+  # Ignored by the owner, who may be offline: the ignore list is read from the database when the one
+  # in memory has no entry.
+  defp ignored_by_owner?(%{owner_id: owner}, character_id) when is_integer(owner),
+    do: safe(fn -> BezgelorWorld.Social.Friends.on_ignore_list?(owner, character_id) end) == true
+
+  defp ignored_by_owner?(_residence, _character_id), do: false
+
+  # The client puts the name in "Visit Failed: $1n is ignoring you."
+  defp owner_name(%{owner_id: owner}) do
+    case safe(fn -> BezgelorDb.Friendships.character(owner) end) do
+      %{name: name} -> name
+      _ -> ""
+    end
+  end
 
   @doc """
   ClientHousingTakeMeHome: from another residence back to the player's own. A player who

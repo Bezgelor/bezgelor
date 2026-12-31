@@ -25,6 +25,7 @@ defmodule BezgelorWorld.Zone.DuelHooks do
   }
 
   alias BezgelorWorld.Duel.Store
+  alias BezgelorWorld.Social.Friends
   alias BezgelorWorld.Zone.Duels
 
   require Logger
@@ -503,8 +504,7 @@ defmodule BezgelorWorld.Zone.DuelHooks do
       in_combat?: MapSet.member?(Map.get(state, :players_in_combat, MapSet.new()), guid),
       ignoring_duels?: ((Map.get(character, :flags) || 0) &&& @flag_ignore_duels) != 0,
       sanctuary?: sanctuary?(zone_id),
-      # The ignore list (failure 11) comes with the friends and ignore port.
-      ignoring?: fn _character_id -> false end
+      ignoring?: &Friends.ignores?(Map.get(character, :id), &1)
     }
   end
 

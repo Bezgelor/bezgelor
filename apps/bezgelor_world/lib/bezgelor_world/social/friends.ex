@@ -60,6 +60,20 @@ defmodule BezgelorWorld.Social.Friends do
   @spec ignores?(non_neg_integer(), non_neg_integer()) :: boolean()
   def ignores?(owner, other), do: relation(owner, other) == 1
 
+  @doc """
+  Does `owner` ignore `other`, also when `owner` is offline? Asks the database
+  when the list in memory has no entry for `other`, which is the usual case also
+  for an `owner` who is online: for a connection or this process, never for a
+  zone (`ignores?/2`).
+  """
+  @spec on_ignore_list?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def on_ignore_list?(owner, other) do
+    case relation(owner, other) do
+      nil -> match?(%{type: 1}, Friendships.get_pair(owner, other))
+      type -> type == 1
+    end
+  end
+
   @doc "Does `owner` have `other` as a friend?"
   @spec friend?(non_neg_integer(), non_neg_integer()) :: boolean()
   def friend?(owner, other), do: relation(owner, other) in [0, 4]
@@ -259,7 +273,7 @@ defmodule BezgelorWorld.Social.Friends do
           counts: counts(cid),
           invitee_invites: if(type == 0, do: Friendships.invite_count(other.id), else: 0),
           pending?: type == 0 and Friendships.pending_invite(cid, other.id) != nil,
-          invitee_ignores_inviter?: ignores_in_db?(other.id, cid),
+          invitee_ignores_inviter?: on_ignore_list?(other.id, cid),
           invitee_friends_inviter?: friend_in_db?(other.id, cid),
           invitee_settings: invitee_settings(other),
           note: note
@@ -652,13 +666,6 @@ defmodule BezgelorWorld.Social.Friends do
       nil ->
         social = BezgelorDb.AccountFriends.social(account_id)
         %{block_friend_requests: social.block_friend_requests, ignore_strangers: social.ignore_strangers}
-    end
-  end
-
-  defp ignores_in_db?(owner, other) do
-    case relation(owner, other) do
-      nil -> match?(%{type: 1}, Friendships.get_pair(owner, other))
-      type -> type == 1
     end
   end
 

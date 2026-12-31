@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Mail do
   alias BezgelorDb.Schema.Mail, as: MailRow
   alias BezgelorWorld.{EconomyEvents, Inventory, Runecrafting, Vendor}
   alias BezgelorWorld.Mail.{Rules, Service}
-  alias BezgelorWorld.Social.Moderation
+  alias BezgelorWorld.Social.{Friends, Moderation}
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatReward,
@@ -260,8 +260,10 @@ defmodule BezgelorWorld.Mail do
     end
   end
 
-  # Extension point for the ignore list (friends port): "recipient ignores sender".
-  defp blocked?(_recipient, _sender_id), do: false
+  # The recipient ignores the sender. The database is asked when the list in memory has no entry (most
+  # recipients are offline), in the sender's own connection.
+  defp blocked?(nil, _sender_id), do: false
+  defp blocked?(%{id: id}, sender_id), do: Friends.on_ignore_list?(id, sender_id)
 
   # -- reading ---------------------------------------------------------------------------
 

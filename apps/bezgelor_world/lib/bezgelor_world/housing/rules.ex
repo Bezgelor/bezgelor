@@ -167,6 +167,9 @@ defmodule BezgelorWorld.Housing.Rules do
   """
   def visit_refusal, do: 26
 
+  @doc "The HousingResult that refuses a visitor the owner ignores (Visit_Ignored)."
+  def visit_ignored, do: 27
+
   @doc """
   May a character with `relation` place, move and crate decor? The owner and
   roommates (the Lua's housing datachron: "Roommates can only modify interior &

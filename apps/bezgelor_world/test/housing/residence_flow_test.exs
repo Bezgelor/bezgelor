@@ -14,13 +14,14 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
   import BezgelorWorld.TestHelpers
 
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, Characters, Realms}
+  alias BezgelorDb.{Accounts, Authorization, Characters, Friendships, Realms}
+  alias BezgelorDb.Authorization.Sync
   alias BezgelorDb.Housing, as: Db
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorProtocol.Packets.World.Housing, as: P
-  alias BezgelorWorld.{Housing, Instances}
-  alias BezgelorWorld.Housing.Commands
+  alias BezgelorWorld.{Housing, Instances, WorldManager}
+  alias BezgelorWorld.Housing.{Commands, Neighbours}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -541,6 +542,101 @@ defmodule BezgelorWorld.Housing.ResidenceFlowTest do
     # Private is the owner's alone.
     {:ok, _} = Db.update(rid, %{privacy_level: 3})
     refute Housing.may_visit?(Db.get(rid), alt)
+  end
+
+  test "a player the owner ignores can't visit, by name or from the list, also with the owner offline",
+       %{owner: owner, visitor: visitor, state: state} do
+    {:ok, %{id: rid}} = Housing.ensure_residence(owner)
+    name = owner.name
+    {_, state} = log_in(state, visitor)
+    {:ok, _} = Friendships.put(owner.id, visitor.id, 1)
+
+    for request <- [
+          %{player_name: name, target: {0, 0}},
+          %{player_name: "", target: {1, owner.id}}
+        ] do
+      assert {[%P.ServerHousingResult{residence_id: ^rid, player_name: ^name, result: 27}],
+              ^state} =
+               Housing.visit(state, request)
+    end
+
+    # The visitor's own ignore list has no say in it.
+    {:ok, _} = Friendships.put(owner.id, visitor.id, 0)
+    {:ok, _} = Friendships.put(visitor.id, owner.id, 1)
+    {packets, _} = Housing.visit(state, %{player_name: name, target: {0, 0}})
+    refute Enum.any?(packets, &match?(%P.ServerHousingResult{}, &1))
+  end
+
+  test "a visitor signs in where they were; one the owner has ignored since, in their own house",
+       %{owner: owner, visitor: visitor, state: state} do
+    {:ok, %{id: rid}} = Housing.ensure_residence(owner)
+    {:ok, %{id: own}} = Housing.ensure_residence(visitor)
+    {_, state} = log_in(state, visitor)
+    {_, state} = Housing.visit(state, %{player_name: owner.name, target: {0, 0}})
+    state = enter_world(state)
+    assert house(state) == rid
+
+    # Signing in again: back in the house they were visiting.
+    state = sign_in_again(state, visitor)
+    assert house(state) == rid
+
+    # A game master stays welcome.
+    {:ok, _} = Friendships.put(owner.id, visitor.id, 1)
+    ExUnit.CaptureIO.capture_io(fn -> Sync.run() end)
+    account = Accounts.get_by_id(visitor.account_id)
+    gm = Authorization.get_role_by_name("Game Master")
+    {:ok, _} = Authorization.assign_role(account, gm)
+    state = sign_in_again(state, visitor)
+    assert house(state) == rid
+
+    Authorization.remove_role(account, gm)
+    state = sign_in_again(state, visitor)
+    assert house(state) == own
+  end
+
+  defp sign_in_again(state, character) do
+    state = Connection.leave_world(state)
+    _ = Manager.call(:list)
+    {_, state} = log_in(state, character)
+    state
+  end
+
+  # The residence whose instance the connection is in.
+  defp house(state) do
+    key = state.session_data.zone_key
+    assert %{owner: {:residence, rid}} = Enum.find(Instances.list(), &(&1.key == key))
+    rid
+  end
+
+  test "no neighbour invite between players of whom one ignores the other", %{
+    owner: owner,
+    visitor: visitor
+  } do
+    {:ok, _} = Housing.ensure_residence(owner)
+    {:ok, _} = Housing.ensure_residence(visitor)
+    name = visitor.name
+
+    # The invitee is online: the invite reaches this process.
+    :ok = WorldManager.register_session(visitor.id, visitor.id, name, self())
+    on_exit(fn -> WorldManager.unregister_session(visitor.id) end)
+    flush_packets()
+    invite = fn -> Neighbours.invite(%{character: owner}, name, nil) end
+
+    {:ok, _} = Friendships.put(visitor.id, owner.id, 1)
+    assert [%P.ServerHousingResult{player_name: ^name, result: 44}] = invite.()
+
+    {:ok, _} = Friendships.put(visitor.id, owner.id, 0)
+    {:ok, _} = Friendships.put(owner.id, visitor.id, 1)
+    assert [%P.ServerHousingResult{player_name: ^name, result: 43}] = invite.()
+    assert [] = drain_packets()
+
+    {:ok, _} = Friendships.put(owner.id, visitor.id, 0)
+    assert [] = invite.()
+
+    assert [{:"$gen_cast", {:send_packet, :server_housing_neighbour_invite_received, _}}] =
+             drain_packets()
+
+    _ = Neighbours.respond(%{character: visitor}, false)
   end
 
   test "relog inside the residence: back in it; recall to house; take me home", %{

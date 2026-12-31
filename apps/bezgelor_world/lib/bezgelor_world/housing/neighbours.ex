@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Housing.Neighbours do
     friend list): a target named, or the target's character identity with no
     name. The inviter and the target must both own a residence (the client's
     Neighbour_PlayerNotAHomeowner), be of the same faction, be online, not
-    already neighbours, and neither list full (the client has a line for each:
+    ignore each other (Neighbour_PlayerIsIgnored, Neighbour_IgnoredByPlayer),
+    not already neighbours, and neither list full (the client has a line for each:
     "$1p neighbor list is full.", "Your neighbor list is full."). The target gets
     ServerHousingNeighbourInviteReceived; the invite waits
     `invite_timeout_ms/0` (`BezgelorWorld.Housing.Invites`, one per target).
@@ -34,6 +35,7 @@ defmodule BezgelorWorld.Housing.Neighbours do
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorWorld.Housing
   alias BezgelorWorld.Housing.{Invites, Rules}
+  alias BezgelorWorld.Social.Friends
 
   require Logger
 
@@ -51,6 +53,8 @@ defmodule BezgelorWorld.Housing.Neighbours do
   @invalid_permissions 14
   @accepted 16
   @invite_pending 19
+  @target_ignored 43
+  @ignored_by_target 44
 
   # NeighbourResult (ServerHousingNeighbourUpdate).
   @update_add 0
@@ -157,6 +161,8 @@ defmodule BezgelorWorld.Housing.Neighbours do
     cond do
       target.id == inviter.id -> {:error, @invalid_neighbour, target.name}
       not BezgelorWorld.Services.online?(target.id) -> {:error, @not_online, target.name}
+      ignores?(inviter.id, target.id) -> {:error, @target_ignored, target.name}
+      ignores?(target.id, inviter.id) -> {:error, @ignored_by_target, target.name}
       target_residence == nil -> {:error, @not_homeowner, target.name}
       target.faction_id != inviter.faction_id -> {:error, @wrong_faction, target.name}
       safe(fn -> Db.neighbour(own.id, target.id) end) != nil -> {:error, @already, target.name}
@@ -168,6 +174,8 @@ defmodule BezgelorWorld.Housing.Neighbours do
 
   # Has this residence as many neighbours as it may have?
   defp full?(residence_id), do: (safe(fn -> Db.neighbour_count(residence_id) end) || 0) >= limit()
+
+  defp ignores?(owner, other), do: safe(fn -> Friends.on_ignore_list?(owner, other) end) == true
 
   @doc "ClientHousingNeighbourInviteResponse from the session's character."
   @spec respond(map(), boolean()) :: list()
