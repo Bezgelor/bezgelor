@@ -18,6 +18,15 @@ defmodule BezgelorCrypto.RC4Test do
       end
     end
 
+    # RFC 6229, 40-bit key: long enough that a wrong swap in the table shows.
+    test "#{init} matches the RFC 6229 key stream at offsets 0 and 4096" do
+      state = apply(RC4, unquote(init), [Base.decode16!("0102030405")])
+      {stream, _} = RC4.encrypt(state, :binary.copy(<<0>>, 4112))
+
+      assert Base.encode16(binary_part(stream, 0, 16)) == "B2396305F03DC027CCC3524A0A1118A8"
+      assert Base.encode16(binary_part(stream, 4096, 16)) == "FF25B58995996707E51FBDF08B34D875"
+    end
+
     test "#{init} carries the key stream over from one call to the next" do
       key = :crypto.strong_rand_bytes(32)
       data = :crypto.strong_rand_bytes(1000)
