@@ -6899,6 +6899,19 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `handler/movement_speed_update_handler.ex`,
   `handler/world_entry_handler.ex`. Status: designed.
 
+- **What counts as a CC Break** (2026-12-31), for Bust Out, Quick Dodge, Breakaway and Bust and Move ("Performing a CC
+  Break ...", proc trigger 153): the cast of a class CC break (Spell4Group 623), with or without a crowd control to
+  break, and the dive that ends a knockdown (Spell4 28770 to 28773, GameFormula 477 to 480, whose one row is a
+  CCStateBreak of Knockdown). Basis: 23 Quick Dodge procs (60728) in the retail logs. 14 came in the same millisecond as
+  Calm's shield heal, 5 of them on a Medic with no crowd control. 5 came as a Knockdown ended, with no Calm; two of those
+  had lasted 988 and 1157 ms, just past the 900 ms before which the client offers no dive (GameFormula 614), where the
+  same spells held others 1.5 to 2.7 s. 4 show neither. A Knockdown that ran its 0.5 s gave none. The logs hold no
+  casts, so that the 5 were dives is derived; that the other three AMPs follow is derived from the shared trigger.
+  Not counted, for want of a case in the logs: the breaks outside the group (Urgency and Phase Shift from Tier 4,
+  Projected Spirit's Tier 8, Extricate's on allies). Before, a dive counted for none of the four. With Breakaway a dive
+  now costs no Dash Token, once in 5 s. Where: `zone/instance.ex` `cast_procs/3`, `zone/mobility.ex`
+  `knockdown_dive?/1`. Status: derived.
+
 ## The SuperMall split: its own live event, off in 1.2.7 (2026-12-20)
 
 - **The SuperMall is the live event `supermall`, off by default.** Its world (3094) and public event 679 belong to it; Winterfest keeps the cities, the holiday dailies and the bags. Provenance derived, basis `designed_live_events.json`. No calendar rule switches it on; it is on by `LIVE_EVENTS`, a GM's `/c holiday supermall on`, or a calendar rule added later. Opening it later is a data edit and a restart, or the GM command live.

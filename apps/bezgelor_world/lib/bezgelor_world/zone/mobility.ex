@@ -81,6 +81,9 @@ defmodule BezgelorWorld.Zone.Mobility do
   def run, do: @run
   def sprint, do: @sprint
 
+  # A knocked-down player's dives, by GameFormula (`decide/4`, `:knockdown_break`).
+  @fallback_dive %{479 => 28_772, 480 => 28_773, 477 => 28_770, 478 => 28_771}
+
   @doc "The dash spell for a ClientDash direction (1 forward, 2 back, 3 left, 4 right)."
   @spec dash_spell(integer()) :: {:ok, non_neg_integer()} | :error
   def dash_spell(direction) do
@@ -89,6 +92,11 @@ defmodule BezgelorWorld.Zone.Mobility do
       :error -> :error
     end
   end
+
+  @doc "Is this one of the dives that end a knockdown (GameFormula 477 to 480: Spell4 28770 to 28773)?"
+  @spec knockdown_dive?(non_neg_integer()) :: boolean()
+  def knockdown_dive?(spell4_id),
+    do: Enum.any?(@fallback_dive, fn {formula, _} -> formula_spell(formula, @fallback_dive) == spell4_id end)
 
   @doc "Sprint 1316: in combat, costs Endurance."
   def combat_sprint_spell, do: formula_spell(@combat_sprint_formula, @fallback_sprint)
@@ -193,7 +201,6 @@ defmodule BezgelorWorld.Zone.Mobility do
   # an allowance for latency.
   @knockdown 8
   @dive_formulas %{1 => 479, 2 => 480, 3 => 477, 4 => 478}
-  @fallback_dive %{479 => 28_772, 480 => 28_773, 477 => 28_770, 478 => 28_771}
   @lockout_formula 614
   @lockout_ms 900
   @latency_allowance_ms 200

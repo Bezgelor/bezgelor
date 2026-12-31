@@ -9306,9 +9306,9 @@ defmodule BezgelorWorld.Zone.Instance do
         do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
         else: state
 
-    # A class CC break (Spell4Group 623: Unstoppable Force, Fade Out, Calm, Void Slip, ...) is
-    # "Performing a CC Break" (proc trigger 153).
-    if @cc_break_group in BezgelorData.Store.get_spell4_groups(spell4_id),
+    # "Performing a CC Break" (proc trigger 153): the cast of a class CC break (Spell4Group 623: Unstoppable Force,
+    # Fade Out, Calm, Void Slip, ...), whether or not it finds a CC to break, or the dive that ends a knockdown.
+    if @cc_break_group in BezgelorData.Store.get_spell4_groups(spell4_id) or Mobility.knockdown_dive?(spell4_id),
       do: fire_player_procs(state, guid, :cc_break, guid, source: source),
       else: state
   end
