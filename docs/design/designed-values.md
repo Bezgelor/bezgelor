@@ -3882,7 +3882,8 @@ Within each area the most gameplay-relevant entries come first.
   hit: a square of 20 m placed 7.5 m under its caster (Mending Probes) would end 2.5 m above their feet. Status:
   guess (NexusForever's reading, kept). A retail recording of a unit hit, or missed, between a half and the whole of
   param01 above a square settles it.
-- **A Rectangle takes a unit whose body touches it: the whole hit radius counts at its sides and both ends.** Every
+- **A Rectangle takes a unit whose body touches it: the whole hit radius counts at its sides and both ends** (a lane in
+  segments: the next entry). Every
   other shape counts half of it, as NexusForever does for all. Status: derived, from retail logs with positions
   (1,120 fights; the facing is not logged, so a cast is explained when some facing fits every foe
   it hit, and every foe beside them that it did not). Basis:
@@ -3905,6 +3906,27 @@ Within each area the most gameplay-relevant entries come first.
   radius. A lane is still narrower than before this change when it is wider than 1 m: Charging (16212, 3 m wide) takes a player up to 2.5 m
   from its middle, before 3.5 m. Its ends reach 0.5 m further than before.
   A player's lane against a foe whose hit radius is larger than the lane is wide reaches further than before.
+- **A lane in segments counts half the hit radius at the ends of each segment, and the whole at its sides.** Some
+  Multiphase spells lay a lane as several Rectangles that go off one after another. With the whole radius at their ends
+  a unit near a joint took two of them: Furious Charge (53506) of Lightkeeper took 55 % of a player's health instead of
+  28 %, for each of the ten creatures compared twice as much as before. Retail: Stinger Charge (54655, three segments end
+  to end) hit its target once in all 287 casts in the logs.
+  * The rule, from the rows alone (`Spell.TelegraphRows.mark_segments/1`): a Rectangle of a Multiphase spell is a segment
+    when another one of the same spell begins where it ends, or ends where it begins, on the same line (0.1 m) and with
+    the same facing, and neither goes off in the first phase of the other. A gap or an overlap of up to half the shorter
+    one counts as end to end. Both are hidden rows (telegraphDamageFlags 0x40) or neither is.
+  * What it catches: 141 spells with 474 segments. *Class abilities:* the Snare of tier 8 Bum Rush (58512), the
+    heal along Projected Spirit's dash (36696 and its tiers) and the waves of Annihilation (41625, 41627 and their tiers).
+    *Creatures:* 30 spells in the creature ability lists, among them Furious Charge, Keen Talons (57765, 66393), Gnashing
+    Jaws (43611), Acrobatic Dash (39430), Trample (55152), Water Rush (52536), Wild Debris (46933), Branching Growth
+    (56078), and in Stormtalon's Lair Tornado Alley (39982) and Rampage (40006). *Bosses:* Spiritmother Selene's
+    Whirlwind (42478), Scorchwing's Flame Paths (69980), Slimy Feast's Accelerite Dash (71226), the Storm Raptor's Keen
+    Talons (72992), the Volatility Lattice's Buzzsaw Blitz (46873) and the Phageborn's Stomp (61255). The other spells are
+    old versions, or no list names them.
+  * Known limit, as before this change: a unit within half its hit radius of a joint is still hit by both segments where
+    they touch (a player on the joint itself, 0.5 m to either side). Hitting once per cast would match Stinger Charge, but
+    Selene's Whirlwind hit repeatedly in the logs, so it cannot be the rule for all.
+  Status: the rule is designed; that a joint should not hit twice is derived for Stinger Charge only.
 - **Squares keep half the radius.** The same logs do not ask for more: Collider's 184 casts on several foes fit half in 85 % and
   the whole in 85 % (better in 8 and in 3), Quantum Cascade's 236 fit both in 95 %. Twice the size, the old rule,
   explains 78 % of Quantum Cascade's casts, and is worse than the client's size for 28 of Collider's and better for none.
@@ -3925,7 +3947,8 @@ hit radius at a lane's edge `creature_ability_kits.json` came out the same (not 
 edge, seemed to overlap (one hit 38 % of the health, not 51 %). The pages `creature_abilities.py` reads are not
 distributed, so only its rule for group bosses was run again. Tests: `bezgelor_core/test/telegraph_test.exs`,
 "whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges, and the edge
-of Gamma Rays' and Charged Shot's lanes).
+of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Rush), and
+`bezgelor_world/test/spell/telegraph_rows_test.exs`, "mark_segments/1".
 
 ## Combat: creatures
 

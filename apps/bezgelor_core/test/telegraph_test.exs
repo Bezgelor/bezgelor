@@ -223,6 +223,32 @@ defmodule BezgelorCore.TelegraphTest do
       refute Telegraph.inside?(lane, ahead(-2.1), 2.0)
     end
 
+    # A piece of a lane that goes off piece after piece: half the radius at the two ends, the whole at the sides.
+    test "a segment's ends take half the hit radius, its sides the whole" do
+      row = %{damageShapeEnum: 7, param00: 5.0, param01: 10.0, param02: 20.0, segment?: true}
+      lane = Telegraph.new(row, @origin, 0.0)
+
+      assert Telegraph.inside?(lane, ahead(20.9), 2.0)
+      refute Telegraph.inside?(lane, ahead(21.1), 2.0)
+      assert Telegraph.inside?(lane, ahead(-0.9), 2.0)
+      refute Telegraph.inside?(lane, ahead(-1.1), 2.0)
+
+      for side <- [1, -1] do
+        assert Telegraph.inside?(lane, {side * 4.4, 0.0, -10.0}, 2.0)
+        refute Telegraph.inside?(lane, {side * 4.6, 0.0, -10.0}, 2.0)
+      end
+    end
+
+    test "in_frame/2 gives a point as the telegraph faces it" do
+      for yaw <- [0.0, 0.7, -2.0] do
+        t = Telegraph.new(%{damageShapeEnum: 7, param00: 5.0, param01: 10.0, param02: 20.0}, {3.0, 1.0, -4.0}, yaw)
+        next = Telegraph.new(%{damageShapeEnum: 7, zPositionOffset: 6.0}, {3.0, 1.0, -4.0}, yaw)
+        assert {along, across} = Telegraph.in_frame(t, next.position)
+        assert_in_delta along, 6.0, 0.001
+        assert_in_delta across, 0.0, 0.001
+      end
+    end
+
     test "the height stays param01 up and down" do
       t = Telegraph.new(%{damageShapeEnum: 2, param00: 10.0, param01: 10.0, param02: 10.0}, @origin, 0.0)
       assert Telegraph.inside?(t, {0.0, 9.9, 0.0}, 0.0)
