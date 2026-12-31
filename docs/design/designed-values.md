@@ -1090,14 +1090,15 @@ Within each area the most gameplay-relevant entries come first.
   comes after that, so the foes it brought in took nothing, and a foe who left was damaged to the end. Text 767162 says
   that foes "caught within the event horizon" take the damage every second. Now the hole looks who is in it every
   250 ms, as Defense Grid's field does. A foe who comes in takes its rows for the time the hole has left, with the first
-  tick a second later, so a pulled foe takes five ticks and one who was there at the start six. A foe who leaves loses
+  tick at once and one every second from then on ("Periodic effects of players tick by their row", derived), so a pulled
+  foe takes six ticks and one who was there at the start seven, the last as the hole ends. A foe who leaves loses
   them at the next look, and gets them again on coming back. The four units of Spell4AoeTargetConstraints 665 count the
   foes inside at one time: who is inside keeps their place, and the place of one who dies or leaves goes to another. The
   hole stays where it opened when the foe it opened on walks off. The mark from tier 4 (Proc rows 231493 to 231497)
   follows the same rules and ends with the hole. An Engineer who dies ends the looks, as with Defense Grid. Where:
   `Spell.Caster` `@fields_at_target`, `stand_field/10`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
   the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
-  tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
+  tick as the hole takes a foe, the loss on leaving, the places kept and the hole that stays), not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
   the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
   in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at
