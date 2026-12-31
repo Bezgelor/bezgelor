@@ -191,6 +191,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @effect_modify_spell_cooldown 0x49
 
   @cc_daze 23
+  @cc_blind 15
   # Spell4Group of the spells whose holder can't be Dazed (`daze_immune?/1`).
   @daze_immunity_group 338
   @flag_until_removed 0x2
@@ -474,7 +475,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # standing pose (a tester, 2026-12-11). A Taunt and a Detaunt always land, through this and through interrupt
       # armor: they say whom he fights, they do not control him (a tester, 2026-12-15).
       Map.get(t.unit, :cc_immune?, false) and cc not in @cc_taunts and not self_cc?(t.unit, caster) ->
-        if InterruptArmor.interrupt?(cc), do: add_action(acc, {:interrupt_cast, t.unit.guid}), else: acc
+        if InterruptArmor.stops_cast?(cc), do: add_action(acc, interrupted(t.unit.guid, cc)), else: acc
 
       # Immune to Daze: the state does not land; the spell's other rows do.
       cc == @cc_daze and daze_immune?(t.unit) ->
@@ -525,11 +526,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         end
 
       # An instant CC (no duration: Interrupt 22, the Pull 18 of a grab): it
-      # interrupts the target's cast when it is an interrupting state.
-      InterruptArmor.interrupt?(cc) ->
+      # interrupts the target's cast when it is a state that stops one (not a Pushback).
+      InterruptArmor.stops_cast?(cc) ->
         acc
         |> listed(t, index, effect, effect_id)
-        |> add_action({:interrupt_cast, t.unit.guid})
+        |> add_action(interrupted(t.unit.guid, cc))
         |> cc_move(cc, effect, effect_id, t, spell4)
         |> position_switch(cc, effect, t, caster)
 
@@ -1198,6 +1199,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     info = %{entry: effect, effect_unique_id: effect_id, time_remaining: time_of(duration)}
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
+
+  # An interrupting state landed on the unit and leaves no aura. A Blind is told apart: it stops few casts
+  # (`InterruptArmor.stops?/2`).
+  defp interrupted(guid, @cc_blind), do: {:interrupt_cast, guid, {:cc, @cc_blind}}
+  defp interrupted(guid, _cc), do: {:interrupt_cast, guid}
 
   defp time_of(duration) when is_integer(duration) and duration > 0, do: duration
   defp time_of(_duration), do: -1
