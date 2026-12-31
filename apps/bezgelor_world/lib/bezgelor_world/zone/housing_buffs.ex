@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
 
   alias BezgelorProtocol.RestedXp
   alias BezgelorWorld.Housing.Buffs
-  alias BezgelorWorld.Zone.{HousingDoors, HousingHooks}
+  alias BezgelorWorld.Zone.{HousingDoors, HousingHooks, PendingSaves}
 
   require Logger
 
@@ -104,8 +104,11 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
   end
 
   # Add the rested experience of this tick to the character's pool.
+  # (Not while a hand-in of the player is being saved: it writes the experience too, and this pool would be read before
+  # it. The next tick adds these seconds.)
   defp rest(state, guid, acc, bonus, seconds) do
-    with %{character: %{level: level} = character} = info when is_integer(level) and level < @max_level <- state.player_info[guid] do
+    with false <- PendingSaves.saving?(state, guid),
+         %{character: %{level: level} = character} = info when is_integer(level) and level < @max_level <- state.player_info[guid] do
       pool = Map.get(character, :rest_bonus_xp) || 0
       cap = RestedXp.cap(level)
       gain = acc + RestedXp.online_gain(level, seconds, bonus)
@@ -124,7 +127,15 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
         {if(pool >= cap, do: 0.0, else: gain), state}
       end
     else
+      true -> {acc + waited(state, guid, bonus, seconds), state}
       _ -> {acc, state}
+    end
+  end
+
+  defp waited(state, guid, bonus, seconds) do
+    case state.player_info[guid] do
+      %{character: %{level: level}} when is_integer(level) and level < @max_level -> RestedXp.online_gain(level, seconds, bonus)
+      _ -> 0.0
     end
   end
 

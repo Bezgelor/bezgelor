@@ -34,7 +34,14 @@
      "instance_portal_id": 78,
      "quest_id": 8869,
      "provenance": "derived",
-     "basis": "Creature2 50377 (InstancePortal 78, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+     "basis": "Creature2 50377 (InstancePortal 78, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it; the place is beside WorldLocation2 40023, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      3955.727,
+      -817.664,
+      -2663.232
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40023
     },
     {
      "kind": "open_world_portal",
@@ -44,7 +51,14 @@
      "instance_portal_id": 79,
      "quest_id": 8870,
      "provenance": "derived",
-     "basis": "Creature2 50402 (InstancePortal 79, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+     "basis": "Creature2 50402 (InstancePortal 79, type 1): the creature's own developer description names world 2173, and its visibility prerequisite 20634 shows it on quests 8869, 8870; no capture has it; the place is beside WorldLocation2 40027, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      -3676.949,
+      -851.298,
+      -1049.352
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40027
     },
     {
      "kind": "start",
@@ -757,7 +771,7 @@
      "id": "genesis-chamber-drusera",
      "creature_id": 48318,
      "position": [
-      -0.270,
+      -0.27,
       -766.907,
       244.456
      ],
@@ -772,7 +786,7 @@
      "creature_id": 48447,
      "position": [
       0.354,
-      -768.200,
+      -768.2,
       269.789
      ],
      "yaw": 0.0,
@@ -787,7 +801,7 @@
      "creature_id": 48448,
      "position": [
       0.354,
-      -768.200,
+      -768.2,
       269.789
      ],
      "yaw": 0.0,
@@ -802,7 +816,7 @@
   },
   {
    "schema": "bezgelor.instance.v2",
-   "generated_by": "hand-written from client tables: World 2189, WorldZone 2660, WorldLocation2 38927, Creature2 50431 and 50439",
+   "generated_by": "hand-written from client tables (World 2189, WorldZone 2660, WorldLocation2, Creature2, PublicEventObjective 448, QuestDirection) and the DruseraMicroInstance2 map",
    "slug": "drusera-micro-instance-2",
    "name": "Drusera micro instance 2",
    "kind": "micro",
@@ -825,7 +839,9 @@
     "provenance": "derived",
     "basis": "InstancePortal 80 minLevel and maxLevel"
    },
-   "public_event_ids": [],
+   "public_event_ids": [
+    448
+   ],
    "entrances": [
     {
      "kind": "open_world_portal",
@@ -835,7 +851,14 @@
      "instance_portal_id": 80,
      "quest_id": 8872,
      "provenance": "derived",
-     "basis": "Creature2 50431 (InstancePortal 80, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+     "basis": "Creature2 50431 (InstancePortal 80, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it; the place is beside WorldLocation2 40023, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      3958.727,
+      -817.664,
+      -2663.232
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40023
     },
     {
      "kind": "open_world_portal",
@@ -845,7 +868,14 @@
      "instance_portal_id": 81,
      "quest_id": 8873,
      "provenance": "derived",
-     "basis": "Creature2 50439 (InstancePortal 81, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+     "basis": "Creature2 50439 (InstancePortal 81, type 1): the creature's own developer description names world 2189, and its visibility prerequisite 20645 shows it on quests 8872, 8873; no capture has it; the place is beside WorldLocation2 40027, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      -3682.161,
+      -851.298,
+      -1047.326
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40027
     },
     {
      "kind": "start",
@@ -863,9 +893,2496 @@
     }
    ],
    "notes": [
-    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+    "The run is PublicEvent 448, led by BezgelorWorld.Scripts.TheStrain (docs/design/designed-values.md, Exo-Lab X39). A player leaves by the pod they arrived on (eldan_teleporters.json, exo-lab-x39:exit)."
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "id": "entrance-console",
+     "creature_id": 50288,
+     "position": [
+      42.103,
+      -0.517,
+      118.133
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 25614,
+     "faction1": 219,
+     "active_prop_id": 33182920365889,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50288 has the model of map prop 7726, the console by WorldLocation2 40143, the place of objective 2110"
+    },
+    {
+     "id": "first-specimen-room-console",
+     "creature_id": 49272,
+     "position": [
+      -128.473,
+      -16.805,
+      87.55
+     ],
+     "yaw": -133.72,
+     "entity_type": 10,
+     "display_info": 25614,
+     "faction1": 219,
+     "active_prop_id": 33775625852737,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 49272 has the model of map prop 7864, the console by WorldLocation2 39777, the place of objective 1958"
+    },
+    {
+     "id": "second-specimen-room-console",
+     "creature_id": 49273,
+     "position": [
+      121.605,
+      -17.137,
+      86.499
+     ],
+     "yaw": 138.3,
+     "entity_type": 10,
+     "display_info": 25614,
+     "faction1": 219,
+     "active_prop_id": 33771330885441,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 49273 has the model of map prop 7863, the console by WorldLocation2 39776, the place of objective 1959"
+    },
+    {
+     "id": "containment-console",
+     "creature_id": 49274,
+     "position": [
+      -19.592,
+      -6.096,
+      -68.5
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 25614,
+     "faction1": 219,
+     "active_prop_id": 32439891023681,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 49274 has the model of map prop 7553, the console by WorldLocation2 39778, the place of objectives 1908 and 2102"
+    },
+    {
+     "id": "containment-console-flavor",
+     "creature_id": 63364,
+     "position": [
+      10.985,
+      -6.096,
+      -68.5
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 25614,
+     "faction1": 219,
+     "active_prop_id": 32328221873985,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 63364 has the model of map prop 7527, the twin of the containment controls on the other side of the platform"
+    },
+    {
+     "id": "entrance-door",
+     "creature_id": 50754,
+     "position": [
+      -3.62,
+      -2.64,
+      109.715
+     ],
+     "yaw": 0.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41313293457217,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50754 has the model of map prop 9619, the iris door between the entrance hall and the corridor"
+    },
+    {
+     "id": "strain-ravager",
+     "creature_id": 49391,
+     "position": [
+      -4.41,
+      -5.73,
+      -54.4
+     ],
+     "yaw": 180.0,
+     "entity_type": 0,
+     "display_info": 28820,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "reference",
+     "basis": "Creature2 49391 names world 2189. FD5bjh9uK10 (15:04 to 15:36) shows it stand on the platform of map prop 7496 inside the containment field, looking at the hall"
+    },
+    {
+     "id": "containment-field",
+     "creature_id": 49652,
+     "position": [
+      -4.41,
+      -5.73,
+      -54.4
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 25150,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "reference",
+     "basis": "Creature2 49652 names world 2189; its look follows objective 1908 (prerequisite 20330), and FD5bjh9uK10 shows it round the Ravager until the controls are used"
+    },
+    {
+     "id": "creeper-1-1",
+     "creature_id": 49082,
+     "position": [
+      35.6,
+      -8.68,
+      15.6
+     ],
+     "yaw": 137,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-1-2",
+     "creature_id": 49082,
+     "position": [
+      36.99,
+      -8.67,
+      13.2
+     ],
+     "yaw": 257,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-1-3",
+     "creature_id": 49082,
+     "position": [
+      34.21,
+      -8.66,
+      13.2
+     ],
+     "yaw": 17,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-2",
+     "creature_id": 49082,
+     "position": [
+      35.7,
+      -8.66,
+      7.4
+     ],
+     "yaw": 274,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-3-1",
+     "creature_id": 49082,
+     "position": [
+      37.6,
+      -8.49,
+      -11.8
+     ],
+     "yaw": 51,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-3-2",
+     "creature_id": 49082,
+     "position": [
+      37.6,
+      -8.82,
+      -15.0
+     ],
+     "yaw": 171,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-4",
+     "creature_id": 49082,
+     "position": [
+      30.7,
+      -8.82,
+      -17.8
+     ],
+     "yaw": 188,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-5",
+     "creature_id": 49082,
+     "position": [
+      30.8,
+      -8.82,
+      -22.8
+     ],
+     "yaw": 325,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-6-1",
+     "creature_id": 49082,
+     "position": [
+      -69.0,
+      -8.56,
+      6.6
+     ],
+     "yaw": 102,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-6-2",
+     "creature_id": 49082,
+     "position": [
+      -67.61,
+      -8.59,
+      4.2
+     ],
+     "yaw": 222,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-6-3",
+     "creature_id": 49082,
+     "position": [
+      -70.39,
+      -8.87,
+      4.2
+     ],
+     "yaw": 342,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-7",
+     "creature_id": 49082,
+     "position": [
+      -25.0,
+      -8.72,
+      26.0
+     ],
+     "yaw": 239,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-8",
+     "creature_id": 49082,
+     "position": [
+      -32.9,
+      -8.65,
+      15.2
+     ],
+     "yaw": 16,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-9",
+     "creature_id": 49082,
+     "position": [
+      7.0,
+      -8.65,
+      16.8
+     ],
+     "yaw": 153,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-10-1",
+     "creature_id": 49082,
+     "position": [
+      53.9,
+      -8.65,
+      -79.7
+     ],
+     "yaw": 290,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-10-2",
+     "creature_id": 49082,
+     "position": [
+      55.29,
+      -8.65,
+      -82.1
+     ],
+     "yaw": 50,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-10-3",
+     "creature_id": 49082,
+     "position": [
+      52.51,
+      -8.65,
+      -82.1
+     ],
+     "yaw": 170,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-11-1",
+     "creature_id": 49082,
+     "position": [
+      -64.3,
+      -8.65,
+      -68.5
+     ],
+     "yaw": 67,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-11-2",
+     "creature_id": 49082,
+     "position": [
+      -64.3,
+      -8.65,
+      -71.7
+     ],
+     "yaw": 187,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-12-1",
+     "creature_id": 49082,
+     "position": [
+      -66.9,
+      -8.71,
+      -31.6
+     ],
+     "yaw": 204,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "creeper-12-2",
+     "creature_id": 49082,
+     "position": [
+      -66.9,
+      -8.71,
+      -34.8
+     ],
+     "yaw": 324,
+     "entity_type": 0,
+     "display_info": 28908,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Vilespawn Creepers of the main hall. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-1",
+     "creature_id": 49239,
+     "position": [
+      -190.5,
+      -16.8,
+      -13.0
+     ],
+     "yaw": 137,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-2",
+     "creature_id": 49239,
+     "position": [
+      -193.5,
+      -16.8,
+      1.0
+     ],
+     "yaw": 274,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-3",
+     "creature_id": 49239,
+     "position": [
+      -167.4,
+      -16.8,
+      -25.8
+     ],
+     "yaw": 51,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-4",
+     "creature_id": 49239,
+     "position": [
+      -165.9,
+      -16.8,
+      12.0
+     ],
+     "yaw": 188,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-5",
+     "creature_id": 49239,
+     "position": [
+      -159.0,
+      -16.8,
+      22.3
+     ],
+     "yaw": 325,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-6",
+     "creature_id": 49239,
+     "position": [
+      -156.0,
+      -16.8,
+      31.3
+     ],
+     "yaw": 102,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-7",
+     "creature_id": 49239,
+     "position": [
+      -180.3,
+      -16.56,
+      52.4
+     ],
+     "yaw": 239,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-8",
+     "creature_id": 49239,
+     "position": [
+      -205.9,
+      -16.02,
+      49.5
+     ],
+     "yaw": 16,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-9",
+     "creature_id": 49239,
+     "position": [
+      -166.0,
+      -15.25,
+      64.8
+     ],
+     "yaw": 153,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "egg-10",
+     "creature_id": 49239,
+     "position": [
+      -137.0,
+      -16.77,
+      61.0
+     ],
+     "yaw": 290,
+     "entity_type": 0,
+     "display_info": 27977,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the ten Baneslime Eggs of the first specimen room, marked on the minimap while objective 1902 runs. FD5bjh9uK10 (2016), its minimap laid on the game client's own at known places of the lab: within 2 m"
+    },
+    {
+     "id": "room-c-egg-1",
+     "creature_id": 49589,
+     "position": [
+      169.2,
+      -17.14,
+      37.3
+     ],
+     "yaw": 137.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-2",
+     "creature_id": 49589,
+     "position": [
+      166.4,
+      -17.14,
+      54.6
+     ],
+     "yaw": 274.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-3",
+     "creature_id": 49589,
+     "position": [
+      162.5,
+      -13.52,
+      67.8
+     ],
+     "yaw": 51.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-4",
+     "creature_id": 49589,
+     "position": [
+      159.3,
+      -17.14,
+      56.1
+     ],
+     "yaw": 188.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-5",
+     "creature_id": 49589,
+     "position": [
+      154.5,
+      -17.14,
+      66.4
+     ],
+     "yaw": 325.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-6",
+     "creature_id": 49589,
+     "position": [
+      143.8,
+      -17.14,
+      38.6
+     ],
+     "yaw": 102.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-7",
+     "creature_id": 49589,
+     "position": [
+      143.2,
+      -16.89,
+      35.4
+     ],
+     "yaw": 239.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-8",
+     "creature_id": 49589,
+     "position": [
+      127.9,
+      -16.89,
+      36.8
+     ],
+     "yaw": 16.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-9",
+     "creature_id": 49589,
+     "position": [
+      145.7,
+      -17.14,
+      23.4
+     ],
+     "yaw": 153.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-10",
+     "creature_id": 49589,
+     "position": [
+      150.3,
+      -17.14,
+      20.7
+     ],
+     "yaw": 290.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-11",
+     "creature_id": 49589,
+     "position": [
+      182.8,
+      -17.14,
+      17.2
+     ],
+     "yaw": 67.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-egg-12",
+     "creature_id": 49589,
+     "position": [
+      181.1,
+      -17.14,
+      19.1
+     ],
+     "yaw": 204.0,
+     "entity_type": 0,
+     "display_info": 28002,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Eggs of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-stalk-1",
+     "creature_id": 49249,
+     "position": [
+      170.0,
+      -14.24,
+      70.0
+     ],
+     "yaw": 137.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-stalk-2",
+     "creature_id": 49249,
+     "position": [
+      146.0,
+      -17.14,
+      30.7
+     ],
+     "yaw": 274.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-stalk-3",
+     "creature_id": 49249,
+     "position": [
+      157.2,
+      -17.14,
+      20.2
+     ],
+     "yaw": 51.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-stalk-4",
+     "creature_id": 49249,
+     "position": [
+      176.4,
+      -17.14,
+      3.7
+     ],
+     "yaw": 188.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "room-c-stalk-5",
+     "creature_id": 49249,
+     "position": [
+      171.0,
+      -17.14,
+      8.5
+     ],
+     "yaw": 325.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the second specimen room. FD5bjh9uK10 (2016, 11:04): read off the frame with its camera worked out from the map props in it, within 2 m"
+    },
+    {
+     "id": "sterilizer-rack",
+     "creature_id": 49254,
+     "position": [
+      -66.19,
+      -0.52,
+      167.85
+     ],
+     "yaw": 180.0,
+     "entity_type": 10,
+     "display_info": 21492,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Eldan Weapon Rack the device lies on in FD5bjh9uK10 (1:32 to 1:36). WorldLocation2 39514, the place QuestDirection 657 of objective 1899 names; that objective's target group 6948 is Creature2 49278"
+    },
+    {
+     "id": "sterilizer",
+     "creature_id": 49278,
+     "position": [
+      -66.19,
+      0.6,
+      167.85
+     ],
+     "yaw": 180.0,
+     "entity_type": 10,
+     "display_info": 26832,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Sterilization Device the player picks up. WorldLocation2 39514, the place QuestDirection 657 of objective 1899 names; that objective's target group 6948 is Creature2 49278; its height on the rack is read off the recording"
+    },
+    {
+     "id": "vignette-malverine",
+     "creature_id": 50322,
+     "position": [
+      -69.465,
+      2.93,
+      146.215
+     ],
+     "yaw": 180.0,
+     "entity_type": 0,
+     "display_info": 29037,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Creature2 50322 (a stunned Strain creature, vignette of world 2189) in the entrance hall's pod 7626: FD5bjh9uK10 shows one afloat in each pod (0:54, 1:32); which stands in which is our choice"
+    },
+    {
+     "id": "vignette-pumera",
+     "creature_id": 50327,
+     "position": [
+      -45.273,
+      2.93,
+      167.779
+     ],
+     "yaw": 180.0,
+     "entity_type": 0,
+     "display_info": 29171,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Creature2 50327 (a stunned Strain creature, vignette of world 2189) in the entrance hall's pod 7628: FD5bjh9uK10 shows one afloat in each pod (0:54, 1:32); which stands in which is our choice"
+    },
+    {
+     "id": "vignette-buzzbing",
+     "creature_id": 50328,
+     "position": [
+      62.201,
+      2.93,
+      148.288
+     ],
+     "yaw": 180.0,
+     "entity_type": 0,
+     "display_info": 29129,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Creature2 50328 (a stunned Strain creature, vignette of world 2189) in the entrance hall's pod 7650: FD5bjh9uK10 shows one afloat in each pod (0:54, 1:32); which stands in which is our choice"
+    },
+    {
+     "id": "vignette-terminite",
+     "creature_id": 50329,
+     "position": [
+      37.328,
+      2.93,
+      167.331
+     ],
+     "yaw": 180.0,
+     "entity_type": 0,
+     "display_info": 29017,
+     "faction1": 219,
+     "keep_height": true,
+     "role": "story",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "Creature2 50329 (a stunned Strain creature, vignette of world 2189) in the entrance hall's pod 7655: FD5bjh9uK10 shows one afloat in each pod (0:54, 1:32); which stands in which is our choice"
+    },
+    {
+     "id": "hall-door",
+     "creature_id": 50754,
+     "position": [
+      -3.62,
+      -11.253,
+      48.771
+     ],
+     "yaw": 0.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41304703522625,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50754 has the model of map prop 9617, the iris door between the corridor and the main hall. \"Door - Open\": it stands open in FD5bjh9uK10 when the player comes to it (2:08, 3:28)",
+     "open": true
+    },
+    {
+     "id": "west-side-door",
+     "creature_id": 50754,
+     "position": [
+      -85.621,
+      -10.925,
+      -14.097
+     ],
+     "yaw": 90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41291818620737,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50754 has the model of map prop 9614, the iris door of the arthropod wing. \"Door - Open\": it stands open in FD5bjh9uK10 when the player comes to it (2:08, 3:28)",
+     "open": true
+    },
+    {
+     "id": "west-side-door-twin",
+     "creature_id": 50754,
+     "position": [
+      -85.557,
+      -10.925,
+      -14.097
+     ],
+     "yaw": 90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41308998489921,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50754 has the model of map prop 9618, the iris door of the arthropod wing, the second prop at the same place. \"Door - Open\": it stands open in FD5bjh9uK10 when the player comes to it (2:08, 3:28)",
+     "open": true
+    },
+    {
+     "id": "east-side-door",
+     "creature_id": 50081,
+     "position": [
+      77.938,
+      -10.925,
+      -14.097
+     ],
+     "yaw": 90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41296113588033,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50081 has the model of map prop 9615, the iris door of the higher organism wing. \"Door - Closed\": the wing opens with the console of objective 1958 (text 454698)"
+    },
+    {
+     "id": "east-room-door",
+     "creature_id": 50081,
+     "position": [
+      138.887,
+      -19.596,
+      -14.097
+     ],
+     "yaw": 90.0,
+     "entity_type": 4,
+     "display_info": 24060,
+     "faction1": 219,
+     "active_prop_id": 41300408555329,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 50081 has the model of map prop 9616, the iris door of the higher organism wing, at its specimen room. \"Door - Closed\": the wing opens with the console of objective 1958 (text 454698)"
+    },
+    {
+     "id": "room-a-stalk-1",
+     "creature_id": 49249,
+     "position": [
+      -166.7,
+      -16.8,
+      6.5
+     ],
+     "yaw": 137.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-stalk-2",
+     "creature_id": 49249,
+     "position": [
+      -171.2,
+      -16.8,
+      48.7
+     ],
+     "yaw": 274.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-stalk-3",
+     "creature_id": 49249,
+     "position": [
+      -195.2,
+      -14.77,
+      26.1
+     ],
+     "yaw": 51.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-stalk-4",
+     "creature_id": 49249,
+     "position": [
+      -163.6,
+      -16.8,
+      45.1
+     ],
+     "yaw": 188.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-stalk-5",
+     "creature_id": 49249,
+     "position": [
+      -171.2,
+      -14.15,
+      64.5
+     ],
+     "yaw": 325.0,
+     "entity_type": 0,
+     "display_info": 29579,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Strangerot Protuberances of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-ball-1",
+     "creature_id": 49232,
+     "position": [
+      -178.6,
+      -16.8,
+      -5.5
+     ],
+     "yaw": 137.0,
+     "entity_type": 0,
+     "display_info": 28631,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Polyps of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-ball-2",
+     "creature_id": 49232,
+     "position": [
+      -175.1,
+      -16.8,
+      38.9
+     ],
+     "yaw": 274.0,
+     "entity_type": 0,
+     "display_info": 28631,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Polyps of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-ball-3",
+     "creature_id": 49232,
+     "position": [
+      -188.1,
+      -16.56,
+      23.6
+     ],
+     "yaw": 51.0,
+     "entity_type": 0,
+     "display_info": 28631,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Polyps of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-ball-4",
+     "creature_id": 49232,
+     "position": [
+      -160.5,
+      -16.8,
+      37.8
+     ],
+     "yaw": 188.0,
+     "entity_type": 0,
+     "display_info": 28631,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Polyps of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-1",
+     "creature_id": 49247,
+     "position": [
+      -171.1,
+      -16.8,
+      -6.3
+     ],
+     "yaw": 137.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-2",
+     "creature_id": 49247,
+     "position": [
+      -165.6,
+      -16.8,
+      -13.1
+     ],
+     "yaw": 274.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-3",
+     "creature_id": 49247,
+     "position": [
+      -176.8,
+      -16.8,
+      -13.7
+     ],
+     "yaw": 51.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-4",
+     "creature_id": 49247,
+     "position": [
+      -173.9,
+      -16.8,
+      10.9
+     ],
+     "yaw": 188.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-5",
+     "creature_id": 49247,
+     "position": [
+      -162.6,
+      -16.8,
+      -3.7
+     ],
+     "yaw": 325.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-6",
+     "creature_id": 49247,
+     "position": [
+      -178.8,
+      -16.8,
+      18.0
+     ],
+     "yaw": 102.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-7",
+     "creature_id": 49247,
+     "position": [
+      -186.1,
+      -16.8,
+      44.8
+     ],
+     "yaw": 239.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-8",
+     "creature_id": 49247,
+     "position": [
+      -180.8,
+      -16.8,
+      11.6
+     ],
+     "yaw": 16.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "room-a-goo-9",
+     "creature_id": 49247,
+     "position": [
+      -182.6,
+      -16.8,
+      37.6
+     ],
+     "yaw": 153.0,
+     "entity_type": 0,
+     "display_info": 29577,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "the Baneslime Ichor of the first specimen room. FD5bjh9uK10 (2016, 4:42 and 5:36): read off the frames with their camera worked out from the eggs in them, within 3 m"
+    },
+    {
+     "id": "holoscreen-1",
+     "creature_id": 56618,
+     "position": [
+      11.012,
+      2.225,
+      -69.803
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32427006121793,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7550); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-2",
+     "creature_id": 56618,
+     "position": [
+      17.143,
+      2.263,
+      -67.674
+     ],
+     "yaw": -44.73,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32431301089089,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7551); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-3",
+     "creature_id": 56618,
+     "position": [
+      10.926,
+      7.4,
+      -69.17
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32435596056385,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7552); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-4",
+     "creature_id": 56618,
+     "position": [
+      -19.857,
+      2.225,
+      -69.803
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32444185990977,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7554); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-5",
+     "creature_id": 56618,
+     "position": [
+      -19.942,
+      7.4,
+      -69.17
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32448480958273,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7555); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-6",
+     "creature_id": 56618,
+     "position": [
+      -26.634,
+      2.263,
+      -68.274
+     ],
+     "yaw": -145.7,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32452775925569,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7556); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-7",
+     "creature_id": 56618,
+     "position": [
+      -4.171,
+      10.113,
+      -66.649
+     ],
+     "yaw": 0.0,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 32461365860161,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56618 is this room's holoscreen on a prop of the map (here 7558); its prerequisite (26352) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-8",
+     "creature_id": 56617,
+     "position": [
+      62.006,
+      6.674,
+      138.763
+     ],
+     "yaw": -53.33,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33174330431297,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7724); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-9",
+     "creature_id": 56617,
+     "position": [
+      61.709,
+      2.406,
+      139.014
+     ],
+     "yaw": -53.33,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33178625398593,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7725); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-10",
+     "creature_id": 56617,
+     "position": [
+      61.515,
+      10.755,
+      139.159
+     ],
+     "yaw": 126.67,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33187215333185,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7727); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-11",
+     "creature_id": 56617,
+     "position": [
+      60.613,
+      6.674,
+      157.47
+     ],
+     "yaw": -134.48,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33195805267777,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7729); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-12",
+     "creature_id": 56617,
+     "position": [
+      60.319,
+      2.406,
+      157.215
+     ],
+     "yaw": -134.48,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33200100235073,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7730); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-13",
+     "creature_id": 56617,
+     "position": [
+      60.146,
+      10.755,
+      157.046
+     ],
+     "yaw": 45.52,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33204395202369,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7731); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-14",
+     "creature_id": 56617,
+     "position": [
+      46.013,
+      6.674,
+      164.847
+     ],
+     "yaw": -115.59,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33208690169665,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7732); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-15",
+     "creature_id": 56617,
+     "position": [
+      45.652,
+      2.406,
+      164.701
+     ],
+     "yaw": -115.59,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33212985136961,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7733); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-16",
+     "creature_id": 56617,
+     "position": [
+      45.434,
+      10.755,
+      164.596
+     ],
+     "yaw": 64.41,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33217280104257,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7734); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-17",
+     "creature_id": 56617,
+     "position": [
+      27.969,
+      6.674,
+      169.08
+     ],
+     "yaw": 156.89,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33221575071553,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7735); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-18",
+     "creature_id": 56617,
+     "position": [
+      28.099,
+      2.406,
+      168.713
+     ],
+     "yaw": 156.89,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33225870038849,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7736); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-19",
+     "creature_id": 56617,
+     "position": [
+      28.194,
+      10.755,
+      168.49
+     ],
+     "yaw": -23.11,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33230165006145,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7737); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-20",
+     "creature_id": 56617,
+     "position": [
+      -69.983,
+      2.406,
+      137.47
+     ],
+     "yaw": 66.42,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33234459973441,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7738); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-21",
+     "creature_id": 56617,
+     "position": [
+      -70.349,
+      6.674,
+      137.337
+     ],
+     "yaw": 66.42,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33238754940737,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7739); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-22",
+     "creature_id": 56617,
+     "position": [
+      -69.761,
+      10.755,
+      137.567
+     ],
+     "yaw": -113.58,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33243049908033,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7740); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-23",
+     "creature_id": 56617,
+     "position": [
+      -66.375,
+      2.406,
+      154.152
+     ],
+     "yaw": 151.08,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33247344875329,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7741); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-24",
+     "creature_id": 56617,
+     "position": [
+      -66.542,
+      6.674,
+      154.504
+     ],
+     "yaw": 151.08,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33251639842625,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7742); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-25",
+     "creature_id": 56617,
+     "position": [
+      -66.258,
+      10.755,
+      153.94
+     ],
+     "yaw": -28.92,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33255934809921,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7743); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-26",
+     "creature_id": 56617,
+     "position": [
+      -53.921,
+      2.406,
+      164.825
+     ],
+     "yaw": 123.45,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33260229777217,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7744); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-27",
+     "creature_id": 56617,
+     "position": [
+      -54.232,
+      6.674,
+      165.06
+     ],
+     "yaw": 123.45,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33264524744513,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7745); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-28",
+     "creature_id": 56617,
+     "position": [
+      -53.719,
+      10.755,
+      164.692
+     ],
+     "yaw": -56.55,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33268819711809,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7746); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-29",
+     "creature_id": 56617,
+     "position": [
+      -36.037,
+      2.406,
+      168.862
+     ],
+     "yaw": -151.5,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33273114679105,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7747); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-30",
+     "creature_id": 56617,
+     "position": [
+      -35.83,
+      6.674,
+      169.192
+     ],
+     "yaw": -151.5,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33277409646401,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7748); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-31",
+     "creature_id": 56617,
+     "position": [
+      -36.152,
+      10.755,
+      168.649
+     ],
+     "yaw": 28.5,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33281704613697,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56617 is this room's holoscreen on a prop of the map (here 7749); its prerequisite (26345) lets the client colour it by the state of PublicEventObjective 2105, the step at the laser wall"
+    },
+    {
+     "id": "holoscreen-32",
+     "creature_id": 56620,
+     "position": [
+      120.425,
+      -8.51,
+      87.806
+     ],
+     "yaw": -44.47,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33784215787329,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 7866); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-33",
+     "creature_id": 56620,
+     "position": [
+      120.444,
+      -3.115,
+      87.876
+     ],
+     "yaw": -45.79,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33801395656513,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 7870); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-34",
+     "creature_id": 56620,
+     "position": [
+      117.404,
+      -8.918,
+      81.465
+     ],
+     "yaw": 94.6,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33805690623809,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 7871); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-35",
+     "creature_id": 56620,
+     "position": [
+      126.837,
+      -8.918,
+      90.883
+     ],
+     "yaw": -3.04,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33809985591105,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 7872); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-36",
+     "creature_id": 56619,
+     "position": [
+      -124.293,
+      -8.918,
+      81.461
+     ],
+     "yaw": 89.56,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33822870492993,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 7875); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-37",
+     "creature_id": 56619,
+     "position": [
+      -127.008,
+      -3.115,
+      87.984
+     ],
+     "yaw": 46.81,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33827165460289,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 7876); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-38",
+     "creature_id": 56619,
+     "position": [
+      -127.077,
+      -8.51,
+      88.006
+     ],
+     "yaw": 48.13,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33831460427585,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 7877); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-39",
+     "creature_id": 56619,
+     "position": [
+      -133.275,
+      -8.918,
+      91.311
+     ],
+     "yaw": -172.81,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 33835755394881,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 7878); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-40",
+     "creature_id": 56619,
+     "position": [
+      -124.292,
+      -2.31,
+      78.273
+     ],
+     "yaw": 89.56,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 36219462244161,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 8433); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-41",
+     "creature_id": 56619,
+     "position": [
+      -136.845,
+      -2.31,
+      91.115
+     ],
+     "yaw": -175.73,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 36223757211457,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56619 is this room's holoscreen on a prop of the map (here 8434); its prerequisite (26353) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-42",
+     "creature_id": 56620,
+     "position": [
+      128.744,
+      -2.31,
+      92.141
+     ],
+     "yaw": -3.21,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 36232347146049,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 8436); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "holoscreen-43",
+     "creature_id": 56620,
+     "position": [
+      116.523,
+      -2.31,
+      78.983
+     ],
+     "yaw": 91.5,
+     "entity_type": 10,
+     "display_info": 29434,
+     "faction1": 219,
+     "active_prop_id": 36236642113345,
+     "role": "story",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "Creature2 56620 is this room's holoscreen on a prop of the map (here 8437); its prerequisite (26354) lets the client colour it by the event's step, red until the room's panel is used in FD5bjh9uK10"
+    },
+    {
+     "id": "swarmer-corridor-1",
+     "creature_id": 49092,
+     "position": [
+      -102.0,
+      -9.63,
+      -12.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 3:34 to 4:02); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-corridor-2",
+     "creature_id": 49092,
+     "position": [
+      -104.0,
+      -10.13,
+      -16.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 3:34 to 4:02); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-corridor-3",
+     "creature_id": 49092,
+     "position": [
+      -116.0,
+      -13.17,
+      -13.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 3:34 to 4:02); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-corridor-4",
+     "creature_id": 49092,
+     "position": [
+      -118.0,
+      -13.67,
+      -16.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 3:34 to 4:02); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-room-1",
+     "creature_id": 49092,
+     "position": [
+      -163.0,
+      -16.8,
+      -2.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 4:16 and 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-room-2",
+     "creature_id": 49092,
+     "position": [
+      -166.0,
+      -16.8,
+      1.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 4:16 and 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-room-3",
+     "creature_id": 49092,
+     "position": [
+      -170.0,
+      -16.8,
+      -1.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 4:16 and 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "swarmer-room-4",
+     "creature_id": 49092,
+     "position": [
+      -171.0,
+      -16.8,
+      22.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 4:16 and 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "stinger-1",
+     "creature_id": 49091,
+     "position": [
+      -174.0,
+      -16.8,
+      20.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29129
+    },
+    {
+     "id": "lurker-1",
+     "creature_id": 49088,
+     "position": [
+      -177.0,
+      -16.8,
+      23.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 5:08); the spot is read from the film within some 4 m",
+     "display_info": 29061
+    },
+    {
+     "id": "tunneler-1",
+     "creature_id": 49090,
+     "position": [
+      -152.0,
+      -16.8,
+      50.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 6:00); the spot is read from the film within some 4 m",
+     "display_info": 29017
+    },
+    {
+     "id": "bilespitter-1",
+     "creature_id": 49089,
+     "position": [
+      -155.0,
+      -16.8,
+      53.0
+     ],
+     "yaw": 90.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the first specimen room, 6:00); the spot is read from the film within some 4 m",
+     "display_info": 29017
+    },
+    {
+     "id": "biter-corridor-1",
+     "creature_id": 49102,
+     "position": [
+      97.0,
+      -10.55,
+      -12.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 9:08 to 9:36); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "biter-corridor-2",
+     "creature_id": 49102,
+     "position": [
+      99.0,
+      -11.06,
+      -16.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 9:08 to 9:36); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "biter-corridor-3",
+     "creature_id": 49102,
+     "position": [
+      112.0,
+      -14.35,
+      -13.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 9:08 to 9:36); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "biter-corridor-4",
+     "creature_id": 49102,
+     "position": [
+      114.0,
+      -14.85,
+      -16.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the corridor, 9:08 to 9:36); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "pouncer-1",
+     "creature_id": 49097,
+     "position": [
+      162.0,
+      -17.14,
+      -20.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the second specimen room, 9:52 and 10:28); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "pouncer-2",
+     "creature_id": 49097,
+     "position": [
+      165.0,
+      -17.14,
+      -23.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the second specimen room, 9:52 and 10:28); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "pouncer-3",
+     "creature_id": 49097,
+     "position": [
+      168.0,
+      -17.14,
+      27.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the second specimen room, 9:52 and 10:28); the spot is read from the film within some 4 m"
+    },
+    {
+     "id": "pouncer-4",
+     "creature_id": 49097,
+     "position": [
+      171.0,
+      -17.14,
+      30.0
+     ],
+     "yaw": 270.0,
+     "entity_type": 0,
+     "role": "trash",
+     "phase": 0,
+     "provenance": "derived",
+     "basis": "named by its plate in FD5bjh9uK10 (the second specimen room, 9:52 and 10:28); the spot is read from the film within some 4 m"
+    }
+   ],
    "encounters": []
   },
   {
@@ -901,7 +3418,14 @@
      "instance_portal_id": 101,
      "quest_id": 9084,
      "provenance": "derived",
-     "basis": "Creature2 50853 (InstancePortal 101, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 51"
+     "basis": "Creature2 50853 (InstancePortal 101, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it; the place is beside WorldLocation2 40023, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      3953.514,
+      -817.664,
+      -2661.206
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40023
     },
     {
      "kind": "open_world_portal",
@@ -911,7 +3435,14 @@
      "instance_portal_id": 100,
      "quest_id": 9085,
      "provenance": "derived",
-     "basis": "Creature2 50854 (InstancePortal 100, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it, so tools/designed_spawns/generate.py places it where the quest's direction points in world 22"
+     "basis": "Creature2 50854 (InstancePortal 100, type 1): the creature's own developer description names world 2352, and its visibility prerequisite 23605 shows it on quests 9084, 9085; no capture has it; the place is beside WorldLocation2 40027, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+     "position": [
+      -3679.687,
+      -851.298,
+      -1052.341
+     ],
+     "yaw": 0.0,
+     "world_location_id": 40027
     },
     {
      "kind": "start",

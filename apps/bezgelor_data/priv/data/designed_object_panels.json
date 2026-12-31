@@ -511,6 +511,21 @@
    "style": 0,
    "provenance": "derived",
    "basis": "The panel's text opens with the exhibit's name, which is the object's name."
+  },
+  {
+   "creature_id": 33451,
+   "name": "EDP Operation Manual",
+   "quests": [
+    6891
+   ],
+   "only_on_quest": true,
+   "story_panel": null,
+   "text_id": 296019,
+   "window": 3,
+   "duration_ms": 5000,
+   "style": 0,
+   "provenance": "reference",
+   "basis": "Seen in a recording of the live quest (BezScemy, 2016-06-02, https://www.youtube.com/watch?v=dLfSKeKixrU&t=897): the panel opens in the middle of the screen, below the character (the Center window), as the Examining cast ends and stays 5 s. No StoryPanel row has its text, 296019."
   }
  ]
 }

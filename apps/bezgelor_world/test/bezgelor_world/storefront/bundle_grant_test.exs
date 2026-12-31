@@ -189,9 +189,18 @@ defmodule BezgelorWorld.Storefront.BundleGrantTest do
     assert history == Enum.flat_map(offer.items, fn item -> [item.account_item_id] end)
     assert Enum.sort(history) == Enum.sort(component_grants ++ ordinary)
 
-    # Taking the ordinary rows grants them; the currency is already on the account.
+    # Taking the ordinary rows grants them, and a Multi-Claim one (AccountItem flags bit 1) stays; the
+    # currency is already on the account.
     take_all(ctx)
-    assert DbItems.list(account.id) == []
+
+    kept =
+      for id <- ordinary,
+          {:ok, %{flags: flags}} = Store.get_account_item(id),
+          rem(div(flags, 2), 2) == 1,
+          do: id
+
+    assert Enum.sort(for row <- DbItems.list(account.id), do: row.account_item_id) ==
+             Enum.sort(kept)
 
     balances = Currencies.balances(account.id)
     assert balances[@service_token] == 30

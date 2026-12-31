@@ -702,7 +702,7 @@ defmodule BezgelorWorld.Quest.DataMiningTest do
       character_name: "Scripted"
     }
 
-    message = ClientMessages.bar_button(System.unique_integer([:positive]), index, 0, guid)
+    message = ClientMessages.bar_button(System.unique_integer([:positive]), 0, index, guid)
     assert {:ok, _} = GameCommandHandler.handle(message, %{session_data: session})
   end
 

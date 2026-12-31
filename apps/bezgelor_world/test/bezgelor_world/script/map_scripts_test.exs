@@ -177,6 +177,44 @@ defmodule BezgelorWorld.Script.MapScriptsTest do
     assert script_errors(zone) == []
   end
 
+  # Everstar Grove's landed Aurin ship: the cinematic lands its own copy in the same place.
+  @aurin_ship 48_242
+  @aurin_ship_at {-773.25, -904.22, -2269.52}
+  @near_aurin_ship {-771.82, -904.29, -2269.56}
+
+  test "Everstar Grove: the landed Aurin ship leaves the arriving player's view for the cinematic and comes back when it ends" do
+    assert EverstarGroveMapScript.hide_during() == [@aurin_ship]
+
+    zone =
+      start_zone(
+        world_id: 990,
+        instance_id: 920_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, EverstarGroveMapScript, nil}]
+      )
+
+    assert [%{entity: %{guid: ship}}] = creatures_of(zone, @aurin_ship, @aurin_ship_at, 5.0)
+
+    # The cinematic's hide-all cannot do it: the client leaves the cinematic actors' ids out of
+    # it (0x140459330), and a creature's id looks like one.
+    assert Bitwise.band(ship, 0xC000_0000) == 0x4000_0000
+
+    guid =
+      enter(zone, connection(),
+        id: 7_400 + System.unique_integer([:positive]),
+        position: @near_aurin_ship
+      )
+
+    assert_receive {:connection_message, {:hide_creature, ^ship}}, 3_000
+    await_packet(:server_cinematic_notify)
+    await_packet(:server_cinematic_complete)
+    refute_received {:connection_message, {:unhide_creature, ^ship}}
+    assert MapSet.member?(Instance.hidden_units(zone, guid), ship)
+
+    Instance.cinematic_state(zone, guid, 3)
+    assert_receive {:connection_message, {:unhide_creature, ^ship}}, 3_000
+    refute MapSet.member?(Instance.hidden_units(zone, guid), ship)
+  end
+
   test "an intro without hide_during hides nothing and needs no end hook" do
     assert NorthernWildsMapScript.hide_during() == []
     refute function_exported?(NorthernWildsMapScript, :on_cinematic_end, 3)

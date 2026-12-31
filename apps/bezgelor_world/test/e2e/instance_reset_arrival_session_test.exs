@@ -741,7 +741,11 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
     assert session(p)[:pending_teleport]
     reset(key)
     wait_until(fn -> zone_pid(key) == nil end, 10_000)
-    p |> loaded() |> sent_back()
+    p = p |> loaded() |> sent_back()
+
+    # The wake never landed: no Holo-Crypt voice, neither there nor where the player is sent back to.
+    {client, _} = TestClient.collect(p.client, 1_000)
+    refute List.keymember?(client.inbox, :server_holo_crypt_voice, 0)
   end
 
   # -- the end every one of them must have ---------------------------------------------------------

@@ -388,7 +388,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        scenery = checklist_scenery(defs, world_id)
+        scenery = checklist_scenery(defs, world_id) ++ fires(defs)
         # A rare or a quest boss the data holds in several places is one unit (Zone.SingleUnits).
         {:ok, SingleUnits.one_each(defs ++ scenery, world_id), designed ++ occupants ++ scenery}
 
@@ -407,8 +407,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp checklist_scenery(defs, 51), do: checklist_scenery(defs, 17_549, 20_414)
   defp checklist_scenery(_defs, _world_id), do: []
 
-  defp checklist_scenery(defs, target_id, scenery_id) do
-    for %{creature_id: ^target_id, quest_checklist_idx: bit} = target <- defs, bit in 0..31 do
+  defp checklist_scenery(defs, target_id, scenery_id),
+    do: stand_on(defs, fn creature_id -> if creature_id == target_id, do: scenery_id end)
+
+  # The fire on each unit a quest has the player burn (`Quest.BurnedUnits`).
+  defp fires(defs), do: stand_on(defs, &BezgelorWorld.Quest.BurnedUnits.fire/1)
+
+  # A unit of `scenery.(creature_id)` on the spot of each unit that has one, with its checklist index.
+  defp stand_on(defs, scenery) do
+    for %{creature_id: target_id, quest_checklist_idx: bit} = target <- defs,
+        bit in 0..31,
+        scenery_id = scenery.(target_id) do
       target
       |> Map.take([:position, :rotation, :quest_checklist_idx])
       # Like every spawn def it names its factions, here none: the unit's own come from its creature row.
@@ -555,6 +564,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 33884 "Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop", the one Platform among the captures that
   # `objective_teleports.json` names as an exit. Unspawned, the pad would neither light nor move anyone.
   @exit_pads [33_884]
+  # A Platform unit that the client sets down on what is under it, as it does a creature: the captured height of the
+  # interrogation table of "The Truth Comes Out" (25328, quest 3753) is inside the map's own trestle, and a recording
+  # of the quest shows it standing on the trestle's planks, with the prisoner on it.
+  @settled_platforms [25_328]
   # Platform units that stand still, with no path and no map prop of their own: where the capture has it, the Eldan
   # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
   # "Terminated!" (5696) stands on in a recording of the quest; and the Dominion Holotable under Varonia Cazalon's
@@ -618,6 +631,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp plain(s) do
     cond do
       crafting_station?(s) -> Map.put(s, :plain, true)
+      Map.get(s, :entity_type) == @platform and s.creature_id in @settled_platforms -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       placed_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
@@ -648,7 +662,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp placed_platform?(%{entity_type: @platform, creature_id: id}),
     do:
       id in @open_state_props or id in @exit_pads or id in @standing_platforms or
-        match?({:ok, _}, Store.get_speed_pad(id))
+        id in @settled_platforms or match?({:ok, _}, Store.get_speed_pad(id))
 
   defp placed_platform?(_), do: false
 
@@ -941,6 +955,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :max_shield,
     :shield,
     :held_casts,
+    :thawed,
     :spawn_position
   ]
   @view_entity_keys [
@@ -1558,7 +1573,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     entity = creature_state.entity
     health = max((entity.health || 0) - amount, 0)
     yields? = yields?(creature_state, health)
-    health = if yields?, do: max(health, 1), else: health
+    health = if yields? or undying?(creature_state), do: max(health, 1), else: health
     creature_state = %{creature_state | entity: %{entity | health: health}}
     creature_state = if amount > 0, do: CreatureShield.damaged(creature_state, now), else: creature_state
 
@@ -1607,6 +1622,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     do: health * 100 < max * pct
 
   defp yields?(_creature_state, _health), do: false
+
+  # Is it hit as any other and never killed (a script spawned it with `undying: true`)?
+  defp undying?(creature_state), do: match?(%{spawn_def: %{undying: true}}, creature_state)
 
   # (Hits and kills go on the event stream from the zone, which knows the
   # attacker's character: Zone.EventHooks, combat.damage_dealt and combat.kill.)
@@ -1792,7 +1810,8 @@ defmodule BezgelorWorld.Zone.Creatures do
               scurried: nil
             }
           )
-          |> Map.drop([:hit_at, :helped])
+          # (its standing spell is on it again: `thaw/2`)
+          |> Map.drop([:hit_at, :helped, :thawed])
           |> CreatureShield.reset()
           # A resting creature comes back standing and lies down (Zone.CreatureRest).
           |> CreatureRest.disturbed()
@@ -2028,7 +2047,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     # none: its model has no death animation, so its corpse stood as it was alive (A Fiery
     # Escape's Fallen Trees kept blocking the Embertrees' entrances, #1022). It goes at once, as a
     # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer.
-    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: corpse_ms(respawn_ms)
+    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: spawn_def[:corpse_ms] || corpse_ms(respawn_ms)
 
     Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms)
 
@@ -2560,6 +2579,37 @@ defmodule BezgelorWorld.Zone.Creatures do
         {cs, []}
     end
   end
+
+  @doc """
+  The spell the creature was created in (`BezgelorProtocol.StandingSpells`) ends for everybody, until its next life: a
+  frozen animal that attacks. For one player alone the zone ends it on their connection (`{:spent, player, unit}`).
+  """
+  @spec thaw(t(), non_neg_integer()) :: t()
+  def thaw(%__MODULE__{} = cs, guid) do
+    if thawed?(cs, guid) do
+      cs
+    else
+      broadcast_to_viewers(guid, thaw_packet(guid))
+      update(cs, guid, &Map.put(&1, :thawed, true))
+    end
+  end
+
+  @doc "Has `thaw/2` ended the unit's standing spell?"
+  @spec thawed?(t(), non_neg_integer()) :: boolean()
+  def thawed?(%__MODULE__{} = cs, guid), do: match?(%{thawed: true}, cs.creatures[guid])
+
+  @doc "The standing spell of unit `guid` ends on a client."
+  @spec thaw_packet(non_neg_integer()) :: {atom(), binary()}
+  def thaw_packet(guid),
+    do: BezgelorWorld.Spell.AuraPackets.buff_remove(guid, %{cast_id: BezgelorProtocol.StandingSpells.cast_id(guid)})
+
+  @doc "What a client is told of a unit's death."
+  @spec death_packets(non_neg_integer()) :: [{atom(), binary()}]
+  def death_packets(guid), do: [health_update(guid, 0), death_state(guid, true, 0)]
+
+  @doc "How long the body of a unit that dies of its use lies before the player who used it: as long as a corpse, by `life_ms/1`."
+  @spec body_ms(map()) :: non_neg_integer()
+  def body_ms(creature), do: creature |> life_ms() |> corpse_ms()
 
   # How long a corpse stays: 30 s, or half the respawn time if that's shorter.
   @corpse_ms 30_000
@@ -3330,7 +3380,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   # The client holds an emote that changes the stand state until the stand state changes again: the creature is put
-  # back to its idle one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
+  # back to its own one when the emote's hold is over (`BezgelorCore.AmbientEmotes.hold_ms/1`).
   defp end_emote(cs, guid, now) do
     case Map.get(cs.creatures, guid) do
       # It began to fight this very tick: its combat stance has ended the emote, and the idle one would undo that.
@@ -3339,7 +3389,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       %{emote_ends_at: ends_at} = c when ends_at <= now ->
         watchers = Map.get(c, :emote_for, :all)
-        idle_stand_state(guid, watchers)
+        idle_stand_state(guid, spawn_stand_state(Map.get(c, :spawn_def)), watchers)
 
         # Only after a gesture of our choice: many who hold something were recorded emoting every ten seconds or so, and
         # a weapon that goes and comes back so often looks wrong.
@@ -3525,11 +3575,11 @@ defmodule BezgelorWorld.Zone.Creatures do
     :ok
   end
 
-  # Back to State0, standing idle, and no emote (what `CreatureCombat.combat_stance/2` sends on leaving combat).
-  defp idle_stand_state(guid, watchers) do
+  # Back to its own stand state (`spawn_stand_state/1`) and no emote.
+  defp idle_stand_state(guid, stand_state, watchers) do
     alias BezgelorProtocol.Packets.World.ServerEntityStandState
 
-    packet = %ServerEntityStandState{unit_id: guid, stand_state: ServerEntityStandState.state0(), emote_id: 0}
+    packet = %ServerEntityStandState{unit_id: guid, stand_state: stand_state, emote_id: 0}
     {:ok, writer} = ServerEntityStandState.write(packet, BezgelorProtocol.PacketWriter.new())
     data = BezgelorProtocol.PacketWriter.to_binary(writer)
 
@@ -3869,7 +3919,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   widest, 500 m.
   """
   @spec seen_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
-  def seen_from_afar?(creature_state, at, position), do: AI.distance(at, position) <= far_range(creature_state)
+  def seen_from_afar?(creature_state, at, position), do: AI.distance(at, position) <= (far_range(creature_state) || @far_view_range)
 
   @doc """
   Does a client that has the unit keep it? Up to a tenth farther than it is first seen, as the other units are kept
@@ -3877,10 +3927,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec kept_from_afar?(creature_state(), {float(), float(), float()}, {float(), float(), float()}) :: boolean()
   def kept_from_afar?(creature_state, at, position),
-    do: AI.distance(at, position) <= far_range(creature_state) * 1.1
+    do: AI.distance(at, position) <= (far_range(creature_state) || @far_view_range) * 1.1
 
-  defp far_range(%{spawn_def: %{far_view: range}}) when is_number(range), do: range
-  defp far_range(_creature_state), do: @far_view_range
+  @doc "How far off a unit spawned with `far_view` is first seen, nil for any other."
+  @spec far_range(map()) :: number() | nil
+  def far_range(%{spawn_def: %{far_view: range}}) when is_number(range), do: range
+  def far_range(%{spawn_def: %{far_view: true}}), do: @far_view_range
+  def far_range(_creature), do: nil
 
   @doc false
   # A spawn definition with the steps of spawn_creature_from_def/2 that read only the definition and the
@@ -3910,6 +3963,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   # creature far from every player sleeps, `Zone.CreatureActivity`; `patrol_opts/4`, `respawned_ai/1`) and seen from afar
   # (`far_view`).
   defp mark_flight(%{creature_id: id} = spawn_def) when id in @round_flights, do: Map.put(spawn_def, :far_view, true)
+
+  # The two Exile mortars of Crimson Isle (25683, 25685, `Scripts.CrimsonIsleSentryLights`) shell lights up to 223 m away: a
+  # client without the unit of the gun would be shown no shell and no blast.
+  @far_guns [25_683, 25_685]
+  @far_gun_range 250.0
+  defp mark_flight(%{creature_id: id} = spawn_def) when id in @far_guns, do: Map.put(spawn_def, :far_view, @far_gun_range)
   defp mark_flight(spawn_def), do: spawn_def
 
   # The facing a spawn was captured with (NexusForever creature.Rotation: yaw,
@@ -3940,6 +3999,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp spawn_level(spawn_def, default) do
     Enum.find_value(spawn_def[:stat_overrides] || [], default, fn
       %{stat_id: 10, value: level} when level > 0 -> trunc(level)
+      _ -> nil
+    end)
+  end
+
+  # The StandState (stat 12) a spawn is created in, as sent in ServerEntityCreate: Stand unless the spawn says another.
+  # Not State0, which some models draw as another look: the Caretaker's hologram is off in it (#2482).
+  defp spawn_stand_state(spawn_def) do
+    Enum.find_value(spawn_def[:stat_overrides] || [], 0, fn
+      %{stat_id: 12, value: state} -> trunc(state)
       _ -> nil
     end)
   end
@@ -4154,10 +4222,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   """
   @spec launch_spline(map(), non_neg_integer(), number()) :: map()
   def launch_spline(%{entity: entity} = creature_state, spline_id, speed) do
-    with [_ | _] = opts <- table_spline_opts(spline_id, entity.position, 0, speed),
+    # (one already on its way, as one that changes its speed on the same spline, goes on from where it is now)
+    at = position_now(creature_state, System.monotonic_time(:millisecond))
+
+    with [_ | _] = opts <- table_spline_opts(spline_id, at, 0, speed),
          # (a one-shot spline starts at its first node by itself)
-         opts = Keyword.put(opts, :patrol_spline_elapsed, Spline.elapsed_beside(opts[:patrol_spline], entity.position)),
-         {:start_spline_patrol, ai, position} <- AI.tick(AI.new(entity.position, [wander_enabled: false] ++ opts), %{}) do
+         opts = Keyword.put(opts, :patrol_spline_elapsed, Spline.elapsed_beside(opts[:patrol_spline], at)),
+         {:start_spline_patrol, ai, position} <- AI.tick(AI.new(at, [wander_enabled: false] ++ opts), %{}) do
       {_elapsed, t} = AI.spline_progress(ai, System.monotonic_time(:millisecond))
       broadcast_entity_commands(entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))
       %{creature_state | ai: ai, entity: %{entity | position: position}} |> Map.put(:move, nil)

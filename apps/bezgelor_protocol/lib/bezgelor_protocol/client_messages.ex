@@ -98,13 +98,6 @@ defmodule BezgelorProtocol.ClientMessages do
   @doc "ClientVehicleBoard: the unit, seat type 3 (the first free seat), seat position 0."
   def vehicle_board(unit), do: bits([{unit, 32}, {3, 2}, {0, 3}])
 
-  @doc """
-  ClientGameCommand for button `index` of the bar in ShortcutSet slot `set` (0: the one in the action bar's place), with
-  the player's target: the client's cast counter first.
-  """
-  def bar_button(cast_id, index, set, target),
-    do: bits([{cast_id, 32}, {index, 4}, {set, 4}, {target, 32}])
-
   @doc "ClientCastSpell: ClientSpellCastUniqueId u32, BagIndex u16, TargetUnitId u32, ButtonPressed 1."
   def cast_spell(cast_id, bag_index, target, pressed \\ true) do
     PacketWriter.new()
@@ -123,6 +116,22 @@ defmodule BezgelorProtocol.ClientMessages do
     PacketWriter.new()
     |> PacketWriter.write_uint32(cast_id)
     |> PacketWriter.write_bits(spell4_id, 18)
+    |> PacketWriter.write_uint32(target)
+    |> PacketWriter.write_float32(x / 1)
+    |> PacketWriter.write_float32(y / 1)
+    |> PacketWriter.write_float32(z / 1)
+    |> PacketWriter.to_binary()
+  end
+
+  @doc """
+  ClientGameCommand: a press of button `index` of the action bar in ShortcutSet slot `set` (0 the vehicle's): the cast
+  counter u32, the button and the slot 4 bits each, the target's UnitId u32 and Position (3 x float32).
+  """
+  def bar_button(cast_id, set, index, target, {x, y, z} \\ {0.0, 0.0, 0.0}) do
+    PacketWriter.new()
+    |> PacketWriter.write_uint32(cast_id)
+    |> PacketWriter.write_bits(index, 4)
+    |> PacketWriter.write_bits(set, 4)
     |> PacketWriter.write_uint32(target)
     |> PacketWriter.write_float32(x / 1)
     |> PacketWriter.write_float32(y / 1)
