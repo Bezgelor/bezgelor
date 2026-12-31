@@ -947,8 +947,10 @@ Within each area the most gameplay-relevant entries come first.
   Warrior). A HarvestUnit (entity type 5: trees, ore and relic nodes, plants) is still hit, rooted and broken by
   abilities (`Zone.Harvest`: hitting a node gathers it), but `Spell.SupportEffects` moves no such unit. Basis: a
   HarvestUnit has no movement in the client data (Creature2 CreationTypeEnum 5, no movement or path); whether retail's
-  server refused the cast on it or only ignored the move is not in the data. Where:
-  `BezgelorWorld.Spell.SupportEffects`. Status: designed.
+  server refused the cast on it or only ignored the move is not in the data. The same holds for a wreck that is there to be
+  destroyed (entity type 2, since 2026-12-31, #3883): it is hit and stays where it lies. Basis: the Broken Fuselages 49047 and
+  48362 are immune to every crowd control in the client's tables (Creature2 `ccStateImmunitiesFlags` 268435455). Where:
+  `BezgelorWorld.Spell.SupportEffects`, `BezgelorWorld.Spell.AuraEffects` (Spatial Shift). Status: designed.
 - **Disguise: a disguised player shows the creature's model and none of its own item visuals** (2026-12-21). A
   Disguise row (Spell4Effects type 31) names a Creature2 in `dataBits02` ("Q6665 - Veggie Disguise", Spell4 34861:
   the Veggie Carrot Sprout 30453). The client builds no effect object of its own for type 31 (effect factory
@@ -5614,9 +5616,10 @@ Within each area the most gameplay-relevant entries come first.
   creature, applied every time (retail used ranges). Those of Agent Lazilo 20305 and Agent Zero 20306 (40 s) are read from
   a recording (Quests, "Kill clusters"). The Power Core 33721 (10 s) is ours (Quests, "Caretaker
   Showdown"), and so is the 60 s of the Purewater Sentinel 63526 in Star-Comm Basin: without the elementals of the Ikthian
-  Vents fewer of the units that "Ikthian Deviled Eggs" (9387) counts stand there. Where: `zone/respawn.ex`
+  Vents fewer of the units that "Ikthian Deviled Eggs" (9387) counts stand there. So are the 56 s of the soldiers 48360 and
+  49053 (Quests, "The wrecks of Edge of Twilight"). Where: `zone/respawn.ex`
   `for_creature/4`. Status: reference (on the contributor's account; the two agents' from the recording), designed (the
-  Power Core's and the Sentinel's).
+  Power Core's, the Sentinel's and the two soldiers').
 - **Creature unit flags** (ServerUnitFlags 0x0889): a living creature listed in `creature_unit_flags.json` is sent
   its two flag words right after its create: the client's `Creature2` columns with the listed bits added or removed.
   Corpses get none. Basis: bits reported by a contributor from retail captures, not published or checked. Two bits'
@@ -9723,6 +9726,34 @@ first; everything after them is ours and gives way to any recording of the event
   `zone/kill_clusters.ex`, `tools/designed_spawns/generate.py` (`cluster_units`). Status: reference (all of them dead, the common return; seen for 7409), derived (the same for the
   other clusters, from their type and text), designed (who is credited, the wait for a unit that still fights, the return
   after a fight nobody finished).
+- **The wrecks of Edge of Twilight** (2026-12-31, #3883): what sets an injured soldier of the two crash sites in Southern
+  Grimvault free ("Edge of Twilight", 8051 of the Exiles and 7661 of the Dominion) is read off two recordings of the retail
+  quest, at a quarter of a second or finer: [Kirsti Ackerman, 2015](https://www.youtube.com/watch?v=fggxpqyVmQY&t=905), the
+  Exiles' side, 15:05 to 26:25, and [Mirta, 2018](https://www.youtube.com/watch?v=d2Ug33ZNTys&t=4120), the Dominion's, 68:40
+  to 70:45. Nobody can use the soldier himself, and neither could retail's players. A Broken Fuselage (49047, 48362) lies on
+  him; it is attacked and destroyed, and that counts one of the 18. The capture has the thirteen wrecks as Destructible
+  units (entity type 2), the only ones of that type in it, and the zone left that type out.
+  - From the recordings: the player who attacks a wreck is in no combat, and its end gives no experience and no loot; it
+    fades out within a second. The soldier (49053, 48360) is on his feet at once and says a line, starts to run 1.4 to 2.25 s
+    after the wreck's end, covers about 10 m at about 8 m/s, stops and is gone 3.7 to 4 s after the wreck. All of it is
+    the world's: another player sees it, too.
+  - From the client's tables: the wreck's health of 20,099 (level 46) and its faction 988, neutral to both sides; the soldiers'
+    lines, five a side (LocalizedText 444353, 444354 and 448188 to 448190; 440734, 440735 and 498743 to 498745), of which the
+    recordings have four and three.
+  - From the captured visual effects: what keeps the soldier down is the effect he is created with (VisualEffect 9475, whose
+    target plays ModelSequence 1211; `creature_visual_effects.json`). It is taken off him when he is freed; a stand state or
+    an emote alone leaves him curled up on the ground (tried in the client).
+  - From the client: a Destructible unit it is told died is hidden at once, and one that is only removed fades out in 0.7 to
+    0.8 s, as the recordings show. So a wreck is taken away with its last hit and no client is told of a death, as with a
+    harvest node dug in. The pieces that fly off a wreck on the recordings are not shown: their effect is not known.
+  - Designed: **2 s** until he runs, the middle of what was measured; that each line is as likely; his way, straight off from
+    where the wreck lay (the one wreck seen twice sent him the same way both times, but no rule for it could be read; all
+    thirteen ways are clear of the map's props for 12 m); that everyone who hit a wreck gets the count; the return of both
+    at the same moment, **60 s** after the wreck's end, the time of a unit whose capture names none, for which the soldier's
+    row in `creature_respawns.json` says 56 s from when he is gone (on the recording a wreck destroyed at 17:20 stood again
+    at 24:30, which is all that is known).
+  Where: `Scripts.EdgeOfTwilight`, `Zone.Creatures` (`@destructible`), `ServerEntityCreate`. Status: reference (what the
+  recordings and the tables show), designed (the rest).
 - **Kill the Double Agent (5080): Agent Zero and Agent Lazilo talk before they attack** (2026-12-24, GitHub #3322, report
   3719). From three recordings: Kirsti 2014 (the link above, from 16:20), a group in 2015
   (<https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2363>) and the beta (<https://www.youtube.com/watch?v=gkLQ3a0kVe4&t=212>).

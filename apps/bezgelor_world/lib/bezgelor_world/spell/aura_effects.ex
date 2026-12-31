@@ -1253,7 +1253,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # A PositionSwitch (19) of a player's spell on its primary target (Spatial Shift, "Position Swap a
   # foe", text 196088): the two change places. The row holds no place, so the zone reads both when the
-  # swap lands. Not a gathering node (entity type 5, a fixed object). Creatures' rows are left alone:
+  # swap lands. Not a gathering node or a wreck there to be destroyed (entity types 5 and 2, fixed
+  # objects). Creatures' rows are left alone:
   # some take every unit of a telegraph (Face in the Crowd 44447), and which one changes places is not
   # known. Designed (docs/design/designed-values.md, "Spatial Shift").
   @cc_position_switch 19
@@ -1266,7 +1267,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
          %{unit: unit},
          %{type: :player} = caster
        ) do
-    if Map.get(unit, :alive?, true) and Map.get(unit, :entity_type) != 5,
+    if Map.get(unit, :alive?, true) and Map.get(unit, :entity_type) not in [2, 5],
       do: add_action(acc, {:swap_positions, caster.guid, unit.guid}),
       else: acc
   end

@@ -37,6 +37,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorWorld.Zone.CreatureShield
 
   @entity_type_non_player 0
+  @entity_type_destructible 2
   @entity_type_ai_turret 13
   @entity_type_harvest 5
   @entity_type_player 20
@@ -411,7 +412,8 @@ defmodule BezgelorWorld.Spell.Unit do
   harvest nodes the quest wants destroyed (A Fiery Escape's Fallen Trees
   30799/30798/30796, GatherResource type 21: retail's patch note tells players
   to attack the Fallen Trees, and Creature2OverrideProperties gives them 200
-  health), so a HarvestUnit is attackable too. Doors and the like can't be
+  health), so a HarvestUnit is attackable too. So is a Destructible, which is there to be destroyed (the Broken
+  Fuselages of "Edge of Twilight", `Zone.Creatures`). Doors and the like can't be
   attacked, nor can a quest scene's props (designed,
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them), nor the unit a
@@ -428,6 +430,7 @@ defmodule BezgelorWorld.Spell.Unit do
     do:
       type in [
         @entity_type_non_player,
+        @entity_type_destructible,
         @entity_type_ai_turret,
         @entity_type_harvest,
         @entity_type_player

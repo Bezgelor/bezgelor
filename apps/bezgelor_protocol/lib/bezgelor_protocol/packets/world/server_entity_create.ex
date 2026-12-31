@@ -80,6 +80,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # EntityType values (from NexusForever)
   # NexusForever EntityType values (NexusForever.Game.Static/Entity/EntityType.cs)
   @entity_type_nonplayer 0
+  # Destructible: a thing to shoot to pieces (NexusForever DestructibleEntityModel)
+  @entity_type_destructible 2
   @entity_type_vehicle 3
   @entity_type_door 4
   @entity_type_harvest_unit 5
@@ -498,10 +500,16 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     write_nonplayer_entity_model(writer, packet)
   end
 
-  # NexusForever MailboxEntityModel, DoorEntityModel, BindpointEntityModel and
-  # HarvestUnitEntityModel: CreatureId 18 bits.
+  # NexusForever MailboxEntityModel, DoorEntityModel, BindpointEntityModel,
+  # HarvestUnitEntityModel and DestructibleEntityModel: CreatureId 18 bits.
   defp write_entity_model(writer, %{entity_type: type} = packet)
-       when type in [@entity_type_mailbox, @entity_type_door, @entity_type_bind_point, @entity_type_harvest_unit] do
+       when type in [
+              @entity_type_mailbox,
+              @entity_type_door,
+              @entity_type_bind_point,
+              @entity_type_harvest_unit,
+              @entity_type_destructible
+            ] do
     PacketWriter.write_bits(writer, packet.creature_id, 18)
   end
 
@@ -1307,10 +1315,12 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # client shows a unit that can be attacked. So is a quest object of the harvest unit type (one
     # that needs no tradeskill: the Osun Ore Deposits of "Exanite Examination", the Fallen Trees of
     # "A Fiery Escape"), which is there to be destroyed: NexusForever's capture holds Health and Level
-    # for every one of them, and sent plain the client offered nothing to attack.
+    # for every one of them, and sent plain the client offered nothing to attack. And so is a
+    # Destructible, captured with the same two.
     node? =
-      spawn_def[:entity_type] == @entity_type_harvest_unit and
-        (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id))
+      spawn_def[:entity_type] == @entity_type_destructible or
+        (spawn_def[:entity_type] == @entity_type_harvest_unit and
+           (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id)))
 
     mailbox? =
       spawn_def[:entity_type] in [
@@ -1802,6 +1812,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       @entity_type_door -> @entity_type_door
       @entity_type_bind_point -> @entity_type_bind_point
       @entity_type_harvest_unit -> @entity_type_harvest_unit
+      @entity_type_destructible -> @entity_type_destructible
       @entity_type_instance_portal -> @entity_type_instance_portal
       @entity_type_housing_harvest_plug -> @entity_type_housing_harvest_plug
       @entity_type_housing_plant -> @entity_type_housing_plant

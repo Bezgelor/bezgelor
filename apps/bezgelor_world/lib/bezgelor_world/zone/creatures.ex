@@ -464,6 +464,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
   # opens would close its place for good.
   @collectable_unit 8
+  # Destructible objects (entity type 2): things to shoot to pieces, the Broken Fuselages that lie on the injured of
+  # "Edge of Twilight" (BezgelorWorld.Scripts.EdgeOfTwilight).
+  @destructible 2
   @mailbox 12
   @bind_point 19
   # HarvestUnit objects (entity type 5): gathering nodes (mining, survivalist,
@@ -617,6 +620,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     for s <- Map.get(zone_data, :object_spawns, []),
         Map.get(s, :entity_type) in [
+          @destructible,
           @collectable_unit,
           @mailbox,
           @bind_point,
@@ -632,6 +636,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     cond do
       crafting_station?(s) -> Map.put(s, :plain, true)
       Map.get(s, :entity_type) == @platform and s.creature_id in @settled_platforms -> Map.put(s, :plain, true)
+      # On recordings of the live game its attacker is in no fight and gets no experience or loot for it. That whoever
+      # hit it has a share in the kill is ours, as for a unit that fights.
+      Map.get(s, :entity_type) == @destructible -> Map.merge(s, %{plain: true, no_loot: true, no_experience: true, shared_kill: true})
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
       placed_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
@@ -1543,8 +1550,9 @@ defmodule BezgelorWorld.Zone.Creatures do
     # CreatureCombat.touch/3).
     creature_state =
       cond do
-        # (a script's unit that does not fight back but whose kill is shared: a running Blackheart Detonator)
-        match?(%{script_flags: %{never_fights: true, shared_kill: true}}, creature_state) ->
+        # (a unit that does not fight back but whose kill is shared: a script's running Blackheart Detonator, a Destructible)
+        match?(%{script_flags: %{never_fights: true, shared_kill: true}}, creature_state) or
+            match?(%{spawn_def: %{plain: true, shared_kill: true}}, creature_state) ->
           hitters = Enum.reject([attacker_guid, pet_owner(cs, attacker_guid)], &is_nil/1)
           update_in(creature_state.ai.combat_participants, &MapSet.union(&1, MapSet.new(hitters)))
 
@@ -2049,8 +2057,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     # The corpse goes well before the respawn, so nobody sees it stand up. A HarvestUnit leaves
     # none: its model has no death animation, so its corpse stood as it was alive (A Fiery
     # Escape's Fallen Trees kept blocking the Embertrees' entrances, #1022). It goes at once, as a
-    # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer.
-    corpse_ms = if spawn_def[:entity_type] == @harvest_unit, do: 0, else: spawn_def[:corpse_ms] || corpse_ms(respawn_ms)
+    # pressed or gathered one does (Zone.Harvest), and comes back on its respawn timer. So does a Destructible.
+    corpse_ms = if spawn_def[:entity_type] in [@harvest_unit, @destructible], do: 0, else: spawn_def[:corpse_ms] || corpse_ms(respawn_ms)
 
     Process.send_after(self(), {:despawn_corpse, guid}, corpse_ms)
 
@@ -4931,6 +4939,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # (Zone.Harvest.destroyed/4), so the client is not told it died; it is only removed.
   # (One that dug itself out and ran, `scurry_roll/3`, dies as a crab: Default_Death.)
   defp quiet_death?(%{scurried: true}), do: false
+
+  # Nor is it told of a Destructible: it hides a dead one at once, and on recordings of the live game a destroyed wreck
+  # fades out, as the client has every unit do that is removed.
+  defp quiet_death?(%{spawn_def: %{entity_type: @destructible}}), do: true
 
   defp quiet_death?(%{spawn_def: %{entity_type: @harvest_unit}, entity: %{creature_id: creature_id}}),
     do: BezgelorData.BurrowedNodes.burrowed?(creature_id)
