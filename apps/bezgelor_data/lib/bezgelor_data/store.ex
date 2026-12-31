@@ -4777,6 +4777,17 @@ defmodule BezgelorData.Store do
     :ets.insert(index_name, tuples)
   end
 
+  @doc """
+  Load the placed creatures and objects, with the patrol paths of their splines, from the data files (in tests that
+  point the Store at other files; the tables of the splines have to be loaded). Safe to call again.
+  """
+  @spec reload_creature_spawns() :: :ok
+  def reload_creature_spawns do
+    load_creature_spawns()
+    enrich_creature_spawns_with_splines()
+    :ok
+  end
+
   defp load_creature_spawns do
     table_name = table_name(:creature_spawns)
 
