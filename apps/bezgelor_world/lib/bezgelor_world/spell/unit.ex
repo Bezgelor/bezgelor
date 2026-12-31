@@ -434,6 +434,16 @@ defmodule BezgelorWorld.Spell.Unit do
       ]
 
   @doc """
+  Is the candidate a player in the caster's party or raid, or on their team in a match? The zone supplies
+  membership at execution (`world.same_group?`).
+  """
+  @spec party_member?(map(), map(), map()) :: boolean()
+  def party_member?(%{type: :player, guid: guid}, caster, %{same_group?: same_group?}),
+    do: same_group?.(caster.guid, guid)
+
+  def party_member?(_unit, _caster, _world), do: false
+
+  @doc """
   May an area or a trap of `caster` take `unit`? Not one that is there for another player alone (`only_for` in its spawn
   definition, `CreatureView.shown_to?/2`): a player is not sent it, and it would fight them unseen. A player's own units (a
   pet) go by their owner. The damage of such a unit asks the same the other way round, `unit` the one who strikes. True for

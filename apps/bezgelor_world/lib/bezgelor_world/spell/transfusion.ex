@@ -35,12 +35,11 @@ defmodule BezgelorWorld.Spell.Transfusion do
   """
   @spec eligible([map()], map(), map(), map()) :: [map()]
   def eligible(units, %{id: @area_spell}, caster, world) do
-    same_group? = Map.get(world, :same_group?, fn _one, _other -> false end)
     prerequisite = target_prerequisite()
 
     Enum.filter(
       units,
-      &(Map.get(&1, :type) == :player and same_group?.(caster.guid, &1.guid) and
+      &(BezgelorWorld.Spell.Unit.party_member?(&1, caster, world) and
           Prerequisite.met?(prerequisite, &1, caster))
     )
   end

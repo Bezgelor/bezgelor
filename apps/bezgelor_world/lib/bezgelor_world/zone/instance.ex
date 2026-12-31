@@ -9442,6 +9442,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The prerequisites of the procs that give an Empower, and the effect each asks to be gone: its 1 s marker.
+  @empower_markers %{39_937 => 221_103, 39_936 => 221_102}
+
   # The procs' conditions (Spell.Procs `:met?`): a Prerequisite row tested on a unit of the zone,
   # with the event's other unit as the other side. A unit no longer here meets none.
   # The caster of a hit that broke its stealth is tested as the press found it (`as_opener/2`).
@@ -9467,13 +9470,16 @@ defmodule BezgelorWorld.Zone.Instance do
             _ -> false
           end
 
-        # Critical Priority: not under effect 221103, the Empower's 1 s Fluff. `Spell.Prerequisite` reads
-        # type 102 as "under the effect's Spell4", which the 8 s Empower of the same Spell4 would also meet.
-        39_937, guid, _other ->
+        # Critical Priority and Pyrokinetic Flame: not under the Empower's 1 s Fluff (effect 221103, 221102).
+        # `Spell.Prerequisite` reads type 102 as "under the effect's Spell4", which the longer Empower of the
+        # same Spell4 would also meet: it could not be renewed until it had run out.
+        prerequisite, guid, _other when is_map_key(@empower_markers, prerequisite) ->
+          marker = Map.fetch!(@empower_markers, prerequisite)
+
           case state.player_info[guid] do
             %{} = info ->
               not Enum.any?(Map.get(info, :auras) || %{}, fn {_id, aura} ->
-                aura.effect_id == 221_103 and not Auras.expired?(aura, now)
+                aura.effect_id == marker and not Auras.expired?(aura, now)
               end)
 
             nil ->
@@ -9533,12 +9539,18 @@ defmodule BezgelorWorld.Zone.Instance do
   # Damage landed (`attacker` hit `victim` with the spell `source`): their procs (dealt / took
   # damage). A hit from one of the attacker's own procs sets off none (Spell.Procs).
   defp damage_procs(state, attacker, victim, source) do
+    # (a pet's damage comes here as its owner's)
+    owner_group? = fn owner -> owner == attacker or same_group?(state, owner, attacker) end
+
     if hit_from_proc?(state, attacker, source),
       do: state,
       else:
         state
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
-        |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+        |> fire_unit_procs(victim, :took_damage, attacker,
+          source: source,
+          owner_group?: owner_group?
+        )
         |> fire_unit_procs(victim, :hit_taken, attacker, source: source)
         |> damage_type_procs(attacker, victim, source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)
@@ -9619,8 +9631,14 @@ defmodule BezgelorWorld.Zone.Instance do
         )
   end
 
+  # Are two players of the zone party members: of one group (a raid is one group too), or of one team in a
+  # battleground or an arena, where a match puts its teams in no group (`Matching.Manager.match_group/2`)?
+  # Between two members of a match the team decides alone. As `Spell.SupportEffects` `same_side?/2` for Extricate.
   defp same_group?(state, a, b) do
     case {state.player_info[a], state.player_info[b]} do
+      {%{pvp_team: one}, %{pvp_team: other}} when one != nil and other != nil ->
+        one == other
+
       {%{character: one}, %{character: other}} ->
         group = GroupHooks.group_id(one)
         group != 0 and group == GroupHooks.group_id(other)
@@ -12591,7 +12609,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end,
       # Does a creature still fight someone (a cast whose target is gone: Spell.Caster)?
       fights_on?: &fights_on?(state, &1),
-      # Are two players of the zone in one group (Spell.Transfusion)?
+      # Are two players of the zone in one group, or on one team of a match (`Spell.Unit.party_member?/3`)?
       same_group?: &same_group?(state, &1, &2),
       units_near: fn position, radius ->
         creatures =

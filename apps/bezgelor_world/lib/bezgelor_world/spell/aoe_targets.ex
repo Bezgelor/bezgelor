@@ -191,6 +191,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # Each takes one unit, the closest, which was a foe standing in the circle (GitHub #2911).
   @caster_areas [63_010, 63_239]
 
+  # The Spell4ValidTargets rows whose `targetBitmask` has 0x10, the caster's group: 3 (0x10) and 18 (0x114).
+  @group_targets [3, 18]
+
   @typedoc "Whom an area spell's limit counts."
   @type disposition ::
           :foes | :allies | :any | :caster | {:group, [non_neg_integer()], [non_neg_integer()]}
@@ -409,6 +412,59 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   end
 
   def counts_caster(_spell4, _caster), do: false
+
+  @doc """
+  Is the spell's area for the caster's party alone? Its Spell4Base names a Spell4ValidTargets row with the bit 0x10
+  (`@group_targets`) and its area starts at the caster (Spell4TargetMechanics targetType 2).
+
+  What the bit means is the client's (reference): it copies it into its spell record (WildStar64.exe 0x140569179), tests
+  it when it checks a cast (0x1403b0960), and refuses a target outside the group with cast result 286,
+  TargetNotInSameGroup, "Target must be a group member" (text 418248). Its test spells 42834 and 42835 say "AE Spell
+  that only hits Group Members" and "Targeted Spell that only hits group members" (390941, 390942). That code checks the
+  one target of a cast; that the server holds the units of an area to the bit is derived. The tooltips of these areas
+  say "party members" or "group mates": Reverie, Protection and Empowering Probes, Extricate, Transfusion, Volatile
+  Injection, Bloodthirst, Void Pact, Sentinel, Power Link, Emergency Reserves from Tier 4, Explorer's Safe Fall, Bail Out.
+
+  Bail Out moves nobody yet: its row is a RavelSignal, which the server only lists for the client.
+
+  The bit says nothing of a member's pet. That pets are no members here rests on the retail logs, which have none of
+  these areas on a pet.
+
+  `false` for:
+
+    * the Warrior's Defense Grid (54475), which has the bit, but whose area is a field of its own (targetType 7). Left
+      alone by choice: its text says "allies", and the logs, which have no player outside the group, can't settle it;
+    * areas whose text says "party member" or "your group" without the bit (Mental Boon 36562, Cellular Regeneration
+      60940, Medispray 35008): they take any ally, as those of Mending Probes ("allies") do;
+    * spells cast at one unit (Critical Priority's 79900, Pyrokinetic Flame's 80479): no area chooses their target.
+      The proc that casts them holds them to the party (`group_only?/1`, `Spell.Procs`).
+
+  The caster's telegraph targets are held to it (`Spell.Caster`). Of the spells with the bit and no telegraph only
+  Transfusion's is cast (`Spell.Transfusion.eligible/4`).
+  """
+  @spec for_party?(map()) :: boolean()
+  def for_party?(%{base_spell_id: base}) do
+    with {:ok, %{spell4ValidTargetId: id, spell4TargetMechanicId: mechanic_id}} when id in @group_targets <-
+           Store.get_spell4_base(base),
+         {:ok, %{targetType: @target_type_self}} <- Store.get(:spell4_target_mechanics, mechanic_id) do
+      true
+    else
+      _ -> false
+    end
+  end
+
+  def for_party?(_spell4), do: false
+
+  @doc "Does the Spell4Base of this Spell4 id name the caster's group as its targets (`@group_targets`), area or not?"
+  @spec group_only?(non_neg_integer()) :: boolean()
+  def group_only?(spell4_id) do
+    with {:ok, %{base_spell_id: base}} <- Store.get(:spells, spell4_id),
+         {:ok, %{spell4ValidTargetId: id}} <- Store.get_spell4_base(base) do
+      id in @group_targets
+    else
+      _ -> false
+    end
+  end
 
   @doc """
   Is the spell's area one round its caster? It has no Spell4Telegraph row, its target mechanic is the caster itself
