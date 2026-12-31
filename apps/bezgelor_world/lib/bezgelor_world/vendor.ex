@@ -42,6 +42,7 @@ defmodule BezgelorWorld.Vendor do
   alias BezgelorWorld.Crafting.Materials
   alias BezgelorWorld.{Durability, Inventory, LiveEvents, SupplySatchel}
   alias BezgelorWorld.Marketplace.Rules
+  alias BezgelorWorld.Scripts.MessageInABottle
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Vendor.PathGoods
 
@@ -717,12 +718,15 @@ defmodule BezgelorWorld.Vendor do
 
   A runecrafting bag is refused with the client's "Item cannot be sold" and stays in the bags ("Runecrafting
   Bags can no longer be sold to vendors", the update of 21 October 2015). The client gives them no sale price.
+
+  So is a message out of a bottle, which its finder can have again (`BezgelorWorld.Scripts.MessageInABottle`; designed).
   """
   def sell(model, location, quantity, account_id \\ nil) do
     with %{} = vendor <- session().vendor || {:ignore, :no_vendor},
          %{} = item <-
            Inventory.get_item(model, location.location, location.bag_index) || {:ignore, :no_item},
          false <- ChallengeBags.runecrafting?(item.item_id),
+         false <- MessageInABottle.message?(item.item_id),
          quantity =
            if(quantity == 0 or quantity > item.quantity, do: item.quantity, else: quantity),
          currency = sale_currency(item, vendor.sell_price_multiplier, quantity),

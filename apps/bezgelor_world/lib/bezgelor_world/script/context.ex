@@ -145,6 +145,19 @@ unit the player already used (a taken flag) checks this before acting on the pla
     with_bags(z, guid, :unknown, &BezgelorWorld.Inventory.item_count(&1, item_id))
   end
 
+  @doc "As `item_count/3`, with what lies in the player's bank and what is worn."
+  @spec held_count(t(), non_neg_integer(), non_neg_integer()) :: non_neg_integer() | :unknown
+  def held_count(%__MODULE__{z: z}, guid, item_id) do
+    with_bags(z, guid, :unknown, fn model ->
+      for(
+        item <- BezgelorWorld.Inventory.items(model),
+        item.item_id == item_id,
+        do: item.quantity
+      )
+      |> Enum.sum()
+    end)
+  end
+
   @doc "Has player `guid` a free slot in the bags?"
   def bag_space?(%__MODULE__{z: z}, guid),
     do: with_bags(z, guid, false, &(BezgelorWorld.Inventory.first_free(&1, @bags) != nil))

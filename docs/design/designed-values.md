@@ -30938,6 +30938,15 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   `Zone.SpawnOverlap` no longer counts two spawns bound to different props as one place. Status: derived from the
   client map; that retail had a unit on that face too is inferred (the capture saw one), not tried in a client.
 
+- **A message in each bottle of Algoroc** (2026-12-30, GitHub #4382, #4108, #4104, #3990). The three units "Message in a
+  Bottle" (Creature2 19245 near Demonclaw Pass, 19834 in Halsen's Claim, 19556 in the Skittering Grotto; activate spell
+  1817) could be collected and gave nothing: their quest, 5047, is not in this client. The client still has three "Cryptic
+  Message" items (Item2 12653, 12767, 12814), each with a text of its own. A bottle gives its message to a player who has
+  it neither in the bags nor in the bank. Which bottle has which: Prerequisite 6535 of 19556 asks for 12767 and 6536 of
+  19834 for 12814 (derived); 12653 is left for 19245, whose row names 6536 too (guess). No vendor buys a message, since it
+  can be had again (ours; the client shows a price of a few copper). Where: `Scripts.MessageInABottle`, `Vendor.sell/4`.
+  Status: designed.
+
 - **Landing Site drop pods** (2026-12-03, a community contribution). `Scripts.LandingSiteDropPods` lands a Granok NPC
   Drop Pod (Creature2 13747) and its decal (14126) on each of four spots by the Landing Site camp in Northern Wilds every
   68.3 s; the pod's StandState goes 3 (State0) then 0 (Stand) at 3.85 s, a Granok Mercenary (11467, its own faction
