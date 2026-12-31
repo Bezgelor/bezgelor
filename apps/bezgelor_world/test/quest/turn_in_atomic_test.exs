@@ -152,7 +152,8 @@ defmodule BezgelorWorld.Quest.TurnInAtomicTest do
       info = info(c)
 
       Process.put(:flaky_fail, unquote(point))
-      assert {^info, []} = turn_in(info)
+      # The player is told that nothing was saved, and nothing else.
+      assert {^info, [{:player, :server_chat, _}]} = turn_in(info)
       Process.delete(:flaky_fail)
 
       # Nothing was granted, the quest is still waiting to be turned in.

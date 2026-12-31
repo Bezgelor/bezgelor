@@ -39,19 +39,74 @@ defmodule BezgelorCore.ChallengeBagsTest do
     end
   end
 
-  # A basic Superb, Pure and Divine rune costs 8, 10 and 12 fragments and 16, 20 and 24 signs
-  # (TradeskillSchematic2). The Superb bag gives 3/4 to all of one rune's fragments and 1/2 to 3/4
-  # of its signs; the Pure and Divine bags keep that share.
-  test "the Pure and Divine bags give the Superb bag's share of one basic rune of their tier" do
-    for {bag, fragment, cost, signs} <- [
-          {83_760, 78_101, 8, 16},
-          {83_761, 78_102, 10, 20},
-          {83_762, 78_103, 12, 24}
-        ] do
-      assert roll(bag, 0.0) == [{fragment, ceil(cost * 3 / 4)}, {78_089, div(signs, 2)}]
+  test "a bag of signs draws each sign for itself, a bag of fragments gives one stack" do
+    signs = {:signs, 24..30, 78_089..78_095}
+    assert ChallengeBags.roll(signs, fn -> 0.0 end) == [{78_089, 24}]
+    assert ChallengeBags.roll(signs, fn -> 1.0 end) == [{78_095, 30}]
 
-      assert Enum.sort(roll(bag, 1.0)) == [{78_095, div(signs * 3, 4)}, {fragment, cost}],
-             "bag #{bag}"
+    fragments = {:fragments, 78_102, 10..12}
+
+    for {value, n} <- [{0.0, 10}, {0.5, 11}, {1.0, 12}],
+        do: assert(ChallengeBags.roll(fragments, fn -> value end) == [{78_102, n}])
+  end
+
+  # Eight Divine bags of a retail recording: fragments, signs of all kinds. Two held a Set Focus.
+  @recorded [{13, 12}, {15, 10}, {12, 10}, {12, 15}, {12, 20}, {14, 12}, {13, 13}, {14, 12}]
+
+  test "a Divine bag gives what the eight recorded ones held, from the least to the most" do
+    {fragments, signs} = Enum.unzip(@recorded)
+
+    assert roll(83_762, 0.0) == [
+             {78_103, Enum.min(fragments)},
+             {78_089, Enum.min(signs)},
+             {78_109, 1}
+           ]
+
+    assert Enum.sort(roll(83_762, 1.0)) == [
+             {78_095, Enum.max(signs)},
+             {78_103, Enum.max(fragments)}
+           ]
+  end
+
+  # A basic Pure rune costs 10 fragments and 20 signs, a Divine one 12 and 24 (TradeskillSchematic2).
+  test "a Pure bag gives the Divine bag's shares of one basic rune of its tier" do
+    {_, 78_103, fragments, signs, _} = ChallengeBags.rule(83_762)
+
+    assert {:runecrafting, 78_102, 10..12, 8..17, _} = ChallengeBags.rule(83_761)
+    assert {10, 12} == {div(fragments.first * 10, 12), div(fragments.last * 10, 12)}
+    assert {8, 17} == {round(signs.first * 20 / 24), round(signs.last * 20 / 24)}
+    assert roll(83_761, 0.0) == [{78_102, 10}, {78_089, 8}, {78_108, 1}]
+  end
+
+  test "one Pure or Divine bag in four holds a Set Focus, Minor or Major alike, and no other bag does" do
+    for bag <- 83_755..83_762 do
+      foci = ChallengeBags.set_foci()[78_096 + bag - 83_755] || []
+      assert foci != [] == bag in [83_761, 83_762]
+      {_, fragment, _, signs, pool} = rule = ChallengeBags.rule(bag)
+
+      # the draws after the fragments and the signs: whether there is one, and which
+      with_last = fn last ->
+        draws = List.duplicate(0.0, 2 + signs.first) ++ last
+        source = start_supervised!({Agent, fn -> draws end}, id: make_ref())
+
+        rolled =
+          ChallengeBags.roll(rule, fn ->
+            Agent.get_and_update(source, fn [h | t] -> {h, t} end)
+          end)
+
+        assert [{^fragment, _}, {sign, _} | focus] = rolled
+        assert sign == Enum.at(pool, 0)
+        focus
+      end
+
+      if foci == [] do
+        assert with_last.([]) == []
+      else
+        [minor, major] = foci
+        assert with_last.([0.249, 0.0]) == [{minor, 1}]
+        assert with_last.([0.249, 0.5]) == [{major, 1}]
+        assert with_last.([0.25]) == []
+      end
     end
   end
 

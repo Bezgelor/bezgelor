@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     * `resurrect/4`: ClientResurrectAccept. The choice is checked
       (`Death.check/4`) and paid for; a refused choice sends the dialog again,
       because the client closes it as soon as a button is pressed (Death.lua
-      `OnResurrectHere`);
+      `OnResurrectHere`). A choice that costs something is stored beside the zone
+      (`BezgelorWorld.Zone.PendingSaves`): the player lies there until it is paid;
     * `info/3`: the auto-release timer fired: the player wakes at the nearest
       Holo-Crypt;
     * `resurrect_other/3`: ClientResurrectRequest: the player casts its class's
@@ -46,7 +47,8 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   alias BezgelorWorld.{Death, HoloCrypt, Stuck}
   alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Ability.Wallet
-  alias BezgelorWorld.Zone.{PublicEvents, TeleporterHooks}
+  alias BezgelorWorld.Account.Currencies
+  alias BezgelorWorld.Zone.{PendingSaves, PublicEvents, TeleporterHooks}
 
   # The death tutorial (Tutorial 289, TutorialPage 226, LocalizedText 439062).
   @death_tutorial 289
@@ -146,7 +148,15 @@ defmodule BezgelorWorld.Zone.DeathHooks do
       {%{ghost: %{}} = info, %{} = record} ->
         option = if is_atom(rez_type), do: rez_type, else: Death.option(rez_type)
         cooldown_left = cooldown_left(info.character, record.place)
-        credits = if option == :wake_here, do: credits(info.character), else: 0
+
+        # What is paid beside the zone is looked up there too.
+        credits =
+          cond do
+            option != :wake_here or record.cost == 0 -> 0
+            beside?(info.character) -> record.cost
+            true -> credits(info.character)
+          end
+
         p = %{cooldown_left_ms: cooldown_left, credits: credits, cost: record.cost, group_in_combat?: group_in_combat?(state, guid, info)}
 
         case Death.check(option, record, now(), p) do
@@ -177,43 +187,12 @@ defmodule BezgelorWorld.Zone.DeathHooks do
   defp cooldown_left(_character, :pvp), do: 0
   defp cooldown_left(character, _place), do: Death.cooldown_left_ms(Map.get(character, :wake_here_ready_at), DateTime.utc_now())
 
-  defp take(state, guid, info, record, :wake_here, revive) do
-    character = info.character
+  defp take(state, guid, info, record, option, revive) when option in [:wake_here, :wake_here_token] do
+    free? = option == :wake_here and record.cost == 0
 
-    case charge(character, record.cost) do
-      {:ok, packets} when record.place == :pvp ->
-        Enum.each(packets, &send_struct(info.connection, &1))
-        finish(state, guid, record, :wake_here, revive, Death.values().wake_here_health, %{})
-
-      {:ok, packets} ->
-        Enum.each(packets, &send_struct(info.connection, &1))
-        tier = tier(character)
-        cooldown = Death.values().wake_here_cooldown_ms.(tier)
-        ready_at = DateTime.add(DateTime.utc_now(), cooldown, :millisecond)
-        persist_cooldown(character, ready_at)
-        state = update_character(state, guid, &Map.put(&1, :wake_here_ready_at, ready_at))
-        # The connection's copy too: the next zone the player enters reads it.
-        send(info.connection, {:run, self(), make_ref(), &session_cooldown(&1, ready_at)})
-        finish(state, guid, record, :wake_here, revive, Death.values().wake_here_health, %{cost: record.cost, cooldown_ms: cooldown})
-
-      {:error, reason} ->
-        refuse(state, guid, info, record, :wake_here, reason, 0)
-    end
-  end
-
-  defp take(state, guid, info, record, :wake_here_token, revive) do
-    character = info.character
-    cost = Death.token_cost()
-
-    case spend_tokens(character, cost) do
-      {:ok, packets} ->
-        Enum.each(packets, &send_struct(info.connection, &1))
-        finish(state, guid, record, :wake_here_token, revive, Death.values().wake_here_health, %{tokens: cost})
-
-      {:error, reason} ->
-        cooldown_left = Death.cooldown_left_ms(Map.get(character, :wake_here_ready_at), DateTime.utc_now())
-        refuse(state, guid, info, record, :wake_here_token, reason, cooldown_left)
-    end
+    if not free? and beside?(info.character),
+      do: pay_beside(state, guid, info, record, option, revive),
+      else: pay(state, guid, info, record, option, revive)
   end
 
   defp take(state, guid, info, record, :holocrypt, revive), do: holocrypt(state, guid, info, record, revive, :chosen)
@@ -227,6 +206,123 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
   defp take(state, guid, _info, %{caster_request: request} = record, :caster, revive),
     do: finish(state, guid, record, :caster, revive, request.fraction, %{caster: request.caster})
+
+  # -- paying beside the zone ---------------------------------------------------------
+
+  defp beside?(%{id: id}), do: Wallet.stored?() and PendingSaves.available?(id)
+  defp beside?(_character), do: false
+
+  # The price and, for Wake Here, its cooldown in one transaction of the character's writer. The player wakes
+  # once it is stored. Meanwhile the zone goes on, and their other choices and the auto-release wait.
+  defp pay_beside(state, guid, info, record, option, revive) do
+    character = Map.take(info.character, [:id, :account_id])
+    cost = if option == :wake_here, do: record.cost, else: Death.token_cost()
+
+    work = fn -> {:ok, Bezgelor.Events.hold(fn -> payment(option, character, cost) end)} end
+
+    PendingSaves.start(state, guid, character.id, "#{option} of #{cost}", work, fn state, answer ->
+      paid(state, guid, record, option, cost, revive, answer)
+    end)
+  end
+
+  # On the writer. A refusal leaves the transaction whole: nothing was written, and it is not tried again.
+  defp payment(:wake_here, character, cost) do
+    with {:ok, packets} <- Wallet.pay(character.id, cost) do
+      cooldown = Death.values().wake_here_cooldown_ms.(tier(character))
+      ready_at = DateTime.add(DateTime.utc_now(), cooldown, :millisecond)
+      :ok = BezgelorDb.CharacterServices.set_wake_here_ready_at(character.id, ready_at)
+      {:ok, packets, %{ready_at: ready_at, cooldown_ms: cooldown}}
+    end
+  end
+
+  defp payment(:wake_here_token, %{account_id: account_id}, cost) when is_integer(account_id) do
+    token = Currencies.service_token()
+
+    if Currencies.can_afford?(account_id, token, cost) do
+      {:ok, _balance, packets} = Currencies.spend(account_id, token, cost, "wake_here")
+      {:ok, packets, %{}}
+    else
+      {:error, :insufficient_funds}
+    end
+  end
+
+  defp payment(:wake_here_token, _character, _cost), do: {:error, :no_account}
+
+  defp paid(state, guid, record, option, cost, revive, answer) do
+    case {state.player_info[guid], answer} do
+      {nil, _} ->
+        state
+
+      {info, {:ok, {:ok, packets, extra}}} ->
+        Enum.each(packets, &send_struct(info.connection, &1))
+        state = if ready_at = extra[:ready_at], do: start_cooldown(state, guid, info, ready_at), else: state
+
+        details =
+          if option == :wake_here, do: %{cost: cost, cooldown_ms: extra.cooldown_ms}, else: %{tokens: cost}
+
+        if still_dead?(state, guid, record) do
+          finish(state, guid, record, option, revive, Death.values().wake_here_health, details)
+        else
+          Logger.error("[Death] #{character_name(info)} paid for #{option} and was awake already", character_id: cid(info))
+          state
+        end
+
+      {info, {_, failure}} ->
+        reason = with {:error, reason} when is_atom(reason) <- failure, do: reason, else: (_ -> :unavailable)
+
+        if still_dead?(state, guid, record),
+          do: refuse(state, guid, info, record(state, guid), option, reason, cooldown_left(info.character, record.place)),
+          else: state
+    end
+  end
+
+  defp still_dead?(state, guid, %{token: token}),
+    do: match?(%{ghost: %{}}, state.player_info[guid]) and match?(%{token: ^token}, record(state, guid))
+
+  defp start_cooldown(state, guid, info, ready_at) do
+    # The connection's copy too: the next zone the player enters reads it.
+    send(info.connection, {:run, self(), make_ref(), &session_cooldown(&1, ready_at)})
+    update_character(state, guid, &Map.put(&1, :wake_here_ready_at, ready_at))
+  end
+
+  # -- paying in the zone (nothing to pay, or without a writer) ------------------------
+
+  defp pay(state, guid, info, record, :wake_here, revive) do
+    character = info.character
+
+    case charge(character, record.cost) do
+      {:ok, packets} when record.place == :pvp ->
+        Enum.each(packets, &send_struct(info.connection, &1))
+        finish(state, guid, record, :wake_here, revive, Death.values().wake_here_health, %{})
+
+      {:ok, packets} ->
+        Enum.each(packets, &send_struct(info.connection, &1))
+        tier = tier(character)
+        cooldown = Death.values().wake_here_cooldown_ms.(tier)
+        ready_at = DateTime.add(DateTime.utc_now(), cooldown, :millisecond)
+        persist_cooldown(character, ready_at)
+        state = start_cooldown(state, guid, info, ready_at)
+        finish(state, guid, record, :wake_here, revive, Death.values().wake_here_health, %{cost: record.cost, cooldown_ms: cooldown})
+
+      {:error, reason} ->
+        refuse(state, guid, info, record, :wake_here, reason, 0)
+    end
+  end
+
+  defp pay(state, guid, info, record, :wake_here_token, revive) do
+    character = info.character
+    cost = Death.token_cost()
+
+    case spend_tokens(character, cost) do
+      {:ok, packets} ->
+        Enum.each(packets, &send_struct(info.connection, &1))
+        finish(state, guid, record, :wake_here_token, revive, Death.values().wake_here_health, %{tokens: cost})
+
+      {:error, reason} ->
+        cooldown_left = Death.cooldown_left_ms(Map.get(character, :wake_here_ready_at), DateTime.utc_now())
+        refuse(state, guid, info, record, :wake_here_token, reason, cooldown_left)
+    end
+  end
 
   # Holo-Crypt: back at the nearest one (BezgelorWorld.HoloCrypt), else the
   # /c stuck places (bind point, zone entry).
@@ -308,7 +404,15 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
   @doc "A `{:death, msg}` zone message (the auto-release timer)."
   @spec info(map(), term(), revive()) :: map()
-  def info(state, {:force, guid, token}, revive) do
+  def info(state, {:force, guid, _token} = msg, revive) do
+    if PendingSaves.saving?(state, guid),
+      do: PendingSaves.hold(state, guid, &info(&1, msg, revive)),
+      else: released(state, msg, revive)
+  end
+
+  def info(state, _msg, _revive), do: state
+
+  defp released(state, {:force, guid, token}, revive) do
     with %{token: ^token} = record <- record(state, guid),
          %{ghost: %{}} = info <- state.player_info[guid] do
       if Death.group_fighting?(record, %{group_in_combat?: group_in_combat?(state, guid, info)}) do
@@ -324,8 +428,6 @@ defmodule BezgelorWorld.Zone.DeathHooks do
       _ -> state
     end
   end
-
-  def info(state, _msg, _revive), do: state
 
   # -- another player's resurrection -------------------------------------------------------
 
@@ -515,7 +617,7 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
   defp spend_tokens(%{account_id: account_id}, cost) when is_integer(account_id) do
     case safely(fn ->
-           BezgelorWorld.Account.Currencies.spend(account_id, BezgelorWorld.Account.Currencies.service_token(), cost, "wake_here")
+           Currencies.spend(account_id, Currencies.service_token(), cost, "wake_here")
          end) do
       {:ok, _balance, packets} -> {:ok, packets}
       {:error, reason} -> {:error, reason}

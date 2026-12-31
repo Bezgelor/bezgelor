@@ -907,6 +907,20 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
       refute CreatureCombat.incapacitated?(c, now + 1_100)
     end
 
+    test "a creature that never dies is hit as any other and keeps the last point of its health" do
+      now = System.monotonic_time(:millisecond)
+      {guid, cs} = yeti()
+      cs = update_in(cs.creatures[guid].spawn_def, &Map.put(&1, :undying, true))
+
+      for _ <- 1..2, reduce: cs do
+        cs ->
+          {{:ok, :damaged, info}, cs} = Creatures.damage(cs, guid, @target, 1_000_000, now)
+          assert info.remaining_health == 1
+          refute Map.has_key?(info, :yielded)
+          cs
+      end
+    end
+
     test "a creature that gives up loses its auras, has its armor back and takes no crowd control" do
       now = System.monotonic_time(:millisecond)
       {guid, cs} = yeti()

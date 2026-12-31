@@ -404,6 +404,116 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert sent(out, @b, ServerGroupJoin) == []
   end
 
+  # The zone reports what the group already has of the member: nothing changed.
+  defp report_unchanged(state, cid) do
+    {state, []} = Core.report(state, cid, state.players[cid])
+    state
+  end
+
+  # A member the others last heard of at 218 of 600 health.
+  defp hurt(state, cid) do
+    {state, _} = Core.report(state, cid, %{state.players[cid] | health: 218})
+    {state, out} = Core.flush(state)
+
+    {state,
+     for({:send, to, %ServerGroupMemberStatUpdate{character: %{health: 218}}} <- out, do: to)}
+  end
+
+  test "what a member brings into another zone goes to the others at the next flush, once" do
+    {s, [@a]} = hurt(group_of_two(), @b)
+
+    {s, _} =
+      Core.player_online(
+        s,
+        @b,
+        info("Bob", world_id: 22, world_zone_id: 9, position: {7.0, 8.0, 9.0})
+      )
+
+    {s, out} = s |> report_unchanged(@b) |> Core.flush()
+
+    assert [%{target: {1, @b}, character: %{health: 600, health_max: 600}}] =
+             sent(out, @a, ServerGroupMemberStatUpdate)
+
+    assert sent(out, @b, ServerGroupMemberStatUpdate) == []
+
+    # Its place too: the map draws a member from these alone.
+    assert [
+             %{
+               world_id: 22,
+               updates: [%{identity: {1, @b}, position: {7.0, 8.0, 9.0}, world_zone_id: 9}]
+             }
+           ] =
+             sent(out, @a, ServerGroupPositionUpdate)
+
+    assert {_, []} = s |> report_unchanged(@b) |> Core.flush()
+  end
+
+  test "a change not yet sent when the member leaves the zone is not lost" do
+    {s, _} = Core.flush(group_of_two())
+    {s, _} = Core.report(s, @b, %{s.players[@b] | health: 218, position: {1.0, 2.0, 3.0}})
+
+    {s, _} =
+      Core.player_online(
+        s,
+        @b,
+        info("Bob", health: 218, position: {1.0, 2.0, 3.0}, instance_id: 2)
+      )
+
+    {_, out} = s |> report_unchanged(@b) |> Core.flush()
+    assert [%{character: %{health: 218}}] = sent(out, @a, ServerGroupMemberStatUpdate)
+    assert [%{updates: [%{position: {1.0, 2.0, 3.0}}]}] = sent(out, @a, ServerGroupPositionUpdate)
+  end
+
+  test "a raid enters an instance: every member hears every other's stats, once" do
+    s = group_of_two()
+    group_id = Core.group_of(s, @a)
+    {s, _} = Core.add_to_group(s, group_id, @c)
+    {s, _} = Core.set_flags(s, @a, group_id, Core.flag(:raid))
+    assert Bitwise.band(s.groups[group_id].flags, Core.flag(:raid)) != 0
+
+    s = for cid <- [@a, @b, @c], reduce: s, do: (s -> s |> hurt(cid) |> elem(0))
+
+    s =
+      for {cid, name} <- [{@a, "Alice"}, {@b, "Bob"}, {@c, "Cara"}], reduce: s do
+        s ->
+          {s, _} = Core.player_online(s, cid, info(name, world_id: 1333, instance_id: 5))
+          report_unchanged(s, cid)
+      end
+
+    {_, out} = Core.flush(s)
+
+    for to <- [@a, @b, @c] do
+      heard =
+        for p <- sent(out, to, ServerGroupMemberStatUpdate),
+            do: {elem(p.target, 1), p.character.health}
+
+      assert Enum.sort(heard) == for(cid <- [@a, @b, @c], cid != to, do: {cid, 600})
+      assert [%{world_id: 1333, updates: [_, _, _]}] = sent(out, to, ServerGroupPositionUpdate)
+    end
+  end
+
+  test "a member who logs in again: the others are sent its stats, not the member alone" do
+    {s, [@a]} = hurt(group_of_two(), @b)
+    {s, _} = Core.player_offline(s, @b)
+    {s, out} = Core.player_online(s, @b, info("Bob", connection: spawn(fn -> :ok end)))
+    assert [%{target: {1, @a}}] = sent(out, @b, ServerGroupMemberStatUpdate)
+
+    {_, out} = s |> report_unchanged(@b) |> Core.flush()
+
+    assert [%{target: {1, @b}, character: %{health: 600}}] =
+             sent(out, @a, ServerGroupMemberStatUpdate)
+  end
+
+  test "a player who joins is announced with its stats, and the next flush does not repeat them" do
+    {s, _} = Core.invite(world(), @a, "Bob", 0)
+    {s, out} = Core.invite_response(s, @b, Core.group_of(s, @a), true)
+    assert [%{target: {1, @b}}] = sent(out, @a, ServerGroupMemberStatUpdate)
+
+    {_, out} = Core.flush(s)
+    assert [%{updates: [_, _]}] = sent(out, @a, ServerGroupPositionUpdate)
+    assert sent(out, @a, ServerGroupMemberStatUpdate) == []
+  end
+
   test "a reported race and sex (a stylist's change) update the record and send nothing" do
     s = group_of_two()
     {s, _} = Core.flush(s)
@@ -461,6 +571,33 @@ defmodule BezgelorWorld.Group.CoreTest do
              sent(out, @a, ServerGroupPositionUpdate)
 
     assert {_, []} = Core.flush(s)
+  end
+
+  test "a member's shield goes out with its health, and a change of the shield alone counts" do
+    s = group_of_two()
+    p = Map.merge(s.players[@b], %{shield: 150, shield_max: 400})
+    snapshot = Map.take(p, [:level, :health, :health_max, :shield, :shield_max, :position, :world_id, :world_zone_id])
+
+    {s, _} = Core.report(s, @b, snapshot)
+    {s, out} = Core.flush(s)
+
+    assert [%ServerGroupMemberStatUpdate{target: {1, @b}, character: %{health: 600, shield: 150, shield_max: 400}}] =
+             sent(out, @a, ServerGroupMemberStatUpdate)
+
+    {s, _} = Core.report(s, @b, snapshot)
+    assert {s, []} = Core.flush(s)
+
+    {s, _} = Core.report(s, @b, %{snapshot | shield: 0})
+    {s, out} = Core.flush(s)
+    assert [%{character: %{shield: 0, shield_max: 400}}] = sent(out, @a, ServerGroupMemberStatUpdate)
+
+    # a member who joins later is given the others' shields with the group
+    {s, _} = Core.report(s, @b, snapshot)
+    {s, _} = Core.invite(s, @a, "Cara", 0)
+    {_s, out} = Core.invite_response(s, @c, Core.group_of(s, @a), true)
+    assert [%ServerGroupJoin{group: %{members: members}}] = sent(out, @c, ServerGroupJoin)
+
+    assert %{character: %{shield: 150, shield_max: 400}} = Enum.find(members, &(&1.identity == {1, @b}))
   end
 
   test "invites expire after 30 s; the lone inviter's group disbands" do

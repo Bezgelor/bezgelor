@@ -165,13 +165,17 @@ defmodule BezgelorWorld.Group.Core do
   A player entered a zone (login, or a world change on the same connection).
 
   `info`: `name, faction, race, class, sex, level, path, guid, connection,
-  world_id, world_zone_id, instance_id, position, health, health_max`.
+  world_id, world_zone_id, instance_id, position, health, health_max, shield,
+  shield_max`.
 
   On login a grouped member is no longer Disconnected, gets the whole group
   (ServerGroupJoin) and the other members' stats (NexusForever
   PlayerLoggedInHandler). On a world change the group hears the member's new
   world (ServerGroupUpdatePlayerRealm, NexusForever CharacterDirtyRealm job).
-  Either way the zone learns its group (ServerEntityGroupAssociation).
+  Either way the zone learns its group (ServerEntityGroupAssociation), and the
+  next `flush/1` sends the others the member's stats and position: `report/3`
+  compares with what is stored here, so it never sees a change that came with
+  the entry (NexusForever marks every value it stores, `Character.SetStat`).
   """
   def player_online(state, cid, info) do
     previous = Map.get(state.players, cid)
@@ -179,10 +183,13 @@ defmodule BezgelorWorld.Group.Core do
     login? =
       previous == nil or previous[:online] != true or previous[:connection] != info[:connection]
 
+    # Not for a player without a group: `add_member/3` sends both when it joins.
+    grouped? = group_of(state, cid) != nil
+
     player =
       (previous || %{})
       |> Map.merge(info)
-      |> Map.merge(%{online: true, dirty_stats: false, dirty_position: false})
+      |> Map.merge(%{online: true, dirty_stats: grouped?, dirty_position: grouped?})
 
     state = %{
       state
@@ -265,7 +272,7 @@ defmodule BezgelorWorld.Group.Core do
   end
 
   @doc """
-  The zone's view of a grouped player (every second): level, health, world,
+  The zone's view of a grouped player (every second): level, health, shield, world,
   position. Stats and position are marked dirty when they changed and sent by
   `flush/1` (NexusForever CharacterDirtyStats / GroupDirtyPosition jobs).
   """
@@ -274,7 +281,7 @@ defmodule BezgelorWorld.Group.Core do
       %{online: true} = player ->
         stats? =
           Enum.any?(
-            [:level, :health, :health_max],
+            [:level, :health, :health_max, :shield, :shield_max],
             &(Map.get(snapshot, &1) != Map.get(player, &1))
           )
 
@@ -1678,6 +1685,8 @@ defmodule BezgelorWorld.Group.Core do
       group_member_id: 0,
       health: p[:health] || 0,
       health_max: p[:health_max] || 0,
+      shield: p[:shield] || 0,
+      shield_max: p[:shield_max] || 0,
       realm_id: BezgelorCore.Realm.id(),
       world_zone_id: p[:world_zone_id] || 0,
       world_id: p[:world_id] || 0

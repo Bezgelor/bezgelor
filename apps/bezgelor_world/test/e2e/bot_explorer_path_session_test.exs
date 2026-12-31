@@ -7,7 +7,7 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     * Vista (15) and Area (3): walk to the nodes of the mission's PathExplorerArea (missions 703, 846).
     * Cartography (16): walk the mission's zone map until it is revealed (1674); a map with no hex groups
       (Halon Ring) is reported as a server gap (2414).
-    * Power map (18): reported as a server gap (1097).
+    * Power map (18): reported as a bot gap (1097).
     * Scavenger hunt (13): start it, activate / kill / dig for its clues (816, 843); a hunt with a clue that
       names no creature (796) or only objects (879) is reported as a server gap.
     * Activate checklist (17): 3205 wants six units of a creature with four spawns; reported with that reason.
@@ -338,8 +338,8 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     Bot.sweep_close(s)
   end
 
-  test "Power map: reported as a server gap", ctx do
-    # Mission 1097 (episode 120): collect 5 orbs; the data and the server have no orbs.
+  test "Power map: reported as a bot gap", ctx do
+    # Mission 1097 (episode 120): collect 5 clouds; the bot does not follow the traveler that leaves them.
     s = bot_near_node(ctx.port, 703)
     s = Bot.sweep_path_mission(s, 1097)
 
@@ -347,7 +347,7 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     assert %{result: :unsupported} = s.report.paths.missions[1097]
     assert [%{kind: :path_mission_unsupported, detail: detail}] = s.report.blockers
     assert detail =~ "power map"
-    assert detail =~ "orbs are not modelled"
+    assert detail =~ "bot gap"
     Bot.sweep_close(s)
   end
 

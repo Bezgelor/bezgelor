@@ -4,7 +4,8 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
   headless client: every packet the server sends is checked by the real
   client's parser. Unlock a costume item and a dye, save a costume with the
   dye (credits charged), wear it and see the visual update, take an account
-  item, learn and summon a vanity pet and dismiss it, equip flair and name a pet.
+  item, learn and summon a vanity pet and dismiss it, equip flair and name a pet,
+  learn a pet and a mount on another action set.
   """
   use BezgelorDb.DataCase
 
@@ -214,6 +215,35 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
     TestClient.close(client)
   end
 
+  # GitHub #2978: the client's own double click on a Multi-Claim item (the first login milestone).
+  test "a Multi-Claim account item over the wire: a double click gives one, the item stays", ctx do
+    milestone = BezgelorData.Store.list(:daily_login_rewards) |> Enum.filter(&(&1.dailyLoginRewardTierEnum == 1)) |> Enum.min_by(& &1.loginDay)
+    {:ok, %{item2Id: item_id}} = BezgelorData.Store.get_account_item(milestone.rewardObjectValue)
+    {:ok, row} = BezgelorDb.AccountItems.add(ctx.account.id, milestone.rewardObjectValue)
+
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, entry} = TestClient.collect(client, 500)
+    assert List.keymember?(entry, :server_account_items, 0)
+
+    take = PacketWriter.new() |> PacketWriter.write_bits(row.id, 64) |> PacketWriter.to_binary()
+
+    client =
+      client
+      |> TestClient.clear()
+      |> TestClient.send_packet(:client_account_item_take, take)
+      |> TestClient.send_packet(:client_account_item_take, take)
+
+    {client, packets} = TestClient.collect(client, 1_000)
+    results = for {:server_account_operation_result, payload} <- packets, do: fields(payload, [32, 32])
+    # TakeItem: Ok, then Prereq (the item is held)
+    assert results == [[3, 0], [3, 20]]
+    refute List.keymember?(packets, :server_account_item_remove, 0)
+    assert Enum.count(packets, &(elem(&1, 0) == :server_item_add)) == 1
+    assert BezgelorWorld.Inventory.item_count(BezgelorWorld.Inventory.load(ctx.character.id), item_id) == 1
+    assert Enum.map(BezgelorDb.AccountItems.list(ctx.account.id), & &1.id) == [row.id]
+    TestClient.close(client)
+  end
+
   test "learn a vanity pet, summon it, dismiss it; flair and naming", ctx do
     client = ctx |> log_in() |> enter_world(ctx.character)
     {client, _} = TestClient.collect(client, 500)
@@ -280,6 +310,70 @@ defmodule BezgelorWorld.E2E.AppearanceSessionTest do
     client = TestClient.send_packet(TestClient.clear(client), :client_pet_customisation, bad)
     {client, _} = TestClient.expect(client, :server_pet_customisation_failed)
     TestClient.close(client)
+  end
+
+  # The Spacefaring Dagun: the item in the bags, its summon spell and Spell4Base. The Equivar's summon spell.
+  @dagun_item 53_695
+  @dagun_spell 78_421
+  @dagun_base 54_233
+  @equivar 2823
+
+  test "a pet and a mount learned on the second action set are in the book of all four, and after a relog", ctx do
+    equivar_base = BezgelorProtocol.AbilityPackets.spell4_base(@equivar)
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, _} = TestClient.collect(client, 500)
+    client = TestClient.clear(client)
+    client = TestClient.send_packet(client, :client_set_spec, PacketWriter.new() |> bits(1, 3) |> PacketWriter.to_binary())
+    {client, changed} = TestClient.expect(client, :server_spec_changed)
+    assert fields(changed, [3, 32]) == [1, 0]
+
+    # The pet as a player learns it: from the item in the bags.
+    client = chat(client, "!item add #{@dagun_item}")
+    {client, _} = TestClient.expect(client, :server_item_add)
+    %{slot: slot} = Enum.find(BezgelorDb.Inventory.get_items(ctx.character.id, :bag), &(&1.item_id == @dagun_item))
+    client = use_item(TestClient.clear(client), slot)
+    {client, book} = TestClient.expect(client, :server_ability_book, 10_000)
+    assert book_entries(book) == for(set <- 0..3, do: [@dagun_base, 1, set])
+    {client, unlock} = TestClient.expect(client, :server_unlock_vanity_pet)
+    assert fields(unlock, [18]) == [@dagun_spell]
+
+    client = chat(TestClient.clear(client), "!mount unlock #{@equivar}")
+    {client, book} = TestClient.expect(client, :server_ability_book)
+    assert book_entries(book) == for(set <- 0..3, do: [equivar_base, 1, set])
+    {client, _} = TestClient.expect(client, :server_unlock_mount)
+
+    # Summoning it on this set works, as it did when the book had set 0 only.
+    summon = PacketWriter.new() |> bits(@dagun_base, 18) |> PacketWriter.to_binary()
+    client = TestClient.send_packet(TestClient.clear(client), :client_summon_vanity_pet, summon)
+    {client, _} = TestClient.expect(client, :server_spell_start)
+    TestClient.close(client)
+    Process.sleep(500)
+
+    # Logged in again, still on the second set.
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, packets} = TestClient.collect(client, 1_000)
+    {:server_ability_book, book} = List.keyfind(packets, :server_ability_book, 0)
+    entries = book_entries(book)
+
+    for base <- [@dagun_base, equivar_base] do
+      assert Enum.filter(entries, &(hd(&1) == base)) == for(set <- 0..3, do: [base, 1, set])
+    end
+
+    TestClient.close(client)
+  end
+
+  # ServerAbilityBook: a count, then Spell4Base (18 bits), tier (4) and action set (3) of each entry.
+  defp book_entries(data) do
+    [count] = fields(data, [32])
+    [_ | values] = fields(data, [32 | List.duplicate([18, 4, 3], count) |> List.flatten()])
+    Enum.chunk_every(values, 3)
+  end
+
+  # ClientItemUse: casting id, the item's location (Inventory 1, its slot), no target.
+  defp use_item(client, slot) do
+    widths = [{1, 32}, {1, 9}, {slot, 32}, {0, 32}, {0, 9}, {0, 32}, {0, 96}]
+    payload = Enum.reduce(widths, PacketWriter.new(), fn {value, width}, w -> bits(w, value, width) end)
+    TestClient.send_packet(client, :client_item_use, PacketWriter.to_binary(payload))
   end
 
   # The bit-packed fields of a payload, least significant bit first.

@@ -2,6 +2,7 @@
 worlds nobody captured, which players' sightings placed (creature_spawns_jabbithole.json): these have no facing."""
 
 import json
+import math
 import os
 import re
 import sys
@@ -93,12 +94,31 @@ def placed(table):
     return out
 
 
-def units(table=None, worlds=None):
+def lowered():
+    """{(world, creature): [(where a unit was captured, where it stands now, None when it is taken out)]} of the entries of
+    designed_spawn_moves.json that are about `one_unit`: it hung in the air, or was captured twice."""
+    out = {}
+    for m in load('designed_spawn_moves.json')['moves']:
+        if m.get('one_unit'):
+            out.setdefault((m['world_id'], m['creature_id']), []).append((m['from'], None if m.get('retire') else m['to']))
+    return out
+
+
+def _now(unit, moves):
+    """The unit where it stands now (within 5 cm, as DesignedSpawns.apply_moves/3 finds it), None when it is taken out."""
+    for was, to in moves.get((unit['world'], unit['creature']), ()):
+        if math.dist(was, unit['position']) <= 0.05:
+            return {**unit, 'position': to} if to else None
+    return unit
+
+
+def units(table=None, worlds=None, as_captured=False):
     """Every captured unit: world, creature, entity type, position, yaw, faction, name, race and whether it has a route.
     Without `worlds` those of entity type 0 (creatures) everywhere; with it all of those worlds, the objects too, and there the units
-    of a world without a capture, which are `blind`: nobody knows where they look."""
+    of a world without a capture, which are `blind`: nobody knows where they look. Those that hung in the air are where we put them
+    (`lowered`), unless `as_captured`."""
     table = table or creatures()
-    texts, on_route, out = _texts(), routes(), []
+    texts, on_route, out, moves = _texts(), routes(), [], {} if as_captured else lowered()
     keep = ('creature_id', 'entity_type', 'position', 'rotation', 'faction1', 'display_info', 'patrol_path_id')
     zones = [(z, False) for z in load('creature_spawns.json', keep)['zone_spawns']]
     if worlds:
@@ -110,5 +130,7 @@ def units(table=None, worlds=None):
         for s in zone['creature_spawns'] + (zone['object_spawns'] if worlds else []):
             if (s['entity_type'] or 0) and not worlds:
                 continue
-            out.append({**_unit(table, texts, on_route, zone['world_id'], s), **({'blind': True} if blind else {})})
+            unit = _now(_unit(table, texts, on_route, zone['world_id'], s), moves)
+            if unit:
+                out.append({**unit, **({'blind': True} if blind else {})})
     return out
