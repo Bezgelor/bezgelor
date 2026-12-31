@@ -7,12 +7,18 @@ defmodule BezgelorWorld.Zone.KillChains do
   pet's: the client's CombatLogKillStreak event names "the unit that got the kill streak ... the
   current player or one of their pets". Group members' kills do not count for each other.
 
-  From the second kill on the player, and nobody else, gets ServerCombatReward (0x0919) with stat 25
+  At each step of the chain the player, and nobody else, gets ServerCombatReward (0x0919) with stat 25
   (KillChain), the length of the chain and its CombatReward row. The client (0x3c7ac0) raises the
   floating text, plays the row's voice and builds the combat log's CombatLogKillStreak line itself
   (0x3c8493), so ServerCombatLog type 20, which raises the same event, is not sent as well.
 
-  Each step reached counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and
+  A step is sent at once, with no queue or delay here, also when one blow reaches several: the client
+  spaces them. It puts them in a queue of its own (0x4cfa80), shows one, waits until that one is over
+  and half a second more (GameFormula 1169), and drops what has waited longer than five seconds
+  (0x4cf990; PlayerNotificationType 3). A player sees a call every 2.2 s, and misses some of the steps
+  when many creatures die in a few seconds; they count all the same.
+
+  Each step counts for the objectives of type 44 (CombatMomentum, by CombatReward row) and
   the achievements of type 61, the guild's as well. Nothing is kept: a chain ends with its window,
   or when the player leaves the zone.
   """
@@ -48,11 +54,13 @@ defmodule BezgelorWorld.Zone.KillChains do
       {kills, _} = chain = KillChain.kill(info[:kill_chain], now)
       state = put_in(state.player_info[killer], Map.put(info, :kill_chain, chain))
 
-      if reward = KillChain.reward(kills), do: send_step(info.connection, kills, reward)
+      case KillChain.reward(kills) do
+        nil ->
+          state
 
-      case KillChain.reached(kills) do
-        nil -> state
-        reached -> credit(state, killer, info, reached, effect)
+        reward ->
+          send_step(info.connection, kills, reward)
+          credit(state, killer, info, reward, effect)
       end
     else
       _ -> state

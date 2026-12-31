@@ -6066,21 +6066,40 @@ docs/research/2026-10-14-death-and-flavour.md.
   own value everywhere. A recording of an adventure with the experience of its kills settles it. Where:
   `KillExperience.for_kill/4`; what a level 50's kill counts for the guild's influence (`for_guild/3`) reads the own
   value here too. Status: designed.
-- **Kill chains** (Double Kill, Triple Kill, ...): each creature a player kills within **5 s** of the
-  last one makes the chain one longer, and from the second on the player gets the step's CombatReward
-  row: 2 Double (4), 3 Triple (5), **4 Mega (6)**, 5 Super (20), **6 Uber (7), 7 Epic (21), 8 and more
-  Godly (22)**. What the client carries: the seven rows with their texts and voices, the message
-  (0x0919, stat 25 KillChain, read at 0x3c7ac0; the client makes the combat log's line from it, 0x3c8493),
-  the texts for 2, 3 and 5 kills (FloatText.lua), that creatures count which "grant experience" (objectives 18968,
-  18969), and that the kill is the player's or a pet's (the event's documentation). The patch notes of
-  2015-02-03 add that three creatures killed at once are a Double Kill, then a Triple Kill. Five for
-  the Super Kill is read from its guild achievement's title, "Furious Five", and the client's "Penta"
-  text. Ours: the window (the contract only says "in a short period of time"), the four steps in bold,
-  that a creature which is not grey counts at the level cap too, that a step counts once in a chain,
-  that a creature a script finishes is nobody's, and that nobody but the killer is told. The experience a multi-kill gave (text 536819 "Multi-kill!
-  +$1c XP", and "Multi-Kills now grant an Enlighten") is not given: no source has the amount. Where:
-  `BezgelorCore.KillChain`, `zone/kill_chains.ex`. Status: rows and message reference, five for Super
-  derived, window and the other steps guess.
+- **Kill chains** (Double Kill, Triple Kill, ...): each creature a player kills within **7 s** of the
+  last one makes the chain one longer, and at seven lengths the player gets a step, a CombatReward
+  row: 2 Double (4), 3 Triple (5), 5 Super (20), 8 Uber (7), 12 Mega (6), 16 Epic (21), 20 Godly (22).
+  Every other length is neither told nor counted, and **after the twentieth kill nothing comes** until
+  the chain has ended.
+  - *The steps* are read from recordings of the live game, the number from the client's text ("Kill
+    Chain x8") and the name from the voice: youtube.com/watch?v=-VHwuYohsm4 (October 2014: 0:05.6
+    Double, 0:07.3 Triple, 0:13.6 Super, 0:21.7 x8, 0:29.0 x12, 0:38.9 x16, 0:50.3 x20, and nothing at
+    the thirteen other kills), 09Wg7tkPbFQ (June 2015: 82:15 x12 Mega, 83:32 x8 Uber, 83:34 x16 Epic),
+    mv78y3pdZhI (May 2016: 39:50 x8 Uber), gbWqa_1W7j0 (October 2015: 8:40 x20 with the achievement
+    for the first Godly Kill). The guild achievement for the Super Kill is called "Furious Five".
+  - *The window* is worked out from the gaps between the calls in 163 recordings (112 hours, searched
+    for the client's seven voices): a Triple Kill follows its Double Kill up to 6.9 s later, and the
+    next Double Kill comes 7.5 s after the last one at the earliest. Half a second either way is
+    possible. Two Triple Kills came later, after 7.4 and 8.4 s.
+  - *After twenty*: the first recording has one more kill in the same chain, perhaps two, with no call,
+    and the client has no row above Godly. That a longer chain stays silent too, at 40 kills for
+    instance, is ours.
+  - *Kills at once* are a Double Kill, then a Triple Kill (patch notes of 2015-02-03). Before that patch
+    they were counted first, so an older recording can show another number (KeiHvN4u9Gs, June 2014,
+    8:12: the voice of Uber with "x9").
+  - *The pace* is the client's: it shows one call at a time and drops what has waited more than 5 s
+    (0x4cfa80, 0x4cf990, PlayerNotificationType 3, GameFormula 1169), so the server sends each step at
+    once.
+  - *From the client* also come the message (0x0919, stat 25 KillChain, read at 0x3c7ac0; the client
+    makes the combat log's line from it, 0x3c8493), that creatures count which "grant experience"
+    (objectives 18968, 18969), and that the kill is the player's or a pet's (the event's
+    documentation).
+  - *Ours*: that a creature which is not grey counts at the level cap too, that a creature a script
+    finishes is nobody's, and that nobody but the killer is told. The experience a multi-kill gave
+    (text 536819 "Multi-kill! +$1c XP", and "Multi-Kills now grant an Enlighten") is not given: no
+    source has the amount.
+  - *Where*: `BezgelorCore.KillChain`, `zone/kill_chains.ex`. Status: rows, message and steps
+    reference, window derived, silence after the twenty-first kill guess.
 - **Rested XP:** 5% of the current level's span per hour offline, after the
   first 15 minutes, capped at 1.5 levels' worth (the cap is retail: "150% of a
   level", fan wiki). Kills and quests take NF's 50% bonus out of the pool (NF
