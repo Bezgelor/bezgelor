@@ -42,30 +42,33 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
 
-  test "each of the three cages takes the place of its prop, with a prisoner in it (#3996)" do
-    # Unbound, a cage stood inside the map's own cage prop, and the client refused the hack: "Your target must be within
-    # line of sight". The prisoner stands in each as the captured one does in the captured cage.
+  test "each of Freedom at Snowshadow's three cages takes its prop's place and holds a prisoner (#3996)" do
+    # The captured cage is bound to the cage of the client's map it stands on (prop 970429). The two designed ones were
+    # not, so the map's own cage stood there as well; and nobody was in them.
     {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
-    of = fn id -> for(s <- defs, s.creature_id == id, do: s) end
+    cages = for s <- defs, s.creature_id == 20_427, do: s
+    prisoners = for s <- defs, s.creature_id == 20_426, do: s
 
-    assert Enum.sort(for c <- of.(20_427), do: c[:active_prop_id]) == [970_429, 970_431, 970_432]
-    # (each its own bit of the step)
-    assert Enum.sort(for c <- of.(20_427), do: c[:quest_checklist_idx]) == [0, 1, 2]
+    assert cages |> Enum.map(& &1[:active_prop_id]) |> Enum.sort() == [970_429, 970_431, 970_432]
+    assert cages |> Enum.map(&hd(&1.rotation)) |> Enum.uniq() == [-3.141593]
+    assert length(prisoners) == 3
 
-    offsets =
-      for %{position: [cx, cy, cz], rotation: turn} <- of.(20_427),
-          %{position: [x, y, z]} = prisoner <- of.(20_426),
-          abs(x - cx) + abs(z - cz) < 3.0 do
-        {Enum.map([x - cx, y - cy, z - cz], &Float.round(&1, 2)), yaw(turn),
-         yaw(prisoner.rotation)}
-      end
+    # In every cage at the captured prisoner's place in it, on the cage's floor.
+    [captured] = Enum.filter(cages, &(&1[:active_prop_id] == 970_429))
+    [first] = Enum.filter(prisoners, &(distance(&1.position, captured.position) < 1.0))
+    place = offset(captured, first)
 
-    assert length(of.(20_426)) == 3
-    assert Enum.uniq(offsets) == [{[0.14, 0.91, 0.15], -3.14, -1.5}] and length(offsets) == 3
+    for cage <- cages do
+      assert [prisoner] = Enum.filter(prisoners, &(distance(&1.position, cage.position) < 1.0))
+      assert distance(offset(cage, prisoner), place) < 0.01
+      assert prisoner.rotation == first.rotation
+    end
+
+    # The three cages count for one checklist: each has a bit of its own.
+    assert cages |> Enum.map(& &1.quest_checklist_idx) |> Enum.sort() == [0, 1, 2]
   end
 
-  defp yaw([yaw | _]), do: Float.round(yaw, 2)
-  defp yaw({yaw, _, _}), do: Float.round(yaw, 2)
+  defp offset(%{position: a}, %{position: b}), do: Enum.zip_with(b, a, &-/2)
 
   test "Sim Core: Bay of Betrayal (9956) has an interface on each marker of its step 18994, facing the hall" do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(2979)

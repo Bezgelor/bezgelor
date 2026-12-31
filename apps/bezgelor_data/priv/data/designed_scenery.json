@@ -18167,6 +18167,58 @@
    "provenance": "reference"
   },
   {
+   "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5899.946,
+    -951.693,
+    -144.205
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25798,
+   "outfit_info": 9063,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 5315,
+   "role": "scenery",
+   "basis": "The Exile Prisoner in one of the Snowshadow Energy Cages of 'Freedom at Snowshadow' (5315, Whitevale; GitHub #3996). The capture has one of the three cages with its prisoner; Jabbithole's users saw an Exile Prisoner by each. This one stands in the cage of map prop 970431 as the captured one stands in the cage of prop 970429, with the same place in the cage, facing, look, and level: the two props are the same model, turned alike, and the place is on the cage's floor in the client's geometry in both. Which way this one faced is not recorded.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5950.851,
+    -949.93,
+    -175.196
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25798,
+   "outfit_info": 9063,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 5315,
+   "role": "scenery",
+   "basis": "The Exile Prisoner in one of the Snowshadow Energy Cages of 'Freedom at Snowshadow' (5315, Whitevale; GitHub #3996). The capture has one of the three cages with its prisoner; Jabbithole's users saw an Exile Prisoner by each. This one stands in the cage of map prop 970432 as the captured one stands in the cage of prop 970429, with the same place in the cage, facing, look, and level: the two props are the same model, turned alike, and the place is on the cage's floor in the client's geometry in both. Which way this one faced is not recorded.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 22,
    "creature_id": 55025,
    "entity_type": 10,

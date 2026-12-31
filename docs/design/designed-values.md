@@ -8477,25 +8477,21 @@ first; everything after them is ours and gives way to any recording of the event
 - **The prisoners of Freedom at Snowshadow** (2026-12-29, #3996): what the hack of a Snowshadow Energy Cage (Creature2 20427)
   in Junction Snowshadow Cave, Whitevale, does ("Freedom at Snowshadow", 5315) is read off [a recording of the retail
   quest](https://www.youtube.com/watch?v=cEjp957jYxA&t=840) (2015, two players, at a quarter of a second) and [one of the
-  closed beta](https://www.youtube.com/watch?v=KzGTODD0MiY) (2014, the last cage). Before, two of the three cages stood
-  inside the map's own cage props, where the client refuses the hack ("Your target must be within line of sight"), and were
-  empty; the hacked one shut again with its prisoner in it.
+  closed beta](https://www.youtube.com/watch?v=KzGTODD0MiY) (2014, the last cage). Before, a hacked cage shut again with its
+  prisoner in it. Where the cages and their prisoners stand is "The cages of Freedom at Snowshadow" below.
   - From the recordings: the field goes out for good and the cage stays; the prisoner is gone from it and stands beside it on
     the platform, to the left of the player who came up the steps and turned to them, says a line at once and runs off 3.0 to
     3.25 s later, down the steps and toward the cave's entrance, at 7 to 8 m/s. After the third hack nobody appears, and the
     line is in the chat all the same.
   - From the client's tables and map: the cage's look by its own bit of the step (Prerequisite 6602); the prisoner (20426) is
-    shown until the step is done (7265), so the third one cannot be; the three cage props (970429, 970431, 970432). His five
-    lines are LocalizedText 177514 to 177518, a row of texts no table names; the recordings have 177514 and 177515.
-  - Derived: a prisoner in each of the two cages the capture has not, standing as the captured one does in his. The client has
-    three points for them (WorldLocation2 15160 to 15162), 0.4 to 5.7 m from the cages of its map.
+    shown until the step is done (7265), so the third one cannot be. His five lines are LocalizedText 177514 to 177518, a row
+    of texts no table names; the recordings have 177514 and 177515.
   - Designed: that each of the five lines is as likely; the spot beside the cage, 2.7 m from its middle; the way over the open
     floor to the slope at the cave's entrance, where the runners vanish; the speed of 8 m/s, as in Leave No Man Behind; that
     an opened cage stays open for the player until the quest is handed in or dropped, and answers them no second hack. All of
     it is the player's alone: for everybody else the prisoners are in their cages.
-  Where: `Scripts.FreedomAtSnowshadow`, `PlayerQuests.kept_when_used?/1`, `CORRECTED_PLACES` and `OWN_POINTS` of
-  `tools/designed_spawns/generate.py`. Status: reference (what the recordings and the tables show), derived (the two
-  prisoners), guess (the designed values).
+  Where: `Scripts.FreedomAtSnowshadow`, `PlayerQuests.kept_when_used?/1`. Status: reference (what the recordings and the
+  tables show), guess (the designed values).
 - **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621 for the Exiles, 9618 for the
   Dominion, The Defile) has the player gather, only the Exiles' Webbed and Devoured Singer stood in the world, so 9621
   could not be done past its second step, and 9618 not at all.
@@ -13089,6 +13085,14 @@ first; everything after them is ours and gives way to any recording of the event
   of its own. The cage remains the cure target. The prisoner identity, level and faction come from
   the client table. The count and placement are inferred from the three cages and are a guess
   until checked in a client. Where: `designed_scenery.json`.
+- **The cages of Freedom at Snowshadow** (5315, GitHub #3996). The capture has one of the three Snowshadow Energy Cages
+  (Creature2 20427), bound to the cage of the client's map it stands on (prop 970429), with an Exile Prisoner (20426) in
+  it. Our two (#2597) stand on two more cages of the map and were bound to none, so the map's own cage stood there too, and
+  nobody was in them. They are now bound to theirs (970431, 970432) and face as the captured one; the three props are the
+  same model and turned alike. Each has a prisoner at the captured one's place in the cage (0.141, 0.912, 0.153 m from the
+  cage's origin, on the cage's floor in the client's geometry), with its facing, look, and level. Jabbithole's users saw a
+  prisoner by each cage; which way the two faced is not recorded. Where: `tools/designed_spawns/generate.py`
+  (`CORRECTED_PLACES`), `designed_scenery.json`. Status: derived; not checked in a client.
 - **Medical stations at Inception's Stand** (Critical Condition, 5725). Objective 15716 requires two
   activations of TargetGroup 6275, whose only member is Medical Station 45547. The three captured
   stations stand at Raxen's Holdout for the Exile quest 5705. Inside the Dominion marker (WorldLocation2
