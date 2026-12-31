@@ -245,7 +245,11 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert Enum.map(Map.values(pets(state)), & &1.attack) == [foe, foe]
 
     state = Pets.order(state, @owner, {:button, 1, 1}, 0)
-    assert Enum.all?(Map.values(pets(state)), &(&1.attack == nil and &1.hold_off == foe))
+
+    assert Enum.all?(
+             Map.values(pets(state)),
+             &(&1.attack == nil and is_map_key(&1.hold_off, foe))
+           )
 
     # The 4th button is a spell (Zone.Instance.bar_button/3), not a pet command; nothing is
     # shown in slot 4, and button 11 is empty.
@@ -295,9 +299,9 @@ defmodule BezgelorWorld.Zone.PetsTest do
     state = Pets.order(state, @owner, {:command, 0}, 0)
     assert [%{attack: ^foe}] = Map.values(pets(state))
 
-    # Stop: the order goes, and the owner's current target is left alone until they pick another.
+    # Stop: the order goes, and the owner's current target is left alone.
     state = Pets.order(state, @owner, {:command, 1}, 0)
-    assert [%{attack: nil, spot: nil, hold_off: ^foe}] = Map.values(pets(state))
+    assert [%{attack: nil, spot: nil, hold_off: %{^foe => _}}] = Map.values(pets(state))
 
     state = Pets.order(state, @owner, {:go_to, {110.0, 0.0, 100.0}}, 0)
     assert [%{attack: nil, spot: {110.0, 0.0, 100.0}}] = Map.values(pets(state))

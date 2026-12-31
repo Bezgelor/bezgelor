@@ -1438,6 +1438,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
+  @doc "Is `target` (`%{position, hit_radius}`) in reach of the pet's attack when it stands at `from`?"
+  @spec pet_reaches?(map(), {float(), float(), float()}, map()) :: boolean()
+  def pet_reaches?(c, from, target) do
+    profile = profile(c)
+    distance(from, target.position) <= profile.range + bodies(profile, target)
+  end
+
   # The catch-up test of a pet with no target (report 1344): the pet is more than the catch-up distance from
   # its owner, and more than a pet's follow distance from the point it should be at (`spot`), so a pet already
   # beside its point is left alone.

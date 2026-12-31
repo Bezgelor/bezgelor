@@ -3442,18 +3442,29 @@ Within each area the most gameplay-relevant entries come first.
   So a bot kept at its old rank could be neither ordered nor replaced by its button. What retail did with it is not
   known. Where: `zone/spec_hooks.ex` `put_spec/5`, `zone/pets.ex` `dismiss_bots/3`. Status: client (the two checks),
   designed (that the bot goes).
-- **What the bots' stances do to creatures** (to players: "A class pet attacks players where its owner may hurt them"):
-  the client names the five stances and says in a text what each does (563859 to 563867); the behaviour here is ours, and
-  differs from the texts for Assist (any foe that enters combat with the owner) and Stay (out of combat). Assist
-  (the default) attacks the owner's target once it fights the owner, not when it is only selected; a unit
-  that never fights back (an object to destroy) counts once it is hurt. Basis: a player's report (GitHub #3551),
-  no retail source. Stay does the same from the spot where it was given.
-  Passive attacks nothing. Defensive attacks the owner's target when it fights the owner, else the
-  nearest creature that does, within 30 m. Aggressive attacks the owner's target, else the nearest
-  hostile creature within 15 m. The attack order overrides the stance until the target dies; stop
-  also leaves the owner's current target alone until another is picked. No order or stance makes a
-  pet attack a gathering node. Where: `zone/pets.ex` `stance_target/6`, `@defend_range`,
-  `@aggro_range`. Status: designed.
+- **What the bots' stances do:** what the client says of each in a text, the same to creatures and to players (to those
+  see also "A class pet attacks players where its owner may hurt them"). **Assist** (the default), "attack any foe that enters
+  combat with you" (563859): the owner's target once it fights the owner, not when it is only selected (GitHub #3551), else
+  the nearest that fights the owner within **30 m**; a unit that never fights back (an object to destroy) counts when it is
+  selected and hurt. **Stay**, "stay at their current locations and remain out of combat" (563861): nothing, from the spot
+  where it was given. **Passive**, in the texts "Follow", "never enter combat" (563863): nothing. **Defensive**, "attack any
+  foes that attack you" (563865): as Assist, without the units that never fight back. **Aggressive**, "attack all foes which are
+  within their agro range" (563867): the owner's target, else the nearest hostile creature within **15 m**. The attack order,
+  "attack your target foe" (229250, 563853), goes before the stance until the target dies. A creature fights the owner while it
+  is in combat with the owner on its threat list, also one pulled by accident, one that attacks another of the group and one
+  under crowd control; one on its way home does not. Stop, "stop their current actions and return to you"
+  (232141, 563856), keeps the bots off what the owner has selected, what fights the owner and what they were at, until the
+  next order, a change of stance or the end of that creature's fight; a selected creature that never fought the owner stays
+  held until the order or the stance. A foe that enters combat with the owner afterwards is attacked. Stay and Passive end
+  an attack order given before them. Go To Location, "go to a location and stay there" (368986): the bots hold the point,
+  and by their stance attack only what they reach from it with their own attack; the attack order sends them off it and they come
+  back, a stance order (Stay: where they are then) or Stop ends it. A bot may wake a foe that sleeps once the selected one is
+  dead, as on Defensive before: the text says "any foe". Choosing a target checks no line of sight. No order or stance makes a pet attack a gathering node. The texts part Assist from Defensive by who attacks
+  (a foe the owner began on, one that attacks another of the group); that is not modelled. Before, Assist took the
+  owner's target alone and Stay did the same from its spot; that rested on #3551, a player's report of the server that asks
+  for no more than that a selected target is left alone. Where: `zone/pets.ex` `stance_target/6`, `held_now/5`,
+  `@defend_range`, `@aggro_range`. Status: client (what each stance and order says), designed (the ranges, what counts as in
+  combat with the owner, what ends a Stop).
 - **The pets of one cast take turns to swing, each facing its target:** the k-th of the n pets
   one cast summons (n: the most Proxy rows one spell has that cast the summon; Spectral Swarm 3)
   makes its first swing k/n of its swing interval late, so the three Phantoms no longer start the

@@ -32,9 +32,7 @@ defmodule BezgelorWorld.Zone.Pets do
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
     * **Players** (GitHub #4293): a player is a target as a creature is, by order and by stance, where the owner may
-      hurt them: the opponent of an active duel and the other team of a running match (`player_target/3`). Two
-      differences, by the client's texts of the stances (563859, 563861): on Assist a bot also takes one who fights the
-      owner and is not selected, on Stay none. The Stop command ("stop their current actions and return to you", 563856)
+      hurt them: the opponent of an active duel and the other team of a running match (`player_target/3`). The Stop command
       holds a bot off all of them until its next order, a change of stance, the end of the duel or match, or, for the
       player who strikes the owner, that blow (`stopped?/4`). Never
       otherwise, nor one in stealth, dead, or more than 40 m from the owner. Two players fight each other from the start
@@ -67,17 +65,26 @@ defmodule BezgelorWorld.Zone.Pets do
           sends the bar's slot and the button's index; the command is the button's object in
           the shown set. The client names them (229250, 232141, 232142): 0 "attack your target
           foe": the bots attack the owner's target until it dies, whatever their stance; 1
-          "stop their current actions and return to you": the order, the held spot and the
-          owner's current target are dropped (they take it again when the owner picks another);
+          "stop their current actions and return to you": the order and the held spot are dropped, and what the
+          owner has selected, what fights the owner and what the bot was at are left alone (`held_now/5`) until
+          the next order, a change of stance, or the end of that creature's fight with the owner. What enters
+          combat with the owner afterwards is not held;
           2 "Bot Command (Despawn)": dismissed; from slot 2 or 3, only that bar's bot.
-        * Go To Location (41693, NPCForceAIMovement): they go to its ground point and hold it.
+        * Go To Location (41693, NPCForceAIMovement), "go to a location and stay there" (368986): they go to its ground
+          point and hold it; by stance they then attack only what they reach from there (`in_place?/3`). The attack order
+          sends them off it, and they come back.
         * ClientPetSetStance, answered with ServerPetStanceChanged (a stance is one bit, see
-          `@stances`): Assist (the default) attacks the owner's target once the two fight
-          (`joined?/5`), not when it is only selected (GitHub #3551); Stay as Assist, from
-          the spot where it was given; Passive attacks nothing; Defensive the owner's target
-          when it fights the owner, else the nearest creature that does (30 m); Aggressive
-          the owner's target, else the nearest hostile creature (15 m). The client says in a text what each
-          stance does (563859 to 563867); to creatures Assist and Stay do as told here, which differs from those texts.
+          `@stances`). Stay and Passive end an attack order given before. The client says in a text what each does, the
+          same to creatures and players:
+            * Assist (563859, the default), "attack any foe that enters combat with you": the owner's target once the
+              two fight (`joined?/5`), not when it is only selected (GitHub #3551), else the nearest that fights the
+              owner (30 m);
+            * Stay (563861), "stay at their current locations and remain out of combat": nothing, from the spot where
+              it was given;
+            * Follow, Passive on the bar (563863), "never enter combat": nothing;
+            * Defensive (563865), "attack any foes that attack you": as Assist, but no unit that never fights back;
+            * Aggressive (563867), "attack all foes which are within their agro range": the owner's target, else the
+              nearest hostile creature (15 m).
     * **Gone:** with its owner's death, when the owner leaves the zone, by the
       Despawn order and by GM action (`dismiss_all/2`). The owner's client is told
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
@@ -881,18 +888,15 @@ defmodule BezgelorWorld.Zone.Pets do
          %{guid: target} <- unit_target(state, info, Map.get(info, :target), now),
          do:
            update_bots(state, owner, fn _guid, pet ->
-             %{pet | attack: target, hold_off: nil, stopped: nil}
+             free(%{pet | attack: target})
            end),
          else: (_ -> state)
   end
 
   def order(state, owner, {:command, 1}, now) do
-    target = get_in(state.player_info, [owner, :target])
-    # A creature is held off until the owner picks another; the players by `stopped?/4`.
-    held = if is_integer(target) and rival_of(state, target) == nil, do: target
-
-    update_bots(state, owner, fn _guid, pet ->
-      %{pet | attack: nil, spot: nil, hold_off: held, stopped: %{at: now, stance: pet.stance}}
+    update_bots(state, owner, fn guid, pet ->
+      held = held_now(state, owner, guid, pet, now)
+      %{pet | attack: nil, spot: nil, hold_off: held, stopped: now}
     end)
   end
 
@@ -901,7 +905,7 @@ defmodule BezgelorWorld.Zone.Pets do
     yaw = yaw(Map.get(state.entities, owner))
 
     update_bots(state, owner, fn _guid, pet ->
-      %{pet | attack: nil, stopped: nil, spot: aside(point, yaw, side(pet))}
+      free(%{pet | attack: nil, spot: aside(point, yaw, side(pet))})
     end)
   end
 
@@ -911,6 +915,9 @@ defmodule BezgelorWorld.Zone.Pets do
     update_bots(state, owner, fn guid, pet ->
       if which in [0, guid] do
         send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+        pet = if stance == pet.stance, do: pet, else: free(pet)
+        # Out of combat, also out of the one it was sent into.
+        pet = if stance in [@passive, @stay], do: %{pet | attack: nil}, else: pet
         %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
       else
         pet
@@ -1179,12 +1186,11 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp gathering_node?(_unit), do: false
 
-  # What a pet attacks (see the moduledoc), and the pet with an order that is over (its
-  # target died) dropped.
+  # What a pet attacks (see the moduledoc), and the pet with what is over dropped: an order whose target died, a Stop.
   defp plan(_state, _info, _owner, %{passive: true} = pet, _c, _now), do: {nil, pet}
 
   defp plan(state, info, owner, pet, c, now) do
-    pet = if stop_over?(state, info, pet), do: %{pet | stopped: nil}, else: pet
+    pet = still_held(state, info, owner, pet, now)
 
     case unit_target(state, info, Map.get(pet, :attack), now) do
       %{} = target ->
@@ -1204,39 +1210,37 @@ defmodule BezgelorWorld.Zone.Pets do
         do: nil,
         else: unit_target(state, info, selected, now)
 
+    owners = if in_place?(pet, c, owners), do: owners
+
     case Map.get(pet, :stance, @assist) do
-      @passive ->
+      stance when stance in [@passive, @stay] ->
         nil
 
       @defensive ->
         if owners && fighting?(state, owners.guid, owner, pet, now),
           do: owners,
-          else:
-            nearest_fighter(
-              state,
-              info,
-              owner,
-              pet,
-              c,
-              now,
-              Creatures.fighters(state.zone_creatures)
-            )
+          else: nearest_fighter(state, info, owner, pet, c, now)
 
       @aggressive ->
         owners || nearest(state, info, pet, c, @aggro_range, now, fn _ -> true end)
 
-      # "Stay at their current locations and remain out of combat" (text 563861): with creatures it does as Assist.
-      @stay ->
-        if owners && rival_of(state, owners.guid) == nil &&
-             joined?(state, owners.guid, owner, pet, now), do: owners
-
-      # "Attack any foe that enters combat with you" (text 563859): a player who fights the owner need not be selected.
       @assist ->
         cond do
           owners && joined?(state, owners.guid, owner, pet, now) -> owners
-          bot?(pet) -> nearest_fighter(state, info, owner, pet, c, now, [])
+          bot?(pet) -> nearest_fighter(state, info, owner, pet, c, now)
           true -> nil
         end
+    end
+  end
+
+  # May the pet attack `target` (or nil) by its stance from where it is told to be? A bot that holds a spot (Go To Location)
+  # only what it reaches from there.
+  defp in_place?(_pet, _c, nil), do: false
+
+  defp in_place?(pet, c, target) do
+    case Map.get(pet, :spot) do
+      {_, _, _} = spot -> not bot?(pet) or CreatureCombat.pet_reaches?(c, spot, target)
+      _ -> true
     end
   end
 
@@ -1244,11 +1248,59 @@ defmodule BezgelorWorld.Zone.Pets do
   defp held_off?(_state, nil, _owner, _pet), do: false
 
   defp held_off?(state, guid, owner, pet),
-    do: guid == Map.get(pet, :hold_off) or stopped?(state, guid, owner, pet)
+    do: is_map_key(Map.get(pet, :hold_off) || %{}, guid) or stopped?(state, guid, owner, pet)
+
+  # Stop is over: the bot has another order or another stance.
+  defp free(pet), do: %{pet | hold_off: nil, stopped: nil}
+
+  # The creatures the Stop command holds the bot `guid` off (the players by `stopped?/4`): what the owner has selected,
+  # what fights the owner, and what the bot is at, whose fight may start with a shot under way; also what an earlier Stop
+  # holds it off. `%{guid => does it fight the owner?}`.
+  defp held_now(state, owner, guid, pet, now) do
+    info = state.player_info[owner]
+
+    at =
+      with %{} = c <- state.zone_creatures.creatures[guid],
+           {%{guid: target}, _pet} <- plan(state, info, owner, pet, c, now),
+           do: target,
+           else: (_ -> nil)
+
+    fighters =
+      state.zone_creatures
+      |> Creatures.fighters()
+      |> Enum.filter(&fighting?(state, &1, owner, %{}, now))
+
+    for target <- [Map.get(info, :target), at | fighters],
+        is_integer(target) and rival_of(state, target) == nil,
+        into: Map.get(pet, :hold_off) || %{},
+        do: {target, target in fighters}
+  end
+
+  # The pet with what the Stop command still holds it off: not a creature whose fight with the owner is over (dead, or gone
+  # home), which is a new foe when it comes again; no player once the duel or the match it was given in is over.
+  defp still_held(state, info, owner, pet, now) do
+    pet =
+      if Map.get(pet, :stopped) && rivals(state, info) == [], do: %{pet | stopped: nil}, else: pet
+
+    case Map.get(pet, :hold_off) do
+      %{} = held ->
+        held =
+          for {guid, fought?} <- held,
+              fights? <- [fighting?(state, guid, owner, pet, now)],
+              fights? or not fought?,
+              into: %{},
+              do: {guid, fights?}
+
+        %{pet | hold_off: if(held != %{}, do: held)}
+
+      _ ->
+        pet
+    end
+  end
 
   # A player, or a player's pet, that a stopped pet leaves alone: until that player strikes the owner again. (Not the other
   # way round: the owner's own hits are also the shots the pet had under way, and damage over time.)
-  defp stopped?(state, guid, owner, %{stopped: %{at: at}}) do
+  defp stopped?(state, guid, owner, %{stopped: at}) when is_integer(at) do
     case rival_of(state, guid) do
       nil -> false
       rival -> (get_in(state.player_info, [owner, :pvp_struck, rival]) || at) <= at
@@ -1257,17 +1309,11 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp stopped?(_state, _guid, _owner, _pet), do: false
 
-  # Stop is over for the players with another stance, and with the duel or the match it was given in.
-  defp stop_over?(state, info, %{stopped: %{stance: stance}} = pet),
-    do: pet.stance != stance or rivals(state, info) == []
-
-  defp stop_over?(_state, _info, _pet), do: false
-
   # The player whose side `guid` is on: a player themselves, or the owner of a pet; nil for any other creature.
   defp rival_of(state, guid),
     do: if(is_map_key(state.player_info, guid), do: guid, else: owner(state, guid))
 
-  # May an Assist or Stay bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
+  # May an Assist bot join in on its owner's target? Once it fights the owner (GitHub #3551: it attacked whatever
   # the owner selected). A unit that never fights back (an object to destroy) is on nobody's threat list: it counts once it
   # is hurt. A pet that is no bot (the Esper's Phantoms) has no stance to choose, and attacks the target it was summoned at.
   defp joined?(state, guid, owner, pet, now) do
@@ -1303,9 +1349,9 @@ defmodule BezgelorWorld.Zone.Pets do
 
   defp rivals(_state, _info), do: []
 
-  # The nearest unit that fights the owner: from `fighters` (the zone's fighting creatures) and the owner's rivals with
-  # their pets, not a range query over every creature.
-  defp nearest_fighter(state, info, owner, pet, c, now, fighters) do
+  # The nearest unit that fights the owner: from the zone's fighting creatures and the owner's rivals with their pets, not
+  # a range query over every creature.
+  defp nearest_fighter(state, info, owner, pet, c, now) do
     position = CreatureCombat.current_position(c, now)
 
     theirs =
@@ -1313,12 +1359,13 @@ defmodule BezgelorWorld.Zone.Pets do
       |> rivals(info)
       |> Enum.flat_map(&[&1 | Map.keys(get_in(state.player_info, [&1, :pets]) || %{})])
 
-    fighters
+    state.zone_creatures
+    |> Creatures.fighters()
     |> Enum.concat(theirs)
     |> Enum.reject(&held_off?(state, &1, owner, pet))
     |> Enum.filter(&fighting?(state, &1, owner, pet, now))
     |> unit_targets(state, info, now)
-    |> Enum.filter(&(&1 && distance(&1.position, position) <= @defend_range))
+    |> Enum.filter(&(in_place?(pet, c, &1) and distance(&1.position, position) <= @defend_range))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
@@ -1333,7 +1380,7 @@ defmodule BezgelorWorld.Zone.Pets do
     |> Enum.reject(&held_off?(state, &1, pet.owner, pet))
     |> Enum.filter(keep?)
     |> unit_targets(state, info, now)
-    |> Enum.reject(&is_nil/1)
+    |> Enum.filter(&in_place?(pet, c, &1))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
