@@ -25,7 +25,10 @@ defmodule BezgelorProtocol.Packets.World.ServerVendorItemsUpdated do
   The 17-bit field (NexusForever's Unknown5) is a Prerequisite row id. The client's
   vendor window checks it for each good (`bMeetsPreq` of the item in `Vendor.lua`):
   a good whose requirement the player does not meet is shown in red and cannot be
-  bought. A reputation vendor's goods ask for a standing with it (`:prerequisite_id`).
+  bought. A reputation vendor's goods ask for a standing with it (`:prerequisite_id`); a path vendor's
+  unlocks name the path level they need. The client keeps the id at +0xec of its vendor item
+  (0x14047aba0) and hands it to the window as `idPrereq` (0x14065a67d, 0x14065a954); the tooltip shows
+  the row's failure text (ToolTips.lua, `GetPrereqInfo`).
 
   A category is a heading of the window by its LocalizedText id; the client puts a
   good whose `category_index` no category has under "General".

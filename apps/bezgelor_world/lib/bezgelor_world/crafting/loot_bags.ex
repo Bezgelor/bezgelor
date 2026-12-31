@@ -54,6 +54,14 @@ defmodule BezgelorWorld.Crafting.LootBags do
   Listed: the Crafting Material Bag (83634, "Filled with useful crafting materials."). It rolls as the
   challenge Crafter's Bag of the opener's level step; nothing records its contents, so that is a designed guess.
 
+  Listed: the Fruit Basket (47155, a reward of the quest Guardians of the Grove). It rolls as the challenge Crafter's
+  Bag of the top step and holds a Superb Runecrafting Bag besides (`@rolled_bags`): a designed guess, no record of its
+  contents was found.
+
+  Listed: the Prestigious Bag of Signs (73833) and the Prestigious Bag of Fragments (73834), which vendors sell for
+  Prestige (`@rolled_bags`): 24 to 30 signs, each drawn for itself, and 10 to 12 Pure Rune Fragments, both designed
+  guesses.
+
   Listed: Daily Rewards bags that pay one character currency (`currency_bag/1`), in the amount a player wiki of
   the live game gives. Their tooltips name the currency and no amount.
 
@@ -177,6 +185,17 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @material_levels [0, 20, 30, 40, 50]
   @material_bags 84_758..84_762
 
+  # Bags of level 50 that open with one roll of `BezgelorCore.ChallengeBags` and may hold more besides:
+  # bag => {rule, items}. All of it our guess (designed-values.md, "Loot bags").
+  @rolled_bags %{
+    # Fruit Basket: three to five crafting materials of the top step (Crafter's Bag 84762), a Superb Runecrafting Bag
+    47_155 => {ChallengeBags.rule(84_762), [{83_760, 1}]},
+    # Prestigious Bag of Signs, 1,000 Prestige: signs of every element and of Fusion (without Fusion: 78_089..78_094)
+    73_833 => {{:signs, 24..30, 78_089..78_095}, []},
+    # Prestigious Bag of Fragments, 1,250 Prestige: Pure Rune Fragments, as many as a Pure Runecrafting Bag's
+    73_834 => {{:fragments, 78_102, 10..12}, []}
+  }
+
   # The path Upgrade Kits, the PathReward items of path levels 15 and 30, in PathType order (Soldier, Settler,
   # Scientist, Explorer). Each open gives both items: the archived Jabbithole pages (snapshots of 2015-03-17)
   # record each of a kit's two items in half of its recorded openings. The Settler's kits (49994, 49998) have
@@ -287,6 +306,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
       dye: nil,
       pick: Map.fetch!(@pick_bags, id)
     }
+
+  def contents(id) when is_map_key(@rolled_bags, id) do
+    {rule, items} = Map.fetch!(@rolled_bags, id)
+    %{challenge: rule, items: items, credits: 0, tokens: 0, currencies: [], dye: nil}
+  end
 
   def contents(item_id) do
     case {Enum.find_index(@rucksacks, &(&1 == item_id)), Map.get(@token_sacks, item_id),

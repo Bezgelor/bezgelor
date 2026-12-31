@@ -1,0 +1,4732 @@
+{
+ "_comment": "The Holo-Crypts of the client's maps, where the dead of the open world wake (tools/holo_crypts/generate.py). `position`: the structure (prop `prop`); `wake`: where the player stands and looks (yaw); `side`: whose, null for anyone's; `units`: the Dominion's and the Exiles' units round it; `open`: its camp's terminal or depots, or `OPEN` in the generator, say that both sides use it; `region`: the side is that of its region.",
+ "basis": "The structure and its place are the client's map's (prop `prop`, PRP_Holocrypt_000.m3), the waking spot is computed on the client's floor. The side is that of the camp's Transmat Terminal (BindPoint), else of its Settler Depots, else of the units that outnumber the other side's 2 to 1, else of its region. One is open by hand (`OPEN`): at Joresh's Hunting Camp (1753730) the Exiles' builder stands 36 m from it, the Dominion's 83 m, outside the 60 m. A guess would be settled by a recording of a player of one side who wakes there or passes it by.",
+ "crypts": [
+  {
+   "prop": 1226196,
+   "world_id": 22,
+   "position": [
+    -5569.88,
+    -984.12,
+    -641.85
+   ],
+   "wake": {
+    "position": [
+     -5567.62,
+     -984.54,
+     -642.93
+    ],
+    "yaw": -1.1244
+   },
+   "side": "dominion",
+   "units": [
+    23,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1227292,
+   "world_id": 22,
+   "position": [
+    -5026.63,
+    -944.83,
+    -1492.69
+   ],
+   "wake": {
+    "position": [
+     -5024.22,
+     -944.52,
+     -1493.36
+    ],
+    "yaw": -1.3008
+   },
+   "side": "dominion",
+   "units": [
+    20,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1250493,
+   "world_id": 22,
+   "position": [
+    -5442.66,
+    -966.22,
+    -1056.43
+   ],
+   "wake": {
+    "position": [
+     -5444.8,
+     -966.14,
+     -1057.73
+    ],
+    "yaw": 1.0248
+   },
+   "side": "dominion",
+   "units": [
+    13,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1250498,
+   "world_id": 22,
+   "position": [
+    -5573.89,
+    -984.46,
+    -205.51
+   ],
+   "wake": {
+    "position": [
+     -5576.1,
+     -984.48,
+     -204.35
+    ],
+    "yaw": 2.054
+   },
+   "side": "dominion",
+   "units": [
+    1,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1250541,
+   "world_id": 22,
+   "position": [
+    -5011.94,
+    -968.62,
+    -666.1
+   ],
+   "wake": {
+    "position": [
+     -5014.44,
+     -968.27,
+     -666.13
+    ],
+    "yaw": 1.5614
+   },
+   "side": "dominion",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1251144,
+   "world_id": 22,
+   "position": [
+    -6028.65,
+    -996.94,
+    -1515.71
+   ],
+   "wake": {
+    "position": [
+     -6031.0,
+     -996.65,
+     -1514.86
+    ],
+    "yaw": 1.9165
+   },
+   "side": "dominion",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1329602,
+   "world_id": 22,
+   "position": [
+    -1187.63,
+    -888.96,
+    -1073.68
+   ],
+   "wake": {
+    "position": [
+     -1188.7,
+     -888.9,
+     -1075.94
+    ],
+    "yaw": 0.4437
+   },
+   "side": "dominion",
+   "units": [
+    22,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329603,
+   "world_id": 22,
+   "position": [
+    -1891.02,
+    -915.35,
+    -378.39
+   ],
+   "wake": {
+    "position": [
+     -1891.22,
+     -915.28,
+     -380.88
+    ],
+    "yaw": 0.08
+   },
+   "side": "dominion",
+   "units": [
+    5,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329669,
+   "world_id": 22,
+   "position": [
+    -1748.24,
+    -939.23,
+    -1196.99
+   ],
+   "wake": {
+    "position": [
+     -1750.73,
+     -939.32,
+     -1196.72
+    ],
+    "yaw": 1.6773
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329672,
+   "world_id": 22,
+   "position": [
+    -2076.52,
+    -911.32,
+    -1000.55
+   ],
+   "wake": {
+    "position": [
+     -2076.38,
+     -911.17,
+     -1003.05
+    ],
+    "yaw": -0.054
+   },
+   "side": "dominion",
+   "units": [
+    6,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329674,
+   "world_id": 22,
+   "position": [
+    -2402.68,
+    -928.67,
+    -1506.09
+   ],
+   "wake": {
+    "position": [
+     -2400.99,
+     -928.85,
+     -1504.24
+    ],
+    "yaw": -2.4024
+   },
+   "side": "dominion",
+   "units": [
+    13,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329676,
+   "world_id": 22,
+   "position": [
+    -2642.12,
+    -874.96,
+    -1820.13
+   ],
+   "wake": {
+    "position": [
+     -2642.12,
+     -875.45,
+     -1817.63
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329677,
+   "world_id": 22,
+   "position": [
+    -2366.38,
+    -918.6,
+    -1176.24
+   ],
+   "wake": {
+    "position": [
+     -2364.29,
+     -918.56,
+     -1174.87
+    ],
+    "yaw": -2.1508
+   },
+   "side": "dominion",
+   "units": [
+    15,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329678,
+   "world_id": 22,
+   "position": [
+    -2091.05,
+    -910.75,
+    -1507.64
+   ],
+   "wake": {
+    "position": [
+     -2089.83,
+     -910.32,
+     -1505.46
+    ],
+    "yaw": -2.6347
+   },
+   "side": "dominion",
+   "units": [
+    12,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329679,
+   "world_id": 22,
+   "position": [
+    -1553.93,
+    -915.99,
+    -2037.78
+   ],
+   "wake": {
+    "position": [
+     -1556.17,
+     -916.2,
+     -2036.65
+    ],
+    "yaw": 2.0384
+   },
+   "side": "dominion",
+   "units": [
+    7,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1329680,
+   "world_id": 22,
+   "position": [
+    -1918.62,
+    -881.16,
+    -2026.46
+   ],
+   "wake": {
+    "position": [
+     -1916.44,
+     -881.35,
+     -2025.25
+    ],
+    "yaw": -2.0766
+   },
+   "side": "dominion",
+   "units": [
+    4,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1347188,
+   "world_id": 22,
+   "position": [
+    -4700.73,
+    -969.39,
+    -457.21
+   ],
+   "wake": {
+    "position": [
+     -4700.73,
+     -969.4,
+     -454.71
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    5,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1347205,
+   "world_id": 22,
+   "position": [
+    -4980.78,
+    -935.85,
+    -212.02
+   ],
+   "wake": {
+    "position": [
+     -4978.34,
+     -935.58,
+     -211.48
+    ],
+    "yaw": -1.7887
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1347206,
+   "world_id": 22,
+   "position": [
+    -4412.05,
+    -967.24,
+    -630.79
+   ],
+   "wake": {
+    "position": [
+     -4412.56,
+     -967.31,
+     -628.34
+    ],
+    "yaw": 2.9367
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1369867,
+   "world_id": 22,
+   "position": [
+    -2652.32,
+    -793.24,
+    -3788.09
+   ],
+   "wake": {
+    "position": [
+     -2652.32,
+     -793.11,
+     -3785.59
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    12,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1369932,
+   "world_id": 22,
+   "position": [
+    -3193.3,
+    -778.51,
+    -3738.98
+   ],
+   "wake": {
+    "position": [
+     -3193.3,
+     -778.5,
+     -3736.48
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    7,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1369934,
+   "world_id": 22,
+   "position": [
+    -2421.55,
+    -765.75,
+    -3437.69
+   ],
+   "wake": {
+    "position": [
+     -2421.55,
+     -765.66,
+     -3435.19
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    16,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1401690,
+   "world_id": 22,
+   "position": [
+    -4707.05,
+    -906.72,
+    -1577.03
+   ],
+   "wake": {
+    "position": [
+     -4709.29,
+     -906.83,
+     -1578.14
+    ],
+    "yaw": 1.1108
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1401692,
+   "world_id": 22,
+   "position": [
+    -4704.32,
+    -911.04,
+    -1287.23
+   ],
+   "wake": {
+    "position": [
+     -4703.24,
+     -911.11,
+     -1284.98
+    ],
+    "yaw": -2.6953
+   },
+   "side": "dominion",
+   "units": [
+    10,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1401694,
+   "world_id": 22,
+   "position": [
+    -4628.99,
+    -940.19,
+    -1047.69
+   ],
+   "wake": {
+    "position": [
+     -4628.29,
+     -940.66,
+     -1050.09
+    ],
+    "yaw": -0.2837
+   },
+   "side": "dominion",
+   "units": [
+    3,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1401699,
+   "world_id": 22,
+   "position": [
+    -5183.82,
+    -933.61,
+    -1819.17
+   ],
+   "wake": {
+    "position": [
+     -5181.32,
+     -933.82,
+     -1819.13
+    ],
+    "yaw": -1.585
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1620954,
+   "world_id": 22,
+   "position": [
+    -2510.46,
+    -763.31,
+    -2945.39
+   ],
+   "wake": {
+    "position": [
+     -2508.72,
+     -763.0,
+     -2947.18
+    ],
+    "yaw": -0.7739
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1620955,
+   "world_id": 22,
+   "position": [
+    -2955.58,
+    -764.4,
+    -2834.69
+   ],
+   "wake": {
+    "position": [
+     -2954.49,
+     -764.59,
+     -2832.44
+    ],
+    "yaw": -2.6924
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1620956,
+   "world_id": 22,
+   "position": [
+    -2881.28,
+    -731.58,
+    -2514.95
+   ],
+   "wake": {
+    "position": [
+     -2881.92,
+     -731.22,
+     -2512.54
+    ],
+    "yaw": 2.883
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2261060,
+   "world_id": 22,
+   "position": [
+    -2272.33,
+    -745.71,
+    -3226.64
+   ],
+   "wake": {
+    "position": [
+     -2274.7,
+     -745.54,
+     -3229.22
+    ],
+    "yaw": 0.7452
+   },
+   "side": "dominion",
+   "units": [
+    6,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2261062,
+   "world_id": 22,
+   "position": [
+    -1554.42,
+    -728.21,
+    -3867.39
+   ],
+   "wake": {
+    "position": [
+     -1551.94,
+     -728.15,
+     -3867.08
+    ],
+    "yaw": -1.6961
+   },
+   "side": "dominion",
+   "units": [
+    6,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2261094,
+   "world_id": 22,
+   "position": [
+    -990.9,
+    -639.39,
+    -3446.63
+   ],
+   "wake": {
+    "position": [
+     -990.9,
+     -639.15,
+     -3444.13
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 2351083,
+   "world_id": 22,
+   "position": [
+    2374.71,
+    -790.63,
+    -3985.81
+   ],
+   "wake": {
+    "position": [
+     2375.39,
+     -790.62,
+     -3988.21
+    ],
+    "yaw": -0.2766
+   },
+   "side": "exile",
+   "units": [
+    0,
+    28
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2351113,
+   "world_id": 22,
+   "position": [
+    2594.01,
+    -776.21,
+    -4314.89
+   ],
+   "wake": {
+    "position": [
+     2595.94,
+     -776.15,
+     -4313.3
+    ],
+    "yaw": -2.2576
+   },
+   "side": "dominion",
+   "units": [
+    26,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2466064,
+   "world_id": 22,
+   "position": [
+    -1487.34,
+    -927.46,
+    -530.05
+   ],
+   "wake": {
+    "position": [
+     -1485.81,
+     -927.92,
+     -528.07
+    ],
+    "yaw": -2.4815
+   },
+   "side": "dominion",
+   "units": [
+    2,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2480634,
+   "world_id": 22,
+   "position": [
+    -968.53,
+    -833.86,
+    -2359.67
+   ],
+   "wake": {
+    "position": [
+     -968.4,
+     -833.95,
+     -2357.18
+    ],
+    "yaw": -3.0863
+   },
+   "side": "dominion",
+   "units": [
+    3,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2658177,
+   "world_id": 22,
+   "position": [
+    2296.81,
+    -783.69,
+    -2092.6
+   ],
+   "wake": {
+    "position": [
+     2298.43,
+     -784.21,
+     -2090.7
+    ],
+    "yaw": -2.4369
+   },
+   "side": "exile",
+   "units": [
+    0,
+    4
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2691990,
+   "world_id": 22,
+   "position": [
+    1328.8,
+    -723.21,
+    -2127.59
+   ],
+   "wake": {
+    "position": [
+     1326.3,
+     -723.15,
+     -2127.52
+    ],
+    "yaw": 1.6
+   },
+   "side": "dominion",
+   "units": [
+    33,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2798160,
+   "world_id": 22,
+   "position": [
+    609.3,
+    -549.38,
+    -3812.81
+   ],
+   "wake": {
+    "position": [
+     608.27,
+     -549.23,
+     -3810.53
+    ],
+    "yaw": 2.7184
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3644664,
+   "world_id": 22,
+   "position": [
+    2761.07,
+    -778.87,
+    -3831.1
+   ],
+   "wake": {
+    "position": [
+     2758.92,
+     -779.15,
+     -3832.38
+    ],
+    "yaw": 1.0332
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3644731,
+   "world_id": 22,
+   "position": [
+    2080.76,
+    -741.34,
+    -4655.51
+   ],
+   "wake": {
+    "position": [
+     2081.73,
+     -741.27,
+     -4653.21
+    ],
+    "yaw": -2.7426
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7066559,
+   "world_id": 22,
+   "position": [
+    -2447.56,
+    -811.08,
+    -4492.38
+   ],
+   "wake": {
+    "position": [
+     -2450.01,
+     -810.89,
+     -4491.92
+    ],
+    "yaw": 1.756
+   },
+   "side": "dominion",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 7066607,
+   "world_id": 22,
+   "position": [
+    -1028.43,
+    -779.35,
+    -2444.11
+   ],
+   "wake": {
+    "position": [
+     -1030.93,
+     -779.27,
+     -2444.01
+    ],
+    "yaw": 1.6086
+   },
+   "side": "exile",
+   "units": [
+    0,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1293573,
+   "world_id": 51,
+   "position": [
+    972.72,
+    -907.04,
+    -3017.41
+   ],
+   "wake": {
+    "position": [
+     975.17,
+     -907.64,
+     -3017.91
+    ],
+    "yaw": -1.3721
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1293574,
+   "world_id": 51,
+   "position": [
+    821.52,
+    -943.12,
+    -2255.89
+   ],
+   "wake": {
+    "position": [
+     823.46,
+     -943.31,
+     -2254.3
+    ],
+    "yaw": -2.2577
+   },
+   "side": "exile",
+   "units": [
+    0,
+    4
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1293575,
+   "world_id": 51,
+   "position": [
+    1028.91,
+    -943.07,
+    -2359.64
+   ],
+   "wake": {
+    "position": [
+     1030.96,
+     -942.78,
+     -2361.06
+    ],
+    "yaw": -0.9663
+   },
+   "side": "exile",
+   "units": [
+    0,
+    25
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1293580,
+   "world_id": 51,
+   "position": [
+    1675.47,
+    -948.52,
+    -1983.11
+   ],
+   "wake": {
+    "position": [
+     1674.74,
+     -948.89,
+     -1985.5
+    ],
+    "yaw": 0.2975
+   },
+   "side": "exile",
+   "units": [
+    0,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1293581,
+   "world_id": 51,
+   "position": [
+    1443.72,
+    -893.61,
+    -1912.87
+   ],
+   "wake": {
+    "position": [
+     1442.32,
+     -893.76,
+     -1910.8
+    ],
+    "yaw": 2.5467
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1331723,
+   "world_id": 51,
+   "position": [
+    3776.36,
+    -1020.2,
+    -4614.64
+   ],
+   "wake": {
+    "position": [
+     3777.56,
+     -1020.13,
+     -4616.83
+    ],
+    "yaw": -0.5006
+   },
+   "side": "exile",
+   "units": [
+    0,
+    39
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1331738,
+   "world_id": 51,
+   "position": [
+    3356.52,
+    -815.95,
+    -4865.74
+   ],
+   "wake": {
+    "position": [
+     3355.59,
+     -815.87,
+     -4868.06
+    ],
+    "yaw": 0.381
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1331740,
+   "world_id": 51,
+   "position": [
+    3632.19,
+    -1070.42,
+    -4355.58
+   ],
+   "wake": {
+    "position": [
+     3632.79,
+     -1070.89,
+     -4353.15
+    ],
+    "yaw": -2.9005
+   },
+   "side": "exile",
+   "units": [
+    0,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1331743,
+   "world_id": 51,
+   "position": [
+    4014.13,
+    -1054.75,
+    -3948.5
+   ],
+   "wake": {
+    "position": [
+     4016.61,
+     -1054.81,
+     -3948.81
+    ],
+    "yaw": -1.446
+   },
+   "side": "exile",
+   "units": [
+    0,
+    11
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1331761,
+   "world_id": 51,
+   "position": [
+    4439.82,
+    -1105.98,
+    -3931.87
+   ],
+   "wake": {
+    "position": [
+     4437.33,
+     -1105.65,
+     -3932.16
+    ],
+    "yaw": 1.454
+   },
+   "side": "exile",
+   "units": [
+    0,
+    29
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1350686,
+   "world_id": 51,
+   "position": [
+    5116.6,
+    -875.67,
+    -2868.83
+   ],
+   "wake": {
+    "position": [
+     5115.22,
+     -875.93,
+     -2866.75
+    ],
+    "yaw": 2.5532
+   },
+   "side": "exile",
+   "units": [
+    5,
+    4
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1350690,
+   "world_id": 51,
+   "position": [
+    5054.54,
+    -764.11,
+    -3946.56
+   ],
+   "wake": {
+    "position": [
+     5052.35,
+     -764.23,
+     -3947.77
+    ],
+    "yaw": 1.0657
+   },
+   "side": "exile",
+   "units": [
+    0,
+    9
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1376221,
+   "world_id": 51,
+   "position": [
+    2835.81,
+    -913.42,
+    -2392.31
+   ],
+   "wake": {
+    "position": [
+     2837.5,
+     -913.24,
+     -2390.47
+    ],
+    "yaw": -2.3988
+   },
+   "side": "exile",
+   "units": [
+    0,
+    17
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1376224,
+   "world_id": 51,
+   "position": [
+    3236.24,
+    -895.18,
+    -2189.52
+   ],
+   "wake": {
+    "position": [
+     3233.77,
+     -895.33,
+     -2189.91
+    ],
+    "yaw": 1.414
+   },
+   "side": "exile",
+   "units": [
+    0,
+    19
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1376229,
+   "world_id": 51,
+   "position": [
+    2266.52,
+    -882.05,
+    -1864.32
+   ],
+   "wake": {
+    "position": [
+     2267.45,
+     -882.04,
+     -1866.64
+    ],
+    "yaw": -0.3799
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1389865,
+   "world_id": 51,
+   "position": [
+    5091.12,
+    -872.57,
+    -3227.79
+   ],
+   "wake": {
+    "position": [
+     5088.85,
+     -872.79,
+     -3226.74
+    ],
+    "yaw": 2.0026
+   },
+   "side": "exile",
+   "units": [
+    1,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1391194,
+   "world_id": 51,
+   "position": [
+    5367.22,
+    -841.4,
+    -1361.55
+   ],
+   "wake": {
+    "position": [
+     5369.72,
+     -841.4,
+     -1361.55
+    ],
+    "yaw": -1.5709
+   },
+   "side": "exile",
+   "units": [
+    0,
+    5
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1391200,
+   "world_id": 51,
+   "position": [
+    5862.38,
+    -943.73,
+    -1042.98
+   ],
+   "wake": {
+    "position": [
+     5861.46,
+     -944.36,
+     -1040.65
+    ],
+    "yaw": 2.7642
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1391204,
+   "world_id": 51,
+   "position": [
+    5460.02,
+    -953.22,
+    -500.12
+   ],
+   "wake": {
+    "position": [
+     5458.01,
+     -953.06,
+     -498.63
+    ],
+    "yaw": 2.2083
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1391211,
+   "world_id": 51,
+   "position": [
+    5234.76,
+    -970.47,
+    -5.58
+   ],
+   "wake": {
+    "position": [
+     5232.88,
+     -970.95,
+     -3.93
+    ],
+    "yaw": 2.2914
+   },
+   "side": "exile",
+   "units": [
+    0,
+    5
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1391219,
+   "world_id": 51,
+   "position": [
+    5425.55,
+    -927.89,
+    74.61
+   ],
+   "wake": {
+    "position": [
+     5424.57,
+     -927.98,
+     76.91
+    ],
+    "yaw": 2.7396
+   },
+   "side": "exile",
+   "units": [
+    0,
+    3
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1414047,
+   "world_id": 51,
+   "position": [
+    2642.34,
+    -948.83,
+    -1791.55
+   ],
+   "wake": {
+    "position": [
+     2640.3,
+     -949.11,
+     -1790.11
+    ],
+    "yaw": 2.1846
+   },
+   "side": "exile",
+   "units": [
+    0,
+    3
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1625357,
+   "world_id": 51,
+   "position": [
+    3398.91,
+    -835.45,
+    -2291.56
+   ],
+   "wake": {
+    "position": [
+     3401.15,
+     -835.67,
+     -2290.45
+    ],
+    "yaw": -2.0315
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1746376,
+   "world_id": 51,
+   "position": [
+    5083.84,
+    -903.85,
+    -2358.54
+   ],
+   "wake": {
+    "position": [
+     5083.48,
+     -904.28,
+     -2361.02
+    ],
+    "yaw": 0.1433
+   },
+   "side": "exile",
+   "units": [
+    6,
+    14
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1746386,
+   "world_id": 51,
+   "position": [
+    4106.82,
+    -803.21,
+    -2384.63
+   ],
+   "wake": {
+    "position": [
+     4106.87,
+     -803.15,
+     -2382.13
+    ],
+    "yaw": -3.1214
+   },
+   "side": "exile",
+   "units": [
+    0,
+    26
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1747311,
+   "world_id": 51,
+   "position": [
+    3024.63,
+    -943.1,
+    -764.54
+   ],
+   "wake": {
+    "position": [
+     3023.19,
+     -943.13,
+     -766.58
+    ],
+    "yaw": 0.6135
+   },
+   "side": "dominion",
+   "units": [
+    18,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1747951,
+   "world_id": 51,
+   "position": [
+    2648.84,
+    -972.5,
+    -256.27
+   ],
+   "wake": {
+    "position": [
+     2648.84,
+     -972.34,
+     -253.77
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    23,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1747953,
+   "world_id": 51,
+   "position": [
+    2262.36,
+    -970.2,
+    167.71
+   ],
+   "wake": {
+    "position": [
+     2260.47,
+     -970.65,
+     166.07
+    ],
+    "yaw": 0.8535
+   },
+   "side": "dominion",
+   "units": [
+    7,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1748081,
+   "world_id": 51,
+   "position": [
+    1756.03,
+    -999.58,
+    -170.45
+   ],
+   "wake": {
+    "position": [
+     1756.03,
+     -999.28,
+     -167.95
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    13,
+    6
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 1748086,
+   "world_id": 51,
+   "position": [
+    2116.09,
+    -959.55,
+    -664.75
+   ],
+   "wake": {
+    "position": [
+     2116.43,
+     -959.93,
+     -667.23
+    ],
+    "yaw": -0.1351
+   },
+   "side": "dominion",
+   "units": [
+    16,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1748311,
+   "world_id": 51,
+   "position": [
+    4005.33,
+    -965.47,
+    244.46
+   ],
+   "wake": {
+    "position": [
+     4007.39,
+     -965.69,
+     243.04
+    ],
+    "yaw": -0.9665
+   },
+   "side": "exile",
+   "units": [
+    0,
+    9
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1748319,
+   "world_id": 51,
+   "position": [
+    3484.17,
+    -959.84,
+    208.75
+   ],
+   "wake": {
+    "position": [
+     3486.55,
+     -959.94,
+     209.52
+    ],
+    "yaw": -1.8848
+   },
+   "side": "dominion",
+   "units": [
+    12,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1748327,
+   "world_id": 51,
+   "position": [
+    3449.38,
+    -938.95,
+    -411.15
+   ],
+   "wake": {
+    "position": [
+     3451.59,
+     -939.06,
+     -409.98
+    ],
+    "yaw": -2.0579
+   },
+   "side": null,
+   "units": [
+    4,
+    3
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 1748596,
+   "world_id": 51,
+   "position": [
+    3055.94,
+    -1032.62,
+    737.05
+   ],
+   "wake": {
+    "position": [
+     3057.52,
+     -1032.74,
+     739.0
+    ],
+    "yaw": -2.4608
+   },
+   "side": null,
+   "units": [
+    0,
+    2
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 1748600,
+   "world_id": 51,
+   "position": [
+    2595.43,
+    -1081.02,
+    1167.4
+   ],
+   "wake": {
+    "position": [
+     2593.0,
+     -1080.78,
+     1166.82
+    ],
+    "yaw": 1.337
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1748700,
+   "world_id": 51,
+   "position": [
+    3962.97,
+    -908.75,
+    731.65
+   ],
+   "wake": {
+    "position": [
+     3964.92,
+     -908.4,
+     730.08
+    ],
+    "yaw": -0.8929
+   },
+   "side": null,
+   "units": [
+    3,
+    3
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 1748722,
+   "world_id": 51,
+   "position": [
+    2603.61,
+    -1041.41,
+    445.88
+   ],
+   "wake": {
+    "position": [
+     2605.51,
+     -1041.4,
+     447.51
+    ],
+    "yaw": -2.2827
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1749595,
+   "world_id": 51,
+   "position": [
+    4610.7,
+    -848.34,
+    -2316.42
+   ],
+   "wake": {
+    "position": [
+     4608.2,
+     -848.27,
+     -2316.32
+    ],
+    "yaw": 1.6088
+   },
+   "side": "exile",
+   "units": [
+    0,
+    17
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1749663,
+   "world_id": 51,
+   "position": [
+    5214.95,
+    -884.66,
+    -1976.85
+   ],
+   "wake": {
+    "position": [
+     5212.45,
+     -884.72,
+     -1977.05
+    ],
+    "yaw": 1.4882
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 1753917,
+   "world_id": 51,
+   "position": [
+    5415.21,
+    -996.34,
+    -2753.06
+   ],
+   "wake": {
+    "position": [
+     5413.09,
+     -996.27,
+     -2754.39
+    ],
+    "yaw": 1.01
+   },
+   "side": "exile",
+   "units": [
+    0,
+    13
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753919,
+   "world_id": 51,
+   "position": [
+    5601.34,
+    -1012.48,
+    -2441.77
+   ],
+   "wake": {
+    "position": [
+     5600.7,
+     -1012.32,
+     -2439.35
+    ],
+    "yaw": 2.8829
+   },
+   "side": "exile",
+   "units": [
+    0,
+    29
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753920,
+   "world_id": 51,
+   "position": [
+    5843.04,
+    -891.3,
+    -2568.49
+   ],
+   "wake": {
+    "position": [
+     5845.17,
+     -891.69,
+     -2569.79
+    ],
+    "yaw": -1.0208
+   },
+   "side": "exile",
+   "units": [
+    0,
+    15
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753921,
+   "world_id": 51,
+   "position": [
+    5870.42,
+    -863.21,
+    -2210.44
+   ],
+   "wake": {
+    "position": [
+     5871.58,
+     -862.99,
+     -2212.65
+    ],
+    "yaw": -0.4816
+   },
+   "side": "exile",
+   "units": [
+    0,
+    9
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1761526,
+   "world_id": 51,
+   "position": [
+    6259.47,
+    -891.98,
+    -2822.44
+   ],
+   "wake": {
+    "position": [
+     6260.66,
+     -892.07,
+     -2824.64
+    ],
+    "yaw": -0.4956
+   },
+   "side": "exile",
+   "units": [
+    0,
+    5
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1761528,
+   "world_id": 51,
+   "position": [
+    6678.46,
+    -834.4,
+    -2824.66
+   ],
+   "wake": {
+    "position": [
+     6679.26,
+     -834.64,
+     -2827.03
+    ],
+    "yaw": -0.3253
+   },
+   "side": "exile",
+   "units": [
+    0,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2168395,
+   "world_id": 51,
+   "position": [
+    2032.1,
+    -897.12,
+    -2838.02
+   ],
+   "wake": {
+    "position": [
+     2034.6,
+     -897.11,
+     -2837.97
+    ],
+    "yaw": -1.5903
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 2168427,
+   "world_id": 51,
+   "position": [
+    2531.15,
+    -893.46,
+    -2857.47
+   ],
+   "wake": {
+    "position": [
+     2530.99,
+     -893.46,
+     -2859.96
+    ],
+    "yaw": 0.0649
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 2168430,
+   "world_id": 51,
+   "position": [
+    2417.06,
+    -831.18,
+    -3055.6
+   ],
+   "wake": {
+    "position": [
+     2417.06,
+     -831.75,
+     -3053.1
+    ],
+    "yaw": 3.1416
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2168448,
+   "world_id": 51,
+   "position": [
+    2369.34,
+    -913.85,
+    -2614.86
+   ],
+   "wake": {
+    "position": [
+     2369.34,
+     -914.15,
+     -2612.36
+    ],
+    "yaw": 3.1416
+   },
+   "side": "exile",
+   "units": [
+    0,
+    4
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2168452,
+   "world_id": 51,
+   "position": [
+    3173.98,
+    -930.01,
+    -2881.36
+   ],
+   "wake": {
+    "position": [
+     3174.85,
+     -930.34,
+     -2883.71
+    ],
+    "yaw": -0.3555
+   },
+   "side": "exile",
+   "units": [
+    0,
+    43
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2478077,
+   "world_id": 51,
+   "position": [
+    2963.76,
+    -934.81,
+    2706.43
+   ],
+   "wake": {
+    "position": [
+     2963.25,
+     -934.88,
+     2703.98
+    ],
+    "yaw": 0.2052
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2713860,
+   "world_id": 51,
+   "position": [
+    3793.78,
+    -922.04,
+    -3268.52
+   ],
+   "wake": {
+    "position": [
+     3792.07,
+     -922.31,
+     -3270.34
+    ],
+    "yaw": 0.7524
+   },
+   "side": "exile",
+   "units": [
+    0,
+    2
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2795408,
+   "world_id": 51,
+   "position": [
+    4531.66,
+    -906.97,
+    -758.66
+   ],
+   "wake": {
+    "position": [
+     4533.7,
+     -907.14,
+     -757.21
+    ],
+    "yaw": -2.1907
+   },
+   "side": "exile",
+   "units": [
+    3,
+    19
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2964310,
+   "world_id": 51,
+   "position": [
+    3763.02,
+    -1179.37,
+    603.02
+   ],
+   "wake": {
+    "position": [
+     3765.18,
+     -1179.58,
+     604.27
+    ],
+    "yaw": -2.0956
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7066247,
+   "world_id": 51,
+   "position": [
+    6666.63,
+    -550.99,
+    -2400.04
+   ],
+   "wake": {
+    "position": [
+     6669.03,
+     -551.33,
+     -2400.76
+    ],
+    "yaw": -1.277
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 7066407,
+   "world_id": 51,
+   "position": [
+    2021.74,
+    -1029.87,
+    451.35
+   ],
+   "wake": {
+    "position": [
+     2024.19,
+     -1030.16,
+     451.84
+    ],
+    "yaw": -1.767
+   },
+   "side": null,
+   "units": [
+    1,
+    0
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 7066562,
+   "world_id": 51,
+   "position": [
+    2714.9,
+    -954.53,
+    -1649.44
+   ],
+   "wake": {
+    "position": [
+     2716.63,
+     -954.43,
+     -1651.25
+    ],
+    "yaw": -0.7628
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 295991,
+   "world_id": 426,
+   "position": [
+    4630.48,
+    -730.43,
+    -5539.25
+   ],
+   "wake": {
+    "position": [
+     4627.99,
+     -730.15,
+     -5539.03
+    ],
+    "yaw": 1.6578
+   },
+   "side": "exile",
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived",
+   "region": true
+  },
+  {
+   "prop": 295992,
+   "world_id": 426,
+   "position": [
+    4278.15,
+    -741.45,
+    -5649.69
+   ],
+   "wake": {
+    "position": [
+     4275.83,
+     -741.81,
+     -5650.63
+    ],
+    "yaw": 1.1858
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 870957,
+   "world_id": 426,
+   "position": [
+    4138.48,
+    -739.74,
+    -5448.29
+   ],
+   "wake": {
+    "position": [
+     4139.68,
+     -739.18,
+     -5450.48
+    ],
+    "yaw": -0.5019
+   },
+   "side": "exile",
+   "units": [
+    0,
+    2
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2772444,
+   "world_id": 426,
+   "position": [
+    3862.24,
+    -678.71,
+    -5225.38
+   ],
+   "wake": {
+    "position": [
+     3862.45,
+     -678.69,
+     -5227.87
+    ],
+    "yaw": -0.0867
+   },
+   "side": "exile",
+   "units": [
+    0,
+    6
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2772445,
+   "world_id": 426,
+   "position": [
+    4050.13,
+    -659.18,
+    -5124.37
+   ],
+   "wake": {
+    "position": [
+     4051.86,
+     -658.71,
+     -5126.18
+    ],
+    "yaw": -0.7633
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1383443,
+   "world_id": 870,
+   "position": [
+    -7638.97,
+    -990.64,
+    46.54
+   ],
+   "wake": {
+    "position": [
+     -7638.97,
+     -990.65,
+     49.04
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    14,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1383444,
+   "world_id": 870,
+   "position": [
+    -8228.92,
+    -996.05,
+    -170.73
+   ],
+   "wake": {
+    "position": [
+     -8228.92,
+     -995.97,
+     -168.23
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1383447,
+   "world_id": 870,
+   "position": [
+    -7705.18,
+    -940.62,
+    -659.61
+   ],
+   "wake": {
+    "position": [
+     -7703.32,
+     -940.82,
+     -661.27
+    ],
+    "yaw": -0.8422
+   },
+   "side": "dominion",
+   "units": [
+    15,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1383448,
+   "world_id": 870,
+   "position": [
+    -7342.64,
+    -995.22,
+    -620.11
+   ],
+   "wake": {
+    "position": [
+     -7344.48,
+     -995.15,
+     -621.81
+    ],
+    "yaw": 0.8247
+   },
+   "side": "dominion",
+   "units": [
+    4,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1383450,
+   "world_id": 870,
+   "position": [
+    -7579.54,
+    -952.97,
+    -1279.29
+   ],
+   "wake": {
+    "position": [
+     -7579.24,
+     -952.49,
+     -1281.77
+    ],
+    "yaw": -0.1192
+   },
+   "side": "dominion",
+   "units": [
+    10,
+    5
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2811367,
+   "world_id": 990,
+   "position": [
+    -571.01,
+    -906.24,
+    -3261.18
+   ],
+   "wake": {
+    "position": [
+     -569.66,
+     -905.98,
+     -3263.28
+    ],
+    "yaw": -0.5701
+   },
+   "side": "exile",
+   "units": [
+    0,
+    35
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2821764,
+   "world_id": 990,
+   "position": [
+    -24.15,
+    -924.54,
+    -3516.02
+   ],
+   "wake": {
+    "position": [
+     -25.71,
+     -924.04,
+     -3514.06
+    ],
+    "yaw": 2.4693
+   },
+   "side": "exile",
+   "units": [
+    0,
+    19
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2821767,
+   "world_id": 990,
+   "position": [
+    -556.05,
+    -973.38,
+    -2598.64
+   ],
+   "wake": {
+    "position": [
+     -555.68,
+     -973.26,
+     -2601.11
+    ],
+    "yaw": -0.1491
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3660634,
+   "world_id": 990,
+   "position": [
+    -773.67,
+    -896.01,
+    -2226.34
+   ],
+   "wake": {
+    "position": [
+     -774.1,
+     -896.35,
+     -2228.8
+    ],
+    "yaw": 0.1732
+   },
+   "side": "exile",
+   "units": [
+    0,
+    27
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1630419,
+   "world_id": 1061,
+   "position": [
+    1849.75,
+    -944.47,
+    4167.64
+   ],
+   "wake": {
+    "position": [
+     1851.65,
+     -944.4,
+     4166.02
+    ],
+    "yaw": -0.8644
+   },
+   "side": "exile",
+   "units": [
+    0,
+    28
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1631543,
+   "world_id": 1061,
+   "position": [
+    1542.36,
+    -960.19,
+    3979.69
+   ],
+   "wake": {
+    "position": [
+     1542.6,
+     -960.14,
+     3982.18
+    ],
+    "yaw": -3.0457
+   },
+   "side": "dominion",
+   "units": [
+    26,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753709,
+   "world_id": 1061,
+   "position": [
+    2544.33,
+    -903.39,
+    4187.57
+   ],
+   "wake": {
+    "position": [
+     2543.29,
+     -902.94,
+     4185.29
+    ],
+    "yaw": 0.4282
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753710,
+   "world_id": 1061,
+   "position": [
+    3029.67,
+    -809.45,
+    4536.79
+   ],
+   "wake": {
+    "position": [
+     3027.54,
+     -809.27,
+     4535.47
+    ],
+    "yaw": 1.0164
+   },
+   "side": null,
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 1753713,
+   "world_id": 1061,
+   "position": [
+    1108.18,
+    -969.3,
+    3969.14
+   ],
+   "wake": {
+    "position": [
+     1106.05,
+     -969.03,
+     3967.84
+    ],
+    "yaw": 1.0245
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1753724,
+   "world_id": 1061,
+   "position": [
+    2130.34,
+    -921.55,
+    3898.45
+   ],
+   "wake": {
+    "position": [
+     2132.06,
+     -921.26,
+     3900.28
+    ],
+    "yaw": -2.3866
+   },
+   "side": null,
+   "units": [
+    2,
+    2
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 1753730,
+   "world_id": 1061,
+   "position": [
+    1643.71,
+    -953.39,
+    3748.01
+   ],
+   "wake": {
+    "position": [
+     1645.94,
+     -953.33,
+     3746.87
+    ],
+    "yaw": -1.0961
+   },
+   "side": null,
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "guess",
+   "open": true
+  },
+  {
+   "prop": 1783717,
+   "world_id": 1061,
+   "position": [
+    836.61,
+    -997.94,
+    4331.72
+   ],
+   "wake": {
+    "position": [
+     838.39,
+     -997.31,
+     4333.48
+    ],
+    "yaw": -2.3504
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2137761,
+   "world_id": 1061,
+   "position": [
+    1513.67,
+    -868.99,
+    2934.25
+   ],
+   "wake": {
+    "position": [
+     1511.28,
+     -869.11,
+     2933.52
+    ],
+    "yaw": 1.2736
+   },
+   "side": null,
+   "units": [
+    1,
+    1
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2137763,
+   "world_id": 1061,
+   "position": [
+    2322.44,
+    -831.24,
+    2991.62
+   ],
+   "wake": {
+    "position": [
+     2324.27,
+     -831.26,
+     2989.91
+    ],
+    "yaw": -0.8173
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2137764,
+   "world_id": 1061,
+   "position": [
+    1955.48,
+    -776.34,
+    3358.29
+   ],
+   "wake": {
+    "position": [
+     1956.24,
+     -776.39,
+     3360.68
+    ],
+    "yaw": -2.8335
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2137765,
+   "world_id": 1061,
+   "position": [
+    2707.59,
+    -847.34,
+    3366.81
+   ],
+   "wake": {
+    "position": [
+     2705.6,
+     -847.58,
+     3368.32
+    ],
+    "yaw": 2.2179
+   },
+   "side": null,
+   "units": [
+    2,
+    1
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 2137766,
+   "world_id": 1061,
+   "position": [
+    2330.01,
+    -855.96,
+    3799.41
+   ],
+   "wake": {
+    "position": [
+     2327.88,
+     -855.63,
+     3798.1
+    ],
+    "yaw": 1.0178
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2301070,
+   "world_id": 1061,
+   "position": [
+    859.93,
+    -918.97,
+    37.77
+   ],
+   "wake": {
+    "position": [
+     862.43,
+     -918.59,
+     37.77
+    ],
+    "yaw": -1.5708
+   },
+   "side": "exile",
+   "units": [
+    0,
+    11
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2301603,
+   "world_id": 1061,
+   "position": [
+    2700.98,
+    -1002.84,
+    409.09
+   ],
+   "wake": {
+    "position": [
+     2702.74,
+     -1002.51,
+     407.32
+    ],
+    "yaw": -0.7854
+   },
+   "side": "dominion",
+   "units": [
+    10,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2368593,
+   "world_id": 1061,
+   "position": [
+    3145.63,
+    -968.22,
+    703.36
+   ],
+   "wake": {
+    "position": [
+     3145.17,
+     -968.15,
+     700.91
+    ],
+    "yaw": 0.1839
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2391870,
+   "world_id": 1061,
+   "position": [
+    822.7,
+    -976.97,
+    -718.34
+   ],
+   "wake": {
+    "position": [
+     820.2,
+     -976.9,
+     -718.34
+    ],
+    "yaw": 1.5708
+   },
+   "side": "exile",
+   "units": [
+    0,
+    17
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2450390,
+   "world_id": 1061,
+   "position": [
+    648.83,
+    -944.34,
+    445.97
+   ],
+   "wake": {
+    "position": [
+     646.5,
+     -944.27,
+     445.06
+    ],
+    "yaw": 1.1971
+   },
+   "side": "exile",
+   "units": [
+    0,
+    12
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2737607,
+   "world_id": 1061,
+   "position": [
+    2696.96,
+    -1005.46,
+    -335.23
+   ],
+   "wake": {
+    "position": [
+     2699.46,
+     -1005.22,
+     -335.23
+    ],
+    "yaw": -1.5708
+   },
+   "side": "dominion",
+   "units": [
+    15,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2847838,
+   "world_id": 1061,
+   "position": [
+    3031.94,
+    -773.08,
+    2739.56
+   ],
+   "wake": {
+    "position": [
+     3034.24,
+     -773.01,
+     2738.58
+    ],
+    "yaw": -1.1717
+   },
+   "side": "exile",
+   "units": [
+    0,
+    13
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2847852,
+   "world_id": 1061,
+   "position": [
+    2360.1,
+    -752.46,
+    2160.63
+   ],
+   "wake": {
+    "position": [
+     2357.84,
+     -752.34,
+     2161.7
+    ],
+    "yaw": 2.0124
+   },
+   "side": "exile",
+   "units": [
+    0,
+    22
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2987775,
+   "world_id": 1061,
+   "position": [
+    307.74,
+    -953.44,
+    3168.69
+   ],
+   "wake": {
+    "position": [
+     310.06,
+     -953.18,
+     3169.63
+    ],
+    "yaw": -1.9572
+   },
+   "side": "dominion",
+   "units": [
+    18,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3355241,
+   "world_id": 1061,
+   "position": [
+    1866.41,
+    -804.32,
+    2448.77
+   ],
+   "wake": {
+    "position": [
+     1868.26,
+     -804.26,
+     2450.45
+    ],
+    "yaw": -2.3078
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3366186,
+   "world_id": 1061,
+   "position": [
+    1485.61,
+    -949.85,
+    -4890.28
+   ],
+   "wake": {
+    "position": [
+     1488.11,
+     -949.77,
+     -4890.28
+    ],
+    "yaw": -1.5708
+   },
+   "side": "exile",
+   "units": [
+    0,
+    39
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3366363,
+   "world_id": 1061,
+   "position": [
+    1418.55,
+    -961.07,
+    -5206.09
+   ],
+   "wake": {
+    "position": [
+     1420.31,
+     -960.83,
+     -5207.85
+    ],
+    "yaw": -0.7854
+   },
+   "side": "dominion",
+   "units": [
+    31,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3512381,
+   "world_id": 1061,
+   "position": [
+    2229.83,
+    -1094.99,
+    -5126.27
+   ],
+   "wake": {
+    "position": [
+     2231.74,
+     -1094.9,
+     -5127.89
+    ],
+    "yaw": -0.8672
+   },
+   "side": "dominion",
+   "units": [
+    26,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 3514191,
+   "world_id": 1061,
+   "position": [
+    2174.85,
+    -1075.6,
+    -5371.37
+   ],
+   "wake": {
+    "position": [
+     2176.86,
+     -1075.53,
+     -5369.88
+    ],
+    "yaw": -2.2115
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 4432750,
+   "world_id": 1061,
+   "position": [
+    965.28,
+    -992.56,
+    -3038.89
+   ],
+   "wake": {
+    "position": [
+     967.77,
+     -992.86,
+     -3038.71
+    ],
+    "yaw": -1.6444
+   },
+   "side": "exile",
+   "units": [
+    0,
+    10
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 4433379,
+   "world_id": 1061,
+   "position": [
+    497.52,
+    -995.65,
+    -2961.41
+   ],
+   "wake": {
+    "position": [
+     499.37,
+     -995.76,
+     -2959.73
+    ],
+    "yaw": -2.3078
+   },
+   "side": "dominion",
+   "units": [
+    9,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196350,
+   "world_id": 1061,
+   "position": [
+    3924.59,
+    -962.71,
+    -4856.16
+   ],
+   "wake": {
+    "position": [
+     3922.26,
+     -962.63,
+     -4857.06
+    ],
+    "yaw": 1.2009
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196357,
+   "world_id": 1061,
+   "position": [
+    4177.98,
+    -964.82,
+    -5075.58
+   ],
+   "wake": {
+    "position": [
+     4175.5,
+     -964.77,
+     -5075.29
+    ],
+    "yaw": 1.6896
+   },
+   "side": "exile",
+   "units": [
+    0,
+    21
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196360,
+   "world_id": 1061,
+   "position": [
+    4849.85,
+    -917.35,
+    -4766.77
+   ],
+   "wake": {
+    "position": [
+     4851.39,
+     -917.18,
+     -4764.79
+    ],
+    "yaw": -2.4815
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196362,
+   "world_id": 1061,
+   "position": [
+    4947.68,
+    -917.94,
+    -4612.36
+   ],
+   "wake": {
+    "position": [
+     4946.5,
+     -917.3,
+     -4614.56
+    ],
+    "yaw": 0.4915
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196365,
+   "world_id": 1061,
+   "position": [
+    4439.75,
+    -955.34,
+    -4373.9
+   ],
+   "wake": {
+    "position": [
+     4438.48,
+     -955.27,
+     -4376.06
+    ],
+    "yaw": 0.5306
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196374,
+   "world_id": 1061,
+   "position": [
+    4388.54,
+    -955.34,
+    -4465.83
+   ],
+   "wake": {
+    "position": [
+     4389.8,
+     -955.27,
+     -4463.67
+    ],
+    "yaw": -2.611
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196376,
+   "world_id": 1061,
+   "position": [
+    4134.26,
+    -934.93,
+    -4401.21
+   ],
+   "wake": {
+    "position": [
+     4136.13,
+     -934.85,
+     -4399.56
+    ],
+    "yaw": -2.2958
+   },
+   "side": "dominion",
+   "units": [
+    30,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5196407,
+   "world_id": 1061,
+   "position": [
+    2801.24,
+    -972.59,
+    -6073.45
+   ],
+   "wake": {
+    "position": [
+     2799.85,
+     -972.52,
+     -6075.53
+    ],
+    "yaw": 0.5918
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5198444,
+   "world_id": 1061,
+   "position": [
+    3988.74,
+    -934.14,
+    -4373.03
+   ],
+   "wake": {
+    "position": [
+     3986.49,
+     -933.87,
+     -4371.93
+    ],
+    "yaw": 2.0259
+   },
+   "side": "exile",
+   "units": [
+    0,
+    29
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5494350,
+   "world_id": 1061,
+   "position": [
+    3327.99,
+    -974.59,
+    -5766.02
+   ],
+   "wake": {
+    "position": [
+     3325.52,
+     -974.52,
+     -5765.62
+    ],
+    "yaw": 1.7332
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5494351,
+   "world_id": 1061,
+   "position": [
+    3317.57,
+    -974.59,
+    -5752.34
+   ],
+   "wake": {
+    "position": [
+     3316.27,
+     -974.53,
+     -5754.48
+    ],
+    "yaw": 0.5464
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5665837,
+   "world_id": 1061,
+   "position": [
+    3236.08,
+    -972.59,
+    -6099.61
+   ],
+   "wake": {
+    "position": [
+     3238.57,
+     -972.52,
+     -6099.68
+    ],
+    "yaw": -1.5445
+   },
+   "side": null,
+   "units": [
+    1,
+    1
+   ],
+   "provenance": "derived",
+   "open": true
+  },
+  {
+   "prop": 5665839,
+   "world_id": 1061,
+   "position": [
+    2331.76,
+    -840.96,
+    -6643.44
+   ],
+   "wake": {
+    "position": [
+     2329.26,
+     -840.9,
+     -6643.34
+    ],
+    "yaw": 1.6081
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5704868,
+   "world_id": 1061,
+   "position": [
+    2386.7,
+    -999.2,
+    -6310.52
+   ],
+   "wake": {
+    "position": [
+     2389.2,
+     -999.16,
+     -6310.56
+    ],
+    "yaw": -1.5555
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5704869,
+   "world_id": 1061,
+   "position": [
+    2414.21,
+    -999.2,
+    -6362.45
+   ],
+   "wake": {
+    "position": [
+     2415.62,
+     -999.16,
+     -6360.39
+    ],
+    "yaw": -2.5442
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5708176,
+   "world_id": 1061,
+   "position": [
+    1661.33,
+    -868.19,
+    1278.79
+   ],
+   "wake": {
+    "position": [
+     1663.47,
+     -868.33,
+     1280.08
+    ],
+    "yaw": -2.1147
+   },
+   "side": null,
+   "units": [
+    1,
+    1
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 6073333,
+   "world_id": 1061,
+   "position": [
+    682.77,
+    -1007.03,
+    -4126.61
+   ],
+   "wake": {
+    "position": [
+     682.77,
+     -1007.29,
+     -4124.11
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    2,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6073339,
+   "world_id": 1061,
+   "position": [
+    812.57,
+    -1036.69,
+    -4165.41
+   ],
+   "wake": {
+    "position": [
+     812.57,
+     -1036.82,
+     -4162.91
+    ],
+    "yaw": 3.1416
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1343067,
+   "world_id": 1387,
+   "position": [
+    -3435.18,
+    -979.97,
+    -6097.37
+   ],
+   "wake": {
+    "position": [
+     -3437.66,
+     -979.8,
+     -6097.09
+    ],
+    "yaw": 1.6798
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1343071,
+   "world_id": 1387,
+   "position": [
+    -2299.93,
+    -974.05,
+    -5095.4
+   ],
+   "wake": {
+    "position": [
+     -2300.92,
+     -974.25,
+     -5097.69
+    ],
+    "yaw": 0.4102
+   },
+   "side": "dominion",
+   "units": [
+    7,
+    7
+   ],
+   "provenance": "guess",
+   "region": true
+  },
+  {
+   "prop": 1343089,
+   "world_id": 1387,
+   "position": [
+    -3782.56,
+    -995.25,
+    -6318.08
+   ],
+   "wake": {
+    "position": [
+     -3780.1,
+     -994.93,
+     -6318.54
+    ],
+    "yaw": -1.3848
+   },
+   "side": "dominion",
+   "units": [
+    22,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1343090,
+   "world_id": 1387,
+   "position": [
+    -3822.99,
+    -979.31,
+    -6070.52
+   ],
+   "wake": {
+    "position": [
+     -3822.25,
+     -979.62,
+     -6068.14
+    ],
+    "yaw": -2.84
+   },
+   "side": "dominion",
+   "units": [
+    25,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1343091,
+   "world_id": 1387,
+   "position": [
+    -3000.67,
+    -960.74,
+    -6104.66
+   ],
+   "wake": {
+    "position": [
+     -3001.6,
+     -961.01,
+     -6102.34
+    ],
+    "yaw": 2.7618
+   },
+   "side": "dominion",
+   "units": [
+    17,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1253730,
+   "world_id": 1421,
+   "position": [
+    3592.73,
+    -733.21,
+    -5432.51
+   ],
+   "wake": {
+    "position": [
+     3592.62,
+     -733.15,
+     -5430.01
+    ],
+    "yaw": 3.0982
+   },
+   "side": "dominion",
+   "units": [
+    6,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1253731,
+   "world_id": 1421,
+   "position": [
+    3451.24,
+    -740.34,
+    -5531.41
+   ],
+   "wake": {
+    "position": [
+     3451.24,
+     -740.32,
+     -5533.91
+    ],
+    "yaw": -0.0022
+   },
+   "side": "exile",
+   "units": [
+    0,
+    10
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 1253732,
+   "world_id": 1421,
+   "position": [
+    3919.02,
+    -659.08,
+    -6450.32
+   ],
+   "wake": {
+    "position": [
+     3919.75,
+     -659.03,
+     -6452.71
+    ],
+    "yaw": -0.296
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    2
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2317117,
+   "world_id": 1421,
+   "position": [
+    1863.36,
+    -936.9,
+    -1843.93
+   ],
+   "wake": {
+    "position": [
+     1865.09,
+     -936.56,
+     -1842.12
+    ],
+    "yaw": -2.3804
+   },
+   "side": "dominion",
+   "units": [
+    10,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317120,
+   "world_id": 1421,
+   "position": [
+    1872.95,
+    -935.03,
+    -1229.23
+   ],
+   "wake": {
+    "position": [
+     1870.45,
+     -934.93,
+     -1229.2
+    ],
+    "yaw": 1.5821
+   },
+   "side": "exile",
+   "units": [
+    0,
+    9
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317127,
+   "world_id": 1421,
+   "position": [
+    1120.46,
+    -916.67,
+    -1308.68
+   ],
+   "wake": {
+    "position": [
+     1120.46,
+     -915.9,
+     -1306.18
+    ],
+    "yaw": 3.1416
+   },
+   "side": "exile",
+   "units": [
+    0,
+    14
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317128,
+   "world_id": 1421,
+   "position": [
+    1127.31,
+    -917.34,
+    -1831.21
+   ],
+   "wake": {
+    "position": [
+     1127.31,
+     -917.57,
+     -1828.71
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    11,
+    3
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317139,
+   "world_id": 1421,
+   "position": [
+    2990.29,
+    -715.08,
+    -1126.84
+   ],
+   "wake": {
+    "position": [
+     2990.29,
+     -714.83,
+     -1124.34
+    ],
+    "yaw": 3.1416
+   },
+   "side": null,
+   "units": [
+    6,
+    7
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2317140,
+   "world_id": 1421,
+   "position": [
+    2991.94,
+    -715.08,
+    -1957.39
+   ],
+   "wake": {
+    "position": [
+     2991.94,
+     -714.83,
+     -1954.89
+    ],
+    "yaw": 3.1416
+   },
+   "side": null,
+   "units": [
+    8,
+    5
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2317142,
+   "world_id": 1421,
+   "position": [
+    4153.42,
+    -925.55,
+    -1826.36
+   ],
+   "wake": {
+    "position": [
+     4152.43,
+     -925.45,
+     -1824.07
+    ],
+    "yaw": 2.7348
+   },
+   "side": "dominion",
+   "units": [
+    8,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317143,
+   "world_id": 1421,
+   "position": [
+    4134.93,
+    -925.55,
+    -1271.85
+   ],
+   "wake": {
+    "position": [
+     4137.31,
+     -925.45,
+     -1271.08
+    ],
+    "yaw": -1.8847
+   },
+   "side": "exile",
+   "units": [
+    4,
+    9
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 2317144,
+   "world_id": 1421,
+   "position": [
+    4646.42,
+    -952.84,
+    -1205.52
+   ],
+   "wake": {
+    "position": [
+     4643.98,
+     -953.0,
+     -1204.95
+    ],
+    "yaw": 1.7987
+   },
+   "side": "exile",
+   "units": [
+    0,
+    17
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 2317146,
+   "world_id": 1421,
+   "position": [
+    4674.05,
+    -972.0,
+    -1923.73
+   ],
+   "wake": {
+    "position": [
+     4674.05,
+     -971.7,
+     -1921.23
+    ],
+    "yaw": 3.1416
+   },
+   "side": "dominion",
+   "units": [
+    13,
+    1
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 4691446,
+   "world_id": 1421,
+   "position": [
+    3066.08,
+    -582.72,
+    -6238.04
+   ],
+   "wake": {
+    "position": [
+     3063.48,
+     -582.32,
+     -6235.7
+    ],
+    "yaw": 2.3046
+   },
+   "side": null,
+   "units": [
+    2,
+    2
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 4691448,
+   "world_id": 1421,
+   "position": [
+    5578.27,
+    -457.34,
+    -12018.75
+   ],
+   "wake": {
+    "position": [
+     5576.52,
+     -456.84,
+     -12021.79
+    ],
+    "yaw": 0.5237
+   },
+   "side": null,
+   "units": [
+    7,
+    6
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 4696035,
+   "world_id": 1421,
+   "position": [
+    4320.39,
+    -714.74,
+    -5710.55
+   ],
+   "wake": {
+    "position": [
+     4320.39,
+     -714.4,
+     -5708.05
+    ],
+    "yaw": 3.1416
+   },
+   "side": "exile",
+   "units": [
+    0,
+    12
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 4696037,
+   "world_id": 1421,
+   "position": [
+    4092.89,
+    -721.81,
+    -5227.76
+   ],
+   "wake": {
+    "position": [
+     4091.95,
+     -721.78,
+     -5230.08
+    ],
+    "yaw": 0.3827
+   },
+   "side": "dominion",
+   "units": [
+    13,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5728778,
+   "world_id": 1421,
+   "position": [
+    5926.11,
+    -492.95,
+    -4943.56
+   ],
+   "wake": {
+    "position": [
+     5923.83,
+     -492.77,
+     -4942.55
+    ],
+    "yaw": 1.9864
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5728783,
+   "world_id": 1421,
+   "position": [
+    5391.88,
+    -493.07,
+    -4548.4
+   ],
+   "wake": {
+    "position": [
+     5389.59,
+     -492.77,
+     -4547.4
+    ],
+    "yaw": 1.9806
+   },
+   "side": "dominion",
+   "units": [
+    8,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6044675,
+   "world_id": 1421,
+   "position": [
+    2136.51,
+    -555.1,
+    -5744.72
+   ],
+   "wake": {
+    "position": [
+     2138.88,
+     -555.45,
+     -5743.93
+    ],
+    "yaw": -1.8936
+   },
+   "side": "exile",
+   "units": [
+    0,
+    1
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6044741,
+   "world_id": 1421,
+   "position": [
+    2121.51,
+    -555.1,
+    -5683.9
+   ],
+   "wake": {
+    "position": [
+     2123.85,
+     -555.46,
+     -5684.79
+    ],
+    "yaw": -1.2084
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039509,
+   "world_id": 1658,
+   "position": [
+    -28245.27,
+    -700.2,
+    -28756.62
+   ],
+   "wake": {
+    "position": [
+     -28243.8,
+     -699.95,
+     -28754.6
+    ],
+    "yaw": -2.5115
+   },
+   "side": "dominion",
+   "units": [
+    16,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039510,
+   "world_id": 1658,
+   "position": [
+    -28236.9,
+    -739.25,
+    -28986.16
+   ],
+   "wake": {
+    "position": [
+     -28238.29,
+     -738.77,
+     -28984.07
+    ],
+    "yaw": 2.5553
+   },
+   "side": "dominion",
+   "units": [
+    1,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039512,
+   "world_id": 1658,
+   "position": [
+    -28151.86,
+    -730.02,
+    -29094.99
+   ],
+   "wake": {
+    "position": [
+     -28154.17,
+     -730.06,
+     -29094.04
+    ],
+    "yaw": 1.9591
+   },
+   "side": "dominion",
+   "units": [
+    1,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039514,
+   "world_id": 1658,
+   "position": [
+    -28576.52,
+    -699.84,
+    -29439.25
+   ],
+   "wake": {
+    "position": [
+     -28578.99,
+     -699.63,
+     -29438.85
+    ],
+    "yaw": 1.7301
+   },
+   "side": "dominion",
+   "units": [
+    2,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039515,
+   "world_id": 1658,
+   "position": [
+    -28210.66,
+    -725.3,
+    -29243.04
+   ],
+   "wake": {
+    "position": [
+     -28208.63,
+     -724.84,
+     -29241.58
+    ],
+    "yaw": -2.1981
+   },
+   "side": "exile",
+   "units": [
+    0,
+    2
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6039518,
+   "world_id": 1658,
+   "position": [
+    -28521.13,
+    -746.32,
+    -29104.41
+   ],
+   "wake": {
+    "position": [
+     -28518.09,
+     -746.31,
+     -29102.69
+    ],
+    "yaw": -2.0849
+   },
+   "side": "exile",
+   "units": [
+    0,
+    3
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 6040594,
+   "world_id": 1658,
+   "position": [
+    -28715.81,
+    -671.88,
+    -28737.39
+   ],
+   "wake": {
+    "position": [
+     -28713.66,
+     -671.67,
+     -28738.66
+    ],
+    "yaw": -1.0375
+   },
+   "side": "exile",
+   "units": [
+    0,
+    7
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5202675,
+   "world_id": 2979,
+   "position": [
+    -331.85,
+    -1073.04,
+    -24.25
+   ],
+   "wake": {
+    "position": [
+     -329.42,
+     -1072.94,
+     -23.69
+    ],
+    "yaw": -1.7966
+   },
+   "side": null,
+   "units": [
+    1,
+    1
+   ],
+   "provenance": "guess"
+  },
+  {
+   "prop": 5092980,
+   "world_id": 2997,
+   "position": [
+    -23044.92,
+    -996.05,
+    -27306.73
+   ],
+   "wake": {
+    "position": [
+     -23044.92,
+     -995.97,
+     -27304.23
+    ],
+    "yaw": 3.1416
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5096076,
+   "world_id": 2997,
+   "position": [
+    -22395.54,
+    -952.97,
+    -28415.29
+   ],
+   "wake": {
+    "position": [
+     -22395.24,
+     -952.49,
+     -28417.77
+    ],
+    "yaw": -0.1192
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5098317,
+   "world_id": 2997,
+   "position": [
+    -22521.18,
+    -940.62,
+    -27795.61
+   ],
+   "wake": {
+    "position": [
+     -22519.32,
+     -940.06,
+     -27797.27
+    ],
+    "yaw": -0.8422
+   },
+   "side": "dominion",
+   "units": [
+    14,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5099600,
+   "world_id": 2997,
+   "position": [
+    -22158.64,
+    -995.22,
+    -27756.11
+   ],
+   "wake": {
+    "position": [
+     -22160.48,
+     -995.15,
+     -27757.81
+    ],
+    "yaw": 0.8247
+   },
+   "side": "dominion",
+   "units": [
+    6,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5118991,
+   "world_id": 2997,
+   "position": [
+    -22454.97,
+    -990.64,
+    -27089.46
+   ],
+   "wake": {
+    "position": [
+     -22454.97,
+     -990.65,
+     -27086.96
+    ],
+    "yaw": 3.1416
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 5821170,
+   "world_id": 2997,
+   "position": [
+    -21998.03,
+    -971.44,
+    -28344.78
+   ],
+   "wake": {
+    "position": [
+     -21995.97,
+     -971.32,
+     -28343.36
+    ],
+    "yaw": -2.1737
+   },
+   "side": "exile",
+   "units": [
+    0,
+    18
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7005926,
+   "world_id": 3335,
+   "position": [
+    -173.51,
+    -895.36,
+    -305.99
+   ],
+   "wake": {
+    "position": [
+     -172.63,
+     -895.27,
+     -303.65
+    ],
+    "yaw": -2.7822
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7095672,
+   "world_id": 3335,
+   "position": [
+    -86.77,
+    -999.6,
+    -1324.59
+   ],
+   "wake": {
+    "position": [
+     -85.98,
+     -999.35,
+     -1326.96
+    ],
+    "yaw": -0.3236
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  },
+  {
+   "prop": 7095674,
+   "world_id": 3335,
+   "position": [
+    -46.45,
+    -999.6,
+    -1369.51
+   ],
+   "wake": {
+    "position": [
+     -48.57,
+     -999.44,
+     -1368.2
+    ],
+    "yaw": 2.125
+   },
+   "side": null,
+   "units": [
+    0,
+    0
+   ],
+   "provenance": "derived"
+  }
+ ],
+ "left_out": [
+  {
+   "prop": 6039517,
+   "world_id": 1658,
+   "position": [
+    -28718.66,
+    -696.71,
+    -29438.36
+   ],
+   "reason": "an Icy Guardian (34171) stands 5.9 m from it and notices a player on every side"
+  }
+ ]
+}

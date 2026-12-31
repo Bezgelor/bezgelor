@@ -10,6 +10,7 @@ defmodule BezgelorProtocol.ClientOracle.GuildPacketsTest do
   alias BezgelorProtocol.ClientOracle
   alias BezgelorProtocol.Packets.World.Guild
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: G
+  alias BezgelorProtocol.Packets.World.NetworkItem
 
   defp check(module, packet) do
     payload = ClientOracle.encode(module, packet)
@@ -204,6 +205,27 @@ defmodule BezgelorProtocol.ClientOracle.GuildPacketsTest do
       })
 
       check(G.BankTabInventory, %G.BankTabInventory{id: 7, tab: 101, items: []})
+    end
+
+    test "ServerGuildBankTabInventory with a crafted, engraved item" do
+      stored = %{
+        item_id: 81_698,
+        circuit: %{"props" => [34, 32, 33, 0, 0], "mults" => [1.0625, 1.0, 1.0], "core" => 82_657},
+        runes: %{"slots" => [4, 2, 1, 6], "installed" => [78_240, 0, 0, 0]}
+      }
+
+      crafted = Map.merge(item(3, 0, 1), NetworkItem.state_fields(stored))
+      assert crafted.core_item_id == 82_657
+      assert length(crafted.microchips) == 5
+      assert crafted.glyphs == [78_240, 0, 0, 0]
+
+      check(G.BankTabInventory, %G.BankTabInventory{
+        id: 7,
+        tab: 100,
+        items: [crafted, item(1, 0, 0)]
+      })
+
+      check(G.BankInventoryAdd, %G.BankInventoryAdd{id: 7, item: crafted})
     end
 
     test "ServerGuildBankInventoryAdd",

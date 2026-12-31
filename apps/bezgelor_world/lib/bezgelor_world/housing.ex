@@ -607,27 +607,35 @@ defmodule BezgelorWorld.Housing do
           {:ok, packets}
 
         error ->
-          # Give the item back.
-          model = BezgelorWorld.Inventory.load(character.id)
-
-          case BezgelorWorld.Inventory.add(model, item.item_id, 1, :housing) do
-            {:ok, model} ->
-              case BezgelorWorld.Inventory.commit(model) do
-                {:ok, refund} ->
-                  {:error, error_reason(error), packets ++ refund}
-
-                _ ->
-                  {:error, error_reason(error), packets}
-              end
-
-            refund ->
-              Logger.error(
-                "[Housing] could not give #{character.name} item #{item.item_id} back: #{inspect(refund)}"
-              )
-
-              {:error, error_reason(error), packets}
-          end
+          {:error, error_reason(error), packets ++ give_back(character, item.item_id)}
       end
+    end
+  end
+
+  # The item goes back to the bags, or by mail when they have filled up since.
+  defp give_back(character, item_id) do
+    model = BezgelorWorld.Inventory.load(character.id)
+
+    with {:ok, model} <- BezgelorWorld.Inventory.add(model, item_id, 1, :housing),
+         {:ok, packets} <- BezgelorWorld.Inventory.commit(model) do
+      packets
+    else
+      {:error, refused} ->
+        with {:error, reason} <-
+               BezgelorWorld.Mail.send_system(character.id,
+                 sender: {:name, "Housing"},
+                 subject: "Your decor item",
+                 message: "It could not be put in the crate, and your bags were full.",
+                 items: [{item_id, 1}],
+                 source: "housing"
+               ) do
+          Logger.error(
+            "[Housing] could not give #{character.name} item #{item_id} back: " <>
+              "#{inspect(refused)}, #{inspect(reason)}"
+          )
+        end
+
+        []
     end
   end
 

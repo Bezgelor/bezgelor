@@ -48,7 +48,16 @@ defmodule BezgelorWorld.Loot.Roller do
           item_id: non_neg_integer(),
           count: pos_integer(),
           quality: non_neg_integer(),
-          source: :credits | :junk | :material | :sign | :gear | :path_resource | :decor | :fabkit
+          source:
+            :credits
+            | :junk
+            | :material
+            | :sign
+            | :gear
+            | :path_resource
+            | :decor
+            | :fabkit
+            | :personal
         }
 
   @doc """
@@ -77,11 +86,23 @@ defmodule BezgelorWorld.Loot.Roller do
         DecorFinds.kill(profile, tier, Map.get(m, :gear, 1.0), DecorFinds.scale(config), rand)
       ])
     else
-      []
+      # (a thing with no family, of which an archived page lists a Settler's resources, gives these alone: the Squirg Burrow)
+      path_resource_drops(profile, Keyword.get(opts, :rand, &:rand.uniform/0))
     end
   end
 
   def roll(_profile, _opts), do: []
+
+  @doc """
+  The items a kill gives each player for themselves, beside `roll/2`'s for the party: one of each the config lists for
+  the creature (`personal`, none by default). An id the client has no item for is left out.
+  """
+  @spec personal(Profile.t(), map()) :: [drop()]
+  def personal(%Profile{creature_id: creature_id}, config) do
+    for id <- config |> Map.get(:personal, %{}) |> Map.get(creature_id, []),
+        {:ok, item} <- [BezgelorData.get_item(id)],
+        do: item_drop(%{id: id, q: item.quality_id}, 1, :personal)
+  end
 
   # -- credits ----------------------------------------------------------------------
 

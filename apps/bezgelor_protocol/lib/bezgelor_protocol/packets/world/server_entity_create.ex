@@ -73,7 +73,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   import Bitwise, only: [&&&: 2]
 
   alias BezgelorData.{Floors, Terrain}
-  alias BezgelorProtocol.{PacketWriter, StandingSpells}
+  alias BezgelorProtocol.{CreatureMovement, PacketWriter, StandingSpells}
   alias BezgelorProtocol.Packets.World.SpellInit
   alias BezgelorDb.WornCache
 
@@ -113,6 +113,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # (NonPlayer/CollectableUnit/Simple/AiTurret/SimpleCollidableEntityModel in
   # NexusForever). CollectableUnit: quest objects to gather from, e.g. the
   # Exile Supply Crates (12919) of "Scattered Supplies".
+  # The movement mode of one that swims (`walk_mode/2`)
+  @mode_swim 1
+
   @unit_model_types [
     @entity_type_nonplayer,
     @entity_type_collectable_unit,
@@ -197,6 +200,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   @stat_sheathed 15
   @stat_stand_state 12
   @stat_shield 20
+  # Unnamed in NexusForever (Unknown22): what the unit's absorb has left (`BezgelorWorld.Zone.PlayerResources`).
+  @stat_absorb 22
   @door_health 101
 
   # StatType values
@@ -860,6 +865,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     BaseHealth); without them a 200 + 50 per level placeholder
   - max_shield, shield (optional): the player's shield (property 41 and Stat 20). The client
     draws no shield bar on the unit without the maximum
+  - absorb (optional): what the player's absorb has left (Stat 22)
   - dead (optional): true for a dead player, created with health 0. The client
     derives a unit's dead state from that stat alone (create 0x140456960: dead
     when Health is 0, then the unit death 0x14045e740 puts it in the dead pose),
@@ -905,12 +911,14 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     max_shield = vital(spawn[:max_shield])
     shield = if max_shield, do: [{@stat_shield, @stat_type_integer, min(spawn[:shield] || max_shield, max_shield)}], else: []
 
+    absorb = if value = vital(spawn[:absorb]), do: [{@stat_absorb, @stat_type_integer, value}], else: []
+
     stats =
       [
         {@stat_health, @stat_type_integer, health},
         {@stat_level, @stat_type_integer, level},
         {@stat_sheathed, @stat_type_integer, 1}
-      ] ++ resources ++ shield
+      ] ++ resources ++ shield ++ absorb
 
     # Build properties - BaseHealth (Property 7) is required for max health display
     # Property format: {property_id, base_value, value} - both floats
@@ -1360,6 +1368,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       )
 
     stats = door_stand_state(stats, creature_state)
+    standing = standing_mode(creature_state)
     stats = node_stand_state(stats, spawn_def, creature_id)
 
     # Properties - BaseHealth for max health display
@@ -1407,18 +1416,21 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       # without the Walk bit 0x100 the client lowers a unit onto the terrain with.
       # (So is one on a prop of the map, where it walks, while it is there: `standing_mode/1`.)
       initial_commands:
-        if(spawn_def[:keep_height] || standing_mode(creature_state) == :raised,
+        if(spawn_def[:keep_height] || standing in [:raised, {:ashore, :raised}],
           do: :explicit,
           else: :client_defaults
         ),
       # (a spawn's own `mode`: 3, Free, for a unit placed tipped over, whose pitch and roll the client
       # applies only outside the Walk mode, BezgelorWorld.Zone.ScriptHooks)
-      mode: spawn_def[:mode] || creature_mode(creature_state, creature_id),
+      # (one that swims is made swimming where it does)
+      mode:
+        spawn_def[:mode] || creature_mode(creature_state, creature_id) ||
+          if(standing == :swim, do: @mode_swim),
       # (a spawn's own `scale`: a stand-in drawn at another creature's size, Scripts.InfestationShip's sealed breach)
       scale: spawn_def[:scale] || 1.0,
-      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse.
+      # A spell its spawn makes it wear (`BezgelorProtocol.StandingSpells`), except on a corpse and on one that thawed.
       spell_inits:
-        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead,
+        if(Map.get(Map.get(creature_state, :ai, %{}), :state) == :dead or Map.get(creature_state, :thawed) == true,
           do: [],
           else: StandingSpells.spell_inits(creature_id, entity.guid)
         )
@@ -1451,9 +1463,20 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   With `points`, for the way of one that fights, or the spot it stops at: `:raised` only when each of them is on its prop, as far as
   those places tell, or so far over the terrain that the client could not take it down there. Anywhere else the client stands it on
   the ground, as every other creature.
+
+  One that swims (`swims?/1`): `:swim` on its idle ways, and with `points` when all of them are in the water; else
+  `{:ashore, mode}`, so that nobody swims over land.
   """
-  @spec walk_mode(map(), [{number(), number(), number()}] | nil) :: non_neg_integer() | :raised
+  @spec walk_mode(map(), [{number(), number(), number()}] | nil) :: CreatureMovement.mode()
   def walk_mode(creature_state, points \\ nil) do
+    cond do
+      not swims?(creature_state) -> on_foot(creature_state, points)
+      points == nil or in_water?(creature_state, points) -> :swim
+      true -> {:ashore, on_foot(creature_state, points)}
+    end
+  end
+
+  defp on_foot(creature_state, points) do
     places = places_on_prop(creature_state)
 
     if places != [] and
@@ -1464,11 +1487,65 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   end
 
   @doc """
+  Does it swim (`swims` in its spawn definition, set once when it is made: `BezgelorWorld.Zone.CreatureWander.spawned/1`)?
+  The client picks a unit's animations by its mode (ModelSequenceByMode), and the models of fish have none for a walk, an
+  attack, a wound, or a death in Walk mode: they are stiff there. In Swim mode they have all of them.
+  """
+  @spec swims?(map()) :: boolean()
+  def swims?(%{spawn_def: %{swims: surface}} = creature_state) when surface not in [false, nil],
+    do: movement_mode(creature_state) == 0
+
+  def swims?(_creature_state), do: false
+
+  @doc "The mode a creature takes its route in (`CreatureMovement.spline_commands/3`): `:swim` for one that swims, else `movement_mode/1`."
+  @spec route_mode(map()) :: non_neg_integer() | :swim
+  def route_mode(creature_state),
+    do: if(swims?(creature_state), do: :swim, else: movement_mode(creature_state))
+
+  # Is it in the water at each of these points: not over the surface its home is under, and the water there not shallow? Where no
+  # terrain is known, the point itself has to be that far down.
+  @shallow 1.0
+  defp in_water?(%{spawn_def: %{swims: surface}} = creature_state, points)
+       when is_number(surface) do
+    Enum.all?(points, fn {x, y, z} ->
+      y <= surface and
+        surface - (Terrain.height_at(Map.get(creature_state, :world_id), x, z) || y) >= @shallow
+    end)
+  end
+
+  # (the height of the water over its home is not known: it swims there only)
+  defp in_water?(_creature_state, _points), do: false
+
+  @doc """
+  As `walk_mode/1`, for one that is at `point` or sets out from there with nobody to fight: one that swims was perhaps thrown
+  ashore, or left there when its fight ended, and is on foot until it is back in the water or at a place of its own.
+  """
+  @spec idle_mode(map(), {number(), number(), number()}) :: CreatureMovement.mode()
+  def idle_mode(%{spawn_def: %{swims: surface}} = creature_state, point)
+      when is_number(surface) do
+    own = List.wrap(Map.get(creature_state, :spawn_position)) ++ places_on_prop(creature_state)
+
+    if own != [] and near?(point, own, @prop_close),
+      do: walk_mode(creature_state),
+      else: walk_mode(creature_state, [point])
+  end
+
+  def idle_mode(creature_state, _point), do: walk_mode(creature_state)
+
+  @doc """
   As `walk_mode/2`, for one that something threw to `point`, or that died there. It keeps the height it had, so its places tell only
   close by whether the prop is still under it: farther away the floors of the map do (`BezgelorData.Floors`, for single events).
   """
-  @spec rest_mode(map(), {number(), number(), number()}) :: non_neg_integer() | :raised
+  @spec rest_mode(map(), {number(), number(), number()}) :: CreatureMovement.mode()
   def rest_mode(creature_state, point) do
+    cond do
+      not swims?(creature_state) -> at_rest(creature_state, point)
+      in_water?(creature_state, [point]) -> :swim
+      true -> {:ashore, at_rest(creature_state, point)}
+    end
+  end
+
+  defp at_rest(creature_state, point) do
     places = places_on_prop(creature_state)
 
     if places != [] and (near?(point, places, @prop_close) or floor?(creature_state, point)),
@@ -1502,7 +1579,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # (Where the files know nothing its places tell, as in a fight.)
   defp floor?(creature_state, {x, y, z} = point) do
     case Floors.at(Map.get(creature_state, :world_id), x, z) do
-      :unknown -> walk_mode(creature_state, [point]) == :raised
+      :unknown -> on_foot(creature_state, [point]) == :raised
       surfaces -> Enum.any?(surfaces, &match?({h, :floor} when abs(h - y) <= @prop_level, &1))
     end
   end
@@ -1512,7 +1589,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     case Map.get(creature_state, :ai) do
       %{state: :dead} -> rest_mode(creature_state, position)
       %{state: :combat} -> walk_mode(creature_state, [position])
-      _ -> walk_mode(creature_state)
+      _ -> idle_mode(creature_state, position)
     end
   end
 

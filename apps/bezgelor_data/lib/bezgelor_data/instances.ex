@@ -207,6 +207,8 @@ defmodule BezgelorData.Instances do
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
         stand_state: s["stand_state"],
+        # (how long after its death it is back, in ms; without it a killed unit stays dead: `Zone.InstanceHooks`)
+        comes_back_ms: s["comes_back_ms"],
         # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
@@ -240,6 +242,16 @@ defmodule BezgelorData.Instances do
   def phase_spawns(instance, difficulty, phase),
     do: Enum.filter(spawns(instance, difficulty), &(&1.phase == phase))
 
+  @doc "The spawns of one event of an adventure (its `adventure` block), of every variant and step; none for another event."
+  @spec event_spawns(instance() | nil, non_neg_integer()) :: [map()]
+  def event_spawns(instance, event_id) do
+    variants =
+      get_in(instance || %{}, ["adventure", "events", to_string(event_id), "variants"]) || []
+
+    phases = for v <- variants, {_step, phase} <- v["phases"] || %{}, uniq: true, do: phase
+    if phases == [], do: [], else: Enum.filter(spawns(instance, :normal), &(&1.phase in phases))
+  end
+
   @doc "The phases an instance's spawns are in, ascending."
   @spec phases(instance() | nil) :: [non_neg_integer()]
   def phases(instance), do: instance |> spawns(:normal) |> Enum.map(& &1.phase) |> Enum.uniq() |> Enum.sort()
@@ -266,6 +278,30 @@ defmodule BezgelorData.Instances do
         creature_id <- creature_ids(e["creature_id"]) ++ Enum.filter(List.wrap(e["defeated_by"]), &is_integer/1),
         into: %{},
         do: {creature_id, id}
+  end
+
+  @doc """
+  Every creature an expedition's waves send at the players, normal and veteran rows both: the `creatures` of the
+  `shiphand` block's `waves`, and those of its `holdouts` (each wave of `waves`, or of every one of the `variants`).
+  Not the friend an `escort` walks, nor the eggs of `death_spawns`: they are in the same block and nobody's foes.
+  """
+  @spec wave_attackers() :: MapSet.t(pos_integer())
+  def wave_attackers do
+    for %{"shiphand" => shiphand} <- all(),
+        creature <- pack_creatures(shiphand["waves"]) ++ holdout_creatures(shiphand["holdouts"]),
+        id <- creature_ids(creature),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp pack_creatures(waves), do: Enum.flat_map(waves || [], &(&1["creatures"] || []))
+
+  defp holdout_creatures(holdouts) do
+    for h <- holdouts || [],
+        waves <- h["variants"] || [h["waves"] || []],
+        wave <- waves,
+        %{"creature" => creature} <- wave,
+        do: creature
   end
 
   # A spawn that names no entity type of its own is a CollectableUnit (EntityType 8) when its

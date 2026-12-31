@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.RepairConcurrencyTest do
   use ExUnit.Case, async: false
 
-  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2]
+  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2, delete_account!: 1]
 
   alias BezgelorDb.{Characters, Inventory, Repo, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
@@ -19,7 +19,7 @@ defmodule BezgelorWorld.RepairConcurrencyTest do
   setup do
     :ok = Sandbox.checkout(Repo, sandbox: false)
     account = create_account("paid_repair")
-    on_exit(fn -> Sandbox.unboxed_run(Repo, fn -> Repo.delete!(account) end) end)
+    on_exit(fn -> Sandbox.unboxed_run(Repo, fn -> delete_account!(account.id) end) end)
 
     character = create_character!(account.id, %{level: 15})
     assert {:ok, %{gold: @credits}} = Inventory.modify_currency(character.id, :gold, @credits)

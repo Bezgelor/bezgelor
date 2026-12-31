@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1251, 1240).
+"""The door props of the expeditions' maps, and the door units bound to them (issues 1575, 1251, 1240, 3747, 3748).
 
     python3 -I tools/research/expedition_door_props.py --index <Patch/ClientData.index> [--check]
 
@@ -14,7 +14,7 @@ bound to it, if any. --check exits 1 when a bound spawn of the instance document
 its prop, or when a binding below names a prop the map does not have.
 
 The bindings (the generators read them: expedition_phases.py, shiphand_infestation.py, shiphand_rage_logic.py,
-shiphand_gauntlet.py):
+shiphand_gauntlet.py, shiphand_space_madness.py, shiphand_deep_space.py):
 
 * Evil from the Ether (world 3404): the capture's ten door units stand within 1 mm of a door prop each, nine of the
   map and one of the Shade's layout (STR_ShipHand_003 .6.dgn, placed as 7024516). Map/ShiphandHungerFromtheVoid has
@@ -41,6 +41,20 @@ shiphand_gauntlet.py):
   PRP_Fence_ProtostarSpaceGeneric_011, the model of the mission's own Creature2 48512 "Fence Gate - W2183 - Shiphand
   Gauntlet" (CreationTypeEnum 4); each gets that unit, open from the start. Its seven PRP_Shiphand_Door_000 lead
   behind the arenas and stay shut.
+* Space Madness (world 2149): no capture, but recordings of retail (SPACE_MADNESS_DOORS says which). Nine
+  PRP_Shiphand_Door_000 stand on the way from the shuttle to engineering: eight of Map/ShiphandSpaceMadness and the
+  Shuttle Corridor's, of the station's layout (STR_Ship_ShipHand_Custom_005 .1.dgn, prop 5799525, turned by half a
+  circle). Each gets Creature2 22494, as in Rage Logic: the mission's own row, 45811 "Shiphand Door - W2149", has the
+  animation prerequisite 4106. The shuttle's own airlock pair (props 130 and 131, PRP_Shiphand_Door_Airlock_000) needs
+  none: the client draws it open. The other ship doors lead nowhere the event goes and stay shut.
+* Deep Space Exploration (world 2188): recordings of retail as well (DEEP_SPACE_DOORS). The map holds the Galactic
+  Observer three times, right side up, on end and upside down, each with door props of its own, and the Steel Serpent.
+  Nine doors stand on the way: seven of Map/ShiphandDeepSpaceDisappearance on the three ships, the engine room's of the
+  upside-down ship's layout (STR_Ship_ShipHand_Custom_003 .3.dgn, prop 3032788) and Captain Rotfin's, the only door of
+  the Steel Serpent (PRP_Ikthian_Door_000). Each gets the mission's own row for its model, Creature2 49125 "Shiphand
+  Hull Door" or 50037 "Ikthian Barrier - Door". The Airlock Hatch of objective 2000 (Creature2 49043) is a ship door
+  too: the unit players use stands on prop 3371758, between the Starlab and the airlock of the ship on end. The
+  shuttles' airlock pairs (PRP_Shiphand_Door_Airlock_000) need none: the client draws them open.
 """
 import argparse
 import math
@@ -176,12 +190,129 @@ GAUNTLET_GATE_BASIS = (
     'client keeps an unbound door prop shut (issue 2720). Creature2 48512 "Fence Gate - W2183 - Shiphand Gauntlet" (CreationTypeEnum 4, '
     'display 28548, the prop\'s model: derived). Open from the start: designed (which step opened which gate is not in the data)')
 
+# Space Madness's doors (issue 3747), in the order the group meets them: (prop, position, yaw, which door, what the
+# recordings show, how it opens here). "How" is `True` (open from the start) or the entry of the instance document's
+# `shiphand` block (`BezgelorWorld.Scripts.Shiphand.Doors`): a `range` in metres, or the objective that opens it.
+SPACE_MADNESS_STATION = 5799525
+SPACE_MADNESS_DOOR = 22494
+SPACE_MADNESS_RANGE = 10.0
+SPACE_MADNESS_BY_ITSELF = {'range': SPACE_MADNESS_RANGE}
+SPACE_MADNESS_DOORS = [
+    ((135 << 32) | SPACE_MADNESS_STATION, [-35.29, 4.96, 316.61], -0.6, 'the Shuttle Corridor, before Major Lee Barmy',
+     'open when first seen, before the talk with him (7ieC9Iman2M 1:36, fmjwmw9I-Pw 0:04, XEB1TLO5KuE 0:12)', True),
+    (2801146, [-35.34, 5.15, 278.54], 180.0, "the airlock's outer door",
+     'shut, and opens by itself for who comes near (7ieC9Iman2M 1:51, fmjwmw9I-Pw 0:10.75, XEB1TLO5KuE 0:16.75); it shuts '
+     'behind the player (XEB1TLO5KuE 0:18.0)', SPACE_MADNESS_BY_ITSELF),
+    (2801143, [-35.36, 5.15, 263.2], 180.0, "the airlock's inner door",
+     'shut, and opens a second after the group has gathered in the airlock (objective 1602; XEB1TLO5KuE 0:18.0 and 0:19.0, '
+     'fmjwmw9I-Pw 0:13.25, 7ieC9Iman2M 1:53.25); open to a player who comes back (7ieC9Iman2M 6:48.75)',
+     {'open_on': {'event': 390, 'objective': 1602, 'status': 'succeeded'}}),
+    (2801138, [-35.32, 5.15, 215.17], 180.0, 'Access Control to the corridor',
+     'shut, and opens by itself for who comes near (7ieC9Iman2M 3:18)', SPACE_MADNESS_BY_ITSELF),
+    (2801064, [-72.28, 0.15, 140.0], -90.0, 'the corridor to the Research Lab',
+     'shut, and opens by itself for who comes near, before and after the deck computer, and shuts again (7ieC9Iman2M 7:33.5 and '
+     '9:53.25, XEB1TLO5KuE 5:29.5, fmjwmw9I-Pw 4:33.5)', SPACE_MADNESS_BY_ITSELF),
+    (2801029, [-0.55, 0.3, 79.03], 180.0, 'the Hazmat Storage Closet in the Research Lab',
+     'shut until the last wave of the lab is dead (fmjwmw9I-Pw 3:46, 7ieC9Iman2M 11:49.0); here the closet\'s control panel '
+     'and the suit stand inside it (WorldLocation2 37708) and are used before the waves, so a shut door would lock them in',
+     True),
+    (2801024, [20.97, -2.96, 150.97], -135.0, 'the Research Lab to the Livestock Containment',
+     'open when seen after the suit (7ieC9Iman2M 12:12)', True),
+    (2800992, [72.8, -2.94, 202.81], -135.0, 'the way into the Livestock Containment',
+     'open when first seen (7ieC9Iman2M 13:18.5)', True),
+    (2800572, [163.46, -2.94, 293.41], -135.0, 'the way into Engineering',
+     'open when first seen (7ieC9Iman2M 15:14.5)', True),
+]
+SPACE_MADNESS_DOOR_BASIS = (
+    'A door on the way (%s): %s, position and rotation derived, bound by ActivePropId (%s), since the client keeps an unbound door '
+    'prop shut (issue 3747). %s Guess: the unit, Creature2 22494 "Shiphand Door - W1232": the mission\'s own row, 45811 '
+    '"Shiphand Door - W2149", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws '
+    'shut for every player')
+
+
+def space_madness_door_basis(prop, where, seen):
+    if prop >= 2 ** 32:
+        what = ("prop %d of the station's layout STR_Ship_ShipHand_Custom_005 (.1.dgn, placed by Map/ShiphandSpaceMadness as prop %d)"
+                % (prop >> 32, prop & 0xFFFFFFFF))
+        rule = '(prop << 32) | placement'
+    else:
+        what, rule = "Map/ShiphandSpaceMadness's prop %d" % prop, "a map prop's own id"
+    return SPACE_MADNESS_DOOR_BASIS % (where, what, rule, 'Recordings of retail: %s.' % seen)
+
+# Deep Space Exploration's doors (issue 3748), as SPACE_MADNESS_DOORS, in the order the recordings meet them. The ranges:
+# 10 m, as in Space Madness; the client's own anchor on Captain Rotfin's door; and 13 m for the upside-down airlock's
+# door, whose origin hangs 8 m above the floor (10 m along the floor).
+DEEP_SPACE_UPSIDE_DOWN = 3032788
+DEEP_SPACE_ROTFINS_DOOR = 3717601
+# The unit of a door, by its model: (Creature2, display, name, its description).
+DEEP_SPACE_HULL_DOOR = (49125, 24764, 'Shiphand Hull Door', 'Shiphand Hull Door - Shiphand: Deep-Space Disappearance')
+DEEP_SPACE_IKTHIAN_DOOR = (50037, 30114, 'Ikthian Barrier - Door', 'Ikthian Barrier - Door - PE447 - W2188')
+DEEP_SPACE_BY_ITSELF = {'range': 10.0}
+DEEP_SPACE_ROTFIN = {'range': 12.0}
+DEEP_SPACE_HANGING = {'range': 13.0}
+DEEP_SPACE_RANGE_BASIS = {
+    10.0: 'The distance is designed: 10 m, as in Space Madness',
+    12.0: 'The distance is the radius of the client\'s own anchor on the door, WorldLocation2 39522 (12 m; derived)',
+    13.0: 'The distance is designed: 13 m from the prop, whose origin hangs 8 m above the floor of the upside-down ship, so 10 m '
+          'along the floor, as in Space Madness',
+}
+DEEP_SPACE_DOORS = [
+    (3371749, [1009.69, 4.86, -866.41], -180.0, 'the Galactic Observer right side up, the airlock to the Starlab',
+     'shut, and opens by itself for who comes near (diqMhhqKxmM 1:16.75, 2UgIv7TrNeM 0:50)', DEEP_SPACE_BY_ITSELF),
+    (3371755, [1128.14, 14.97, -863.23], -180.0, 'the Galactic Observer right side up, the corridor to the Starhelm Command Deck',
+     'shut, and opens by itself for who comes near (diqMhhqKxmM 1:40.66, 2UgIv7TrNeM 1:10)', DEEP_SPACE_BY_ITSELF),
+    (DEEP_SPACE_ROTFINS_DOOR, [-441.55, -88.12, -608.63], -90.0, "the Steel Serpent, the central hall to Captain Rotfin's Command Quarters",
+     'shut, and opens for who comes near while the step is to infiltrate the quarters (diqMhhqKxmM 11:21.5, 2UgIv7TrNeM 12:16, '
+     'jivxnj7UcLQ 18:21, p81teNkaTyc 14:10); nobody stood before it earlier, so that it would open before that step is a guess',
+     DEEP_SPACE_ROTFIN),
+    (3371756, [1094.89, -65.05, 1176.1], -180.0, 'the Galactic Observer on end, the Starhelm Command Deck to the corridor',
+     'open when first seen, by the maintenance drone (diqMhhqKxmM 13:50, 2UgIv7TrNeM 15:16, jivxnj7UcLQ 24:52)', True),
+    (3371759, [1026.97, 32.51, 1075.12], -180.0, 'the Galactic Observer on end, the Starlab to the Cryo-Cabin',
+     'open when first seen, by the maintenance drone (diqMhhqKxmM 15:23, 2UgIv7TrNeM 16:40, jivxnj7UcLQ 26:07)', True),
+    (3371763, [-1032.96, -5.32, 863.49], -180.0, 'the Galactic Observer upside down, the airlock to the Starlab',
+     'shut, and opens by itself for who comes near (diqMhhqKxmM 16:11.25, 2UgIv7TrNeM 17:25.33)', DEEP_SPACE_HANGING),
+    ((11230 << 32) | DEEP_SPACE_UPSIDE_DOWN, [-1069.81, -0.35, 1124.71], -90.0,
+     'the Galactic Observer upside down, the corridor to the Engine Room',
+     'open when first seen (diqMhhqKxmM 17:29, 2UgIv7TrNeM 19:05)', True),
+    (3368941, [1009.67, 4.83, -1004.13], -180.0, 'the Galactic Observer righted, the Datacenter to the Cryo-Cabin',
+     'shut, and opens by itself for who comes near (diqMhhqKxmM 18:56.3, 2UgIv7TrNeM 20:46)', DEEP_SPACE_BY_ITSELF),
+    (3368943, [1009.67, 4.83, -963.87], -180.0, 'the Galactic Observer righted, the Cryo-Cabin to the Starlab',
+     'shut, and opens by itself for who comes near (diqMhhqKxmM 18:58.6, 2UgIv7TrNeM 20:49)', DEEP_SPACE_BY_ITSELF),
+]
+# The Airlock Hatch of objective 2000: the door prop it stands on, its position and yaw.
+DEEP_SPACE_HATCH = (3371758, [1026.97, 32.51, 1173.02], -180.0)
+DEEP_SPACE_HATCH_BASIS = (
+    '. The hatch is the ship door between the Starlab and the airlock, Map/ShiphandDeepSpaceDisappearance\'s prop %d, 1.2 m from the '
+    'anchor (position and rotation: derived): Creature2 49043 wears that door\'s model (display 24764), and in a recording of retail the '
+    'shut door itself is what the player opens (diqMhhqKxmM 15:43 to 15:47; reference). Bound by ActivePropId (a map prop\'s own id), since '
+    'the client draws the unbound prop as a second, shut door before it (issue 3748)' % DEEP_SPACE_HATCH[0])
+
+
+def deep_space_door(prop):
+    """The unit of the door on that prop: (Creature2, display, name, description)."""
+    return DEEP_SPACE_IKTHIAN_DOOR if prop == DEEP_SPACE_ROTFINS_DOOR else DEEP_SPACE_HULL_DOOR
+
+
+def deep_space_door_basis(prop, where, seen):
+    if prop >= 2 ** 32:
+        what = ("prop %d of the ship's layout STR_Ship_ShipHand_Custom_003 (.3.dgn, placed by Map/ShiphandDeepSpaceDisappearance as prop %d)"
+                % (prop >> 32, prop & 0xFFFFFFFF))
+        rule = '(prop << 32) | placement'
+    else:
+        what, rule = "Map/ShiphandDeepSpaceDisappearance's prop %d" % prop, "a map prop's own id"
+    return ('A door on the way (%s): %s, position and rotation derived, bound by ActivePropId (%s), since the client keeps an unbound '
+            'door prop shut (issue 3748). Recordings of retail: %s. Creature2 %d "%s" (CreationTypeEnum 4, display %d, the '
+            'prop\'s model) is the mission\'s own row (derived)'
+            % (where, what, rule, seen, deep_space_door(prop)[0], deep_space_door(prop)[3], deep_space_door(prop)[1]))
+
 
 WORLDS = {
     3404: ('Map/ShiphandHungerFromtheVoid', 'evil-from-the-ether'),
     1232: ('Map/ShiphandInfestation', 'infestation'),
     1627: ('Map/ShiphandRageLogic', 'rage-logic'),
     2183: ('Map/ShiphandGauntlet', 'the-gauntlet'),
+    2149: ('Map/ShiphandSpaceMadness', 'space-madness'),
+    2188: ('Map/ShiphandDeepSpaceDisappearance', 'deep-space-exploration'),
 }
 
 
@@ -236,7 +367,9 @@ def main():
     named = {3404: set(EFTE_BINDINGS.values()),
              1232: {p for p, _, _ in INFESTATION_DOORS},
              1627: {p for p, _, _ in RAGE_LOGIC_DOORS},
-             2183: {p for p, _, _ in GAUNTLET_AIRLOCK_DOORS + GAUNTLET_GATES}}
+             2183: {p for p, _, _ in GAUNTLET_AIRLOCK_DOORS + GAUNTLET_GATES},
+             2149: {d[0] for d in SPACE_MADNESS_DOORS},
+             2188: {d[0] for d in DEEP_SPACE_DOORS} | {DEEP_SPACE_HATCH[0]}}
     for world, (map_path, slug) in sorted(WORLDS.items()):
         props = door_props(args.index, map_path)
         doc = json.load(open(os.path.join(ROOT, 'apps/bezgelor_data/priv/data/instances/%s.json' % slug)))

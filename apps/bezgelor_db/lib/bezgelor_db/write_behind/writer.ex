@@ -31,13 +31,22 @@ defmodule BezgelorDb.WriteBehind.Writer do
   whatever was queued in between and exits. A writer started for the same
   character meanwhile waits for it to exit before running anything, so a
   character's jobs never run out of order.
+
+  Every transaction ends with a **receipt** (`BezgelorDb.WriteBehind.Receipts`): the number of the
+  last job it wrote. A transaction that looks failed may have been committed (the connection was
+  lost before the answer came, or the writer ended before it took the job off the queue), so before
+  a job is tried again, and before the first job of a new writer, the receipt is read: a job it
+  covers is done, and is not written a second time.
+
+  A **confirmed** job (`BezgelorDb.WriteBehind.confirm/4`: a quest hand-in, a payment) has a
+  transaction of its own, which commits only once it is on the disk.
   """
 
   use GenServer, restart: :transient, shutdown: 30_000
 
   alias BezgelorDb.Repo
   alias BezgelorDb.WriteBehind
-  alias BezgelorDb.WriteBehind.Tables
+  alias BezgelorDb.WriteBehind.{Receipts, Tables}
 
   require Logger
 
@@ -82,6 +91,9 @@ defmodule BezgelorDb.WriteBehind.Writer do
       backoff: false,
       # After a failed batch: one job at a time up to (and with) this seq.
       single_until: nil,
+      # Read the receipt before the next job: an earlier try may have been committed. Until a job turns out
+      # not to be covered: then none behind it is.
+      check_receipt: true,
       blocked: blocked,
       settings: s
     }
@@ -148,6 +160,17 @@ defmodule BezgelorDb.WriteBehind.Writer do
   defp next(%{single_until: until} = state, seq, job) when is_integer(until) and seq <= until,
     do: step(state, seq, job)
 
+  # A confirmed job is alone in its transaction.
+  defp next(state, seq, %{confirm: true} = job), do: step(%{state | single_until: nil}, seq, job)
+
+  # Jobs an earlier try may have written are looked at one by one.
+  defp next(%{check_receipt: true} = state, seq, job) do
+    case written?(state, seq) do
+      {:ok, false} -> batch(%{state | single_until: nil, check_receipt: false}, seq, job)
+      _ -> step(%{state | single_until: seq}, seq, job)
+    end
+  end
+
   defp next(state, seq, job), do: batch(%{state | single_until: nil}, seq, job)
 
   # -- batches ----------------------------------------------------------------------
@@ -158,7 +181,9 @@ defmodule BezgelorDb.WriteBehind.Writer do
 
     outcome =
       transaction(state, fn ->
-        state |> collect({seq, job}, [], 1, started) |> Enum.reverse()
+        done = collect(state, {seq, job}, [], 1, started)
+        Receipts.write(state.character_id, done |> hd() |> elem(0))
+        Enum.reverse(done)
       end)
 
     {reached, n} = Process.delete(@reached)
@@ -173,7 +198,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
             "running them one at a time: #{inspect(reason, limit: 8)}"
         )
 
-        %{state | single_until: reached}
+        %{state | single_until: reached, check_receipt: true}
     end
   end
 
@@ -203,6 +228,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
       done
     else
       with {_, next_job} = next <- Tables.next_job(cid, seq),
+           false <- Map.get(next_job, :confirm, false),
            true <- lock_group(job.tag) == lock_group(next_job.tag) do
         collect(state, next, done, n + 1, started)
       else
@@ -216,6 +242,10 @@ defmodule BezgelorDb.WriteBehind.Writer do
   # the character (including a foreign-key check) or take the other lock.
   defp lock_group(:currency), do: :currency
   defp lock_group(:inventory), do: :inventory
+  # Takes the character's row, then the slots, as a craft does.
+  defp lock_group(:satchel), do: :satchel
+  # Takes the character's row, then the account's wallet.
+  defp lock_group(:rewards), do: :rewards
   defp lock_group(_tag), do: :other
 
   # After the commit: take the jobs off the queue, run their callbacks, report them.
@@ -260,20 +290,50 @@ defmodule BezgelorDb.WriteBehind.Writer do
     else
       started = now()
 
-      result = transaction(state, fn -> ok_or_rollback(attempt(job, &reason_of/1)) end)
+      result =
+        transaction(
+          state,
+          fn ->
+            if state.check_receipt and Receipts.written?(cid, seq) do
+              Logger.warning("[WriteBehind] #{job.what} for character #{cid} was written by an earlier try")
+              :before
+            else
+              # Nested, as in a batch: a job that rolled back a transaction of its own must not meet the
+              # receipt's query.
+              case Repo.transaction(fn -> ok_or_rollback(attempt(job, &reason_of/1)) end) do
+                {:ok, :ok} -> Receipts.write(cid, seq)
+                {:error, reason} -> Repo.rollback(reason)
+              end
+
+              :now
+            end
+          end,
+          Map.get(job, :confirm, false)
+        )
 
       case result do
-        {:ok, :ok} ->
+        {:ok, written} ->
           took = now() - started
-          Tables.delete_job(cid, seq)
-          call_after(job, :ok)
+          done(job, cid, seq, :ok)
           written(job, cid, took, now(), 1)
-          %{state | attempts: 0, outage: 0}
+          %{state | attempts: 0, outage: 0, check_receipt: written == :before}
 
         {:error, reason} ->
           failed(state, seq, job, reason)
       end
     end
+  end
+
+  # The last job of a transaction that is over. A confirmed job's answer goes out before the job leaves the queue:
+  # someone waits for it, and a writer that ends in between gives it again.
+  defp done(%{confirm: true} = job, cid, seq, result) do
+    call_after(job, result)
+    Tables.delete_job(cid, seq)
+  end
+
+  defp done(job, cid, seq, result) do
+    Tables.delete_job(cid, seq)
+    call_after(job, result)
   end
 
   # The first wait is logged, then one in this many: every character's writer says the same thing.
@@ -300,7 +360,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
     })
 
     Process.send_after(self(), :retry, delay)
-    %{state | outage: outage, backoff: true}
+    %{state | outage: outage, backoff: true, check_receipt: true}
   end
 
   defp failed(state, seq, job, reason) do
@@ -313,8 +373,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
         "[WriteBehind] #{job.what} for character #{cid} dropped after #{attempts} attempts: #{inspect(reason, limit: 8)}"
       )
 
-      Tables.delete_job(cid, seq)
-      call_after(job, {:error, reason})
+      done(job, cid, seq, {:error, reason})
 
       :telemetry.execute([:bezgelor_db, :write_behind, :dropped], %{count: 1}, %{
         tag: job.tag,
@@ -323,7 +382,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
         reason: reason
       })
 
-      %{state | attempts: 0, outage: 0}
+      %{state | attempts: 0, outage: 0, check_receipt: true}
     else
       delay = backoff_ms(state, attempts)
 
@@ -338,7 +397,7 @@ defmodule BezgelorDb.WriteBehind.Writer do
       })
 
       Process.send_after(self(), :retry, delay)
-      %{state | attempts: attempts, outage: 0, backoff: true}
+      %{state | attempts: attempts, outage: 0, backoff: true, check_receipt: true}
     end
   end
 
@@ -376,13 +435,14 @@ defmodule BezgelorDb.WriteBehind.Writer do
   # wait for the commit, and are forgotten on a rollback (the job runs again).
   # Never raises: `{:ok, value}` or `{:error, reason}`; `{:error, :rollback}` when
   # a job rolled back a transaction of its own and returned as if it had not.
-  defp transaction(state, fun) do
+  # `on_disk?`: the commit waits for the disk (a confirmed job).
+  defp transaction(state, fun, on_disk? \\ false) do
     WriteBehind.defer_overlay_clears()
 
     result =
       try do
         Repo.transaction(fn ->
-          if state.settings[:async_commit],
+          if state.settings[:async_commit] and not on_disk?,
             do: Repo.query!("SET LOCAL synchronous_commit TO OFF")
 
           fun.()
@@ -396,6 +456,15 @@ defmodule BezgelorDb.WriteBehind.Writer do
 
     WriteBehind.end_deferred_overlay_clears(match?({:ok, _}, result))
     result
+  end
+
+  # A read of its own: with the database out of reach the job's own try says so.
+  defp written?(state, seq) do
+    {:ok, Receipts.written?(state.character_id, seq)}
+  rescue
+    _ -> :error
+  catch
+    :exit, _ -> :error
   end
 
   defp ok_or_rollback(:ok), do: :ok

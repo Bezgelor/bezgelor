@@ -60,6 +60,8 @@ Game: Here is your report. ... You wrote: I killed three yetis and the tracker s
 | `/c bug confirm 12` | Report 12 was fixed, and it works now for you (see "Fixed: please check it") |
 | `/c bug reopen 12` and your words | Report 12 was fixed, but it still happens: say what you see |
 | `/c bug retest` | Your fixed reports that wait for you to check them |
+| `/c bug withdraw 12` | Take back report 12 (see "Take back a report") |
+| `/c bug restore 12` | Bring report 12 back |
 | `/c bug help` | A short reminder of these commands |
 
 When the quest list comes up, the quest you track is number 1. If you just asked
@@ -122,6 +124,24 @@ Kit's *My reports* and *News* show the same lines.
 
 You can only answer your own reports. A fix the developers have made but that is not on the
 server yet shows as **fixed, coming with the next server update**.
+
+### Take back a report
+
+You can withdraw a report you no longer need, for example one you sent twice, as long as it is not fixed or closed.
+There are three ways:
+
+- type `/c bug withdraw 12` (your report's number; `/c bug list` shows it);
+- press **Delete** at the report in the Field Kit's *My reports*;
+- press **Delete** at the report under [My bug reports](/dashboard/bug-reports) on the website.
+
+The report leaves your list in the game, and you get no more mail about it. The team keeps a copy. The website still
+shows it, in gray.
+
+To undo it, type `/c bug restore 12` or press **Undo** on the website.
+
+A withdrawn report still counts toward the hourly limit below.
+
+### How often you can report
 
 You can send a report every 10 seconds, and up to 20 in an hour. If you reach the limit, `/c bug`
 tells you straight away how long to wait, before you write anything. A report that was already

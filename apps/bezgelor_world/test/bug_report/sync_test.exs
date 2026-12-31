@@ -210,6 +210,77 @@ defmodule BezgelorWorld.BugReport.SyncTest do
     assert_receive {:event, :reply_sent, %{status: "fixed"}}
   end
 
+  describe "a report its player withdrew" do
+    defp withdraw(ctx, report), do: {:ok, _} = BugReports.withdraw(ctx.account.id, report.id)
+
+    # Runs `fun` once, in the sync job itself, right after its first `event`: what a player does while a run goes on.
+    defp during_the_run(event, fun) do
+      handler = "during-the-run-#{System.unique_integer([:positive])}"
+
+      once = fn _event, _m, _meta, _ ->
+        :telemetry.detach(handler)
+        fun.()
+      end
+
+      :telemetry.attach(handler, [:bezgelor, :bug, event], once, nil)
+      on_exit(fn -> :telemetry.detach(handler) end)
+    end
+
+    test "gets no bead, no status and no mail; the undo brings it to the tracker's state, with the mail", ctx do
+      new = file_report(ctx)
+      withdraw(ctx, new)
+      assert {:ok, %{filed: 0}} = Sync.run(ctx.opts)
+      assert %{status: "withdrawn", bead_id: nil} = BugReports.get(new.id)
+
+      report = file_report(ctx)
+      {:ok, %{filed: 1}} = Sync.run(ctx.opts)
+      withdraw(ctx, report)
+      br!(ctx, ["close", BugReports.get(report.id).bead_id, "--reason", "Fixed: it counts again"])
+      assert {:ok, %{changed: 0, mailed: 0}} = Sync.run(ctx.opts)
+      assert BugReports.get(report.id).status == "withdrawn"
+      assert mails(ctx) == []
+
+      {:ok, %{status: "filed"}} = BugReports.restore(ctx.account.id, report.id)
+      assert {:ok, %{changed: 1, mailed: 1}} = Sync.run(ctx.opts)
+      assert BugReports.get(report.id).status == "fixed"
+      assert [_fixed] = mails(ctx)
+    end
+
+    test "withdrawn after the run read its reports: no bead is made for it", ctx do
+      file_report(ctx)
+      second = file_report(ctx)
+      during_the_run(:filed, fn -> withdraw(ctx, second) end)
+
+      assert {:ok, %{filed: 1}} = Sync.run(ctx.opts)
+      assert %{status: "withdrawn", bead_id: nil, withdrawn_from: "received"} = BugReports.get(second.id)
+      assert {:ok, [_first]} = Br.list_reports(ctx.opts)
+    end
+
+    test "withdrawn while the statuses are mirrored: it stays withdrawn, without a mail", ctx do
+      first = file_report(ctx)
+      second = file_report(ctx)
+      {:ok, _} = Sync.run(ctx.opts)
+      for r <- [first, second], do: br!(ctx, ["close", BugReports.get(r.id).bead_id, "--reason", "Fixed: x"])
+      during_the_run(:status_changed, fn -> withdraw(ctx, second) end)
+
+      assert {:ok, %{changed: 1, mailed: 1}} = Sync.run(ctx.opts)
+      assert BugReports.get(first.id).status == "fixed"
+      assert %{status: "withdrawn", withdrawn_from: "fixed", notified_status: nil} = BugReports.get(second.id)
+      assert [_first] = mails(ctx)
+    end
+
+    test "withdrawn between its new status and the mail about it: no mail", ctx do
+      report = file_report(ctx)
+      {:ok, _} = Sync.run(ctx.opts)
+      br!(ctx, ["update", BugReports.get(report.id).bead_id, "--add-label", "confirmed"])
+      during_the_run(:status_changed, fn -> withdraw(ctx, report) end)
+
+      assert {:ok, %{changed: 1, mailed: 0}} = Sync.run(ctx.opts)
+      assert %{status: "withdrawn", withdrawn_from: "confirmed"} = BugReports.get(report.id)
+      assert mails(ctx) == []
+    end
+  end
+
   test "no br or no workspace is an error, not a crash", ctx do
     assert {:error, :br_not_found} = Sync.run(workspace: ctx.dir, br_path: "/nonexistent/br")
     empty = Path.join(System.tmp_dir!(), "no-beads-#{System.unique_integer([:positive])}")

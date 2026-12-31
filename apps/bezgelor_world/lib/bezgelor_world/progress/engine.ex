@@ -481,6 +481,8 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:item_acquired, item_id}),
     do: [{:item_acquired, item_id, 0, 1}] ++ for(plug <- Housing.kit_plugs(item_id), do: {:plug_kit, plug, 0, 1})
 
+  # a multi-kill (`Zone.KillChains`): objectId = CombatReward id (4 Double Kill, 5 Triple Kill, ...)
+  def probes({:combat_reward, id}), do: [{:combat_reward, id, 0, 1}]
   # an item used up (ItemConsume, type 80): objectId = Item2
   def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
   # a spell the player cast, once a cast (Zone.Instance sends it for the spells an achievement counts): objectId = Spell4

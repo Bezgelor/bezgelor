@@ -319,6 +319,31 @@
   },
   {
    "world_id": 51,
+   "creature_id": 56492,
+   "entity_type": 0,
+   "position": [
+    5118.834,
+    -904.511,
+    -2268.43
+   ],
+   "rotation": [
+    0.3788,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 27002,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 4749,
+   "role": "scenery",
+   "basis": "The Pack Kurg of 'Deliver the Supplies' (4749, Galeras; GitHub #3967) once it has arrived at Tempest Refuge. No capture has it. Creature2 56492 ('Q4749 - Flavor Vispreq - Pack Kurg'), whose visibility prerequisite 6528 is the quest achieved or completed. It stands where the client's Spline2 4323 of the escort ends, turned as its last stretch runs; in a recording of the live quest (https://www.youtube.com/watch?v=YF28O2IInvY&t=4949) the kurg stands there.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 57177,
    "entity_type": 0,
    "position": [
@@ -741,6 +766,58 @@
    "role": "scenery",
    "basis": "A Health Boost of \"Road Kill\" (5535, 5722), the heart that repairs the hoverbike: one of the ten places where Jabbithole's users saw it (Datacube creatures/12103, whole metres; the middle of the square metre), on the ground there. Only the rider of a Corpse Rider sees it (its visibility prerequisite 18663, which Zone.RunOver applies). Its return after 30 s is a guess.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24667,
+   "entity_type": 10,
+   "position": [
+    3823.77,
+    -1065.226,
+    811.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 1283,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5532,
+   "role": "scenery",
+   "basis": "The smoldering floor of the Squirg Cave after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 24667 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ground)') is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 574 ('Ground Smolder') is the VisualEffect 12747 it wears (BezgelorData.CreatureVisualEffects). A recording of the live game has the floor black and burning round the place of the bomb (https://www.youtube.com/watch?v=1xsZ9J9W2D0&t=761); that it stands on the step's marker (WorldLocation2 17938), where the bomb lay, is worked out from it.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 25487,
+   "entity_type": 10,
+   "position": [
+    3823.77,
+    -1056.0,
+    811.093
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "keep_height": true,
+   "area_id": 1283,
+   "display_info": 21529,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5532,
+   "role": "scenery",
+   "basis": "The slime that runs from the Squirg queen's egg after 'If You Can't Beat Them, Blow Them Up' (5532 Exile, 5719 Dominion). No capture has it. Creature2 25487 ('Q5532 - Squirg Queen Egg Destroyed Visual (Ceiling)') is shown by its own visibility prerequisite 8165 to who has done the munitions step, and its action set 622 ('Slime') is the VisualEffect 13107 it wears (BezgelorData.CreatureVisualEffects), an ooze a few metres long. In recordings of the live game it runs from the lower end of the egg, over the bomb (https://www.youtube.com/watch?v=HIdwWEYKnos&t=3337), so it hangs over the step's marker (WorldLocation2 17938), inside the egg. The height, 3 m above the egg's tip, was found by comparing pictures of the client with the recording, to about 1.5 m.",
+   "provenance": "derived"
   },
   {
    "world_id": 426,
@@ -1829,7 +1906,7 @@
    "entity_type": 10,
    "position": [
     -471.4591,
-    -903.8382,
+    -910.409,
     -3359.4692
    ],
    "rotation": [
@@ -1845,7 +1922,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -1979,7 +2056,7 @@
    "entity_type": 10,
    "position": [
     -498.1419,
-    -906.341,
+    -907.511,
     -3315.8249
    ],
    "rotation": [
@@ -1995,7 +2072,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2004,7 +2081,7 @@
    "entity_type": 10,
    "position": [
     -564.4246,
-    -905.752,
+    -906.747,
     -3272.8077
    ],
    "rotation": [
@@ -2020,7 +2097,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2029,7 +2106,7 @@
    "entity_type": 10,
    "position": [
     -517.0348,
-    -908.2774,
+    -910.828,
     -3280.6141
    ],
    "rotation": [
@@ -2045,7 +2122,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Invisible Burning (Creature2 46049, 'For Use In Elderoot Refuge', action set 2046 'Burning Ground'), the camp of Elderoot Refuge on fire once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places it: twelve fires over the camp, each beside a different captured spawn of the refuge at its ground height, drawn with the Elderoot Fire model (display 23000) as on that server, where the InvisibleMan model of its own display group showed no fire. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2104,7 +2181,7 @@
    "entity_type": 0,
    "position": [
     -524.6719,
-    -907.99,
+    -908.674,
     -3295.8659
    ],
    "rotation": [
@@ -2121,7 +2198,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46754, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2156,7 +2233,7 @@
    "entity_type": 0,
    "position": [
     -520.3993,
-    -905.3,
+    -908.155,
     -3310.6257
    ],
    "rotation": [
@@ -2173,7 +2250,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46755, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2286,7 +2363,7 @@
    "entity_type": 0,
    "position": [
     -512.4249,
-    -905.3,
+    -907.699,
     -3313.0437
    ],
    "rotation": [
@@ -2303,7 +2380,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Fleeing Everstar Settler (Creature2 46757, 'Elderoot is dead'), shown once 8784 is achieved (prerequisiteIdVisibility 18402); they run about in a panic (BezgelorWorld.Scripts.ElderootRefugeAftermath). No capture places them; Jabbithole's users saw 'Fleeing Everstar Settler' about (-530 to -470, -910, -3300), the camp where they stand here. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2338,7 +2415,7 @@
    "entity_type": 0,
    "position": [
     -533.6121,
-    -907.99,
+    -908.619,
     -3292.1223
    ],
    "rotation": [
@@ -2355,7 +2432,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Weeping Everstar Settler (Creature2 46056), shown once 8784 is achieved (prerequisiteIdVisibility 18402). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2443,7 +2520,7 @@
    "entity_type": 10,
    "position": [
     -522.1902,
-    -905.3,
+    -908.253,
     -3309.7543
    ],
    "rotation": [
@@ -2461,7 +2538,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46017, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2497,7 +2574,7 @@
    "entity_type": 10,
    "position": [
     -533.2036,
-    -907.99,
+    -908.508,
     -3292.6676
    ],
    "rotation": [
@@ -2515,7 +2592,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46019, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2524,7 +2601,7 @@
    "entity_type": 0,
    "position": [
     -506.6025,
-    -905.3,
+    -907.375,
     -3317.4461
    ],
    "rotation": [
@@ -2542,7 +2619,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46020, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2551,7 +2628,7 @@
    "entity_type": 0,
    "position": [
     -521.086,
-    -907.99,
+    -908.86,
     -3296.0676
    ],
    "rotation": [
@@ -2569,7 +2646,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 51365, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2605,7 +2682,7 @@
    "entity_type": 10,
    "position": [
     -532.4174,
-    -907.99,
+    -909.323,
     -3286.756
    ],
    "rotation": [
@@ -2623,7 +2700,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess",
+   "basis": "Dead settler or defender of Elderoot Refuge (Creature2 46022, action set 2665 'Dead Villagers'), shown once 8784 is achieved (prerequisiteIdVisibility 18402), lying (StandState 9, a guess). No capture places them: beside the captured NPCs of the refuge (Queen Myala 28843, Kholov 46139, Valian 36326) at their ground height. Positions from the Wildstarproject's NexusForever world data (EverstarGrove.sql, 'Elderoot Refuge aftermath'), which marks every position approximate: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2707,7 +2784,7 @@
    "entity_type": 10,
    "position": [
     -508.0,
-    -905.3,
+    -908.625,
     -3306.5
    ],
    "rotation": [
@@ -2724,7 +2801,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -2759,7 +2836,7 @@
    "entity_type": 10,
    "position": [
     -523.0,
-    -907.99,
+    -910.188,
     -3289.5
    ],
    "rotation": [
@@ -2776,7 +2853,7 @@
    "respawn_time_ms": 0,
    "quest_id": 8784,
    "role": "scenery",
-   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess",
+   "basis": "Livingroot Keeper (Scorched) (Creature2 28826), shown once 8784 is achieved or completed (prerequisiteIdVisibility 10009). No capture or table places it (nor its living versions): beside the captured NPCs of the refuge camp at their ground height, lying (StandState 9). Positions from the Wildstarproject's NexusForever world data: guess; height: the client's terrain under it (tools/placement_check, #2274)",
    "provenance": "guess"
   },
   {
@@ -3631,6 +3708,34 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 28470,
+   "entity_type": 10,
+   "position": [
+    3972.1,
+    -746.57,
+    -6108.08
+   ],
+   "rotation": [
+    3.1416,
+    -0.24,
+    0.0
+   ],
+   "area_id": 1476,
+   "display_info": 21391,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "mode": 3,
+   "active_prop_id": 5649294,
+   "quest_id": 6181,
+   "role": "scenery",
+   "basis": "Vicious Vlogg's crashed ship, where \"Light the Sky\" (quest 6181, Dominion 6518) is handed in (B smiley, 4K, https://www.youtube.com/watch?v=hQAoL32hfV0&t=854, 14:14 to 14:20; Kirsti, 2015, https://www.youtube.com/watch?v=BLIwDKDgPAk&t=236). The blue wreck seen there is a prop of the client's map (world 1421, PRP_Ship_SmugglerFighterCrashed, uid 5649294, scale 0.86, tipped by 13.8 degrees). The unit stands for that prop (`active_prop_id`): the client draws the blue wreck itself as the unit, with the smoke of its Creature2ActionSet 775, as recorded; without it the unit's own rust brown ship stands in the blue one (both seen in the client). Shown by its Prerequisite 10463. No capture has it: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 44779,
    "entity_type": 10,
    "position": [
@@ -3653,6 +3758,262 @@
    "role": "scenery",
    "basis": "Farside's ship home for the Dominion, at Virtue's Landing (WorldLocation2 36743, 40 m) (#309): where Jabbithole's users saw it, beside the landing of the ship from Illium, 0.5 m under the stored height (cut toward zero); the archive has no rotation.",
    "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 43985,
+   "entity_type": 10,
+   "position": [
+    5896.416,
+    -495.76,
+    -4948.585
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Touchdown Site Bravo (issue 3952), on its marker, WorldLocation2 44177, facing as that row does. Jabbithole's users saw it at (5896, -4949) (https://datacube.nexus/#/creatures/1939). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29721,
+   "entity_type": 10,
+   "position": [
+    4435.756,
+    -712.594,
+    -5661.167
+   ],
+   "rotation": [
+    0.6408,
+    0.0,
+    0.0
+   ],
+   "area_id": 1491,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Walker's Landing (issue 3952), on its marker, WorldLocation2 37627, facing as that row does. Jabbithole's users saw it at (4435, -5661) (https://datacube.nexus/#/creatures/7247). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 43850,
+   "entity_type": 10,
+   "position": [
+    5358.342,
+    -495.654,
+    -4554.475
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Sovereign's Landing (issue 3952), on its marker, WorldLocation2 44178, facing as that row does. Jabbithole's users saw it at (5359, -4554) (https://datacube.nexus/#/creatures/2661). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29723,
+   "entity_type": 10,
+   "position": [
+    4131.321,
+    -705.334,
+    -5229.746
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1490,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Farside's Ship to Virtue's Landing (issue 3952), on its marker, WorldLocation2 37633, facing as that row does. Jabbithole's users saw it at (4129, -5229) (https://datacube.nexus/#/creatures/5863). The import of the sightings leaves out units of the type InstancePortal.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40487,
+   "entity_type": 10,
+   "position": [
+    2027.242,
+    -723.459,
+    -1205.971
+   ],
+   "rotation": [
+    -2.2912,
+    0.0,
+    0.0
+   ],
+   "area_id": 2038,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406742,
+   "basis": "The Camp Woodview Teleport Pad (issue 3952), in place of the client's map prop 2406742 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40488,
+   "entity_type": 10,
+   "position": [
+    2030.234,
+    -718.355,
+    -1861.62
+   ],
+   "rotation": [
+    2.2236,
+    0.0,
+    0.0
+   ],
+   "area_id": 2039,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406749,
+   "basis": "The Silvos Overlook Teleport Pad (issue 3952), in place of the client's map prop 2406749 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (2030, -1861) (https://datacube.nexus/#/creatures/6694).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40489,
+   "entity_type": 10,
+   "position": [
+    3940.299,
+    -721.515,
+    -1222.513
+   ],
+   "rotation": [
+    2.34,
+    0.0,
+    0.0
+   ],
+   "area_id": 2027,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406736,
+   "basis": "The Shady Ledge Teleport Pad (issue 3952), in place of the client's map prop 2406736 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40490,
+   "entity_type": 10,
+   "position": [
+    3953.244,
+    -723.808,
+    -1866.784
+   ],
+   "rotation": [
+    -2.1904,
+    0.0,
+    0.0
+   ],
+   "area_id": 2028,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2406733,
+   "basis": "The Sikabis Station Teleport Pad (issue 3952), in place of the client's map prop 2406733 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (3953, -1866) (https://datacube.nexus/#/creatures/2657).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38575,
+   "entity_type": 10,
+   "position": [
+    5898.57,
+    -500.646,
+    -4891.78
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2086,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2317314,
+   "basis": "The Walker's Landing Teleport Pad (issue 3952), in place of the client's map prop 2317314 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. The archive has only the Dominion's three such pads; this one is the Exiles' of the same place in the mirrored half, by its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38577,
+   "entity_type": 10,
+   "position": [
+    5361.481,
+    -501.057,
+    -4503.526
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 2087,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2317297,
+   "basis": "The Sovereign's Landing Teleport Pad (issue 3952), in place of the client's map prop 2317297 (PRP_Floor_Pod_Teleport_002, the model the unit is drawn with), at the prop's place and turn. Jabbithole's users saw it at (5361, -4503) (https://datacube.nexus/#/creatures/2651).",
+   "provenance": "derived"
   },
   {
    "world_id": 51,
@@ -8330,606 +8691,6 @@
    "provenance": "guess"
   },
   {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22765.0,
-    -941.25,
-    -28508.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 1 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22669.0,
-    -941.25,
-    -28578.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 2 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22775.0,
-    -941.25,
-    -28430.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 3 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22699.0,
-    -941.25,
-    -28507.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 4 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22777.0,
-    -940.44,
-    -28567.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 5 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22725.0,
-    -941.25,
-    -28457.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 6 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22721.0,
-    -941.25,
-    -28577.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 7 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22750.0,
-    -941.25,
-    -28557.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 8 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22688.0,
-    -941.25,
-    -28547.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 9 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22750.0,
-    -941.25,
-    -28478.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 10 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22720.0,
-    -941.25,
-    -28545.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 11 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22764.0,
-    -941.25,
-    -28538.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 12 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28484, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22567.0,
-    -950.38,
-    -28487.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 13 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22436.0,
-    -955.69,
-    -28503.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 14 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22622.0,
-    -945.6,
-    -28573.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 15 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22501.0,
-    -949.56,
-    -28413.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 16 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22589.0,
-    -950.38,
-    -28400.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 17 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22550.0,
-    -950.12,
-    -28562.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 18 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22618.0,
-    -950.38,
-    -28461.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 19 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22482.0,
-    -953.5,
-    -28462.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 20 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22480.0,
-    -954.62,
-    -28534.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 21 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22524.0,
-    -950.38,
-    -28508.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 22 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22532.0,
-    -950.5,
-    -28438.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 23 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36211,
-   "entity_type": 8,
-   "position": [
-    -22602.0,
-    -950.25,
-    -28535.0
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1951,
-   "display_info": 28039,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7463,
-   "role": "activate",
-   "basis": "Stolen Munitions 24 of 24 of Guarding the Front (7463 Exile, 7467 Dominion; objectives 13496 and 13504, reward pane TargetGroup 4426). The client gives only the area, WorldLocation2 28485, and the text the Dreg camps; this spot, on the client's ground beside a sighted Dreg, is ours.",
-   "provenance": "guess"
-  },
-  {
    "world_id": 3335,
    "creature_id": 71237,
    "entity_type": 0,
@@ -11191,6 +10952,263 @@
    "role": "activate",
    "basis": "\"Incongruous Plushie\" of \"Incongruous Implications\" (9276), step 17741: a place where Jabbithole's users saw it (creature 24753 on https://datacube.nexus; places within 5 m of another are left out). Reference: the place; guess: the height (on the terrain), the 60 s until it is back.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2475.38,
+    -763.84,
+    -2936.15
+   ],
+   "rotation": [
+    -0.06,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned one Escaped Ravenok: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45642, with its facing. The gate is Prerequisite 12414, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12414
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2472.07,
+    -763.83,
+    -2936.16
+   ],
+   "rotation": [
+    0.002,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned two: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45643, with its facing. The gate is Prerequisite 12415, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12415
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33660,
+   "entity_type": 10,
+   "position": [
+    -2468.44,
+    -763.71,
+    -2936.16
+   ],
+   "rotation": [
+    0.005,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "A Trained Ravenok of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned three: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 45644, with its facing. The gate is Prerequisite 12416, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12416
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33552,
+   "entity_type": 0,
+   "position": [
+    -2487.98,
+    -763.54,
+    -2954.66
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 23775,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Fluffy, the blue bird of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned four: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25862, with its facing. The gate is Prerequisite 12417, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12417
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33550,
+   "entity_type": 0,
+   "position": [
+    -2487.05,
+    -763.82,
+    -2950.29
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 27261,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Coco of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has returned five: in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25861, with its facing. The gate is Prerequisite 12418, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12418
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33549,
+   "entity_type": 0,
+   "position": [
+    -2486.19,
+    -763.95,
+    -2946.21
+   ],
+   "rotation": [
+    -1.362,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 27260,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "Goldy, back in the camp of 'Raving Ravenok' (6597, Ellevar, Mistymurk Camp; GitHub #3847), shown to who has subdued Goldy (the quest achieved or completed): in two recordings (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1375, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) the birds beside Dio fill up in this order. At WorldLocation2 25860, with its facing. The gate is Prerequisite 12299, which no client table names; that it is this bird's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12299
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33520,
+   "entity_type": 10,
+   "position": [
+    -2478.4,
+    -763.84,
+    -2935.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 26782,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The bucket of Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33521,
+   "entity_type": 10,
+   "position": [
+    -2478.4,
+    -763.0,
+    -2935.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The Splorg Bait in the bucket beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33526,
+   "entity_type": 10,
+   "position": [
+    -2478.5,
+    -763.84,
+    -2934.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The alert Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33527,
+   "entity_type": 10,
+   "position": [
+    -2481.6,
+    -763.84,
+    -2937.4
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21886,
+   "faction1": 1002,
+   "faction2": 1002,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 6597,
+   "role": "scenery",
+   "basis": "The sneezing Splorg Bait beside Dio, before and during 'Raving Ravenok' (6597, Ellevar; GitHub #3847): no capture has it. Its client gate is Prerequisite 12205. The place is read off a recording (https://www.youtube.com/watch?v=jI__2rhHVUw&t=10676) and Jabbithole's sightings, within half a metre.",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
@@ -15296,6 +15314,32 @@
    "keep_height": true
   },
   {
+   "world_id": 22,
+   "creature_id": 33486,
+   "entity_type": 3,
+   "position": [
+    -2483.79,
+    -763.96,
+    -2941.26
+   ],
+   "rotation": [
+    -1.081,
+    0.0,
+    0.0
+   ],
+   "area_id": 4289,
+   "display_info": 21559,
+   "faction1": 1056,
+   "faction2": 1056,
+   "level": 9,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Runt, the ravenok a player rides in 'Ravenok Racer' (Challenge 511, Ellevar, Mistymurk Camp; GitHub #3262). At WorldLocation2 25863, the challenge's start, with its facing; two recordings show it there (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=230, https://www.youtube.com/watch?v=jI__2rhHVUw&t=10800) once 'Raving Ravenok' (6597) is achieved. The gate is Prerequisite 12299, which no client table names; that it is Runt's is our reading.",
+   "provenance": "reference",
+   "prerequisite_id": 12299
+  },
+  {
    "world_id": 1061,
    "creature_id": 34807,
    "entity_type": 0,
@@ -16777,6 +16821,58 @@
    "active_prop_id": 2326634
   },
   {
+   "world_id": 1421,
+   "creature_id": 45342,
+   "entity_type": 10,
+   "position": [
+    1302.742,
+    -936.474,
+    -1196.319
+   ],
+   "rotation": [
+    2.619,
+    0.0,
+    0.0
+   ],
+   "area_id": 2035,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7922,
+   "role": "scenery",
+   "active_prop_id": 2723720,
+   "basis": "The Jungle Exo-Lab Teleporter of 'Defeat the Custodian' (7922; issue 3949): the pad into the Exile Primary Security Matrix room under Bio-Dome 3 (eldan_teleporters.json, rule quest_pad). No capture and no sighting has the unit. It takes the place of the client's map prop 2723720 (PRP_Floor_Pod_Teleport_002, the model Creature2 45342 is drawn with), at the prop's place and turn, 0.3 m sideways from the door marker WorldLocation2 37247. The client then draws the pad with ModelSequence 1118 under prerequisite 18 (the other faction), read as switched off.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45343,
+   "entity_type": 10,
+   "position": [
+    1440.58,
+    -941.718,
+    -1790.967
+   ],
+   "rotation": [
+    2.619,
+    0.0,
+    0.0
+   ],
+   "area_id": 2036,
+   "display_info": 26221,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7997,
+   "role": "scenery",
+   "active_prop_id": 2657769,
+   "basis": "The Jungle Exo-Lab Teleporter of 'Face the Custodian' (7997; issue 3949): the pad into the Dominion Primary Security Matrix room under Bio-Dome 3 (eldan_teleporters.json, rule quest_pad). No capture and no sighting has the unit. It takes the place of the client's map prop 2657769 (PRP_Floor_Pod_Teleport_002, the model Creature2 45343 is drawn with), at the prop's place and turn, 0.4 m sideways from the door marker WorldLocation2 37249. The client then draws the pad with ModelSequence 1118 under prerequisite 19 (the other faction), read as switched off.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 16600,
    "entity_type": 0,
@@ -17594,6 +17690,379 @@
    "provenance": "derived"
   },
   {
+   "world_id": 51,
+   "creature_id": 26513,
+   "entity_type": 10,
+   "position": [
+    2658.757,
+    -1074.131,
+    763.1024
+   ],
+   "rotation": [
+    -0.486284,
+    0.0,
+    0.0
+   ],
+   "area_id": 1336,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Fluttersprite at the place of PathMission 1317: a captured unit of the world's object spawns (entity type 9, a Taxi, which the zone does not create from there), seen standing in two recordings before the mission starts (https://www.youtube.com/watch?v=ywHQNHC3WYc, 0:30; https://www.youtube.com/watch?v=gE9OZbj79aU, 0:35). Created as a plain unit (10): a Taxi without a route from here would offer a seat and fly nowhere.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52734,
+   "entity_type": 0,
+   "position": [
+    -2522.906,
+    -788.9,
+    -3548.905
+   ],
+   "rotation": [
+    1.971526,
+    0.0,
+    0.0
+   ],
+   "area_id": 327,
+   "display_info": 24450,
+   "outfit_info": 9036,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Trivvi, who answers Merchant Grace (31333) in PathMission 3145: the copy named after the mission in Creature2, without a visibility prerequisite; the other Trivvi (31336) is marked as deprecated there and stands nowhere. In a recording of June 2014 (https://www.youtube.com/watch?v=9M-feFrsYTY, 7:58) Trivvi stands between Grace and the single weapon crate beside the well. Derived: the place, read from the picture against the crate, Grace and the box, within some half a metre. Jabbithole's archive has a Trivvi, a consumables vendor, at (-2522, -3548) in whole metres (https://datacube.nexus/#/creatures/1628), where it has Merchant Grace too; vendor_stock.json gives 52734 that vendor's goods, as a guess. Guess: the facing, taken from Grace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52537,
+   "entity_type": 10,
+   "position": [
+    -2612.3032,
+    -792.9891,
+    -3773.5608
+   ],
+   "rotation": [
+    1.64452,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 28127,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Shiny Fevered Lopp of PathMission 3145 before a run, its \"Pre-Mission Inactive Visual\" in Creature2. Shown to an Explorer while the mission is open and not running (its visibility prerequisite). At the mission's place; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 52605,
+   "entity_type": 10,
+   "position": [
+    -2606.8569,
+    -792.7653,
+    -3772.8391
+   ],
+   "rotation": [
+    2.000158,
+    0.0,
+    0.0
+   ],
+   "area_id": 330,
+   "display_info": 21613,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 10,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Lopp of PathMission 3145 once the mission is done, its \"Post-Mission Inactive Visual 01\" in Creature2. Shown to an Explorer (its visibility prerequisite). At the last point of the mission's Spline2 16774; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 41065,
+   "entity_type": 10,
+   "position": [
+    -1863.4689,
+    -909.4971,
+    -1143.3895
+   ],
+   "rotation": [
+    2.447816,
+    0.0,
+    0.0
+   ],
+   "area_id": 43,
+   "display_info": 23881,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The traveler of PathMission 1508 before a run, its \"Inactive Visual\" in Creature2. Shown to an Explorer until the mission is done, except during a run (its visibility prerequisite). At the mission's place, where the captured ones of 1963, 2099 and 3163 stand at theirs; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 49420,
+   "entity_type": 10,
+   "position": [
+    1840.9027,
+    -771.8134,
+    -2644.7212
+   ],
+   "rotation": [
+    0.3497,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 24320,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The traveler of PathMission 1613 before a run, its \"Inactive Visual\" in Creature2. Shown while the mission is open and not running (its visibility prerequisite). At the mission's place, where the captured ones of 1963, 2099 and 3163 stand at theirs; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 46973,
+   "entity_type": 0,
+   "position": [
+    -2498.0271,
+    -825.33,
+    -3215.0457
+   ],
+   "rotation": [
+    2.482134,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14196,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "The fish of PathMission 1690 before a run, its \"Inactive Visual\" in Creature2, seen swimming at the start before Start is pressed (https://www.youtube.com/watch?v=9M-feFrsYTY, 4:15 to 4:18). Shown while the mission is open and not running (its visibility prerequisite). Spline2 14196 is a closed way of 30 m round the mission's place that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47023,
+   "entity_type": 0,
+   "position": [
+    -2796.2922,
+    -904.2301,
+    -3284.6318
+   ],
+   "rotation": [
+    -2.217346,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14197,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "One of the two fish at the end of PathMission 1690 (\"Post Mission Visual\" in Creature2), seen there in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:52 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). Spline2 14197 is a closed way round the end of the mission's own (9033) that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47023,
+   "entity_type": 0,
+   "position": [
+    -2801.7188,
+    -904.8926,
+    -3290.3762
+   ],
+   "rotation": [
+    -1.286421,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 22941,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 14198,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "One of the two fish at the end of PathMission 1690 (\"Post Mission Visual\" in Creature2), seen there in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:52 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). Spline2 14198 is a closed way round the end of the mission's own (9033) that nothing else uses. Guess: the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 47010,
+   "entity_type": 10,
+   "position": [
+    -2795.2808,
+    -902.8532,
+    -3288.0173
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 77,
+   "display_info": 24322,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The blue light at the end of PathMission 1690, seen in a recording (https://www.youtube.com/watch?v=9M-feFrsYTY, 5:46 to 5:59). Shown during a run and once the mission is done (its visibility prerequisite). At the end of the mission's way (Spline2 9033).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 42900,
+   "entity_type": 10,
+   "position": [
+    1907.3374,
+    -942.6791,
+    4085.8455
+   ],
+   "rotation": [
+    -2.789935,
+    0.0,
+    0.0
+   ],
+   "area_id": 431,
+   "display_info": 27619,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Treasure Lopp of PathMission 1963 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown to an Explorer once the mission is done (its visibility prerequisite). At the last point of the mission's Spline2 10669; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 43605,
+   "entity_type": 10,
+   "position": [
+    2796.8169,
+    -826.0702,
+    3096.5354
+   ],
+   "rotation": [
+    2.967935,
+    0.0,
+    0.0
+   ],
+   "area_id": 1942,
+   "display_info": 27619,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Treasure Lopp of PathMission 2099 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown to an Explorer once the mission is done (its visibility prerequisite). At the last point of the mission's Spline2 11111; the facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56306,
+   "entity_type": 0,
+   "position": [
+    3669.9863,
+    -925.3925,
+    -6528.8384
+   ],
+   "rotation": [
+    0.134894,
+    0.0,
+    0.0
+   ],
+   "area_id": 2952,
+   "display_info": 24451,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 18987,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "XOR, the scanbot of PathMission 3163 once the mission is done, for the Dominion (its visibility prerequisite in Creature2). Spline2 18987 and 18988 are closed ways of 22 and 28 m round the end of the mission's own (18949) that nothing else uses. Guess: which of the two is whose, and the pace.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56375,
+   "entity_type": 0,
+   "position": [
+    3671.2305,
+    -923.8341,
+    -6524.6704
+   ],
+   "rotation": [
+    -1.292819,
+    0.0,
+    0.0
+   ],
+   "area_id": 2952,
+   "display_info": 24451,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "patrol_path_id": 18988,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0,
+   "basis": "NAND, the scanbot of PathMission 3163 once the mission is done, for the Exile (its visibility prerequisite in Creature2). Spline2 18987 and 18988 are closed ways of 22 and 28 m round the end of the mission's own (18949) that nothing else uses. Guess: which of the two is whose, and the pace.",
+   "provenance": "guess"
+  },
+  {
    "world_id": 1061,
    "creature_id": 42366,
    "entity_type": 10,
@@ -17696,6 +18165,84 @@
    "role": "scenery",
    "basis": "A hologram of Supreme Overlord RIX of 'Artificial Mastermind' (7212, Malgrave, the Wreck of the Novus; GitHub #3586). No capture has it. Creature2 34774 ('Supreme Overlord Rix'). It stands in sector 4 in three recordings from 2015 (https://www.youtube.com/watch?v=PsMPumgQ570&t=658, https://www.youtube.com/watch?v=GaL-XsH934c&t=384, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=858). The place is worked out from the second picture by its camera, solved from five props of known place, within about 1 m, checked against the same view in the client, on the floor of the client's geometry; it faces sector 5.",
    "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5899.946,
+    -951.693,
+    -144.205
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25798,
+   "outfit_info": 9063,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 5315,
+   "role": "scenery",
+   "basis": "The Exile Prisoner in one of the Snowshadow Energy Cages of 'Freedom at Snowshadow' (5315, Whitevale; GitHub #3996). The capture has one of the three cages with its prisoner; Jabbithole's users saw an Exile Prisoner by each. This one stands in the cage of map prop 970431 as the captured one stands in the cage of prop 970429, with the same place in the cage, facing, look, and level: the two props are the same model, turned alike, and the place is on the cage's floor in the client's geometry in both. Which way this one faced is not recorded.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20426,
+   "entity_type": 0,
+   "position": [
+    5950.851,
+    -949.93,
+    -175.196
+   ],
+   "rotation": [
+    -1.500186,
+    0.0,
+    0.0
+   ],
+   "area_id": 1365,
+   "display_info": 25798,
+   "outfit_info": 9063,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 25,
+   "respawn_time_ms": 0,
+   "quest_id": 5315,
+   "role": "scenery",
+   "basis": "The Exile Prisoner in one of the Snowshadow Energy Cages of 'Freedom at Snowshadow' (5315, Whitevale; GitHub #3996). The capture has one of the three cages with its prisoner; Jabbithole's users saw an Exile Prisoner by each. This one stands in the cage of map prop 970432 as the captured one stands in the cage of prop 970429, with the same place in the cage, facing, look, and level: the two props are the same model, turned alike, and the place is on the cage's floor in the client's geometry in both. Which way this one faced is not recorded.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 55025,
+   "entity_type": 10,
+   "position": [
+    -873.55,
+    -841.786,
+    -618.072
+   ],
+   "rotation": [
+    0.543524,
+    0.0,
+    0.0
+   ],
+   "area_id": 1552,
+   "display_info": 25454,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 9312,
+   "role": "activate",
+   "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
+   "provenance": "derived"
   }
  ]
 }
