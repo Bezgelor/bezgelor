@@ -51,6 +51,83 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  test "nobody in a camp of Farside is an enemy of the camp's own side" do
+    # Of several units with one name the archive's sightings had gone to a copy that fights the players who live there:
+    # both sides' Warbots to the enemies of a housing challenge, the Dominion's Appearance Modificators and Caretakers
+    # to the Exiles' ones, Belle Walker and Kezrek Warbringer to their hostile copies from elsewhere.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+    of = fn id -> Enum.filter(zone.creature_spawns, &(&1.creature_id == id)) end
+
+    for enemy <- [40_344, 40_345, 43_669, 50_803],
+        do: assert(of.(enemy) == [], "#{enemy} stands on Farside")
+
+    # Each side's Warbots are in its half of the Alpha Complex, north and south of z -1540.
+    exile = of.(45_815)
+    dominion = of.(45_813)
+    assert length(exile) == 7 and length(dominion) == 9
+
+    assert Enum.all?(exile, fn %{position: [_, _, z], faction1: faction} ->
+             faction == 171 and z > -1540
+           end)
+
+    assert Enum.all?(dominion, fn %{position: [_, _, z], faction1: faction} ->
+             faction == 170 and z < -1540
+           end)
+
+    # The Modificator of each camp is the camp's.
+    assert Enum.sort(for %{position: [_, _, z], faction1: 171} <- of.(51_913), do: round(z)) == [
+             -5654,
+             -1138,
+             -1136
+           ]
+
+    assert Enum.sort(for %{position: [_, _, z], faction1: 170} <- of.(51_914), do: round(z)) == [
+             -5194,
+             -1938,
+             -1933
+           ]
+  end
+
+  test "one Caretaker stands at each place that has a quest of his" do
+    # The Exiles' giver of 7939 (37916) stood in the Caretakers of 8005 and 8787 to 8790 as well.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+    places = for %{creature_id: id, position: [x, _, z]} <- zone.creature_spawns, do: {id, x, z}
+
+    %{"spawns" => designed} =
+      Application.app_dir(:bezgelor_data, "priv/data/designed_spawns.json")
+      |> File.read!()
+      |> Jason.decode!()
+
+    designed =
+      for %{"world_id" => @farside, "creature_id" => id, "position" => [x, _, z]} <- designed,
+          do: {id, x, z}
+
+    for {quest, unit} <- [
+          {7939, 37_916},
+          {8005, 37_917},
+          {8787, 45_786},
+          {8788, 45_787},
+          {8789, 45_788},
+          {8790, 45_789}
+        ] do
+      {:ok, info} = Store.get_quest(quest)
+
+      {:ok, at} =
+        Store.get(
+          :world_locations,
+          info[:WorldLocation2IdReceiver] || info[:worldLocation2IdReceiver]
+        )
+
+      near =
+        for {id, x, z} <- places ++ designed,
+            id in [37_916, 37_917, 45_786, 45_787, 45_788, 45_789],
+            :math.sqrt(:math.pow(x - at.position0, 2) + :math.pow(z - at.position2, 2)) < 10.0,
+            do: id
+
+      assert near == [unit], "the Caretaker of #{quest}"
+    end
+  end
+
   test "the Northern Wastes' and the Crimson Badlands' quest givers stand there" do
     # Varynn Longstar 33952 gives They'll Thank You Later (7076); Zami Tel 35872 gives Slash And Burn (7456).
     for {world, giver} <- [{@northern_wastes, 33_952}, {@crimson_badlands, 35_872}] do

@@ -942,6 +942,20 @@ WRONG_ROWS = [
     (1658, 34133, None, None, "the ghost a Risen Granok (33978) leaves for some seconds as it dies "
                               "(BezgelorWorld.Scripts.ReleasedExiles): the archive's sightings lie round the Risen's places, "
                               "and recordings show none where no Risen has just died"),
+    (1421, 40345, 45813, None, "\"Farside - 1 - Alpha Complex - Dominion - Warbot\"; 40345 is the enemy of a housing challenge "
+     "and attacked the Dominion's own players in their camp"),
+    (1421, 40344, 45815, None, "the same in the Exiles' half of the Alpha Complex: \"Alpha Complex - Exile - Warbot\""),
+    (1421, 51913, 51914, (-5195.0, -5193.0), "Sovereign's Landing is the Dominion's: their Appearance Modificator, of the same "
+     "name and look; 51913 is the Exiles'"),
+    (1421, 51913, 51914, (-1939.0, -1932.0), "the same in the Dominion's two camps of the first tract, Silvos Overlook one of them"),
+    (1421, 37916, None, (-1965.0, -1960.0), "the Exiles' giver of 7939 in the Dominion's two camps: the archive saw the "
+     "Caretakers of 8788 and 8790 (45787, 45789), which stand there"),
+    (1421, 37916, None, (-1943.0, -1941.0), "the same: there stands the Dominion's giver of 8005 (37917)"),
+    (1421, 37916, None, (-1120.0, -1109.0), "the same in the Exiles' two camps: the Caretakers of 8787 and 8789 (45786, 45788)"),
+    (1421, 43669, None, None, "Belle Walker as the enemy of the Halon Ring (7814), 3 m from the quest giver of the name (38211), "
+     "whom the archive saw"),
+    (1421, 50803, None, None, "the hostile Kezrek Warbringer of a fight in world 2352; the sightings are of the friendly "
+     "quest units of the name (27957 to 27962, 44721), and he stood a metre from two of them"),
 ]
 
 
