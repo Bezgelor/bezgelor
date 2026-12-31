@@ -86,7 +86,8 @@ defmodule BezgelorWorld.Loot.Roller do
         DecorFinds.kill(profile, tier, Map.get(m, :gear, 1.0), DecorFinds.scale(config), rand)
       ])
     else
-      []
+      # (a thing with no family, of which an archived page lists a Settler's resources, gives these alone: the Squirg Burrow)
+      path_resource_drops(profile, Keyword.get(opts, :rand, &:rand.uniform/0))
     end
   end
 

@@ -19,16 +19,19 @@ defmodule BezgelorWorld.Perf.HoloCryptCacheTest do
           _ -> 0.0
         end
 
-      %{position: {x / 1, y / 1, z / 1}, yaw: yaw, zone_id: s.area_id}
+      side = %{47_882 => :dominion, 47_640 => :dominion, 47_883 => :exile}[s.creature_id]
+      %{position: {x / 1, y / 1, z / 1}, yaw: yaw, zone_id: s.area_id, side: side}
     end
   end
 
-  test "every world's nearest Holo-Crypt is the one its spawns give" do
+  test "every world's nearest Holo-Crypt is the one its map and its spawns give" do
     zones = Store.get_all_spawn_zones()
     assert Enum.any?(zones, &(from_the_spawns(&1) != []))
+    sides = for {_, crypts} <- HoloCrypt.map_crypts(), %{side: side} <- crypts, uniq: true, do: side
+    assert Enum.sort(sides) == [:dominion, :exile, nil]
 
     for zone <- zones do
-      crypts = from_the_spawns(zone)
+      crypts = Map.get(HoloCrypt.map_crypts(), zone.world_id, []) ++ from_the_spawns(zone)
 
       places = [
         {0.0, 0.0, 0.0},
@@ -36,8 +39,8 @@ defmodule BezgelorWorld.Perf.HoloCryptCacheTest do
         {-3000.0, 0.0, 4000.0} | Enum.map(crypts, & &1.position)
       ]
 
-      for position <- places do
-        ctx = %{world_id: zone.world_id, position: position, terminals: []}
+      for position <- places, faction <- [nil, 166, 167] do
+        ctx = %{world_id: zone.world_id, position: position, terminals: [], faction_id: faction}
         assert HoloCrypt.open_world(ctx) == HoloCrypt.open_world(Map.put(ctx, :crypts, crypts))
       end
     end

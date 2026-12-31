@@ -29,10 +29,29 @@ defmodule BezgelorWorld.Account.Items do
        the client shows as "inventory is full"; the AccountOperationResult enum
        has no bag-full value, so its GenericFail reads as a generic problem);
        nothing changes;
-    5. the row is deleted (so a double click grants once), the grants are
-       applied, and the client gets the removal, the bag, entitlement and
-       currency updates, then ServerAccountOperationResult(TakeItem, Ok) (the
-       window waits for the bag update before it refreshes).
+    5. the row is deleted (so a double click grants once) and the grants are
+       applied in one database transaction, and the client gets the removal, the
+       bag, entitlement and currency updates, then
+       ServerAccountOperationResult(TakeItem, Ok) (the window waits for the bag
+       update before it refreshes). A grant that can't be saved undoes the
+       removal: the row stays, for another try, and the answer is GenericFail.
+
+  A **Multi-Claim** item (`multi_claim?/1`, AccountItem flags bit 1) "has an
+  unlimited number of uses for your account! This means you can bind a
+  Multi-Claim item to all of your characters" (client text 615280). Four things
+  differ for it:
+
+    * the copy in the bags is bound to the character who claimed it;
+    * the row stays, and no removal is sent;
+    * it is never one character's: a binding on the row (a store purchase that
+      named a character) is neither checked nor sent;
+    * a second take is refused where the item's own prerequisite says so. Most
+      rows have the condition "not in your bags, equipment or bank" (type 246)
+      and "not learned yet" (mounts, pets, dyes, costumes, flair), so the second
+      take of a double click is a Prereq. Conditions the server can't decide
+      (loyalty, 270) are trusted to the client's gate, as above. Rows with no such
+      condition can be taken again and again; there the same row twice within
+      1,000 ms on one connection counts as a double click (AlreadyClaimed).
 
   Every function takes a context `%{account_id, character_id, character}` and
   returns `{packets, effects}`: the structs to send in order, and what the
@@ -41,8 +60,9 @@ defmodule BezgelorWorld.Account.Items do
   to redeem a store item, `BezgelorWorld.Zone.PlayerQuests.redeemed/2`).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Derived, Store}
   alias BezgelorDb.AccountItems, as: Db
+  alias BezgelorDb.{Characters, Repo}
   alias BezgelorProtocol.AbilityPackets
   alias BezgelorProtocol.Packets.World.PendingAccountItem
   alias BezgelorWorld.Spell.Unit
@@ -59,9 +79,14 @@ defmodule BezgelorWorld.Account.Items do
   }
 
   alias BezgelorWorld.Account.{Currencies, Entitlements, Unlocks}
-  alias BezgelorWorld.{Bank, Inventory}
+  alias BezgelorWorld.{Bank, EconomyEvents, Inventory}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Storefront
+  alias BezgelorWorld.Storefront.Catalog
+  alias BezgelorWorld.Trade.Rules
+  alias BezgelorWorld.Vendor
+
+  import Bitwise
 
   require Logger
 
@@ -84,6 +109,11 @@ defmodule BezgelorWorld.Account.Items do
   # PrerequisiteType: level, race, class, other prerequisite, Spell4Base known
   @evaluable_types [1, 2, 3, 11, 214]
 
+  # AccountItem flags bit 1: Multi-Claim
+  @multi_claim 0x2
+  # The same Multi-Claim row again this soon is a double click, not a second use (designed).
+  @double_click_ms 1_000
+
   @doc "AccountOperationResult values the server sends."
   def results,
     do: %{
@@ -96,6 +126,87 @@ defmodule BezgelorWorld.Account.Items do
       cannot_return: @cannot_return,
       prereq: @prereq
     }
+
+  @doc "Is this AccountItem.tbl row a Multi-Claim item: one that stays in the account inventory when taken?"
+  @spec multi_claim?(map()) :: boolean()
+  def multi_claim?(entry), do: ((Map.get(entry, :flags) || 0) &&& @multi_claim) != 0
+
+  @doc """
+  Whether an Item2 id can be claimed again once it is gone, so that whatever it fetched could be fetched
+  for ever. Vendors and salvage give nothing for one (our choice, `docs/design/designed-values.md`).
+
+  A Multi-Claim account item gives it, and one of three things holds:
+
+    * the server hands that account item out (`handed_out/0`). Refused for everyone, as an item in the bags
+      is only its Item2 id and does not say how it was got;
+    * a player can pass the item on, so somebody else could sell it: it doesn't bind on pickup. Not for junk,
+      which creatures drop. Refused for everyone too;
+    * `account_id`'s own account inventory still holds that account item, whichever of its characters asks:
+      one the store sold before it had retail's catalog, or one staff gave. `account_id` may be a function
+      that finds it, called only when this reason is the one to ask.
+  """
+  @spec claimable_again?(non_neg_integer(), integer() | nil | (-> integer() | nil)) :: boolean()
+  def claimable_again?(item_id, account_id \\ nil) do
+    case multi_claim_items() do
+      %{^item_id => item} ->
+        item.handed_out? or item.can_be_passed_on? or
+          held_by?(account_id, item.account_item_ids)
+
+      _ ->
+        false
+    end
+  end
+
+  defp held_by?(nil, _ids), do: false
+  defp held_by?(find, ids) when is_function(find, 0), do: held_by?(find.(), ids)
+  defp held_by?(account_id, ids), do: Db.holds_any?(account_id, ids)
+
+  # What the tables say of each Item2 id a Multi-Claim account item gives. Worked out once and kept in
+  # `BezgelorData.Derived`, which drops it when the game data is loaded again; the checksums of the code that
+  # works it out drop it when that is hot loaded.
+  defp multi_claim_items do
+    version = for module <- [__MODULE__, Catalog, Rules, Vendor], do: module.module_info(:md5)
+    Derived.memo({__MODULE__, :multi_claim_items}, version, &build_multi_claim_items/0)
+  end
+
+  defp build_multi_claim_items do
+    handed_out = handed_out()
+
+    ids =
+      for entry <- Store.list(:account_items),
+          multi_claim?(entry),
+          item_id = Map.get(entry, :item2Id),
+          is_integer(item_id) and item_id > 0,
+          do: {item_id, entry.id}
+
+    ids
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Map.new(fn {item_id, ids} ->
+      {item_id,
+       %{
+         account_item_ids: ids,
+         handed_out?: Enum.any?(ids, &(&1 in handed_out)),
+         can_be_passed_on?: not Rules.soulbound?(item_id) and not Vendor.junk?(item_id)
+       }}
+    end)
+  end
+
+  @doc """
+  The AccountItem ids the server hands out: what the store sells, the daily login and the reward tracks give,
+  and the chests that hold one (`BezgelorWorld.Crafting.Salvage`). Staff commands are not counted.
+  """
+  @spec handed_out() :: MapSet.t()
+  def handed_out do
+    chests =
+      for chest <- Store.list(:decor_chests),
+          id <- chest.account_items,
+          into: MapSet.new(),
+          do: id
+
+    Catalog.sold_account_items()
+    |> MapSet.union(Catalog.reward_only())
+    |> MapSet.union(chests)
+  end
 
   # -- the lists the client holds ---------------------------------------------------
 
@@ -145,14 +256,15 @@ defmodule BezgelorWorld.Account.Items do
   # -- take --------------------------------------------------------------------------
 
   @doc "Take an account inventory row into the character (see the module doc)."
-  @spec take(map(), integer()) :: {[struct()], [atom() | {:redeemed, integer()}]}
+  @spec take(map(), integer()) :: {[struct()], [atom() | {atom(), integer()}]}
   def take(ctx, user_inventory_id) do
     with {:ok, row} <- row(ctx, user_inventory_id),
          {:ok, entry} <- entry(row),
+         :ok <- binding(ctx, row, entry),
          :ok <- prerequisite(ctx, entry),
-         {:ok, plan} <- plan(ctx, entry),
-         %{} <- Db.take(ctx.account_id, row.id) do
-      grants = apply_plan(ctx, entry, plan)
+         :ok <- double_click(ctx, row, entry),
+         {:ok, grants} <- hand_over(ctx, row, entry) do
+      EconomyEvents.items(ctx[:character_id], grants.gained, :account_item)
 
       Logger.info("[AccountItem] account item #{row.account_item_id} taken",
         character_id: ctx[:character_id]
@@ -162,8 +274,9 @@ defmodule BezgelorWorld.Account.Items do
         account_item_id: row.account_item_id
       })
 
-      {[%ServerAccountItemRemove{id: row.id}] ++ grants.packets ++ [result(@op_take_item, @ok)],
-       if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: [])}
+      {taken(row, entry, grants.packets),
+       if(grants.items_changed?, do: [:items_changed, {:redeemed, entry.item2Id}], else: []) ++
+         if(multi_claim?(entry), do: [{:multi_claim_taken, row.id}], else: [])}
     else
       {:error, :item_inventory_full} ->
         Logger.warning("[AccountItem] take #{user_inventory_id} refused: bags full",
@@ -178,12 +291,45 @@ defmodule BezgelorWorld.Account.Items do
         )
 
         {[result(@op_take_item, code_value(code))], []}
-
-      nil ->
-        # deleted between the check and the take
-        {[result(@op_take_item, @invalid_account_item)], []}
     end
   end
+
+  # The row goes and what it gives arrives, or neither: a grant that fails puts the row back.
+  defp hand_over(ctx, row, entry) do
+    in_turn(ctx, entry, fn ->
+      with {:ok, plan} <- plan(ctx, entry),
+           %{} <- use_row(ctx, row, entry),
+           {:ok, grants} <- apply_plan(ctx, entry, plan) do
+        grants
+      else
+        # deleted between the check and the take
+        nil -> Repo.rollback(:invalid_account_item)
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  rescue
+    error ->
+      Logger.error(
+        "[AccountItem] could not save the take of #{row.id}: #{Exception.message(error)}",
+        character_id: ctx[:character_id]
+      )
+
+      {:error, :generic_fail}
+  end
+
+  # An item goes into the bags, which the zone fills too: like a vendor's exchange, it waits for the
+  # loot that is queued and keeps new loot out until it has committed (`Inventory.exchange/2`).
+  defp in_turn(%{character_id: character_id}, %{item2Id: item_id}, save)
+       when is_integer(character_id) and item_id != 0 do
+    Inventory.exchange(character_id, fn ->
+      case Characters.lock_for_write(character_id) do
+        :ok -> save.()
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp in_turn(_ctx, _entry, save), do: Repo.transaction(save)
 
   @doc """
   Claim a pending item (`ClientPendingAccountItemClaim`). It works at the character list (no
@@ -299,13 +445,45 @@ defmodule BezgelorWorld.Account.Items do
   # -- checks ------------------------------------------------------------------------
 
   defp row(ctx, id) do
-    mine = ctx[:character_id]
-
     case Db.get(ctx.account_id, id) do
       nil -> {:error, :invalid_account_item}
-      %{character_id: nil} = row -> {:ok, row}
-      %{character_id: ^mine} = row -> {:ok, row}
-      _bound_elsewhere -> {:error, :invalid_account_item}
+      row -> {:ok, row}
+    end
+  end
+
+  # A row bound to a character is that character's; a Multi-Claim row is every character's.
+  defp binding(ctx, row, entry) do
+    if row.character_id in [nil, ctx[:character_id]] or multi_claim?(entry),
+      do: :ok,
+      else: {:error, :invalid_account_item}
+  end
+
+  # The row this take uses: a Multi-Claim row stays, any other is deleted (nil: already gone).
+  defp use_row(ctx, row, entry) do
+    if multi_claim?(entry), do: row, else: Db.take(ctx.account_id, row.id)
+  end
+
+  # What a take sends. After the Ok the client's Account Inventory waits for the next bag update to draw its
+  # list again, and with it the lock on what the character can't take (`OnAccountOperationResults` of the
+  # client's AccountInventory.lua). So the Ok goes before the item of a row that stays: after it, the window
+  # kept showing the row as free until it was opened again. A row that goes is taken off the list by its removal.
+  defp taken(row, entry, granted) do
+    ok = result(@op_take_item, @ok)
+
+    if multi_claim?(entry),
+      do: [ok | granted],
+      else: [%ServerAccountItemRemove{id: row.id} | granted] ++ [ok]
+  end
+
+  # The deleted row stops the second take of any other item, and the prerequisite that of most
+  # Multi-Claim items. The connection remembers its last one (`Appearance.Session`).
+  defp double_click(ctx, row, entry) do
+    with true <- multi_claim?(entry),
+         {id, at} when id == row.id <- (ctx[:session] || %{})[:multi_claim_taken],
+         true <- System.monotonic_time(:millisecond) - at < @double_click_ms do
+      {:error, :already_claimed}
+    else
+      _ -> :ok
     end
   end
 
@@ -318,8 +496,11 @@ defmodule BezgelorWorld.Account.Items do
 
   defp prerequisite(_ctx, %{prerequisiteId: id}) when id in [0, nil], do: :ok
 
-  defp prerequisite(ctx, %{prerequisiteId: id}) do
+  defp prerequisite(ctx, %{prerequisiteId: id} = entry) do
     cond do
+      multi_claim?(entry) ->
+        multi_claim_prerequisite(ctx, id)
+
       not evaluable?(id) ->
         Logger.debug(
           "[AccountItem] prerequisite #{id} has conditions the server can't evaluate; trusting the client"
@@ -332,6 +513,17 @@ defmodule BezgelorWorld.Account.Items do
 
       true ->
         {:error, :prereq}
+    end
+  end
+
+  # The row stays, so only the prerequisite stops a character that has the item already:
+  # refused as soon as what the server can decide refuses it.
+  defp multi_claim_prerequisite(ctx, id) do
+    with {:ok, _} <- Store.get_prerequisite(id),
+         false <- Prerequisite.decide(id, Map.put(unit(ctx), :type, :player)) do
+      {:error, :prereq}
+    else
+      _ -> :ok
     end
   end
 
@@ -387,10 +579,12 @@ defmodule BezgelorWorld.Account.Items do
 
   defp bag_plan(%{character_id: nil}, _entry), do: {:error, :generic_fail}
 
-  defp bag_plan(ctx, %{item2Id: item_id}) do
+  # A claimed copy of a Multi-Claim item is its character's own: bound.
+  defp bag_plan(ctx, %{item2Id: item_id} = entry) do
     model = Inventory.load(ctx.character_id)
+    opts = if multi_claim?(entry), do: [attrs: %{bound: true}], else: []
 
-    case Inventory.create(model, item_id, 1, :account_item) do
+    case Inventory.create(model, item_id, 1, :account_item, opts) do
       {:ok, model} -> {:ok, model}
       {:error, :item_inventory_full} -> {:error, :item_inventory_full}
       {:error, _} -> {:error, :generic_fail}
@@ -422,51 +616,51 @@ defmodule BezgelorWorld.Account.Items do
 
   # -- grants ------------------------------------------------------------------------
 
+  # Runs in `hand_over/3`'s transaction: the first grant that fails ends it.
   defp apply_plan(ctx, entry, plan) do
-    empty = %{packets: [], items_changed?: false}
+    empty = %{packets: [], items_changed?: false, gained: []}
 
-    empty
-    |> grant_item(plan.bags)
-    |> grant_entitlement(ctx, entry)
-    |> grant_currency(ctx, entry)
-    |> grant_unlock(ctx, entry)
-  end
-
-  defp grant_item(acc, nil), do: acc
-
-  defp grant_item(acc, model) do
-    case Inventory.commit(model) do
-      {:ok, packets} ->
-        %{acc | packets: acc.packets ++ packets, items_changed?: true}
-
-      {:error, reason} ->
-        Logger.error("[AccountItem] could not save the item grant: #{inspect(reason)}")
-        acc
+    with {:ok, acc} <- grant_item(empty, plan.bags),
+         {:ok, acc} <- grant_entitlement(acc, ctx, entry),
+         {:ok, acc} <- grant_currency(acc, ctx, entry) do
+      {:ok, grant_unlock(acc, ctx, entry)}
     end
   end
 
-  defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: acc
+  defp grant_item(acc, nil), do: {:ok, acc}
+
+  defp grant_item(acc, model) do
+    # The gain goes on the event stream once the transaction has committed (`take/2`).
+    with {:ok, packets} <- Inventory.commit(model, emit: false, flush_pending: false) do
+      {:ok,
+       %{
+         acc
+         | packets: acc.packets ++ packets,
+           items_changed?: true,
+           gained: Inventory.item_deltas(model)
+       }}
+    end
+  end
+
+  defp grant_entitlement(acc, _ctx, %{entitlementId: 0}), do: {:ok, acc}
 
   defp grant_entitlement(acc, ctx, %{entitlementId: id, entitlementCount: count} = entry) do
     opts = [scope: Entitlements.item_scope(entry), to: ctx[:character_id]]
 
-    case Entitlements.add(ctx, id, count, opts) do
-      {:ok, _count, packets} -> %{acc | packets: acc.packets ++ packets}
-      {:error, reason} -> log_failed("entitlement #{id}", reason, acc)
-    end
+    with {:ok, _count, packets} <- Entitlements.add(ctx, id, count, opts),
+         do: {:ok, %{acc | packets: acc.packets ++ packets}}
   end
 
-  defp grant_currency(acc, _ctx, %{accountCurrencyEnum: 0}), do: acc
+  defp grant_currency(acc, _ctx, %{accountCurrencyEnum: 0}), do: {:ok, acc}
 
   defp grant_currency(acc, ctx, %{accountCurrencyEnum: currency, accountCurrencyAmount: amount})
        when amount > 0 do
-    case Currencies.grant(ctx.account_id, currency, amount, "account_item") do
-      {:ok, _balance, packets} -> %{acc | packets: acc.packets ++ packets}
-      {:error, reason} -> log_failed("currency #{currency}", reason, acc)
-    end
+    with {:ok, _balance, packets} <-
+           Currencies.grant(ctx.account_id, currency, amount, "account_item"),
+         do: {:ok, %{acc | packets: acc.packets ++ packets}}
   end
 
-  defp grant_currency(acc, _ctx, _entry), do: acc
+  defp grant_currency(acc, _ctx, _entry), do: {:ok, acc}
 
   defp grant_unlock(acc, _ctx, %{genericUnlockSetId: 0}), do: acc
 
@@ -475,24 +669,29 @@ defmodule BezgelorWorld.Account.Items do
     %{acc | packets: acc.packets ++ packets}
   end
 
-  defp log_failed(what, reason, acc) do
-    Logger.error("[AccountItem] could not grant #{what}: #{inspect(reason)}")
-    acc
-  end
-
   # -- wire --------------------------------------------------------------------------
 
   # The item's Identity carries the realm too: an item bound to a character is that character's
   # (realm, id) pair on the wire, and the client reads it as one identity (a realm of 0 never
-  # matches the real character). Unbound items stay identity 0.
+  # matches the real character). Unbound items stay identity 0, and so does a Multi-Claim item,
+  # which is every character's.
   @doc false
   def wire_item(row) do
+    bound = if shared?(row.account_item_id), do: nil, else: row.character_id
+
     %{
       id: row.id,
       account_item_id: row.account_item_id,
-      character_id: row.character_id,
-      realm_id: if(row.character_id, do: BezgelorCore.Realm.id(), else: 0)
+      character_id: bound,
+      realm_id: if(bound, do: BezgelorCore.Realm.id(), else: 0)
     }
+  end
+
+  defp shared?(account_item_id) do
+    case Store.get_account_item(account_item_id) do
+      {:ok, entry} -> multi_claim?(entry)
+      :error -> false
+    end
   end
 
   @doc "The whole account inventory as one ServerAccountItems (the client replaces its list with it)."
@@ -513,8 +712,10 @@ defmodule BezgelorWorld.Account.Items do
 
   defp code_value(:invalid_account_item), do: @invalid_account_item
   defp code_value(:prereq), do: @prereq
+  defp code_value(:already_claimed), do: @already_claimed
   defp code_value(:max_entitlement_count), do: @max_entitlement_count
-  defp code_value(:generic_fail), do: @generic_fail
+  # The plan's :generic_fail, or whatever kept a grant from being saved.
+  defp code_value(_reason), do: @generic_fail
 
   defp known({:ok, entry}), do: {:ok, entry}
   defp known(:error), do: {:error, :unknown_item}

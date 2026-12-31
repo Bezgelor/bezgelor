@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       listed for a player instead, whose client flies it: when the player casts it on itself, or a
       non-player unit does that is not hostile to the player or whose spell does no damage, one row
       per cast (`lifts_player?/5`). Snow Blast's kind 12 row, a throw away from its caster, is
-      listed the same way. A kind 4 row of `@thrown_away`, a throw away from the caster too, is
+      listed the same way. A kind 4 or 12 row of `@thrown_away`, a throw away from the caster too, is
       listed for a player when the caster is not a player.
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
@@ -90,8 +90,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @snow_blast 83_902
   @land_mine 39_279
   # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
-  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`).
-  @thrown_away [@land_mine, 70_394, 41_355]
+  # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`). The strike of an
+  # EDP station (`Scripts.BugZapper`) is a kind 12 row.
+  @thrown_away [@land_mine, 70_394, 41_355, 36_374]
   # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
   # client does not say where the player is, so a move of the server's copy would start at the cannon.
   @retrorockets 40_471
@@ -497,19 +498,27 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
   end
 
+  # A row that lasts carries its time in the Go, as any aura does; an instant one has none and goes out
+  # with 0 (`Spell.Caster`, `time_remaining/2`).
   def apply(@effect_modify_spell_cooldown, effect, effect_id, t, index, spell4, caster_unit, _opts, acc) do
     {targets, actions, proxies} = acc
 
     if t.unit.guid == caster_unit.guid or Map.get(t.unit, :type) in [:player, :creature] do
-      info = %{entry: effect, effect_unique_id: effect_id}
+      info = AuraEffects.timed(%{entry: effect, effect_unique_id: effect_id}, effect, spell4)
       modifier = CooldownModifier.from_effect(effect)
 
       changes =
         if t.unit.guid == caster_unit.guid do
           # Identify a restored aura so travel cannot shorten a running timer twice.
           case AuraEffects.cooldown_aura(effect, effect_id, t, spell4, caster_unit, modifier) do
-            nil -> [modifier]
-            aura -> [{:apply_aura, t.unit.guid, aura}, {:lasting_cooldown_modifier, {spell4.id, effect.id}, modifier}]
+            nil ->
+              [modifier]
+
+            %{cooldown_mod: _} = aura ->
+              [{:apply_aura, t.unit.guid, aura}, {:lasting_cooldown_modifier, {spell4.id, effect.id}, modifier}]
+
+            aura ->
+              [{:apply_aura, t.unit.guid, aura}, modifier]
           end
         else
           # Affinity and the Engineer's bots change the target's running timers.
@@ -627,15 +636,17 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # (https://www.youtube.com/watch?v=hT6By_uK4Sc&t=1196); the client flies it. So it does the
   # Knockback of the Crumbling Floor above the Nursery, for who stands under the floor (25 m in 0.5 s, read from its row;
   # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
-  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before.
+  # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before. The kind 12 row of E.D.P.
+  # Attack (Player) throws who used an EDP station out of turn 5 to 10 m back in 0.5 s, and the landing costs nothing
+  # (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1062, twice the same damage and no more).
   defp lifts_player?(
-         %{dataBits00: 4},
+         %{dataBits00: kind},
          %{unit: %{type: :player}},
          %{id: id},
          %{type: caster},
          _targets
        )
-       when id in @thrown_away,
+       when kind in [4, 12] and id in @thrown_away,
        do: caster != :player
 
   defp lifts_player?(_effect, _t, _spell4, _caster_unit, _targets), do: false

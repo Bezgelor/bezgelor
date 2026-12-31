@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Script.MechathornTest do
     # 1.0 in its document, lower while it is held
     assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert [{Mechathorn, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
-    assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 1421)
+    # (the only world boss of Farside; the map has scripts of its quests too)
+    assert [{WorldBoss, %{slug: @slug}}] = for({WorldBoss, _} = script <- Registry.lookup(:map, 1421), do: script)
 
     # The plates (objective 2654 stays in the data): six, 25 m round the anchor.
     assert %{objective_id: 2654, radius: 2.5, positions: plates} = boss.plates

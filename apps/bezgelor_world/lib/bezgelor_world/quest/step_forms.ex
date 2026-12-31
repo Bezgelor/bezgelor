@@ -12,11 +12,11 @@ defmodule BezgelorWorld.Quest.StepForms do
 
   The rule (`rules/0`), read from the tables: a spell with a Disguise effect (0x1F) and an ActionBarSet
   effect (0x17) whose ActionBarShortcutSet holds the spell of a SpellSuccess objective `index` > 0 of a
-  quest is that quest's form from step `index` on. The player is put under it (casts it on itself) when the step before is
+  quest is that quest's form from step `index` on. The player is put under it when the step before is
   complete while the quest is Accepted, and it is taken off when the quest is no longer Accepted (the last
   dig makes it Achieved; an abandon). Over the client data the rule finds Sylvan Test of Spirit's
   36424 only. (Without the Disguise it would also take 36487 "Q6904 Activate Aromatic Explosive", whose bar
-  327 holds the spell of step 1 of quest 6903: no form, and tagged for another quest, so not this rule's.) When the form goes is designed (docs/design/designed-values.md, "Quest abilities"):
+  327 holds the spell of step 1 of quest 6903: no form, and tagged for another quest, so not this rule's.) When the form goes is designed (docs/design/designed-values.md, "Sylvan Test of Spirit (7023) as recorded"):
   retail's "Leave Vind" (38035) is only a RavelSignal to its script.
 
   The form is for the place where the quest's own step before it is done, and only in the open world
@@ -34,16 +34,28 @@ defmodule BezgelorWorld.Quest.StepForms do
   the area from before it, so the form is late until the client reports another one: a known gap. `wanted/1`
   stays the log's alone, for a caller with no place to give.
 
+  A form whose Disguise names a Vehicle of the client's (`Zone.VehicleSeats.vehicle/1`: the Spirit Vind 33217,
+  CreationTypeEnum 3 with UnitVehicle 417) is not worn but ridden (`vehicle` in the rule, `Zone.Mounts.form?/1`), as a
+  recording of the live servers shows it: its bar takes the class bar's place, so the class's abilities are out of reach,
+  and the fourth button of that bar gets the player out. Who gets out has to ask for the form again: the step before
+  is undone (`rule_of/1`; the step's text is "Ask Yaenna to restore your vind form", and it is optional), so nothing puts them
+  back in on its own. Out of its place the form lasts `leave_ms/0` more, under a warning (`text/2`). Designed.
+
   The form is put on without the 2 s cast 36424 has (designed): movement interrupts that one, and a
-  player who ran back into the glade had Dig on the tracker without the form and its bar.
+  player who comes back into the glade is on the move.
   """
 
   alias BezgelorData.Store
   alias BezgelorProtocol.WorldZone
   alias BezgelorWorld.Quest.{Abilities, Info, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Zone.VehicleSeats
 
   @action_bar_set 0x17
   @disguise 0x1F
+  # Texts of the client's no table ties to anything, none in a recording: "Return to Sylvan Glade before you lose your
+  # vind spirit form." and "You'll need the spirit of the vind to find the spirit totem. Return to Yaenna."
+  @texts %{36_424 => %{leaving: 494_859, lost: 347_862}}
+  @leave_ms 10_000
   # ActionBarShortcutSet button types that name a Spell4.
   @spell_buttons [6, 7, 10]
   @accepted 1
@@ -53,6 +65,7 @@ defmodule BezgelorWorld.Quest.StepForms do
           index: pos_integer(),
           spell4_id: non_neg_integer(),
           set: non_neg_integer(),
+          vehicle: non_neg_integer() | nil,
           homes: [{non_neg_integer(), non_neg_integer()}],
           trigger: map() | nil
         }
@@ -116,6 +129,19 @@ defmodule BezgelorWorld.Quest.StepForms do
   end
 
   defp open_rules(_log), do: []
+
+  @doc "The rule whose form is ridden as Creature2 `creature_id`, or nil."
+  @spec rule_of(non_neg_integer() | nil) :: rule() | nil
+  def rule_of(nil), do: nil
+  def rule_of(creature_id), do: Enum.find(rules(), &(&1.vehicle == creature_id))
+
+  @doc "The text the player of form `spell4_id` is shown when they are `:leaving` its place or have `:lost` it, or nil."
+  @spec text(non_neg_integer(), :leaving | :lost) :: non_neg_integer() | nil
+  def text(spell4_id, which), do: get_in(@texts, [spell4_id, which])
+
+  @doc "How long a form that is ridden lasts out of its place (ms, designed)."
+  @spec leave_ms() :: pos_integer()
+  def leave_ms, do: @leave_ms
 
   @doc """
   The area of a `place/0`: the map's (`BezgelorData.ZoneMap.zone_at/2`), or the client's last report where the server
@@ -191,12 +217,15 @@ defmodule BezgelorWorld.Quest.StepForms do
 
   defp build(effects) do
     disguises =
-      for e <- effects, Map.get(e, :effectType) == @disguise, into: MapSet.new(), do: e.spellId
+      for e <- effects,
+          Map.get(e, :effectType) == @disguise,
+          into: %{},
+          do: {e.spellId, Map.get(e, :dataBits02, 0)}
 
     setters =
       for e <- effects,
           Map.get(e, :effectType) == @action_bar_set,
-          MapSet.member?(disguises, e.spellId),
+          is_map_key(disguises, e.spellId),
           set = Map.get(e, :dataBits00, 0) || 0,
           set > 0,
           uniq: true,
@@ -225,6 +254,7 @@ defmodule BezgelorWorld.Quest.StepForms do
           index: index,
           spell4_id: setter,
           set: set,
+          vehicle: if(VehicleSeats.vehicle(disguises[setter]), do: disguises[setter]),
           # The step before the form's: the place the form belongs to is where it is done.
           trigger: Enum.at(info.objectives, index - 1),
           homes: homes(Enum.at(info.objectives, index - 1))

@@ -185,20 +185,18 @@ defmodule BezgelorData.LootTest do
                6_895,
                12_834,
                14_122,
-               14_406,
                14_412,
                14_413,
                14_414,
-               14_418,
-               14_419,
                14_420,
                47_967,
                74_275
              ])
 
     # Pages list these three, but none of their creatures has a world-data spawn (the
-    # Darkspur Commando, 49213/69273, stands nowhere in creature_spawns.json).
-    assert Enum.sort(by_kind[:sources_unspawned]) == [14_415, 14_417, 14_422]
+    # Darkspur Commando, 49213/69273, stands nowhere in creature_spawns.json). Three more come from the
+    # Squirg Burrow (30053), which only its Soldier holdouts put into the world.
+    assert Enum.sort(by_kind[:sources_unspawned]) == [14_406, 14_415, 14_417, 14_418, 14_419, 14_422]
 
     # Nothing else: every remaining hub item is one of the three cases above.
     assert by_kind[:gap] == nil

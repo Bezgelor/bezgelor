@@ -75,6 +75,21 @@ defmodule BezgelorWorld.Ability.Wallet do
     end
   end
 
+  @doc """
+  `charge/2` as part of a transaction that is open (`BezgelorWorld.Zone.PendingSaves`): `{:error, :insufficient_credits}`
+  leaves it whole, and what the database refuses raises, which rolls it back.
+  """
+  @spec pay(integer(), pos_integer()) :: {:ok, [struct()]} | {:error, :insufficient_credits}
+  def pay(character_id, amount) do
+    if credits(character_id) < amount,
+      do: {:error, :insufficient_credits},
+      else: {:ok, BezgelorWorld.Vendor.apply_currency(character_id, [{@credits, -amount}], :ability)}
+  end
+
+  @doc "Are the credits the character's in the database?"
+  @spec stored?() :: boolean()
+  def stored?, do: store() == :db
+
   @doc "Set a character's credits in the in-memory wallet (tests)."
   @spec set_memory(integer(), non_neg_integer()) :: :ok
   def set_memory(character_id, amount) do

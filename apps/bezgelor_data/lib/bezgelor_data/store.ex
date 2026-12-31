@@ -4174,7 +4174,9 @@ defmodule BezgelorData.Store do
   # (kept apart so the generated file can be rebuilt or replaced without losing them). Appended
   # after the vendor's own items, in file order (a creature may have several entries, each with its
   # own basis); an item it already sells is not added again. An entry may name a `group`, the
-  # LocalizedText id of the heading its items are listed under in the vendor window.
+  # LocalizedText id of the heading its items are listed under in the vendor window, and `costs`: what this vendor
+  # asks for an item in another item or currency (`{item_id, item | currency, amount}`, the `retail_costs` of
+  # vendor_stock.json).
   defp add_designed_stock(inventories) do
     path = Path.join(DataDir.designed(), "designed_vendor_stock.json")
 
@@ -4182,7 +4184,10 @@ defmodule BezgelorData.Store do
       with true <- File.exists?(path),
            {:ok, data} <- load_json_raw(path) do
         (Map.get(data, :additions) || [])
-        |> Enum.group_by(& &1.creature_id, fn entry -> Enum.map(entry.item_ids, &{&1, entry[:group]}) end)
+        |> Enum.group_by(& &1.creature_id, fn entry ->
+          costs = Enum.group_by(entry[:costs] || [], & &1.item_id, &Map.take(&1, [:item, :currency, :amount]))
+          Enum.map(entry.item_ids, &{&1, entry[:group], costs[&1]})
+        end)
         |> Map.new(fn {creature_id, lists} ->
           {creature_id, lists |> Enum.concat() |> Enum.uniq_by(&elem(&1, 0))}
         end)
@@ -4197,9 +4202,10 @@ defmodule BezgelorData.Store do
       have = MapSet.new(inv.items, & &1.item_id)
 
       added =
-        for {item_id, group} <- Map.get(additions, inv.creature_id, []), not MapSet.member?(have, item_id) do
+        for {item_id, group, costs} <- Map.get(additions, inv.creature_id, []), not MapSet.member?(have, item_id) do
           item = %{item_id: item_id, quantity: -1, price_multiplier: 1.0}
-          if group, do: Map.put(item, :group, group), else: item
+          item = if group, do: Map.put(item, :group, group), else: item
+          if costs, do: Map.put(item, :retail_costs, costs), else: item
         end
 
       %{inv | items: inv.items ++ added}

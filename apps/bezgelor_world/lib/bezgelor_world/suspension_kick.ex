@@ -42,8 +42,16 @@ defmodule BezgelorWorld.SuspensionKick do
   end
 
   @doc false
+  # Telemetry detaches a handler that raises, and nothing attaches it again: one failed kick would
+  # end the kick of every later ban until the server starts anew.
   def handle_event(event, _measurements, %{account_id: account_id} = meta, _config) do
     kick_everywhere(account_id, reason(List.last(event), meta))
+  catch
+    kind, reason ->
+      Logger.error(
+        "[SuspensionKick] account #{account_id} not kicked: " <>
+          Exception.format(kind, reason, __STACKTRACE__)
+      )
   end
 
   @doc """

@@ -123,13 +123,18 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   def spell(zone_creatures, unit_id, unit \\ nil) do
     with %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
            zone_creatures.creatures[unit_id],
-         {:ok, creature} <- Store.get_creature_full(creature_id),
-         id when is_integer(id) <- first_csi(creature, unit),
-         true <- csi_spell?(id) do
-      id
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      creature_spell(creature, unit)
     else
       _ -> nil
     end
+  end
+
+  @doc "`spell/3` of a Creature2 row."
+  @spec creature_spell(map(), map() | nil) :: non_neg_integer() | nil
+  def creature_spell(creature, unit \\ nil) do
+    id = first_csi(creature, unit)
+    if is_integer(id) and csi_spell?(id), do: id
   end
 
   @doc """

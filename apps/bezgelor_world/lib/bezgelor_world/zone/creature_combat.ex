@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   alias BezgelorCore.AI
   alias BezgelorData.{CreatureAbilities, Store}
-  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter}
+  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, Teleport}
   alias BezgelorData.Tradeskills
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
@@ -1414,9 +1414,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # Its casts in progress are called off when it leaves combat (`Zone.Instance`).
   defp cancel_casts(c), do: {guid(c), %{cancel_casts: true}}
 
-  # A pet follows its owner to within this distance (m), stopping this far away.
+  # A pet follows its owner from farther than this (m), and stops half as far away.
   @pet_follow_distance 5.0
-  @pet_follow_stop 2.5
 
   @doc """
   One tick of a class pet (`BezgelorWorld.Zone.Pets`), designed (NexusForever
@@ -1429,12 +1428,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   without one it follows the owner (`owner_position`). With `catch_up`
   (`{owner_position, distance}`, report 1344) a pet without a target that is
   more than `distance` m from its owner is placed at `owner_position` at once
-  (a `set_position`, as the vanity pets are placed), not walked. Returns the
-  new state and the casts to run.
+  (a `set_position`, as the vanity pets are placed), not walked. It sets out
+  for `owner_position` from more than `near` m away (5 m) and stops half as far
+  from it. Returns the new state and the casts to run.
   """
-  @spec pet_tick(map(), {float(), float(), float()}, map() | nil, integer(), {{float(), float(), float()}, number()} | nil) ::
-          {map(), [cast()]}
-  def pet_tick(c, owner_position, target, now, catch_up \\ nil) do
+  @spec pet_tick(
+          map(),
+          {float(), float(), float()},
+          map() | nil,
+          integer(),
+          {{float(), float(), float()}, number()} | nil,
+          float() | nil
+        ) :: {map(), [cast()]}
+  def pet_tick(c, owner_position, target, now, catch_up \\ nil, near \\ nil) do
+    near = near || @pet_follow_distance
     c = landed(c, now)
     position = current_position(c, now)
     profile = profile(c)
@@ -1481,10 +1488,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       not airborne?(c, now) and caught_behind?(catch_up, position, owner_position) ->
         {teleport(c, owner_position), []}
 
-      distance(position, owner_position) > @pet_follow_distance and not under?(cc, @cc_root) ->
+      distance(position, owner_position) > near and not under?(cc, @cc_root) ->
         {c, velocity} = track_target(c, :owner, owner_position, now)
         c = Map.delete(c, :faced)
-        {chase(c, position, %{position: owner_position}, velocity, @pet_follow_stop, profile, now), []}
+        {chase(c, position, %{position: owner_position}, velocity, near / 2, profile, now), []}
 
       true ->
         {c, []}
@@ -2525,6 +2532,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (`posed`: a creature in combat is not stopped on its way, `posed?/2`)
     |> Map.put(:move, if(travel == [], do: nil, else: move))
     |> then(&%{&1 | entity: %{&1.entity | position: to, rotation: final}})
+  end
+
+  @doc """
+  Throw a creature to `to` along an arc `flight.height` metres high in `flight.ms`, falling, as NexusForever's forced
+  movement throws a unit (`BezgelorProtocol.Teleport.flight_commands/3`; a script's `{:push, who, to, flight: flight}`).
+  """
+  @spec script_flight(map(), {float(), float(), float()}, map(), integer()) :: map()
+  def script_flight(c, to, %{ms: ms} = flight, now) do
+    from = current_position(c, now)
+    send_commands(c, Teleport.flight_commands(from, to, Map.put(flight, :clock, BezgelorCore.EntityClock.now())))
+
+    c
+    |> Map.put(:move, %{from: from, to: to, started_at: now, arrives_at: now + ms, posed: true})
+    |> then(&%{&1 | entity: %{&1.entity | position: to}})
   end
 
   defp path_state(still: true), do: [%{type: :set_state, state: 0}]
