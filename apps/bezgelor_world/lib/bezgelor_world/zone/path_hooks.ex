@@ -1348,10 +1348,10 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # The scan info unit `creature` carries for an open quest step of the player that has not counted
   # it, or nil (the quest log says what is scanned: a quest taken again scans its units again).
-  # A unit scanned with a bar has no bit: the quest's record of used units says that it was counted.
+  # One without a checklist bit: the quest's record of used units says that it was counted (`ScanSteps.recorded?/1`).
   defp quest_scan(info, %{entity: %{creature_id: creature_id}} = creature) do
     ScanSteps.unit?(creature_id) &&
-      not (ScanSteps.bar(creature_id) != nil and
+      not (ScanSteps.recorded?(creature_id) and
              PlayerQuests.unit_recorded?(info, Creatures.unit_ref(creature, creature_id))) &&
       ScanSteps.open_info(
         Map.get(info, :quests),
