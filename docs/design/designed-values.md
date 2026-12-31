@@ -3771,9 +3771,36 @@ Within each area the most gameplay-relevant entries come first.
   hit: a square of 20 m placed 7.5 m under its caster (Mending Probes) would end 2.5 m above their feet. Status:
   guess (NexusForever's reading, kept). A retail recording of a unit hit, or missed, between a half and the whole of
   param01 above a square settles it.
-- **The hit radius added at the edge stays half the unit's** (NexusForever). The client draws every shape wider by a
-  whole radius it takes from the viewing player's own unit (`0x14054DA10`), so a drawn edge can lie up to half a
-  radius outside ours. Status: open; it concerns every shape alike and is not changed here.
+- **A Rectangle takes a unit whose body touches it: the whole hit radius counts at its sides and both ends.** Every
+  other shape counts half of it, as NexusForever does for all. Status: derived, from retail logs with positions
+  (1,120 fights; the facing is not logged, so a cast is explained when some facing fits every foe
+  it hit, and every foe beside them that it did not). Basis:
+  * Gamma Rays' side lanes begin 0.75 m from the foe the Medic faces. A lone foe took all three beams in 92.5 % of 3,501
+    casts, and Icey Hordlings (hit radius 1.4 m) in 44 % of 104 cases, which half of 1.4 m cannot reach. Of 325 casts on
+    several foes the client's width explains 75 % with the whole radius and 32 % with half (twice the width and half
+    the radius, the old rule: 63 %).
+  * Eight other lanes (Charged Shot, Electrocute, Telekinetic Strike, Energy Auger, Arcane Shock, True Shot, Target
+    Acquisition, Flame Burst): of 1,383 casts that hit several foes, half the radius explains 1,307, the whole radius
+    1,368 and a radius and a quarter 1,374, so little is gained past the whole. With the foes that were not hit, the
+    whole radius fits better in 71 casts and half in 10. No lane speaks against it; Electrocute (44 to 0) is the
+    strongest, and Arcane Shock, True Shot and Target Acquisition have too few casts to say anything alone.
+  * The far end: of 66 hits by Electrocute past its 25 m, 27 lay within half the foe's radius and 64 within the whole; of
+    28 by Telekinetic Strike past its 30 m, 12 and 23. (The spell's range ends there too, so this is not the lane alone.)
+    Charged Shot's far end says nothing: 38 of its 50 hits past 35 m lie more than one and a half radii out, on bosses whose
+    logged places are off. The near end: of 524 casts with a foe at the caster, half explains 513 and the whole 521.
+  * The client draws a shape wider by a whole radius it takes from the viewing player's own unit (`0x14054DA10`) unless the
+    row has telegraphDamageFlags 0x200, so for most enemy lanes a player is hit when their middle is on the paint.
+  **What it means for enemies' lanes:** they reach a player (hit radius 1 m) 0.5 m further on every side than with half the
+  radius. A lane is still narrower than before this change when it is wider than 1 m: Charging (16212, 3 m wide) takes a player up to 2.5 m
+  from its middle, before 3.5 m. Its ends reach 0.5 m further than before.
+  A player's lane against a foe whose hit radius is larger than the lane is wide reaches further than before.
+- **Squares keep half the radius.** The same logs do not ask for more: Collider's 184 casts on several foes fit half in 85 % and
+  the whole in 85 % (better in 8 and in 3), Quantum Cascade's 236 fit both in 95 %. Twice the size, the old rule,
+  explains 78 % of Quantum Cascade's casts, and is worse than the client's size for 28 of Collider's and better for none.
+  Of 99 Quantum Cascade hits past its far corner 88 lay within half the foe's radius and 98 within the whole. The casts
+  of Mending Probes and Rejuvenator cannot be tested so: the log does not say where their fields lay. Status: open.
+- **The other shapes keep half the radius** too (NexusForever); the client draws them wider by a whole one, so a drawn edge can lie up to
+  half a radius outside ours. Status: open; not examined.
 - **LongCone (8), Cone (4) and Pie (5) are not changed.** Their param00 and param01 are radii in the client too. A
   LongCone's param03, param04 and param05 are the whole width, height and length of a box its drawing is cut to
   (0x14054D7D6 on), which our hit test does not read: 73 of its 79 rows have one. Status: open.
@@ -3782,11 +3809,12 @@ Within each area the most gameplay-relevant entries come first.
   a rectangle's, is its farthest corner instead of its height. Status: derived.
 
 Where: `BezgelorCore.Telegraph` (`inside_box?/4`, `box_reach/1`); `tools/ground_truth/creature_damage.py` (`inside`,
-`reach`) has the same test for the tables of creature abilities. With it `creature_ability_kits.json` comes out the
-same, and the rule gives creature 61737 its Ravenok Rush (34454), held back before because its squares, which meet edge to
+`reach`) has the same test for the tables of creature abilities. With half the
+hit radius at a lane's edge `creature_ability_kits.json` came out the same (not run again with the whole), and the rule gives creature 61737 its Ravenok Rush (34454), held back before because its squares, which meet edge to
 edge, seemed to overlap (one hit 38 % of the health, not 51 %). The pages `creature_abilities.py` reads are not
 distributed, so only its rule for group bosses was run again. Tests: `bezgelor_core/test/telegraph_test.exs`,
-"whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges).
+"whole sizes", and `bezgelor_world/test/spell/square_telegraph_size_test.exs` (the client's rows and ranges, and the edge
+of Gamma Rays' and Charged Shot's lanes).
 
 ## Combat: creatures
 

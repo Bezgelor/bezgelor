@@ -110,9 +110,14 @@ defmodule BezgelorCore.Telegraph do
     end
   end
 
-  @doc "Is a unit at `position` with `hit_radius` inside the telegraph?"
+  @doc """
+  Is a unit at `position` with `hit_radius` inside the telegraph? A Rectangle takes a unit whose body touches it, the
+  whole hit radius from its edge; every other shape counts half the hit radius, as NexusForever does. Retail logs show
+  the whole radius for lanes (docs/design/designed-values.md, "Telegraphs: squares and rectangles").
+  """
   @spec inside?(t(), vec3(), number()) :: boolean()
   def inside?(%__MODULE__{telegraph_damage: td} = t, position, hit_radius) do
+    whole_radius = hit_radius
     hit_radius = hit_radius * 0.5
 
     case shape(td) do
@@ -125,8 +130,11 @@ defmodule BezgelorCore.Telegraph do
         angle = param(td, :param02) + param(td, :param00) / 2
         hit_inside_angle?(t, position, hit_radius, start, radius, angle)
 
-      s when s in [@square, @rectangle] ->
-        inside_box?(t, s, position, hit_radius)
+      @square ->
+        inside_box?(t, @square, position, hit_radius)
+
+      @rectangle ->
+        inside_box?(t, @rectangle, position, whole_radius)
 
       @ring ->
         d = distance(t.position, position)

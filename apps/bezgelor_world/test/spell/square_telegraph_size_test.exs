@@ -45,4 +45,34 @@ defmodule BezgelorWorld.Spell.SquareTelegraphSizeTest do
     assert hit?(telegraphs, {0.0, 0.0, -29.9})
     refute hit?(telegraphs, {0.0, 0.0, -30.1})
   end
+
+  # Gamma Rays: a lane 0.9 m wide ahead and one 1.2 m to either side, so a side lane begins 0.75 m from the foe the Medic
+  # faces. Tooltip: "Deal ... damage with 3 beams ... foes can be hit by each beam"; in retail logs a lone foe takes
+  # three hits in 92 % of the casts, one with a hit radius of 1.4 m included.
+  @gamma_rays [{29_874, 34_775, 35_886}, {52_427, 52_437, 52_446}]
+
+  for {radius, beams} <- [{0.5, 1}, {1.0, 3}, {1.4, 3}], {center, left, right} <- @gamma_rays do
+    test "a foe with a hit radius of #{radius} m straight ahead takes #{beams} of Gamma Rays' beams (#{center})" do
+      # (the center lane's spell also draws the side lanes, which their own spells hit)
+      [middle] = for t <- placed(unquote(center)), t.telegraph_damage.xPositionOffset == 0, do: t
+      lanes = [[middle], placed(unquote(left)), placed(unquote(right))]
+
+      for distance <- [2.0, 5.0, 10.0, 15.0] do
+        hits = Enum.count(lanes, fn lane -> Enum.any?(lane, &Telegraph.inside?(&1, {0.0, 0.0, -distance}, unquote(radius))) end)
+        assert hits == unquote(beams), "#{hits} hits at #{distance} m"
+      end
+    end
+  end
+
+  test "Charged Shot takes a foe whose body touches its lane, 3.5 m wide and 35 m long" do
+    telegraphs = placed(49_011)
+    hit? = fn position, radius -> Enum.any?(telegraphs, &Telegraph.inside?(&1, position, radius)) end
+
+    for radius <- [1.0, 2.0], side <- [1, -1] do
+      assert hit?.({side * (1.65 + radius), 0.0, -10.0}, radius)
+      refute hit?.({side * (1.85 + radius), 0.0, -10.0}, radius)
+      assert hit?.({0.0, 0.0, -(34.9 + radius)}, radius)
+      refute hit?.({0.0, 0.0, -(35.1 + radius)}, radius)
+    end
+  end
 end

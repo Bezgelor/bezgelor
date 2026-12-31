@@ -67,7 +67,7 @@ defmodule BezgelorCore.TelegraphTest do
 
   # The NPE Sim-Turret's Charging line (TelegraphDamage 16212: Rectangle, param00 3, param01 10,
   # param02 30, no offsets), cast by a turret on a stair above or below the player: the box reaches
-  # 1.5 m each side of its axis (plus half the unit's hit radius), 30 m ahead and nothing behind,
+  # 1.5 m each side of its axis, 30 m ahead and nothing behind, each plus the unit's whole hit radius,
   # whichever way it faces, and 10 m up and down from the caster's height.
   test "the Sim-Turret's 30 m line (telegraph 16212): its sides, its back and its height" do
     td = %{id: 16_212, damageShapeEnum: 7, param00: 3.0, param01: 10.0, param02: 30.0}
@@ -76,10 +76,11 @@ defmodule BezgelorCore.TelegraphTest do
     along = fn d, side -> {(d + side) / :math.sqrt(2), 0.0, (d - side) / :math.sqrt(2)} end
 
     assert Telegraph.inside?(t, along.(20.0, 0.0), 1.0)
-    assert Telegraph.inside?(t, along.(20.0, 1.9), 1.0)
-    refute Telegraph.inside?(t, along.(20.0, 2.1), 1.0)
-    refute Telegraph.inside?(t, along.(20.0, -2.1), 1.0)
-    refute Telegraph.inside?(t, along.(31.0, 0.0), 1.0)
+    assert Telegraph.inside?(t, along.(20.0, 2.4), 1.0)
+    refute Telegraph.inside?(t, along.(20.0, 2.6), 1.0)
+    refute Telegraph.inside?(t, along.(20.0, -2.6), 1.0)
+    assert Telegraph.inside?(t, along.(30.9, 0.0), 1.0)
+    refute Telegraph.inside?(t, along.(31.1, 0.0), 1.0)
     # Behind it: the same line facing the other way misses.
     refute Telegraph.inside?(t, along.(-20.0, 0.0), 1.0)
     refute Telegraph.inside?(Telegraph.new(td, @origin, yaw + :math.pi()), along.(20.0, 0.0), 1.0)
@@ -204,6 +205,22 @@ defmodule BezgelorCore.TelegraphTest do
       lane = %{damageShapeEnum: 7, param00: 6.0, param01: 4.0, param02: 40.0}
       assert Telegraph.reach(lane) == 40.0
       assert_in_delta Telegraph.search_radius(Telegraph.new(lane, @origin, 0.0)), 40.11, 0.01
+    end
+
+    # Retail logs: a foe whose body touches a lane is hit; other shapes are not shown to and keep half the radius.
+    test "a rectangle's edge takes the whole hit radius, a square's half of it" do
+      lane = Telegraph.new(%{damageShapeEnum: 7, param00: 5.0, param01: 10.0, param02: 20.0}, @origin, 0.0)
+      square = Telegraph.new(%{damageShapeEnum: 2, param00: 5.0, param01: 10.0, param02: 20.0}, @origin, 0.0)
+
+      for {what, t, reach} <- [{"lane", lane, 2.0}, {"square", square, 1.0}], side <- [1, -1] do
+        assert Telegraph.inside?(t, {side * (2.4 + reach), 0.0, -5.0}, 2.0), "#{what}, just touched"
+        refute Telegraph.inside?(t, {side * (2.6 + reach), 0.0, -5.0}, 2.0), "#{what}, just missed"
+      end
+
+      assert Telegraph.inside?(lane, ahead(21.9), 2.0)
+      refute Telegraph.inside?(lane, ahead(22.1), 2.0)
+      assert Telegraph.inside?(lane, ahead(-1.9), 2.0)
+      refute Telegraph.inside?(lane, ahead(-2.1), 2.0)
     end
 
     test "the height stays param01 up and down" do
