@@ -120,8 +120,12 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
 
     # The Eldan Probes are Farside's own, friendly to both sides; 18002 is Galeras's, of the Dominion's side.
     assert of.(18_002) == []
-    assert length(of.(46_167)) == 16
-    assert Enum.all?(of.(46_167), &(&1.faction1 == 219))
+
+    # Eight in the two camps of the Alpha Complex ("AC Eldan Bot"), eight at Bio-Dome 4 ("Bio-Dome 4 Flavor").
+    for probe <- [45_714, 46_167] do
+      assert length(of.(probe)) == 8
+      assert Enum.all?(of.(probe), &(&1.faction1 == 219))
+    end
 
     # Three of the Settlers' Corporate Vendors are in a camp of the Dominion's, three in one of the Exiles'.
     assert Enum.sort(for %{position: [_, _, z], faction1: 170} <- of.(28_975), do: round(z)) == [
@@ -137,6 +141,38 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
            ]
   end
 
+  test "nobody of the other side stands in sight of a camp's guards on Farside" do
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+    units = zone.creature_spawns ++ zone.object_spawns
+
+    # The Dominion's guard and the Exiles' ("Farside - Tract 1"), who stand in every camp of the first tract.
+    guards = for %{creature_id: id} = g when id in [40_359, 40_360] <- units, do: g
+    assert length(guards) == 65
+
+    # What belongs to no camp: the beacons of the Soldiers' holdouts, and the broken banners a Settler repairs, which the
+    # archive has under one name for both sides.
+    ours = [26_293, 26_306, 39_316, 39_440, 39_596]
+
+    wrong =
+      for %{position: [x, y, z]} = unit <- units,
+          {:ok, %{} = creature} = Store.get(:creatures, unit.creature_id),
+          side = side(creature[:factionId]),
+          side != nil and unit.creature_id not in ours,
+          guard <- guards,
+          [x2, y2, z2] = guard.position,
+          :math.sqrt(:math.pow(x - x2, 2) + :math.pow(y - y2, 2) + :math.pow(z - z2, 2)) < 60.0,
+          {:ok, own} = Store.get(:creatures, guard.creature_id),
+          side(own[:factionId]) != side,
+          uniq: true,
+          do: {unit.creature_id, unit.position}
+
+    assert wrong == []
+  end
+
+  defp side(faction) when faction in [166, 170], do: :dominion
+  defp side(faction) when faction in [167, 171], do: :exile
+  defp side(_faction), do: nil
+
   test "a quest giver of Farside stands on the client's marker, and no second copy of him beside it" do
     # The archive's copy of another place (a hologram, a holdout's Rusty) stood on the marker and the giver 3 m off.
     {:ok, zone} = Store.get_creature_spawns(@farside)
@@ -151,7 +187,19 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
       Map.get(creature, :localizedTextIdName) || Map.fetch!(creature, :name_text_id)
     end
 
-    for giver <- [27_404, 27_780, 27_787, 38_211, 38_212, 38_213, 38_215, 38_532, 38_533, 45_786] do
+    for giver <- [
+          27_404,
+          27_780,
+          27_787,
+          37_901,
+          38_211,
+          38_212,
+          38_213,
+          38_215,
+          38_532,
+          38_533,
+          45_786
+        ] do
       # Artemis Zin (38212) has a second place in the zone; each of a giver's places is on a marker.
       spawns =
         Enum.filter(designed, &(&1["world_id"] == @farside and &1["creature_id"] == giver))
