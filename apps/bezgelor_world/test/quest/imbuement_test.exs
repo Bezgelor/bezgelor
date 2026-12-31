@@ -374,6 +374,17 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert steps(out) == []
   end
 
+  test "the quests of the imbuements' category that no item asks for stay without one", ctx do
+    # "A Sister Signal" and "Monster Hunting": units give them.
+    quests = [9270, 9277, 9695, 9696]
+    refute Enum.any?(quests, &Imbuements.quest?/1)
+
+    for id <- quests, do: save(ctx.character, id, 1, [0])
+    log = PlayerQuests.load(ctx.character)
+    assert Map.keys(log.quests) == quests
+    assert {%{quests: ^log}, []} = PlayerQuests.imbuements_changed(%{ctx.info | quests: log})
+  end
+
   test "an imbuement quest stays while another item that asks for it is worn", ctx do
     first = wear(ctx.character)
     {info, _} = PlayerQuests.imbuements_changed(ctx.info)
@@ -410,6 +421,13 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert QuestLog.quest_state(log, @quest) == 1
     {info, []} = PlayerQuests.imbuements_changed(%{character: character, quests: log})
     assert quest_state(info) == 1
+  end
+
+  test "an imbuement quest whose item is off is not given from the start again", ctx do
+    save(ctx.character, @quest, 1, [0])
+    log = PlayerQuests.load(ctx.character)
+    assert log.quests == %{}
+    assert {:error, :already_in_progress} = QuestLog.push(log, @quest, %{})
   end
 
   test "a reset forgets an imbuement quest whose item is off too", ctx do

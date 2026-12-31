@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     * `{:hand_in_item, item_id, count}` - the items a work order asked for, taken at its hand-in; all
       of them or the hand-in is undone
     * `{:reopened, packet}` - a ready work order whose items are gone is Accepted again
-      (`recount_order/3`): the state packet, without what an accept sets off
+      (`recount_order/3`), or a quest that was set aside is back (`take_up/2`): the state packet, without
+      what an accept sets off
     * `{:return_item, item_id, 1}` - the starter item an abandoned quest gives back
       (`Quest.StarterItems`; mailed when the bags are full)
     * `{:supply_item, item_id, count}` - a quest-gated item nothing else supplies,
@@ -74,6 +75,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   alias BezgelorWorld.Tradeskills.WorkOrders
 
   # QuestState
+  @unknown 0
   @accepted 1
   @achieved 2
   @completed 3
@@ -123,13 +125,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   # `seed`: the number the player's client drew the day's rotating quests from, sent at login (`seed/2`).
   # `unread`: the quests that are saved and could not be read, with the reason; `:all` stands for the whole log
   # (`loaded?/2`).
+  # `set_aside`: the open quests the player does not have for now, as they were (`set_aside/2`).
   @type t :: %__MODULE__{
           quests: %{non_neg_integer() => quest()},
           seed: non_neg_integer() | nil,
-          unread: %{(non_neg_integer() | :all) => String.t()}
+          unread: %{(non_neg_integer() | :all) => String.t()},
+          set_aside: %{non_neg_integer() => quest()}
         }
 
-  defstruct quests: %{}, seed: nil, unread: %{}
+  defstruct quests: %{}, seed: nil, unread: %{}, set_aside: %{}
 
   @type event :: tuple()
   @type result :: {:ok, t(), [event()]} | {:error, atom()}
@@ -819,7 +823,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @spec push(t(), non_neg_integer(), map()) :: result()
   def push(log, quest_id, ctx) do
     with {:ok, info} <- info(quest_id) do
-      quest = Map.get(log.quests, quest_id)
+      # (one that is set aside keeps its progress: `take_up/2` brings it back)
+      quest = Map.get(log.quests, quest_id) || Map.get(log.set_aside, quest_id)
 
       with :ok <- check_loaded(log, quest_id),
            :ok <- check_not_in_progress(quest),
@@ -1633,6 +1638,48 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   @doc """
+  Take an open quest out of the log without losing it: an imbuement quest whose item is no longer worn. `take_up/2` puts
+  it back as it was. What is saved stays as it is. The client is told Unknown, not Abandoned: with 0 it drops its record
+  of the quest, with 6 it goes on listing it as an abandoned one (ServerQuestStateChange handler 0x1405fbdc0).
+  """
+  @spec set_aside(t(), non_neg_integer()) :: result()
+  def set_aside(log, quest_id) do
+    case log.quests do
+      %{^quest_id => %{state: state} = quest} when state in @active_states ->
+        quests = Map.delete(log.quests, quest_id)
+        set_aside = Map.put(log.set_aside, quest_id, quest)
+
+        {:ok, %{log | quests: quests, set_aside: set_aside},
+         [state_change(%{quest | state: @unknown})]}
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Put a quest that was set aside (`set_aside/2`) back in the log. The client makes a new record of it, without progress,
+  so it is told the progress after the state. The quest is not accepted anew: nothing an accept sets off happens again
+  (`{:reopened, packet}`).
+  """
+  @spec take_up(t(), non_neg_integer()) :: result()
+  def take_up(log, quest_id) do
+    with %{^quest_id => quest} <- log.set_aside,
+         {:ok, info} <- info(quest_id) do
+      {:send, packet} = state_change(quest)
+
+      progress =
+        for {objective, index} <- Enum.with_index(info.objectives),
+            Enum.at(quest.objectives, index, 0) > 0,
+            do: objective_packet(quest, objective, index)
+
+      {:ok, put_quest(log, quest), [{:reopened, packet} | progress]}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
   ClientQuestSetIgnore (NexusForever `QuestManager.QuestIgnore`): the red X on a call in the Datachron's
   Recent Calls, or Hide in the quest log, sets a Mentioned quest, or one the player does not have (the
   client's Abandoned: the quest log keeps an abandoned quest and offers Hide), Ignored. Unignore
@@ -2081,12 +2128,15 @@ defmodule BezgelorWorld.Quest.QuestLog do
   """
   @spec forget(t(), non_neg_integer()) :: result()
   def forget(log, quest_id) do
-    case Map.get(log.quests, quest_id) do
+    case Map.get(log.quests, quest_id) || Map.get(log.set_aside, quest_id) do
       nil ->
         {:error, :not_found}
 
       quest ->
-        {:ok, %{log | quests: Map.delete(log.quests, quest_id)},
+        quests = Map.delete(log.quests, quest_id)
+        set_aside = Map.delete(log.set_aside, quest_id)
+
+        {:ok, %{log | quests: quests, set_aside: set_aside},
          [state_change(%{quest | state: @abandoned}), {:forget, quest_id}]}
     end
   end
@@ -2203,7 +2253,11 @@ defmodule BezgelorWorld.Quest.QuestLog do
     end
   end
 
-  defp put_quest(log, quest), do: %{log | quests: Map.put(log.quests, quest.id, quest)}
+  # (a quest in the log is not set aside as well, whatever put it there)
+  defp put_quest(log, quest) do
+    quests = Map.put(log.quests, quest.id, quest)
+    %{log | quests: quests, set_aside: Map.delete(log.set_aside, quest.id)}
+  end
 
   defp now(ctx), do: Map.get(ctx, :now) || BezgelorCore.WallClock.now()
 

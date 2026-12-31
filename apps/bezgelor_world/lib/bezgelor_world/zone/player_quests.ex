@@ -88,14 +88,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
   client got at login (`QuestLog.seed/2`). A call of a live event that is over is left out
-  (`QuestLog.withdraw_closed_calls/1`).
+  (`QuestLog.withdraw_closed_calls/1`), and an imbuement quest whose item is not worn is set aside
+  (`imbuements_changed/1`).
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
     {:ok, log, _events} =
       id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
 
-    %{log | seed: Map.get(character, :daily_seed)}
+    %{set_aside_unworn(log, id) | seed: Map.get(character, :daily_seed)}
   end
 
   def load(_character), do: QuestLog.new()
@@ -706,20 +707,75 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   Give the imbuement quests the worn items ask for and the log does not have, and
   finish any that is ready (`BezgelorWorld.Imbuements`). A quest done before for
   another item is taken again: the progress is each item's own.
+
+  An open imbuement quest is in the log only while an item that asks for it is worn. Without one it could not move
+  (`imbuement_worn?/2`), so it is set aside (`QuestLog.set_aside/2`), and it is back as it was when such an item is worn
+  again.
   """
   @spec imbuements_changed(map()) :: {map(), outbound()}
   def imbuements_changed(info) do
-    # With nothing worn that asks for an imbuement quest, or none but quests that are under way, there is nothing to
-    # give or to finish, and the equipment is not read: this runs in the zone for every looted item.
-    accepted = QuestLog.state(:accepted)
-    log = log(info)
+    # This runs in the zone for every looted item, so it looks at what is worn in memory, and the equipment is read only
+    # when a quest is to be given or finished.
+    case known_worn(character_id(info)) do
+      {:ok, items} ->
+        {info, moved} = follow_worn(info, items)
 
-    if Enum.any?(worn_items(info), fn item ->
-         quest_id = Imbuements.next_quest(item)
-         quest_id != nil and QuestLog.quest_state(log, quest_id) != accepted
-       end),
-       do: give_and_complete(info),
-       else: {info, []}
+        {info, given} =
+          if quest_due?(log(info), items), do: give_and_complete(info), else: {info, []}
+
+        {info, moved ++ given}
+
+      :error ->
+        {info, []}
+    end
+  end
+
+  # Does an item ask for an imbuement quest on offer that is not under way?
+  defp quest_due?(log, items) do
+    accepted = QuestLog.state(:accepted)
+
+    Enum.any?(items, fn item ->
+      quest_id = Imbuements.next_quest(item)
+      quest_id != nil and QuestLog.quest_state(log, quest_id) != accepted
+    end)
+  end
+
+  defp follow_worn(info, items) do
+    case move_imbuements(log(info), items) do
+      {_log, []} -> {info, []}
+      {log, events} -> run(info, :imbuements, 0, {:ok, log, events})
+    end
+  end
+
+  # The log with the open imbuement quests that no worn item asks for set aside, and those set aside that one asks for
+  # taken up again. An item asks for its next quest whether it is broken or not and whether the quest is on offer or not.
+  defp move_imbuements(log, items) do
+    asked = Imbuements.next(items)
+
+    off =
+      for id <- open_imbuements(log),
+          not is_map_key(asked, id),
+          do: &QuestLog.set_aside(&1, id)
+
+    on = for {id, _quest} <- log.set_aside, is_map_key(asked, id), do: &QuestLog.take_up(&1, id)
+
+    Enum.reduce(off ++ on, {log, []}, fn move, {log, events} ->
+      {:ok, log, more} = move.(log)
+      {log, events ++ more}
+    end)
+  end
+
+  defp open_imbuements(log),
+    do: for(%{id: id} <- QuestLog.active(log), Imbuements.quest?(id), do: id)
+
+  # A log just loaded, as `imbuements_changed/1` would have it. Most have no such quest, and nothing is read for them.
+  defp set_aside_unworn(log, character_id) do
+    with [_ | _] <- open_imbuements(log),
+         {:ok, items} <- known_worn(character_id) do
+      log |> move_imbuements(items) |> elem(0)
+    else
+      _ -> log
+    end
   end
 
   defp give_and_complete(info) do
@@ -806,19 +862,26 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # What is worn, from `BezgelorDb.WornCache`; [] without a character or on error, as `worn/1`.
   defp worn_items(info) do
-    case character_id(info) do
-      id when is_integer(id) -> BezgelorDb.WornCache.equipped(id)
-      _ -> []
+    case known_worn(character_id(info)) do
+      {:ok, items} -> items
+      :error -> []
     end
+  end
+
+  # The same, where nothing worn is not the same as not known.
+  defp known_worn(id) when is_integer(id) do
+    {:ok, BezgelorDb.WornCache.equipped(id)}
   rescue
     error ->
-      Logger.debug("No equipment for character #{character_id(info)}: #{Exception.message(error)}")
-      []
+      Logger.debug("No equipment for character #{id}: #{Exception.message(error)}")
+      :error
   catch
     :exit, reason ->
-      Logger.debug("No equipment for character #{character_id(info)}: #{inspect(reason)}")
-      []
+      Logger.debug("No equipment for character #{id}: #{inspect(reason)}")
+      :error
   end
+
+  defp known_worn(_id), do: :error
 
   # A step of an imbuement quest counts only while an item asking for it next is worn.
   defp imbuement_worn?(info, quest_id),

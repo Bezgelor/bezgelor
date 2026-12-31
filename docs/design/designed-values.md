@@ -31170,6 +31170,18 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   150) and the Warrior's rune set Energized Arms (82710, by a trigger 10 row of 82706), 5 % and 10 % of the maximum
   shield by their parameters. Status: reference (the spells, the trigger's meaning from the texts, the value),
   designed (no mitigation, the reboot time), derived (that the zone puts these passives on as a rune set's).
+- **An imbuement quest is in the log only while its item is worn** (2026-12-31, player reports 4479 and 4535, GitHub
+  #4089). It used to stay when the item came off, though none of its steps counts then: the Cassian Urn of "An Earnest
+  Request" (9306) could be used again and again, and nothing happened. The live game took it off the tracker (update
+  notes of 2015-10-21, "Fixed an issue where imbuement quests would not be removed from the quest tracker when the item
+  was unequipped"). Now an open one that no worn item asks for is set aside: the client is told the state Unknown (0),
+  with which it drops the quest, and what is there for the quest alone (the urn, the walking ghost) goes. When an item
+  that asks for it is worn again, it is back with its progress and the units already used (update notes of 2015-02-03, on
+  "Eager Egg Hunt": "changing zones / relogging / re-equipping the item will not respawn eggs that have been previously
+  collected"). The save keeps the quest all the time, so a character who logs in without the item has it back later too. A
+  worn item that is broken keeps its quest in the log, though its steps do not count. Where: `QuestLog.set_aside/2`,
+  `QuestLog.take_up/2`, `Zone.PlayerQuests.imbuements_changed/1`. Status: reference (off the tracker, and the eggs),
+  designed (off the whole quest log, every kind of progress kept, the broken item).
 - **"An Earnest Request" (9306): the ghost leads the way** (2026-12-23). The step "Carry the Cassian Urn to the
   hilltop graveyard" (17791) names the "Cassian Ghost Guide" (54896), whose visibility prerequisite (24841) asks that
   it is open. Its lines say that she leads: "You! Grab that urn and follow me." (565087) beside the urn, "There's no
@@ -31180,8 +31192,8 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   lost. The first is said to a player within 15 m of the start of the way while the step before the walk is open, once
   each time they enter the zone; the one near the end when four fifths of the way's points are behind her. She walks
   Spline2 17765 as an escort (`BezgelorWorld.Escorts`), 279 m that nothing else uses, from the urn over the client's
-  own bridge, up to 23 m above the ravine, to the graveyard, and the step is done when she arrives, if the item is
-  worn then; if not, it stays open and she sets out again while the player is near. Others nearby see and hear her
+  own bridge, up to 23 m above the ravine, to the graveyard, and the step is done when she arrives. She goes when the
+  item comes off, and sets out anew once it is on and the player near the urn or the graveyard. Others see and hear her
   too. The eleven places where Jabbithole's archive ([Datacube](https://datacube.nexus), creature 23936) saw her all
   lie within 5 m of it. She calls a player who falls behind once, and again only when they had caught up to half of
   the distance she waits at. The client's timed challenge "IMBUEMENT: An Urnest Request" (1054, "Carry the Cassian Urn
