@@ -4028,16 +4028,28 @@ Within each area the most gameplay-relevant entries come first.
     1,368 and a radius and a quarter 1,374, so little is gained past the whole. With the foes that were not hit, the
     whole radius fits better in 71 casts and half in 10. No lane speaks against it; Electrocute (44 to 0) is the
     strongest, and Arcane Shock, True Shot and Target Acquisition have too few casts to say anything alone.
+  * Against the old rule (twice the width, half the radius) the same casts say less: the new one fits better in 33 and
+    worse in 11 (Electrocute 19 to 0, Charged Shot 9 to 10). So the logs show that half the radius is too little at the
+    client's width; that the lane has that width, and not twice as much, rests on the client's code.
   * The far end: of 66 hits by Electrocute past its 25 m, 27 lay within half the foe's radius and 64 within the whole; of
     28 by Telekinetic Strike past its 30 m, 12 and 23. (The spell's range ends there too, so this is not the lane alone.)
     Charged Shot's far end says nothing: 38 of its 50 hits past 35 m lie more than one and a half radii out, on bosses whose
     logged places are off. The near end: of 524 casts with a foe at the caster, half explains 513 and the whole 521.
-  * The client draws a shape wider by a whole radius it takes from the viewing player's own unit (`0x14054DA10`) unless the
-    row has telegraphDamageFlags 0x200, so for most enemy lanes a player is hit when their middle is on the paint.
+  * The client draws a lane larger by the hit radius of the viewing player's own unit (`0x14054DA10`), unless the row has
+    telegraphDamageFlags 0x200: by a whole radius at each side (twice the radius on the width) and at the far end (once on
+    the length, factor 1.0, 0x14054D43B). The lane still starts at its row's place, so its near end is not drawn wider.
+    For most enemy lanes a player is therefore hit at the sides and the far end when their middle is on the paint.
   **What it means for enemies' lanes:** they reach a player (hit radius 1 m) 0.5 m further on every side than with half the
   radius. A lane is still narrower than before this change when it is wider than 1 m: Charging (16212, 3 m wide) takes a player up to 2.5 m
   from its middle, before 3.5 m. Its ends reach 0.5 m further than before.
   A player's lane against a foe whose hit radius is larger than the lane is wide reaches further than before.
+  **Known limits:**
+  * Behind the start of an ordinary lane a player (hit radius 1 m) is hit up to 1 m off the paint; before this change it
+    was 0.5 m. The logs speak for the whole radius there only weakly (521 casts to 513, above).
+  * 12 lanes in the creature ability list are narrower than 1 m and reach a player further to the side than before: those
+    of Feet of Fury (54299 and 66354, 0.1 m wide) 1.05 m from their middle, before 0.6 m.
+  * 22 lanes in that list have flag 0x200 and are drawn without the added radius, so a player is hit up to 1 m outside
+    the paint. All are 1 m wide or more, so at the sides that is no further out than before.
 - **A lane in segments counts half the hit radius at the ends of each segment, and the whole at its sides.** Some
   Multiphase spells lay a lane as several Rectangles that go off one after another. With the whole radius at their ends
   a unit near a joint took two of them: Furious Charge (53506) of Lightkeeper took 55 % of a player's health instead of
@@ -4051,13 +4063,18 @@ Within each area the most gameplay-relevant entries come first.
     heal along Projected Spirit's dash (36696 and its tiers) and the waves of Annihilation (41625, 41627 and their tiers).
     *Creatures:* 30 spells in the creature ability lists, among them Furious Charge, Keen Talons (57765, 66393), Gnashing
     Jaws (43611), Acrobatic Dash (39430), Trample (55152), Water Rush (52536), Wild Debris (46933), Branching Growth
-    (56078), and in Stormtalon's Lair Tornado Alley (39982) and Rampage (40006). *Bosses:* Spiritmother Selene's
-    Whirlwind (42478), Scorchwing's Flame Paths (69980), Slimy Feast's Accelerite Dash (71226), the Storm Raptor's Keen
+    (56078, its two straight pieces), and in Stormtalon's Lair Tornado Alley (39982) and Rampage (40006). *Bosses:*
+    Spiritmother Selene's Whirlwind (42478), Scorchwing's Flame Paths (69980), Slimy Feast's Accelerite Dash (71226), the Storm Raptor's Keen
     Talons (72992), the Volatility Lattice's Buzzsaw Blitz (46873) and the Phageborn's Stomp (61255). The other spells are
     old versions, or no list names them.
   * Known limit, as before this change: a unit within half its hit radius of a joint is still hit by both segments where
     they touch (a player on the joint itself, 0.5 m to either side). Hitting once per cast would match Stinger Charge, but
     Selene's Whirlwind hit repeatedly in the logs, so it cannot be the rule for all.
+  * Known limit: joints the rule does not see keep the whole radius at both ends, so more of the ground near them is hit
+    twice. Corrupted Call (72012) has two arms of four pieces, 3.5 m long, that lie 0.38, 0.80 and 0.04 m beside one
+    another; only the last joint of each arm is within the 0.1 m. In Branching Growth (56078) the branches turn at their
+    joints, and only its two straight pieces are caught. Computed for a player who stands still, the ground hit twice or
+    more grows from 38.7 to 39.5 m2 for Corrupted Call and from 42 to 59 m2 for Branching Growth.
   Status: the rule is designed; that a joint should not hit twice is derived for Stinger Charge only.
 - **Squares keep half the radius.** The same logs do not ask for more: Collider's 184 casts on several foes fit half in 85 % and
   the whole in 85 % (better in 8 and in 3), Quantum Cascade's 236 fit both in 95 %. Twice the size, the old rule,
