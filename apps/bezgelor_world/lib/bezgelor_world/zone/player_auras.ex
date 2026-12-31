@@ -217,6 +217,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
           {map(), outbound(), map(), [{non_neg_integer(), map()}]}
   def fire_procs(info, guid, trigger, other, now, opts \\ []) do
     before = auras(info)
+    under_way = for {_id, %{spell4: %{id: id}}} <- get_in(info, [:caster, Access.key(:pending, %{})]) || %{}, do: id
+    opts = Keyword.put(opts, :under_way, under_way)
 
     case BezgelorWorld.Spell.Procs.fire(before, trigger, guid, other, now, opts) do
       {_auras, [], []} ->

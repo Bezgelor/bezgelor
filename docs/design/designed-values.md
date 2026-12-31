@@ -1915,7 +1915,8 @@ Within each area the most gameplay-relevant entries come first.
   row, whatever its durationTime (180112, 25 ms, beside Nano Field's ticking row from its fifth tier), and an instant
   ModifySpellCooldown row beside it (Fixation) is sent with a time of 0. Without the entry Invigorate (Tier 8 Shred and
   Whiplash), Fatal Wounds, Follow Up, Regeneration, Nano Field, Nano Virus's regeneration, Fixation, Volatility Rising,
-  Readiness, the Warrior's Energy Banks and the Medic's Resource Probes had no icon. Basis: the client, read and not
+  Readiness and the Warrior's Energy Banks had no icon (the rule covers the Medic's Resource Probes 82564 too, but nothing on
+  our server casts it yet). Basis: the client, read and not
   observed, and WildStar Logs, 1,120 fights in 1,151 files. Of the spells whose lasting rows all tick this way, 31 were logged
   with a buff or debuff event, and the rule lists every one (Volatility Rising 57404 3,739 times, Readiness 57139 2,319,
   Resource Probes 82564 1,784, Energy Banks 79967 34, and Fixation 55239 to 55243 59 times, for 12.0 s). The rule lists 377
@@ -1926,6 +1927,13 @@ Within each area the most gameplay-relevant entries come first.
   Left out: a spell with another lasting row, which makes its own buff, and one with 0x4, such as the Accelerant 79971,
   whose stacking buff is that of the proxied 79972. Where: `spell/aura_effects.ex` `ticking/8`, `shown_by_ticks?/1`.
   Status: derived.
+- **Energy Pulse's buff is put on once.** A health, Focus or Volatility proc does not cast a lasting buff that its holder has
+  already. Energy Pulse's 79284 has a spell duration of 0xFFFFFFFF ms, so its aura has an end 50 days away and did not
+  count: with health changing every 200 ms it was cast 36 times in 8 s, and the icon flickered. Such a time now counts
+  as no end, and a cast still under way (its 2 s delay) as the buff. The proc row's own condition (29118) does not help:
+  it asks that the pulse's damage 60778 is not on, which never is. Of the spells with that duration this is the only one a
+  health, Focus or Volatility proc of ours casts. Where: `spell/procs.ex` `worth_casting?/6`, `spell/auras.ex`
+  `endless?/1`. Status: designed (as for the other AMPs).
 - **A player's own ability press is answered with ServerSpellConfirmCast, not
   ServerSpellStart** (#393): a ClientCastSpell with a client cast id, cast as the
   very spell pressed or its class mechanic's alternate (a Spell Surge press), gets
@@ -30802,6 +30810,12 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   flask was gone after the player died. No client table or function settles what retail did; Spell4 propertyFlags
   0x8000000 is set on the flasks, the housing and settler buffs and the store boosts, but also on class abilities, so
   it is not read as "survives death". Status: designed.
+  **The Engineer's four "While between ? and ? Volatility" buffs end at death too** (Volatility Rising 57404, Razor's Edge
+  57315, Extra Hurtin' 43217, Cruisin' for a Bruisin' 43313), though they last until removed: every aura held by their
+  condition, Prerequisite 38897. They stayed until the dead player's Volatility had run down, 4.5 s and more. Basis: WildStar
+  Logs, 10 deaths with two to four of them on. In all 7 after which the log goes on, each was taken off at the same
+  millisecond (27 removals); the other 3 logs end with the death. The logs show other lasting class buffs go at a death as well (Readiness 57139 in 7 of 8), but
+  not all at that moment (Kinetic Buffer 60988 in 0 of 5), so the rule stays with these. Status: reference.
 - **Experience spell effects** (2026-12-05). RewardPropertyModifier (Spell4Effects 50, 197 rows) on a player lasts as an
   aura carrying its RewardProperty (dataBits00) and the float dataBits02; the experience one (RewardProperty 1) is added
   to the player's XP gains while it lasts (`Zone.PlayerQuests.grant_xp/3`): the Settler's Experience Stations, +0.1 for
