@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.WithoutDatabaseTest do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{AwayDatabase, CreatureManager, Inventory, SupplySatchel}
   alias BezgelorWorld.Account.Delivery
+  alias BezgelorWorld.Loot.Settings
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Spell.{Caster, Prerequisite}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, Stored}
@@ -342,21 +343,7 @@ defmodule BezgelorWorld.Zone.WithoutDatabaseTest do
     end
 
     test "of which the satchel took a part leaves the rest on the ground", ctx do
-      kill(ctx, @snowstalker)
-      [{id, _, _} | _] = drops(ctx)
-
-      :sys.replace_state(ctx.pid, fn state ->
-        entry = state.loot.drops[id]
-
-        %{
-          state
-          | loot: %{
-              state.loot
-              | drops: %{id => %{entry | drop: %{entry.drop | item_id: @ore, count: 5}}}
-            }
-        }
-      end)
-
+      id = five_ore(ctx)
       {nearly_full, _, 0} = SupplySatchel.add(%{}, @ore, SupplySatchel.limit() - 2)
       SupplySatchel.save(ctx.cid, %{}, nearly_full)
       DbInventory.items_changed([ctx.cid])
@@ -385,6 +372,22 @@ defmodule BezgelorWorld.Zone.WithoutDatabaseTest do
       assert Inventory.item_count(Inventory.load(ctx.cid), @ore) == 3
     end
 
+    test "for the satchel stays on the ground whole while the satchel cannot be read", ctx do
+      id = five_ore(ctx)
+      database_away(ctx)
+      Instance.loot(ctx.zone, ctx.guid, :vacuum)
+      told(ctx, @cannot_loot)
+      assert drops(ctx) == [{id, @ore, 5}]
+
+      database_back(ctx)
+      Instance.loot(ctx.zone, ctx.guid, :vacuum)
+      goes_on(ctx)
+      assert drops(ctx) == []
+      :ok = WriteBehind.flush(ctx.cid)
+      assert SupplySatchel.count(SupplySatchel.load(ctx.cid), @ore) == 5
+      assert Inventory.item_count(Inventory.load(ctx.cid), @ore) == 0
+    end
+
     @tag prepare: :full_bags
     test "for full bags stays on the ground while no mail can be sent, and comes by mail a moment later",
          ctx do
@@ -400,6 +403,92 @@ defmodule BezgelorWorld.Zone.WithoutDatabaseTest do
       goes_on(ctx)
       assert drops(ctx) == []
       assert length(BezgelorDb.Mail.list_all(ctx.cid)) == length(drops)
+    end
+
+    test "handed straight to the looter lies on the ground while the bags cannot be read", ctx do
+      {:ok, false} = Settings.set_pinatas(false)
+      on_exit(&Settings.reset/0)
+      DbInventory.items_changed([ctx.cid])
+      database_away(ctx)
+      kill(ctx, @snowstalker)
+      goes_on(ctx)
+      assert [_ | _] = drops = drops(ctx)
+
+      database_back(ctx)
+      Instance.loot(ctx.zone, ctx.guid, :vacuum)
+      goes_on(ctx)
+      assert drops(ctx) == []
+      :ok = WriteBehind.flush(ctx.cid)
+      assert held(ctx) == drops |> Enum.map(&elem(&1, 1)) |> Enum.sort()
+    end
+
+    test "taken while a quest hand-in is being saved comes right after it, and nothing is said",
+         ctx do
+      drops = kill(ctx, @snowstalker) && drops(ctx)
+      saved = save_under_way(ctx)
+      Process.put(:zone, Process.monitor(ctx.pid))
+      heard()
+      Instance.loot(ctx.zone, ctx.guid, :vacuum)
+      Instance.loot(ctx.zone, ctx.guid, {:loot_item, drops |> hd() |> elem(0)})
+      goes_on(ctx)
+      assert drops(ctx) == drops
+
+      saved.()
+      goes_on(ctx)
+      assert drops(ctx) == []
+      refute_received {:sent, :actor, :server_chat, _}
+    end
+
+    test "that cannot be given after such a save is refused then, said once", ctx do
+      drops = kill(ctx, @snowstalker) && drops(ctx)
+      DbInventory.items_changed([ctx.cid])
+      saved = save_under_way(ctx)
+      database_away(ctx)
+      Instance.loot(ctx.zone, ctx.guid, :vacuum)
+      goes_on(ctx)
+      refute_received {:sent, :actor, :server_chat, _}
+
+      saved.()
+      told(ctx, @cannot_loot)
+      refute_received {:sent, :actor, :server_chat, _}
+      assert drops(ctx) == drops
+    end
+
+    # A kill whose only drop is five pieces of a crafting material.
+    defp five_ore(ctx) do
+      kill(ctx, @snowstalker)
+      [{id, _, _} | _] = drops(ctx)
+
+      :sys.replace_state(ctx.pid, fn state ->
+        entry = state.loot.drops[id]
+
+        %{
+          state
+          | loot: %{
+              state.loot
+              | drops: %{id => %{entry | drop: %{entry.drop | item_id: @ore, count: 5}}}
+            }
+        }
+      end)
+
+      id
+    end
+
+    # A hand-in that its writer has not stored yet (`Zone.PendingSaves`). The function returned is the writer's answer.
+    defp save_under_way(ctx) do
+      ref = make_ref()
+      since = System.monotonic_time(:millisecond)
+
+      save = %{
+        ref: ref,
+        what: "a hand-in",
+        since: since,
+        finish: fn state, _answer -> state end,
+        held: []
+      }
+
+      :sys.replace_state(ctx.pid, &Map.put(&1, :saving, %{ctx.guid => save}))
+      fn -> send(ctx.pid, {:saved, ctx.guid, ref, {:ok, nil}}) end
     end
   end
 

@@ -821,6 +821,36 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.count(bag(a.cid), &(&1.item_id == gear.drop.item_id)) == 1
   end
 
+  test "pinatas off while the database is away: a drop waits on the ground for the member whose turn it was", ctx do
+    alias BezgelorWorld.AwayDatabase
+
+    a = join(ctx.zone, player("Turnone", level: 10), :a)
+    b = join(ctx.zone, player("Turntwo", level: 10), :b)
+    group_up(a, b, nil)
+    {:ok, false} = Settings.set_pinatas(false)
+    creature = spawn_creature(ctx.world_id, @snowstalker)
+    away = AwayDatabase.options()
+    start_supervised!({BezgelorDb.Repo, away})
+    AwayDatabase.set(ctx.pid, away[:name])
+    kill(ctx.world_id, creature, a)
+
+    Application.put_env(:bezgelor_world, :database_retry_ms, 0)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :database_retry_ms) end)
+    AwayDatabase.set(ctx.pid, BezgelorDb.Repo)
+    assert [_ | _] = waiting = Enum.filter(drops(ctx.pid), &(&1.drop.kind == :item))
+
+    for %{id: id, drop: %{item_id: item_id}, can_loot: can_loot} <- waiting do
+      assert [guid] = MapSet.to_list(can_loot)
+      {theirs, other} = if guid == a.guid, do: {a, b}, else: {b, a}
+      Instance.loot(ctx.zone, other.guid, {:loot_item, id})
+      assert id in Enum.map(drops(ctx.pid), & &1.id)
+      Instance.loot(ctx.zone, theirs.guid, {:loot_item, id})
+      refute id in Enum.map(drops(ctx.pid), & &1.id)
+      :ok = BezgelorDb.WriteBehind.flush(theirs.cid)
+      assert Enum.any?(bag(theirs.cid), &(&1.item_id == item_id))
+    end
+  end
+
   test "a vacuum with full bags mails the item and counts the quest's pieces from all bags at once", ctx do
     alias BezgelorWorld.Quest.MemoryStore
 
