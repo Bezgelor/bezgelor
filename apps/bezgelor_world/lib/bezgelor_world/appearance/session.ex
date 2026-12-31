@@ -95,6 +95,15 @@ defmodule BezgelorWorld.Appearance.Session do
     })
   end
 
+  # The Multi-Claim account item just taken, and when: the same one again at once is a double
+  # click (`BezgelorWorld.Account.Items.take/2`).
+  defp keep({:multi_claim_taken, row_id}, state),
+    do:
+      put_in(
+        state.session_data[:multi_claim_taken],
+        {row_id, System.monotonic_time(:millisecond)}
+      )
+
   defp keep(_effect, state), do: state
 
   @doc "Carry out one effect an operation asked for."

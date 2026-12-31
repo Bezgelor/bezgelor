@@ -664,7 +664,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
   # Where a ride is boarded: the spawns of its vehicle, or of the unit it is boarded from when the
   # vehicle itself has none (the `boarded_from` field of `Store.get_vehicle_route/1`: Lukov's Speeder
   # 33812, which has no spawn, is boarded by using its twin 32821, whose spawn it takes;
-  # `tools/vehicle_routes/generate.py`).
+  # `tools/vehicle_routes/generate.py`). One that its rider calls (`called_again`: the Greenbough Guardian 31734) comes
+  # to the start of its route.
   defp ride_spawns(vehicle) do
     case spawns_of(MapSet.new([vehicle])) do
       [_ | _] = spawns ->
@@ -674,6 +675,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
         case Store.get_vehicle_route(vehicle) do
           {:ok, %{boarded_from: twin}} when is_integer(twin) and twin != vehicle ->
             spawns_of(MapSet.new([twin]))
+
+          {:ok, %{called_again: _, world_id: world_id, at: at}} ->
+            [spawn(world_id, %{creature_id: vehicle, position: at, rotation: nil})]
 
           _ ->
             []

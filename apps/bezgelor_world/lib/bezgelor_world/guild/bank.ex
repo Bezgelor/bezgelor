@@ -49,13 +49,13 @@ defmodule BezgelorWorld.Guild.Bank do
   members who have the tab open.
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ScaledItems, Store}
   alias BezgelorDb.Guilds
   alias BezgelorDb.Schema.GuildBankItem
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
-  alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.{NetworkItem, ServerCombatReward}
   alias BezgelorWorld.Guild.{Manager, Permissions, Result, Rules}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, Runecrafting}
 
   require Logger
 
@@ -99,11 +99,8 @@ defmodule BezgelorWorld.Guild.Bank do
     cid = ctx.character_id
     now = DateTime.utc_now()
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         tab = req.tab
         check!(tab_exists(access, tab))
@@ -183,11 +180,8 @@ defmodule BezgelorWorld.Guild.Bank do
   def withdraw(ctx, gid, req) do
     cid = ctx.character_id
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         now = DateTime.utc_now()
         tab = req.tab
@@ -351,11 +345,8 @@ defmodule BezgelorWorld.Guild.Bank do
   def money(ctx, gid, amount) when amount != 0 do
     cid = ctx.character_id
 
-    # The player's queued write-behind writes (loot, credits) land first, before the transaction.
-    BezgelorDb.WriteBehind.flush(cid)
-
     result =
-      Guilds.transaction(fn ->
+      transaction(cid, fn ->
         access = lock(gid, cid)
         now = DateTime.utc_now()
         withdraw = withdrawals_today(access.member, now)
@@ -609,6 +600,9 @@ defmodule BezgelorWorld.Guild.Bank do
     end
   end
 
+  # The player's queued write-behind writes (loot, credits) land first, before the transaction.
+  defp transaction(cid, fun), do: BezgelorDb.WriteBehind.after_flush(cid, fn -> Guilds.transaction(fun) end)
+
   defp check!(:ok), do: :ok
   defp check!({:error, reason}), do: rollback(reason)
 
@@ -674,8 +668,16 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: Map.get(stored, :charges),
       random_seed: Map.get(stored, :random_seed),
       enchant_id: Map.get(stored, :enchant_id),
-      gem_ids: Map.get(stored, :gem_ids) || []
+      gem_ids: Map.get(stored, :gem_ids) || [],
+      circuit: Map.get(stored, :circuit),
+      runes:
+        Runecrafting.kept_runes(
+          Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
+          Map.get(stored, :runes)
+        ),
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
     }
+    |> Map.merge(ScaledItems.carry(stored))
   end
 
   defp clone(row, tab, slot, count) do
@@ -693,8 +695,12 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: row.charges,
       random_seed: row.random_seed,
       enchant_id: row.enchant_id,
-      gem_ids: row.gem_ids
+      gem_ids: row.gem_ids,
+      circuit: row.circuit,
+      runes: row.runes,
+      imbuement_progress: row.imbuement_progress
     }
+    |> Map.merge(ScaledItems.carry(row))
   end
 
   # The rows at a slot (zero or one), for the before/after of a change.
@@ -753,6 +759,7 @@ defmodule BezgelorWorld.Guild.Bank do
       charges: row.charges || 0,
       durability: row.durability
     }
+    |> Map.merge(NetworkItem.state_fields(row))
   end
 
   ## Refusals

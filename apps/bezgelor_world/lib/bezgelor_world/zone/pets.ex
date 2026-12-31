@@ -130,6 +130,8 @@ defmodule BezgelorWorld.Zone.Pets do
   @aggro_range 15.0
   # Catch-up distance (designed, report 1344): about 13 s of running at 3 m/s slower, inside view range.
   @catch_up_distance 40.0
+  # A pet held at a spot (`hold_spot/4`) goes to within this distance (m) of it.
+  @at_spot 1.0
   @behind 2.0
   # Designed: the pets of one cast stand this far apart, side by side; the bots, which are
   # bigger and may be two of different spells, further.
@@ -828,13 +830,20 @@ defmodule BezgelorWorld.Zone.Pets do
 
   @doc """
   Hold `owner`'s pet `guid` at `spot` (a point it walks to and stays at), or send it back to
-  its owner's side with nil. The Scientist scanbot goes to the unit it scans this way.
+  its owner's side with nil. The Scientist scanbot goes to the unit it scans this way. It goes within 1 m of the
+  spot: at the 5 m a pet leaves to its owner it could stay out of the scan's reach.
   """
   @spec hold_spot(map(), non_neg_integer(), non_neg_integer(), tuple() | nil) :: map()
   def hold_spot(state, owner, guid, spot) do
     case get_in(state.player_info, [owner, :pets, guid]) do
-      %{} = pet -> put_in(state.player_info[owner].pets[guid], Map.put(pet, :spot, spot))
-      nil -> state
+      %{} = pet ->
+        put_in(
+          state.player_info[owner].pets[guid],
+          Map.merge(pet, %{spot: spot, near: spot && @at_spot})
+        )
+
+      nil ->
+        state
     end
   end
 
@@ -1103,7 +1112,17 @@ defmodule BezgelorWorld.Zone.Pets do
       {target, pet} = plan(state, info, owner, pet, c, now)
       # It follows its own place beside the owner: two pets on one point would walk one path.
       follow = Map.get(pet, :spot) || aside(owner_position, yaw(entity), side(pet))
-      {c, casts} = CreatureCombat.pet_tick(c, follow, target, now, catch_up(owner_position, pet))
+
+      {c, casts} =
+        CreatureCombat.pet_tick(
+          c,
+          follow,
+          target,
+          now,
+          catch_up(owner_position, pet),
+          Map.get(pet, :near)
+        )
+
       zone_creatures = Creatures.update(state.zone_creatures, guid, fn _ -> c end)
       state = put_in(state.player_info[owner].pets[guid], pet)
       {%{state | zone_creatures: zone_creatures}, casts}

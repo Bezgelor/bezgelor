@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.Loot.DecorFinds
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, EventFoes, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -951,12 +951,27 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             do: join(state, id, killer, effect),
             else: state
 
-        with_event(state, id, effect, &PublicEvent.unit_killed(&1, guid, cid, groups, killer, &2))
+        with_event(
+          state,
+          id,
+          effect,
+          &PublicEvent.unit_killed(&1, guid, cid, groups, killer, &2, called_by(state, guid))
+        )
       end)
     end
   end
 
   def creature_killed(state, _credited, _creature, _effect), do: state
+
+  # The creature id of the unit whose script called creature `guid` into its fight (`add_of`), if one did.
+  defp called_by(state, guid) do
+    creatures = state.zone_creatures.creatures
+
+    with %{spawn_def: %{add_of: caller}} <- creatures[guid],
+         %{entity: %Entity{creature_id: id}} <- creatures[caller],
+         do: id,
+         else: (_ -> nil)
+  end
 
   @doc "A player damaged a creature: stats, contribution, health bars; hitting an event unit joins the event."
   def creature_damaged(state, attacker, target, amount, effect) do
@@ -1220,6 +1235,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   defp apply_item(state, _id, {:transition, t}, ts, _effect), do: {state, [t | ts]}
 
+  defp apply_item(state, id, {:foes_wanted, objective_id}, ts, _effect),
+    do: {EventFoes.opened(state, id, objective_id), ts}
+
   defp apply_item(state, id, {:spawn, objective_id, spec}, ts, effect) do
     {spawn_units(state, id, objective_id, spec, effect), ts}
   end
@@ -1275,23 +1293,24 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     level = (state.entities[guid] && state.entities[guid].level) || 1
     character = state.player_info |> Map.get(guid, %{}) |> Map.get(:character, %{})
     class = Map.get(character, :class)
-
+    instance = get_in(state, [:zone_data, :instance])
+    kind = ContentSteps.content_kind(id, instance)
+    looter = BezgelorWorld.Loot.Roller.looter(character)
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
+    rand = BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
+
+    # A veteran expedition gives an item of its own in place of the open world's.
     gear =
-      Rewards.loot(
-        :event,
-        tier,
-        level,
-        BezgelorWorld.Loot.Roller.looter(character),
-        BezgelorWorld.Loot.Seed.rand({:event_reward, id, class}),
-        BezgelorWorld.Loot.Place.of_reward(state.zone_id, get_in(state, [:zone_data, :instance]))
-      )
+      with [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand) do
+        place = BezgelorWorld.Loot.Place.of_reward(state.zone_id, instance)
+        Rewards.loot(:event, tier, level, looter, rand, place)
+      end
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
     decor =
       DecorFinds.event(id, BezgelorWorld.Loot.Seed.rand({:event_decor, id, class})) ++
         DecorFinds.expedition(
-          ContentSteps.content_kind(id, get_in(state, [:zone_data, :instance])),
+          kind,
           state.zone_id,
           tier
         )
@@ -1380,6 +1399,13 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     state
   end
 
+  # How long the event rests now. One that a passer-by only woke rests for its `untouched_cooldown_ms`, where it has one.
+  defp rest_ms(%PublicEvent{definition: d} = event) do
+    rest = Map.get(d, :cooldown_ms, 60_000)
+    untouched = Map.get(d, :untouched_cooldown_ms)
+    if untouched != nil and not PublicEvent.touched?(event), do: untouched, else: rest
+  end
+
   # The event ended: its record goes to the history (off the zone process),
   # the cooldown starts, and the summary is kept for scripts and the portal.
   defp finished(state, id, transitions) do
@@ -1406,7 +1432,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     record_run(state, event, meta, result, now)
     state = forget_run_units(state, event)
-    cooldown = Map.get(event.definition, :cooldown_ms, 60_000)
+    cooldown = rest_ms(event)
     # (a finished event holds no units: its own are despawned or were never the event's)
     summary =
       event

@@ -81,4 +81,53 @@ defmodule BezgelorWorld.Spell.Missile do
   end
 
   def impact_ms(_missile, _from, _to), do: 0
+
+  # Spell4ClientMissile flags.
+  @flag_served 0x20
+
+  @doc """
+  The speed (m/s, Spell4 `missileSpeed`) of a spell whose client missiles leave the flight to the server, or nil: every
+  one of its missiles is born as the cast starts (`castStage` 1), has flags 0x20, flies to the primary target
+  (`targetFlags` 0x2) and has no speed of its own. The client draws them only with a MissileInfo in ServerSpellGo.
+  19 spells are so. Only a vehicle's casts use it (`vehicle_speed/2`, the rockets of 6181, 32565).
+  """
+  @spec served_speed(non_neg_integer()) :: number() | nil
+  def served_speed(spell4_id) do
+    with {:ok, %{missileSpeed: speed} = row} when is_number(speed) and speed > 0 <- Store.get(:spell4_missiles, spell4_id),
+         [_ | _] = missiles <- client_missiles(row),
+         true <- Enum.all?(missiles, &served?/1) do
+      speed
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
+  `served_speed/1` of `spell4_id` when `unit` fires it from the bar of the vehicle it sits unseen in (`:shown_as`), else nil:
+  a rocket the server tells the client the flight of. It homes in on its target: the ground does not stop it.
+  """
+  @spec vehicle_speed(map(), non_neg_integer()) :: number() | nil
+  def vehicle_speed(%{shown_as: {_vehicle, spells}}, spell4_id), do: if(spell4_id in spells, do: served_speed(spell4_id))
+  def vehicle_speed(_unit, _spell4_id), do: nil
+
+  defp client_missiles(row) do
+    for slot <- [
+          :spell4ClientMissileId00,
+          :spell4ClientMissileId01,
+          :spell4ClientMissileId02,
+          :spell4ClientMissileId03,
+          :spell4ClientMissileId04,
+          :spell4ClientMissileId05
+        ],
+        id = Map.get(row, slot),
+        is_integer(id) and id > 0,
+        {:ok, missile} <- [Store.get(:spell4_client_missiles, id)],
+        do: missile
+  end
+
+  defp served?(missile) do
+    (Map.get(missile, :castStage) || 0) == 1 and (Map.get(missile, :speedMps) || 0) == 0 and
+      Bitwise.band(Map.get(missile, :flags) || 0, @flag_served) != 0 and
+      Bitwise.band(Map.get(missile, :targetFlags) || 0, 0x2) != 0
+  end
 end

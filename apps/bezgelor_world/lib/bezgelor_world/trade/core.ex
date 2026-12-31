@@ -323,8 +323,9 @@ defmodule BezgelorWorld.Trade.Core do
       {:item_refused, character_id, item_guid, _why} ->
         drop_item(state, character_id, item_guid, [base])
 
-      # A write from elsewhere took a slot at the same moment: nothing moved; try again.
-      :conflict ->
+      # A write from elsewhere took a slot at the same moment, or earlier changes of a player are still
+      # being written: nothing moved; try again.
+      reason when reason in [:conflict, :timeout] ->
         keep_open(state, [base], [])
 
       _ ->

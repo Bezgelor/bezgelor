@@ -332,6 +332,42 @@ defmodule BezgelorWorld.E2E.StoreSessionTest do
     TestClient.close(client)
   end
 
+  @tag :capture_log
+  test "a daily login reward the database can't store: the player stays and claims it again", ctx do
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, _} = TestClient.collect(client, 500)
+
+    BezgelorDb.Repo.query!("""
+    CREATE OR REPLACE FUNCTION test_refuse_write() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'refused by the test'; END $$ LANGUAGE plpgsql
+    """)
+
+    BezgelorDb.Repo.query!("""
+    CREATE TRIGGER test_refuse_write BEFORE INSERT ON inventory_items
+    FOR EACH ROW WHEN (NEW.character_id = #{ctx.character.id}) EXECUTE FUNCTION test_refuse_write()
+    """)
+
+    # login days 1, streak 1, none claimed; then GenericFail
+    {client, update, result} = claim_daily_login(client)
+    assert {fields(update, [32, 32, 32]), fields(result, [32, 32])} == {[1, 1, 0], [16, 1]}
+
+    BezgelorDb.Repo.query!("DROP TRIGGER test_refuse_write ON inventory_items")
+    {client, update, result} = claim_daily_login(client)
+    assert {fields(update, [32, 32, 32]), fields(result, [32, 32])} == {[1, 1, 1], [16, 0]}
+
+    bags = BezgelorDb.Inventory.get_items(ctx.character.id, :bag)
+    assert Enum.count(bags, &(&1.item_id == 83_615)) == 1
+    TestClient.close(client)
+  end
+
+  defp claim_daily_login(client) do
+    client = TestClient.clear(client)
+    client = TestClient.send_packet(client, :client_daily_login_rewards_request, <<>>)
+    {client, update} = TestClient.expect(client, :server_daily_login_update)
+    {client, result} = TestClient.expect(client, :server_account_operation_result)
+    {client, update, result}
+  end
+
   test "a reward track claim: Cosmic Reward Points from a grant unlock the first reward", ctx do
     client = ctx |> log_in() |> enter_world(ctx.character)
     {client, _} = TestClient.collect(client, 500)

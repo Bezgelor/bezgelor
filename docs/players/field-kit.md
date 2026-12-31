@@ -96,6 +96,10 @@ report reads as you wrote it: its heading (the quest, creature or ability it was
 from the developers (`We said:`), so you can find the thing again and try it. *News* shows the same
 lines for the fixes you helped with.
 
+**Delete** removes a report you no longer need from *My reports*. It is there until the report is fixed or closed.
+Press it, then **Yes, delete**. The team keeps a copy. To bring the report back, type `/c bug restore` and its number,
+or press **Undo** under [My bug reports](/dashboard/bug-reports) on the website.
+
 It is the same report as `/c bug` ([reporting a bug](reporting-bugs.md)): the server adds where
 you are, your quest, your target and what you did last, and the same limits apply (a short wait
 between reports, and a limit per hour).
@@ -154,6 +158,7 @@ Each of these is a command you can type too:
 | News | `/c news` |
 | Take me there | the "Where to go" line of `/c why quest` |
 | Works now / Still broken | `/c bug confirm <n>` / `/c bug reopen <n> <your words>` |
+| Delete (a report) | `/c bug withdraw <n>`; to undo it: `/c bug restore <n>` |
 | Teleport there | `/c tp quest <id>` or `/c tp next <id>` |
 | Set it up (a retest) | `/c quest setup <id> reset level add go` |
 

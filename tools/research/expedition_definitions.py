@@ -91,6 +91,11 @@ EFTE = {
     "bonus": [4944, 4947, 4942],
     "hold_unless_failed": [4942],
     "enter": [4974, 4976, 4927],
+    # "Enter the Crew Quarters" (4974) is done at the door, where the client's zone of that name begins (WorldZone 4828): the
+    # step's own circle is 12 m round the organism (4975), 42 m behind the door. The organism appears when 4974 opens and does
+    # not come back, so its death does 4974 too (`credit`), and a death before 4975 is open is kept.
+    "enter_zones": {"4974": 4828},
+    "early_kills": [4975],
     # (the teleporter's room, pad included: docs/design/designed-values.md)
     "centers": {"4979": [31.5, -840.1, 173.35]},
     "radii": {"4976": 36.0, "4979": 9.0},
@@ -107,6 +112,7 @@ EFTE = {
         "4939": {"kill": [71287]},
         "4941": {"activate": [71374, 71375]},
         "4947": {"activate": [71234]},
+        "4974": {"kill": [71621, 71633]},
         "4975": {"kill": [71621, 71633]},
         "4977": {"kill": [71628, 71634]},
         "4978": {"activate": [71631]},

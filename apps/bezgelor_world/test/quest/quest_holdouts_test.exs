@@ -1373,7 +1373,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for _ <- 1..3 do
         assert next_wave() == {172, 0}
         units = pests(zone)
-        radius = Holdout.spawn_radius(QuestHoldouts.get(@terminated_step)) + 0.5
+        radius = Holdout.spawn_radius() + 0.5
 
         # (the points' heights differ from the place's by 0.8 m at most)
         assert Enum.any?(points, fn {_, y, _} = point ->

@@ -6,7 +6,12 @@ defmodule BezgelorWorld.Zone.StepBars do
   6342): ActionBarShortcutSet 131, the three demonstrations (26541 to 26543), set by Spell4 26544 "Q4621 - Instruct
   XAS - Action Bar", which no client table grants, so the server shows the bar: a planned bar, sent with
   ServerShowActionBar through `BezgelorWorld.Zone.PlayerAuras.action_bar/3`, the packet an ActionBarSet aura
-  sends. A bar's `creature` is one Creature2 or a list of them (the researchers are 16950 and 16951).
+  sends. A bar's `creature` is one Creature2 or a list of them (the researchers are 16950 and 16951), and its `index`
+  one step or a list of them: the bar stays while any of them is open.
+
+  Bringing Back the Bounty (6182 and 6472), all three steps: set 263, the Smack 32744 that makes Vicious Vlogg go on
+  (`BezgelorWorld.Scripts.BringingBackTheBounty`), which Spell4 32749 "Farside Quest Action Bar - Q6182" sets and no
+  client table grants. It is there from the quest's start to its end, so its reach is that of the script's walk.
 
   A bar is wanted while its quest's step is open (`QuestLog.objective_active?/3`) and a unit of its
   creature is within its reach. It is hidden again when the player leaves that reach, the step is done or
@@ -31,7 +36,9 @@ defmodule BezgelorWorld.Zone.StepBars do
       shortcut_set: 7,
       set: 131,
       reach: 20.0
-    }
+    },
+    %{quest: 6_182, index: [0, 1, 2], creature: 28_108, shortcut_set: 7, set: 263, reach: 100.0},
+    %{quest: 6_472, index: [0, 1, 2], creature: 28_108, shortcut_set: 7, set: 263, reach: 100.0}
   ]
 
   @doc """
@@ -87,7 +94,7 @@ defmodule BezgelorWorld.Zone.StepBars do
   end
 
   defp wanted?(bar, log, near?) do
-    QuestLog.objective_active?(log, bar.quest, bar.index) and
+    Enum.any?(List.wrap(bar.index), &QuestLog.objective_active?(log, bar.quest, &1)) and
       Enum.any?(List.wrap(bar.creature), &near?.(&1, bar.reach))
   end
 end

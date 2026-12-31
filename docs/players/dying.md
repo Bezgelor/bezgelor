@@ -39,8 +39,9 @@ If you do not choose for 10 minutes, you wake at the nearest Holo-Crypt by yours
 ## Where are the Holo-Crypts?
 
 Holo-Crypts are the Eldan resurrection machines of the camps and towns. Out in the world you wake
-at the nearest one in your zone; Bezgelor places them at the camps' Transmat Terminals (and at the
-few Holo-Crypts the original game's records show), so you land in a safe, staffed place.
+beside the nearest one in your zone that your faction can use. You can see them: a round base with a tall blue hologram
+over it. If your zone has none for your faction, you wake at a Transmat Terminal, as in Illium, or at another place,
+often in another zone.
 
 In a **dungeon or other instance**, the Holo-Crypt is the start of the instance at first. As your
 group gets further (some places light a Holo-Crypt along the way, and every boss you beat counts as

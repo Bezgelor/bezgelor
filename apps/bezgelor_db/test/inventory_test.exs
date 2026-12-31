@@ -354,6 +354,126 @@ defmodule BezgelorDb.InventoryTest do
       end
     end
 
+    # Loot does not wait for a craft, so both may plan from the same count. Each writes its own change.
+    test "two plans made from the same count both change the stack", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+
+      for order <- [[10, 53], [53, 10]] do
+        for n <- order, do: assert({:ok, []} = Inventory.apply_changes([{:quantity, item, n}]))
+        assert %{quantity: 13} = Inventory.get_item(character.id, item.id)
+        item |> Repo.reload!() |> Ecto.Changeset.change(quantity: 50) |> Repo.update!()
+      end
+    end
+
+    test "deleting a stack leaves what came to it since the plan", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 53}])
+
+      assert {:ok, []} = Inventory.apply_changes([{:delete, item}])
+      assert %{quantity: 3, slot: 0} = Inventory.get_item(character.id, item.id)
+    end
+
+    test "a plan that takes the last units of a stack removes it", %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 10}])
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 40}])
+      assert Inventory.get_items(character.id) == []
+    end
+
+    test "a plan that takes more than the stack still holds is refused and changes nothing",
+         %{character: character} do
+      item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      other = insert!(character, %{item_id: 4, slot: 1})
+      assert {:ok, []} = Inventory.apply_changes([{:quantity, item, 10}])
+
+      # all of it for a mail; 20 of it for a craft
+      for change <- [{:delete, item}, {:quantity, item, 30}] do
+        assert {:error, :stale_stack} = Inventory.apply_changes([{:delete, other}, change])
+        assert [%{quantity: 10}, %{quantity: 1}] = Inventory.get_items(character.id)
+      end
+    end
+
+    test "write_changes names the stacks that ended at another count than planned",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+
+      %{id: other} =
+        second = insert!(character, %{item_id: 4, slot: 1, quantity: 9, max_stack: 250})
+
+      assert {:ok, [], []} = Inventory.write_changes([{:quantity, item, 53}])
+
+      assert {:ok, [], [{^id, 10}]} =
+               Inventory.write_changes([{:quantity, item, 10}, {:quantity, second, 5}])
+
+      assert {:ok, [], [{^id, 0}, {^other, 9}]} =
+               Inventory.write_changes([
+                 {:delete, %{item | quantity: 12}},
+                 {:quantity, %{second | quantity: 8}, 9}
+               ])
+
+      assert [%{quantity: 1}, %{quantity: 6}] = Inventory.get_items(character.id)
+    end
+
+    # Loot does not wait for a craft, so the stack it was planned for may be used up by then.
+    test "what was planned for a stack that is gone is a new stack in the first free place",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 1, quantity: 50, max_stack: 250})
+      insert!(character, %{item_id: 4, slot: 0})
+      assert {:ok, []} = Inventory.apply_changes([{:delete, item}])
+
+      # The place the same plan puts something in stays that item's.
+      new = %{character_id: character.id, item_id: 5, slot: 1, quantity: 1}
+
+      assert {:ok, [%{item_id: 5, slot: 1}, %{id: stack, slot: 2}], [{^id, 53}, {stack, 0}]} =
+               Inventory.write_changes([{:quantity, item, 53}, {:insert, new}])
+
+      assert %{item_id: 3, quantity: 3, max_stack: 250, container_type: :bag} =
+               Inventory.get_item(character.id, stack)
+    end
+
+    test "two gains planned from the same count fill the stack, and the rest is a new one",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 0, quantity: 240, max_stack: 250})
+      assert {:ok, [], []} = Inventory.write_changes([{:quantity, item, 247}])
+
+      assert {:ok, [%{id: rest, slot: 1}], [{^id, 248}, {rest, 0}]} =
+               Inventory.write_changes([{:quantity, item, 248}])
+
+      assert [%{id: ^id, quantity: 250}, %{id: ^rest, quantity: 5, max_stack: 250}] =
+               Inventory.get_items(character.id)
+
+      # A full stack takes nothing more.
+      assert {:ok, [%{id: other, slot: 2, quantity: 1}], [{^id, 241}, {other, 0}]} =
+               Inventory.write_changes([{:quantity, item, 241}])
+    end
+
+    test "a new item whose place was taken goes to the first free place", %{character: character} do
+      insert!(character, %{item_id: 4, slot: 0})
+      [id] = Inventory.reserve_item_ids(1)
+      new = %{id: id, character_id: character.id, item_id: 3, slot: 0, quantity: 2, max_stack: 20}
+
+      assert {:ok, [%{id: ^id, slot: 1}], [{^id, :moved}]} = Inventory.write_changes([{:insert, new}])
+      assert [%{item_id: 4, slot: 0}, %{id: ^id, slot: 1, quantity: 2}] = Inventory.get_items(character.id)
+    end
+
+    test "with no place free nothing is written, or the caller brings it another way",
+         %{character: character} do
+      %{id: id} = item = insert!(character, %{item_id: 3, slot: 0, quantity: 50, max_stack: 250})
+      assert {:ok, []} = Inventory.apply_changes([{:delete, item}])
+      [other | _] = for slot <- 0..15, do: insert!(character, %{item_id: 4, slot: slot, max_stack: 9})
+      changes = [{:quantity, other, 2}, {:quantity, item, 53}]
+
+      assert {:error, :item_inventory_full} = Inventory.write_changes(changes)
+      assert Repo.reload!(other).quantity == 1
+
+      test = self()
+      no_room = fn attrs -> send(test, {:no_room, attrs}) end
+      assert {:ok, [], [{^id, 53}]} = Inventory.write_changes(changes, no_room: no_room)
+      assert_received {:no_room, %{item_id: 3, quantity: 3}}
+      assert Repo.reload!(other).quantity == 2
+      assert length(Inventory.get_items(character.id)) == 16
+    end
+
     test "money maps currency columns to CurrencyType ids", %{character: character} do
       assert Inventory.money(character.id) == %{}
       {:ok, _} = Inventory.modify_currency(character.id, :gold, 1234)
