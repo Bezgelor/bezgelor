@@ -162,6 +162,52 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
     end
   end
 
+  test "only the Scrab Corpse Feeders beside the fallen experts strike at them while idle" do
+    {:ok, %{creature_spawns: spawns}} = Store.get_creature_spawns(870)
+    site = Enum.filter(spawns, &(&1.creature_id in [25_029, 24_703]))
+    {_, cs} = Creatures.load_spawns(Creatures.new(870), spawns: site)
+    {feeders, experts} = Enum.split_with(Creatures.list(cs), &(&1.entity.creature_id == 25_029))
+    assert length(feeders) == 12
+
+    # The three pairs in the capture, by x coordinate (feeder => expert).
+    pairs = %{-7432.257 => -7432.215, -7421.611 => -7421.486, -7324.04 => -7328.925}
+    assert Enum.count(feeders, &Map.has_key?(pairs, elem(&1.entity.position, 0))) == 3
+
+    pid = self()
+    on_exit(fn -> CreatureViewers.remove_all(pid) end)
+
+    for %{entity: %{guid: guid, position: {x, y, z}}} <- feeders do
+      # Both see the feeder. The expert is gone for the player who searched it.
+      {spent, player} = viewer(guid, 0.0, :spent)
+      on_exit(fn -> CreatureViewers.remove_all(spent) end)
+      player = %{player | position: {x + 30.0, y, z}}
+      players = %{9_001 => player, 9_002 => %{player | connection: pid}}
+      CreatureViewers.add(guid, pid)
+
+      for c <- experts,
+          elem(c.entity.position, 0) == pairs[x],
+          do: CreatureViewers.add(c.entity.guid, pid)
+
+      due = Creatures.update(cs, guid, &Map.put(&1, :next_emote_at, 1_000))
+      {next, []} = Creatures.tick(due, players, 1_000, seed: true)
+      CreatureViewers.remove_all(pid)
+      send(spent, {:sync, pid})
+      assert_receive {:synced, ^spent}, 5_000
+      refute_received {:spent, :server_emote}
+      assert next.creatures[guid].ai.state == :idle
+
+      if Map.has_key?(pairs, x) do
+        assert_received {:"$gen_cast", {:send_packet, :server_emote, data}}
+        {:ok, emote, reader} = PacketReader.read_bits(PacketReader.new(data), 14)
+        assert emote in [71, 72]
+        {:ok, _seed, reader} = PacketReader.read_uint32(reader)
+        assert {:ok, ^guid, _} = PacketReader.read_uint32(reader)
+      else
+        refute_received {:"$gen_cast", {:send_packet, :server_emote, _}}
+      end
+    end
+  end
+
   test "a player farther than 80 m is sent nothing, also while one near is", %{cs: cs, guid: guid} do
     far = viewer(guid, 85.0, :far)
     assert {_, []} = watch(cs, [far], 120)
