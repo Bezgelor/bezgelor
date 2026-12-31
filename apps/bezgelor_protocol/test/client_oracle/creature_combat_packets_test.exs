@@ -12,6 +12,7 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityAggroSwitch,
+    ServerEntityCreate,
     ServerEntityPropertiesUpdate,
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
@@ -40,6 +41,33 @@ defmodule BezgelorProtocol.ClientOracle.CreatureCombatPacketsTest do
 
       assert byte_size(payload) == 5
     end
+  end
+
+  test "ServerEntityCreate of a Destructible (2): the Broken Fuselage of Southern Grimvault" do
+    at = {842.7489, -956.7889, 687.4987}
+
+    state = %{
+      entity: %BezgelorCore.Entity{
+        guid: @mob,
+        type: :creature,
+        name: "Broken Fuselage",
+        level: 46,
+        position: at,
+        rotation: {0.03490659, 0.0, 0.0},
+        health: 20_099,
+        max_health: 20_099,
+        creature_id: 49_047,
+        faction: 988
+      },
+      template: %{display_info: 29_587, max_health: 20_099, level: 46, faction: :neutral},
+      ai: BezgelorCore.AI.new(at, wander_enabled: false),
+      spawn_def: %{entity_type: 2, creature_id: 49_047, display_info: 29_587, plain: true},
+      world_id: 1061
+    }
+
+    packet = ServerEntityCreate.from_creature(state)
+    assert packet.entity_type == 2
+    check(:server_entity_create, ServerEntityCreate, packet)
   end
 
   test "combat stance: ServerEntityStandState and Sheathed" do
