@@ -828,6 +828,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # Pull (texts 320951 and 514611 to 514618) names 72356, "Generic Pull - 10m", the same row but for its
   # dataBits05. Other moves of that kind still have no reading on a target.
   @move_ahead 3
+  @move_away [4, 12]
   @ahead_pulls [53_596, 72_356]
 
   # Portable Black Hole's Large Pull (text 767162): every tier's hole casts it at the foe it opened on. The hole is at
@@ -894,9 +895,24 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         info = %{entry: effect, effect_unique_id: effect_id}
 
         {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}),
-         actions ++ [{:forced_move, t.unit.guid, destination}], proxies}
+         actions ++ [forced_move(t.unit, destination, throw_arc(mode, effect, t.unit, caster_unit))], proxies}
     end
   end
+
+  defp forced_move(unit, destination, nil), do: {:forced_move, unit.guid, destination}
+  defp forced_move(unit, destination, arc), do: {:forced_move, unit.guid, destination, arc}
+
+  # A creature thrown away from the caster (kinds 4 and 12) goes up the arc its row holds: dataBits06 metres high, over
+  # dataBits03 ms (Tremor's 79649: 0.1 m away, 2 m up, 500 ms), as a player's own client flies such a row. nil when the
+  # row holds no height: the unit slides ("Generic Pushback - 2 meter").
+  defp throw_arc(mode, effect, %{type: :creature, guid: guid}, %{guid: caster})
+       when mode in @move_away and guid != caster do
+    ms = Map.get(effect, :dataBits03) || 0
+    height = bits_to_float(Map.get(effect, :dataBits06) || 0)
+    if ms > 0 and height > 0.0, do: %{ms: ms, height: height}
+  end
+
+  defp throw_arc(_mode, _effect, _unit, _caster), do: nil
 
   # A weighted pick among {spell4_id, weight}; equal chances when no weights.
   # A critical heal (combat result 1): the healer's procs on a critical (Spell.Procs trigger 145),
@@ -986,7 +1002,6 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # Kinds 6, 7, 11, 14 and 15 on a player are its own client's to fly (`lifts_player?/5`). The rest (2 warp,
   # 5 knock-up, and those five and 0, 1 and, but for `@ahead_pulls`, 3 on another unit) move nothing here.
   @move_forward [0, 3]
-  @move_away [4, 12]
   @self_back [1 | @move_away]
   @move_to [9, 10]
   @move_pull [8, 13]
