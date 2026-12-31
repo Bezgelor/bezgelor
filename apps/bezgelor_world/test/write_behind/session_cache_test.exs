@@ -21,7 +21,7 @@ defmodule BezgelorWorld.WriteBehind.SessionCacheTest do
 
   @moduletag :database
 
-  # Item 175 does not stack; 50873 is a level 5 weapon; 15891 a commodity (stacks to 99);
+  # Item 175 does not stack; 50873 is a level 5 weapon;
   # 13179 Mazzu's first vendor item (525 credits, sells for 78); 5465 a salvageable
   # greatsword; Technologist 2958: 2 Omni-Plasm (satchel) + 5 Yellowbell -> 5 Yellowbell Serum.
   @single 175
