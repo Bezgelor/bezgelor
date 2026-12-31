@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Spell.SpatialShiftTest do
   alias BezgelorCore.EntityId
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Spell.{Auras, InterruptArmor}
+  alias BezgelorWorld.Spell.{Auras, Caster, InterruptArmor}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 60_000
@@ -106,10 +106,10 @@ defmodule BezgelorWorld.Spell.SpatialShiftTest do
     assert Enum.map([swap, interrupt, disorient], &InterruptArmor.points/1) == [0, 0, 1]
   end
 
-  test "only a PositionSwitch or Interrupt row with 0 takes no armor" do
+  test "a row takes the armor it holds, none for 0" do
     assert InterruptArmor.points(%{dataBits00: 19, dataBits03: 1}) == 1
     assert InterruptArmor.points(%{dataBits00: 22, dataBits03: 2}) == 2
-    assert InterruptArmor.points(%{dataBits00: 0, dataBits03: 0}) == 1
+    assert InterruptArmor.points(%{dataBits00: 0, dataBits03: 0}) == 0
     assert InterruptArmor.points(%{dataBits00: 19, dataBits03: 0xFFFF_FFFF}) == 1
   end
 
@@ -131,6 +131,76 @@ defmodule BezgelorWorld.Spell.SpatialShiftTest do
     assert near?(at, @pos), "the foe is at #{inspect(at)}, not in the caster's place"
     refute_received {:carried, ^id, _}
   end
+
+  # A Disorient stops no cast (`InterruptArmor.stops_cast?/1`): Spatial Shift interrupts by its PositionSwitch and by
+  # the Interrupt row that stands beside the Disorient at every tier.
+  test "it stops the foe's cast, swaps and Disorients", ctx do
+    {id, player} = slinger(ctx)
+    foe = foe(ctx)
+    channel(ctx, foe, player)
+
+    cast(ctx.zone, player, @shift, foe)
+
+    assert_receive {:carried, ^id, _}, 2_000
+    eventually(fn -> disorient(ctx, foe) end, 2_000, "no Disorient on the foe")
+    refute foe_casts?(ctx, foe), "Spatial Shift left the foe its cast"
+    assert near?(foe_at(ctx, foe), @pos)
+  end
+
+  for {spell4_id, tier} <- Enum.with_index([30_008 | Enum.to_list(51_664..51_671)], 1) do
+    test "tier #{tier}: the Interrupt beside the Disorient stops a cast without the swap (#{spell4_id})",
+         ctx do
+      states =
+        for %{effectType: 4} = row <- Store.get_spell4_effects(unquote(spell4_id)),
+            do: Map.get(row, :dataBits00, 0)
+
+      assert Enum.sort(states) == [@disorient, 22]
+
+      {_id, player} = slinger(ctx)
+      foe = foe(ctx)
+      channel(ctx, foe, player)
+
+      cast(ctx.zone, player, {:spell4, unquote(spell4_id)}, foe)
+
+      eventually(fn -> disorient(ctx, foe) end, 2_000, "no Disorient on the foe")
+      refute foe_casts?(ctx, foe), "the Interrupt left the foe its cast"
+      assert near?(foe_at(ctx, foe), @foe_pos)
+    end
+  end
+
+  # The Levian Bay adventure's own Spatial Shift has no Interrupt row beside its Disorient (76544). Its base spell
+  # 76543 has the PositionSwitch, which stops the cast.
+  test "the adventure's Spatial Shift stops the foe's cast by its PositionSwitch", ctx do
+    {id, player} = slinger(ctx)
+    foe = foe(ctx)
+    channel(ctx, foe, player)
+
+    cast(ctx.zone, player, {:spell4, 76_543}, foe)
+
+    assert_receive {:carried, ^id, _}, 2_000
+    refute foe_casts?(ctx, foe), "the adventure's Spatial Shift left the foe its cast"
+    eventually(fn -> disorient(ctx, foe) end, 2_000, "no Disorient on the foe")
+  end
+
+  # Dagun's Gnashing Teeth, a channel of 3.6 s.
+  @gnashing_teeth 34_564
+  defp channel(ctx, foe, target) do
+    {world, instance} = ctx.zone
+
+    :sys.replace_state(GenServer.whereis(Instance.via_tuple(world, instance)), fn state ->
+      unit = Instance.spell_world(state).unit.(foe)
+      request = %{spell4_id: @gnashing_teeth, target_id: target, user_initiated: false}
+
+      {caster, _actions} =
+        Caster.cast(Caster.new(), request, unit, System.monotonic_time(:millisecond))
+
+      put_in(state.creature_casters[foe], caster)
+    end)
+
+    assert foe_casts?(ctx, foe), "the foe's channel did not start"
+  end
+
+  defp foe_casts?(ctx, foe), do: Caster.under_way?(zone_state(ctx.zone).creature_casters[foe])
 
   test "the swap comes at its row's 300 ms, from where both stand then", ctx do
     {id, player} = slinger(ctx)

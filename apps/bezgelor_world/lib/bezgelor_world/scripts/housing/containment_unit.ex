@@ -119,7 +119,7 @@ defmodule BezgelorWorld.Scripts.Housing.ContainmentUnit do
         {[
            {:log, :info, "#{view.name} collected a spirit (#{spirit.loose}) from trap #{trap}"},
            {:remove_aura, trap, @full, :any},
-           # From the trap: who is disoriented casts nothing.
+           # From the trap: it is the caster, not the player. (The distraction only disorients, which stops no cast.)
            {:apply_aura, player, spirit.carry, trap},
            {:timer, {:escaped, player}, @carry_ms}
          ],
