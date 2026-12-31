@@ -4932,7 +4932,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   The fields that tick as casts of their own (`laid_field`: Restrictor, Field Probes) end too: one still ticking is
   interrupted, as a teleport does it, and one that has had its last tick and only waits for its end gets its Finish. What their
-  ticks cast (Snare, Beacon) runs its own time. Not a Fusion Probe, which flies on to its detonation (`Spell.FusionProbe`).
+  ticks cast (Snare, Beacon) runs its own time. Not a Fusion Probe: a teleport interrupts it, and after a logout it goes when
+  it would have detonated (`Spell.FusionProbe`).
   """
   @spec end_fields(t(), non_neg_integer()) :: {t(), [action()]}
   def end_fields(%__MODULE__{} = caster, guid) do
