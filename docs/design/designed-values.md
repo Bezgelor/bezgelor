@@ -30940,10 +30940,12 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
 
 - **A message in each bottle of Algoroc** (2026-12-30, GitHub #4382, #4108, #4104, #3990). The three units "Message in a
   Bottle" (Creature2 19245 near Demonclaw Pass, 19834 in Halsen's Claim, 19556 in the Skittering Grotto; activate spell
-  1817) could be collected and gave nothing: their quest, 5047, is not in this client. The client still has three "Cryptic
+  1817) could be collected and held nothing: their quest, 5047, is not in this client. The client still has three "Cryptic
   Message" items (Item2 12653, 12767, 12814), each with a text of its own. A bottle gives its message to a player who has
-  it neither in the bags nor in the bank. Which bottle has which: Prerequisite 6535 of 19556 asks for 12767 and 6536 of
-  19834 for 12814 (derived); 12653 is left for 19245, whose row names 6536 too (guess). No vendor buys a message, since it
+  it neither in the bags nor in the bank, and tells one who has. Which bottle has which: Prerequisite 6535 of 19556 asks
+  for 12767, 6536 of 19834 for 12814, and 5963, which nothing uses, for 12653, which is left for 19245 (derived). The row
+  of 19245 names 6536 too, so the client stops offering that bottle to whoever holds 12814; 19834 therefore gives its
+  message only after 12653 and otherwise says where to go first (ours). No vendor buys a message, since it
   can be had again (ours; the client shows a price of a few copper). Where: `Scripts.MessageInABottle`, `Vendor.sell/4`.
   Status: designed.
 
