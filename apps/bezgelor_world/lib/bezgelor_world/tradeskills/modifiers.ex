@@ -63,13 +63,15 @@ defmodule BezgelorWorld.Tradeskills.Modifiers do
   @doc """
   The bonus ids a character has: the picked talents of its active tradeskills
   (`tradeskills`: `Rules.tradeskill()` entries) and the achievement-granted
-  bonuses of `completed` achievement ids.
+  bonuses of `completed` achievement ids. A talent picked in two tiers is there
+  twice, and its effects add up: the client's ServerProfessionModifiers handler
+  (`FUN_14079e250`) adds a repeated modifier's value to the one it holds.
   """
   @spec bonus_ids([map()], Enumerable.t()) :: [non_neg_integer()]
   def bonus_ids(tradeskills, completed \\ []) do
     picked = for t <- tradeskills, t.active, id <- t.talents, id != 0, do: id
     granted = for id <- completed, bonus <- Data.achievement_bonuses(id), do: bonus
-    Enum.uniq(picked ++ granted)
+    picked ++ Enum.uniq(granted)
   end
 
   @doc "The effects of a list of bonus ids."

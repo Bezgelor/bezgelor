@@ -137,8 +137,14 @@ defmodule BezgelorWorld.DeathRulesTest do
       woken_at.(second, at, rotation)
     end
 
-    test "the Holo-Crypt units of the world's spawns (Auroria has two in the retail capture)" do
-      assert {:ok, _, "the Holo-Crypt"} = HoloCrypt.open_world(%{world_id: 22, position: {2290.0, -774.0, -2500.0}, faction_id: 167, terminals: []})
+    test "the Holo-Crypt units of the world's spawns are their side's (two of the Dominion's in Wilderrun)" do
+      %{creature_spawns: spawns} = BezgelorData.Store.get_creature_spawns(22) |> elem(1)
+      %{position: [x, y, z]} = Enum.find(spawns, &(&1.creature_id == 47_882))
+      ctx = %{world_id: 22, position: {x, y, z}, terminals: [], player_zone: nil}
+      assert {:ok, %{position: at}, "the Holo-Crypt"} = HoloCrypt.open_world(Map.put(ctx, :faction_id, 166))
+      assert at == {x, y, z}
+      assert {:ok, %{position: at}, "the Holo-Crypt"} = HoloCrypt.open_world(Map.put(ctx, :faction_id, 167))
+      assert at != {x, y, z}
     end
   end
 
@@ -169,6 +175,18 @@ defmodule BezgelorWorld.DeathRulesTest do
       dominion = TalkingHeads.packets(lines, %{faction: 166})
       assert Enum.map(exile, & &1.communicator_messages_id) == [3953]
       assert Enum.map(dominion, & &1.communicator_messages_id) == [3940]
+    end
+
+    # GitHub #3907: Spigo's 243371, "Thanks, $(player.name).", came out as "Thanks, .".
+    test "a line that speaks to the player carries them, any other line nobody" do
+      player = %{guid: 7, name: "Ab", level: 50, race: 1, class: 2, faction: 167, path: 0}
+      lines = [{:text, 243_371, 27_647, %{}}, {:text, 656_103, 65_788, %{}}]
+
+      assert [%{actors: [%{token: "player", unit_id: 7, name: "Ab", class: 2, race: 1}]}, %{actors: []}] =
+               TalkingHeads.packets(lines, player)
+
+      # (without the unit, as a caller that only knows the faction)
+      assert [%{actors: []}, %{actors: []}] = TalkingHeads.packets(lines, %{faction: 167})
     end
   end
 end

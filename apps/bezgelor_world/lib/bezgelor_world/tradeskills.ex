@@ -368,19 +368,22 @@ defmodule BezgelorWorld.Tradeskills do
 
   # -- talents ---------------------------------------------------------------------
 
-  @doc "ClientTradeskillPickTalent: `{:ok, packets}` (ServerProfessionUpdate) or `{:error, reason}`."
-  @spec pick_talent(map(), non_neg_integer(), non_neg_integer()) :: {:ok, [struct()]} | {:error, atom()}
-  def pick_talent(%{id: cid}, tradeskill_id, bonus_id) do
+  @doc """
+  ClientTradeskillPickTalent: `{:ok, packets}` (ServerProfessionUpdate) or
+  `{:error, reason}`. `tier` counts from 0, as the message does.
+  """
+  @spec pick_talent(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) :: {:ok, [struct()]} | {:error, atom()}
+  def pick_talent(%{id: cid}, tradeskill_id, tier, bonus_id) do
     with %{} = entry <- Enum.find(list(cid), &(&1.tradeskill_id == tradeskill_id)) || {:error, :not_known},
-         {:ok, entry} <- Rules.pick_talent(entry, bonus_id) do
+         {:ok, entry} <- Rules.pick_talent(entry, tier, bonus_id) do
       Db.put_tradeskill(cid, tradeskill_id, %{talents: entry.talents})
-      Logger.info("[Tradeskill] Character #{cid} picked talent #{bonus_id} in #{Data.name(tradeskill_id)}", character_id: cid)
+      Logger.info("[Tradeskill] Character #{cid} picked talent #{bonus_id} in tier #{tier} of #{Data.name(tradeskill_id)}", character_id: cid)
       :telemetry.execute([:bezgelor, :tradeskill, :talent], %{count: 1}, %{tradeskill_id: tradeskill_id})
       Events.emit(:tradeskill_talent_picked, %{character_id: cid, tradeskill_id: tradeskill_id, bonus_id: bonus_id})
       {:ok, [%P.ServerProfessionUpdate{profession: Rules.profession(entry)}, modifiers_packet(cid)]}
     else
       {:error, reason} = error ->
-        Logger.warning("[Tradeskill] Character #{cid} talent #{bonus_id} in #{tradeskill_id} refused: #{reason}", character_id: cid)
+        Logger.warning("[Tradeskill] Character #{cid} talent #{bonus_id} in tier #{tier} of #{tradeskill_id} refused: #{reason}", character_id: cid)
         Events.emit(:tradeskill_refused, %{character_id: cid, reason: reason, tradeskill_id: tradeskill_id})
         error
     end

@@ -49,6 +49,7 @@ defmodule BezgelorWorld.Zone.SpawnDefsHotLoadTest do
   # leave a list built by the old code under a key that still looks current.
   test "a change to a module the build reads gives a new generation", %{tmp_dir: dir} do
     for module <- [
+          BezgelorWorld.Quest.BurnedUnits,
           BezgelorWorld.Quest.Relations,
           BezgelorData.Names,
           BezgelorData.SingleUnits,

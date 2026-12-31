@@ -35,16 +35,19 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
       and the client's store-change notice (localized text 757539) says purchases go straight
       to the character's inventory while multi-claim items stay in the account inventory.
       Until 1.1.4 every reward went to the account inventory;
+    * the days are marked claimed and their rewards stored in one database transaction: when a
+      reward can't be stored, every day stays waiting for another click and the answer is
+      GenericFail;
     * the next day becomes claimable at 00:00 UTC (`ms_until_reset/0`);
     * the premium lockbox key slot of the update is reported as Disabled: lockboxes
       are not built.
   """
 
   alias BezgelorData.Store
-  alias BezgelorDb.DailyLogins
+  alias BezgelorDb.{Characters, DailyLogins, Repo}
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.Account.Items
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{EconomyEvents, Inventory}
 
   import Bitwise
 
@@ -159,26 +162,12 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
   """
   @spec claim(map()) :: {[struct()], [atom()]}
   def claim(ctx) do
-    case DailyLogins.claim(ctx.account_id, @max_day) do
-      {:ok, from, to} ->
-        grants = for day <- from..to, reward = reward(day), do: {day, reward}
+    case hand_over(ctx) do
+      {:ok, claimed} ->
+        %{from: from, to: to, grants: grants, bags: bags} = claimed
+        EconomyEvents.items(ctx[:character_id], bags.gained, :account_item)
 
-        {bag_packets, effects, to_account} = deliver(ctx, grants)
-
-        {account_packets, failed} =
-          Enum.reduce(to_account, {[], []}, fn {day, reward}, {packets, failed} ->
-            case Items.grant(ctx.account_id, reward.account_item_id) do
-              {:ok, p} -> {packets ++ p, failed}
-              {:error, reason} -> {packets, [{day, reason} | failed]}
-            end
-          end)
-
-        packets = bag_packets ++ account_packets
-
-        if failed != [],
-          do: Logger.error("[DailyLogin] days #{inspect(failed)} could not be granted", account_id: ctx.account_id)
-
-        Logger.info("[DailyLogin] claimed days #{from}..#{to}",
+        Logger.info("[DailyLogin] claimed days #{from}..#{to}, into the bags: #{inspect(bags.days, charlists: :as_lists)}",
           account_id: ctx.account_id,
           character_id: ctx[:character_id]
         )
@@ -194,52 +183,81 @@ defmodule BezgelorWorld.Rewards.DailyLogin do
           source: :reward
         })
 
-        {packets ++ [packet(ctx.account_id), %World.ServerAccountOperationResult{operation: @op_daily, result: @ok}],
-         effects}
+        {bags.packets ++ claimed.account_packets ++ answer(ctx, @ok), if(bags.days == [], do: [], else: [:items_changed])}
 
       {:error, :nothing_to_claim} ->
         Logger.warning("[DailyLogin] claim with nothing waiting", account_id: ctx.account_id)
-        {[packet(ctx.account_id), %World.ServerAccountOperationResult{operation: @op_daily, result: @generic_fail}], []}
+        {answer(ctx, @generic_fail), []}
+
+      {:error, reason} ->
+        Logger.error("[DailyLogin] could not store the rewards, the days stay waiting: #{inspect(reason)}",
+          account_id: ctx.account_id,
+          character_id: ctx[:character_id]
+        )
+
+        {answer(ctx, @generic_fail), []}
     end
   end
 
-  # Put the plain item rewards in the claiming character's bags, all in one save. Returns
-  # `{packets, effects, grants left for the account inventory}`, those in day order.
-  defp deliver(%{character_id: character_id}, grants) when is_integer(character_id) do
-    {model, to_bags, to_account} =
-      Enum.reduce(grants, {Inventory.load(character_id), [], []}, fn grant, {model, bags, account} ->
-        with {:ok, item_id} <- bag_item(elem(grant, 1)),
+  defp answer(ctx, result),
+    do: [packet(ctx.account_id), %World.ServerAccountOperationResult{operation: @op_daily, result: result}]
+
+  # The days are marked claimed and their rewards arrive, or neither.
+  defp hand_over(ctx) do
+    in_turn(ctx[:character_id], fn ->
+      with {:ok, from, to} <- DailyLogins.claim(ctx.account_id, @max_day),
+           grants = for(day <- from..to, reward = reward(day), do: {day, reward}),
+           {:ok, bags, to_account} <- to_bags(ctx, grants),
+           {:ok, account_packets} <- to_account_inventory(ctx, to_account) do
+        %{from: from, to: to, grants: grants, bags: bags, account_packets: account_packets}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  rescue
+    error -> {:error, Exception.message(error)}
+  end
+
+  defp in_turn(character_id, save) when is_integer(character_id) do
+    Inventory.exchange(character_id, fn ->
+      case Characters.lock_for_write(character_id) do
+        :ok -> save.()
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp in_turn(_no_character, save), do: Repo.transaction(save)
+
+  # Put the plain item rewards in the claiming character's bags, all in one save. Returns what
+  # went there and the grants left for the account inventory, both in day order.
+  defp to_bags(%{character_id: character_id}, grants) when is_integer(character_id) do
+    {model, days, to_account} =
+      Enum.reduce(grants, {Inventory.load(character_id), [], []}, fn {day, reward} = grant, {model, days, account} ->
+        with {:ok, item_id} <- bag_item(reward),
              {:ok, model} <- Inventory.create(model, item_id, 1, :account_item) do
-          {model, [grant | bags], account}
+          {model, [day | days], account}
         else
-          _ -> {model, bags, [grant | account]}
+          _ -> {model, days, [grant | account]}
         end
       end)
 
-    to_account = Enum.reverse(to_account)
-
-    if to_bags == [] do
-      {[], [], to_account}
-    else
-      case Inventory.commit(model) do
-        {:ok, packets} ->
-          Logger.info("[DailyLogin] days #{inspect(to_bags |> Enum.map(&elem(&1, 0)) |> Enum.reverse())} into the bags",
-            character_id: character_id
-          )
-
-          {packets, [:items_changed], to_account}
-
-        {:error, reason} ->
-          Logger.error("[DailyLogin] could not save the rewards in the bags (#{inspect(reason)}); account inventory instead",
-            character_id: character_id
-          )
-
-          {[], [], grants}
-      end
+    # The gain goes on the event stream once the transaction has committed (`claim/1`).
+    with {:ok, packets} <- Inventory.commit(model, emit: false, flush_pending: false) do
+      {:ok, %{days: Enum.reverse(days), packets: packets, gained: Inventory.item_deltas(model)}, Enum.reverse(to_account)}
     end
   end
 
-  defp deliver(_ctx, grants), do: {[], [], grants}
+  defp to_bags(_ctx, grants), do: {:ok, %{days: [], packets: [], gained: []}, grants}
+
+  defp to_account_inventory(ctx, grants) do
+    Enum.reduce_while(grants, {:ok, []}, fn {_day, reward}, {:ok, packets} ->
+      case Items.grant(ctx.account_id, reward.account_item_id) do
+        {:ok, added} -> {:cont, {:ok, packets ++ added}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
 
   # The item a reward puts in the bags, or :account_inventory when it stays there: a
   # multi-redeem reward, one that grants anything besides one item, or one with a prerequisite

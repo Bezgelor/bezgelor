@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Runecrafting do
   are not modelled). One atomic order per message, the character row locked.
   """
 
-  alias BezgelorData.{Runes, Store}
+  alias BezgelorData.{Runes, ScaledItems, Store}
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
   alias BezgelorDb.Tradeskills, as: Db
@@ -82,11 +82,13 @@ defmodule BezgelorWorld.Runecrafting do
 
   @doc """
   An item's rune state: `%{slots: [type], installed: [rune item or 0], max: n}`.
-  Engraved items keep it (`runes`); others have their default slots.
+  Engraved items keep it (`runes`); others have their default slots. The quality
+  (how many slots) and the level (the costs) are the copy's own when it has them
+  (`BezgelorData.ScaledItems`).
   """
   @spec state(map(), map() | nil) :: map()
-  def state(%{id: db_id, item_id: item_id} = _item, stored_runes) do
-    row = item_row(item_id)
+  def state(%{id: db_id, item_id: item_id} = item, stored_runes) do
+    row = item_id |> item_row() |> ScaledItems.row(ScaledItems.saved(item))
 
     {slots, installed} =
       case stored_runes do
@@ -105,6 +107,20 @@ defmodule BezgelorWorld.Runecrafting do
       fixed?: Runes.fixed_sockets(item_id) != nil,
       row: row
     }
+  end
+
+  @doc """
+  The rune state an item takes along to another row (a mail, the guild bank, an auction): its own once it was
+  engraved, else its default slots, empty. Those are drawn from the id of its row (`state/2`), so without this the
+  item would have other slots each time it was sent. `item` holds its row's id, `item_id`, and the level and quality
+  of its own (`BezgelorData.ScaledItems`), which decide how many slots it has. Nil for an item that carries no runes.
+  """
+  @spec kept_runes(map(), map() | nil) :: map() | nil
+  def kept_runes(%{id: _, item_id: _} = item, stored_runes) do
+    case state(item, stored_runes) do
+      %{slots: []} -> stored_runes
+      %{slots: slots, installed: installed} -> %{"slots" => slots, "installed" => installed}
+    end
   end
 
   defp item_row(item_id) do
@@ -333,7 +349,11 @@ defmodule BezgelorWorld.Runecrafting do
         model = Inventory.load(cid)
 
         with {:ok, item} <- find(model, guid),
-             st = state(%{id: item.id, item_id: item.item_id}, item.stored.runes),
+             st =
+               state(
+                 Map.merge(ScaledItems.carry(item.stored), %{id: item.id, item_id: item.item_id}),
+                 item.stored.runes
+               ),
              :ok <- if(st.max > 0, do: :ok, else: {:error, :invalid_item}),
              {:ok, model, cost, info} <- fun.(model, item, st),
              {:ok, currency_packets} <- pay(cid, cost),
