@@ -3459,12 +3459,22 @@ Within each area the most gameplay-relevant entries come first.
   an attack order given before them. Go To Location, "go to a location and stay there" (368986): the bots hold the point,
   and by their stance attack only what they reach from it with their own attack; the attack order sends them off it and they come
   back, a stance order (Stay: where they are then) or Stop ends it. A bot may wake a foe that sleeps once the selected one is
-  dead, as on Defensive before: the text says "any foe". Choosing a target checks no line of sight. No order or stance makes a pet attack a gathering node. The texts part Assist from Defensive by who attacks
+  dead, as on Defensive before: the text says "any foe". Choosing a target checks no line of sight.
+  No order or stance makes a pet attack a gathering node. The texts part Assist from Defensive by who attacks
   (a foe the owner began on, one that attacks another of the group); that is not modelled. Before, Assist took the
   owner's target alone and Stay did the same from its spot; that rested on #3551, a player's report of the server that asks
   for no more than that a selected target is left alone. Where: `zone/pets.ex` `stance_target/6`, `held_now/5`,
   `@defend_range`, `@aggro_range`. Status: client (what each stance and order says), designed (the ranges, what counts as in
   combat with the owner, what ends a Stop).
+- **A pet that takes no stance is told to the client in the bots' stance** (GitHub #4078). The stock pet bar has one label
+  for all bots and asks the client for the stance of "pet 0" (`ClassResources.lua`, at each ServerPetSpawned and
+  ServerPetStanceChanged). The client answers with the stance of the first pet of its list, the one with the lowest unit
+  id, whatever pet that is. The Scientist's scanbot is on the list, always in Assist: summoned before the bots it held the
+  label at Assist through every change. Now such a pet's stance, which nothing else shows, is the first bot's: when
+  it comes, when a bot comes and at each change. It behaves as before. With two bots of different stances the label
+  is the first bot's. Basis: the client's functions (WildStar64.exe 0x1403c08d0, 0x1403c0a80, 0x14050a130). Where:
+  `zone/pets.ex` `shown_stance/1`, `tell_shown_stance/1`. Status: client (what the label reads), designed (the remedy; what
+  retail sent for a scanbot is not known).
 - **The pets of one cast take turns to swing, each facing its target:** the k-th of the n pets
   one cast summons (n: the most Proxy rows one spell has that cast the summon; Spectral Swarm 3)
   makes its first swing k/n of its swing interval late, so the three Phantoms no longer start the

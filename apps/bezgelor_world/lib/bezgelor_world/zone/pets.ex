@@ -91,6 +91,10 @@ defmodule BezgelorWorld.Zone.Pets do
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
       A bot also goes when its summon leaves the active action set or ability book, or changes rank in the set.
       The buff a Tier 4 bot gives its owner (`Spell.DesignedLinks.bot_buff/1`) goes with it.
+    * **The pet bar's label:** the stock bar has one for all the bots, Pet_GetStance(0), and for 0 the client answers
+      with the stance of the first pet of its list, the one with the lowest unit id, bot or not (WildStar64.exe
+      0x14050a130; the list is what ServerPetSpawned put in and ServerPetDespawned took out). So a pet that takes no
+      stance (the Scientist's scanbot) is told to the client in the first bot's (`shown_stance/1`, GitHub #4078).
     * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
       is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
       tier 8), and dies after the hold. One that is dismissed, or whose time is up with no
@@ -341,8 +345,10 @@ defmodule BezgelorWorld.Zone.Pets do
             pet_unit_id: guid,
             summoning_spell4_id: spell4_id,
             valid_stances: valid,
-            stance: @assist
+            stance: if(bot?(pet), do: @assist, else: shown_stance(info))
           })
+
+          if bot?(pet), do: tell_shown_stance(info)
 
           Logger.info("[Pets] #{owner} summoned pet #{guid} (creature #{creature_id}, spell #{spell4_id})")
           :telemetry.execute([:bezgelor, :pet, :summon], %{count: 1}, %{creature_id: creature_id})
@@ -912,22 +918,53 @@ defmodule BezgelorWorld.Zone.Pets do
   def order(state, owner, {:stance, which, stance}, now) when stance in @stances do
     info = state.player_info[owner]
 
-    update_bots(state, owner, fn guid, pet ->
-      if which in [0, guid] do
-        send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
-        pet = if stance == pet.stance, do: pet, else: free(pet)
-        # Out of combat, also out of the one it was sent into.
-        pet = if stance in [@passive, @stay], do: %{pet | attack: nil}, else: pet
-        %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
-      else
-        pet
-      end
-    end)
+    state =
+      update_bots(state, owner, fn guid, pet ->
+        if which in [0, guid] do
+          send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+          pet = if stance == pet.stance, do: pet, else: free(pet)
+          # Out of combat, also out of the one it was sent into.
+          pet = if stance in [@passive, @stay], do: %{pet | attack: nil}, else: pet
+          %{pet | stance: stance, spot: if(stance == @stay, do: pet_position(state, guid, now))}
+        else
+          pet
+        end
+      end)
+
+    tell_shown_stance(state.player_info[owner])
+    state
   end
 
   def order(state, owner, order, _now) do
     Logger.debug("[Pets] #{owner}: order #{inspect(order)} not known")
     state
+  end
+
+  # The stance the pet bar's one label stands for: the first bot's, as the client orders its pets; Assist without a bot.
+  defp shown_stance(info) do
+    bots =
+      for {guid, pet} <- Map.get(info || %{}, :pets) || %{},
+          bot?(pet),
+          do: {guid, Map.get(pet, :stance, @assist)}
+
+    bots |> Enum.min(fn -> {nil, @assist} end) |> elem(1)
+  end
+
+  # The client's label reads the first pet of its list, which may be one that takes no stance (see the moduledoc):
+  # those get the bots'. After the bots' own, since the client reads the label anew at each message. The pet
+  # itself does as before; a companion is no pet to the client.
+  defp tell_shown_stance(info) do
+    pets = Map.get(info || %{}, :pets) || %{}
+    others = for {guid, pet} <- pets, not bot?(pet), not is_map_key(pet, :companion), do: guid
+
+    if others != [] and has_bot?(info) do
+      stance = shown_stance(info)
+
+      for guid <- others,
+          do: send_to(info, %ServerPetStanceChanged{pet_unit_id: guid, stance: stance})
+    end
+
+    :ok
   end
 
   # Apply `fun` to each of `owner`'s bots (the fields an order uses filled in).
