@@ -38,10 +38,28 @@ defmodule BezgelorCore.KillChainTest do
     assert calls(List.duplicate(0, 30)) == for({kills, row} <- steps, do: {kills, {:step, row}})
   end
 
-  test "nothing after a Godly Kill until the chain has ended; the next one starts with a Double Kill" do
-    godly = Enum.map(1..25, &(&1 * 200))
-    next = List.last(godly) + KillChain.window_ms() + 1
+  test "a Godly Kill is called again seven seconds after the last one, while the chain goes on" do
+    from_godly =
+      Enum.drop_while(calls(Enum.map(1..40, &(&1 * 1_000))), fn {kills, _} -> kills < 20 end)
 
-    assert Enum.take(calls(godly ++ [next, next]), -2) == [{20, {:step, 22}}, {2, {:step, 4}}]
+    assert from_godly == [{20, {:step, 22}}, {27, {:again, 22}}, {34, {:again, 22}}]
+  end
+
+  test "it is the first kill seven seconds or more after the last Godly call, whatever its number" do
+    godly = List.duplicate(0, 20)
+
+    assert List.last(chain(godly ++ [6_999])) == {21, nil}
+    assert List.last(chain(godly ++ [7_000])) == {21, {:again, 22}}
+
+    # Silent at 6 s, called at 12 s; then the time runs from there: silent at 18 s, called at 19 s, once.
+    later = Enum.drop(chain(godly ++ [6_000, 12_000, 18_000, 19_000, 19_000]), 20)
+    assert later == [{21, nil}, {22, {:again, 22}}, {23, nil}, {24, {:again, 22}}, {25, nil}]
+  end
+
+  test "a chain that has ended calls no Godly Kill again; the next one has its own steps" do
+    steps = [{2, 4}, {3, 5}, {5, 20}, {8, 7}, {12, 6}, {16, 21}, {20, 22}]
+
+    next = calls(List.duplicate(0, 20) ++ List.duplicate(7_001, 21)) |> Enum.drop(7)
+    assert next == for({kills, row} <- steps, do: {kills, {:step, row}})
   end
 end

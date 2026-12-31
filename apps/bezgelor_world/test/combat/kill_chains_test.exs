@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
     assert steps(@other) == []
   end
 
-  test "a long chain is told at its steps alone, and no more after the Godly Kill", %{world: w} do
+  test "a long chain is told at its steps alone", %{world: w} do
     guid = join(w, @player)
 
     for _ <- 1..8, do: kill(w, guid)
@@ -92,6 +92,27 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
     end)
 
     assert told(@player) == [{2, @double}, {3, @triple}, {2, @double}]
+  end
+
+  test "a Godly Kill is told again every seven seconds of the chain, and counts once", %{world: w} do
+    guid = join(w, @player)
+    %{entity: creature} = Instance.get_creature({w, 1}, creature(w, @level))
+    state = :sys.get_state(Instance.via_tuple(w, 1))
+    test = self()
+
+    # Forty kills, one a second.
+    Enum.reduce(1..40, state, fn n, state ->
+      KillChains.killed(state, guid, creature, n * 1_000, fn state, {:player_quests, ^guid, _} ->
+        send(test, {:objective, n})
+        state
+      end)
+    end)
+
+    steps = [{2, @double}, {3, @triple}, {5, @super}, {8, @uber}, {12, @mega}, {16, @epic}]
+    assert told(@player) == steps ++ [{20, @godly}, {27, @godly}, {34, @godly}]
+
+    assert %{godly: 1} = counted(@player)
+    assert objectives() == [2, 3, 5, 8, 12, 16, 20]
   end
 
   test "another player's kill does not lengthen the chain", %{world: w} do
@@ -246,6 +267,15 @@ defmodule BezgelorWorld.Combat.KillChainsTest do
   # The steps a player was told of, as {kills, row}.
   defp told(id),
     do: Enum.map(steps(id), fn {:reward, @kill_chain, kills, row} -> {kills, row} end)
+
+  # The kills that counted for the objectives.
+  defp objectives do
+    receive do
+      {:objective, n} -> [n | objectives()]
+    after
+      0 -> []
+    end
+  end
 
   # The kill chain packets a player got so far, in order: the rewards, and any combat log line of a
   # streak (type 20), which the client makes from the reward itself: with both it showed two.
