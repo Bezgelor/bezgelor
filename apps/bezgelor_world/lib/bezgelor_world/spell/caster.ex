@@ -5703,6 +5703,13 @@ defmodule BezgelorWorld.Spell.Caster do
         do: telegraphs(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
         else: start_telegraphs
 
+    # What the start names in its TelegraphPositions: also the field a player's channel stands in
+    # (`standing_field/3`), which nothing places again.
+    shown_telegraphs =
+      if start_telegraphs == [] and schedule.kind == :channel and Map.get(unit, :type) == :player,
+        do: standing_field(spell4, placed_unit(unit, request), ground || Map.get(request, :target_position)),
+        else: start_telegraphs
+
     lethal_crit_group = lethal_crit_group(request, unit, now)
 
     # The armed Stalker default attack preserves stealth on its launcher.
@@ -5924,7 +5931,7 @@ defmodule BezgelorWorld.Spell.Caster do
         telegraph_positions:
           if(Map.get(request, :draw_telegraphs, true) == false,
             do: [],
-            else: Enum.map(start_telegraphs, &telegraph_position(&1, unit))
+            else: Enum.map(shown_telegraphs, &telegraph_position(&1, unit))
           ),
         user_initiated_spell_cast: user_initiated?(request),
         use_creature_overrides: activation?(request)
@@ -5992,7 +5999,7 @@ defmodule BezgelorWorld.Spell.Caster do
     begins =
       if cast.aura_tick,
         do: [],
-        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, start_telegraphs, start_packet)
+        else: hold ++ spawn ++ start_packets(start_request, cast_id, unit, shown_telegraphs, start_packet)
 
     {caster,
      begins ++
@@ -11494,13 +11501,15 @@ defmodule BezgelorWorld.Spell.Caster do
   defp field_origin(%{position: {_, _, _} = position} = unit), do: %{position: position, yaw: yaw(unit)}
   defp field_origin(_unit), do: nil
 
-  # A player's Multiphase cast keeps its field rows (targetTypeFlags 0x8) where it began, in every
-  # phase: the client draws them at the spell's field position (`@telegraph_at_field`), which our
+  # A player's Multiphase or channeled cast keeps its field rows (targetTypeFlags 0x8) where it began, in every
+  # phase or pulse: the client draws them at the spell's field position (`@telegraph_at_field`), which our
   # ServerSpellStart gives as the caster's place and facing then. Tier 8 Bum Rush (58512) Snares along
   # its 20 m rush with four 5 m segments, one per phase, 0 to 15 m ahead of the start, and moves the
   # caster in the first of them: placed at the caster again, the other three lay past the landing point.
+  # A channel's pulses are the same: Annihilation's field (41624) stands where the Medic cast it.
   # Rows on the caster (0x1) or on a target (0x2) are placed at each execution, as before.
-  defp field_rows_at_origin(telegraphs, spell4, %{kind: :multiphase, field_origin: %{} = origin}, unit, placement) do
+  defp field_rows_at_origin(telegraphs, spell4, %{kind: kind, field_origin: %{} = origin}, unit, placement)
+       when kind in [:multiphase, :channel] do
     began = placed_at(unit, origin)
 
     telegraphs
@@ -11519,6 +11528,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # The caster as a Go's InitialPositions name it. The client draws the lane of a line that stays where the dash
   # began (`@once_per_cast_lines`) at that position: its drawn row 1304 has telegraphDamageFlags 0x1000 without
   # 0x4000 (see `initial_position/1`), and by the first Go the dash has put the unit at its landing point.
+  # A player's channel that is a standing field (`standing_field?/1`) names where it began too: the client lays a new
+  # copy of the field's visual at that position on every pulse, so the caster's present place strewed them along the way.
+  defp line_start(%{type: :player} = unit, spell4, %{kind: :channel, field_origin: %{} = origin}),
+    do: if(standing_field?(spell4), do: placed_at(unit, origin), else: unit)
+
   defp line_start(unit, spell4, %{field_origin: %{} = origin}),
     do: if(once_per_cast_line?(spell4), do: placed_at(unit, origin), else: unit)
 
@@ -11558,10 +11572,30 @@ defmodule BezgelorWorld.Spell.Caster do
   defp point_of(%{proxy_point: %{position: {_, _, _} = position}}), do: position
   defp point_of(_request), do: nil
 
+  # telegraphDamageFlags 0x4000: the client draws the row only at a TelegraphPositions entry.
+  @telegraph_at_sent_position 0x4000
+
+  # Is the spell a field that stands where it was cast: are all its rows field rows (targetTypeFlags 0x8) that the
+  # client draws only where the server says (0x4000)? Of the players' channels, Annihilation's field alone (Spell4Base
+  # 25820, every tier).
+  defp standing_field?(spell4) do
+    rows = Store.get_spell4_telegraphs(spell4.id)
+    rows != [] and Enum.all?(rows, &at_sent_field_position?/1)
+  end
+
+  defp standing_field(spell4, unit, placement),
+    do: if(standing_field?(spell4), do: telegraphs(spell4, unit, placement), else: [])
+
+  defp at_sent_field_position?(td),
+    do: at_field?(td) and Bitwise.band(Map.get(td, :telegraphDamageFlags) || 0, @telegraph_at_sent_position) != 0
+
+  # The client looks a 0x4000 row's entry up by row and unit: unit 0 for a field row (targetTypeFlags 0x8; an entry with
+  # any other unit is not found and the row is not drawn), else the unit of an InitialPosition (WildStar64.exe
+  # 0x140547091 and 0x140547111, 0x1405473c3).
   defp telegraph_position(%BezgelorCore.Telegraph{} = t, unit) do
     %{
       telegraph_id: t.telegraph_damage.id,
-      attached_unit_id: unit.guid,
+      attached_unit_id: if(at_sent_field_position?(t.telegraph_damage), do: 0, else: unit.guid),
       position: t.position,
       yaw: t.yaw
     }
@@ -11572,7 +11606,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # left a second, fixed copy where the first pulse went off for the rest of the channel (player
   # report, 2026-12-01: one telegraph stood where the cast began while the one doing the damage,
   # placed at each pulse from where the player then was, followed them). Creatures', and players'
-  # other casts, keep them.
+  # other casts, keep them. (A channel that is a standing field has them in its start, and the client
+  # keeps those for the life of the cast: a Go only adds entries, 0x14053e7a0.)
   # A cast with `draw_telegraphs: false` lists none either.
   defp go_telegraph_positions(telegraphs, cast, unit) do
     cond do

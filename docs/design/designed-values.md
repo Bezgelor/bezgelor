@@ -357,6 +357,23 @@ Within each area the most gameplay-relevant entries come first.
   `field_rows_at_origin/5`; tests `test/spell/field_position_telegraphs_test.exs`.
   Status: derived (the client's placement); that the server hit there too is
   inferred.
+- **A player's channel keeps its field rows where it began, and Annihilation's
+  field is drawn there.** Every pulse of a player's Channeled or ChanneledField
+  cast places its targetTypeFlags 0x8 rows as the rule above does; rows on the
+  caster still move with them. Annihilation's field (Spell4Base 25820, every
+  tier; rows 8928 and 8929) is the one player channel whose rows all have
+  telegraphDamageFlags 0x4000 too: the client draws those only at a
+  TelegraphPositions entry, so its ServerSpellStart has one for each, placed
+  with the row's offset, and each ServerSpellGo names the Medic where the cast
+  began, for the client lays the field's visual there again on each pulse.
+  Before, the telegraph was missing for the 3 s of the channel, and the visual
+  and the damage followed the Medic. For any cast, the entry of a row with both
+  flags names unit 0: the client looks it up by row and unit 0 (WildStar64.exe
+  0x140547091, 0x140547111) and does not draw it otherwise. Where:
+  `spell/caster.ex` `field_rows_at_origin/5`, `standing_field?/1`, `line_start/3`,
+  `telegraph_position/2`; tests `test/spell/annihilation_field_test.exs`. Status:
+  derived (the client's placement and tables); that the retail field stood still
+  and hit where it stood is inferred, no capture shows it.
 - **Projected Spirit's line heal stays where the dash began and takes each unit
   once per cast.** The dash (36233 and its tiers) casts the Multiphase line 36696
   at the Esper and moves them 25 m in 750 ms (ForcedMove row 77240; our server puts
