@@ -57,6 +57,7 @@ where the quest says they are, from the client's own tables:
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
   * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
     units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
+  * the Lopps in the two designed traps of Breaking Free 7002 (TRAPPED_LOPPS);
   * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
     the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
@@ -1384,6 +1385,18 @@ SIGHTED_ROOM_UNITS = {
         ]),
     ]),
 }
+# "Breaking Free" (7002; GitHub #4242): the Trapped Lopps in our two Bone Traps, 33127 and 33255 where Jabbithole's users saw
+# them (place_quest_places); the captures have three small traps with one Lopp each, all 33141. (place, basis, provenance)
+LOPP_WHO = 'of the two Lopps of the quest (33141, 33142) the one the captured traps hold: which one stood in this trap is a guess'
+LOPP_ROW = ("one of three side by side, about a metre apart, in the big trap, as a recording of the retail quest shows it, both "
+            'times it is used (https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1350, 22:30 to 22:36); how the row is turned is '
+            'our guess; ' + LOPP_WHO)
+TRAPPED_LOPPS = [
+    ((2160.5, -869.16, -1155.5), 'in the small trap, as in each of the three captured ones; ' + LOPP_WHO, 'derived'),
+    ((2190.5, -869.06, -1167.5), LOPP_ROW, 'reference'),
+    ((2191.5, -869.07, -1167.5), LOPP_ROW, 'reference'),
+    ((2192.5, -869.09, -1167.5), LOPP_ROW, 'reference'),
+]
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
 # Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
 COUNTED_ROOMS = {
@@ -4738,6 +4751,10 @@ def main():
                       "no capture or table places it: guess" % (qid, gate, pid, qid, src)),
             'provenance': 'guess',
         })
+
+    # Last, so that no rule looks at them. (`twin`: each stands inside its trap.)
+    for pos, basis, provenance in TRAPPED_LOPPS:
+        place(51, 33141, pos, 1818, 7002, 'display', basis, RESPAWN_MS, repeat=True, provenance=provenance, twin=True)
 
     # A creature that is its quest's giver and receiver is listed unplaced as a receiver (no receiver
     # location) before the giver rule places it at the objective marker: it stands, so it is not unplaced.

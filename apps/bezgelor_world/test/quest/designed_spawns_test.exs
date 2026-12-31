@@ -756,6 +756,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
             e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
+            # Three Lopps in one trap, as a recording has them (Breaking Free, #4242).
+            e["basis"] =~ ~r/^one of three side by side, .*, as a recording of the retail quest shows it,/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
@@ -797,6 +799,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       # nor those that are props of the client's map, `SIGHTED_QUEST_PROPS`: checklist_units_count_test.exs,
       # nor those of rooms, which have the height of the floor, `SIGHTED_ROOM_UNITS`: misery_loves_company_test.exs and
       # primal_elements_test.exs.
+      # Nor are the three Lopps a recording has in one trap: breaking_free_test.exs.
       # Nor is one on a place of its step's direction: "a unit on each place of its step's direction" below.)
       for e <- designed_entries(),
           e["provenance"] == "reference",
@@ -804,6 +807,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not (e["basis"] =~ "corrected by hand"),
           not (e["basis"] =~ "places where its users saw this unit"),
           not (e["basis"] =~ "the height is the floor's of the client's map"),
+          not (e["basis"] =~ ~r/^one of three side by side, .*, as a recording of the retail quest shows it,/),
           e["active_prop_id"] == nil,
           not (e["basis"] =~ ~r/QuestDirection \d+ entry \d+ of \d+/) do
         assert Enum.any?(

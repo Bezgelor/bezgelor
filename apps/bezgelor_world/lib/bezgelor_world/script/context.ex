@@ -484,6 +484,22 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  How long (ms) the player's use of creature unit `unit_guid` for a quest still holds, or nil when none does: until then
+  the used unit is out of their view (`BezgelorWorld.Zone.PlayerQuests.unit_expires_in/2`). As for
+  `quest_unit_counted?/3`, an `on_activate` hook of kind `:activate` sees its own use.
+  """
+  def use_expires_in(%__MODULE__{z: z, now: now}, guid, unit_guid) do
+    with %{} = info <- z.player_info[guid],
+         %{entity: %{creature_id: creature_id}} = creature <-
+           Creatures.get(z.zone_creatures, unit_guid, now),
+         {_key, _period} = ref <- Creatures.unit_ref(creature, creature_id) do
+      BezgelorWorld.Zone.PlayerQuests.unit_expires_in(info, ref)
+    else
+      _ -> nil
+    end
+  end
+
   # -- creatures -------------------------------------------------------------------
 
   @doc "A creature's entity view, or nil."

@@ -8492,6 +8492,33 @@ first; everything after them is ours and gives way to any recording of the event
     it is the player's alone: for everybody else the prisoners are in their cages.
   Where: `Scripts.FreedomAtSnowshadow`, `PlayerQuests.kept_when_used?/1`. Status: reference (what the recordings and the
   tables show), guess (the designed values).
+- **The Lopps of Breaking Free** (2026-12-31, #4242): what breaking a Bone Trap (Creature2 33127, and 33255, twice its size) in
+  the Tanglemore Den, Celestion, does ("Breaking Free", 7002) is read off three recordings of the retail quest, at an eighth to a
+  quarter of a second: [June 2014](https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1240) (20:40 to 23:16), [July
+  2014](https://www.youtube.com/watch?v=Zpf3yie7-DY&t=530) (8:50 to 11:53) and [October
+  2016](https://www.youtube.com/watch?v=S3CeqpWnU6g&t=270) (4:35 to 5:24). Before, the Lopp stayed crouched where it was and said
+  nothing, all of them vanished with the fifth count, which achieved the quest at once, and our two traps were empty.
+  - From the recordings: the trap bursts, its bones flying in a cloud of white smoke (before, it only faded from view). The Lopp
+    stands up as it bursts and says a line 0.1 to 0.2 s later; it runs off 2.9 to 3.0 s after the burst, at about 10 m/s
+    (Creature2 `runLand` is 10), and begins to fade after 4.1 s, still running. In the big trap three Lopps stand side by side
+    and one of them speaks. The quest is achieved 4.0 s after the fifth count, both times it can be measured: that is the hidden
+    step "Wait as the Lopp head to safety" (12931). In the recording of June 2014 it is not done within 42 s.
+  - From the client's tables: the Lopps (33141, 33142) are shown until the quest is achieved (Creature2 visibility
+    prerequisite 12500). The four lines are LocalizedText 306982 to 306985, which no table names; the recordings have all four.
+  - Derived: that burst is the death of the trap's unit, as the client draws it: with it sent, the client shows what the
+    recordings show. What is left of the trap goes with the Lopp. A Lopp in our small trap (2160.5, -1155.5), as in each of the
+    three captured ones. The way: the first 25 to 30 m of the shortest way from each trap to the den's mouth, over the floor of
+    the client's map and 0.6 m clear of its rocks. The only recorded run whose direction can be read (from the trap at 2153,
+    -1303) goes that way.
+  - Designed: which of the two Lopps stands in our traps (33141, as in the captured ones); how the row of three in the big trap
+    (2191.5, -1167.5) is turned (along x, a metre apart); that each line is as likely and the first Lopp of a row says it; that the
+    Lopps are back with their trap, when the use's own time is over (the trap's respawn time, unchanged: 300 s for a captured
+    one, 60 s for ours; the recording of June 2014 has a big trap back about 30 s after a burst), or as the quest is dropped;
+    that who leaves the zone and comes back finds the traps they broke gone still, and has the four seconds again. All of it is
+    the player's alone, as the use of the trap is.
+  Where: `Scripts.BreakingFree`, `Script.Context.use_expires_in/3`, `TRAPPED_LOPPS` of `tools/designed_spawns/generate.py`.
+  Status: reference (what the recordings and the tables show, three Lopps in the big trap), derived (the burst as a death, the
+  Lopp in the small trap, the way), guess (the designed values).
 - **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621 for the Exiles, 9618 for the
   Dominion, The Defile) has the player gather, only the Exiles' Webbed and Devoured Singer stood in the world, so 9621
   could not be done past its second step, and 9618 not at all.

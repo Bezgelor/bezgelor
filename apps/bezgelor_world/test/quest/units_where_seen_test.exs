@@ -46,7 +46,12 @@ defmodule BezgelorWorld.Quest.UnitsWhereSeenTest do
     by_world = Enum.group_by(spawns, & &1["world_id"])
 
     for s <- spawns, seen?(s) do
-      near = Enum.count(by_world[s["world_id"]], &(distance(&1["position"], s["position"]) < 1.0))
+      near =
+        Enum.count(
+          by_world[s["world_id"]],
+          &(distance(&1["position"], s["position"]) < 1.0 and not trapped?(&1, s))
+        )
+
       assert near == 1, "#{inspect(key(s))} at #{inspect(s["position"])}"
     end
   end
@@ -178,5 +183,12 @@ defmodule BezgelorWorld.Quest.UnitsWhereSeenTest do
   defp objectives(id), do: get_in(MemoryStore.dump(id), [:quests, @quest, :objectives])
   defp seen?(s), do: s["basis"] =~ "is the client's surface there"
   defp key(u), do: {u["world_id"], u["quest_id"], u["creature_id"]}
+
+  # A Lopp of Breaking Free (7002, #4242) sits inside its Bone Trap, on the very place of the trap, as the captured ones do.
+  defp trapped?(unit, trap) do
+    key(unit) == {51, 7002, 33_141} and key(trap) in [{51, 7002, 33_127}, {51, 7002, 33_255}] and
+      unit["position"] == trap["position"]
+  end
+
   defp distance([x, y, z], [a, b, c]), do: :math.sqrt((x - a) ** 2 + (y - b) ** 2 + (z - c) ** 2)
 end

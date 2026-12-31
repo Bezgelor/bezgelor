@@ -38143,6 +38143,106 @@
   },
   {
    "world_id": 51,
+   "creature_id": 33141,
+   "entity_type": 0,
+   "position": [
+    2160.5,
+    -869.16,
+    -1155.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1818,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 60000,
+   "quest_id": 7002,
+   "role": "display",
+   "basis": "in the small trap, as in each of the three captured ones; of the two Lopps of the quest (33141, 33142) the one the captured traps hold: which one stood in this trap is a guess",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33141,
+   "entity_type": 0,
+   "position": [
+    2190.5,
+    -869.06,
+    -1167.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1818,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 60000,
+   "quest_id": 7002,
+   "role": "display",
+   "basis": "one of three side by side, about a metre apart, in the big trap, as a recording of the retail quest shows it, both times it is used (https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1350, 22:30 to 22:36); how the row is turned is our guess; of the two Lopps of the quest (33141, 33142) the one the captured traps hold: which one stood in this trap is a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33141,
+   "entity_type": 0,
+   "position": [
+    2191.5,
+    -869.07,
+    -1167.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1818,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 60000,
+   "quest_id": 7002,
+   "role": "display",
+   "basis": "one of three side by side, about a metre apart, in the big trap, as a recording of the retail quest shows it, both times it is used (https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1350, 22:30 to 22:36); how the row is turned is our guess; of the two Lopps of the quest (33141, 33142) the one the captured traps hold: which one stood in this trap is a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 33141,
+   "entity_type": 0,
+   "position": [
+    2192.5,
+    -869.09,
+    -1167.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1818,
+   "display_info": 28126,
+   "faction1": 363,
+   "faction2": 363,
+   "level": 9,
+   "respawn_time_ms": 60000,
+   "quest_id": 7002,
+   "role": "display",
+   "basis": "one of three side by side, about a metre apart, in the big trap, as a recording of the retail quest shows it, both times it is used (https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1350, 22:30 to 22:36); how the row is turned is our guess; of the two Lopps of the quest (33141, 33142) the one the captured traps hold: which one stood in this trap is a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
    "creature_id": 33255,
    "entity_type": 0,
    "position": [
