@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Tradeskills.RuneBagVendorsTest do
   @moduledoc """
   The Renown vendors sell five runecrafting bags, Lesser to High, for 200 to 1,000 Renown (a retail screenshot of
   Sergeant Syrrus's window), listed under "Runecrafting"; no vendor buys one ("Runecrafting Bags can no longer be
-  sold to vendors", the update of 21 October 2015).
+  sold to vendors", the update of 21 October 2015). Two Glory vendors sell the Pure and the Divine one.
   """
   use ExUnit.Case, async: true
 
@@ -24,6 +24,12 @@ defmodule BezgelorWorld.Tradeskills.RuneBagVendorsTest do
   # Lesser, Normal, Greater, Refined and High Runecrafting Bag
   @prices %{83_755 => 200, 83_756 => 400, 83_757 => 600, 83_758 => 800, 83_759 => 1_000}
   @bags @prices |> Map.keys() |> Enum.sort()
+
+  # The Pure and the Divine bag, for Glory (a retail screenshot of Supplier Kruko's window, who stands nowhere in our
+  # world), at Supplier Krystof in Thayd and at Supplier Exina in Illium
+  @glory 7
+  @glory_prices %{83_761 => 300, 83_762 => 500}
+  @glory_vendors [70_005, 70_006]
 
   # Sergeant Syrrus and Agent Tetch, in the capitals and as holograms at a residence
   @vendors [51_882, 40_534, 68_423, 68_424]
@@ -81,7 +87,53 @@ defmodule BezgelorWorld.Tradeskills.RuneBagVendorsTest do
           Enum.any?(shop.items, &ChallengeBags.runecrafting?(&1.item_id)),
           do: vendor.creature_id
 
-    assert sellers |> Enum.uniq() |> Enum.sort() == Enum.sort(@vendors)
+    assert sellers |> Enum.uniq() |> Enum.sort() == Enum.sort(@vendors ++ @glory_vendors)
+  end
+
+  test "each of these vendors stands in the capitals" do
+    for vendor <- [51_882, 40_534 | @glory_vendors],
+        do: assert(Store.get_spawns_for_creature(vendor) != [], "vendor #{vendor}")
+  end
+
+  test "the two Glory vendors sell the Pure and the Divine bag for 300 and 500 Glory" do
+    for vendor <- @glory_vendors do
+      shop = open(vendor)
+      assert %{index: group} = Enum.find(shop.categories, &(&1.localised_text_id == @heading))
+      assert for(%{category_index: ^group, item_id: id} <- shop.items, do: id) == [83_761, 83_762]
+
+      for {bag, price} <- @glory_prices do
+        assert %{
+                 index: index,
+                 extra_cost1: %{type: 2, quantity: ^price, item_or_currency_id: @glory}
+               } =
+                 entry(shop, bag)
+
+        empty = Inventory.new(1, [])
+
+        assert {:ignore, :cannot_afford} =
+                 Vendor.purchase(empty, %{1 => 1_000_000_000, @glory => price - 1}, index, 1)
+
+        assert {:ok, model, [{@glory, taken}], []} =
+                 Vendor.purchase(empty, %{@glory => price}, index, 1)
+
+        assert taken == -price
+        assert Inventory.item_count(model, bag) == 1
+      end
+    end
+  end
+
+  test "a Glory bag's fragments, signs and Focus sell for a few silver at most" do
+    for {bag, price} <- @glory_prices do
+      {:runecrafting, fragment, fragments, signs, pool} = ChallengeBags.rule(bag)
+      worth = fn id -> id |> Vendor.sell_price() |> hd() |> elem(1) end
+      focus = ChallengeBags.set_foci()[fragment] |> Enum.map(worth) |> Enum.max()
+
+      best =
+        fragments.last * worth.(fragment) + signs.last * (pool |> Enum.map(worth) |> Enum.max()) +
+          focus
+
+      assert best <= 2 * price, "bag #{bag} holds up to #{best} copper"
+    end
   end
 
   test "a purchase takes the Renown once, and nothing else" do

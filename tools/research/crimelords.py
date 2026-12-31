@@ -177,6 +177,8 @@ def event_definition(e):
     nc = no_complete(e)
     if nc:
         d['no_complete'] = nc
+    if e['early_kills']:
+        d['early_kills'] = e['early_kills']
     return d
 
 

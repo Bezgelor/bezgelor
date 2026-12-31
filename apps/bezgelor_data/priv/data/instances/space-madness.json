@@ -347,6 +347,182 @@
    "entity_type": 14
   },
   {
+   "id": "p0-15",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -35.29,
+    4.96,
+    316.61
+   ],
+   "yaw": -0.6,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Shuttle Corridor, before Major Lee Barmy): prop 135 of the station's layout STR_Ship_ShipHand_Custom_005 (.1.dgn, placed by Map/ShiphandSpaceMadness as prop 5799525), position and rotation derived, bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: open when first seen, before the talk with him (7ieC9Iman2M 1:36, fmjwmw9I-Pw 0:04, XEB1TLO5KuE 0:12). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 579826384485,
+   "open": true
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -35.34,
+    5.15,
+    278.54
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the airlock's outer door): Map/ShiphandSpaceMadness's prop 2801146, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: shut, and opens by itself for who comes near (7ieC9Iman2M 1:51, fmjwmw9I-Pw 0:10.75, XEB1TLO5KuE 0:16.75); it shuts behind the player (XEB1TLO5KuE 0:18.0). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801146
+  },
+  {
+   "id": "p0-17",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -35.36,
+    5.15,
+    263.2
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the airlock's inner door): Map/ShiphandSpaceMadness's prop 2801143, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: shut, and opens a second after the group has gathered in the airlock (objective 1602; XEB1TLO5KuE 0:18.0 and 0:19.0, fmjwmw9I-Pw 0:13.25, 7ieC9Iman2M 1:53.25); open to a player who comes back (7ieC9Iman2M 6:48.75). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801143
+  },
+  {
+   "id": "p0-18",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -35.32,
+    5.15,
+    215.17
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (Access Control to the corridor): Map/ShiphandSpaceMadness's prop 2801138, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: shut, and opens by itself for who comes near (7ieC9Iman2M 3:18). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801138
+  },
+  {
+   "id": "p0-19",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -72.28,
+    0.15,
+    140.0
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the corridor to the Research Lab): Map/ShiphandSpaceMadness's prop 2801064, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: shut, and opens by itself for who comes near, before and after the deck computer, and shuts again (7ieC9Iman2M 7:33.5 and 9:53.25, XEB1TLO5KuE 5:29.5, fmjwmw9I-Pw 4:33.5). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801064
+  },
+  {
+   "id": "p0-20",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    -0.55,
+    0.3,
+    79.03
+   ],
+   "yaw": 180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Hazmat Storage Closet in the Research Lab): Map/ShiphandSpaceMadness's prop 2801029, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: shut until the last wave of the lab is dead (fmjwmw9I-Pw 3:46, 7ieC9Iman2M 11:49.0); here the closet's control panel and the suit stand inside it (WorldLocation2 37708) and are used before the waves, so a shut door would lock them in. Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801029,
+   "open": true
+  },
+  {
+   "id": "p0-21",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    20.97,
+    -2.96,
+    150.97
+   ],
+   "yaw": -135.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the Research Lab to the Livestock Containment): Map/ShiphandSpaceMadness's prop 2801024, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: open when seen after the suit (7ieC9Iman2M 12:12). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2801024,
+   "open": true
+  },
+  {
+   "id": "p0-22",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    72.8,
+    -2.94,
+    202.81
+   ],
+   "yaw": -135.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the way into the Livestock Containment): Map/ShiphandSpaceMadness's prop 2800992, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: open when first seen (7ieC9Iman2M 13:18.5). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2800992,
+   "open": true
+  },
+  {
+   "id": "p0-23",
+   "creature_id": 22494,
+   "name": "Shiphand Door",
+   "position": [
+    163.46,
+    -2.94,
+    293.41
+   ],
+   "yaw": -135.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A door on the way (the way into Engineering): Map/ShiphandSpaceMadness's prop 2800572, position and rotation derived, bound by ActivePropId (a map prop's own id), since the client keeps an unbound door prop shut (issue 3747). Recordings of retail: open when first seen (7ieC9Iman2M 15:14.5). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 45811 \"Shiphand Door - W2149\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2800572,
+   "open": true
+  },
+  {
    "id": "p1-1",
    "creature_id": 46062,
    "name": "Panicked Worker",
@@ -1185,7 +1361,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/space_madness.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 14,
+   "0": 23,
    "1": 16,
    "6": 16
   }
@@ -2217,7 +2393,37 @@
     "basis": "Objective 2115 counts 6 (derived; at WorldLocation2 40117 r30) and the rows hold three themes of waves 2 to 6 with a \"BOSS\" in the sixth: Fire (Scorched Mauler / Struther, Burnt Affliction / Brute, Charred Firefang / Brigand, Blazing Succubus / Incubus, Inferno Intensity), Electric (Sparkriden, Shockwing, Sparkcharged, Voltmarked, Thunder Surger) and Shadow (Dark, Drifting and Stampeding Horror, Wretched, Smoldering, Decrepit Atrocity) (derived). One theme is drawn at random when the air scrubbers start (the retail rule is not known: the \"Some of them have random elements\" of the Shiphand Missions page, reference); wave 1 of a theme is not in the rows we can tell apart (Fire Establisher and Blazing Crewmen, Mr. Sparkles, the Websack: guesses); a wave cleared counts one (guess)"
    }
   ],
+  "doors": [
+   {
+    "prop": 2801146,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the airlock's outer door: shut, and opens by itself for who comes near (7ieC9Iman2M 1:51, fmjwmw9I-Pw 0:10.75, XEB1TLO5KuE 0:16.75); it shuts behind the player (XEB1TLO5KuE 0:18.0). The distance is designed: 10 m, looked at four times a second, so that the door has sunk away before a running player reaches it (the recordings show it begin at 6 to 8 m)"
+   },
+   {
+    "prop": 2801143,
+    "open_on": {
+     "event": 390,
+     "objective": 1602,
+     "status": "succeeded"
+    },
+    "provenance": "reference",
+    "basis": "Recordings of retail, the airlock's inner door: shut, and opens a second after the group has gathered in the airlock (objective 1602; XEB1TLO5KuE 0:18.0 and 0:19.0, fmjwmw9I-Pw 0:13.25, 7ieC9Iman2M 1:53.25); open to a player who comes back (7ieC9Iman2M 6:48.75)"
+   },
+   {
+    "prop": 2801138,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, Access Control to the corridor: shut, and opens by itself for who comes near (7ieC9Iman2M 3:18). The distance is designed: 10 m, looked at four times a second, so that the door has sunk away before a running player reaches it (the recordings show it begin at 6 to 8 m)"
+   },
+   {
+    "prop": 2801064,
+    "range": 10.0,
+    "provenance": "reference",
+    "basis": "Recordings of retail, the corridor to the Research Lab: shut, and opens by itself for who comes near, before and after the deck computer, and shuts again (7ieC9Iman2M 7:33.5 and 9:53.25, XEB1TLO5KuE 5:29.5, fmjwmw9I-Pw 4:33.5). The distance is designed: 10 m, looked at four times a second, so that the door has sunk away before a running player reaches it (the recordings show it begin at 6 to 8 m)"
+   }
+  ],
   "provenance": "guess",
-  "basis": "The lab's four waves and the air scrubbers' six; the rest of the mission is the event's own (the definition and the phases)"
+  "basis": "The lab's four waves and the air scrubbers' six, and the doors that open on the way; the rest of the mission is the event's own (the definition and the phases)"
  }
 }

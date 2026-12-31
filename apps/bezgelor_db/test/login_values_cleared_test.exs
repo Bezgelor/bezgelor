@@ -50,6 +50,39 @@ defmodule BezgelorDb.LoginValuesClearedTest do
     assert %{session_key: nil, game_token: nil} = reload(account)
   end
 
+  # Whoever asked for the ban is told that it failed: stored all the same, it would be a ban that
+  # nobody announced, and its player would play on.
+  test "a ban that cannot end the login values is not stored" do
+    account = signed_in()
+    test = self()
+    id = "ban-stored-#{System.unique_integer([:positive])}"
+
+    # The database fails between the two writes, in the process that bans.
+    fail = fn _event, _measurements, meta, _config ->
+      if self() == test and meta.source == "account_suspensions",
+        do: Repo.put_dynamic_repo(:no_such_repo)
+    end
+
+    :ok = :telemetry.attach(id, [:bezgelor_db, :repo, :query], fail, nil)
+
+    try do
+      assert_raise RuntimeError, ~r/could not lookup Ecto repo/, fn ->
+        Accounts.create_suspension(account, "Cheating", nil)
+      end
+    after
+      :telemetry.detach(id)
+      Repo.put_dynamic_repo(Repo)
+    end
+
+    assert Accounts.get_active_suspension(account) == nil
+    assert %{session_key: key, game_token: token} = reload(account)
+    assert key && token
+
+    {:ok, _} = Accounts.create_suspension(account, "Cheating", nil)
+    assert Accounts.get_active_suspension(account)
+    assert %{session_key: nil, game_token: nil} = reload(account)
+  end
+
   test "a password change clears them" do
     account = signed_in()
 

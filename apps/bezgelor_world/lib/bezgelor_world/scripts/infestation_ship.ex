@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
       on veteran (guess);
     * the veteran objectives: tagging the cargo (4699) from the start, the attack on the medbay (4698) after the
       supplies (a community tester: only on veteran);
+    * a tagged Cargo Container says in a story panel that it is ready for pickup, or that it was infested: then a Lashing
+      Terror and a Lashing Horror come out of it (three retail recordings);
     * the medical supplies give "Administering Medicine" (Spell4 29487, 2 s, 3 m: the button beside 231 "Heal Contaminated
       Shiphands" on the tracker, retail screenshot); the contaminated shiphands wear "Contamination" (29516, the yellow
       haze, which the spell asks of its target: prerequisite 7406), and each one healed loses it and counts once
@@ -48,6 +50,13 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # the honeycomb force field (1 as on retail, the tester).
   @sealed_state 1
   @vent 22_493
+  # The Cargo Container of 4699 (veteran), and what tagging one says (LocalizedText 655891 "Cargo successfully tagged for
+  # pickup.", 655892 "The cargo was infested by a creature!"). One in two is infested: 8 of the 17 that can be read in three
+  # retail recordings, others in each run.
+  @cargo 69_877
+  @cargo_tagged 655_891
+  @cargo_infested 655_892
+  @infested_in 2
   @tolben 71_764
   @contaminated 23_837
   @contamination 29_516
@@ -168,6 +177,19 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # https://youtu.be/TlsLQkC2tno?t=177). Three a group is a guess.
   @vent_groups [{-5.17, -498.87, 30.57}, {10.58, -498.92, 67.77}, {-11.09, -498.92, 78.27}]
   @vent_group_size 3
+
+  # Where the Lashing Horror out of an infested container stands: about 4 m to the side of it, on the same deck. Which side
+  # is seen on retail at the first three containers (in the Cargo Dock's pile of crates, on the walkway, beside the red
+  # crate); at the other three it is a guess. The floors are measured in the client, but for the first, which is inside the
+  # pile: there it is the container's height.
+  @cargo_horrors [
+    {13.4, -497.0, 133.7},
+    {-84.5, -497.05, 104.0},
+    {-9.5, -497.24, 109.0},
+    {-89.0, -494.19, 138.0},
+    {-124.0, -498.87, 179.0},
+    {-25.5, -515.53, 128.5}
+  ]
 
   @doc "The places a hull breach can appear (Jabbithole)."
   def breach_places, do: @breach_places
@@ -308,7 +330,39 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     s = current(ctx)
     {[{:stand_state, guid, 3}], Map.put(s, :closed, MapSet.put(Map.get(s, :closed, MapSet.new()), guid))}
   end
+
+  # A container tagged (the end of the two seconds of its cast). The client stops drawing it (prerequisite 36921, its bit of
+  # 4699), but the unit stays on the server: once each.
+  def on_activate(_player, %{creature_id: @cargo, guid: guid}, _kind, ctx) do
+    s = current(ctx)
+    tagged = Map.get(s, :tagged, %{})
+
+    with true <- veteran?(ctx) and not is_map_key(tagged, guid),
+         %{position: at} <- Context.creature(ctx, guid) do
+      infested = infested?()
+      {cargo_actions(at, infested), Map.put(s, :tagged, Map.put(tagged, guid, infested))}
+    else
+      _ -> :ok
+    end
+  end
+
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  @doc "Whether a tagged container is infested. `random` is `fn n -> 1..n end` (`:rand.uniform/1`)."
+  @spec infested?((pos_integer() -> pos_integer())) :: boolean()
+  def infested?(random \\ &:rand.uniform/1), do: random.(@infested_in) == 1
+
+  @doc "What tagging the container at `at` does (veteran only): its line and, out of an infested one, its two parasites."
+  def cargo_actions(_at, false), do: [cargo_line(@cargo_tagged)]
+
+  def cargo_actions(at, true) do
+    opts = %{level: 50, faction: 218, aggro: true}
+    beside = Enum.min_by(@cargo_horrors, &Context.distance(&1, at))
+    [cargo_line(@cargo_infested), {:spawn, 69_023, at, opts}, {:spawn, 69_021, beside, opts}]
+  end
+
+  # (to everyone in the mission, as its other warnings: a guess, the recordings show one player's screen)
+  defp cargo_line(text), do: {:packet, :players, ServerStoryPanelCustomShow.new(:default, text)}
 
   @impl true
   def on_timer(:tick, _data, ctx) do

@@ -583,9 +583,10 @@ defmodule BezgelorDb.Marketplace do
 
   `params`: `seller_id`, `item` (an attachment map: `item_id`, `quantity`,
   `max_stack`, `durability`, `max_durability`, `bound`, `charges`, `random_seed`,
-  `enchant_id`, `gem_ids`, plus the search fields `family`, `category`,
-  `type`, `quality`, `level`), `min_bid` (at least 1), `buyout` (0: none;
-  otherwise at least `min_bid`), `fee` (the listing fee in copper, computed by the caller).
+  `enchant_id`, `gem_ids`, `circuit`, `runes`, `imbuement_progress`, the copy's
+  own `copy_level`, `copy_quality` and `prime_tier`, plus the search fields `family`, `category`, `type`, `quality`, `level`), `min_bid`
+  (at least 1), `buyout` (0: none; otherwise at least `min_bid`), `fee` (the
+  listing fee in copper, computed by the caller).
 
   Options: `:settings`, `:now`, `:listing_limit` (open listings the seller may
   have), `:escrow` (run inside the transaction: takes the item from the
@@ -635,7 +636,10 @@ defmodule BezgelorDb.Marketplace do
 
       attrs =
         item
-        |> Map.take([:item_id, :quantity, :max_stack, :durability, :max_durability, :bound, :charges, :random_seed, :enchant_id, :gem_ids])
+        |> Map.take([
+          :item_id, :quantity, :max_stack, :durability, :max_durability, :bound, :charges, :random_seed, :enchant_id,
+          :gem_ids, :circuit, :runes, :imbuement_progress, :copy_level, :copy_quality, :prime_tier
+        ])
         |> Map.merge(%{
           seller_id: seller,
           item_family: Map.get(item, :family, 0),

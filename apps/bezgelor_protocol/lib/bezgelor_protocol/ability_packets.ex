@@ -101,7 +101,10 @@ defmodule BezgelorProtocol.AbilityPackets do
   # of AbilityBook.GetAbilitiesList, 0x1403bc9a0). The transmat teleports (Spell4 70864 / 70865,
   # tags Misc and NotAutoActivated) lack it, so their book entry is sent for every set, as a
   # class ability's is; with set 0's alone, a player on set B, C or D has no active teleport and
-  # RecallFrame lists neither Thayd nor Illium.
+  # RecallFrame lists neither Thayd nor Illium. A learned mount or vanity pet is sent for every set
+  # too: with set 0's alone, the account inventory offered a learned pet again on another set (seen in
+  # game: its Prerequisite 39391 -> 37662, type 214 NotEqual the pet's Spell4Base, was met). Only that
+  # was wrong: the pet could be summoned there without the entry.
 
   @type learned_slot :: non_neg_integer() | {:vacant, non_neg_integer()} | nil
 
@@ -193,7 +196,7 @@ defmodule BezgelorProtocol.AbilityPackets do
   `granted` (the abilities/2 of its active AMPs): SpellLevel rows behind an AMP gate
   (Prerequisite type #{@amp_gate_type}) whose AMP the active set does not hold.
 
-  They go in the ability book at tier 0 (ability_book/3), which the client keeps as an entry
+  They go in the ability book at tier 0 (ability_book/4), which the client keeps as an entry
   that is not active: the Action Set Builder lists it locked, with the prerequisite's own
   text, instead of not at all. The client's list (`AbilityBook.GetAbilitiesList`, 0x1403bbb90)
   holds every book entry, `bIsActive` being the current set's tier (0x1403b92a0 stores it,
@@ -347,8 +350,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   Packets for a vanity pet spell the character just unlocked (NexusForever
   HandleEffectUnlockVanityPet: AddSpell - its ability item, ServerSpellUpdate -
   then the unlock message; NexusForever sends ServerUnlockMount there, the
-  client's ServerUnlockVanityPet is the right one). `index` is its place among
-  the character's pet abilities.
+  client's ServerUnlockVanityPet is the right one), with its ability-book entry for
+  every action set, as at login (the update names set 0 only). `index` is its place
+  among the character's pet abilities.
   """
   @spec pet_unlock_packets(map(), non_neg_integer(), non_neg_integer()) :: [{atom(), binary()}]
   def pet_unlock_packets(character, spell4_id, index) do
@@ -364,6 +368,7 @@ defmodule BezgelorProtocol.AbilityPackets do
             tier_index: 1,
             activated: true
           }),
+          encode(ability_book([], %{}, [], [base])),
           encode(%BezgelorProtocol.Packets.World.ServerUnlockVanityPet{spell4_id: spell4_id})
         ]
     end
@@ -502,8 +507,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @doc """
   Packets for a mount spell the character just unlocked (NexusForever
   HandleEffectUnlockMount: AddSpell - its ability item, ServerSpellUpdate -
-  then ServerUnlockMount). `index` is its place among the character's mount
-  abilities.
+  then ServerUnlockMount), with its ability-book entry for every action set, as at
+  login (the update names set 0 only). `index` is its place among the character's
+  mount abilities.
   """
   @spec mount_unlock_packets(map(), non_neg_integer(), non_neg_integer()) :: [{atom(), binary()}]
   def mount_unlock_packets(character, spell4_id, index) do
@@ -519,6 +525,7 @@ defmodule BezgelorProtocol.AbilityPackets do
             tier_index: 1,
             activated: true
           }),
+          encode(ability_book([], %{}, [], [base])),
           encode(%BezgelorProtocol.Packets.World.ServerUnlockMount{spell4_id: spell4_id})
         ]
     end
@@ -806,9 +813,10 @@ defmodule BezgelorProtocol.AbilityPackets do
     book =
       encode(
         ability_book(
-          abilities ++ mounts ++ pets ++ system ++ transmats,
+          abilities ++ system ++ transmats,
           state,
-          locked_abilities(character, abilities)
+          locked_abilities(character, abilities),
+          mounts ++ pets
         )
       )
     points = encode(ability_points_packet(state, level))
@@ -851,20 +859,30 @@ defmodule BezgelorProtocol.AbilityPackets do
   @doc """
   The ServerAbilityBook of a state: every ability once, class abilities once
   per action set at the tier that set holds them at. The `locked` abilities
-  (locked_abilities/2) are listed at tier 0 in every set: in the book, not active.
+  (locked_abilities/2) are listed at tier 0 in every set: in the book, not active. The
+  `collected` mounts and vanity pets are listed at tier 1 in every set: known on all of them.
 
   With an Engineer's bot goes the ability its button becomes (pet_switch_base/1), at the bot's
   tier. The client swaps the button only for a spell of the book: it looks its Spell4Base up
   there (0x140565020, 0x1403bad30) and keeps the summon when it is missing. The ability builder
   does not list it, as it asks by spell tag and these have none.
   """
-  @spec ability_book([non_neg_integer()], ActionSets.state(), [non_neg_integer()]) ::
-          %ServerAbilityBook{}
-  def ability_book(bases, state, locked \\ []) do
+  @spec ability_book(
+          [non_neg_integer()],
+          ActionSets.state(),
+          [non_neg_integer()],
+          [non_neg_integer()]
+        ) :: %ServerAbilityBook{}
+  def ability_book(bases, state, locked \\ [], collected \\ []) do
     %ServerAbilityBook{
       spells:
         Enum.flat_map(bases, &with_pet_switch(&1, book_entries(&1, state))) ++
-          Enum.flat_map(locked, &book_entries(&1, state, 0))
+          Enum.flat_map(locked, &book_entries(&1, state, 0)) ++
+          for(
+            base <- collected,
+            spec <- 0..(@max_action_sets - 1),
+            do: %{spell4_base_id: base, tier: 1, spec_index: spec}
+          )
     }
   end
 
@@ -984,11 +1002,10 @@ defmodule BezgelorProtocol.AbilityPackets do
     mounts = mount_abilities(character)
 
     ability_book(
-      abilities ++
-        (mounts -- rented_mounts(mounts)) ++
-        pet_abilities(character) ++ system_abilities() ++ transmat_abilities(character),
+      abilities ++ system_abilities() ++ transmat_abilities(character),
       state,
-      locked_abilities(character, abilities)
+      locked_abilities(character, abilities),
+      (mounts -- rented_mounts(mounts)) ++ pet_abilities(character)
     )
   end
 
@@ -1053,7 +1070,8 @@ defmodule BezgelorProtocol.AbilityPackets do
   @spec spell4_base(non_neg_integer()) :: non_neg_integer() | nil
   def spell4_base(spell4_id), do: spell4_base_id(spell4_id)
 
-  # Class abilities and the transmat teleports appear once per spec, everything else once; `tier`
+  # Class abilities and the transmat teleports appear once per spec, everything else once (mounts and
+  # vanity pets don't come here: ability_book/4 lists them itself); `tier`
   # (0 for a locked ability) stands for the tier the set holds.
   defp book_entries(base, state, tier \\ nil) do
     specs =

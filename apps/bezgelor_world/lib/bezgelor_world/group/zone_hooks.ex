@@ -19,16 +19,18 @@ defmodule BezgelorWorld.Group.ZoneHooks do
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorWorld.Group.Manager
+  alias BezgelorWorld.Zone.PlayerResources
 
   @credit_range 100.0
 
   @doc "Credit range for group kill credit."
   def credit_range, do: @credit_range
 
-  @doc "A player entered the zone (login or world change)."
-  def entered(zone, %Entity{} = entity, character, connection) do
+  @doc "A player entered the zone (login or world change). `info`: its zone info (`state.player_info`)."
+  def entered(zone, %Entity{} = entity, %{character: character} = info, connection) do
     with %{id: cid} when is_integer(cid) <- character do
-      Manager.player_online(cid, player_info(zone, entity, character, connection))
+      player = Map.merge(player_info(zone, entity, character, connection), vitals(entity, info))
+      Manager.player_online(cid, player)
       # The group finder follows players into and out of its instances.
       BezgelorWorld.Matching.Manager.zone_entered(cid, zone, connection)
     end
@@ -47,7 +49,7 @@ defmodule BezgelorWorld.Group.ZoneHooks do
   end
 
   @doc """
-  Report every grouped player's level, health and position (each second), and its race and
+  Report every grouped player's level, health, shield and position (each second), and its race and
   sex, which a stylist can change (`BezgelorWorld.Appearance.Stylist`): the group's record
   takes them within a second instead of at the next zone change.
   """
@@ -56,17 +58,17 @@ defmodule BezgelorWorld.Group.ZoneHooks do
         %{id: cid} when is_integer(cid) <- [info.character],
         Manager.group_id(cid) != nil,
         %Entity{} = entity <- [state.entities[guid]] do
-      Manager.report(cid, %{
+      snapshot = %{
         level: entity.level || 1,
         race: Map.get(info.character, :race) || 0,
         sex: Map.get(info.character, :sex) || 0,
-        health: entity.health || 0,
-        health_max: entity.max_health || 0,
         position: entity.position,
         world_id: state.zone_id,
         world_zone_id: world_zone_id(entity, info.character),
         in_combat: MapSet.member?(state.players_in_combat, guid)
-      })
+      }
+
+      Manager.report(cid, Map.merge(snapshot, vitals(entity, info)))
     end
 
     :ok
@@ -150,9 +152,20 @@ defmodule BezgelorWorld.Group.ZoneHooks do
       world_id: world_id,
       instance_id: instance_id,
       world_zone_id: world_zone_id(entity, character),
-      position: entity.position,
+      position: entity.position
+    }
+  end
+
+  # The bars of a member in the group window. The client draws them from these while the member's
+  # unit is out of its sight, and from the unit when it has one (WildStar64.exe 0x1406059b4).
+  defp vitals(entity, info) do
+    {shield, shield_max} = PlayerResources.shield_values(info)
+
+    %{
       health: entity.health || 0,
-      health_max: entity.max_health || 0
+      health_max: entity.max_health || 0,
+      shield: shield,
+      shield_max: shield_max
     }
   end
 

@@ -328,6 +328,42 @@
    "basis": "Farside's Ship to Illium (Dominion): its own activate spell (Spell4 44079 \"Transportation - To Illium DOMINION\") teleports to WorldLocation2 36729, Spaceport Alpha in Illium (#309)."
   },
   {
+   "creature": 43985,
+   "faction": 167,
+   "to": {
+    "world_location": 20534
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Touchdown Site Bravo (Exile): its own activate spell (Spell4 43682 \"Farside T1 to T2 Teleport - Yes/No - CSI\") teleports to WorldLocation2 20534. The ship back is 29721 (issue 3952)."
+  },
+  {
+   "creature": 29721,
+   "faction": 167,
+   "to": {
+    "world_location": 35971
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Walker's Landing (Exile): its own activate spell (Spell4 43681 \"Farside T2 to T1 Teleport - Yes/No - CSI\") teleports to WorldLocation2 35971. The ship back is 43985 (issue 3952)."
+  },
+  {
+   "creature": 43850,
+   "faction": 166,
+   "to": {
+    "world_location": 35878
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Sovereign's Landing (Dominion): its own activate spell (Spell4 43562 \"Farside T1 to T2 Teleport - Yes/No - CSI\") teleports to WorldLocation2 35878. The ship back is 29723 (issue 3952)."
+  },
+  {
+   "creature": 29723,
+   "faction": 166,
+   "to": {
+    "world_location": 35882
+   },
+   "provenance": "derived",
+   "basis": "Farside's Ship to Virtue's Landing (Dominion): its own activate spell (Spell4 43560 \"Farside T2 to T1 Teleport - Yes/No - CSI\") teleports to WorldLocation2 35882. The ship back is 43850 (issue 3952)."
+  },
+  {
    "creature": 46185,
    "faction": 167,
    "world_change": true,

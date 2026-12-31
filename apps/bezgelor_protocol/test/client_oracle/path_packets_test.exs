@@ -141,7 +141,9 @@ defmodule BezgelorProtocol.ClientOracle.PathPacketsTest do
   end
 
   test "ServerPathMissionAdvanced (0x00F4)" do
-    check(ServerPathMissionAdvanced, %ServerPathMissionAdvanced{path_mission_id: 0x3FFF})
+    check(ServerPathMissionAdvanced, %ServerPathMissionAdvanced{
+      path_explorer_power_map_id: 0x3FFF
+    })
   end
 
   test "ServerPathRefresh (0x06B4) has no fields" do

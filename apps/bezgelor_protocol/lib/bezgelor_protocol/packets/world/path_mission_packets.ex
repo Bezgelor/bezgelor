@@ -204,7 +204,7 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
     kind's since its start, another's since its last wave; handler 0x1406163a0, read by
     `GetElapsedTime` 0x140682f40); `wave_index` the last released wave's `waveIndex` in
     PathSoldierEventWave (0x140616cf0 counts the different ones up to it), 0xFFFFFFFF before a
-    quest holdout's first wave; `start_time_offset` ms since the start.
+    holdout's first wave; `start_time_offset` ms since the start.
     """
   )
 
@@ -345,8 +345,9 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   defmessage(
     W.ServerPathExplorerPowerMapStarted,
     :server_path_explorer_power_map_started,
-    [path_mission_id: 14, unit_id: 32],
-    doc: "ServerPathExplorerPowerMapStarted (0x00F5): a power map run started at unit `unit_id`."
+    [path_explorer_power_map_id: 14, unit_id: 32],
+    doc:
+      "ServerPathExplorerPowerMapStarted (0x00F5): a power map run started, `unit_id` is the unit to follow. Like all power map messages it names the PathExplorerPowerMap row (the mission's objectId), by which the client finds the mission (0x1404804a0, type 18), not the PathMission."
   )
 
   for {name, opcode, what} <- [
@@ -355,7 +356,9 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
         {W.ServerPathExplorerPowerMapFailed, :server_path_explorer_power_map_failed, "failed"},
         {W.ServerPathExplorerPowerMapWaiting, :server_path_explorer_power_map_waiting, "waiting"}
       ] do
-    defmessage(name, opcode, [path_mission_id: 14], doc: "The power map of a mission #{what}.")
+    defmessage(name, opcode, [path_explorer_power_map_id: 14],
+      doc: "The power map of a mission #{what}."
+    )
   end
 
   # ---- Settler -------------------------------------------------------------------------
@@ -462,9 +465,10 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   defmessage(
     W.ClientPathExplorerPowerMapProgress,
     :client_path_explorer_power_map_progress,
-    [path_mission_id: 14],
+    [path_explorer_power_map_id: 14],
     direction: :client,
-    doc: "ClientPathExplorerPowerMapProgress (0x00F9): the player collected a power map orb."
+    doc:
+      "ClientPathExplorerPowerMapProgress (0x00F9): the player asks to start a power map (its window's Start button or the path action key, 0x14056fedf)."
   )
 
   defmessage(

@@ -6,6 +6,7 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
   alias BezgelorProtocol.ClientOracle
 
   alias BezgelorProtocol.Packets.World.{
+    NetworkItem,
     ServerMailAvailable,
     ServerMailItemDeprecation,
     ServerMailResult,
@@ -63,6 +64,23 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
           }),
           player_mail(8, %{cost_on_delivery_amount: 5_000, attachments: [%{item_id: 99}]})
         ]
+      })
+    end
+
+    test "a crafted, engraved item: its circuit, power core, multipliers and runes" do
+      item = %{
+        item_id: 81_698,
+        circuit: %{"props" => [34, 32, 33, 0, 0], "mults" => [1.0625, 1.0, 1.0], "core" => 82_657},
+        runes: %{"slots" => [4, 2, 1, 6], "installed" => [78_240, 0, 0, 0]}
+      }
+
+      attachment = Map.put(NetworkItem.state_fields(item), :stack_count, 1)
+      assert attachment.core_item_id == 82_657
+      assert attachment.glyphs == [78_240, 0, 0, 0]
+
+      check(ServerMailAvailable, %ServerMailAvailable{
+        new_mail: true,
+        mails: [player_mail(9, %{attachments: [attachment, %{item_id: 1, stack_count: 1}]})]
       })
     end
 

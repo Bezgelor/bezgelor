@@ -420,10 +420,10 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
     end
   end
 
-  # Every captured unit of a world, and the objects.
+  # Every captured unit of a world, and the objects, where they stand in it (`designed_spawn_moves.json`).
   defp captured(world) do
     {:ok, zone} = Store.get_creature_spawns(world)
-    zone.creature_spawns ++ (zone[:object_spawns] || [])
+    DesignedSpawns.apply_moves(zone.creature_spawns ++ (zone[:object_spawns] || []), world)
   end
 
   defp key(%{creature_id: id, position: [x, y, z]}), do: {id, x / 1, y / 1, z / 1}

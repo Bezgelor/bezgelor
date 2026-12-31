@@ -132,8 +132,9 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
       outfit_info: s.outfit_info || 0,
       instance_spawn: s.id,
       # Instanced content doesn't come back once cleared (designed: retail
-      # dungeon trash stayed dead for the run; docs/design/designed-values.md).
-      respawn_time_ms: 0,
+      # dungeon trash stayed dead for the run; docs/design/designed-values.md),
+      # unless its record says after how long (Exo-Lab XC42).
+      respawn_time_ms: s[:comes_back_ms] || 0,
       stat_overrides:
         if(lvl = Map.get(s, :level) || level, do: [%{stat_id: 10, value: lvl}], else: []) ++
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])

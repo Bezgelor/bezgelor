@@ -42,33 +42,30 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
 
-  test "each of Freedom at Snowshadow's three cages takes its prop's place and holds a prisoner (#3996)" do
-    # The captured cage is bound to the cage of the client's map it stands on (prop 970429). The two designed ones were
-    # not, so the map's own cage stood there as well; and nobody was in them.
+  test "each of the three cages takes the place of its prop, with a prisoner in it (#3996)" do
+    # Unbound, a cage stood inside the map's own cage prop, and the client refused the hack: "Your target must be within
+    # line of sight". The prisoner stands in each as the captured one does in the captured cage.
     {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
-    cages = for s <- defs, s.creature_id == 20_427, do: s
-    prisoners = for s <- defs, s.creature_id == 20_426, do: s
+    of = fn id -> for(s <- defs, s.creature_id == id, do: s) end
 
-    assert cages |> Enum.map(& &1[:active_prop_id]) |> Enum.sort() == [970_429, 970_431, 970_432]
-    assert cages |> Enum.map(&hd(&1.rotation)) |> Enum.uniq() == [-3.141593]
-    assert length(prisoners) == 3
+    assert Enum.sort(for c <- of.(20_427), do: c[:active_prop_id]) == [970_429, 970_431, 970_432]
+    # (each its own bit of the step)
+    assert Enum.sort(for c <- of.(20_427), do: c[:quest_checklist_idx]) == [0, 1, 2]
 
-    # In every cage at the captured prisoner's place in it, on the cage's floor.
-    [captured] = Enum.filter(cages, &(&1[:active_prop_id] == 970_429))
-    [first] = Enum.filter(prisoners, &(distance(&1.position, captured.position) < 1.0))
-    place = offset(captured, first)
+    offsets =
+      for %{position: [cx, cy, cz], rotation: turn} <- of.(20_427),
+          %{position: [x, y, z]} = prisoner <- of.(20_426),
+          abs(x - cx) + abs(z - cz) < 3.0 do
+        {Enum.map([x - cx, y - cy, z - cz], &Float.round(&1, 2)), yaw(turn),
+         yaw(prisoner.rotation)}
+      end
 
-    for cage <- cages do
-      assert [prisoner] = Enum.filter(prisoners, &(distance(&1.position, cage.position) < 1.0))
-      assert distance(offset(cage, prisoner), place) < 0.01
-      assert prisoner.rotation == first.rotation
-    end
-
-    # The three cages count for one checklist: each has a bit of its own.
-    assert cages |> Enum.map(& &1.quest_checklist_idx) |> Enum.sort() == [0, 1, 2]
+    assert length(of.(20_426)) == 3
+    assert Enum.uniq(offsets) == [{[0.14, 0.91, 0.15], -3.14, -1.5}] and length(offsets) == 3
   end
 
-  defp offset(%{position: a}, %{position: b}), do: Enum.zip_with(b, a, &-/2)
+  defp yaw([yaw | _]), do: Float.round(yaw, 2)
+  defp yaw({yaw, _, _}), do: Float.round(yaw, 2)
 
   test "Sim Core: Bay of Betrayal (9956) has an interface on each marker of its step 18994, facing the hall" do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(2979)
@@ -750,8 +747,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
             # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
             e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
+            # The same for a recording of the retail quest (the Caretaker of the Divergence, #2453).
+            e["basis"] =~ "corrected by hand: where a recording of the quest has him" -> "reference"
             # A unit for each place of its step's direction, which are the places of the sightings (#3491).
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
+            # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
+            e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
@@ -1122,16 +1123,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   end
 
   describe "an activation checklist with no marker in a spawned world (bez-wla)" do
-    # {quest, objective, creature, count, world}: activation objectives whose count the
-    # captures and the marker rules left short (one unit, beside the giver, or none).
+    # {quest, objective, creature, count, units, world}: activation objectives whose count the
+    # captures and the marker rules left short (one unit, beside the giver, or none). The nine of
+    # "The Truth Comes Out" (3753) are counted on one prisoner, used again and again (#1461).
     @direction_objectives [
-      {5694, 8491, 25_248, 6, 22},
-      {3753, 4822, 25_337, 9, 22},
-      {6639, 10_436, 30_903, 8, 22}
+      {5694, 8491, 25_248, 6, 6, 22},
+      {3753, 4822, 25_337, 9, 1, 22},
+      {6639, 10_436, 30_903, 8, 8, 22}
     ]
 
     test "each gets its count of units where its QuestDirection leads" do
-      for {quest, objective, creature, count, world} <- @direction_objectives do
+      for {quest, objective, creature, count, units, world} <- @direction_objectives do
         {:ok, row} = Store.get_quest_objective(objective)
         assert row.count == count
 
@@ -1140,8 +1142,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
         designed = Enum.filter(DesignedSpawns.for_world(world), &(&1.creature_id == creature))
 
-        assert length(designed) == count,
-               "objective #{objective}: #{length(designed)} of #{count} units"
+        assert length(designed) == units,
+               "objective #{objective}: #{length(designed)} of #{units} units"
 
         [first | _] = Store.quest_direction_locations(row.questDirectionId)
         {:ok, place} = Store.get_world_location(first)
@@ -1160,7 +1162,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         end
 
         # the distinct units the server counts: all of them, the old guess beside the giver gone
-        assert length(Scope.places(creature)) >= count
+        assert length(Scope.places(creature)) >= units
         refute Enum.any?(designed, &(&1.label =~ "around the quest giver"))
       end
     end

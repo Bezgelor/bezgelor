@@ -43,7 +43,8 @@ KEPT = frozenset({
     (1421, 46001),                                                  # starchaser_transport_session_test.exs
     (1421, 46023),                                                  # (no test: a terminal over the cap of a railing)
     (1658, 34020), (1658, 34021), (1658, 34022), (1658, 34023),     # frozen_assets_test.exs
-    (2997, 36498), (2997, 36022), (2997, 36023)})                   # level_50_quest_units_test.exs
+    (2997, 36498), (2997, 36022), (2997, 36023),                    # level_50_quest_units_test.exs
+    (2997, 36138)})                                                 # test_jabbithole_spawns.py
 
 WALKERS = frozenset({25403, 43403})     # a Lopp and a hag: they don't float, though more than half of their kind have no floor near
 

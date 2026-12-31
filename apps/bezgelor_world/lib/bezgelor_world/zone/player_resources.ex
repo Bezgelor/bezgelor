@@ -21,7 +21,9 @@ defmodule BezgelorWorld.Zone.PlayerResources do
       `clamp/2` lowers a resource whose maximum dropped.
     * Absorb shields (`add_absorb/3`, `stack_absorb/5`, `consume_absorb/3`,
       `absorb_left/2`): one active pool at a time. Each surviving aura keeps
-      its own remainder and deadline if another grant takes over.
+      its own remainder and deadline if another grant takes over. What the
+      active pool has left is Stat 22, sent to everyone when it changes
+      (`show_absorb/3`).
   """
 
   alias BezgelorData.Store
@@ -50,6 +52,7 @@ defmodule BezgelorWorld.Zone.PlayerResources do
         vitals: vitals,
         absorbs: %{},
         absorb_owner: nil,
+        absorb_shown: 0,
         shield: nil,
         shield_hit_at: nil
       })
@@ -440,6 +443,27 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     end
   end
 
+  # Stat 22, which NexusForever leaves unnamed (`Unknown22`), read as the absorb left: the stat types after
+  # InterruptArmour (21) line up with the vitals after InterruptArmor (0x14), of which Absorption is the first, and the
+  # only captured spawns where it is not 0 cast an Absorption effect or stand beside a unit that does
+  # (docs/design/designed-values.md).
+  @stat_absorb 22
+
+  @doc """
+  Tell everyone what the player's absorb has left at `now` (Stat 22), if that is not what they were last told.
+  Frenzy's absorb was seen in the client with it (docs/design/designed-values.md); where the client gets the maximum its
+  frames ask for (`Unit:GetAbsorptionMax`) is unknown. Every change of the pools ends here: a grant, a hit, a removal,
+  and a deadline that passed without one.
+  """
+  @spec show_absorb(map(), non_neg_integer(), integer()) :: {map(), outbound()}
+  def show_absorb(info, guid, now) do
+    left = absorb_left(info, now)
+
+    if left == Map.get(info, :absorb_shown, 0),
+      do: {info, []},
+      else: {Map.put(info, :absorb_shown, left), [integer_stat(guid, @stat_absorb, left)]}
+  end
+
   defp absorbs(info), do: Map.get(info, :absorbs, %{})
 
   # Depleting a pool removes its application, including any sibling absorb rows.
@@ -594,17 +618,21 @@ defmodule BezgelorWorld.Zone.PlayerResources do
     do: (Map.get(info.properties, id) || BezgelorData.Store.unit_property_default(id)) / 1
 
   @doc "Stat 20 (Shield) for a unit, to everyone."
-  def shield_stat(guid, value) do
-    {opcode, data} = shield_packet(guid, value)
-    {:to_all, opcode, data}
-  end
+  def shield_stat(guid, value), do: integer_stat(guid, @stat_shield, value)
 
   @doc "The packet of a unit's Stat 20 (Shield)."
   @spec shield_packet(non_neg_integer(), non_neg_integer()) :: {atom(), binary()}
-  def shield_packet(guid, value) do
+  def shield_packet(guid, value), do: stat_packet(guid, @stat_shield, value)
+
+  defp integer_stat(guid, stat, value) do
+    {opcode, data} = stat_packet(guid, stat, value)
+    {:to_all, opcode, data}
+  end
+
+  defp stat_packet(guid, stat, value) do
     {:ok, writer} =
       BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger.write(
-        %BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger{unit_id: guid, stat: @stat_shield, value: value},
+        %BezgelorProtocol.Packets.World.ServerEntityStatUpdateInteger{unit_id: guid, stat: stat, value: value},
         PacketWriter.new()
       )
 

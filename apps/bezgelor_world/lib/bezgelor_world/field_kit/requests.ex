@@ -21,6 +21,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
   | `bug.retest` | `/c bug retest` | everyone (retest beads and setups: quests.modify) |
   | `bug.confirm` | `/c bug confirm <n>` | everyone, own reports |
   | `bug.reopen` | `/c bug reopen <n> <words>` | everyone, own reports |
+  | `bug.withdraw` | `/c bug withdraw <n>` | everyone, own open reports |
   | `news` | `/c news` | everyone (the fixes you helped with, and the release notes; BezgelorWorld.BugReport.News) |
   | `quest.info` | `/c quest info <id>` | characters.view |
   | `quest.list` | `/c quest list` | characters.view |
@@ -45,7 +46,8 @@ defmodule BezgelorWorld.FieldKit.Requests do
     KnownIssues,
     News,
     Reports,
-    Retest
+    Retest,
+    Withdrawal
   }
 
   alias BezgelorWorld.BugReport.Chat, as: BugChat
@@ -79,6 +81,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
     "bug.retest" => ["bug", "retest"],
     "bug.confirm" => ["bug", "confirm"],
     "bug.reopen" => ["bug", "reopen"],
+    "bug.withdraw" => ["bug", "withdraw"],
     "news" => [],
     "quest.info" => ["quest", "info"],
     "quest.list" => ["quest", "list"],
@@ -99,7 +102,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
   }
 
   @player_ops ~w(hello client.error bug.context bug.submit bug.status why why.target why.quest known.quests
-                 quest.where bug.retest bug.confirm bug.reopen news)
+                 quest.where bug.retest bug.confirm bug.reopen bug.withdraw news)
   @origins ~w(tracker wizard target why)
   # The bounds of the whole numbers a request may carry. A quest id is a Quest2 id (24 bits). A
   # number that is stored (an ability id, the add-on's error count) fits the int4 columns. A unit
@@ -434,6 +437,27 @@ defmodule BezgelorWorld.FieldKit.Requests do
 
           {:error, reason} ->
             {verdict_refused(reason), [], [], state}
+        end
+      end)
+    else
+      error -> no_state(error, state)
+    end
+  end
+
+  # The player takes an open report back (`/c bug withdraw <n>`); the undo is typed or on the website.
+  defp run("bug.withdraw", args, state) do
+    with {:ok, id} <- int(args, "report_id", 1, @max_int4) do
+      guarded(["bug", "withdraw"], state, fn ->
+        case Withdrawal.withdraw(state.session_data[:account_id], id) do
+          :ok ->
+            {{:ok, %{report_id: id, status: "withdrawn"}, Withdrawal.withdrawn_lines(id)}, [], [],
+             state}
+
+          {:error, :not_found} ->
+            {verdict_refused(:not_found), [], [], state}
+
+          {:error, reason} ->
+            {failed([Withdrawal.refusal(reason)], %{reason: reason}), [], [], state}
         end
       end)
     else

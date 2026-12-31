@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.ScanStepsTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Path
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{MemoryStore, ScanSteps}
 
   @moduletag timeout: 300_000
 
@@ -225,5 +225,16 @@ defmodule BezgelorWorld.Quest.ScanStepsTest do
     end
 
     assert %{state: 2} = progress(id, @experiment)
+  end
+
+  # The one scan info that asks for a taken quest whose SucceedCSI step names a unit with a bar: info 771, the Eldan
+  # Maintenance Construct Bay of Station Optimization (9396) and its Spell4 70263. The scan itself does not count it.
+  test "one unit of the client data is scanned with a bar, and its scan counts nothing by itself" do
+    assert [{58_829, 70_263}] =
+             for({id, _} <- ScanSteps.all(), spell = ScanSteps.bar(id), do: {id, spell})
+
+    assert ScanSteps.all()[58_829] == [{{9396, 0}, 771}]
+    refute ScanSteps.counts?(9396, 18_039, 58_829)
+    assert ScanSteps.bar(@pylon) == nil
   end
 end
