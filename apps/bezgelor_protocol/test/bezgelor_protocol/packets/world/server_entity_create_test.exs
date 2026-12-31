@@ -171,7 +171,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       # still decodes
       assert length(command_ids(unit)) == 8
 
-      # The kinds that are captured with both keep them: a non-player, an AI turret, a unit one can walk into.
+      # The other kinds keep both: a non-player, an AI turret, a unit one can walk into (captured with health).
       for type <- [0, 13, 32] do
         other = ServerEntityCreate.from_creature(creature_state(%{entity_type: type}))
         assert [{0, 0, 100}, {10, 0, 3} | _] = other.stats
