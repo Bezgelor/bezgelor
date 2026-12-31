@@ -750,9 +750,17 @@ defmodule BezgelorWorld.Spell.Caster do
         |> with_point_ahead(spell4, unit, world)
 
       {caster, cancel_actions} =
-        if not user_initiated?(cast_request) and is_integer(Map.get(cast_request, :activate_unit)),
-          do: cancel_pending_activation(caster, cast_request.activate_unit, unit),
-          else: {caster, []}
+        cond do
+          not user_initiated?(cast_request) and is_integer(Map.get(cast_request, :activate_unit)) ->
+            cancel_pending_activation(caster, "a new activation replaced it", unit)
+
+          ability_press?(cast_request, unit) and
+              (is_integer(Map.get(cast_request, :default_attack)) or not CastMethod.cast_while_casting?(spell4)) ->
+            cancel_pending_activation(caster, "the player used an ability", unit)
+
+          true ->
+            {caster, []}
+        end
 
       {caster, channel_actions} = end_channels(caster, spell4, cast_request, unit, now)
 
@@ -2512,7 +2520,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # A new activation replaces the activation cast still in flight (or CSI window open),
   # whatever its unit: one press can't count twice, a unit's effects (a summoned mount)
   # can't run twice, and clicking five survivors doesn't start five casts that all finish.
-  defp cancel_pending_activation(%__MODULE__{pending: pending} = caster, _unit_id, unit) do
+  defp cancel_pending_activation(%__MODULE__{pending: pending} = caster, reason, unit) do
     {cancelled, kept} =
       Enum.split_with(pending, fn {_id, cast} ->
         # (An instant cast only waits for its own scheduling: a click right after it is
@@ -2521,7 +2529,7 @@ defmodule BezgelorWorld.Spell.Caster do
           (cast.spell4.cast_time > 0 or Map.get(cast, :csi) == :waiting)
       end)
 
-    for {id, cast} <- cancelled, do: log_ended(unit, id, cast, "a new activation replaced it")
+    for {id, cast} <- cancelled, do: log_ended(unit, id, cast, reason)
 
     actions =
       Enum.flat_map(cancelled, fn {id, _cast} ->
@@ -5551,9 +5559,7 @@ defmodule BezgelorWorld.Spell.Caster do
     dash? = player? and Map.get(request, :check_caster_state, false)
 
     ends? =
-      pressed? and not activation?(request) and
-        is_nil(Map.get(request, :item_use)) and Map.get(request, :held_resend) != true and
-        Map.get(spell4, :global_cooldown_enum) != @gcd_own and
+      ability_press?(request, unit) and Map.get(spell4, :global_cooldown_enum) != @gcd_own and
         not CastMethod.cast_while_casting?(spell4)
 
     if pressed? or dash? do
@@ -6561,6 +6567,11 @@ defmodule BezgelorWorld.Spell.Caster do
   defp opener(_request, _unit, _spell4, _check_stealth), do: nil
 
   defp user_initiated?(request), do: Map.get(request, :user_initiated, true)
+
+  defp ability_press?(request, unit) do
+    Map.get(unit, :type) != :creature and user_initiated?(request) and not activation?(request) and
+      is_nil(Map.get(request, :item_use)) and Map.get(request, :held_resend) != true
+  end
 
   # The cast of a unit's activate spell (ClientActivateUnitCast, a ClientSideInteraction's
   # follow-up): ServerSpellStart sets "use creature overrides".
