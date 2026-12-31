@@ -1,9 +1,9 @@
 defmodule BezgelorWorld.Combat.HealthRegenerationStopTest do
   @moduledoc """
   A UnitPropertyModifier of HealthRegenMultiplier (UnitProperty2 8) with no value stops the health a player regains out
-  of combat, as long as it lasts: it is the only row of "Regeneration to Zero" (60876) and "QA - Shut off regeneration"
-  (72823). To the Pain's drain (41137, row 147918) has one for its 10 s, and the hazards' "Health Regen Debuff" (40192,
-  40375) for 8 s. The tests read the health the client is sent.
+  of combat, as long as it lasts: it is the only row of "Regeneration to Zero" (60876) and one of "QA - Shut off
+  regeneration" (72823). To the Pain's drain (41137, row 147918) has one for its 10 s, and the hazards' "Health
+  Regen Debuff" (40192, 40375) for 8 s. The tests read the health the client is sent.
   """
   use BezgelorDb.DataCase
 
