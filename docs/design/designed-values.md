@@ -167,8 +167,11 @@ Within each area the most gameplay-relevant entries come first.
     again every 2 s, the logs lose the tick due at the refresh in 218 of 263 cases, which leaves about one tick each 2 s,
     of the heal and of its health cost alike. The rule gives that; before, a sustained grant had about two.
   * *Mental Boon* casts 12 times in its 6 s, none as it ends: its Proxy rows (every 500 ms for 6 s) say 12 in dataBits04,
-    and at tier 8 (55929) the logs show 12 in 15 of 23 series. They are the only rows of a class's spell in use whose number there
-    is their duration over their tick; it is read only where it takes the tick at the end off (derived).
+    and at tier 8 (55929) the logs show 12 in 15 of 23 series. That the number is how often such a row casts is derived:
+    129 of the 1,588 periodic Proxy rows hold one, 57 of them their duration over their tick, 45 of those Mental Boon's. It
+    is read only where it takes the tick at the end off, which it does for two toys too (Strain Steps 79520, Winterfest
+    Cider 83524): neither is in a log.
+  * *Thin evidence*: Savior's heal (56696) ticks at 0, 2 and 4 s in two clean series (0/2023/4064 and 0/2007/4057 ms).
   * *Costs* that the rule moves to the landing are derived, no log shows them: the first drain of Kinetic Rage (79757)
     and the Kinetic Energy of Plasma Wall's Prototype (87434, 11 times for 10). The nearest evidence is a gain,
     Keelhaul's Kinetic Energy (N + 1 in 22 of 22).
@@ -220,8 +223,8 @@ Within each area the most gameplay-relevant entries come first.
   cooldown starts then, and a player's telegraph targets are taken then. Only a player's own
   press goes early: a spell set off for the player (a proxy, a periodic proxy, a proc, a
   designed link: `user_initiated: false`) has no swing of its own, and its delay is when it is
-  due (Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s, Remove
-  Offense Stance 300 ms); in 1.1.1 every row of such a spell but its hits, heals and proxies
+  due (Insight's suit power removal 5 s, Remove Offense Stance 300 ms; a row that ticks waits
+  by itself, not with its spell, as Core Decay's 3 s and the Series C heals' 5 s); in 1.1.1 every row of such a spell but its hits, heals and proxies
   landed the whole delay early, so it waits for its delay as before. Basis: checked in game on
   a level 3 Warrior (the trail and the sound play with the swing). Where: `spell/caster.ex`
   `start/6`, `early_go?/2`, `go_timing/3`, `target_infos/4`;

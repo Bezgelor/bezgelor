@@ -6482,7 +6482,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # delay is the swing's time to its blow: Kick 166 ms, Smackdown 433 ms). A spell a press, an
   # aura, a proc or the server sets off for the player (`user_initiated: false`: proxies, periodic
   # proxies, procs, designed links) has no swing of its own, and its delay is when it is due:
-  # Core Decay 3 s, the Series C heals 5 s, Insight's suit power removal 5 s. Only its hits and
+  # Insight's suit power removal 5 s, Remove Offense Stance 300 ms. (A row that ticks waits by
+  # itself, not with its spell: `Spell.TickTimes.held/1`, Core Decay.) Only its hits and
   # heals and its proxies were held back for the shift, so an early Go put every other row (a
   # vital change, an aura removed, crowd control) the whole delay early. Such a cast waits, as
   # before 1.1.1.

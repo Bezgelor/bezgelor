@@ -126,9 +126,10 @@ defmodule BezgelorWorld.Spell.TickTimes do
 
   def longer(_spell4_id, _row), do: 0
 
-  # A Proxy row's dataBits04 caps its casts (0xFFFFFFFF: no cap). Mental Boon's rows, 500 ms for 6 s, are the only ones of a
-  # class with a number there, 12: the logs show no thirteenth cast as it ends (its tier 8: 12 in 15 of 23 series). Read only
-  # where it takes that tick off; what a smaller number does nobody measured.
+  # That a periodic Proxy row's dataBits04 is how often it casts is derived. 129 of the 1,588 such rows hold a number (not 0
+  # or 0xFFFFFFFF), 57 of them duration / tick, and 45 of those are Mental Boon's: 12, for 500 ms in 6 s. The logs show no
+  # thirteenth cast as it ends (its tier 8: 12 in 15 of 23 series). Read only where it takes that tick off, which it does for
+  # two toys as well (79520, 83524); what a smaller number does nobody measured.
   @effect_proxy 0x1A
   defp last(
          %{effectType: @effect_proxy, dataBits04: casts, durationTime: ms, tickTime: tick},

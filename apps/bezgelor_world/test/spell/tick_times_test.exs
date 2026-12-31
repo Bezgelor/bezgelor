@@ -314,10 +314,16 @@ defmodule BezgelorWorld.Spell.TickTimesTest do
     assert TickTimes.held([]) == 0
   end
 
-  # No log holds it; its row has no delay, 2 s and 4 s (derived).
+  # The logs hold two clean series alone: 0/2023/4064 and 0/2007/4057 ms.
   test "Savior's heal ticks as it lands, too" do
     ally = target(:ally, nil)
     assert ticks(56_696, 135_367, player(7), ally) == [0, 2_000, 4_000]
+  end
+
+  # Derived: its row has no delay, as that of the Surge's heal (88346), which the logs hold.
+  test "Sigil of Recovery's heal ticks four times" do
+    ally = target(:ally, nil)
+    assert ticks(88_022, 230_449, player(7), ally) == [0, 1_000, 2_000, 3_000]
   end
 
   describe "whose effects tick by their row" do
