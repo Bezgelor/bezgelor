@@ -30,13 +30,14 @@ defmodule BezgelorWorld.Zone.SpecHooks do
   """
 
   alias BezgelorCore.Entity
-  alias BezgelorData.{Abilities, Amps, Store}
+  alias BezgelorData.{Abilities, Amps, PrimalMatrix, Store}
   alias BezgelorData.Paths, as: PathData
   alias BezgelorProtocol.{AbilityPackets, Connection}
 
   alias BezgelorProtocol.Packets.World.{
     ClientCommitAmpSpec,
     ClientNonSpellActionSetChanges,
+    ClientPrimalMatrixSave,
     ClientRequestActionSetChanges,
     ClientRespecAmps,
     ServerAmpPowerUpdate,
@@ -47,7 +48,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     ServerUnlockedAmps
   }
 
-  alias BezgelorWorld.Ability.{Loadout, Persistence, Result, Wallet}
+  alias BezgelorWorld.Ability.{Loadout, Matrix, Persistence, Result, Wallet}
   alias BezgelorWorld.ItemUse
   alias BezgelorWorld.Spell.{AmpBuffs, Auras, DesignedLinks}
   alias BezgelorWorld.Zone.{Pets, PlayerPaths, PlayerResources}
@@ -222,6 +223,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
     * `{:respec, %ClientRespecAmps{}}`
     * `{:commit_amps, %ClientCommitAmpSpec{}}`
     * `{:shortcut, %ClientNonSpellActionSetChanges{}}`
+    * `{:save_matrix, %ClientPrimalMatrixSave{}}`
   """
   @spec request(map(), non_neg_integer(), term()) :: map()
   def request(state, guid, request) do
@@ -242,6 +244,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       level: entity.level || 1,
       class: Map.get(info.character, :class),
       known: AbilityPackets.present(info.spells.abilities),
+      matrix: PrimalMatrix.allocations(info.character),
       alive?: info.ghost == nil and (entity.health || 0) > 0,
       in_combat?: MapSet.member?(state.players_in_combat, guid),
       now: DateTime.utc_now()
@@ -420,6 +423,44 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       {:error, reason} ->
         refuse(state, info, :respec, reason)
         send_all(info, [AbilityPackets.amp_list_packet(spec, packet.spec_index)])
+        state
+    end
+  end
+
+  # QuestObjectiveType BeginMatrix: "Open the Primal Matrix and allocate essence to the starter node!"
+  @begin_matrix 48
+
+  # ClientPrimalMatrixSave. The answer is the whole board either way: on it the client's window drops its
+  # pending purchases.
+  defp handle(state, guid, info, spec, ctx, {:save_matrix, %ClientPrimalMatrixSave{additions: additions}}) do
+    character = character_at(state, guid, info)
+
+    case Matrix.buy(character, ctx, additions) do
+      {:ok, allocations, cost, currency_packets} ->
+        character = Map.put(character, :primal_matrix, allocations)
+        new = AbilityPackets.with_matrix(spec, character)
+        info = %{info | character: Map.put(info.character, :primal_matrix, allocations), spec: new}
+
+        # The board first: the client reads the new abilities' locks from it.
+        send_all(info, currency_packets ++ [AbilityPackets.matrix_packet(character), AbilityPackets.ability_points_packet(new, character.level)])
+        if is_pid(info.connection), do: send(info.connection, {:primal_matrix_changed, allocations})
+
+        state = put_in(state.player_info[guid], sync_amp_abilities(guid, info, character, []))
+
+        # Health and ratings, as on an equipment change.
+        GenServer.cast(self(), {:refresh_equipment, guid})
+        GenServer.cast(self(), {:quest_objective, guid, @begin_matrix, 0, 1})
+
+        Logger.info("[Ability] #{name(info)} bought Primal Matrix nodes #{inspect(additions)} for #{inspect(cost)}",
+          character_id: info.character.id
+        )
+
+        telemetry(:matrix, %{nodes: length(additions)}, state)
+        state
+
+      {:error, reason} ->
+        refuse(state, info, :save_matrix, reason)
+        send_all(info, [AbilityPackets.matrix_packet(character)])
         state
     end
   end
@@ -695,7 +736,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
          {:ok, saved} <-
            persist_admin_change(character, action, entry_level, [{spec, character.level}]) do
       level = entity.level || 1
-      new = live_admin_build(character, spec, saved, action)
+      new = character |> live_admin_build(spec, saved, action) |> AbilityPackets.with_matrix(character)
       state = put_spec(state, guid, info, new)
       info = state.player_info[guid]
       send_all(info, refresh_packets(character, info.spells.abilities, new, level))
@@ -994,7 +1035,7 @@ defmodule BezgelorWorld.Zone.SpecHooks do
       if gone != [], do: send(self(), {:spec_auras, guid, gated_spell4s(character, gone), []})
 
       Logger.info(
-        "[Ability] #{name(info)} AMPs changed: #{length(added)} ability(ies) added #{inspect(added)}, " <>
+        "[Ability] #{name(info)} abilities changed: #{length(added)} ability(ies) added #{inspect(added)}, " <>
           "#{length(gone)} removed #{inspect(gone)}",
         character_id: info.character.id
       )

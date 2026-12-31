@@ -16,8 +16,8 @@ defmodule BezgelorWorld.Ability.View do
   @spec summary(ActionSets.state(), map()) :: map()
   def summary(state, %{level: level, class: class}) do
     sets = for spec <- 0..(Abilities.max_specs() - 1), do: set_view(state, spec, level)
-    tier_total = Abilities.tier_points(level) + state.bonus_tier_points
-    amp_total = Abilities.amp_power(level, state.bonus_power)
+    tier_total = Abilities.tier_points(level) + ActionSets.tier_point_bonus(state)
+    amp_total = Abilities.amp_power(level, ActionSets.power_bonus(state))
 
     %{
       level: level,
@@ -64,9 +64,9 @@ defmodule BezgelorWorld.Ability.View do
       abilities: abilities,
       amps: amps,
       tier_spent: tier_spent,
-      tier_available: Abilities.tier_points(level) + state.bonus_tier_points - tier_spent,
+      tier_available: Abilities.tier_points(level) + ActionSets.tier_point_bonus(state) - tier_spent,
       amp_used: Amps.power_used(set.amps),
-      amp_available: Abilities.amp_power(level, state.bonus_power) - Amps.power_used(set.amps),
+      amp_available: Abilities.amp_power(level, ActionSets.power_bonus(state)) - Amps.power_used(set.amps),
       shortcuts:
         for {slot, {type, object_id}} <- Enum.sort(set.shortcuts) do
           %{slot: slot, type: Map.get(@shortcut_types, type, "type #{type}"), object_id: object_id}

@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Handler.SpecHandler do
     * ClientSetStance (0x016F) - choose a stance (`SetStance`)
     * ClientRespecAmps (0x0151) - take AMPs back out for credits (`Respec`)
     * ClientCommitAmpSpec (0x01A2) - the whole AMP list (`CommitAmps`)
+    * ClientPrimalMatrixSave (0x0072) - Primal Matrix nodes bought (`SaveMatrix`)
     * ClientNonSpellActionSetChanges (0x016A) - an item, macro or game
       command on an action bar (`NonSpell`)
 
@@ -89,6 +90,16 @@ defmodule BezgelorWorld.Handler.SpecHandler do
     @impl true
     def handle(payload, state),
       do: BezgelorWorld.Handler.SpecHandler.dispatch(ClientCommitAmpSpec, payload, state, &{:commit_amps, &1})
+  end
+
+  defmodule SaveMatrix do
+    @moduledoc false
+    @behaviour BezgelorProtocol.Handler
+    alias BezgelorProtocol.Packets.World.ClientPrimalMatrixSave
+
+    @impl true
+    def handle(payload, state),
+      do: BezgelorWorld.Handler.SpecHandler.dispatch(ClientPrimalMatrixSave, payload, state, &{:save_matrix, &1})
   end
 
   defmodule NonSpell do

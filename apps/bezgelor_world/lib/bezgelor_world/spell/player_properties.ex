@@ -133,6 +133,9 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
 
     # Rune set bonuses: offsets add to the property, scalars multiply its total.
     {set_offsets, set_scalars} = BezgelorWorld.ItemProperties.set_bonuses(worn)
+    # The Primal Matrix adds its ratings, health and Heroism as they are, at any effective level (a 2017
+    # post, "Primal Matrix Update - The Truth": level scaling does not reduce them).
+    offsets = Enum.concat(set_offsets, BezgelorData.PrimalMatrix.character_rewards(character).properties)
 
     props =
       base
@@ -142,7 +145,7 @@ defmodule BezgelorWorld.Spell.PlayerProperties do
       |> then(fn props ->
         # A property the character does not hold yet starts at its default (critical severity 1.5),
         # so an offset adds to it instead of replacing it.
-        Enum.reduce(set_offsets, props, fn {property, offset}, acc ->
+        Enum.reduce(offsets, props, fn {property, offset}, acc ->
           Map.update(
             acc,
             property,

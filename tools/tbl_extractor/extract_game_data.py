@@ -858,6 +858,19 @@ TABLE_CONFIG = {
         'key': 'spelllevel',
         'transform': lambda records: records
     },
+    # The Primal Matrix board and what its nodes give (BezgelorData.PrimalMatrix)
+    'PrimalMatrixNode.tbl': {
+        'output': 'PrimalMatrixNode.json',
+        'key': 'primalmatrixnode',
+        'transform': lambda records: records,
+        'compact': True
+    },
+    'PrimalMatrixReward.tbl': {
+        'output': 'PrimalMatrixReward.json',
+        'key': 'primalmatrixreward',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'Spell4Base.tbl': {
         'output': 'Spell4Base.json',
         'key': 'spell4base',

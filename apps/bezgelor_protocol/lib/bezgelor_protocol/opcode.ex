@@ -131,6 +131,8 @@ defmodule BezgelorProtocol.Opcode do
     # 0x068A for shortcut type 11 and 0x0073 for type 12). The names are ours.
     {:client_pet_command, 0x068A, "ClientPetCommand"},
     {:client_pet_bar_command, 0x0073, "ClientPetBarCommand"},
+    # The Primal Matrix window's Save (the client's 0x140523a60; the name is ours).
+    {:client_primal_matrix_save, 0x0072, "ClientPrimalMatrixSave"},
     # Zone map pings: the client's zone map sends the first (an identity and three floats; the
     # handler at 0x1406bfa00) and its handler string for the second is ZoneMapPing (identity,
     # position). The pull request that added these two relies on the names of #784; only these

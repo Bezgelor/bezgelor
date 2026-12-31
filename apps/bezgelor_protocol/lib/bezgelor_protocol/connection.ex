@@ -646,6 +646,18 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # The same for the Primal Matrix nodes bought in play (Zone.SpecHooks): the next map entry builds the
+  # abilities, points and properties from this copy.
+  def handle_info({:primal_matrix_changed, allocations}, state) do
+    case state.session_data[:character] do
+      %{} = character ->
+        {:noreply, put_in(state.session_data[:character], Map.put(character, :primal_matrix, allocations))}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
   # Mount spells unlocked in play: their Ability slots follow the ones sent at
   # entry (AbilityPackets.mount_slot/1).
   def handle_info({:mounts_added, spell4_base_ids}, state) do

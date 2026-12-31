@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Ability.Loadout do
   result codes.
   """
 
-  alias BezgelorData.{Abilities, Amps, Store}
+  alias BezgelorData.{Abilities, Amps, PrimalMatrix, Store}
   alias BezgelorDb.ActionSets
   alias BezgelorProtocol.AbilityPackets
   alias BezgelorWorld.Spell.Prerequisite
@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Ability.Loadout do
           required(:in_combat?) => boolean(),
           required(:now) => DateTime.t(),
           optional(:gadget_base) => (-> {:ok, non_neg_integer() | nil} | {:error, :storage_unavailable}),
+          optional(:matrix) => PrimalMatrix.allocations(),
           optional(:path_bases) => [non_neg_integer()],
           optional(:inactive_path_base?) => (non_neg_integer() -> boolean())
         }
@@ -80,12 +81,12 @@ defmodule BezgelorWorld.Ability.Loadout do
   @doc "Ability tier points left in a set."
   @spec available_tier_points(ActionSets.state(), non_neg_integer(), pos_integer()) :: integer()
   def available_tier_points(state, spec, level),
-    do: Abilities.available_tier_points(level, state.bonus_tier_points, set(state, spec).tiers)
+    do: Abilities.available_tier_points(level, ActionSets.tier_point_bonus(state), set(state, spec).tiers)
 
   @doc "AMP power left in a set."
   @spec available_power(ActionSets.state(), non_neg_integer(), pos_integer()) :: integer()
   def available_power(state, spec, level),
-    do: Abilities.amp_power(level, state.bonus_power) - Amps.power_used(set(state, spec).amps)
+    do: Abilities.amp_power(level, ActionSets.power_bonus(state)) - Amps.power_used(set(state, spec).amps)
 
   @doc "The action sets open to the character (granted ones and the ones its level opens)."
   @spec unlocked_specs(ActionSets.state(), pos_integer()) :: [non_neg_integer()]
@@ -109,7 +110,8 @@ defmodule BezgelorWorld.Ability.Loadout do
     * `actions` name the Spell4Base for slot 0, 1, ... (0 empties a slot); each
       must be known with this set's proposed AMPs, in an open slot, and on the set once.
     * `tiers` are the `{base, tier}` the player picked; the ability must be on
-      the set, the tier exist and have its level (Spell4TierRequirements), and
+      the set, the tier exist, have its level (Spell4TierRequirements) and, for an
+      ability of the Primal Matrix, its nodes, and
       the points spent (the tier costs of every placed ability) fit the
       character's tier points. Abilities taken off the set lose their tier. The
       one tier allowed for an ability not on the new set is 1, the reset that
@@ -237,12 +239,13 @@ defmodule BezgelorWorld.Ability.Loadout do
           tier < 1 or tier > Abilities.max_tier(base) -> {:halt, {:error, :bad_spell_in_action_set}}
           Abilities.tier_level(tier) > ctx.level -> {:halt, {:error, :spell_action_set_prereq_false}}
           tier == 1 -> {:cont, {:ok, Map.delete(tiers, base)}}
+          not PrimalMatrix.tier_open?(ctx.class, base, tier, Map.get(ctx, :matrix, %{})) -> {:halt, {:error, :spell_action_set_prereq_false}}
           true -> {:cont, {:ok, Map.put(tiers, base, tier)}}
         end
       end)
 
     with {:ok, tiers} <- result do
-      if Abilities.spent_tier_points(tiers) > Abilities.tier_points(ctx.level) + state.bonus_tier_points,
+      if Abilities.spent_tier_points(tiers) > Abilities.tier_points(ctx.level) + ActionSets.tier_point_bonus(state),
         do: {:error, :spell_action_set_prereq_false},
         else: {:ok, tiers}
     end
@@ -267,7 +270,7 @@ defmodule BezgelorWorld.Ability.Loadout do
     case Amps.validate(amps, %{
            class: ctx.class,
            level: ctx.level,
-           bonus_power: state.bonus_power,
+           bonus_power: ActionSets.power_bonus(state),
            unlocked: state.unlocked_amps
          }) do
       :ok -> :ok
@@ -324,7 +327,7 @@ defmodule BezgelorWorld.Ability.Loadout do
            Amps.respec(set.amps, type, %{
              class: ctx.class,
              level: ctx.level,
-             bonus_power: state.bonus_power,
+             bonus_power: ActionSets.power_bonus(state),
              unlocked: state.unlocked_amps
            }) do
       power = Amps.power_used(removed)

@@ -14,6 +14,10 @@ defmodule BezgelorDb.ActionSets do
         last_switch_at: DateTime | nil      # when the action set was last switched
       }
 
+  A live state also has `matrix_power` and `matrix_tier_points`, what the character's Primal Matrix gives
+  (`BezgelorProtocol.AbilityPackets.with_matrix/2`). They are never saved here; `power_bonus/1` and
+  `tier_point_bonus/1` are the sums the rules use.
+
       set = %{
         slots: %{slot => spell4_base_id},   # abilities, slots 0..11
         tiers: %{spell4_base_id => tier},   # tier held by each placed ability (tier 1 omitted)
@@ -39,6 +43,8 @@ defmodule BezgelorDb.ActionSets do
           shortcuts: %{non_neg_integer() => {non_neg_integer(), non_neg_integer()}}
         }
   @type state :: %{
+          optional(:matrix_power) => non_neg_integer(),
+          optional(:matrix_tier_points) => non_neg_integer(),
           active: non_neg_integer(),
           innate: non_neg_integer(),
           unlocked_specs: [non_neg_integer()],
@@ -73,6 +79,14 @@ defmodule BezgelorDb.ActionSets do
       last_switch_at: nil
     }
   end
+
+  @doc "AMP power on top of the level's: from items and from the Primal Matrix."
+  @spec power_bonus(state()) :: non_neg_integer()
+  def power_bonus(state), do: state.bonus_power + Map.get(state, :matrix_power, 0)
+
+  @doc "Ability tier points on top of the level's: from items and from the Primal Matrix."
+  @spec tier_point_bonus(state()) :: non_neg_integer()
+  def tier_point_bonus(state), do: state.bonus_tier_points + Map.get(state, :matrix_tier_points, 0)
 
   @doc "An empty action set."
   @spec empty_set() :: set()
