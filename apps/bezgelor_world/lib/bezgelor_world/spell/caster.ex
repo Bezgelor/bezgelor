@@ -3185,6 +3185,7 @@ defmodule BezgelorWorld.Spell.Caster do
                aura
                |> of_cast(cast, cast_id)
                |> with_closing_row(target, effect_actions)
+               |> outlasted(target, targets)
                |> Tether.anchored(Map.get(cast, :origin_unit))
                # An unscripted creature's ability, or a player's: the Tether's anchor unit is placed (Zone.TetherAnchors).
                |> Tether.to_place(place_tether_anchor(cast, unit, target))
@@ -9204,7 +9205,7 @@ defmodule BezgelorWorld.Spell.Caster do
     shown? = wait >= @shown_proxy_wait_ms and Map.get(effect, :dataBits02) != 1
 
     if shown? and cast? and target.unit.guid != caster do
-      shown = %{entry: effect, effect_unique_id: info.effect_unique_id, time_remaining: wait}
+      shown = %{entry: effect, effect_unique_id: info.effect_unique_id, time_remaining: wait, awaits_hit: true}
       List.replace_at(targets, index, %{target | effects: List.delete(target.effects, info) ++ [shown]})
     else
       targets
@@ -9212,6 +9213,20 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp show_proxy_wait(targets, _index, _info, _proxies, _effect, _spell4, _caster), do: targets
+
+  # An aura that ends before a hit its cast still shows on the unit (`show_proxy_wait/7`): Tremor's Fluff of 500 ms beside
+  # Aftershock's 3 s, Ignite's damage of 7.25 s beside its last hit at 8 s. The client has one icon for the cast on the
+  # unit, so the message that this aura ran out would take it away (`AuraPackets.for_events/3`).
+  defp outlasted(%{duration: ms} = aura, guid, targets) when is_integer(ms) do
+    longer? =
+      Enum.any?(targets, fn t ->
+        t.unit.guid == guid and Enum.any?(t.effects, &(Map.get(&1, :awaits_hit, false) and &1.time_remaining > ms))
+      end)
+
+    if longer?, do: Map.put(aura, :cast_shown_longer, true), else: aura
+  end
+
+  defp outlasted(aura, _guid, _targets), do: aura
 
   # A ProxyRandomExclusive row's own delayTime is waited for as a Proxy's is: "Recommended Doses" (8062, 7757) takes
   # the gun in hand at once and shoots 500 ms later (41093, 69507; recordings of both).

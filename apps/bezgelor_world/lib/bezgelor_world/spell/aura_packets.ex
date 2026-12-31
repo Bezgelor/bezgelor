@@ -14,7 +14,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
       0x1405a5aa0 drops the cast's entry for the unit, and with it the buff
       icon). An aura that expires while others of its cast stay is left to
       the client's own timer (the ServerSpellGo entry carried its
-      TimeRemaining). A crowd control whose row lasts until removed in the client's own table but
+      TimeRemaining). So is one that expires while its cast still shows
+      a later hit on the unit (`cast_shown_longer`: Tremor's Aftershock,
+      Ignite's last hit): the cast's ServerSpellFinish takes the icon away
+      after that hit. A crowd control whose row lasts until removed in the client's own table but
       which the server ends by time (`client_holds`: the knocked-down Pugilist, 87571) goes with the
       full ServerSpellBuffRemove, sent before its ServerEntityCCStateRemove: seen in the client, after
       the single message, or with the buff still there, the state's removal does nothing and the unit
@@ -103,7 +106,8 @@ defmodule BezgelorWorld.Spell.AuraPackets do
             MapSet.member?(held, key) and not MapSet.member?(gone, key) ->
               {state ++ [buff_remove(guid, aura, :removed) | acc], MapSet.put(gone, key)}
 
-            MapSet.member?(remaining, key) or MapSet.member?(gone, key) ->
+            MapSet.member?(remaining, key) or MapSet.member?(gone, key) or
+                (reason == :expired and Map.get(aura, :cast_shown_longer, false)) ->
               {state ++ acc, gone}
 
             true ->
