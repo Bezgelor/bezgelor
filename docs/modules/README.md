@@ -203,6 +203,48 @@ tuning of a scaled creature is multiplied by the scale. Rewards are not scaled.
 `fusion`; empty: all), `min_level`, `max_level`, `min_quality`, `max_items`. A rune costs what the client's tables
 say; the module does not change prices. The module is one filter and no process.
 
+## Rulesets
+
+`bezgelor_mod_rulesets`: rules a player takes on for one new character. Nobody has one without asking for it, and the
+module offers none until its owner turns one on, each with a setting of its own.
+
+| Ruleset | Setting | What it does | Ends |
+|---|---|---|---|
+| Hardcore | `offer_hardcore` | One life. Trade, group and mail with valuables only between Hardcore characters within `hardcore_level_range` (5) levels; no market, no group finder | at the first death |
+| Slow & Steady | `offer_slow_and_steady` | A kill gives `slow_kill_share` (0.5) of its experience; a death costs `slow_death_share` (0.05) of the level's, never a level | at level 50 |
+| Exhaustion | `offer_exhaustion` | No rested experience is stored or used | at level 50 |
+| Vagrant | `offer_vagrant` | Only grey and white gear without runes can be put on; costumes, bags and gathering tools are free | at level 50 |
+| Lunatic | `offer_lunatic` | No experience; milestones for `lunatic_quests` (100) quests, `lunatic_zones` (11) explored zones and the highest standing with a faction | never |
+
+To start:
+
+1. Enable the module: `Bezgelor.Modules.enable(:rulesets)`.
+2. Offer a ruleset: `Bezgelor.Modules.put_setting(:rulesets, :offer_hardcore, true)`.
+3. In the game, `/c ruleset` lists what is offered.
+
+What a player types:
+
+| Command | What it does |
+|---|---|
+| `/c ruleset` | the rulesets offered, and the character's own |
+| `/c ruleset hardcore` | its rules, its rewards and how this character stands |
+| `/c ruleset hardcore confirm` | take it on: up to level `join_level` (3), alive; Lunatic at level 1 only |
+| `/c ruleset hardcore leave confirm` | leave it for good. Hardcore is left after `hardcore_leave_minutes` (10), not in combat, and a death before that counts |
+| `/c ruleset hardcore top` | the leaderboard, with the characters whose players said yes |
+| `/c ruleset public on`, `off` | may this character be on the leaderboards? No, until its player says so |
+| `/c ruleset restore NAME` | for staff with `characters.revive`: give back a Hardcore run that a fault of the server ended |
+
+* Rulesets combine, and every rule applies. Only Lunatic excludes Slow & Steady and Exhaustion. Each can be had once by a
+  character.
+* A death to another player, in a battleground or an arena, by Stuck or by a Game Master counts for no ruleset.
+* However a run ends, the character keeps its levels, its items and the rewards it has, and plays on.
+* Rewards are settings (`rewards_hardcore` and so on): `10=item:29208;50=title:78,item:77729x2`. Items come by mail. Each
+  is given once, and one that could not be given is tried again at the next login or level. A change of the list holds
+  for what has not been earned yet.
+* Taking a ruleset off offer stops new characters only. Disabling the module suspends every rule, and enabling it again
+  brings the runs back; what happens in between is not seen.
+* The runs are in the schema `mod_rulesets`: `runs`, `rewards`, `steps` (toward milestones) and `listed`.
+
 ## What a module may do: `Bezgelor.Module.Api`
 
 A module acts on the game through a narrow API, carried out by the world server (`BezgelorWorld.ModuleApi`), never

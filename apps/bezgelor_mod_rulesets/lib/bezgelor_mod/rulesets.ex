@@ -1,0 +1,245 @@
+defmodule BezgelorMod.Rulesets do
+  @moduledoc """
+  Rulesets: rules a player takes on for one character, for the rest of its way. Nobody has one without asking for it, and
+  a server offers none until one is turned on. The rulesets are in `BezgelorMod.Rulesets.Ruleset`; the
+  specification is issue #2308.
+
+  | Ruleset | In short | Ends |
+  |---|---|---|
+  | Hardcore | One life; trade, group and valuable mail only with its own kind | at the first death |
+  | Slow & Steady | Less experience from kills, and a death costs some | at level 50 |
+  | Exhaustion | No rested experience | at level 50 |
+  | Vagrant | Grey and white gear without runes | at level 50 |
+  | Lunatic | No experience at all; milestones instead | never |
+
+  How it is put together:
+
+    * `Ruleset`: what each one is called and says; `Rules`: what it does, pure functions for the filters and checks.
+    * `Store`: the module's own process. Every change of a run goes through it, and it keeps the active runs in a table
+      in memory, which is all the filters and checks read.
+    * `Runs`: the database (schema `mod_rulesets`); `Rewards` and `Milestones`: what is given, and for what.
+    * `Command`: `/c ruleset`.
+
+  Whatever happens to a run, the character keeps its levels, its items and the rewards it has. Turning the module off
+  suspends every rule; taking a ruleset off offer stops new characters only.
+  """
+
+  use Bezgelor.Module,
+    id: :rulesets,
+    name: "Rulesets",
+    version: "1.0.0",
+    hook_api: "~> 1.2",
+    summary:
+      "Opt-in rulesets for new characters: Hardcore, Slow & Steady, Exhaustion, Vagrant, Lunatic."
+
+  alias Bezgelor.Hooks
+
+  alias Bezgelor.Hooks.{
+    CharacterDeleted,
+    CharacterLevelUp,
+    MayEquip,
+    MayInstallRune,
+    MayInteract,
+    PlayerDeath,
+    PlayerLogin,
+    QuestCompleted,
+    ReputationChanged,
+    RestAccrual,
+    XpAward,
+    ZoneExplored
+  }
+
+  alias BezgelorMod.Rulesets.{Command, Milestones, Rewards, Rules, Ruleset, Store}
+
+  @doc "The module's id."
+  def id, do: :rulesets
+
+  @doc "What the module API is called with: the module and its settings now."
+  @spec ctx() :: Bezgelor.Module.Api.ctx()
+  def ctx, do: %{module: id(), settings: settings_now()}
+
+  @doc "The settings now, with the default for each that is not there."
+  @spec settings_now() :: map()
+  def settings_now, do: with_defaults(Hooks.settings(id()))
+
+  @impl true
+  def hooks do
+    [
+      filter: [xp_award: 40, player_death: 50, rest_accrual: 50],
+      check: [may_equip: 50, may_install_rune: 50, may_interact: 50],
+      event: [
+        :player_login,
+        :character_level_up,
+        :character_deleted,
+        :player_death,
+        :quest_completed,
+        :zone_explored,
+        :reputation_changed
+      ]
+    ]
+  end
+
+  @impl true
+  def settings do
+    offers =
+      for ruleset <- Ruleset.all() do
+        {Ruleset.offer_key(ruleset.id),
+         [type: :boolean, default: false, doc: "Offer #{ruleset.name} to new characters"]}
+      end
+
+    rewards =
+      for ruleset <- Ruleset.all(), ruleset.rewards != nil do
+        {Ruleset.rewards_key(ruleset.id),
+         [
+           type: :string,
+           default: ruleset.rewards,
+           doc:
+             "Rewards of #{ruleset.name}: #{ruleset.reward_keys}, as in 50=title:78,item:77729; " <>
+               "parted by semicolons, an amount as in item:77729x2"
+         ]}
+      end
+
+    offers ++
+      [
+        join_level: [
+          type: :integer,
+          default: 3,
+          min: 1,
+          max: 50,
+          doc: "The highest level at which a character can take on a ruleset (Lunatic: level 1)"
+        ],
+        hardcore_level_range: [
+          type: :integer,
+          default: 5,
+          min: 0,
+          max: 50,
+          doc:
+            "How many levels apart Hardcore characters may be to trade, group and send valuables"
+        ],
+        hardcore_leave_minutes: [
+          type: :integer,
+          default: 10,
+          min: 0,
+          max: 1_440,
+          doc: "Minutes until leaving Hardcore takes effect; a death before that still counts"
+        ],
+        slow_kill_share: [
+          type: :float,
+          default: 0.5,
+          min: 0.0,
+          max: 1.0,
+          doc: "Slow & Steady: the share of a kill's experience that is given"
+        ],
+        slow_death_share: [
+          type: :float,
+          default: 0.05,
+          min: 0.0,
+          max: 1.0,
+          doc: "Slow & Steady: the share of the level's experience a death costs"
+        ],
+        lunatic_quests: [
+          type: :integer,
+          default: 100,
+          min: 1,
+          max: 5_000,
+          doc: "Lunatic: how many different quests make the quest milestone"
+        ],
+        lunatic_zones: [
+          type: :integer,
+          default: 11,
+          min: 1,
+          max: 14,
+          doc: "Lunatic: how many open-world zones make the exploration milestone"
+        ]
+      ] ++ rewards
+  end
+
+  @impl true
+  def commands, do: [{"ruleset", "Rules you can take on for a new character"}]
+
+  @impl true
+  def command("ruleset", args, caller), do: Command.run(args, caller)
+
+  @impl true
+  def migrations_path, do: Application.app_dir(:bezgelor_mod_rulesets, "priv/migrations")
+
+  def child_spec(_opts), do: Store.child_spec([])
+
+  # -- Filters: what the rules change, read from memory only ------------------------------------------
+
+  @impl true
+  def filter(:xp_award, %XpAward{} = award, ctx),
+    do: Rules.xp(award, Store.active(award.character_id), settings(ctx))
+
+  def filter(:player_death, %PlayerDeath{} = death, ctx),
+    do: Rules.death(death, Store.active(death.character_id), settings(ctx))
+
+  def filter(:rest_accrual, %RestAccrual{} = rest, _ctx),
+    do: Rules.rest(rest, Store.active(rest.character_id))
+
+  # -- Checks: what the rules refuse -------------------------------------------------------------------
+
+  @impl true
+  def check(:may_equip, %MayEquip{} = item, _ctx),
+    do: Rules.equip(item, Store.active(item.character_id))
+
+  def check(:may_install_rune, %MayInstallRune{} = item, _ctx),
+    do: Rules.install_rune(Store.active(item.character_id))
+
+  def check(:may_interact, %MayInteract{} = deal, ctx) do
+    Rules.interact(
+      deal,
+      Store.active(deal.character_id),
+      Store.active(deal.other_character_id),
+      settings(ctx)
+    )
+  end
+
+  # -- Events: what is written down, in the module's own process ----------------------------------------
+
+  @impl true
+  def handle_event(:player_login, %PlayerLogin{} = event, state) do
+    Rewards.settle(event.character_id, event.level)
+    Command.greet(event.character_id)
+    {:ok, state}
+  end
+
+  def handle_event(:character_level_up, %CharacterLevelUp{} = event, state) do
+    Rewards.settle(event.character_id, event.level)
+    {:ok, state}
+  end
+
+  def handle_event(:player_death, %PlayerDeath{} = death, state) do
+    if Rules.fall?(death, Store.active(death.character_id)), do: Store.fall(death)
+    {:ok, state}
+  end
+
+  def handle_event(:character_deleted, %CharacterDeleted{} = event, state) do
+    Store.deleted(event.character_id, event.level)
+    {:ok, state}
+  end
+
+  def handle_event(:quest_completed, %QuestCompleted{} = event, state) do
+    Milestones.quest(event.character_id, event.quest_id)
+    {:ok, state}
+  end
+
+  def handle_event(:zone_explored, %ZoneExplored{} = event, state) do
+    Milestones.zone(event.character_id, event.map_zone_id)
+    {:ok, state}
+  end
+
+  def handle_event(:reputation_changed, %ReputationChanged{} = event, state) do
+    Milestones.reputation(event.character_id, event.faction_id, event.standing)
+    {:ok, state}
+  end
+
+  # The registry hands over the whole set; a test or a call before the first enable may not.
+  defp settings(%{settings: %{hardcore_level_range: _} = settings}), do: settings
+  defp settings(_ctx), do: settings_now()
+
+  defp with_defaults(%{hardcore_level_range: _, rewards_hardcore: _} = settings), do: settings
+
+  defp with_defaults(settings),
+    do: Map.merge(Bezgelor.Module.Settings.defaults(settings()), settings)
+end
