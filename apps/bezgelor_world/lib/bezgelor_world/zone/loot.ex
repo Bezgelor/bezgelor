@@ -50,6 +50,10 @@ defmodule BezgelorWorld.Zone.Loot do
   only that player's party loots. A tag lapses when the creature leaves
   combat. See `BezgelorWorld.Loot.Profile` and `BezgelorWorld.Loot.Rules`.
 
+  In an instance a group's party also has its members who are dead, and those who
+  fought the creature and are far off by now (`shares_kill?/5`): they roll, take
+  their turn and pick up like the others.
+
   ## Personal loot
 
   Beside its party's loot, a kill can give each player items of their own
@@ -251,7 +255,7 @@ defmodule BezgelorWorld.Zone.Loot do
     profile = creature_id |> Profile.for_creature(creature.level || 1, config) |> instance_add(state) |> placed(state)
 
     if (Profile.lootable?(profile) or BezgelorData.Loot.path_resource_drops(creature_id) != []) and not summoned_add?(state, creature) do
-      parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
+      parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature, config)
       Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config))
     else
       state
@@ -378,12 +382,13 @@ defmodule BezgelorWorld.Zone.Loot do
   defp instance_add_tier(profile, _doc), do: profile
 
   # The looting parties: `%{members: [guid], group_id, settings}`.
-  defp parties(state, profile, tag, contributors, position, config) do
+  defp parties(state, profile, tag, contributors, creature, config) do
     players = Enum.filter(contributors, &Map.has_key?(state.player_info, &1))
+    shares? = &shares_kill?(state, &1, creature.guid, creature.position, config.group_range)
 
     tagged =
       case {profile.hard_tag, tag} do
-        {true, {tagger, group_id}} -> party_of(state, tagger, group_id, position, config)
+        {true, {tagger, group_id}} -> party_of(state, tagger, group_id, shares?)
         _ -> nil
       end
 
@@ -391,7 +396,7 @@ defmodule BezgelorWorld.Zone.Loot do
       [tagged]
     else
       players
-      |> Enum.map(&party_of(state, &1, current_group(state, &1), position, config))
+      |> Enum.map(&party_of(state, &1, current_group(state, &1), shares?))
       |> Enum.reject(&is_nil/1)
       |> Enum.uniq_by(& &1.key)
     end
@@ -404,8 +409,8 @@ defmodule BezgelorWorld.Zone.Loot do
     end
   end
 
-  # A player's party: alone, or its group's members in this instance near the corpse.
-  defp party_of(state, guid, group_id, position, config) do
+  # A player's party: alone, or the members of its group for whom `shares?` is true.
+  defp party_of(state, guid, group_id, shares?) do
     settings = if group_id not in [0, nil], do: Groups.loot_settings(group_id)
 
     cond do
@@ -416,7 +421,7 @@ defmodule BezgelorWorld.Zone.Loot do
         members =
           for mcid <- member_cids,
               mguid = EntityId.player(mcid),
-              eligible?(state, mguid, position, config.group_range),
+              shares?.(mguid),
               do: mguid
 
         members = if members == [] and Map.has_key?(state.player_info, guid), do: [guid], else: members
@@ -436,6 +441,19 @@ defmodule BezgelorWorld.Zone.Loot do
       true ->
         nil
     end
+  end
+
+  # Who of a group shares the loot of a kill: the living near the corpse. In an instance a party is on one run, as for
+  # a kill's quest credit, so a member who fell in the fight shares it too: dead, or back on their feet somewhere else.
+  defp shares_kill?(state, guid, creature_guid, position, range) do
+    eligible?(state, guid, position, range) or
+      (get_in(state, [:zone_data, :instance]) != nil and Map.has_key?(state.player_info, guid) and
+         (dead?(state, guid) or CreatureCombat.took_part?(state.zone_creatures.creatures[creature_guid], guid)))
+  end
+
+  defp dead?(state, guid) do
+    match?(%{ghost: %{}}, state.player_info[guid]) or
+      match?(%Entity{health: h} when is_integer(h) and h <= 0, state.entities[guid])
   end
 
   defp eligible?(state, guid, position, range) do
@@ -492,7 +510,8 @@ defmodule BezgelorWorld.Zone.Loot do
     group_id = current_group(state, guid)
 
     with true <- group_id not in [0, nil],
-         %{settings: %{harvest_rule: 0}} = party <- party_of(state, guid, group_id, position, config) do
+         near? = &eligible?(state, &1, position, config.group_range),
+         %{settings: %{harvest_rule: 0}} = party <- party_of(state, guid, group_id, near?) do
       {party, :round_robin}
     else
       _ -> {solo, nil}
@@ -1015,7 +1034,9 @@ defmodule BezgelorWorld.Zone.Loot do
     with {:ok, entry} <- fetch(state, loot_id),
          true <- (entry.state == :master and entry.master == guid) || {:error, :not_master},
          true <- target in entry.members || {:error, :not_in_party},
-         true <- eligible?(state, target, entry.position, config.group_range) || {:error, :out_of_range} do
+         true <-
+           eligible?(state, target, entry.position, config.group_range) or dead?(state, target) ||
+             {:error, :out_of_range} do
       state = grant(state, entry, target, :master)
 
       broadcast(state, entry.members, %ServerLootWinner{
