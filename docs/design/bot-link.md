@@ -5,7 +5,9 @@ picture, held to the same rules as every player's. The program is the **brain**:
 and talks to the server over one WebSocket, **Bot Link**. This page is the reference. The reasons are in the
 [specification](../plans/2026-12-14-player-bots-spec.md). `tools/botlink/` has working programs in Python: `hunter.py`,
 the smallest, and a commented sample (`launcher.py`, `brain.py`, `botlink.py`) whose `tour` uses every request and
-intent on this page and reports each as passed, failed or skipped.
+intent on this page and reports each as passed, failed or skipped. `tools/botlink/schema/botlink.v1.json` is a JSON
+Schema of every message, and `tools/botlink/check.py` checks a program in any language against it, without a game
+server ([Checking a program](#checking-a-program)).
 
 The server's half is the app `bezgelor_bots`. It is off unless the configuration turns it on.
 
@@ -211,9 +213,25 @@ In a zone whose tick comes near its alert threshold no bot wakes, and above that
 - It moves as fast as a player runs and stands still through its casts.
 - It stands where it is when its program is lost, and logs out when the grace period ends.
 
+## Checking a program
+
+`tools/botlink/schema/botlink.v1.json` (JSON Schema, draft 2020-12) describes every message both ways: `from_program`
+and `from_server`, each message as `program_<op>` or `server_<op>`, each intent as `do_<intent>` and each percept as
+`see_<kind>`. Generators of types and validators in most languages read it. `schema/examples.jsonl` has an example of
+each. What the server sends may have more than the schema names, as said above; what a program sends may not, so that a
+misspelled field is found.
+
+`tools/botlink/check.py serve` is a stand-in server for a program's first steps and for its tests: it needs no game
+server and no token, checks every message it gets and says what is wrong. `tools/botlink/check.py transcript` checks a
+recorded session. `tools/botlink/README.md` has the commands.
+
+The server is held to the same file: every message that the programs in the tests of `bezgelor_bots` hear is checked
+against it (`BezgelorBots.Test.Schema`), and there a field, percept or reason that it does not name is a fault.
+
 ## Adding to it
 
 `BezgelorBots.Body` plays the client: it turns intents (`BezgelorBots.Intents`) into client messages
 (`BezgelorProtocol.ClientMessages`) and server messages (`BezgelorProtocol.ServerMessages`) into percepts
 (`BezgelorBots.View`). A new percept needs a reader for its message and a clause in `View`; a new intent a writer and a
-clause in `Intents`. Rules a program must not get round belong in the server, not in a program.
+clause in `Intents`. Both also need their form in `tools/botlink/schema/botlink.v1.json` and an example beside it.
+Rules a program must not get round belong in the server, not in a program.

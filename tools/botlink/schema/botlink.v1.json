@@ -1,0 +1,1491 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bezgelor:botlink.v1",
+  "title": "Bot Link, protocol botlink.v1",
+  "description": "Every message between a bot program and the server, each a JSON object in a WebSocket text frame. docs/design/bot-link.md says what they mean. Programs must ignore fields, reasons and percepts they do not know. `examples` of a reason list the ones there are today.",
+  "anyOf": [{"$ref": "#/$defs/from_program"}, {"$ref": "#/$defs/from_server"}],
+  "$defs": {
+    "from_program": {
+      "description": "Every message a program may send.",
+      "anyOf": [
+        {"$ref": "#/$defs/program_hello"},
+        {"$ref": "#/$defs/program_ping"},
+        {"$ref": "#/$defs/program_create"},
+        {"$ref": "#/$defs/program_delete"},
+        {"$ref": "#/$defs/program_list"},
+        {"$ref": "#/$defs/program_attach"},
+        {"$ref": "#/$defs/program_detach"},
+        {"$ref": "#/$defs/program_state"},
+        {"$ref": "#/$defs/program_subscribe"},
+        {"$ref": "#/$defs/program_trace"},
+        {"$ref": "#/$defs/program_do"}
+      ]
+    },
+    "from_server": {
+      "description": "Every message the server sends.",
+      "anyOf": [
+        {"$ref": "#/$defs/server_welcome"},
+        {"$ref": "#/$defs/server_pong"},
+        {"$ref": "#/$defs/server_created"},
+        {"$ref": "#/$defs/server_deleted"},
+        {"$ref": "#/$defs/server_list"},
+        {"$ref": "#/$defs/server_queued"},
+        {"$ref": "#/$defs/server_attached"},
+        {"$ref": "#/$defs/server_not_attached"},
+        {"$ref": "#/$defs/server_detaching"},
+        {"$ref": "#/$defs/server_detached"},
+        {"$ref": "#/$defs/server_tier"},
+        {"$ref": "#/$defs/server_result"},
+        {"$ref": "#/$defs/server_state"},
+        {"$ref": "#/$defs/server_see"},
+        {"$ref": "#/$defs/server_error"}
+      ]
+    },
+    "program_hello": {
+      "description": "Sign in: the first message, within 5 seconds.",
+      "type": "object",
+      "required": ["op", "protocol", "token"],
+      "properties": {
+        "op": {"const": "hello"},
+        "protocol": {"const": "botlink.v1"},
+        "token": {"type": "string", "minLength": 1},
+        "client": {
+          "description": "The program's name and version.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "session": {
+          "description": "The `session` of an earlier `welcome`, so that a repeated request is known.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "program_ping": {
+      "description": "Answered with `pong`.",
+      "type": "object",
+      "required": ["op"],
+      "properties": {"op": {"const": "ping"}, "ref": {"$ref": "#/$defs/ref"}},
+      "additionalProperties": false
+    },
+    "program_create": {
+      "description": "Make bots. The same `ref` again gets the first answer again.",
+      "type": "object",
+      "required": ["op", "ref", "bots"],
+      "properties": {
+        "op": {"const": "create"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "bots": {"type": "array", "items": {"$ref": "#/$defs/new_bot"}, "minItems": 1, "maxItems": 100}
+      },
+      "additionalProperties": false
+    },
+    "program_delete": {
+      "description": "Delete bots by name.",
+      "type": "object",
+      "required": ["op", "ref", "bots"],
+      "properties": {
+        "op": {"const": "delete"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "bots": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 100}
+      },
+      "additionalProperties": false
+    },
+    "program_list": {
+      "description": "Ask for the owner's bots.",
+      "type": "object",
+      "required": ["op"],
+      "properties": {"op": {"const": "list"}, "ref": {"$ref": "#/$defs/ref"}},
+      "additionalProperties": false
+    },
+    "program_attach": {
+      "description": "Bring bots into the world.",
+      "type": "object",
+      "required": ["op", "bots"],
+      "properties": {
+        "op": {"const": "attach"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "bots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["character"],
+            "properties": {"character": {"type": "string"}, "level": {"$ref": "#/$defs/level"}},
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "program_detach": {
+      "description": "Take bots out of the world.",
+      "type": "object",
+      "required": ["op", "bots"],
+      "properties": {
+        "op": {"const": "detach"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "bots": {"type": "array", "items": {"$ref": "#/$defs/bot"}, "maxItems": 100}
+      },
+      "additionalProperties": false
+    },
+    "program_state": {
+      "description": "Ask for everything the bot's client knows.",
+      "type": "object",
+      "required": ["op", "bot"],
+      "properties": {
+        "op": {"const": "state"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "ref": {"$ref": "#/$defs/ref"}
+      },
+      "additionalProperties": false
+    },
+    "program_subscribe": {
+      "description": "Hear only percepts of these kinds; without `kinds`, all.",
+      "type": "object",
+      "required": ["op", "bot"],
+      "properties": {
+        "op": {"const": "subscribe"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "kinds": {"type": "array", "items": {"type": "string"}},
+        "ref": {"$ref": "#/$defs/ref"}
+      },
+      "additionalProperties": false
+    },
+    "program_trace": {
+      "description": "Why the bot does what it does, for the admin page; cut after 500 characters.",
+      "type": "object",
+      "required": ["op", "bot", "text"],
+      "properties": {
+        "op": {"const": "trace"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "text": {"type": "string"},
+        "ref": {"$ref": "#/$defs/ref"}
+      },
+      "additionalProperties": false
+    },
+    "program_do": {
+      "description": "Ask a bot to do something. Answered with a `result` of the same `id`.",
+      "anyOf": [
+        {"$ref": "#/$defs/do_move_to"},
+        {"$ref": "#/$defs/do_stop"},
+        {"$ref": "#/$defs/do_face_yaw"},
+        {"$ref": "#/$defs/do_face_target"},
+        {"$ref": "#/$defs/do_target"},
+        {"$ref": "#/$defs/do_attack"},
+        {"$ref": "#/$defs/do_cast"},
+        {"$ref": "#/$defs/do_interact"},
+        {"$ref": "#/$defs/do_activate"},
+        {"$ref": "#/$defs/do_accept_quest"},
+        {"$ref": "#/$defs/do_accept_quest_item"},
+        {"$ref": "#/$defs/do_turn_in"},
+        {"$ref": "#/$defs/do_abandon"},
+        {"$ref": "#/$defs/do_loot"},
+        {"$ref": "#/$defs/do_buy"},
+        {"$ref": "#/$defs/do_sell"},
+        {"$ref": "#/$defs/do_equip"},
+        {"$ref": "#/$defs/do_use_item"},
+        {"$ref": "#/$defs/do_resurrect"},
+        {"$ref": "#/$defs/do_say"},
+        {"$ref": "#/$defs/do_whisper"},
+        {"$ref": "#/$defs/do_emote"},
+        {"$ref": "#/$defs/do_accept_invite"},
+        {"$ref": "#/$defs/do_invite"},
+        {"$ref": "#/$defs/do_leave_group"}
+      ]
+    },
+    "do_move_to": {
+      "description": "Walk in a straight line, up to 200 m.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "pos"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "move_to"},
+        "pos": {"$ref": "#/$defs/position"},
+        "run": {"description": "false: walk.", "type": "boolean"},
+        "interrupt": {"description": "true: go even while the bot casts.", "type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "do_stop": {
+      "description": "Stand still.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "stop"}
+      },
+      "additionalProperties": false
+    },
+    "do_face_yaw": {
+      "description": "Turn to an angle, in radians.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "yaw"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "face"},
+        "yaw": {"type": "number", "exclusiveMinimum": -100, "exclusiveMaximum": 100}
+      },
+      "additionalProperties": false
+    },
+    "do_face_target": {
+      "description": "Turn to a unit.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "target"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "face"},
+        "target": {"$ref": "#/$defs/guid"}
+      },
+      "additionalProperties": false
+    },
+    "do_target": {
+      "description": "Select a unit; null: none.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "target"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "target"},
+        "target": {"type": ["integer", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "do_attack": {
+      "description": "Select a unit and start the default attack.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "target"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "attack"},
+        "target": {"$ref": "#/$defs/guid"}
+      },
+      "additionalProperties": false
+    },
+    "do_cast": {
+      "description": "Use the ability of an action bar slot; without `target`, on the bot itself.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "slot"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "cast"},
+        "target": {"type": ["integer", "null"]},
+        "slot": {"type": "integer", "minimum": 0, "maximum": 47},
+        "release": {"description": "true: let a charging ability go.", "type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "do_interact": {
+      "description": "Talk to a unit, or open its shop.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "target"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "interact"},
+        "target": {"$ref": "#/$defs/guid"},
+        "as": {"const": "vendor"}
+      },
+      "additionalProperties": false
+    },
+    "do_activate": {
+      "description": "Use an object, a node, a quest thing.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "target"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "activate"},
+        "target": {"$ref": "#/$defs/guid"}
+      },
+      "additionalProperties": false
+    },
+    "do_accept_quest": {
+      "description": "Accept a quest somebody near gives.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "quest"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "accept_quest"},
+        "quest": {"type": "integer", "minimum": 1, "maximum": 32767}
+      },
+      "additionalProperties": false
+    },
+    "do_accept_quest_item": {
+      "description": "Accept the quest an item in the bags starts.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "at"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "accept_quest"},
+        "at": {"$ref": "#/$defs/place"},
+        "quest": {"type": "integer", "minimum": 1, "maximum": 32767}
+      },
+      "additionalProperties": false
+    },
+    "do_turn_in": {
+      "description": "Turn in an achieved quest.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "quest"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "turn_in"},
+        "quest": {"type": "integer", "minimum": 1, "maximum": 32767},
+        "reward": {"type": "integer", "minimum": 0, "maximum": 32767}
+      },
+      "additionalProperties": false
+    },
+    "do_abandon": {
+      "description": "Give up a quest.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "quest"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "abandon"},
+        "quest": {"type": "integer", "minimum": 1, "maximum": 32767}
+      },
+      "additionalProperties": false
+    },
+    "do_loot": {
+      "description": "Take everything near that is the bot's.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "loot"}
+      },
+      "additionalProperties": false
+    },
+    "do_buy": {
+      "description": "Buy from the open shop.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "index"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "buy"},
+        "index": {"type": "integer", "minimum": 0, "maximum": 10000},
+        "count": {"type": "integer", "minimum": 1, "maximum": 250}
+      },
+      "additionalProperties": false
+    },
+    "do_sell": {
+      "description": "Sell an item to the open shop.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "at"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "sell"},
+        "at": {"$ref": "#/$defs/place"}
+      },
+      "additionalProperties": false
+    },
+    "do_equip": {
+      "description": "Wear an item.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "at", "slot"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "equip"},
+        "at": {"$ref": "#/$defs/place"},
+        "slot": {"type": "integer", "minimum": 0, "maximum": 60}
+      },
+      "additionalProperties": false
+    },
+    "do_use_item": {
+      "description": "Use an item; without `target`, on the bot itself.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "at"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "use_item"},
+        "at": {"$ref": "#/$defs/place"},
+        "target": {"type": ["integer", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "do_resurrect": {
+      "description": "Get up again.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "resurrect"}
+      },
+      "additionalProperties": false
+    },
+    "do_say": {
+      "description": "Speak near the bot, or in its group.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "text"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "say"},
+        "text": {
+          "description": "Not empty, and not starting with ! or /: a bot gives no chat commands.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^\\s*[^\\s!/]"
+        },
+        "channel": {"enum": ["say", "party"]}
+      },
+      "additionalProperties": false
+    },
+    "do_whisper": {
+      "description": "Answer somebody who whispered to the bot in the last 10 minutes.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "to", "text"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "whisper"},
+        "to": {"type": "string", "minLength": 1, "maxLength": 99},
+        "text": {
+          "description": "Not empty, and not starting with ! or /: a bot gives no chat commands.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^\\s*[^\\s!/]"
+        }
+      },
+      "additionalProperties": false
+    },
+    "do_emote": {
+      "description": "Show an emote.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "emote"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "emote"},
+        "emote": {"type": "integer", "minimum": 1, "maximum": 16383},
+        "target": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295}
+      },
+      "additionalProperties": false
+    },
+    "do_accept_invite": {
+      "description": "Answer a group invitation.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "accept_invite"},
+        "accept": {"description": "false: decline.", "type": "boolean"}
+      },
+      "additionalProperties": false
+    },
+    "do_invite": {
+      "description": "Ask another bot into the group.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent", "name"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "invite"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 99}
+      },
+      "additionalProperties": false
+    },
+    "do_leave_group": {
+      "description": "Leave the group.",
+      "type": "object",
+      "required": ["op", "bot", "id", "intent"],
+      "properties": {
+        "op": {"const": "do"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/ref"},
+        "intent": {"const": "leave_group"}
+      },
+      "additionalProperties": false
+    },
+    "server_welcome": {
+      "description": "The program is signed in.",
+      "type": "object",
+      "required": ["op", "protocol", "session", "world", "limits"],
+      "properties": {
+        "op": {"const": "welcome"},
+        "protocol": {"const": "botlink.v1"},
+        "session": {"type": "string"},
+        "world": {"type": "string"},
+        "limits": {
+          "type": "object",
+          "required": ["online", "owned", "intents_per_s", "logins_per_s"],
+          "properties": {
+            "online": {"type": "integer"},
+            "owned": {"description": "null: no limit.", "type": ["integer", "null"]},
+            "intents_per_s": {"type": "number"},
+            "logins_per_s": {"type": "number"}
+          }
+        }
+      }
+    },
+    "server_pong": {
+      "description": "The answer to `ping`.",
+      "type": "object",
+      "required": ["op", "ref"],
+      "properties": {"op": {"const": "pong"}, "ref": {"$ref": "#/$defs/echoed_ref"}}
+    },
+    "server_created": {
+      "description": "A result for each bot of `create`, in order.",
+      "type": "object",
+      "required": ["op", "ref", "results"],
+      "properties": {
+        "op": {"const": "created"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "results": {"type": "array", "items": {"$ref": "#/$defs/made"}}
+      }
+    },
+    "server_deleted": {
+      "description": "A result for each name of `delete`, in order.",
+      "type": "object",
+      "required": ["op", "ref", "results"],
+      "properties": {
+        "op": {"const": "deleted"},
+        "ref": {"$ref": "#/$defs/ref"},
+        "results": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["ok", "character"],
+                "properties": {"ok": {"const": true}, "character": {"type": "string"}}
+              },
+              {
+                "type": "object",
+                "required": ["ok", "reason"],
+                "properties": {
+                  "ok": {"const": false},
+                  "character": {"type": "string"},
+                  "reason": {
+                    "description": "Programs must ignore reasons they do not know.",
+                    "type": "string",
+                    "examples": ["no_such_bot", "online", "invalid", "failed"]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "server_list": {
+      "description": "The owner's bots.",
+      "type": "object",
+      "required": ["op", "ref", "bots"],
+      "properties": {
+        "op": {"const": "list"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "bots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "character",
+              "level",
+              "online",
+              "assigned_level",
+              "class",
+              "race",
+              "faction",
+              "path"
+            ],
+            "properties": {
+              "character": {"type": "string"},
+              "level": {"type": "integer"},
+              "online": {"type": "boolean"},
+              "assigned_level": {
+                "description": "The level given at `create` or `attach`, null when none was.",
+                "type": ["integer", "null"]
+              },
+              "class": {"$ref": "#/$defs/class"},
+              "race": {"$ref": "#/$defs/race"},
+              "faction": {"$ref": "#/$defs/faction"},
+              "path": {"$ref": "#/$defs/path"}
+            }
+          }
+        }
+      }
+    },
+    "server_queued": {
+      "description": "How many bots of `attach` will enter, and which will not. `attached` or `not_attached` follows for each that will.",
+      "type": "object",
+      "required": ["op", "ref", "count", "eta_ms", "refused"],
+      "properties": {
+        "op": {"const": "queued"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "count": {"type": "integer", "minimum": 0},
+        "eta_ms": {"type": "integer", "minimum": 0},
+        "refused": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["character", "ok", "reason"],
+            "properties": {
+              "character": {"type": ["string", "null"]},
+              "ok": {"const": false},
+              "reason": {
+                "description": "Programs must ignore reasons they do not know.",
+                "type": "string",
+                "examples": [
+                  "bots_off",
+                  "seed_not_allowed",
+                  "no_such_bot",
+                  "invalid",
+                  "already_attached",
+                  "leaving",
+                  "world_full",
+                  "limit_online",
+                  "level_above_owner",
+                  "level_too_low"
+                ]
+              },
+              "field": {"description": "The field that is wrong.", "type": "string"},
+              "choices": {"type": "array", "items": {"type": "string"}},
+              "max": {"type": "integer"},
+              "min": {"type": "integer"},
+              "retry_ms": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
+      }
+    },
+    "server_attached": {
+      "description": "The bot is in the world.",
+      "type": "object",
+      "required": ["op", "ref", "bot", "character", "self", "tier"],
+      "properties": {
+        "op": {"const": "attached"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "character": {"type": "string"},
+        "self": {"$ref": "#/$defs/self"},
+        "tier": {"$ref": "#/$defs/tier"}
+      }
+    },
+    "server_not_attached": {
+      "description": "The bot did not enter.",
+      "type": "object",
+      "required": ["op", "ref", "character", "reason"],
+      "properties": {
+        "op": {"const": "not_attached"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "character": {"type": "string"},
+        "reason": {
+          "description": "Programs must ignore reasons they do not know.",
+          "type": "string",
+          "examples": ["bots_off", "login_failed"]
+        }
+      }
+    },
+    "server_detaching": {
+      "description": "The answer to `detach`. `detached` follows for each bot.",
+      "type": "object",
+      "required": ["op", "ref", "bots", "unknown"],
+      "properties": {
+        "op": {"const": "detaching"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "bots": {"type": "array", "items": {"$ref": "#/$defs/bot"}},
+        "unknown": {
+          "type": "array",
+          "items": {"description": "What the request named and the connection does not have."}
+        }
+      }
+    },
+    "server_detached": {
+      "description": "The bot left the world.",
+      "type": "object",
+      "required": ["op", "bot", "reason"],
+      "properties": {
+        "op": {"const": "detached"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "reason": {
+          "description": "Programs must ignore reasons they do not know.",
+          "type": "string",
+          "examples": ["asked", "kicked", "bots_off", "cut_off", "disconnected", "overloaded", "crashed"]
+        }
+      }
+    },
+    "server_tier": {
+      "description": "How awake the server lets the bot be.",
+      "type": "object",
+      "required": ["op", "bot", "tier"],
+      "properties": {
+        "op": {"const": "tier"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "tier": {"$ref": "#/$defs/tier"}
+      }
+    },
+    "server_result": {
+      "description": "The answer to a `do`.",
+      "type": "object",
+      "required": ["op", "bot", "id", "ok"],
+      "properties": {
+        "op": {"const": "result"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "id": {"$ref": "#/$defs/echoed_ref"},
+        "ok": {"type": "boolean"},
+        "state": {
+          "description": "`sent`: the request went out as a click does. `moving`: `arrived` or `stopped` follows.",
+          "enum": ["sent", "moving"]
+        },
+        "eta_ms": {"type": "integer", "minimum": 0},
+        "cast": {"description": "The cast that began.", "type": "integer"},
+        "reason": {
+          "description": "Why not; only with `ok` false. Programs must ignore reasons they do not know.",
+          "type": "string",
+          "examples": [
+            "yield_to_player",
+            "throttled",
+            "quiet",
+            "parked",
+            "cast_refused",
+            "replaced",
+            "no_answer",
+            "starts_quest",
+            "not_a_quest_item",
+            "casting",
+            "loading",
+            "dead",
+            "not_dead",
+            "not_in_view",
+            "too_far",
+            "empty_slot",
+            "no_vendor",
+            "no_such_item",
+            "no_such_quest",
+            "quest_not_achieved",
+            "no_invitation",
+            "no_group",
+            "not_a_bot",
+            "not_spoken_to",
+            "channel_off",
+            "invalid",
+            "unknown_intent"
+          ]
+        },
+        "retry_ms": {
+          "description": "Of `throttled` and `quiet`: ask again after this.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "why": {
+          "description": "Of `cast_refused`.",
+          "type": "string",
+          "examples": [
+            "cooldown",
+            "no_resource",
+            "no_target",
+            "no_line_of_sight",
+            "no_charges",
+            "prerequisite",
+            "controlled",
+            "moving",
+            "already_casting",
+            "unknown_spell",
+            "cancelled",
+            "dead",
+            "other"
+          ]
+        },
+        "code": {"description": "Of `cast_refused`: the game's own number.", "type": "integer"},
+        "field": {"description": "The field that is wrong.", "type": "string"},
+        "max": {"type": "number"},
+        "quest": {"type": "integer"}
+      }
+    },
+    "server_state": {
+      "description": "Everything the bot's client knows.",
+      "type": "object",
+      "required": ["op", "bot", "ref", "state"],
+      "properties": {
+        "op": {"const": "state"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "state": {
+          "type": "object",
+          "required": ["self", "quests", "completed", "items", "money", "abilities", "group", "units"],
+          "properties": {
+            "self": {"$ref": "#/$defs/self"},
+            "quests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["quest", "state", "objectives"],
+                "properties": {
+                  "quest": {"type": "integer"},
+                  "state": {"$ref": "#/$defs/quest_state"},
+                  "objectives": {"$ref": "#/$defs/counts"}
+                }
+              }
+            },
+            "completed": {"type": "array", "items": {"type": "integer"}},
+            "items": {"type": "array", "items": {"$ref": "#/$defs/item"}},
+            "money": {"$ref": "#/$defs/counts"},
+            "abilities": {"$ref": "#/$defs/counts"},
+            "group": {"$ref": "#/$defs/group"},
+            "units": {"type": "array", "items": {"$ref": "#/$defs/unit"}}
+          }
+        }
+      }
+    },
+    "server_see": {
+      "description": "What the bot perceived, in order.",
+      "type": "object",
+      "required": ["op", "bot", "t", "ev"],
+      "properties": {
+        "op": {"const": "see"},
+        "bot": {"$ref": "#/$defs/bot"},
+        "t": {"description": "Milliseconds since the bot entered.", "type": "integer", "minimum": 0},
+        "ev": {"type": "array", "items": {"$ref": "#/$defs/percept"}, "minItems": 1}
+      }
+    },
+    "server_error": {
+      "description": "Something is wrong. Ten in a second close the connection.",
+      "type": "object",
+      "required": ["op", "reason"],
+      "properties": {
+        "op": {"const": "error"},
+        "ref": {"$ref": "#/$defs/echoed_ref"},
+        "reason": {
+          "description": "The message was not understood, or the connection closes. Programs must ignore reasons they do not know.",
+          "type": "string",
+          "examples": [
+            "malformed",
+            "invalid",
+            "unknown_op",
+            "no_such_bot",
+            "already_signed_in",
+            "sign_in_first",
+            "not_accepted",
+            "unknown_protocol",
+            "silent",
+            "too_many_errors",
+            "too_slow",
+            "cut_off"
+          ]
+        }
+      }
+    },
+    "percept": {
+      "description": "A list: its kind, then its values.",
+      "anyOf": [
+        {"$ref": "#/$defs/see_enter"},
+        {"$ref": "#/$defs/see_leave"},
+        {"$ref": "#/$defs/see_pos"},
+        {"$ref": "#/$defs/see_hp"},
+        {"$ref": "#/$defs/see_level"},
+        {"$ref": "#/$defs/see_dead"},
+        {"$ref": "#/$defs/see_combat"},
+        {"$ref": "#/$defs/see_target"},
+        {"$ref": "#/$defs/see_cast_start"},
+        {"$ref": "#/$defs/see_cast_end"},
+        {"$ref": "#/$defs/see_damage"},
+        {"$ref": "#/$defs/see_heal"},
+        {"$ref": "#/$defs/see_cooldown"},
+        {"$ref": "#/$defs/see_abilities"},
+        {"$ref": "#/$defs/see_arrived"},
+        {"$ref": "#/$defs/see_stopped"},
+        {"$ref": "#/$defs/see_quest"},
+        {"$ref": "#/$defs/see_objective"},
+        {"$ref": "#/$defs/see_loot"},
+        {"$ref": "#/$defs/see_looted"},
+        {"$ref": "#/$defs/see_item"},
+        {"$ref": "#/$defs/see_xp"},
+        {"$ref": "#/$defs/see_vendor"},
+        {"$ref": "#/$defs/see_dialog"},
+        {"$ref": "#/$defs/see_refused"},
+        {"$ref": "#/$defs/see_resurrect"},
+        {"$ref": "#/$defs/see_chat"},
+        {"$ref": "#/$defs/see_invited"},
+        {"$ref": "#/$defs/see_group"},
+        {"$ref": "#/$defs/see_ready_check"},
+        {"$ref": "#/$defs/see_world"},
+        {"$ref": "#/$defs/see_self"},
+        {"$ref": "#/$defs/see_unknown"}
+      ]
+    },
+    "see_enter": {
+      "description": "A unit came into view.",
+      "type": "array",
+      "prefixItems": [{"const": "enter"}, {"$ref": "#/$defs/guid"}, {"$ref": "#/$defs/unit"}],
+      "minItems": 3
+    },
+    "see_leave": {
+      "description": "A unit is out of view.",
+      "type": "array",
+      "prefixItems": [{"const": "leave"}, {"$ref": "#/$defs/guid"}],
+      "minItems": 2
+    },
+    "see_pos": {
+      "description": "Where a unit is.",
+      "type": "array",
+      "prefixItems": [{"const": "pos"}, {"$ref": "#/$defs/guid"}, {"$ref": "#/$defs/position"}],
+      "minItems": 3
+    },
+    "see_hp": {
+      "description": "A unit's health.",
+      "type": "array",
+      "prefixItems": [{"const": "hp"}, {"$ref": "#/$defs/guid"}, {"$ref": "#/$defs/share"}],
+      "minItems": 3
+    },
+    "see_level": {
+      "description": "A unit's level.",
+      "type": "array",
+      "prefixItems": [{"const": "level"}, {"$ref": "#/$defs/guid"}, {"type": "integer"}],
+      "minItems": 3
+    },
+    "see_dead": {
+      "description": "A unit died or lives again.",
+      "type": "array",
+      "prefixItems": [{"const": "dead"}, {"$ref": "#/$defs/guid"}, {"type": "boolean"}],
+      "minItems": 3
+    },
+    "see_combat": {
+      "description": "A unit is in a fight or out of it.",
+      "type": "array",
+      "prefixItems": [{"const": "combat"}, {"$ref": "#/$defs/guid"}, {"type": "boolean"}],
+      "minItems": 3
+    },
+    "see_target": {
+      "description": "Whom a unit has selected.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "target"},
+        {"$ref": "#/$defs/guid"},
+        {"description": "0: none.", "type": "integer", "minimum": 0}
+      ],
+      "minItems": 3
+    },
+    "see_cast_start": {
+      "description": "A unit casts; `telegraphs` are drawn on the ground.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "cast_start"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "object",
+          "required": ["cast", "spell", "target", "telegraphs"],
+          "properties": {
+            "cast": {"type": "integer"},
+            "spell": {"type": "integer"},
+            "target": {"$ref": "#/$defs/guid"},
+            "telegraphs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "pos", "yaw"],
+                "properties": {
+                  "id": {"type": "integer"},
+                  "pos": {"$ref": "#/$defs/position"},
+                  "yaw": {"type": "number"}
+                }
+              }
+            }
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_cast_end": {
+      "description": "A cast is over.",
+      "type": "array",
+      "prefixItems": [{"const": "cast_end"}, {"type": "integer"}],
+      "minItems": 2
+    },
+    "see_damage": {
+      "description": "A unit was hit.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "damage"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "object",
+          "required": ["amount", "by", "killed"],
+          "properties": {
+            "amount": {"type": "integer"},
+            "by": {
+              "description": "The unit that did it, null when the bot did not see the cast.",
+              "type": ["integer", "null"]
+            },
+            "killed": {"type": "boolean"},
+            "cast": {"type": "integer"},
+            "shield": {"type": "integer"},
+            "spell": {"type": "integer"}
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_heal": {
+      "description": "A unit was healed.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "heal"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "object",
+          "required": ["amount", "by"],
+          "properties": {
+            "amount": {"type": "integer"},
+            "by": {"type": ["integer", "null"]},
+            "spell": {"type": "integer"}
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_cooldown": {
+      "description": "A spell's cooldown began; milliseconds.",
+      "type": "array",
+      "prefixItems": [{"const": "cooldown"}, {"type": "integer"}, {"type": "integer", "minimum": 0}],
+      "minItems": 3
+    },
+    "see_abilities": {
+      "description": "The action bar: spell by slot.",
+      "type": "array",
+      "prefixItems": [{"const": "abilities"}, {"$ref": "#/$defs/counts"}],
+      "minItems": 2
+    },
+    "see_arrived": {
+      "description": "The `move_to` with this id ended where it should.",
+      "type": "array",
+      "prefixItems": [{"const": "arrived"}, {"$ref": "#/$defs/echoed_ref"}],
+      "minItems": 2
+    },
+    "see_stopped": {
+      "description": "The `move_to` with this id ended before.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "stopped"},
+        {"$ref": "#/$defs/echoed_ref"},
+        {
+          "description": "Programs must ignore words they do not know.",
+          "type": "string",
+          "examples": ["stop", "new_move", "moved", "dead", "world_change"]
+        }
+      ],
+      "minItems": 3
+    },
+    "see_quest": {
+      "description": "A quest changed.",
+      "type": "array",
+      "prefixItems": [{"const": "quest"}, {"type": "integer"}, {"$ref": "#/$defs/quest_state"}],
+      "minItems": 3
+    },
+    "see_objective": {
+      "description": "An objective of a quest: its index and its progress.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "objective"},
+        {"type": "integer"},
+        {"type": "integer", "minimum": 0},
+        {"type": "integer"}
+      ],
+      "minItems": 4
+    },
+    "see_loot": {
+      "description": "A unit has something to take.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "loot"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["unit", "type", "item", "count", "roll"],
+            "properties": {
+              "unit": {"$ref": "#/$defs/guid"},
+              "type": {"type": "integer"},
+              "item": {"type": "integer"},
+              "count": {"type": "integer"},
+              "roll": {"description": "Players roll for it.", "type": "boolean"}
+            }
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_looted": {
+      "description": "A unit took something.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "looted"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "object",
+          "required": ["type", "item", "count"],
+          "properties": {
+            "type": {"type": "integer"},
+            "item": {"type": "integer"},
+            "count": {"type": "integer"}
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_item": {
+      "description": "An item came into the bags.",
+      "type": "array",
+      "prefixItems": [{"const": "item"}, {"$ref": "#/$defs/item"}],
+      "minItems": 2
+    },
+    "see_xp": {
+      "description": "Experience gained.",
+      "type": "array",
+      "prefixItems": [{"const": "xp"}, {"type": "integer"}],
+      "minItems": 2
+    },
+    "see_vendor": {
+      "description": "A shop is open.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "vendor"},
+        {"$ref": "#/$defs/guid"},
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "item"],
+            "properties": {"index": {"type": "integer"}, "item": {"type": "integer"}}
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_dialog": {
+      "description": "A unit talks to the bot.",
+      "type": "array",
+      "prefixItems": [{"const": "dialog"}, {"$ref": "#/$defs/guid"}],
+      "minItems": 2
+    },
+    "see_refused": {
+      "description": "The game's error message number.",
+      "type": "array",
+      "prefixItems": [{"const": "refused"}, {"type": "integer"}],
+      "minItems": 2
+    },
+    "see_resurrect": {
+      "description": "The bot may get up again.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "resurrect"},
+        {
+          "type": "object",
+          "required": ["cost", "wait_ms", "wake_here_ms"],
+          "properties": {
+            "cost": {"type": "integer"},
+            "wait_ms": {"type": "integer"},
+            "wake_here_ms": {"type": "integer"}
+          }
+        }
+      ],
+      "minItems": 2
+    },
+    "see_chat": {
+      "description": "Somebody spoke.",
+      "type": "array",
+      "prefixItems": [
+        {"const": "chat"},
+        {"enum": ["say", "yell", "whisper", "party"]},
+        {
+          "type": "object",
+          "required": ["from", "unit", "text"],
+          "properties": {
+            "from": {"type": "string"},
+            "unit": {"$ref": "#/$defs/guid"},
+            "text": {"type": "string"}
+          }
+        }
+      ],
+      "minItems": 3
+    },
+    "see_invited": {
+      "description": "Somebody asked the bot into a group.",
+      "type": "array",
+      "prefixItems": [{"const": "invited"}, {"type": ["string", "null"]}],
+      "minItems": 2
+    },
+    "see_group": {
+      "description": "The bot's group changed; null: it has none.",
+      "type": "array",
+      "prefixItems": [{"const": "group"}, {"$ref": "#/$defs/group"}],
+      "minItems": 2
+    },
+    "see_ready_check": {
+      "description": "A group member asks whether all are ready.",
+      "type": "array",
+      "prefixItems": [{"const": "ready_check"}, {"type": "integer"}],
+      "minItems": 2
+    },
+    "see_world": {
+      "description": "The world the bot is in. Units seen before are gone.",
+      "type": "array",
+      "prefixItems": [{"const": "world"}, {"type": "integer"}, {"$ref": "#/$defs/position"}],
+      "minItems": 3
+    },
+    "see_self": {
+      "description": "The id of the bot's own unit in this world.",
+      "type": "array",
+      "prefixItems": [{"const": "self"}, {"$ref": "#/$defs/guid"}],
+      "minItems": 2
+    },
+    "see_unknown": {
+      "description": "A percept of a later server. Programs must ignore it.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "not": {
+            "enum": [
+              "enter",
+              "leave",
+              "pos",
+              "hp",
+              "level",
+              "dead",
+              "combat",
+              "target",
+              "cast_start",
+              "cast_end",
+              "damage",
+              "heal",
+              "cooldown",
+              "abilities",
+              "arrived",
+              "stopped",
+              "quest",
+              "objective",
+              "loot",
+              "looted",
+              "item",
+              "xp",
+              "vendor",
+              "dialog",
+              "refused",
+              "resurrect",
+              "chat",
+              "invited",
+              "group",
+              "ready_check",
+              "world",
+              "self"
+            ]
+          }
+        }
+      ],
+      "minItems": 1
+    },
+    "ref": {
+      "description": "The program's own number or string for a request; the answer carries it.",
+      "type": ["integer", "string"]
+    },
+    "echoed_ref": {
+      "description": "The `ref` of the request, null when it had none.",
+      "type": ["integer", "string", "null"]
+    },
+    "bot": {"description": "The id the server gave a bot at `attached`, such as b-7.", "type": "string"},
+    "guid": {"description": "A unit in the world.", "type": "integer", "minimum": 0},
+    "position": {
+      "description": "x, y (up), z in metres.",
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "share": {
+      "description": "A share from 0 to 1; null when it is not known.",
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "place": {
+      "description": "A place in the bags: location (1 the bags, 0 what the bot wears) and index.",
+      "type": "array",
+      "items": {"type": "integer", "minimum": 0},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "level": {"type": "integer", "minimum": 1, "maximum": 50},
+    "class": {"enum": ["warrior", "engineer", "esper", "medic", "stalker", "spellslinger"]},
+    "faction": {"enum": ["exile", "dominion"]},
+    "race": {"enum": ["human", "granok", "aurin", "mordesh", "cassian", "draken", "mechari", "chua"]},
+    "path": {"enum": ["soldier", "settler", "scientist", "explorer"]},
+    "tier": {"enum": ["hot", "warm", "parked"]},
+    "counts": {
+      "description": "Numbers by a number written as a string.",
+      "type": "object",
+      "additionalProperties": {"type": "integer"}
+    },
+    "unit": {
+      "description": "A unit as the bot's client sees it.",
+      "type": "object",
+      "required": ["kind", "name", "level", "pos", "hp", "stance"],
+      "properties": {
+        "guid": {"$ref": "#/$defs/guid"},
+        "kind": {"enum": ["creature", "node", "loot", "player", "ghost", "object"]},
+        "name": {"type": ["string", "null"]},
+        "level": {"type": "integer", "minimum": 0},
+        "pos": {"anyOf": [{"$ref": "#/$defs/position"}, {"type": "null"}]},
+        "hp": {"$ref": "#/$defs/share"},
+        "stance": {"enum": ["hostile", "neutral", "friendly"]},
+        "id": {"description": "The creature's number in the client's tables.", "type": "integer"},
+        "bot": {"description": "Of a player: whether it is a bot.", "type": "boolean"}
+      }
+    },
+    "self": {
+      "description": "The bot itself.",
+      "type": "object",
+      "required": ["guid", "name", "class", "level", "xp", "world", "pos", "hp", "dead"],
+      "properties": {
+        "guid": {"$ref": "#/$defs/guid"},
+        "name": {"type": "string"},
+        "class": {"$ref": "#/$defs/class"},
+        "level": {"type": "integer", "minimum": 1},
+        "xp": {"type": "integer"},
+        "world": {"type": "integer"},
+        "pos": {"$ref": "#/$defs/position"},
+        "hp": {"$ref": "#/$defs/share"},
+        "dead": {"type": "boolean"}
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["item", "count", "at"],
+      "properties": {
+        "item": {"type": "integer"},
+        "count": {"type": "integer"},
+        "at": {"$ref": "#/$defs/place"},
+        "starts_quest": {"description": "The quest that using the item offers.", "type": "integer"}
+      }
+    },
+    "group": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["leader", "members"],
+          "properties": {
+            "leader": {"type": ["integer", "string", "null"]},
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["character", "name", "level", "leader"],
+                "properties": {
+                  "character": {"type": "integer"},
+                  "name": {"type": "string"},
+                  "level": {"type": "integer"},
+                  "leader": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "quest_state": {"enum": ["accepted", "achieved", "completed", "botched", "gone"]},
+    "new_bot": {
+      "description": "What is left out is chosen at random.",
+      "type": "object",
+      "required": ["class", "faction"],
+      "properties": {
+        "class": {"$ref": "#/$defs/class"},
+        "faction": {"$ref": "#/$defs/faction"},
+        "race": {"$ref": "#/$defs/race"},
+        "sex": {"enum": ["male", "female"]},
+        "path": {"$ref": "#/$defs/path"},
+        "start": {"enum": ["nexus", "tutorial"]},
+        "level": {"$ref": "#/$defs/level"}
+      },
+      "additionalProperties": false
+    },
+    "made": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["ok", "character", "level", "class", "race", "faction", "path"],
+          "properties": {
+            "ok": {"const": true},
+            "character": {"type": "string"},
+            "level": {"type": "integer"},
+            "class": {"$ref": "#/$defs/class"},
+            "race": {"$ref": "#/$defs/race"},
+            "faction": {"$ref": "#/$defs/faction"},
+            "path": {"$ref": "#/$defs/path"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["ok", "reason"],
+          "properties": {
+            "ok": {"const": false},
+            "reason": {
+              "description": "Programs must ignore reasons they do not know.",
+              "type": "string",
+              "examples": [
+                "invalid",
+                "limit_owned",
+                "level_above_owner",
+                "no_such_character",
+                "creation_failed",
+                "failed"
+              ]
+            },
+            "field": {"description": "The field that is wrong.", "type": "string"},
+            "choices": {"type": "array", "items": {"type": "string"}},
+            "max": {"type": "integer"},
+            "min": {"type": "integer"},
+            "retry_ms": {"type": "integer", "minimum": 0}
+          }
+        }
+      ]
+    }
+  }
+}
