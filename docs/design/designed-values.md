@@ -17917,15 +17917,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `EntityCommandHandler`. Provenance guess (the movement), reference and derived (the unit, its place and its path).
   Status: designed; not yet tried in a client.
 - **Lifts: the elevators of Exo-Site N22 and of the Algoroc excavation cliff** (2026-12-13, GitHub #932, reports 1000,
-  1015, 1288, 1290, 1418, 1454, 1571, 1574, 1621, 1659). Four more Platform units ride the client's own splines in world
+  1015, 1288, 1290, 1418, 1454, 1571, 1574, 1621, 1659). Three more Platform units ride the client's own splines in world
   51, with the Arboretum lift's rules above (the same waits, reach and calls): the two cars of the Eldan Excavation Site
   cliff in Algoroc (Creature2 18340, Spline2 4641 up and 4642 down, 46.8 m in about 16.7 s; the capture parked one car
   at each spline's start, within 3 m), the lift up towards Annihilator Silo N22 in Celestion (53664, Spline2 17245, 79.3 m
-  straight up in 20 s; the capture parked it at the top), and the elevator on the approach from Camp Viridian (33523,
-  "N22 Elevator", Spline2 9889, 31.3 m in 13.1 s). The last has no capture: the unit on that spline is our reading of its
-  Creature2 name, and it shares its display with 53664. Each rests at its spline's start (for 4642, 9889: the top) and
-  faces as the spline's first travelled node does. Where: `designed_lifts.json`. Provenance guess (the movement and
-  33523's place), reference (the units, their splines, three captured places). Status: designed; not yet tried in a client.
+  straight up in 20 s; the capture parked it at the top). Each rests at its spline's start (for 4642: the top) and
+  faces as the spline's first travelled node does. Where: `designed_lifts.json`. Provenance guess (the movement),
+  reference (the units, their splines, the captured places). Status: designed; not yet tried in a client.
+  Until 2027-01-01 the elevator on the approach from Camp Viridian was a fourth (33523, "N22 Elevator", Spline2 9889, 31.3 m
+  in 8.1 s), in the belief that no capture has it. The capture has it at (2741.2, -963.0, -1647.3), halfway, on that spline in
+  mode 6, which goes back and forth. So it runs by itself as the other captured platforms do (`Zone.Platforms`), and
+  stands 10 s at each end, the spline's own 5 s on coming and on going (#4142). Status: reference (the unit, its spline and its mode).
 
 - **Lifts: the platforms of the Corrupted Installations** (2026-12-20, GitHub #2600, report 3164). The 16 Corrupted
   Generators (Creature2 38488) of "Cutting the Power" (7898 Dominion, 8042 Exile) stand on ledges about 52 m above the

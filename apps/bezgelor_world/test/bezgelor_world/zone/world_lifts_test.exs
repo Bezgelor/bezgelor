@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
   GitHub #932 (reports 1000, 1015, 1288, 1290, 1418, 1454, 1571, 1574, 1621, 1659): the elevators of Exo-Site N22
   (Celestion) and of the cliff at Algoroc's Eldan Excavation Site were missing. Each is a Platform unit on one of the
   client's own splines (`designed_lifts.json`, `Zone.Lifts`): the Algoroc cars and the N22 lift up towards the silo
-  were captured at their spline's end; the N22 approach elevator is our reading of its Creature2 name.
+  were captured at their spline's end. The N22 elevator on the approach from Camp Viridian was captured on its way, and runs
+  by itself (`Zone.Platforms`, #4142).
   """
   use ExUnit.Case, async: true
 
@@ -12,12 +13,11 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
 
   @world 51
 
-  # {creature, spline, the capture's parked place or nil}
+  # {creature, spline, the capture's parked place}
   @lifts [
     {18_340, 4641, {4420.89, -1106.93, -3966.96}},
     {18_340, 4642, {4398.93, -1060.17, -3987.43}},
-    {53_664, 17_245, {2939.4, -890.6, -1914.38}},
-    {33_523, 9889, nil}
+    {53_664, 17_245, {2939.4, -890.6, -1914.38}}
   ]
 
   defp dist({ax, ay, az}, {bx, by, bz}),
@@ -61,10 +61,10 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     end
   end
 
-  test "the zone spawns all four as plain Platform units" do
+  test "the zone spawns all three as plain Platform units" do
     {:ok, defs, designed} = Creatures.world_spawn_defs(@world)
     lifts = for d <- defs, d[:lift], do: d
-    assert length(lifts) == 4
+    assert length(lifts) == 3
 
     for d <- lifts do
       assert d in designed
@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     end
   end
 
-  # The captured cars of 18340, 53664 and 33523 are Platform units with a captured spline
+  # The captured cars of 18340 and 53664 are Platform units with a captured spline
   # (`Zone.Platforms`) and so is each designed lift above: one car on one spline is one unit. The
   # overlap check does not see it (the lift rests at its spline's start, 2 to 80 m from where the
   # capture parked its car), so two cars stood at each end of the Algoroc cliff, one called by a
@@ -113,7 +113,8 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
       lifts = for r <- Lifts.for_world(@world), do: {r["creature_id"], r["spline"]}
 
       assert Enum.any?(defs, &(&1.creature_id == 53_664 and &1[:platform_spline]))
-      assert Enum.any?(defs, &(&1.creature_id == 33_523 and &1[:platform_spline]))
+      assert Enum.count(defs, &(&1.creature_id == 33_523 and &1[:platform_spline])) == 3
+      refute Enum.any?(defs, &(&1.creature_id == 33_523 and &1[:lift]))
 
       kept = for d <- defs, d[:platform_spline], do: {d.creature_id, d.platform_spline.spline_id}
       assert kept != []

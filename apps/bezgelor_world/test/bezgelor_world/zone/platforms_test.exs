@@ -17,6 +17,8 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
   @skyboat 20_236
   # The N22 lift under report 1000's feet.
   @n22_at {3125.0, -946.0, -1792.0}
+  # The one on the approach from Camp Viridian, where the capture has it: halfway.
+  @approach_at {2741.2, -963.0, -1647.3}
 
   defp defs(world) do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
@@ -41,14 +43,14 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
 
   test "every captured platform with a path is spawned, the doors aside" do
     counts = for world <- [22, 51, 1061], into: %{}, do: {world, length(defs(world))}
-    # 51: 46 captured, less the 4 that a designed lift is (Zone.Lifts, world_lifts_test.exs)
-    assert counts == %{22 => 22, 51 => 42, 1061 => 25}
+    # 51: 46 captured, less the 3 that a designed lift is (Zone.Lifts, world_lifts_test.exs)
+    assert counts == %{22 => 22, 51 => 43, 1061 => 25}
 
     ids = for world <- [22, 51, 1061], d <- defs(world), uniq: true, do: d.creature_id
     assert length(ids) == 22
     refute @door in ids
 
-    assert Enum.count(defs(51), &(&1.creature_id == @n22)) == 2
+    assert Enum.count(defs(51), &(&1.creature_id == @n22)) == 3
     for id <- @walkers_bluff, do: assert(Enum.any?(defs(51), &(&1.creature_id == id)), "#{id}")
     for d <- defs(51), do: assert(d.entity_type == 11 and d.plain and d.keep_height)
   end
@@ -344,6 +346,21 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     assert Enum.any?(rest, &match?({:server_entity_command, _}, &1))
   end
 
+  # GitHub #4142: this one waited at the top for a player to stand on it or on the 2.5 m it comes down on. The player of
+  # the report stood at its foot, 5.6 m from there.
+  test "the N22 lift on the approach from Camp Viridian comes down to its foot by itself, and stands 10 s at each end" do
+    {_, lift} = find(loaded(51, 0), @n22, @approach_at)
+    assert lift.spline.spline_id == 9889
+    foot = {2740.28, -980.48, -1647.8}
+    top = {2735.75, -949.2, -1649.65}
+
+    # Every half second of a round (36.3 s).
+    places = for s <- 0..72, do: Platforms.position(lift, s * 500)
+
+    for stop <- [foot, top],
+        do: assert(Enum.count(places, &(dist(&1, stop) < 0.1)) in 18..22, inspect(stop))
+  end
+
   test "a platform turns as its spline says: the client gets the spline's facing with its path" do
     {_creature, lift} = find(loaded(51, 0), @n22, @n22_at)
     commands = CreatureMovement.platform_commands(lift.spline, 7_200_000)
@@ -360,8 +377,8 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
 
   # Spline2Node facings (quaternions about the up axis) of the paths these units ride.
   @facings [
-    # (The N22 lift at 2741 -1647, Spline2 9889, 135 degrees, is a designed lift now: Zone.Lifts, whose
-    # facing world_lifts_test.exs checks.)
+    # N22 lift at 2741 -1647, Spline2 9889: (0, 0.92388, 0, 0.382683), 135 degrees
+    {@n22, @approach_at, 3 * :math.pi() / 4},
     # N22 lift at 3125 -1792, Spline2 9978: (0, 0.26627, 0, 0.963899)
     {@n22, @n22_at, 2 * :math.atan2(0.26627, 0.963899)},
     # Walker's Bluff elevator, Spline2 16866: (0, 0.571352, 0, 0.820705) where the capture has it

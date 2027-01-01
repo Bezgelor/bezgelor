@@ -70,23 +70,6 @@
    "basis": "Creature2 53664 ('Eldan Platform - Celestion - T2 - MBC') is a Platform unit; the capture (NexusForever world data) has one parked at 2939.40 -890.60 -1914.38, with no spline. The client's Spline2 17245 (world 51) ends 0.02 m from it: it rises straight up 79.3 m from 2939.40 -969.95 -1914.38 to that spot in 20 s, with no wait. The capture saw it at the top; here it rests at the spline's start, the bottom, beside the N22 Nanite Recharger (49555, report 1288). The yaw is the spline's facing (quaternion 0, 0.383, 0, 0.924). What is not in any data: what makes it move and how long it waits; chosen as for the Arboretum lift: it rests at the spline's start, a player standing on it (or at its landing) for 1.5 s calls it, it waits 4 s after arriving and goes back to the start after 15 s with nobody aboard. GitHub #932."
   },
   {
-   "world_id": 51,
-   "creature_id": 33523,
-   "name": "Celestion, Exo-Site N22: the elevator on the approach from Camp Viridian",
-   "entity_type": 11,
-   "area_id": 382,
-   "display_info": 25552,
-   "position": [2735.7468, -949.2034, -1649.6477],
-   "rotation": [2.356196, 0.0, 0.0],
-   "spline": 9889,
-   "dwell_ms": 4000,
-   "board_ms": 1500,
-   "return_ms": 15000,
-   "reach": 2.5,
-   "provenance": "guess",
-   "basis": "No capture has a unit here. Creature2 33523 is described 'N22 Elevator - Celestion T2E2 (Utility)', a Platform unit with the same display group as 53664 (28139, Creature2DisplayInfo 25552), and no other N22 elevator is in the client data. The client's Spline2 9889 (world 51), at Exo-Site N22, waits 5 s at 2735.75 -949.20 -1649.65, descends 31.3 m to 2740.28 -980.48 -1647.80 in 13.1 s and waits 5 s; reports 1000 and 1571 were filed at its foot and its top. The unit on this spline is our reading of the name. It rests at the spline's start, the top. The yaw is the spline's facing (quaternion 0, 0.924, 0, 0.383). What is not in any data: what makes it move and how long it waits; chosen as for the Arboretum lift: it rests at the spline's start, a player standing on it (or at its landing) for 1.5 s calls it, it waits 4 s after arriving and goes back to the start after 15 s with nobody aboard. GitHub #932."
-  },
-  {
    "world_id": 1387,
    "creature_id": 48235,
    "name": "Levian Bay, The Elder Vault: the platform of Hacking the Grid",
