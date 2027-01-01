@@ -12,8 +12,8 @@ defmodule BezgelorWorld.Quest.Foes do
   so the kill never happened (report bot6, all six Dominion lanes).
 
   The rule (designed, docs/design/designed-values.md, Quests): while a player has a quest of one
-  side (Quest2 `questPlayerFactionEnum` 0 Exile or 1 Dominion) whose kill objective (KillCreature 2
-  and 46, KillTargetGroup(s) 8 and 16, kill cluster 15) is active (`QuestLog.objective_active?/3`: the
+  side (Quest2 `questPlayerFactionEnum` 0 Exile or 1 Dominion) whose kill objective (KillCreature 2,
+  KillTargetGroup(s) 8 and 16, kill cluster 15) is active (`QuestLog.objective_active?/3`: the
   quest is Accepted, the objective unfinished and not waiting on a sequential step), each live unit of
   a creature that objective counts and that the player cannot fight (`turn?/2`) turns to Faction2 218
   "Hates Player" (`turned_faction/0`): the player sees it as neutral (no row of the player factions
@@ -48,8 +48,9 @@ defmodule BezgelorWorld.Quest.Foes do
   alias BezgelorWorld.Quest.{Info, KillClusters, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Script.Registry
 
-  # QuestObjectiveType: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup, KillCreature2.
-  @kill_types [2, 8, 15, 16, 46]
+  # QuestObjectiveType: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup. Not 46, which names a rank and no
+  # creature (`ObjectiveRules`).
+  @kill_types [2, 8, 15, 16]
   # QuestObjectiveTypes an activation, use or scan credits (`ObjectiveRules.matches?/3` with
   # `{:activate, creature}`): ActivateEntity, ActivateEntity2, Unknown10, SucceedCSI, the target-group
   # checklists, GatherResource, ActivateTargetGroup, ClientSideInteraction and VirtualCollect.
@@ -59,7 +60,7 @@ defmodule BezgelorWorld.Quest.Foes do
   # Faction2 "Hates Player" (parent 164 NPC).
   @turned_faction 218
 
-  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup, KillCreature2."
+  @doc "The QuestObjectiveTypes of a kill: KillCreature, KillTargetGroups, kill cluster, KillTargetGroup."
   @spec kill_types() :: [non_neg_integer()]
   def kill_types, do: @kill_types
 

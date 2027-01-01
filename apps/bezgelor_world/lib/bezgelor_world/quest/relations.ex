@@ -23,6 +23,10 @@ defmodule BezgelorWorld.Quest.Relations do
   @group_id_groups [10, 11]
   # FactionIdGroup: Creature2 factionIds (`faction_groups/1`).
   @faction_id_group 3
+  # Creature2 unitRaceIds, and the two types that leave something out: creatures and factions (`in_race_group?/2`).
+  @race_id_group 12
+  @not_creatures_group 2
+  @not_factions_group 4
 
   @doc "Creature ids that give `quest_id`."
   @spec givers(non_neg_integer()) :: [non_neg_integer()]
@@ -73,6 +77,28 @@ defmodule BezgelorWorld.Quest.Relations do
       cached(:faction_group_ids, fn -> faction_group_index() |> Map.values() |> Enum.concat() |> MapSet.new() end)
 
     MapSet.member?(groups, group_id)
+  end
+
+  @doc "Does TargetGroup `group_id` name a race (Creature2 `unitRaceId`), itself or through groups of groups?"
+  @spec race_group?(non_neg_integer()) :: boolean()
+  def race_group?(group_id), do: names_race?(group_id, 0)
+
+  @doc """
+  Does TargetGroup `group_id` name a race, and is `creature_id` in it? "Kill 30 Dreg anywhere you can find them"
+  (9880) names group 12511, which leads to race 170.
+
+  A group of type 10 asks for all of its members here, one of type 11 for any: "Kill 30 Yeti" (10103) names group
+  14114, of type 10, whose two members are race 99 and "not of the factions 219 (Friendly To All), 693 and 197". Any
+  of the two would be nearly every creature there is.
+  """
+  @spec in_race_group?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def in_race_group?(group_id, creature_id) do
+    with true <- race_group?(group_id),
+         {:ok, creature} <- Store.get_creature_full(creature_id) do
+      holds?(group_id, creature_id, creature, 0)
+    else
+      _ -> false
+    end
   end
 
   @doc "Creature2 ids whose faction (or an ancestor of it) is in the FactionIdGroup(s) of group `group_id`."
@@ -296,6 +322,55 @@ defmodule BezgelorWorld.Quest.Relations do
         end
     end
   end
+
+  defp names_race?(_group_id, depth) when depth > 4, do: false
+
+  defp names_race?(group_id, depth) do
+    case Store.get(:target_groups, group_id) do
+      {:ok, %{type: @race_id_group}} ->
+        true
+
+      {:ok, %{type: type} = group} when type in @group_id_groups ->
+        Enum.any?(group_data(group), &names_race?(&1, depth + 1))
+
+      _ ->
+        false
+    end
+  end
+
+  defp holds?(_group_id, _creature_id, _creature, depth) when depth > 4, do: false
+
+  defp holds?(group_id, creature_id, creature, depth) do
+    case Store.get(:target_groups, group_id) do
+      {:ok, %{type: @race_id_group} = group} ->
+        Map.get(creature, :unitRaceId, 0) in group_data(group)
+
+      {:ok, %{type: @faction_id_group} = group} ->
+        of_factions?(creature, group)
+
+      {:ok, %{type: @not_factions_group} = group} ->
+        not of_factions?(creature, group)
+
+      {:ok, %{type: @not_creatures_group} = group} ->
+        creature_id not in group_data(group)
+
+      {:ok, %{type: 10} = group} ->
+        Enum.all?(group_data(group), &holds?(&1, creature_id, creature, depth + 1))
+
+      {:ok, %{type: 11} = group} ->
+        Enum.any?(group_data(group), &holds?(&1, creature_id, creature, depth + 1))
+
+      _ ->
+        group_id in target_groups(creature_id)
+    end
+  end
+
+  defp of_factions?(creature, group) do
+    factions = creature |> Map.get(:factionId, 0) |> faction_ancestors(0)
+    Enum.any?(group_data(group), &(&1 in factions))
+  end
+
+  defp group_data(group), do: for(i <- 0..6, m = Map.get(group, :"data#{i}", 0), m != 0, do: m)
 
   defp faction_ancestors(0, _depth), do: []
   defp faction_ancestors(nil, _depth), do: []

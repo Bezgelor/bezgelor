@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Quest.Contracts do
   Accept and Turn In only while the player is at a board (`Contracts.lua`, `ContractsLib.IsAtContractBoard`), so the
   board, the Protostar Contract Dispenser (Creature2 69721, in Thayd and Illium), stands for giver and receiver.
 
-  Only contracts whose step the server counts are given out (`countable?/1`); the others (PvP matches, kills by race,
-  currency earned, world events) are refused with a line that says so, since a contract that never moves would only
+  Only contracts whose step the server counts are given out (`countable?/1`); the others (PvP matches,
+  events that do not run here) are refused with a line that says so, since a contract that never moves would only
   take one of the player's few places.
 
   Not checked: whether the contract is among today's offers, which the client draws by itself.
@@ -16,7 +16,8 @@ defmodule BezgelorWorld.Quest.Contracts do
   """
 
   alias BezgelorData.Paths
-  alias BezgelorWorld.Quest.{ContentSteps, Info}
+  alias BezgelorWorld.Challenge.QuestCredit
+  alias BezgelorWorld.Quest.{ContentSteps, Info, Relations}
 
   @board 69_721
 
@@ -26,6 +27,12 @@ defmodule BezgelorWorld.Quest.Contracts do
 
   @kill_target_groups 8
   @virtual_collect 32
+  # Steps the zone counts whatever their `data`: finished quests (`Quest.FinishedQuestSteps`), kills in quick succession
+  # and interrupts (type 44, a CombatReward), and kills of a rank.
+  @counted_types [39, 44, 46]
+  # Earned currency. Renown only: Prestige is earned in PvP.
+  @earn_currency 42
+  @renown 2
 
   @doc "The Contract Board's Creature2 id."
   @spec board() :: non_neg_integer()
@@ -45,10 +52,14 @@ defmodule BezgelorWorld.Quest.Contracts do
   def countable?(%{objectives: objectives}), do: Enum.all?(objectives, &counted?/1)
 
   defp counted?(%{type: @kill_target_groups, data: group}),
-    do: Paths.target_group_creatures(group) != []
+    do: Paths.target_group_creatures(group) != [] or Relations.race_group?(group)
 
-  defp counted?(%{type: @virtual_collect} = objective),
-    do: Paths.target_group_creatures(Map.get(objective, :target_group) || 0) != []
+  defp counted?(%{type: @virtual_collect} = objective) do
+    group = Map.get(objective, :target_group) || 0
+    Paths.target_group_creatures(group) != [] or Relations.faction_group?(group)
+  end
 
-  defp counted?(%{id: id}), do: ContentSteps.step?(id)
+  defp counted?(%{type: type}) when type in @counted_types, do: true
+  defp counted?(%{type: @earn_currency, data: currency}), do: currency == @renown
+  defp counted?(%{id: id}), do: ContentSteps.step?(id) or QuestCredit.step?(id)
 end

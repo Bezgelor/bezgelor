@@ -12,9 +12,16 @@ defmodule BezgelorWorld.Quest.ContractsTest do
   @exile 167
   @troubleshooter 9894
 
-  # Troubleshooter, Going On an Adventure! and Dungeon Delver; the seven that collect from a creature list; Suicidal
-  # Smackdown, whose five creatures are named.
-  @counted [9894, 9895, 9910, 9911, 9913, 9914, 9929, 9939, 9951, 10_107, 10_514]
+  # What a run of some content does: Troubleshooter, Going On an Adventure! and Dungeon Delver.
+  @content [9894, 9910, 9929]
+  # Collecting from a creature list, and Frosty Souls, whose creatures are named by faction.
+  @collect [9895, 9911, 9913, 9914, 9939, 9951, 10_104, 10_514]
+  # Kills: Suicidal Smackdown names five creatures, Prime Executioner a rank, the others a race.
+  @races [9880, 9881, 9883, 9885, 9947, 9950, 9952, 10_102, 10_103]
+  @kills [9940, 10_107 | @races]
+  # World Renowned, Time Out, Triple Threat, Multiplicity, Five by Five, Choose Your Own Adventure, Guarding the Grove.
+  @deeds [9935, 9936, 9937, 9938, 9890, 9948, 9893]
+  @counted Enum.sort(@content ++ @collect ++ @kills ++ @deeds)
 
   defp ctx(visible, level \\ 50) do
     %{

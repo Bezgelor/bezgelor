@@ -1263,6 +1263,16 @@
      "reason": "The objectives that ask for an adventure: A Thirst for Adventure (10495, 10497) and Going On an Adventure! (9910)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@named_events",
+     "ids": [
+      523,
+      18886
+     ],
+     "issue": "#403",
+     "reason": "The contract Guarding the Grove (quest 9893, objective 18886) asks for the success of public event 523, Guardians of the Grove. Only its text names the event; the row has no unit, group, place or event."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/tag_auras.ex",
      "match": "@not_handed_over",
      "ids": [
