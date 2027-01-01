@@ -67,7 +67,6 @@ defmodule BezgelorWorld.ChallengeStarterTest do
     {442, 30_003},
     {488, 32_242},
     {496, 32_248},
-    {532, 31_372},
     {690, 39_948},
     {708, 40_533},
     {956, 56_446},
@@ -95,9 +94,11 @@ defmodule BezgelorWorld.ChallengeStarterTest do
   end
 
   describe "the rule" do
-    test "leaves out what a script starts: the juice (1039, 1051) and the delivery cannons (1032)" do
-      for id <- [1039, 1051, 1032], do: assert(Challenge.starters(id) == [], "challenge #{id}")
+    test "leaves out what a script starts: the juice (1039, 1051), the delivery cannons (1032), the race (511) and the temple's consoles (532)" do
+      for id <- [1039, 1051, 1032, 511, 532], do: assert(Challenge.starters(id) == [], "challenge #{id}")
       for cannon <- [53_718, 53_719], do: assert(Challenge.started_by(cannon) == [])
+      # (The client offers the terminal on a condition of the challenge, and it is only the way to it.)
+      assert Challenge.started_by(31_372) == []
     end
 
     test "names the starters the client offers" do

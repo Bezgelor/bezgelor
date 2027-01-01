@@ -1100,6 +1100,13 @@
    "basis": "Retail recording: Menelamdir, 'WildStar Part 19 - The Woodhaven Watcher & Gargantuan Troubles', 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1674. Timer at the start: 2:00; 2:00 at the first frame, 1/8 (the first Lolli-Lopp licked started it), 1:58 a second later. The same time in: Kirsti, 'Let's Play WildStar [Part 7] - Creepy Totems and Cute Bunnies', 2014-06-28, https://www.youtube.com/watch?v=RY8AU5eXZic&t=1951."
   },
   {
+   "id": 532,
+   "name": "Temple Consolation Prize",
+   "duration_ms": 60000,
+   "provenance": "reference",
+   "basis": "Retail recording: Ghost Ravenstorm, https://www.youtube.com/watch?v=jI__2rhHVUw&t=8668. Timer at the start: 1:00; 1:00 at 0/2 on the first frame, 0:58 a second later; the same again at 8773. The same time in: BezScemy, 2016-06, https://www.youtube.com/watch?v=sS__6KsjlCk&t=86. All three starts are the use of a console (34191), which did not count, and none of the ways into the room before it. The client's tables have no time; that a console starts it agrees with its two activate spells, 38183 while the challenge runs (prerequisite 12794) and 1817 else."
+  },
+  {
    "id": 534,
    "name": "Douse the Ghostpyre",
    "duration_ms": 300000,

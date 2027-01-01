@@ -2223,6 +2223,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     # place (`Scripts.RiggedCankertails`).
     rotation = CreatureCombat.death_rotation(creature_state, died_at)
     end_auras_on_death(creature_state)
+    end_standing_aura(creature_state)
 
     landing =
       CorpseFall.landing(
@@ -2341,6 +2342,20 @@ defmodule BezgelorWorld.Zone.Creatures do
   # The floor its script spawned it on (`floor`), for a place the floors' files do not know.
   defp own_floor(%{spawn_def: %{floor: y}}) when is_number(y), do: y
   defp own_floor(_creature_state), do: nil
+
+  # The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`) is a cast of its own on the clients, which
+  # keep its circle until they are told of its end. The respawn shows it again with the unit.
+  defp end_standing_aura(%{entity: %{guid: guid}} = creature_state) do
+    if BezgelorData.StandingAuras.get(creature_id(creature_state)),
+      do:
+        broadcast_to_viewers(
+          guid,
+          {:server_spell_finish,
+           encode_packet(%BezgelorProtocol.Packets.World.ServerSpellFinish{
+             server_unique_id: BezgelorData.StandingAuras.cast_id(guid)
+           })}
+        )
+  end
 
   # A flyer's corpse comes down to the surface below (Zone.CorpseFall); returns where it lands.
   defp fall_corpse(%{entity: entity} = creature_state, world_id, died_at, landing, fall_ms, surface) do

@@ -3392,6 +3392,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # are picked up.
   def kept_when_used?(33_699), do: true
 
+  # The consoles of Temple Consolation Prize (challenge 532): in a recording of it a debugged console stays and turns green
+  # (youtube.com/watch?v=jI__2rhHVUw at 2:24:37; its Creature2 `prerequisiteIdPriority00` reads the run and the cooldown).
+  def kept_when_used?(34_191), do: true
+
   # The Info Column of "Escape from Junction Snowshadow" (5112): in two recordings of the quest it stays as it is once the code
   # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
   def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true

@@ -6,7 +6,8 @@ defmodule BezgelorData.StandingAuras do
   The client tables hold the aura, but no column of Creature2 names it. Each entry says what links the two.
 
   `BezgelorProtocol.CreatureView` shows the aura with the unit, `BezgelorWorld.Zone.Hazards` strikes the players and
-  player-owned units in one that harms, `BezgelorWorld.Zone.AirCircles` gives a swimmer in one its air. All name it by `cast_id/1`: to the client it is one cast that stays open.
+  player-owned units in one that harms, `BezgelorWorld.Zone.AirCircles` gives a swimmer in one its air, and a
+  script (`BezgelorWorld.Scripts.SunkenTempleHazards`) casts the one of its unit. The first three name it by `cast_id/1`: to the client it is one cast that stays open.
   """
 
   import Bitwise
@@ -21,7 +22,11 @@ defmodule BezgelorData.StandingAuras do
     # client's texts "Breathable Air Bubbles": a circle of 5 m (TelegraphDamage 15296) and 0.8 off BreathDecay. Two retail
     # recordings show the green circle round every tank, the buff's icon in it and the breath coming back:
     # https://www.youtube.com/watch?v=VULJ704FuK4&t=1475 and https://www.youtube.com/watch?v=46Jcn6LOS1M&t=3950 (GitHub #3466).
-    17_014 => 80_551
+    17_014 => 80_551,
+    # Infesting Snoglug of "The Sunken Temple" (6794, Ellevar): 46183 "Snoglug Aura - Ellevar - T1 - Q6794", a circle of 4.5 m
+    # (TelegraphDamage 4740). A retail recording shows the red circle round each of them as the player lands in the room:
+    # https://www.youtube.com/watch?v=jI__2rhHVUw&t=8748 (GitHub #4499). What it strikes is `Scripts.SunkenTempleHazards`.
+    31_682 => 46_183
   }
 
   # Cast ids count up from 1 (`BezgelorWorld.Spell.Caster`); a unit id is unique and below this bit for a creature.

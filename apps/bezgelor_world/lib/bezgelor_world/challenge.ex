@@ -58,8 +58,8 @@ defmodule BezgelorWorld.Challenge do
       counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
       first Data Beacon), else on the use of the unit that starts it, when the
       world has one (Supply Run's crate; `starters/1`), else on walking into its
-      start place. By itself only until the character has tried it (`tried?/2`);
-      then from the log or with its unit;
+      start place (`@started_by_script` apart). By itself only until the character
+      has tried it (`tried?/2`); then from the log or with its unit;
     * the time limit per challenge (`duration_ms/1`: a retail time from
       `designed_challenge_durations.json`, else 5 minutes, NexusForever's
       capture notes: "varies, most commonly 5 minutes"); designed cooldown
@@ -81,7 +81,9 @@ defmodule BezgelorWorld.Challenge do
   @start_radius 30.0
   # Ravenok Racer starts at its "GO!" and not as the player walks up to the ravenok it is ridden on (recordings,
   # `BezgelorWorld.Scripts.RavenokRacer`). Its row is like that of the races that do start so (flags 0x0C, a start place).
-  @started_by_script [511]
+  # Temple Consolation Prize starts at the first use of a console and not as the player comes into its circle
+  # (recordings, `BezgelorWorld.Scripts.SunkenTemple`).
+  @started_by_script [511, 532]
   @reach_radius 6.0
   @share_timeout_ms 30_000
   @unlimited 0xFFFFFFFF
@@ -844,7 +846,9 @@ defmodule BezgelorWorld.Challenge do
 
         # (The cup of the juice asks first, and its script starts the challenge: `Scripts.UntestedConcoction`.)
         # So do the cannons of Cannonball, which count one with it (`Scripts.Cannonball`).
+        # And the terminal of Temple Consolation Prize is only its way in: in the recording it starts at a console.
         (info.flags &&& @flag_start_place) != 0 and id not in @juice and id != @cannonball and
+          id not in @started_by_script and
           not PlugChallenges.housing?(c) and
           not retired_row?(c) and not without_reward_track?(c) and not goal_unknown?(info) and
           not counts?(info, {:activate, creature_id, creature_groups(creature_id)})
@@ -2338,7 +2342,7 @@ defmodule BezgelorWorld.Challenge do
 
   # The first event that counts for an unlocked challenge without flag 0x04 starts it, anywhere in
   # its area, as a log Activate would; the event then counts. A challenge with flag 0x04 starts at
-  # its start place instead (`arrived/3`). Retail recordings (FlamingGnats' Dominion playthrough,
+  # its start place instead (`arrived/3`; `@started_by_script` apart). Retail recordings (FlamingGnats' Dominion playthrough,
   # October 2018): of the challenges whose start is on screen, every one without the flag came up
   # with its first kill or use already counted (Record Time 1/5, Pilfering Pearls 1/6, Savannah
   # Slayer 8%, 45 in all), and 10 of the 11 with it came up at 0 (Grimvoid Rampage 0%, Falkrin War
@@ -2458,7 +2462,8 @@ defmodule BezgelorWorld.Challenge do
   the player not under a spell it forbids.
   Only for a challenge with flag 0x04: one without it starts on its first counted event
   (`event/5`). Nor for one that a unit of the world starts for the player's faction (`starters/2`): it starts when the player uses
-  the unit (Supply Run 47 started 30 m from its crate, which the client then no longer offers, report 2598).
+  the unit (Supply Run 47 started 30 m from its crate, which the client then no longer offers, report 2598). Those in
+  `@started_by_script` are started by their script instead.
 
   Without it no challenge without flag 0x20 ever started by itself: Arachnicide (252) and Egg
   Smasher (253) on Crimson Isle and Pilfering Pearls (328) in Levian Bay sat unlocked in the log

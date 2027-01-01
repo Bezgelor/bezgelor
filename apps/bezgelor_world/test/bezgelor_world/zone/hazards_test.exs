@@ -476,11 +476,12 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  test "every standing hazard is shown with the unit, and every standing aura strikes or gives air" do
+  test "every standing hazard is shown with the unit, and every standing aura strikes, gives air or is a script's" do
     standing = for {id, %{standing: true, spell: spell}} <- Hazards.all(), into: %{}, do: {id, spell}
     air = BezgelorWorld.Zone.AirCircles.units()
     assert Map.keys(standing) -- air == Map.keys(standing)
-    assert standing == Map.drop(BezgelorData.StandingAuras.all(), air)
+    # (the Infesting Snoglugs: `BezgelorWorld.Scripts.SunkenTempleHazards`)
+    assert standing == Map.drop(BezgelorData.StandingAuras.all(), [31_682 | air])
     assert Enum.all?(air, &BezgelorData.StandingAuras.get/1)
   end
 

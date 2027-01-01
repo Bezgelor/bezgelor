@@ -3,10 +3,14 @@ defmodule BezgelorWorld.Scripts.SunkenTempleHazards do
   What destroys the Maintenance Probe in the circuit room of "The Sunken Temple" (6794, `Scripts.SunkenTemple`): the four
   Infesting Snoglugs (31682) by their aura (Spell4 46183, a pulse every 0.3 s within 4.5 m through 46184) and the leaking
   pipe (31629) by its Water Spray (35355: 2 s of telegraph, then the spray). Neither does damage: their one effect is a
-  signal to retail's script, which is answered here for a player who has the probe's look.
+  signal to retail's script, which `Scripts.SunkenTemple.destroyed/3` answers: for a player in the room, the probe or not.
 
   The beat of the spray (`spray_ms/0`) is measured on a recording of the live game (youtube.com/watch?v=jI__2rhHVUw at
   2:28:26 to 2:28:52): from the end of one spray to the end of the next, 11 s.
+
+  The red circle round a snoglug is the aura's telegraph. Everybody is shown it with the unit (`BezgelorData.StandingAuras`), or
+  who comes into view after the aura began would not see it; the aura cast here, which strikes, is not sent to the clients: they
+  would draw a second circle.
 
   They run only with a player within `near_m/0`, which holds the whole room and the terminal from each of them. A snoglug
   looks every `look_ms/0`, less than the use of the terminal takes, so its aura is on before a probe arrives, and is on again
@@ -49,7 +53,7 @@ defmodule BezgelorWorld.Scripts.SunkenTempleHazards do
       case {anyone_near?(ctx), aura?(ctx)} do
         # (A cast of a snoglug on its way home would start on the clients and never end.)
         {true, false} when not home? -> []
-        {true, false} -> [{:cast, :self, @aura, :self}]
+        {true, false} -> [{:cast, :self, @aura, :self, unsent: true}]
         {false, true} -> [{:remove_aura, :self, @aura}]
         _ -> []
       end
