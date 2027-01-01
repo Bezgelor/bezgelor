@@ -9603,15 +9603,15 @@ first; everything after them is ours and gives way to any recording of the event
 - **TargetGroup type 9 is a creature list** (like CreatureIdGroup 1) and
   **type 10 (OtherTargetGroup) a group of groups** (like 11). Basis: 790 of
   type 9's 1,223 members are Creature2 ids and the others name deleted
-  creatures; its 51 objective uses name those creatures ("Rescue Trapped
-  Aurin", 3665 = Frazzle). NF leaves both unexpanded. Where:
+  creatures; its 51 objective uses name those creatures ("Kill
+  spikehordes", 9008 = three Evaluators of Thayd; some do not, see below). NF leaves both unexpanded. Where:
   `quest/relations.ex`. Status: designed (found by the day-one run).
 - **A creature that a type 9 TargetGroup lists sends its own id in the entity-create packet's third
   unknown structure** (type 1, 32-bit value 0, 18-bit value the creature id). Basis: the client
   matches a type 9 group against `unit+0x140` (0x1403b4960), which the unit takes from that
   structure's 18-bit value (0x140456960; 0 when the structure is of type 0, which we always sent),
   and offers the talk of a TalkToTargetGroup objective only when that match holds (0x140553110:
-  "Rescue Trapped Aurin" of A Fiery Escape, group 3665 = Frazzle 30923, never offered a talk).
+  "Rescue Trapped Aurin" of A Fiery Escape, group 3665, never offered a talk).
   Which value retail sent is in no table or capture we have; the creature's own id is the designed
   reading, because 790 of the 1,223 members of type 9 groups are Creature2 ids and the groups of
   the objectives that use them name those creatures. The 32-bit value stays 0 (the client also
@@ -9688,7 +9688,11 @@ first; everything after them is ours and gives way to any recording of the event
   2026-12-25 (GitHub #3493) the same holds for Xenophobia (7896, 14171, and 8040, 14538, group 7090) and Purging the
   Truth(bound) (5397, 7941, group 2362). The decision of 2026-12-14 had kept Xenophobia's members; this reverses it
   for that quest, after report 3876 and a recording of 8040 ("The units an archived page records for its objective",
-  above). The generator of the
+  above). Since 2027-01-01 (GitHub #2758) it holds for A Fiery Escape too (6671, 11515 and 11516, groups 3665 and 3666): the
+  Trapped Aurin captured in the two Embertrees (31523 to 31526, whose rows name the quest and the tree) are the ones to rescue.
+  Frazzle 30923 and Frizz 30924, whose ids the groups list, belong to Ellevar, and their two designed spawns in the trees are
+  gone. The rescued Aurin stay in view until the quest is achieved: their gates (11372, 11373) read how many the hidden step
+  11517 has counted, which the server fills in with the last step. The generator of the
   designed spawns reads the same list. Where: `BezgelorData.UnitNameGroups` (`@stated_units`, `units/1`), `tools/designed_spawns/generate.py`
   (`stated_units`). Status: reference (the
   units), designed (that they replace the members). Checked in the client on 2026-12-23: the marks are on the
@@ -13483,8 +13487,7 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   takes the player back to the loading bay. The rest of the quest stays unplaced (it is above the band). Status:
   designed (which entry), derived (the location and the spell).
 - **A creature is missing when it has no spawn in the quest's world.** The
-  capture puts some on another continent (Frazzle and Frizz, the Trapped Aurin
-  of "A Fiery Escape", are only in world 22). An objective with a marker in
+  capture puts some on another continent. An objective with a marker in
   the world gets its creatures there; one without a marker, or a receiver
   without a receiver location, is only filled (beside the quest giver, a
   labelled guess) when the creature exists nowhere. Status: designed.

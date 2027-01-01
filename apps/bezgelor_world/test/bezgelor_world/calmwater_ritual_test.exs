@@ -24,7 +24,7 @@ defmodule BezgelorWorld.CalmwaterRitualTest do
     assert UnitNameGroups.name_id(@chanter) == @wheelbarrow
     assert UnitNameGroups.name_id(1) == 0
     # a creature a type 9 group lists keeps its own id
-    assert UnitNameGroups.name_id(30_923) == 30_923
+    assert UnitNameGroups.name_id(58_915) == 58_915
   end
 
   test "the entity-create packet of a chanter sends that unit name id" do

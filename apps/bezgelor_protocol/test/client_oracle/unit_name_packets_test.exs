@@ -1,7 +1,7 @@
 defmodule BezgelorProtocol.ClientOracle.UnitNamePacketsTest do
   @moduledoc """
-  The entity-create packet of Frazzle 30923 ("A Fiery Escape"), whom a TargetGroup of type 9 lists,
-  has its third unknown structure as type 1 with the creature id in the 18-bit value, which
+  The entity-create packet of a Trapped Aurin 31523 ("A Fiery Escape"), who stands for a TargetGroup of type 9,
+  has its third unknown structure as type 1 with the id the group lists (30923) in the 18-bit value, which
   the client's parser stores at struct +0x110 (and the unit at +0x140, where the group is matched).
   A creature without a unit name id has type 0. Checked against the client's own parser.
   """
@@ -13,7 +13,8 @@ defmodule BezgelorProtocol.ClientOracle.UnitNamePacketsTest do
   alias BezgelorProtocol.ClientOracle
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
 
-  @frazzle 30_923
+  @trapped_aurin 31_523
+  @listed_id 30_923
 
   defp state(creature_id) do
     %{
@@ -45,8 +46,8 @@ defmodule BezgelorProtocol.ClientOracle.UnitNamePacketsTest do
     {type, one, two}
   end
 
-  test "Frazzle carries his id as the structure's 18-bit value" do
-    assert {1, 0, @frazzle} = c8(@frazzle)
+  test "a Trapped Aurin carries the id its group lists as the structure's 18-bit value" do
+    assert {1, 0, @listed_id} = c8(@trapped_aurin)
   end
 
   test "a creature no type 9 group lists keeps the structure at type 0" do

@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Quest.Relations do
   # TargetGroup types listing creatures: CreatureIdGroup (1) and type 9
   # (NexusForever "Unknown9"), whose members are Creature2 ids too (790 of its
   # 1,223 members are; the rest name deleted creatures). 51 objectives use a
-  # type 9 group, e.g. "Rescue Trapped Aurin" (11515: 3665 = Frazzle 30923).
+  # type 9 group, e.g. "Rescue Trapped Aurin" (11515: 3665 = Trapped Aurin 31523 and 31524).
   @creature_id_groups [1, 9]
   # Types listing other groups: OtherTargetGroup (10) and 11.
   @group_id_groups [10, 11]

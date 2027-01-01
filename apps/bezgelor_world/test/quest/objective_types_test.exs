@@ -462,11 +462,11 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     end
 
     test "TargetGroup type 9 lists creatures: Rescue Trapped Aurin (A Fiery Escape 6671, 11515)" do
-      # TalkToTargetGroup 3665, a type 9 group = Frazzle (30923). Found by the
+      # TalkToTargetGroup 3665, a type 9 group = the Trapped Aurin 31523 and 31524 (#2758). Found by the
       # day-one run: type 9 groups weren't expanded, so 51 objectives never moved.
-      assert 3665 in Relations.target_groups(30923)
+      assert 3665 in Relations.target_groups(31523)
       info = info([%{id: 6671, state: 1, objectives: [0, 0, 0, 0, 0, 0]}])
-      {info, out} = PlayerQuests.interacted(info, 30923)
+      {info, out} = PlayerQuests.interacted(info, 31523)
       assert sent_types(out) == [:server_quest_objective_update]
       assert [%{objectives: [0, 1, 0, 0, 0, 0]}] = QuestLog.active(info.quests)
     end
