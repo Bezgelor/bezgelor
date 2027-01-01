@@ -8690,8 +8690,9 @@ first; everything after them is ours and gives way to any recording of the event
     Bomb Marker 24343). Reach 15.4 m: the radius of the step's map marker (WorldLocation2 17938). What
     follows the cast is in "The munitions of the Squirg Cave blow up".
   - Spell4 41204 "Rally - Q7709" (2 s, 10 m, its area group 5170 holds both quests' soldiers) for "Encourage Dominion /
-    Exile Soldiers" (Rallying the Troops 7709 / 8035, 14323 / 14528). Reach: its targetMaxRange, 10 m. A cast counts one
-    soldier, where the client's row applies to every soldier in the area; a soldier stays in view and counts once.
+    Exile Soldiers" (Rallying the Troops 7709 / 8035, 14323 / 14528). Reach: its targetMaxRange, 10 m. A cast counts
+    every soldier within those 10 m, as the client's rows (targetFlags 4) and its telegraph (TelegraphDamage 2780, 10 m)
+    say (GitHub #3733; until then it counted the nearest one); a soldier stays in view and counts once.
   - Spell4 47427 "Bomb Beacon - Q8896" (3 s, "Scanning area for explosives.", no range) for "Use the bomb beacon to
     find Hidden Explosives" (Bomb Threat 8896, 15976, 49672). Reach 15 m: ours; the four explosives stand 12 m from
     the step's marker (derived places).

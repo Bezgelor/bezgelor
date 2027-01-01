@@ -92,10 +92,10 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
     :ok
   end
 
-  defp press(zone, guid, spell, cast_id) do
+  defp press(zone, guid, spell, cast_id, target_id \\ 0) do
     Instance.cast_objective_ability(zone, guid, %{
       spell4_id: spell,
-      target_id: 0,
+      target_id: target_id,
       client_cast_id: cast_id
     })
   end
@@ -232,7 +232,7 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
   end
 
   describe "Rallying the Troops (7709, 8035)" do
-    test "Rally encourages a soldier within 10 m, each of them once, and leaves them standing" do
+    test "Rally encourages every soldier within 10 m, each of them once, and leaves them standing" do
       for {quest, objective, soldier, side, faction} <- [
             {7709, 14_323, 38_974, 170, 166},
             {8035, 14_528, 40_097, 171, 167}
@@ -244,8 +244,10 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
         {world_id, _} = zone = start_zone()
         at = {100.0, 0.0, 100.0}
 
-        [first, second] =
-          for dx <- [0.0, 3.0],
+        # 4, 7 and 9 m from the player, and one 14 m away.
+        [first | _] =
+          soldiers =
+          for dx <- [0.0, 3.0, 5.0, 10.0],
               do: spawn_creature(world_id, near(at, dx), creature_id: soldier, faction: side)
 
         guid =
@@ -257,22 +259,27 @@ defmodule BezgelorWorld.Quest.NothingToPressTest do
 
         collect_packets(200)
         press(zone, guid, @rally, 7)
-        assert eventually(fn -> objectives(id, quest) == [1] end, 6_000), "quest #{quest}, first"
 
-        # (its cooldown, 4 s: pressed until it goes off)
+        # GitHub #3733: one press counted the nearest soldier only.
+        assert eventually(fn -> objectives(id, quest) == [3] end, 6_000),
+               "quest #{quest}, first: #{inspect(objectives(id, quest))}"
+
+        # The fourth, from nearer, with a soldier targeted who has been encouraged already. (Its cooldown, 4 s: pressed
+        # until it goes off.)
+        Instance.player_moved(zone, guid, near(at, 2.0), nil)
+
         assert eventually(
                  fn ->
-                   press(zone, guid, @rally, 8)
-                   objectives(id, quest) == [2]
+                   press(zone, guid, @rally, 8, first)
+                   objectives(id, quest) == [4]
                  end,
                  15_000
                ),
                "quest #{quest}, second"
 
-        refute_receive {:connection_message, {:hide_creature, ^first}}
-        refute_receive {:connection_message, {:hide_creature, ^second}}
+        for unit <- soldiers, do: refute_received({:connection_message, {:hide_creature, ^unit}})
 
-        # Both are encouraged: a third press has no one left.
+        # All are encouraged: a third press has no one left.
         collect_packets(300)
         press(zone, guid, @rally, 9)
         assert cast_result(@rally) == @prerequisites

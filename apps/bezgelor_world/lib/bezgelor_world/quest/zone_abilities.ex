@@ -140,7 +140,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # "Encourage Dominion / Exile Soldiers fighting in the Creeping Abyss" (Rallying the Troops 7709 / 8035, 14323 /
   # 14528; GitHub #1162): TargetGroups 4893 and 5173, soldiers of the player's own side. Spell4 41204 "Rally - Q7709"
   # (2 s, tooltip "Use to encourage soldiers fighting on the battlefield.") applies to TargetGroup 5170, both quests'
-  # soldiers. Reach: its targetMaxRange, 10 m. A soldier is not used up (`@aimed`).
+  # soldiers. Reach: its targetMaxRange, 10 m, the radius of its telegraph too (TelegraphDamage 2780). A soldier is not
+  # used up (`@aimed`), and a cast counts each soldier in the circle (`@circle`, GitHub #3733).
   #
   # "Use the bomb beacon to find Hidden Explosives in Fool's Hope" (Bomb Threat 8896, 15976; GitHub #1227): TargetGroup
   # 8870 = the Hidden Explosive 49672. Spell4 47427 "Wilderrun 1 - Bomb Beacon - Q8896" (3 s, "Scanning area for
@@ -179,6 +180,9 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     13_745 => {42_957, 15.0}
   }
   @aimed [40_662, 29_062, 26_606, 26_541, 41_204, 26_955]
+
+  # Designed links whose rows are for every unit in the circle round the player (targetFlags 4).
+  @circle [41_204]
 
   # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
   # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
@@ -249,10 +253,18 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc """
   Does a cast of Spell4 `spell4_id` count every unit it reaches, not only one? The spells for an area of
   the steps on units a player fights (`every_unit` in the file: Throw Flare 34275 at the scavengers of
-  Scaring the Scavengers 6616).
+  Scaring the Scavengers 6616), and those of `in_circle?/1`.
   """
   @spec every_unit?(non_neg_integer()) :: boolean()
-  def every_unit?(spell4_id), do: MapSet.member?(data().every_unit, link_spell(spell4_id))
+  def every_unit?(spell4_id),
+    do: in_circle?(spell4_id) or MapSet.member?(data().every_unit, link_spell(spell4_id))
+
+  @doc """
+  Does a cast of Spell4 `spell4_id` count every unit of its step within `radius/1` of the player, whichever its
+  rows hit? Rally 41204, for soldiers of the player's own side (Rallying the Troops 7709 and 8035).
+  """
+  @spec in_circle?(non_neg_integer()) :: boolean()
+  def in_circle?(spell4_id), do: link_spell(spell4_id) in @circle
 
   # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
   # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37). The vind's Dig (`BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar`): the last of its rows
