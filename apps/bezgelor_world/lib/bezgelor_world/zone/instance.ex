@@ -1203,6 +1203,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def title_changed({zone_id, instance_id}, guid, title_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:title_changed, guid, title_id})
 
+  @doc "What a player holds of entitlements changed in play: its buffs follow (`BezgelorWorld.Zone.EntitlementHooks`)."
+  @spec entitlements_changed({non_neg_integer(), instance_id()}, non_neg_integer()) :: :ok
+  def entitlements_changed({zone_id, instance_id}, guid),
+    do: GenServer.cast(via_tuple(zone_id, instance_id), {:entitlements_changed, guid})
+
   @doc """
   The player's zone map `map_zone_id` is fully revealed (`BezgelorWorld.Progress`, when it
   becomes so and at each zone entry after): the path missions that are that map complete
@@ -3113,6 +3118,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:map_completed, guid, map_zone_id}, state),
     do: {:noreply, PathHooks.map_completed(state, guid, map_zone_id, &script_effect/2)}
+
+  def handle_cast({:entitlements_changed, guid}, state),
+    do: {:noreply, BezgelorWorld.Zone.EntitlementHooks.changed(state, guid)}
 
   def handle_cast({:title_changed, guid, title_id}, state) do
     case state.player_info do

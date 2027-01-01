@@ -18,22 +18,95 @@ defmodule BezgelorWorld.Account.TwoStepReward do
 
   Both are idempotent, so a repeated world entry changes nothing. The buff is applied by
   the zone from the entitlement (`BezgelorWorld.Zone.EntitlementHooks`): while the count is
-  above 0, the entitlement's persistent buff is on the player. Turning 2FA on or off in
-  the portal while the character is playing takes effect at the next world entry.
+  above 0, the entitlement's persistent buff is on the player.
+
+  Turning 2FA on or off while a character of the account is playing (`BezgelorDb.TwoFactor`
+  emits `login.2fa_enabled`, `login.2fa_disabled` or `login.2fa_reset`) does the same at once
+  (`follow/1`): the title through the character's progress tracker, which would otherwise write
+  its old list back, the count with its packets, and the buff in the zone.
   """
 
   alias BezgelorData.Store
   alias BezgelorDb.{Accounts, Titles, TwoFactor}
   alias BezgelorDb.Entitlements, as: Db
+  alias BezgelorWorld.Account.Entitlements
   alias BezgelorWorld.Progress.Titles, as: Rules
+  alias BezgelorWorld.{Progress, Social, WorldManager}
+  alias BezgelorWorld.Zone.Instance
 
   require Logger
+
+  @handler "bezgelor-two-step-reward"
+  @events [
+    [:bezgelor, :login, :"2fa_enabled"],
+    [:bezgelor, :login, :"2fa_disabled"],
+    [:bezgelor, :login, :"2fa_reset"]
+  ]
 
   # Entitlement.tbl: TwoStepVerification
   @entitlement 9
 
   @doc "The entitlement id."
   def entitlement, do: @entitlement
+
+  @doc "Attach the handler that follows a change of 2FA (world application start). Idempotent."
+  @spec attach() :: :ok
+  def attach do
+    :telemetry.detach(@handler)
+    :ok = :telemetry.attach_many(@handler, @events, &__MODULE__.handle_event/4, nil)
+  end
+
+  @doc false
+  # Telemetry detaches a handler that raises, and nothing attaches it again.
+  def handle_event(_event, _measurements, %{account_id: account_id}, _config) do
+    # The character may be on another world instance of the cluster; nobody waits for that one.
+    if Node.list() != [], do: :erpc.multicast(Node.list(), __MODULE__, :follow, [account_id])
+    follow(account_id)
+  catch
+    kind, reason ->
+      Logger.error("[TwoStep] reward not updated in play: " <> Exception.format(kind, reason, __STACKTRACE__),
+        account_id: account_id
+      )
+  end
+
+  def handle_event(_event, _measurements, _meta, _config), do: :ok
+
+  @doc """
+  The account's 2FA was turned on or off: bring the character it is playing on this node in line
+  now. An account that is not playing gets it at the next world entry (`sync/1`).
+  """
+  @spec follow(integer()) :: :granted | :revoked | :unchanged | :offline
+  def follow(account_id) do
+    case WorldManager.get_session(account_id) do
+      %{character_id: character_id} = session when is_integer(character_id) ->
+        follow(session, account_id, enabled?(account_id))
+
+      _ ->
+        :offline
+    end
+  end
+
+  defp follow(%{character_id: character_id} = session, account_id, enabled?) do
+    ctx = %{account_id: account_id, character_id: character_id}
+    wanted = if enabled?, do: 1, else: 0
+
+    if Entitlements.stored(ctx, @entitlement, :character) == wanted do
+      :unchanged
+    else
+      {:ok, _count, packets} = Entitlements.set(ctx, @entitlement, wanted)
+      if is_pid(session.connection_pid), do: Enum.each(packets, &Social.send_to_connection(session.connection_pid, &1))
+
+      with {:ok, %{characterTitleId: title_id}} when title_id > 0 <- Store.get_entitlement(@entitlement),
+           do: Progress.command(character_id, {if(enabled?, do: :grant_title, else: :revoke_title), title_id})
+
+      with %{zone_id: zone_id, entity_guid: guid} when is_integer(zone_id) and is_integer(guid) <- session,
+           do: Instance.entitlements_changed({zone_id, session.instance_id || 1}, guid)
+
+      result = if enabled?, do: :granted, else: :revoked
+      log(result, character_id, account_id)
+      result
+    end
+  end
 
   @doc "Does this account have 2-Step Verification turned on?"
   @spec enabled?(integer()) :: boolean()

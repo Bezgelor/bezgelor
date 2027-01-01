@@ -25580,6 +25580,7 @@ rules**; everything below is ours.
 - **The entitlement and title mirror the account's 2FA state at every world entry,
   both ways**: on grants entitlement 9 (count 1) and title 294; off revokes both.
   A GM-granted entitlement 9 on an account without 2FA is revoked at the next entry.
+  Turning 2FA on or off while the character is playing does the same at once.
   Where: `Account.TwoStepReward`. Status: designed.
 - **The buff (spell 70391) is cast on the player when it enters a zone, from any
   held entitlement with `spell4IdPersistentBuff`; its XP part (+5%) multiplies kill,
