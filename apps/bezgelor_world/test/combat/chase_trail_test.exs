@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Combat.ChaseTrailTest do
   """
   use BezgelorDb.DataCase
 
-  import BezgelorWorld.CombatCase
+  import BezgelorWorld.CombatCase, except: [creature: 2, player: 2]
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorWorld.Zone.{ChaseTrail, CreatureCombat}
