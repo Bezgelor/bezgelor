@@ -98,8 +98,8 @@ defmodule BezgelorWorld.Zone.IdleWanderDataTest do
 
   test "the small animals players catch move, and only the flitterflies fly" do
     count = units() |> Enum.frequencies_by(fn {_world, {id, _, _, _}, _entry} -> id end)
-    # Outbreak Squirg, Lively Jabbit, Jacked Jabbit, Celestial Vind.
-    for id <- [@flitterfly, 24_066, 65_448, 46_459, 43_264],
+    # Outbreak Squirg, Lively Jabbit, Jacked Jabbit, Celestial Vind, the two Snow Sprouts.
+    for id <- [@flitterfly, 24_066, 65_448, 46_459, 43_264, 24_103, 24_104],
         do: assert(Map.get(count, id, 0) > 0, "#{id}")
 
     for {_world, {id, _, _, _}, entry} <- units(),

@@ -4619,10 +4619,10 @@ Within each area the most gameplay-relevant entries come first.
     for with a half width of 0.4 m (`Rules.width`; ours) and the headroom of the whole hit radius (2.4 m). Most pace along the
     curb; a step under 0.5 m they take like everybody. All others keep the hit radius. The others walk like the kinds that
     moved (0.12). Basis: ours, against the archive where it has figures.
-  - *Small animals that players click, catch or kill: our choice, not retail's.* **415 animals** of a list picked by hand
+  - *Small animals that players click, catch or kill: our choice, not retail's.* **466 animals** of a list picked by hand
     (`CRITTERS` in `tools/idle_wander/choose.py`) move although they are used, belong to a quest step or read like an object in their
     row: the Everstar Flitterflies of Flitterfly Chaser, the Lively, Jacked and Harmonious Jabbits, the Celestial and Sylvan Glade Vinds, the
-    Outbreak Squirgs, the Swifthart Calves and the Rowsdowers of the round-up (these two with the kind `our choice: animal`, the others with
+    Outbreak Squirgs, the Snow Sprouts of Spring After Sprouts (the archive saw them up to 15 m from their spot), the Swifthart Calves and the Rowsdowers of the round-up (these two with the kind `our choice: animal`, the others with
     `our choice: critter` or `our choice: flyer`). A click stops one for 10 s, as it does every walker, so it can be caught. Those that wait for help stand:
     the frozen ones of Whitevale, the singed ones of Emberwood, the hypnotized and the Darkwhisper Jabbits; and so do bait, a
     pack's food and the Lost Rowsdowers, which a scan would not stop. All of the list move that have a way to go, except where **80** walkers are

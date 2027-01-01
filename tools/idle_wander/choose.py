@@ -78,6 +78,7 @@ CRITTERS = {
     28977: FLYER,       # Everstar Flitterfly: caught by running through it (Flitterfly Chaser)
     43264: CRITTER, 49282: CRITTER, 39998: CRITTER,     # Celestial Vind, Sylvan Glade Vind
     65448: CRITTER,     # Lively Jabbit
+    24103: CRITTER, 24104: CRITTER,     # Snow Sprouts: to catch (Spring After Sprouts 5585); seen away from their spot, kinds.json
     46459: CRITTER,     # Jacked Jabbit (the number in a script is a place)
     61758: CRITTER,     # Harmonious Jabbit: to kill (quest 9526)
     9614: OURS,         # Swifthart Calf (the number in a script is a quest)
