@@ -26,6 +26,10 @@ defmodule BezgelorWorld.Mail.Rules do
   @sender_player 0
   @sender_creature 1
   @sender_gm 2
+  # CommodityAuction and ItemAuction (`BezgelorDb.Marketplace.Mailer`)
+  @sender_commodity 4
+  @sender_auction 5
+  @identity_senders [@sender_player, @sender_gm, @sender_commodity, @sender_auction]
 
   # NexusForever CurrencyType.Credits
   @credits 1
@@ -356,11 +360,13 @@ defmodule BezgelorWorld.Mail.Rules do
   A stored mail (attachments preloaded) as a `ServerMailAvailable` mail map
   (NexusForever `MailItem.Build`): credits to collect only until collected,
   a COD only until paid, the days left to expiry, and the sender's identity
-  (a player or GM; creatures are named by `from_creature_id`).
+  (a player, GM, the commodity exchange or the auction house; creatures are
+  named by `from_creature_id`). The client takes a sender's name from that
+  identity whatever the sender type is.
   """
   @spec to_wire(Mail.t(), DateTime.t()) :: map()
   def to_wire(%Mail{} = m, now) do
-    player? = m.sender_type in [@sender_player, @sender_gm]
+    identity? = m.sender_type in @identity_senders
 
     %{
       mail_id: m.id,
@@ -370,13 +376,13 @@ defmodule BezgelorWorld.Mail.Rules do
       message: if(m.text_entry_message > 0, do: "", else: m.message),
       subject_string_id: m.text_entry_subject,
       body_string_id: m.text_entry_message,
-      from_creature_id: if(player?, do: 0, else: m.creature_id),
+      from_creature_id: if(identity?, do: 0, else: m.creature_id),
       currency_sent_type: m.currency_type - 1,
       currency_sent_amount: uncollected_credits(m),
       cost_on_delivery_amount: if(unpaid_cod?(m), do: m.currency_amount, else: 0),
       expiry_days: expiry_days_left(m, now),
       flags: wire_flags(m),
-      sender: {if(player?, do: realm_id(), else: 0), if(player?, do: m.sender_id, else: 0)},
+      sender: if(identity?, do: {realm_id(), m.sender_id}, else: {0, 0}),
       attachments: Enum.map(m.attachments, &attachment_wire/1)
     }
   end

@@ -24316,23 +24316,31 @@ that are the account's reward properties (RewardPropertyPremiumModifier).
   back to the seller and the bid is destroyed with the character. Where:
   `Db.expire_auctions`. Status: designed.
 - **Every payout and refund is mail from the "Commodities Exchange" or
-  "Auction House" system sender** (a GM-type mail from a named system sender,
-  the existing mail machinery), not returnable, expiring after the mail
+  "Auction House" system sender**, not returnable, expiring after the mail
   system's 30 days, at most 10 attachments per mail (more items, more mails).
-  The client has sender types 4 (CommodityAuction) and 5 (ItemAuction); we use
-  type 2 because its sender name already resolves. Where:
-  `Db.Marketplace.Mailer`, `Settings:mail_sender_*`. Status: designed; to test
-  in the client (does type 4/5 name itself?).
+  It has the client's sender types 4 (CommodityAuction) and 5 (ItemAuction).
+  Neither names itself: the client takes the name from the sender's identity
+  for every type (`0x1406b3506`), so the names are ours. Type 2 (GM) would put
+  the GM mark on the mail and sort it above all others. Where:
+  `Db.Marketplace.Mailer`, `Settings:mail_sender_*`. Status: names designed,
+  sender types reference; to test in the client.
 - **Orders and auctions end in the database, by one sweeper process every 30
   s** (at most 100 of each kind per round, 10 rounds per tick); each end is its
   own transaction. Where: `Marketplace.Sweeper` (`:marketplace_sweep_ms`).
   Status: designed, to tune.
 - **Search: page size 30 (client literal), results sorted by the current price
-  (`MinBid`), buyout (no buyout last), time left, or an item property (the
-  item's base properties from `ItemProperties`).** Property and equippable-by
-  filters run on up to 2,000 candidates; a rune-slot filter matches nothing
-  (counting the slots of a listed item is not built). The total is uncapped.
-  Where: `Rules.search_opts/1`, `Db.search_auctions/1`. Status: designed.
+  (`MinBid`), buyout (no buyout last), time left, or an item property.**
+  Property, rune-slot and equippable-by filters run on up to 2,000 candidates.
+  The total is uncapped. Where: `Rules.search_opts/1`, `Db.search_auctions/1`.
+  Status: designed.
+- **A property filter or sort goes by the listed copy: its maker's stats and its
+  own level count, its runes and imbuements do not. A rune-slot filter counts the
+  copy's slots of that element, filled or empty; a Fusion slot is a slot of its own
+  kind and not one of every element.** Why: a listing has no place for runes and
+  imbuements (`AuctionInfo`), so the client shows the item without them, and a hit for a
+  stat that is not on the tooltip looks wrong. The elements' numbers in the filter
+  (7 to 13) are the client's `Item.CodeEnumRuneType`. Where:
+  `Rules.search_opts/1`. Status: designed (the numbers: reference).
 - **`ExpirationTime` of an auction is the seconds left; of a commodity order a
   FILETIME.** The client compares an auction's with GameFormula 1056
   (300 / 1800 / 7200 / 43200 s) for the "Expiring / Short / Long" labels.

@@ -35,7 +35,8 @@ defmodule BezgelorProtocol.Packets.World.MarketplaceWire do
   the auction window (`0x1406a1530`) hands them to the item stat calculation, the
   18 bits after the quantity as the power core and the counted words as the
   circuit's multipliers. The runes in the slots have no place here, so a listing
-  shows the slots empty. ThresholdData is not modelled and sent as zero.
+  shows the slots empty. ThresholdData is not modelled and sent as zero, and so is the
+  last word, which the auction window does not read.
   """
 
   alias BezgelorProtocol.PacketWriter
