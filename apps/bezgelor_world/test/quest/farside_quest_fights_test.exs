@@ -1,10 +1,10 @@
 defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   @moduledoc """
-  The defence fights of six quests of Farside (world 1421), three for each side: "Staying Hydrated" (7744) and
-  "Surveyor Support" (7745), "No More Pellementals" (7940) and "Summoning Shutdown" (8006), "Showdown With Harlock" (6159)
-  and "Showdown With Paxton" (6463). Each has a step of type 25 whose `data` is a PathSoldierEvent: without a
-  record (`BezgelorData.QuestHoldouts`) the step was done by walking to its marker, and nobody came. The recordings show
-  what starts each and who comes.
+  The defence fights of eight quests of Farside (world 1421), four for each side: "To the Dishonor" (6164, 6496),
+  "Staying Hydrated" (7744) and "Surveyor Support" (7745), "No More Pellementals" (7940) and "Summoning Shutdown" (8006),
+  "Showdown With Harlock" (6159) and "Showdown With Paxton" (6463). Each has a step of type 25 whose `data` is a
+  PathSoldierEvent: without a record (`BezgelorData.QuestHoldouts`) the step was done by walking to its marker, and nobody
+  came. The recordings show what starts each and who comes.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   alias BezgelorWorld.GodMode
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.CreatureCombat
 
   @moduletag timeout: 600_000
 
@@ -22,6 +23,8 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   @exile 167
   @dominion 166
 
+  # "To the Dishonor": Darktide Swarmers, Bodyguards, and a Dragoon at the end
+  @duel_waves [[{28_505, 5}], [{28_508, 3}], [{28_505, 5}], [{44_459, 1}]]
   # The pioneers of the Crystalline Waste: Snapperlings, Sandhooves, and a Spinedragon at the end
   @waste_waves [[{38_712, 2}], [{38_713, 1}], [{38_713, 2}], [{38_714, 1}]]
   # The Flamewalkers' pits: Scorch-Foots, Embers among them, and Acolyte Smoke-Seeker at the end
@@ -34,6 +37,28 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
   # (`kind`: PathSoldierEventType; `first`: when the first wave comes, `vigor`: does who takes part get Vigor)
   @fights [
+    %{
+      quest: 6164,
+      step: 9480,
+      event: 250,
+      kind: 0,
+      start: :accept,
+      waves: @duel_waves,
+      first: 10_000,
+      vigor: false,
+      side: @exile
+    },
+    %{
+      quest: 6496,
+      step: 10_063,
+      event: 250,
+      kind: 0,
+      start: :accept,
+      waves: @duel_waves,
+      first: 10_000,
+      vigor: false,
+      side: @dominion
+    },
     %{
       quest: 7744,
       step: 14_223,
@@ -101,8 +126,18 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       side: @dominion
     }
   ]
+  # {who runs to the duel, where they stood as they gave the quest}
+  @runners %{
+    6164 => {44_154, {2915.2, -574.9, -6417.05}},
+    6496 => {44_722, {2969.3, -574.7, -6464.6}}
+  }
+  @duel {2907.6, -576.1, -6512.0}
+  @ironscale 72_186
+  @field 29_728
+
   @success 9
   @fail_death 6
+  @fail_leave 5
   # How long a test waits for what has to come (ms). Only one that fails waits that long: a busy machine is slow.
   @patience 30_000
 
@@ -227,6 +262,85 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       assert ending() == {f.event, @success}
       assert eventually(fn -> done?(id, f) end, @patience)
     end
+
+    test "one started by the accept begins at the ring, not 60 m off, and again for who left it and comes back",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      f = with_camp(zone, fight(6164))
+      {_runner, giver} = @runners[6164]
+      guid = fighter(zone, id, f, giver, [])
+      assert {:ok, _} = Instance.quest_command(zone, guid, {:add, f.quest})
+      assert script(zone, "PathHoldout") == nil
+      walk(zone, guid, place(f))
+      assert next_wave() == {f.event, 0}
+
+      {x, y, z} = place(f)
+      walk(zone, guid, {x + 120.0, y, z})
+      assert ending() == {f.event, @fail_leave}
+      assert eventually(fn -> attackers(zone, f) == [] end, @patience)
+      walk(zone, guid, place(f))
+      assert next_wave() == {f.event, 0}
+    end
+  end
+
+  describe "the duel of To the Dishonor" do
+    setup :zone
+
+    for quest <- [6164, 6496] do
+      @quest quest
+      test "#{quest}: who gave the quest runs to Ironscale and speaks there; the duel's field stands until the fight is over",
+           %{id: id, zone: zone} do
+        scale_time(0.2)
+        f = with_camp(zone, fight(@quest))
+        {runner, giver} = @runners[@quest]
+        guid = fighter(zone, id, f)
+        begin(zone, guid, f)
+        stop_clock(zone)
+
+        [unit] = eventually(fn -> some(creatures_of(zone, runner, giver, 120.0)) end, @patience)
+        assert distance(unit.spawn_position, giver) < 1.0
+        assert [foe] = creatures_of(zone, @ironscale, @duel, 60.0)
+        assert %{passive: true, invulnerable: true} = foe.script_flags
+
+        for who <- [unit, foe],
+            do:
+              assert(
+                eventually(fn -> distance(now_at(zone, who), @duel) < 5.0 end, @patience),
+                "#{who.entity.creature_id} is not at the duel"
+              )
+
+        assert [_] = creatures_of(zone, @field, @duel, 5.0)
+
+        # (each wave has a line of the one who ran, who is 95 m from where he was put by now)
+        lines =
+          for %{creature_id: ^runner, at_ms: 0} = l <- QuestHoldouts.get(f.step).lines, do: l
+
+        for {wave, i} <- Enum.with_index(f.waves) do
+          assert next_wave() == {f.event, i}
+          assert [text] = for(%{on: {:wave, ^i}} = l <- lines, do: l.text_id)
+
+          assert eventually(fn -> said?(zone, unit.entity.guid, text) end, @patience),
+                 "#{runner} does not say #{text}"
+
+          kill(zone, guid, wave_units(zone, f, wave))
+        end
+
+        assert ending() == {f.event, @success}
+        # (he flees up the wall behind him)
+        assert eventually(fn -> said?(zone, foe.entity.guid, 253_755) end, @patience),
+               "Ironscale says nothing as he flees"
+
+        assert eventually(fn -> elem(now_at(zone, foe), 1) > -566.0 end, @patience),
+               "Ironscale does not flee"
+
+        for creature <- [runner, @ironscale, @field],
+            do:
+              assert(
+                eventually(fn -> creatures_of(zone, creature, @duel, 300.0) == [] end, 60_000),
+                "#{creature} stays"
+              )
+      end
+    end
   end
 
   describe "who and what stands there" do
@@ -260,6 +374,22 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
         assert creatures_of(zone, man, place(fight(quest)), 5.0) == [], "#{man}"
         assert [_ | _] = creatures_of(zone, man, {0.0, 0.0, 0.0}, 100_000.0)
       end
+    end
+
+    # (the archive's sights of the last wave's Dragoon, and of Durek and Ironscale on their ways: Spline2 7873, 7875 and 7876)
+    test "the ring of the duel is empty before the fight", %{zone: zone} do
+      for {creature, place, range} <- [
+            {44_024, place(fight(6164)), 30.0},
+            {50_149, place(fight(6164)), 45.0},
+            {30_877, @duel, 60.0}
+          ],
+          do:
+            assert(
+              creatures_of(zone, creature, place, range) |> Enum.reject(&left_to_others?/1) == [],
+              "#{creature}"
+            )
+
+      assert length(creatures_of(zone, 44_024, {0.0, 0.0, 0.0}, 100_000.0)) == 18
     end
 
     for {quest, console, prop} <- [{7940, 38_659, 2_404_206}, {8006, 40_031, 2_403_990}] do
@@ -343,13 +473,13 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   defp character(%{side: @dominion}), do: [level: 34, faction_id: @dominion, race: 5]
 
   # A player on the step at the place, whom the attackers cannot kill.
-  defp fighter(zone, id, f) do
-    on_step(id, f)
+  defp fighter(zone, id, f, position \\ nil, step \\ [:on_step]) do
+    if step != [], do: on_step(id, f)
 
     guid =
       enter(zone, connection(),
         id: id,
-        position: place(f),
+        position: position || place(f),
         character: character(f),
         health: 5_000_000
       )
@@ -359,7 +489,9 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
     guid
   end
 
-  # What starts it, as the player does it.
+  # What starts it, as the player does it. (Who stands at the ring with the quest starts the one of the accept.)
+  defp begin(_zone, _guid, %{start: :accept}), do: :ok
+
   defp begin(zone, guid, %{start: {:use, creature}} = f) do
     assert [_ | _] = units = creatures_of(zone, creature, place(f), 30.0),
            "#{creature} does not stand at the place"
@@ -410,14 +542,38 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
   defp kill_player(zone, guid), do: Instance.update_entity(zone, guid, &%{&1 | health: 1})
 
+  defp walk(zone, guid, position),
+    do: Instance.player_moved(zone, guid, position, {0.0, 0.0, 0.0})
+
   defp noticed?(zone, f),
     do: Map.get((script_state(zone, "QuestHoldouts") || %{near: %{}}).near, f.step, []) != []
+
+  defp said?(zone, guid, text),
+    do: Enum.any?(actions(zone), &match?({_, {:say, ^guid, {_, ^text}}}, &1))
 
   # The StandState a unit is created in for who comes into view.
   defp look(zone, creature, f) do
     [%{spawn_def: spawn_def}] = creatures_of(zone, creature, place(f), 30.0)
     Enum.find_value(spawn_def[:stat_overrides] || [], &(&1.stat_id == 12 and &1.value))
   end
+
+  # Where a unit is now, on its way too.
+  defp now_at(zone, unit) do
+    [c] =
+      Enum.filter(
+        creatures_of(zone, unit.entity.creature_id, @duel, 300.0),
+        &(&1.entity.guid == unit.entity.guid)
+      )
+
+    CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+  end
+
+  # Two more sights of Durek on his way, which another change takes out (#4423).
+  defp left_to_others?(%{entity: %{creature_id: id, position: {x, _, z}}}),
+    do: {id, round(x), round(z)} in [{50_149, 2912, -6417}, {50_149, 2907, -6512}]
+
+  defp some([]), do: nil
+  defp some(list), do: list
 
   defp distance({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
