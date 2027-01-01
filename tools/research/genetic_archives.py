@@ -626,7 +626,10 @@ def main():
         'start': {'kind': 'script'},
         'scope': 'instance',
         'sequence': [[2433], [2388, 2389, 2390, 2391], [415]],
-        'bonus': bonus,
+        # (the map script ends the event: Ohmna's challenges are settled after her kill completes 415)
+        'no_complete': [415],
+        # (2615, the twin of 2499 with a failure time of 30 s, would be lost 30 s after the event's start)
+        'bonus': [b for b in bonus if b != 2615],
         'counts': counts,
         'credit': credit,
     })

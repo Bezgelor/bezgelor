@@ -153,7 +153,11 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
       Logger.info("[Script] Avatus: the rooms took too long", zone_id: ctx.world_id)
       mechanic(ctx, "portals", "timeout")
       raid = for p <- Context.players(ctx), p.alive?, do: {:hurt, p.guid, round((p.max_health || 1) * @portal_loss), nil}
-      {raid ++ close_portals(ctx, s), %{s | room_bosses: []}}
+
+      # The red room's boss goes with the portals, not by the raid: its challenge is lost now. Left open, it would
+      # succeed with the event, as a timed bonus does (`PublicEvent.finish/3`), if Avatus died within its 135 s.
+      {lost, s} = if red_standing?(s), do: tactical_lost(s), else: {[], s}
+      {raid ++ lost ++ close_portals(ctx, s), %{s | room_bosses: []}}
     else
       :ok
     end
@@ -164,9 +168,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
   def on_timer(:tactical_strike, _data, ctx) do
     s = state(ctx)
 
-    if s.room_bosses != [] and Enum.any?(s.room_bosses, fn {c, _} -> c == :red end),
-      do: {[{:public_event, :fail, @event, @tactical_strike}], %{s | failed_rooms: [@tactical_strike | s.failed_rooms]}},
-      else: :ok
+    if red_standing?(s), do: tactical_lost(s), else: :ok
   end
 
   # -- showdown -----------------------------------------------------------------------------------------
@@ -212,7 +214,15 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
 
     flags = for {color, _, _} <- rooms, do: {:timer, {:room_flags, {:room, color}}, 400}
     bosses = for {color, id, obj} <- rooms, do: {color, {id, obj}}
-    tactical = if Enum.any?(rooms, fn {c, _, _} -> c == :red end), do: [{:timer, :tactical_strike, @tactical_ms}], else: []
+
+    # (the event counts the client's failure time, the same 135 s, from the opening)
+    tactical =
+      if Enum.any?(rooms, fn {c, _, _} -> c == :red end),
+        do: [
+          {:public_event, :activate, @event, @tactical_strike},
+          {:timer, :tactical_strike, @tactical_ms}
+        ],
+        else: []
 
     {[
        {:yell, :self, "Avatus' power begins to surge! Portals have opened!"},
@@ -263,6 +273,13 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
 
   def on_signal(name, data, ctx), do: super(name, data, ctx)
 
+  defp red_standing?(s), do: List.keymember?(s.room_bosses, :red, 0)
+
+  defp tactical_lost(s),
+    do:
+      {[{:public_event, :fail, @event, @tactical_strike}],
+       %{s | failed_rooms: [@tactical_strike | s.failed_rooms]}}
+
   # The rooms are done: Avatus goes on in the next main phase.
   defp close_portals(ctx, s) do
     main = min(s.main + 1, 3)
@@ -284,8 +301,22 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     Encounter.chain(super(ctx), ctx, fn ctx ->
       s = state(ctx)
 
-      {cleanup(s) ++ [{:set_flags, :self, %{invulnerable: false}}],
-       %{s | main: 1, portals: 0, rooms: %{}, room_bosses: [], grids: 0, adds: 0, showdown: false, failed_rooms: []}}
+      {cleanup(s) ++
+         [
+           {:set_flags, :self, %{invulnerable: false}},
+           {:public_event, :deactivate, @event, @tactical_strike}
+         ],
+       %{
+         s
+         | main: 1,
+           portals: 0,
+           rooms: %{},
+           room_bosses: [],
+           grids: 0,
+           adds: 0,
+           showdown: false,
+           failed_rooms: []
+       }}
     end)
   end
 

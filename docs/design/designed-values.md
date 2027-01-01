@@ -29455,7 +29455,7 @@ mechanic is built are ours**, labelled in the JSON.
 - `Volatility Lattice: Exit Power +1 per 4 s, +4 per Null and Void solved; four 200,000-health Circuit Breakers on a 22 m ring switched off (activated or killed) within 10 s; Data Devourers (300,000 health) every 10-68 s walking to one of 12 cubes on a 12 m ring and eating it after 6 s + 10 s; Format C:\ at 40 and 80 %, three Logic Walls, Obliterate costs those more than 7 m from a wall 60 %` — the 100 points, the 576 s enrage, the spells and the timers are RaidCore's; the gain, the geometry, the walls' effect are ours — `Datascape.VolatilityLattice` — guess
 - `Elemental Guardians: within 30 m of its partner a guardian heals back 90 % of the damage it takes; Life pairs share one health percent; Avatus incoming at the pairs' published times (480 s where none is), the wipe 34 s later by the pair's Obliteration` — the 90 % (patch 05/19/2015), the shared pool, the times and the 34 s are published; "close" = 30 m and Obliteration as the enrage cast are ours — `Datascape.ElementalGuardian` — guess
 - `The guardians' kits: each (element, partner) has the spells of the pair table with its published timers, the rest on a guessed cadence; the pairs' own mechanics (Ragnarok's floor, tombs, Defragment, thorns, bombs) are the spells' only` — a spell cast through the pipeline does what its table says; the scripted parts are not built — `datascape.json` — guess
-- `Avatus: grids 21 s then 112 / 112 / 81 s by main phase; Hands (phase 1) or Cannons (2, 3) 22 s into a phase for 93 / 93 / 64 s; portals at 75 and 50 % with 90 s, two color-room bosses (1,200,000 health) standing around him, the raid -40 % when time runs out, Tactical Strike lost after 135 s; Final Showdown at 25 % with the Caretaker, Clashing Forces and two cannons every 23 s` — RaidCore and the guides give the timers and thresholds; the color rooms as bosses in the arena, their health, the 90 s and the loss are ours (the arenas are not placed) — `Datascape.Avatus`, `.ColorRoom` — guess
+- `Avatus: grids 21 s then 112 / 112 / 81 s by main phase; Hands (phase 1) or Cannons (2, 3) 22 s into a phase for 93 / 93 / 64 s; portals at 75 and 50 % with 90 s, two color-room bosses (1,200,000 health) standing around him, the raid -40 % when time runs out, Tactical Strike lost after 135 s or when the portals close with the red room's boss alive; Final Showdown at 25 % with the Caretaker, Clashing Forces and two cannons every 23 s` — RaidCore and the guides give the timers and thresholds; the color rooms as bosses in the arena, their health, the 90 s and the loss are ours (the arenas are not placed) — `Datascape.Avatus`, `.ColorRoom` — guess
 - `Trash: thirteen packs on 4 m rings near the rooms' anchors; the Escher room's minibosses and skeledroids at WorldLocation2 19752; the three Oculus probes at three anchors` — no capture of the raid exists — `datascape.json` spawns — guess
 - `The Oculus probes are three creatures: P2-Z (31667) at objective 648's anchor 22028, TX-67 (61818) at 649's anchor 22029, ED-1 (61819) at 650's anchor 22030; a probe's death advances the objective that names it, and TX-67 and ED-1 fight with P2-Z's kit` — the objectives' texts name the probes and the three Creature2 rows ("Oculus A / B / C") carry those names (derived; the lead came from michaeln23's contributed scripts); the positions stay the anchors (guess); the shared kit is ours (the rows share tier, difficulty and model) — `tools/research/datascape.py` `PROBE_NAMES`, `Scripts.Datascape` `@probes` — derived / guess
 - `Exit portal 65316 beside the memory core when Avatus dies` — no spawn of it exists — `Scripts.Datascape` — guess
@@ -30704,6 +30704,28 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   2026-12-12, Outpost M-13: achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien parasites", type 12, zone
   1582, title "The Bug Hunter") was never awarded (a community tester's run); `ScriptedAwards` awards it when the
   Hive Queen (23513, 69078 on veteran), the run's last boss, dies. Status: derived (the achievement's text).
+- **Scripted achievements of instances** (#2371). 382 achievements of type 12 belong to dungeons, raids, adventures and
+  expeditions; 1937 was awarded, and the nine of the Hycrest Insurrection by its own script. `Progress.InstanceAchievements`
+  awards 228 more, from what the instance's public event settles: a challenge or goal whose text says the same as the
+  achievement's (5690 "Defuse the Situation" and PublicEventObjective 4517), the event's success, its medal, its time and its
+  deaths; plus the Ultimate Protogames' rooms won with no death and the Datascape's elemental pairs. Status: derived (each
+  rule from the two client texts; tests compare them). Our choices, designed: every member of the event gets it, those who
+  joined late too; a dungeon boss's challenge counts when the run is won, not when the boss falls, and only with the boss
+  defeated; a better medal earns the achievements of the lower ones too, as in the Hycrest Insurrection (guess, after the
+  public event achievements, type 57); where a text names no difficulty, the category's Normal Mode or Prime Mode decides;
+  time and deaths are those of the adventure's main event; a raid challenge lost in a wipe stays lost for that raid. A
+  challenge with a failure time of its own opens with its fight, not with the event: Tactical Strike (2515) with the red
+  room, Cool Running (2518) with the Avalanche, Defy Perspective (2526) with the first of the three, Flameling Finisher (4936)
+  as it is earned; three nothing judges yet (2517, 2520, 2615) no longer open at all.
+  Tactical Strike's real limit is the portals': they close after 90 s and the challenge is lost with them, before the
+  135 s of the client's row run out.
+  Not awarded, and why: the challenge is not judged yet (Academy 6218, 6219, 6220; Datascape 5798, 5800, 5802-5809, 5811,
+  5812, 5815; Genetic Archives 5012-5016, 5075, 5076, 5078, 5418, 5419; most of the Ultimate Protogames' others), feats no
+  objective follows (Skullcano 5293, Stormtalon's Lair 5298, Kel Voreth 5299-5301 and 5305, Sanctuary 5306 and 5311,
+  Redmoon Terror 7056, 7059, 7060, 7063, 7067, 7069, 7070, 7092-7096), an instance or a difficulty not built (Riot in the
+  Void, Coldblood Citadel, the Prime 1 raids), "with an all guild group" (12), the entrances' discoveries (no table names the
+  place that counts), and three whose moment the text leaves open ("You earned the loyalty of the Rocktown Rollers",
+  2792-2794).
 - **Public event units from Jabbithole** (2026-12-06). An open-world event's Exterminate or KillEventObjectiveUnit
   objective whose text names no creature ("Wipe out your Enemies", "Destroy the strange Meteorite Creatures") takes
   the creatures Jabbithole's players recorded in that event (`public_event_units_reference.json`, written by

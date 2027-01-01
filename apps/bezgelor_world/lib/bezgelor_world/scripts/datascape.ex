@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
   require Logger
 
   alias BezgelorWorld.Instances.{Manager, Rules}
+  alias BezgelorWorld.Progress.InstanceAchievements
   alias BezgelorWorld.Script.Context
 
   @event 157
@@ -258,9 +259,14 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
     timers =
       cond do
-        boss == @avalanche_key and not Map.has_key?(s.engaged_at, boss) -> [{:timer, :cool_running, @cool_running_ms}]
-        escher? and not Map.has_key?(s.engaged_at, :escher) -> [{:timer, :defy_perspective, @defy_ms}]
-        true -> []
+        boss == @avalanche_key and not Map.has_key?(s.engaged_at, boss) ->
+          timed(:cool_running, @cool_running, @cool_running_ms)
+
+        escher? and not Map.has_key?(s.engaged_at, :escher) ->
+          timed(:defy_perspective, @defy_perspective, @defy_ms)
+
+        true ->
+          []
       end
 
     engaged_at = s.engaged_at |> Map.put_new(boss, now(ctx)) |> then(&if(escher?, do: Map.put_new(&1, :escher, now(ctx)), else: &1))
@@ -270,7 +276,14 @@ defmodule BezgelorWorld.Scripts.Datascape do
   defp signal("boss_reset", data, ctx) do
     s = state(ctx)
     boss = boss_id(data)
-    {[], %{s | engaged: MapSet.delete(s.engaged, boss), engaged_at: Map.delete(s.engaged_at, boss)}}
+    # The next try has the whole two minutes again.
+    closed =
+      if boss == @avalanche_key,
+        do: [{:public_event, :deactivate, @event, @cool_running}],
+        else: []
+
+    {closed,
+     %{s | engaged: MapSet.delete(s.engaged, boss), engaged_at: Map.delete(s.engaged_at, boss)}}
   end
 
   defp signal("challenge_failed", %{objective: objective, why: why}, ctx), do: fail(ctx, objective, why)
@@ -294,6 +307,11 @@ defmodule BezgelorWorld.Scripts.Datascape do
   end
 
   defp signal(_name, _data, _ctx), do: :ok
+
+  # A challenge with a time of its own (the client's failure time, the same as ours) opens with its fight: the event
+  # counts the time from the opening.
+  defp timed(timer, objective, ms),
+    do: [{:public_event, :activate, @event, objective}, {:timer, timer, ms}]
 
   defp boss_id(%{"boss" => boss}), do: boss
   defp boss_id(%{boss: boss}), do: to_string(boss)
@@ -334,8 +352,8 @@ defmodule BezgelorWorld.Scripts.Datascape do
         probe_down(ctx, @probes[id])
 
       id in @escher_minis ->
-        held = if MapSet.member?(s.failed, @defy_perspective), do: [], else: [{:public_event, :advance, @event, @defy_perspective, 1}]
-        {held, %{s | escher: MapSet.put(s.escher, id)}}
+        # (Defy Perspective is a kill objective of their target group, three of them: the event counts each kill itself)
+        {[], %{s | escher: MapSet.put(s.escher, id)}}
 
       id == @avalanche ->
         in_time? = Map.has_key?(s.engaged_at, @avalanche_key) and not MapSet.member?(s.failed, @cool_running)
@@ -459,14 +477,22 @@ defmodule BezgelorWorld.Scripts.Datascape do
     Manager.cast({:encounter_defeated, Context.zone(ctx), "pair_#{vortex}"})
     saved = [{:log, :info, "[Raid] pair_#{vortex} saved to the lockout"}]
 
-    held = if MapSet.member?(s.failed, challenge), do: [], else: [{:public_event, :advance, @event, challenge, 1}]
+    held =
+      if MapSet.member?(s.failed, challenge),
+        do: [],
+        else: [{:public_event, :advance, @event, challenge, 1}]
+
+    awards =
+      for id <- InstanceAchievements.for_elemental_pair(pair),
+          p <- Context.players(ctx),
+          do: {:award, p.guid, id}
 
     # The datacore of the vortex; the third places them in the Memory Core (designed): Avatus opens.
     core =
       [{:public_event, :advance, @event, @vortex_objective[vortex], 1}, {:public_event, :advance, @event, @datacore[vortex], 1}] ++
         if(all?, do: [{:public_event, :advance, @event, @memory_core, 1}, {:set_flags, {:creature_id, @avatus}, %{invulnerable: false, passive: false}}], else: [])
 
-    {saved ++ held ++ core, %{s | pairs_done: pairs_done, seal_open: all?}}
+    {saved ++ held ++ awards ++ core, %{s | pairs_done: pairs_done, seal_open: all?}}
   end
 
   # -- challenges from creature spells ----------------------------------------------------

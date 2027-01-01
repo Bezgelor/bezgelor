@@ -1178,6 +1178,19 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       timer(zone, {:room_time, 0})
       assert eventually(fn -> status_of(zone, 2672) == :succeeded end, 3_000)
       assert run_state(zone).room.done
+      # "Immortal: Protostar Petting Zoo": nobody died in the room (GitHub #2371)
+      assert_action(zone, {:award, _, 5924})
+    end
+
+    test "a room won after a death in it is no Immortal" do
+      zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
+      _player = join(zone, position: {0.0, 0.0, 0.0}, health: 50)
+      room(zone, 0)
+      Instance.scripts(zone, {:signal_maps, :hurt, {5_000, nil}})
+      assert eventually(fn -> run_state(zone).deaths == 1 end, 2_000)
+      timer(zone, {:room_time, 0})
+      assert eventually(fn -> status_of(zone, 2672) == :succeeded end, 3_000)
+      refute Enum.any?(actions(zone), &match?({_, {:award, _, 5924}}, &1))
     end
 
     test "H.M.S. Phineas: a hundred marauders (and asteroids) in 300 s win; the kick counts are challenges" do

@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
   alias BezgelorWorld.Loot.DecorFinds
+  alias BezgelorWorld.Progress.InstanceAchievements
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Zone.{Creatures, EventFoes, ScriptHooks}
@@ -1205,6 +1206,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     transitions = Enum.reverse(transitions)
     state = log_transitions(state, id, transitions)
+    state = instance_achievements(state, id, transitions, effect)
     state = ScriptHooks.public_event_transitions(state, id, transitions, effect)
 
     if Enum.any?(transitions, &match?({:finished, _}, &1)),
@@ -1368,6 +1370,61 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     else
       state
     end
+  end
+
+  # The scripted achievements the event settles, for each of its members (`Progress.InstanceAchievements`): those of an
+  # objective as it succeeds, those of the run as the event does.
+  defp instance_achievements(state, id, transitions, effect) do
+    difficulty =
+      InstanceRules.difficulty_name(get_in(state, [:zone_data, :instance, :difficulty]))
+
+    Enum.reduce(transitions, state, fn
+      {:objective, objective_id, :succeeded, _count}, state ->
+        won = InstanceAchievements.for_objective(id, objective_id, difficulty)
+        award_members(state, id, effect, fn _event, _character_id -> won end)
+
+      {:finished, :success}, state ->
+        award_members(state, id, effect, fn event, character_id ->
+          InstanceAchievements.for_success(id, difficulty, %{
+            medal: PublicEvent.medal_tier(event, PublicEvent.contribution(event, character_id)),
+            elapsed_ms: PublicEvent.elapsed(event, now()),
+            deaths: PublicEvent.deaths(event),
+            succeeded:
+              for({objective_id, %{status: :succeeded}} <- event.objectives, do: objective_id),
+            defeated?: &defeated?(state, &1)
+          })
+        end)
+
+      _transition, state ->
+        state
+    end)
+  end
+
+  defp award_members(state, id, effect, achievements) do
+    case get(state).events[id] do
+      %PublicEvent{members: members} = event ->
+        for {guid, character_id} <- members,
+            achievement <- achievements.(event, character_id),
+            reduce: state do
+          state -> effect.(state, {:award, guid, achievement})
+        end
+
+      _ ->
+        state
+    end
+  end
+
+  # An encounter of the instance is defeated when none of its creatures stands alive (a boss the group left out does).
+  defp defeated?(state, encounter) do
+    bosses =
+      state.zone_id
+      |> BezgelorData.Instances.for_world()
+      |> BezgelorData.Instances.encounter_creatures()
+
+    not Enum.any?(state.zone_creatures.creatures, fn {_guid, creature} ->
+      bosses[creature.entity.creature_id] == encounter and creature.ai.state != :dead and
+        (creature.entity.health || 0) > 0
+    end)
   end
 
   defp log_transitions(state, id, transitions) do

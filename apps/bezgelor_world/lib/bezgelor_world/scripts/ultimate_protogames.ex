@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   require Logger
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.Progress.InstanceAchievements
   alias BezgelorWorld.Script.{Context, Encounter}
   alias BezgelorWorld.Scripts.Expedition
 
@@ -342,6 +343,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       cfg: cfg,
       index: index,
       started_at: t,
+      # (the run's deaths before it: nobody dying in the room is an achievement)
+      deaths_before: s.deaths,
       done: false,
       mode: cfg["mode"],
       waves_spawned: 0,
@@ -628,6 +631,16 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         [{:public_event, :fail, @event, cfg["objective"]}]
       end
 
+    awards =
+      if win? and s.deaths == room.deaths_before,
+        do:
+          for(
+            id <- InstanceAchievements.for_deathless_room(room.key),
+            p <- Context.players(ctx),
+            do: {:award, p.guid, id}
+          ),
+        else: []
+
     cleanup = for n <- 0..(max(room.waves_spawned - 1, 0)), room.waves_spawned > 0, do: {:despawn, {:spawned, wave_tag(n)}}
 
     boss_cleanup =
@@ -639,7 +652,12 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
     last? = s.index == length(s.rooms) - 1
     {tail, s} = if last?, do: finish_run(s, ctx), else: {next_room(s, cfg, win?), s}
 
-    {reach_actions ++ rule_actions ++ main_actions ++ [{:cancel_timer, {:room_time, room.index}}, {:cancel_timer, {:room_fail, room.index}}] ++ cleanup ++ boss_cleanup ++ tail, s}
+    {reach_actions ++
+       rule_actions ++
+       main_actions ++
+       awards ++
+       [{:cancel_timer, {:room_time, room.index}}, {:cancel_timer, {:room_fail, room.index}}] ++
+       cleanup ++ boss_cleanup ++ tail, s}
   end
 
   defp finish_room(s, _ctx, _win?), do: {[], s}

@@ -90,7 +90,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `no_complete` - objectives with the completes-the-event flag (0x10) whose success does not end the event (a map or event
       script plays the event as a chain of steps and ends it itself: the Crimelords of Whitevale sub-events);
     * `bonus` - objectives active from the start whatever the sequence (medal
-      objectives: the timer, the crew logs);
+      objectives: the timer, the crew logs). One with a failure time that belongs to a single fight is not listed:
+      the time would run from the event's start; its script opens it (`:activate`, or `:advance` as it is earned);
     * `medal` - `"bonus"`: the medal is earned from the bonus objectives;
       `"points"`: from the medal points of every objective the group passed,
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
