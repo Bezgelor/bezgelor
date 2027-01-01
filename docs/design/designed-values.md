@@ -15790,6 +15790,10 @@ messages; everything below is ours.
   captured Pumera Training Pens (39795), Platforms that the server did not spawn, are spawned. Where:
   `tools/designed_spawns/scan_units.py`, `SCAN_TARGETS` in `tools/tbl_extractor/path_mission_targets.py`. Status:
   reference, derived, designed or guess as said.
+  Secrets of the Jungle (1665, Wilderrun; 2027-01-01, GitHub #3900) was missed: its targets are the units described with
+  its number, two Pell Drums (49829, 49832) and the Pell Controls (49830), not a dead Jungle Razortail (29764), which a
+  name guess had taken. Each stands on the drum or panel of the client's map in whose square metre Jabbithole's users
+  saw it (Datacube creatures 14759, 14764). Reference (places); derived (targets); guess (which drum is which).
 - **A Scan mission is complete after as many scans as its episode has units, when it has one to four** (2026-12-25): a
   Scan (type 2) needs five scans of 20 percent. Forgotten Filtration (1693) has four units, the captured frame and
   three valves on the sides of the pipes in Lake Larallen: the archive has no fifth, and a recording of 2014

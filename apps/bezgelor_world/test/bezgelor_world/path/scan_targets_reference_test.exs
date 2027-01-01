@@ -92,6 +92,11 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
     assert Paths.scan_basis(1725) == "reference (Jabbithole archive)"
   end
 
+  test "Secrets of the Jungle (1665) counts its two drums and the controls, not the wildlife of the jungle" do
+    assert Paths.scan_targets(1665) == [49_829, 49_830, 49_832]
+    assert Paths.scan_basis(1665) == "derived"
+  end
+
   test "a mission whose archive is not used keeps its derived targets and gains the archived ones" do
     derived = file("path_mission_targets.json")["scans"]
 

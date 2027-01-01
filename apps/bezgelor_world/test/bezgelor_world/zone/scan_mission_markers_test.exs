@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Path.MemoryStore
+  alias BezgelorWorld.Path.{MemoryStore, Missions}
 
   @moduletag :path_missions
 
@@ -136,7 +136,7 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
     {zone, guid} = scientist_at(@defile, 2834, place, 9_103_122)
     console = unit(zone, 50_790, place)
     Instance.path_mission(zone, guid, {:request_scanbot, 1})
-    assert BezgelorWorld.Path.Missions.needed_for(BezgelorData.Paths.mission(3122)) == 4
+    assert Missions.needed_for(BezgelorData.Paths.mission(3122)) == 4
     refute flags(zone, guid, 3122).completed
     scan(zone, guid, console, fn -> flags(zone, guid, 3122).completed end)
   end
@@ -186,6 +186,33 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
     advance(zone, guid, 1693, {:add, 60})
     refute flags(zone, guid, 1693).completed
     scan(zone, guid, valve, fn -> flags(zone, guid, 1693).completed end)
+  end
+
+  # "Secrets of the Jungle" (1665, Wilderrun, GitHub #3900): three scans of things only a Scientist sees.
+  @tag timeout: 120_000
+  test "the two Pell Drums and the Pell Controls complete Secrets of the Jungle" do
+    at = {3190.873, -732.39, -3039.833}
+    {zone, guid} = scientist_at(22, 1439, at, 9_101_665)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+
+    places = [
+      {49_829, {3185.05, -732.174, -3043.26}},
+      {49_830, at},
+      {49_832, {3196.443, -732.503, -3035.009}}
+    ]
+
+    for {{creature, {x, y, z} = place}, n} <- Enum.with_index(places, 1) do
+      target = unit(zone, creature, place)
+      refute hidden?(zone, guid, target)
+      refute flags(zone, guid, 1665).completed
+      Instance.player_relocated(zone, guid, {x, y + 0.5, z + 2.0}, nil)
+
+      scan(zone, guid, target, fn ->
+        Missions.popcount(flags(zone, guid, 1665).objective_flags) == n
+      end)
+    end
+
+    assert flags(zone, guid, 1665).completed
   end
 
   # Quest 5546 buys from these merchants, whose gate (8411) names the scan mission 1103.

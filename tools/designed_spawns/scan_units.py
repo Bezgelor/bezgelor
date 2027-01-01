@@ -10,6 +10,19 @@ of 1693 sit above the floor, on the sides of their pipes, and have a facing.
 """
 
 SCAN_UNITS = {
+    # "ANALYSIS: Secrets of the Jungle" (Wilderrun): three scans, described "M1665 - Pell Drum 1", "Pell Controls" and "Pell
+    # Drum 2". Every sighting is the square metre of a drum or the panel on the client's map. Which drum is 1 and which 2: guess.
+    1665: (22, [
+        (49829, 'Datacube creature 14759', 'reference', [
+            ((3185.050, -732.174, -3043.260), -2.9721, 3354431, None, 1439),
+        ]),
+        (49830, 'Datacube creature 14764', 'reference', [
+            ((3190.873, -732.390, -3039.833), 2.5954, 3354428, None, 1439),
+        ]),
+        (49832, 'Datacube creature 14759', 'reference', [
+            ((3196.443, -732.503, -3035.009), 1.8934, 3354426, None, 1439),
+        ]),
+    ]),
     # "ARCHAEOLOGY: Forgotten Filtration" (Ellevar): the Rusty Valves; the capture has the frame. The archive's square
     # metres lie on the sides of three pipes, and a recording (youtube.com/watch?v=gfuqSdXShMw, 2014) shows the valves
     # there, 0:48 to 2:00, with the frame at 2:28 as the fourth and last target of the finished mission.

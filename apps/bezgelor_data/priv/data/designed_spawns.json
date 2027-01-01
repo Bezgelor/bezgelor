@@ -4275,6 +4275,87 @@
   },
   {
    "world_id": 22,
+   "creature_id": 49829,
+   "entity_type": 10,
+   "position": [
+    3185.05,
+    -732.174,
+    -3043.26
+   ],
+   "rotation": [
+    -2.9721,
+    0.0,
+    0.0
+   ],
+   "area_id": 1439,
+   "display_info": 26703,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 14759): a place its users saw this unit path mission 1665 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3354431
+  },
+  {
+   "world_id": 22,
+   "creature_id": 49830,
+   "entity_type": 10,
+   "position": [
+    3190.873,
+    -732.39,
+    -3039.833
+   ],
+   "rotation": [
+    2.5954,
+    0.0,
+    0.0
+   ],
+   "area_id": 1439,
+   "display_info": 24067,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 14764): a place its users saw this unit path mission 1665 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3354428
+  },
+  {
+   "world_id": 22,
+   "creature_id": 49832,
+   "entity_type": 10,
+   "position": [
+    3196.443,
+    -732.503,
+    -3035.009
+   ],
+   "rotation": [
+    1.8934,
+    0.0,
+    0.0
+   ],
+   "area_id": 1439,
+   "display_info": 26703,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 14759): a place its users saw this unit path mission 1665 counts, 1 of the 1 the capture lacks; on the map's own prop there",
+   "provenance": "reference",
+   "keep_height": true,
+   "active_prop_id": 3354426
+  },
+  {
+   "world_id": 22,
    "creature_id": 50188,
    "entity_type": 10,
    "position": [
