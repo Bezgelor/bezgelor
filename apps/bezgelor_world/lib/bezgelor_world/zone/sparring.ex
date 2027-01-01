@@ -38,9 +38,12 @@ defmodule BezgelorWorld.Zone.Sparring do
       Survivor, every 5 to 7 s) does not swing back: it keeps cowering, and its partner attacks it.
       One that swings plays no ambient emotes during the bout (`Zone.Creatures.may_emote?/2`): each
       ends in the idle stand state, which would put its fighting pose away between two swings.
-    * **Ending.** A fighter in combat (a player engaged it), busy (a player uses it, SetBusy), dead
-      or despawned stops the sparring for both until it is idle and alive again; its partner puts
-      its weapons away. A real fight ends the bout: the next swing brings the weapons out again.
+    * **Ending.** A fighter busy (a player uses it, SetBusy), dead or despawned stops the sparring for
+      both until it is idle and alive again; its partner puts its weapons away. A fighter in combat (a
+      player engaged it) leaves the bout for its own fight, and its next swing at the partner brings the
+      weapons out again. The partner goes on striking at it while it is at hand and in front (within
+      60 degrees): a player who takes the foe of a friendly fighter does not fight it alone (GitHub
+      #4935). These blows are for show too. In an instance's own staged fight (below) both stop.
 
   `config :bezgelor_world, :sparring, false` turns it off for the zones that load after it (those a running
   server has loaded go on; off in the test config, so zone tests that watch spell packets see only their own).
@@ -70,6 +73,8 @@ defmodule BezgelorWorld.Zone.Sparring do
   @max_facing 35 * :math.pi() / 180
   # A partner that has moved this much farther than the pairing distance is not at hand.
   @drift 2.0
+  # How far to the side of a fighter a partner that fights a player may be to be struck at still.
+  @ahead 60 * :math.pi() / 180
   @player_factions [166, 167]
   @interval 3_000..5_000
   # An instance's own staged fight is a busy one (a community tester: the Blood Pit's paused between blows).
@@ -385,7 +390,7 @@ defmodule BezgelorWorld.Zone.Sparring do
 
   defp sparring?(cs, c, partner_guid, now) do
     with %{} = partner <- Map.get(cs.creatures, partner_guid),
-         true <- ready?(c) and ready?(partner) do
+         true <- ready?(c) and (ready?(partner) or fights_ahead?(c, partner, now)) do
       distance(
         CreatureCombat.current_position(c, now),
         CreatureCombat.current_position(partner, now)
@@ -402,6 +407,22 @@ defmodule BezgelorWorld.Zone.Sparring do
     do:
       c.ai.state == :idle and not AI.dead?(c.ai) and not Map.get(c, :despawned, false) and
         Map.get(c, :move) == nil and Map.get(c, :busy) != true
+
+  # Does the partner fight somebody else (a player took it on) in front of `c`? Who is in a fight moves, so `c`, which
+  # stands, strikes at it only where it faces.
+  defp fights_ahead?(c, partner, now) do
+    {yaw, _, _} = c.entity.rotation
+    at = CreatureCombat.current_position(c, now)
+
+    partner.ai.state == :combat and not AI.dead?(partner.ai) and
+      not Map.get(partner, :despawned, false) and
+      (Map.get(c, :spawn_def) || %{})[:spar] != true and
+      facing?(
+        %{position: at, yaw: yaw / 1},
+        %{position: CreatureCombat.current_position(partner, now)},
+        @ahead
+      )
+  end
 
   defp swing(c, partner, now, players) do
     guid = c.entity.guid
