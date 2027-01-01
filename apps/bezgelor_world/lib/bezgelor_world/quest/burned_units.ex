@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Quest.BurnedUnits do
   @moduledoc """
   What a quest has the player burn, and the fire that shows it.
 
-  The client's table has the fire as a unit of its own with a visibility gate. For 4743, 5376 and 5754 that gate reads the
+  The client's table has the fire as a unit of its own with a visibility gate. For 4743, 5376, 5754 and 7782 that gate reads the
   step that burning does: the checklist bit of the burned unit, or a hidden step of its own. The fire of 5609 is read under
   a prerequisite that does the same (`BezgelorWorld.Zone.VisibilityGates`). So the fire stands on the unit from the start, with the
   unit's checklist index (`BezgelorWorld.Zone.Creatures`), and `BezgelorWorld.Zone.VisibilityGates` shows it to the
@@ -13,10 +13,12 @@ defmodule BezgelorWorld.Quest.BurnedUnits do
     * 17397 to 17399, the Cartel Slaver Shacks of "Fiery Vengeance" (4743): 17672 to 17674, one for each shack's hidden
       step (7616 to 7618, whose `data` is the shack);
     * 23342, the Resistance Tents of "Painfully Predictable" (5376): 30054;
-    * 25264 to 25267, the plague victims of "Ashes to Ashes" (5754): 25274.
+    * 25264 to 25267, the plague victims of "Ashes to Ashes" (5754): 25274;
+    * 39082, the Surface Corruption of "Encroaching Corruption" (7782): 59168.
 
   Its use does not take a unit listed here from the player's view (`BezgelorWorld.Zone.PlayerQuests.kept_when_used?/1`): it
-  burns, it is not gone. Its own visibility gate still applies: the plague victims go with the hand-in. What burns is done
+  burns, it is not gone. Its own visibility gate still applies: the plague victims go with the hand-in, and
+  the corruption as the fire takes its place. What burns is done
   for that player for as long as the quest has its checklist bit, however long ago it was used: it does not count again
   (`BezgelorWorld.Zone.Instance`).
 
@@ -32,7 +34,8 @@ defmodule BezgelorWorld.Quest.BurnedUnits do
     25_264 => 25_274,
     25_265 => 25_274,
     25_266 => 25_274,
-    25_267 => 25_274
+    25_267 => 25_274,
+    39_082 => 59_168
   }
 
   @units Map.keys(@fires)

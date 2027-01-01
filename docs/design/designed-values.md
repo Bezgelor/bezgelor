@@ -9326,9 +9326,11 @@ first; everything after them is ours and gives way to any recording of the event
   fire stands on each unit of the step, on its spot, with its checklist index, and who burned the unit keeps it in view.
   Pairs: the Dreg Tents 24312 of "Fire and Brimstone" (5609) with 24415 (8); the Cartel Slaver Shacks 17397 to 17399 of
   "Fiery Vengeance" (4743) with 17672 to 17674 (3); the Resistance Tents 23342 of "Painfully Predictable" (5376) with
-  30054 (3); the plague victims 25264 to 25267 of "Ashes to Ashes" (5754) with 25274 (8).
-  - Which fire belongs to which unit: derived, from the rows' names and gates (the unit's bit in the step for 30054 and
-    25274; the hidden step whose `data` is the shack for 17672 to 17674).
+  30054 (3); the plague victims 25264 to 25267 of "Ashes to Ashes" (5754) with 25274 (8); the Surface Corruption 39082 of
+  "Encroaching Corruption" (7782) with 59168 (32).
+  - Which fire belongs to which unit: derived, from the rows' names and gates (the unit's bit in the step for 30054,
+    25274 and 59168; the hidden step whose `data` is the shack for 17672 to 17674).
+  - The corruption itself goes as its fire appears: its gate (28973) is the exact opposite of the fire's (28972). Derived.
   - That a fire stands on its unit's spot and turns with it: derived. No table places it.
   - The gate of 24415: derived. Its row has 8463 (5609 accepted, achieved or completed), under which every tent would burn
     as the quest is taken. Three recordings of the live servers refute that
