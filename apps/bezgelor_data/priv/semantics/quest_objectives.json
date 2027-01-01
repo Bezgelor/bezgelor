@@ -1756,6 +1756,24 @@
      "reason": "The units that a step of 4743, 5376, 5609 or 5754 has the player burn, each with the fire unit that shows it. No table joins the two. The pairs are derived from the rows' names and the fires' visibility gates (the unit's checklist bit, or the hidden step whose data is the unit); for 5609 and 4743 recordings of the live game show the fires. Such a unit stays in view and counts once by its checklist bit."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/planted_units.ex",
+     "match": "@planted",
+     "ids": [
+      17576,
+      22733,
+      35238,
+      39082,
+      42552,
+      44320,
+      45043,
+      45046,
+      45047,
+      59192
+     ],
+     "issue": "#1305",
+     "reason": "The markers on which a step of 4762, 5110, 5357, 5375, 7167, 7410, 7782 or 8356 has the player put something down, each with the units that take its place. No table joins the two. The pairs are derived from the rows' names and visibility gates: the marker's asks for the unit's checklist bit clear, the other's for the same bit set (the fires of 5357: the whole step done)."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/checklist_index.ex",
      "match": "defp scan_group(709, creature)",
      "ids": [

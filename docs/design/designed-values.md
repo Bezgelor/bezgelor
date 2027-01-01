@@ -9321,6 +9321,22 @@ first; everything after them is ours and gives way to any recording of the event
   `Zone.Creatures.checklist_scenery` each drill shares its entrance's position, rotation and
   assigned checklist index. `Zone.VisibilityGates` checks both units for each player. The placement
   is derived from the prerequisites and report 2272. No capture gives the exact position.
+- **What a quest has the player put down** (2027-01-01, GitHub #1305). Ten markers of eight quests went as the player used
+  them, and nothing took their place. The client's table has what does as units of their own, which no capture holds: its
+  gate asks for the unit's checklist bit in the step, the marker's for the same bit clear. Such a unit now stands on each
+  marker's spot, with its facing and its checklist index, and shows to who has used that marker. Pairs: 17576 with the mine
+  18720 (4762); 44320 with the charge 20686 (5110); 45043, 45046 and 45047 with the charges 45091, 45092 and 45094 (Miner
+  Cutoff 5357); 22733 with the charge 45277 (5375); 35238 with the ad sign 35461 (7167); 59192 with the banner 59197 (7410);
+  39082 with the fire 59168 (7782); 42552 with the Cleansed Console 42554 (8356).
+  - Which belongs to which marker, and when it shows: derived, from the rows' names and gates.
+  - That it stands on the marker's spot: derived. No table places it.
+  - The Blazing Fires of Miner Cutoff (45154, 45158, 45160) show once all four charges of their drill site are set (gates
+    18069 to 18071), as the charges go (18031, 18033, 18035: while the step is open) and the site's Drillbot takes its
+    State_Dead animation (18018 to 18020, in the client). That one burns on each of the four spots is a guess: their number
+    and places are in no table. No blast is played between the two; what retail's script did there is not known.
+  - Not done: the pairs of 9053 and 9073 (beams and portals, whose markers stand on another unit of the step).
+  Where: `quest/planted_units.ex`, `zone/creatures.ex` `planted/1`, `zone/visibility_gates.ex`. Test:
+  `test/quest/planted_units_test.exs`. Status: derived, the fires' places a guess, not checked in a client.
 - **What a quest has the player burn** (2026-12-28, GitHub #3959, #1595; reports 4357, 2258). The client's table has the
   fires as units of their own, which no capture holds, and the unit the player burned went out of their view. Now the
   fire stands on each unit of the step, on its spot, with its checklist index, and who burned the unit keeps it in view.

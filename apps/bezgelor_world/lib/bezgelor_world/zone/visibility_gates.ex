@@ -68,6 +68,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   unit's bit in objective 0 set, or 5609 achieved or completed. That it is this fire's gate is our reading (GitHub
   #3959). The shacks' fires (17672 to 17674, 4743) need no bit: each gate reads its shack's hidden step.
 
+  What the player puts down on a marker (`BezgelorWorld.Quest.PlantedUnits`: the mines of 4762, the charges of 5357) has
+  the whole of its client gate read per unit as well, with the index of the marker it stands on.
+
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
@@ -291,6 +294,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     Decontamination,
     Info,
     LiveEventGivers,
+    PlantedUnits,
     QuestLog,
     Relations,
     StepUnits
@@ -610,7 +614,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   defp whole_gate(@dreg_tent_fire), do: @dreg_tent_burned
 
-  defp whole_gate(creature_id) when creature_id in @whole_gates or creature_id in @fire_gates do
+  # What the player puts down on a marker (`Quest.PlantedUnits`): each gate reads the marker's bit.
+  @planted_gates PlantedUnits.by_bit()
+
+  defp whole_gate(creature_id)
+       when creature_id in @whole_gates or creature_id in @fire_gates or creature_id in @planted_gates do
     case Store.get_creature_full(creature_id) do
       {:ok, %{prerequisiteIdVisibility: id}} when is_integer(id) and id > 0 -> id
       _ -> nil
