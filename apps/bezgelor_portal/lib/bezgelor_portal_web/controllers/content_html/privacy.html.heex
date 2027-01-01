@@ -233,6 +233,54 @@
           <li><strong class="text-white">Seen by:</strong> staff according to their role; our hosting provider.</li>
         </ul>
 
+        <div :if={Bezgelor.Runs.configured?()}>
+          <h3 id="recorded-runs" class="text-lg font-bold text-white mt-6 mb-2">Recorded runs</h3>
+          <ul class="list-disc list-inside mb-4 space-y-2">
+            <li>
+              <strong class="text-white">What:</strong> while you are in a dungeon, an expedition, or a world boss fight,
+              every hit, heal, miss, interrupt, and death, with its time, amount, and ability, and everyone's health once
+              a second. The record includes items bosses drop, how many, and who receives them when known.
+              With it go your character's name, class, and level, your guild's name, whether you lead the group,
+              and a random ID that stands for that character. Your email address, your account number, your IP address, your
+              chat, and where you stand are not in it.
+            </li>
+            <li>
+              <strong class="text-white">Where it goes:</strong> to websites that draw runs, while you play. They
+              read it with a key that only we give out.
+            </li>
+            <li :if={Bezgelor.Runs.link(:run, "")}>
+              <strong class="text-white">Links that leave our website:</strong> on "My runs" we link to one of those
+              websites. If you click such a link, your browser goes there, and that website sees your IP address and which
+              page you open, as any website does. The link has only the random ID of the run, character, or guild in it. We
+              don't tell that website who you are or which page you came from.
+            </li>
+            <li><strong class="text-white">Why:</strong> so you can watch a run, look at it again, and learn from it.</li>
+            <li>
+              <strong class="text-white">Basis:</strong> legitimate interest in giving groups a record of what they
+              played.
+            </li>
+            <li>
+              <strong class="text-white">You can make a character anonymous for future runs</strong> on the Privacy
+              tab of your <a href="/settings?tab=privacy" class="underline">account settings</a>. New runs then show a
+              consistent made-up name and no guild. Your ID, class, level, and actions remain. Anyone with your character
+              page link may recognize you across named and anonymous runs. Changing this setting in either direction
+              leaves earlier runs and runs you have already joined unchanged. Renaming or deleting a character or closing
+              an account cannot recall data already shared.
+            </li>
+            <li>
+              <strong class="text-white">Kept:</strong> 3 days in the game server's feed; on the websites that read it with no fixed
+              limit. The game server keeps which runs you were in, your characters' IDs and made-up names, and which of them
+              are anonymous, with no fixed limit.
+            </li>
+            <li>
+              <strong class="text-white">Seen by:</strong> everyone who can open a run on one of those websites;
+              everyone at all, once the group's leader makes a run public. We also make copies of some
+              older runs with other made-up names for every player and guild, without the time of day, and those are
+              public. Staff; our hosting provider.
+            </li>
+          </ul>
+        </div>
+
         <h3 class="text-lg font-bold text-white mt-6 mb-2">Abuse checks, suspensions and staff actions</h3>
         <ul class="list-disc list-inside mb-4 space-y-2">
           <li>
@@ -440,6 +488,7 @@
           <li>Discord, for the bug report feed, for account linking if you use it, and for what you write there;</li>
           <li>LunaRoute, for bug reports and for questions on Discord, as described in section 2;</li>
           <li>DRED, our addon site, only if you sign in there with your Bezgelor account;</li>
+          <li :if={Bezgelor.Runs.configured?()}>websites that draw recorded runs, as described in section 2;</li>
           <li>GitHub, which holds the public repository and issues;</li>
           <li>services we use to develop and troubleshoot the game;</li>
           <li>Google (YouTube), only if you load a video (section 11);</li>
@@ -497,8 +546,9 @@
         <p id="object" class="mb-4 p-4 border border-[var(--gaming-cyan)]/60 rounded">
           <strong class="text-white">Your right to object.</strong> Where the basis above is a legitimate interest, you
           can object to that use for reasons to do with your situation. Write to us and say what you object to, and we
-          will consider it and tell you what we will do. There is no switch in the game or website that turns recording
-          off: playing records the data above.
+          will consider it and tell you what we will do. <span :if={Bezgelor.Runs.configured?()}>You can make your characters anonymous for future runs in your <a href="/settings?tab=privacy" class="underline">account settings</a>. For the rest there</span><span :if={
+            not Bezgelor.Runs.configured?()
+          }>There</span> is no switch in the game or website that turns recording off: playing records the data above.
         </p>
         <p class="mb-4">
           We may ask you to show that the account is yours, for example by writing from its email address. We are a

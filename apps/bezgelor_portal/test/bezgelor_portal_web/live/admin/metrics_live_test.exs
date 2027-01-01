@@ -35,6 +35,60 @@ defmodule BezgelorPortalWeb.Admin.MetricsLiveTest do
     assert html =~ ~s(href="/admin/dashboard")
   end
 
+  describe "the feed of runs" do
+    setup do
+      before = Application.get_all_env(:bezgelor_runs)
+      Application.put_env(:bezgelor_runs, :key, "a-key-that-only-this-test-knows")
+      Bezgelor.Runs.init_switches()
+
+      on_exit(fn ->
+        Application.delete_env(:bezgelor_runs, :key)
+        Application.put_all_env(bezgelor_runs: before)
+        Bezgelor.Runs.init_switches()
+      end)
+    end
+
+    test "are not mentioned where the feed is not set up", %{conn: conn} do
+      Application.delete_env(:bezgelor_runs, :key)
+      {:ok, view, _html} = live(conn, ~p"/admin/metrics")
+      refute has_element?(view, "#run-feed")
+    end
+
+    test "without the permission there is no switch, and none by hand", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/metrics")
+      # (the feed's processes do not run in this test)
+      assert has_element?(view, "#run-feed-state", "does not answer")
+      refute has_element?(view, "#run-feed button")
+
+      assert render_click(view, "run_feed_switch", %{"part" => "all", "on" => "false"}) =~ "restart_zones"
+      assert Bezgelor.Runs.on?()
+    end
+
+    @tag permissions: ["server.view_metrics", "server.restart_zones"]
+    test "are switched off and on, and the audit log knows who did it", %{conn: conn, admin: admin} do
+      {:ok, view, _html} = live(conn, ~p"/admin/metrics")
+      view |> element("#run-feed-switch-world_bosses", "Turn off") |> render_click()
+      refute Bezgelor.Runs.world_bosses?()
+      assert Bezgelor.Runs.on?()
+      view |> element("#run-feed-switch-all", "Turn off") |> render_click()
+      refute Bezgelor.Runs.on?()
+      view |> element("#run-feed-switch-all", "Turn on") |> render_click()
+      assert Bezgelor.Runs.on?()
+
+      import Ecto.Query
+
+      entries =
+        BezgelorDb.Repo.all(
+          from(e in BezgelorDb.Schema.AdminAuditLog, where: e.action == "run_feed.switch", order_by: e.id)
+        )
+
+      assert Enum.map(entries, &{&1.details["part"], &1.details["on"]}) ==
+               [{"world_bosses", false}, {"all", false}, {"all", true}]
+
+      assert Enum.all?(entries, &(&1.admin_account_id == admin.id))
+    end
+  end
+
   test "shows a zone's tick times and population, and charts them", %{conn: conn} do
     for ms <- [3, 4, 5, 6, 50], do: tick(8_801, ms)
     Store.sample_now()

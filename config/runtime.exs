@@ -689,6 +689,60 @@ if config_env() != :test and handoff_secret != "" do
     ticket_key: ticket_key
 end
 
+# The feed of runs (docs/design/run-feed.md): a feed of dungeon, expedition and world boss runs that clients read. Off unless
+# RUN_FEED_KEY and RUN_FEED_DATABASE_URL are set, together or not at all (never in tests, which configure it themselves).
+#   RUN_FEED_KEY            the feed's key: whoever has it can read every run
+#   RUN_FEED_DATABASE_URL   the feed's own database, not the main one
+#   RUN_FEED_LISTEN         where the feed listens, default 127.0.0.1:4005
+#   RUN_FEED_START          nothing is recorded before this moment (2027-01-20T18:00:00Z)
+#   RUN_FEED_WORLD_BOSSES   0 or false leaves world bosses out
+#   RUN_FEED_VIEWER         where "My runs" links to, an https address with {kind} (player, guild, run) and {id} in it; unset: no links
+if config_env() != :test do
+  setting = fn name -> System.get_env(name, "") |> String.trim() end
+
+  case {setting.("RUN_FEED_KEY"), setting.("RUN_FEED_DATABASE_URL")} do
+    {"", ""} ->
+      :ok
+
+    {key, url} when key == "" or url == "" ->
+      raise "RUN_FEED_KEY and RUN_FEED_DATABASE_URL are set together or not at all"
+
+    {key, url} ->
+      if byte_size(key) < 24, do: raise("RUN_FEED_KEY must be at least 24 characters")
+      if url == System.get_env("DATABASE_URL"), do: raise("RUN_FEED_DATABASE_URL must not be the main database")
+
+      listen =
+        with [_, ip, port] <- Regex.run(~r/^\[?([^\]]+)\]?:(\d+)$/, System.get_env("RUN_FEED_LISTEN", "127.0.0.1:4005") |> String.trim()),
+             {:ok, ip} <- :inet.parse_address(String.to_charlist(ip)),
+             port when port in 1..65_535 <- String.to_integer(port) do
+          {ip, port}
+        else
+          _ -> raise "RUN_FEED_LISTEN is ADDRESS:PORT (for example 127.0.0.1:4005)"
+        end
+
+      start_at =
+        case setting.("RUN_FEED_START") do
+          "" ->
+            nil
+
+          text ->
+            case DateTime.from_iso8601(text) do
+              {:ok, at, _} -> at
+              _ -> raise "RUN_FEED_START is a moment like 2027-01-20T18:00:00Z"
+            end
+        end
+
+      config :bezgelor_runs,
+        key: key,
+        viewer: if((viewer = setting.("RUN_FEED_VIEWER")) != "", do: viewer),
+        listen: listen,
+        start_at: start_at,
+        world_bosses: setting.("RUN_FEED_WORLD_BOSSES") not in ["0", "false"]
+
+      config :bezgelor_runs, Bezgelor.Runs.Repo, url: url
+  end
+end
+
 if config_env() == :prod and System.get_env("LOG_LEVEL") in ~w(debug info notice warning error) do
   config :logger, level: String.to_existing_atom(System.get_env("LOG_LEVEL"))
 end

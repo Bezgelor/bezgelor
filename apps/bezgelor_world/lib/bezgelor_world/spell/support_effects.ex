@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     Unit
   }
 
-  alias BezgelorWorld.Zone.HealThreat
+  alias BezgelorWorld.Zone.{HealThreat, RunHooks}
 
   @effect_forced_move 0x03
   @snow_blast 83_902
@@ -221,14 +221,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     actions =
       health_heal_actions(:heal, effect, caster_unit, target, primary, {healed, overheal, shielded}, primary_log?)
 
-    landed =
-      [{:dealt_heal, caster_unit.guid, target.guid, source}] ++
-        if Map.get(heal, :direct?, false), do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
+    direct? = Map.get(heal, :direct?, false)
 
-    {extra_actions, extra_procs} =
+    {extra_actions, extra_procs, extra_over} =
       case max(round(amount * (heal.multi_heal_severity || 0.0)), 0) do
         0 ->
-          {[], []}
+          {[], [], nil}
 
         amount ->
           shielded = heal_to_shield(target, amount, shield_room - shielded)
@@ -246,8 +244,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
             )
 
           # Like the primary heal, a positive extra heal lands even if it all overheals.
-          {extra_actions, [{:dealt_multi_heal, caster_unit.guid, target.guid, source}]}
+          {extra_actions, [{:dealt_multi_heal, caster_unit.guid, target.guid, source}], amount - shielded - restored}
       end
+
+    # (the zone's notes for the feed of runs: the heal's spell and what was too much, on the action that follows its amounts)
+    noted =
+      RunHooks.heal_detail(source, overheal + (extra_over || 0), d.combat_result == 1, not direct?, extra_over != nil)
+
+    landed =
+      [{:dealt_heal, caster_unit.guid, target.guid, noted}] ++
+        if direct?, do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
 
     {result,
      actions ++

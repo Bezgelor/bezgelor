@@ -151,6 +151,16 @@ config :bezgelor_events,
   persist: false,
   ip_salt: "test-salt"
 
+# The feed of runs is off in tests; its own tests start its processes themselves, on this database.
+config :bezgelor_runs, Bezgelor.Runs.Repo,
+  database: "bezgelor_runs_test#{worktree_suffix}#{System.get_env("MIX_TEST_PARTITION")}",
+  template: "template0",
+  encoding: "UTF8",
+  username: System.get_env("POSTGRES_USER", "bezgelor"),
+  password: System.get_env("POSTGRES_PASSWORD", "bezgelor_dev"),
+  hostname: System.get_env("POSTGRES_HOST", "localhost"),
+  port: String.to_integer(System.get_env("POSTGRES_PORT", "5433"))
+
 config :bezgelor_world, send_archive_updates: true
 
 # The permission registry and role rules are written by the tests that need them (the sandbox

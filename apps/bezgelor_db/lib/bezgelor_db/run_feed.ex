@@ -1,0 +1,297 @@
+defmodule BezgelorDb.RunFeed do
+  @moduledoc """
+  What this server keeps for the feed of runs (docs/design/run-feed.md): who each character and guild is
+  there, and the runs that were in it.
+
+  A run looks up each character once. Privacy changes and renames affect the next run that
+  looks them up. No message to readers can take back a name that has already left the server.
+  """
+
+  import Ecto.Query
+
+  alias BezgelorDb.Repo
+
+  alias BezgelorDb.Schema.{
+    Account,
+    Character,
+    RunFeedCharacter,
+    RunFeedGuild,
+    RunFeedRun,
+    Guild,
+    GuildMember
+  }
+
+  # Guild type 1 is a guild (2 a circle, 3 a war party, 4 to 6 arena teams).
+  @guild 1
+
+  @type person :: %{
+          required(:account_id) => integer(),
+          required(:who) => String.t(),
+          required(:name) => String.t(),
+          optional(:guild) => %{id: integer(), who: String.t(), name: String.t()}
+        }
+
+  # -- for the runs in the feed ----------------------------------------------------------
+
+  @doc """
+  Characters as they go into the feed: `%{character_id => person}`. New ones, and new guilds, get
+  their lasting ids here. An anonymous character has no guild.
+  """
+  @spec people([integer()]) :: %{integer() => person()}
+  def people([]), do: %{}
+
+  def people(character_ids) do
+    know(character_ids)
+
+    guilds =
+      from(m in GuildMember,
+        join: g in Guild,
+        on: g.id == m.guild_id,
+        where: g.type == @guild and is_nil(g.deleted_at),
+        select: %{character_id: m.character_id, id: g.id, name: g.name}
+      )
+
+    rows =
+      Repo.all(
+        from(f in RunFeedCharacter,
+          join: c in Character,
+          on: c.id == f.character_id,
+          left_join: g in subquery(guilds),
+          on: g.character_id == f.character_id and not f.anonymous,
+          where: f.character_id in ^character_ids,
+          select:
+            {f.character_id,
+             %{
+               account_id: f.account_id,
+               who: f.who,
+               name:
+                 fragment("CASE WHEN ? THEN ? ELSE ? END", f.anonymous, f.anonymous_name, c.name)
+             }, g.id, g.name}
+        )
+      )
+
+    whos = guild_whos(for({_, _, guild, _} <- rows, guild, uniq: true, do: guild))
+
+    Map.new(rows, fn
+      {id, person, nil, _} -> {id, person}
+      {id, person, g, name} -> {id, Map.put(person, :guild, %{id: g, who: whos[g], name: name})}
+    end)
+  end
+
+  # Every one of these characters has a row after this. A deleted one, and one of a closed account, is anonymous.
+  defp know(character_ids) do
+    rows =
+      Repo.all(
+        from(c in Character,
+          join: a in Account,
+          on: a.id == c.account_id,
+          left_join: f in RunFeedCharacter,
+          on: f.character_id == c.id,
+          where: c.id in ^character_ids,
+          select: %{
+            id: c.id,
+            account_id: a.id,
+            gone?: not is_nil(a.deleted_at) or not is_nil(c.deleted_at),
+            known?: not is_nil(f.character_id),
+            anonymous?: coalesce(f.anonymous, false)
+          }
+        )
+      )
+
+    for r <- rows, r.known? and r.gone? and not r.anonymous?, do: hide(r.id)
+
+    new = Enum.reject(rows, & &1.known?)
+    shy = shy_accounts(for(r <- new, uniq: true, do: r.account_id))
+    now = now()
+
+    new =
+      for r <- new do
+        hidden = if r.gone? or r.account_id in shy, do: anonymous_name()
+
+        %{
+          character_id: r.id,
+          account_id: r.account_id,
+          who: Ecto.UUID.generate(),
+          anonymous: hidden != nil,
+          anonymous_name: hidden,
+          inserted_at: now,
+          updated_at: now
+        }
+      end
+
+    Repo.insert_all(RunFeedCharacter, new, on_conflict: :nothing, conflict_target: :character_id)
+    :ok
+  end
+
+  # Players all of whose characters are anonymous: so is a new one, until they say otherwise.
+  defp shy_accounts([]), do: []
+
+  defp shy_accounts(account_ids) do
+    Repo.all(
+      from(f in RunFeedCharacter,
+        join: c in Character,
+        on: c.id == f.character_id and is_nil(c.deleted_at),
+        where: f.account_id in ^account_ids,
+        group_by: f.account_id,
+        having: fragment("bool_and(?)", f.anonymous),
+        select: f.account_id
+      )
+    )
+  end
+
+  # Random, so it tells nothing about when or by whom it was made.
+  defp anonymous_name do
+    name = "Anonymous #{Enum.random(100_000..999_999)}"
+
+    if Repo.exists?(from(f in RunFeedCharacter, where: f.anonymous_name == ^name)),
+      do: anonymous_name(),
+      else: name
+  end
+
+  defp guild_whos(guild_ids) do
+    now = now()
+
+    rows =
+      for id <- guild_ids,
+          do: %{guild_id: id, who: Ecto.UUID.generate(), inserted_at: now, updated_at: now}
+
+    Repo.insert_all(RunFeedGuild, rows, on_conflict: :nothing, conflict_target: :guild_id)
+
+    Repo.all(
+      from(g in RunFeedGuild, where: g.guild_id in ^guild_ids, select: {g.guild_id, g.who})
+    )
+    |> Map.new()
+  end
+
+  @doc "Write down a run that starts, or who is in it by now (the public mark stays as it is)."
+  @spec put_run(map()) :: :ok
+  def put_run(%{id: _, account_ids: _} = run) do
+    now = now()
+
+    run =
+      run
+      |> Map.merge(%{inserted_at: now, updated_at: now})
+      |> Map.update!(:started_at, &DateTime.truncate(&1, :second))
+
+    Repo.insert_all(RunFeedRun, [run],
+      on_conflict: {:replace, [:account_ids, :leader_account_id, :updated_at]},
+      conflict_target: :id
+    )
+
+    :ok
+  end
+
+  # -- names -----------------------------------------------------------------------------
+
+  @doc "The player makes a character of theirs anonymous, or lets it be seen by its name again."
+  @spec set_anonymous(integer(), integer(), boolean()) :: :ok | {:error, :not_found}
+  def set_anonymous(account_id, character_id, on?) do
+    mine =
+      Repo.all(
+        from(c in Character,
+          where: c.account_id == ^account_id and is_nil(c.deleted_at),
+          select: c.id
+        )
+      )
+
+    if character_id in mine do
+      # (all of them: one that is only known after this would start as anonymous as this one)
+      know(mine)
+      if on?, do: hide(character_id), else: show(character_id)
+    else
+      {:error, :not_found}
+    end
+  end
+
+  defp hide(character_id) do
+    # (the one it had before stays; two at once agree on the first)
+    Repo.update_all(
+      from(f in RunFeedCharacter,
+        where: f.character_id == ^character_id,
+        update: [
+          set: [
+            anonymous: true,
+            anonymous_name: coalesce(f.anonymous_name, ^anonymous_name()),
+            updated_at: ^now()
+          ]
+        ]
+      ),
+      []
+    )
+
+    :ok
+  end
+
+  defp show(character_id) do
+    Repo.update_all(from(f in RunFeedCharacter, where: f.character_id == ^character_id),
+      set: [anonymous: false, updated_at: now()]
+    )
+
+    :ok
+  end
+
+  # -- for the website -------------------------------------------------------------------
+
+  @doc "The account's characters, by name: `[%{name, feed: RunFeedCharacter}]`. Those without a lasting id get one."
+  @spec characters(integer()) :: [%{name: String.t(), feed: RunFeedCharacter.t()}]
+  def characters(account_id) do
+    mine =
+      from(c in Character,
+        where: c.account_id == ^account_id and is_nil(c.deleted_at),
+        order_by: c.name
+      )
+
+    know(Repo.all(from(c in mine, select: c.id)))
+
+    Repo.all(
+      from(c in mine,
+        join: f in RunFeedCharacter,
+        on: f.character_id == c.id,
+        select: %{name: c.name, feed: f}
+      )
+    )
+  end
+
+  @doc "The account's last runs, newest first."
+  @spec runs(integer(), pos_integer()) :: [RunFeedRun.t()]
+  def runs(account_id, limit \\ 20) do
+    Repo.all(
+      from(r in RunFeedRun,
+        where: fragment("? @> ARRAY[?]::bigint[]", r.account_ids, ^account_id),
+        order_by: [desc: r.started_at],
+        limit: ^limit
+      )
+    )
+  end
+
+  @doc """
+  May this account make the run public, or take that back? The leader may do both, everybody who was
+  in it may take it back.
+  """
+  @spec may_publish?(RunFeedRun.t(), integer(), boolean()) :: boolean()
+  def may_publish?(%RunFeedRun{} = run, account_id, true),
+    do: account_id == run.leader_account_id and account_id in run.account_ids
+
+  def may_publish?(%RunFeedRun{} = run, account_id, false), do: account_id in run.account_ids
+
+  @doc "A run by its id."
+  @spec run(Ecto.UUID.t()) :: RunFeedRun.t() | nil
+  def run(id) do
+    case Ecto.UUID.cast(id) do
+      {:ok, id} -> Repo.get(RunFeedRun, id)
+      :error -> nil
+    end
+  end
+
+  @doc "The run is public now, or not any more (it is in the feed)."
+  @spec set_public(RunFeedRun.t(), boolean()) :: :ok
+  def set_public(%RunFeedRun{id: id}, on?) do
+    Repo.update_all(from(r in RunFeedRun, where: r.id == ^id),
+      set: [public: on?, updated_at: now()]
+    )
+
+    :ok
+  end
+
+  defp now, do: DateTime.utc_now() |> DateTime.truncate(:second)
+end

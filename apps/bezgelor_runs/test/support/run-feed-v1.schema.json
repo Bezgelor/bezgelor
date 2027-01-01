@@ -1,0 +1,1085 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One event in a feed of runs, version 1",
+  "description": "Unknown fields and unknown kinds are allowed on purpose, so a server can be newer than its clients.",
+  "type": "object",
+  "required": [
+    "t",
+    "e"
+  ],
+  "properties": {
+    "t": {
+      "$ref": "#/$defs/time"
+    },
+    "e": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "run"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/run"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "guild"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/guild"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "player"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/player"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "unit"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/unit"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "ability"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/ability"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "pull"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/pull"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "phase"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/phase"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "over"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/over"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "hit"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/hit"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "heal"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/heal"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "miss"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/miss"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "interrupt"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/interrupt"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "health"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/health"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "death"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/death"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "alive"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/alive"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "leave"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/leave"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "gap"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/gap"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "beat"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/beat"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "public"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/public"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "end"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/end"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "loot"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/loot"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "award"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/award"
+      }
+    }
+  ],
+  "$defs": {
+    "time": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 43200000
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+    },
+    "percent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "place",
+        "started",
+        "version",
+        "difficulty",
+        "sends"
+      ],
+      "properties": {
+        "t": {
+          "const": 0
+        },
+        "e": {
+          "const": "run"
+        },
+        "place": {
+          "type": "object",
+          "required": [
+            "world",
+            "name"
+          ],
+          "properties": {
+            "world": {
+              "$ref": "#/$defs/count"
+            },
+            "name": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "replay": {
+          "type": "boolean"
+        },
+        "started": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,6})?Z$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "kind": {
+          "enum": [
+            "instance",
+            "world_boss"
+          ]
+        },
+        "difficulty": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "sends": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 40,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+          }
+        }
+      }
+    },
+    "player": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id",
+        "class"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "player"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        },
+        "class": {
+          "enum": [
+            "warrior",
+            "engineer",
+            "esper",
+            "medic",
+            "stalker",
+            "spellslinger"
+          ]
+        },
+        "role": {
+          "enum": [
+            "tank",
+            "healer",
+            "damage"
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "leader": {
+          "type": "boolean"
+        },
+        "who": {
+          "$ref": "#/$defs/who"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        },
+        "guild": {
+          "$ref": "#/$defs/ref"
+        }
+      },
+      "dependentRequired": {
+        "name": [
+          "who"
+        ],
+        "guild": [
+          "who"
+        ]
+      }
+    },
+    "unit": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id",
+        "name"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "unit"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "creature": {
+          "$ref": "#/$defs/count"
+        },
+        "boss": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ability": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id",
+        "name"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "ability"
+        },
+        "id": {
+          "$ref": "#/$defs/count"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "pull": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "fight",
+        "name",
+        "units"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "pull"
+        },
+        "fight": {
+          "$ref": "#/$defs/count"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        }
+      }
+    },
+    "phase": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "fight",
+        "name"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "phase"
+        },
+        "fight": {
+          "$ref": "#/$defs/count"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "over": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "fight",
+        "result",
+        "left"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "over"
+        },
+        "fight": {
+          "$ref": "#/$defs/count"
+        },
+        "result": {
+          "enum": [
+            "won",
+            "wiped",
+            "reset"
+          ]
+        },
+        "left": {
+          "$ref": "#/$defs/percent"
+        }
+      }
+    },
+    "hit": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "to",
+        "n"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "hit"
+        },
+        "from": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "ability": {
+          "$ref": "#/$defs/count"
+        },
+        "n": {
+          "$ref": "#/$defs/count"
+        },
+        "shield": {
+          "$ref": "#/$defs/count"
+        },
+        "absorbed": {
+          "$ref": "#/$defs/count"
+        },
+        "over": {
+          "$ref": "#/$defs/count"
+        },
+        "type": {
+          "enum": [
+            "physical",
+            "tech",
+            "magic"
+          ]
+        },
+        "fall": {
+          "type": "boolean"
+        },
+        "crit": {
+          "type": "boolean"
+        },
+        "periodic": {
+          "type": "boolean"
+        },
+        "multi": {
+          "type": "boolean"
+        }
+      }
+    },
+    "heal": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "to",
+        "n"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "heal"
+        },
+        "from": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "ability": {
+          "$ref": "#/$defs/count"
+        },
+        "n": {
+          "$ref": "#/$defs/count"
+        },
+        "over": {
+          "$ref": "#/$defs/count"
+        },
+        "shield": {
+          "$ref": "#/$defs/count"
+        },
+        "crit": {
+          "type": "boolean"
+        },
+        "periodic": {
+          "type": "boolean"
+        },
+        "multi": {
+          "type": "boolean"
+        }
+      }
+    },
+    "miss": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "to",
+        "why"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "miss"
+        },
+        "from": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "ability": {
+          "$ref": "#/$defs/count"
+        },
+        "why": {
+          "enum": [
+            "deflect",
+            "immune"
+          ]
+        }
+      }
+    },
+    "interrupt": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "interrupt"
+        },
+        "from": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "ability": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "health": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "of"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "health"
+        },
+        "of": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 300,
+          "propertyNames": {
+            "$ref": "#/$defs/ref"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/percent"
+          }
+        }
+      }
+    },
+    "death": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "death"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        },
+        "by": {
+          "$ref": "#/$defs/ref"
+        },
+        "ability": {
+          "$ref": "#/$defs/count"
+        },
+        "fall": {
+          "type": "boolean"
+        }
+      }
+    },
+    "alive": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "alive"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        }
+      }
+    },
+    "leave": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "leave"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        }
+      }
+    },
+    "gap": {
+      "type": "object",
+      "required": [
+        "t",
+        "e"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "gap"
+        },
+        "lost": {
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "beat": {
+      "type": "object",
+      "required": [
+        "t",
+        "e"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "beat"
+        }
+      }
+    },
+    "end": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "finished"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "end"
+        },
+        "finished": {
+          "type": "boolean"
+        }
+      }
+    },
+    "public": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "on"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "public"
+        },
+        "on": {
+          "type": "boolean"
+        }
+      }
+    },
+    "who": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,80}$"
+    },
+    "guild": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "id",
+        "who",
+        "name"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "guild"
+        },
+        "id": {
+          "$ref": "#/$defs/ref"
+        },
+        "who": {
+          "$ref": "#/$defs/who"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
+        }
+      }
+    },
+    "loot": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "fight",
+        "boss",
+        "drop",
+        "item",
+        "count"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "loot"
+        },
+        "fight": {
+          "$ref": "#/$defs/count"
+        },
+        "boss": {
+          "$ref": "#/$defs/ref"
+        },
+        "drop": {
+          "$ref": "#/$defs/ref"
+        },
+        "item": {
+          "$ref": "#/$defs/positive"
+        },
+        "count": {
+          "$ref": "#/$defs/positive"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        }
+      }
+    },
+    "award": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "drop",
+        "to",
+        "count"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "award"
+        },
+        "drop": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "count": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "positive": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
+}

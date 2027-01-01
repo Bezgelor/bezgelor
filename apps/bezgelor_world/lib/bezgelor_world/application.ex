@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.InstanceGuard.enforce!()
     # Nor a test world (Arboria) as live or on live's database.
     BezgelorWorld.TestWorldGuard.enforce!()
+    # Instances that are completed, for the feed of runs (Zone.RunHooks).
+    BezgelorWorld.Zone.RunHooks.attach()
     # The live events (holidays) that are on.
     BezgelorWorld.LiveEvents.announce()
     # Register world handlers with packet registry before starting supervision tree

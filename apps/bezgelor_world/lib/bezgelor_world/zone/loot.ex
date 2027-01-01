@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Zone.Loot do
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Guild.Manager, as: Guilds
   alias BezgelorWorld.Loot.{Config, DropLog, Place, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PendingSaves}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, PendingSaves, RunHooks}
 
   require Logger
 
@@ -727,10 +727,11 @@ defmodule BezgelorWorld.Zone.Loot do
 
     state =
       if Map.get(config, :pinatas, true) do
+        if is_struct(profile, Profile), do: RunHooks.dropped(creature.guid, entries)
         entries = show(state, entries, party.members, Map.get(config, :gm_show, :full))
         put_loot(state, %{l | drops: Enum.reduce(entries, l.drops, &Map.put(&2, &1.id, &1))})
       else
-        hand_over(put_loot(state, l), entries)
+        hand_over_all(put_loot(state, l), entries, profile)
       end
 
     for e <- entries do
@@ -757,10 +758,12 @@ defmodule BezgelorWorld.Zone.Loot do
   # Pinatas off (`BezgelorWorld.Loot.Settings.pinatas?/0`): no pinata unit and
   # no loot notify; each drop goes straight to a party member, in turn by drop
   # (credits are still split between the members near the corpse), a personal one to its owner.
-  defp hand_over(state, entries) do
+  defp hand_over_all(state, entries, profile) do
     entries
     |> Enum.with_index()
     |> Enum.reduce(state, fn {entry, i}, state ->
+      # Keep a direct grant next to its stack so the feed can send both in one event.
+      if is_struct(profile, Profile), do: RunHooks.dropped(entry.owner, [entry])
       recipient = entry.owned_by || Enum.at(entry.members, rem(i, length(entry.members)))
 
       hand_over(state, entry, recipient)
@@ -1216,16 +1219,20 @@ defmodule BezgelorWorld.Zone.Loot do
 
       case to_bags(state, entry, recipient, left) do
         :ok ->
+          RunHooks.awarded(entry, recipient, count)
           log_item(state, character, entry, how)
           # Inventory.commit emitted item.acquired (source loot): achievements count it.
           GenServer.cast(self(), {:quest_event, recipient, {:items_changed, [item_id]}})
           {:ok, state}
 
         :mailed ->
+          RunHooks.awarded(entry, recipient, count)
           log_item(state, character, entry, {:mail, how})
           {:ok, state}
 
         {:error, reason} ->
+          # A partial satchel deposit is already committed. Only the rest can be picked up again.
+          if left < count, do: RunHooks.awarded(entry, recipient, count - left)
           {:error, reason, left}
       end
     else

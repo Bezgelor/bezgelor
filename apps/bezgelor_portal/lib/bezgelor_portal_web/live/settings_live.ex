@@ -8,6 +8,8 @@ defmodule BezgelorPortalWeb.SettingsLive do
     the Linked role opt-out
   - Security: Password change, TOTP setup; with 2FA on, new backup codes and
     the trusted IPs that skip the game login's code
+  - Privacy: which characters are anonymous in combat logs (docs/design/run-feed.md), when the feed of
+    runs is set up; also at `/settings?tab=privacy`
   - Account: Account deletion
   """
   use BezgelorPortalWeb, :live_view
@@ -67,6 +69,13 @@ defmodule BezgelorPortalWeb.SettingsLive do
      )}
   end
 
+  def handle_params(%{"tab" => "privacy"}, _uri, socket), do: {:noreply, open_tab(socket, "privacy")}
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
+
+  # (without the feed there is no Privacy tab)
+  defp open_tab(socket, tab),
+    do: if(tab != "privacy" or Bezgelor.Runs.configured?(), do: assign(socket, active_tab: tab), else: socket)
+
   def render(assigns) do
     ~H"""
     <div class="max-w-6xl mx-auto">
@@ -100,6 +109,15 @@ defmodule BezgelorPortalWeb.SettingsLive do
         >
           <.icon name="hero-shield-check" class="size-4 mr-2" />
           Security
+        </button>
+        <button
+          :if={Bezgelor.Runs.configured?()}
+          class={["tab", @active_tab == "privacy" && "tab-active"]}
+          phx-click="switch_tab"
+          phx-value-tab="privacy"
+        >
+          <.icon name="hero-eye-slash" class="size-4 mr-2" />
+          Privacy
         </button>
         <button
           class={["tab", @active_tab == "account" && "tab-active"]}
@@ -142,6 +160,12 @@ defmodule BezgelorPortalWeb.SettingsLive do
                 backup_form={@backup_form}
                 backup_error={@backup_error}
                 new_backup_codes={@new_backup_codes}
+              />
+            <% "privacy" -> %>
+              <.live_component
+                module={BezgelorPortalWeb.CombatLogsComponent}
+                id="combat-logs"
+                account_id={@current_account.id}
               />
             <% "account" -> %>
               <.account_tab
@@ -786,7 +810,7 @@ defmodule BezgelorPortalWeb.SettingsLive do
   end
 
   def handle_event("switch_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, active_tab: tab)}
+    {:noreply, open_tab(socket, tab)}
   end
 
   def handle_event("change_email", %{"email_change" => %{"new_email" => new_email}}, socket) do

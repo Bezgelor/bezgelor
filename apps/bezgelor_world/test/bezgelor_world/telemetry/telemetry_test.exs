@@ -523,6 +523,13 @@ defmodule BezgelorWorld.TelemetryTest do
 
     @write_settings [write_behind_lag_ms: 5_000, write_behind_drop_window_ms: 600_000]
 
+    test "what the feed of runs complains about becomes a warning of its own" do
+      assert Alerts.runs_alerts([]) == []
+
+      assert [%{id: :run_feed_down, rule: :run_feed_down, severity: :warning, message: "the feed is down"}] =
+               Alerts.runs_alerts([{:run_feed_down, "the feed is down"}])
+    end
+
     test "saving player progress: quiet when the queue keeps up" do
       quiet = writes(queued: 3, oldest_ms: 400)
       assert Alerts.write_behind_alerts(quiet, DateTime.utc_now(), @write_settings) == []

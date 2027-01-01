@@ -182,6 +182,7 @@ defmodule BezgelorPortalWeb.Layouts do
                 <li><a href="/dashboard">Dashboard</a></li>
                 <li><a href="/characters">Characters</a></li>
                 <li><a href="/activity">My Activity</a></li>
+                <li :if={Bezgelor.Runs.configured?()}><a href="/runs">My runs</a></li>
                 <li><a href="/holotable">Holotable</a></li>
                 <li :if={@has_admin_access}><a href="/admin">Admin Panel</a></li>
                 <hr class="my-1 border-base-300" />

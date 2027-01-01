@@ -10,6 +10,7 @@ measurements: `docs/research/2026-10-11-observability.md`.
 |---|---|---|
 | Live charts: zone tick times, players, gameplay rates, queues, VM | portal `/admin/metrics` | `server.view_metrics` |
 | Saving player progress: write-behind queue, oldest queued write, lag, retries, dropped writes | portal `/admin/metrics`, card "Saving player progress"; `write_behind` in `/health` | `server.view_metrics` |
+| The feed of runs ([design](design/run-feed.md)): runs going on, notes waiting, the feed's size, when it was last read; switches for recording | portal `/admin/metrics`, card "The feed of runs", when the feed is set up | `server.view_metrics`; the switches `server.restart_zones` |
 | Everything else (every metric, request logger, processes, ETS, Ecto stats) | portal `/admin/dashboard` (Phoenix LiveDashboard) | `server.view_metrics` |
 | Log level per subsystem | portal `/admin/logging` | view `server.view_metrics`, change `server.set_log_levels` |
 | Database: the wait for a pool connection and the query time (p50, p95, max over the last 4,096 queries; p95 over the last 30 minutes), the share of queries that waited, the pool size | portal `/admin/insights`, card "Database: pool wait and query time" | `stream.view` |

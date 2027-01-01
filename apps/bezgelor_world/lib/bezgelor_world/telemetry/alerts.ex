@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Telemetry.Alerts do
   | `:write_behind_lag` | saving player progress lags: the oldest queued write, or the p95 lag of the last 5 minutes, is over the threshold (`BezgelorDb.WriteBehind.Stats`) | 5 s |
   | `:write_behind_dropped` | a queued write was dropped after its last attempt, within the window | any, 10 minutes |
   | `:db_pool_wait` | the wait for a database pool connection (Ecto's `queue_time`) has a p95 over the threshold across the last 4,096 queries (needs `db_pool_min_samples` of them): the pool (`POOL_SIZE`) is too small or something holds connections too long | 50 ms, 200 samples |
+  | `:run_feed_down` | the feed of runs is set up and cannot be written (`Bezgelor.Runs.complaints/1`) | any |
+  | `:run_feed_unread` | nobody has read that feed while runs are recorded | 1 hour |
 
   A rule that starts firing is *raised*: a `[Alert]` warning in the log, an
   `alert.raised` stream event (`Bezgelor.Events`, which fires
@@ -365,6 +367,15 @@ defmodule BezgelorWorld.Telemetry.Alerts do
     end
   end
 
+  @doc "The feed of runs (pure): `Bezgelor.Runs.complaints/1` in, alerts out."
+  @spec runs_alerts([{atom(), String.t()}]) :: [map()]
+  def runs_alerts(complaints),
+    do:
+      for(
+        {id, text} <- complaints,
+        do: %{id: id, rule: id, severity: :warning, message: text, value: 1, threshold: 0}
+      )
+
   defp fmt(n) when is_float(n), do: :erlang.float_to_binary(n, decimals: 1)
   defp fmt(n), do: to_string(n)
 
@@ -404,7 +415,7 @@ defmodule BezgelorWorld.Telemetry.Alerts do
          settings(),
          MapSet.new(Map.keys(state.active))
        ) ++
-         stream_alerts(state.stream, stream) ++ abuse() ++ write_behind() ++ db_pool())
+         stream_alerts(state.stream, stream) ++ abuse() ++ write_behind() ++ db_pool() ++ runs_alerts(Bezgelor.Runs.complaints()))
       |> Map.new(&{&1.id, &1})
 
     raised = Map.drop(firing, Map.keys(state.active))

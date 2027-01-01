@@ -164,6 +164,8 @@ defmodule BezgelorPortalWeb.Router do
       live "/characters/:id", CharacterDetailLive, :show
       # A player's own event stream data (F12): dashboard and export
       live "/activity", ActivityLive, :index
+      # The player's recorded runs, and making one public (docs/design/run-feed.md)
+      live "/runs", RunsLive, :index
       live "/settings", SettingsLive, :index
       live "/settings/totp/setup", TotpSetupLive, :index
       live "/settings/totp/disable", TotpDisableLive, :index
