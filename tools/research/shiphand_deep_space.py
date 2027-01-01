@@ -64,6 +64,38 @@ def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0):
         b.add(phase, cid, p, facing(p, c), basis=basis, prov=prov)
 
 
+def spots(phase, kinds, places, face, basis, entity_type=None):
+    """A unit at each place, looking at `face` (None: north)."""
+    for cid, p in zip(kinds, places):
+        b.add(phase, cid, p, facing(p, face) if face else 0.0, basis=basis, entity_type=entity_type)
+
+
+# Places on the floor of the client's map, measured (its collision, as tools/placement_check reads it). The ship on end is a shaft of
+# ledges: as far as its floors tell, these can be reached on foot from where the group lands, and the Airlock Hatch from each of them.
+FLOOR = "Each stands on the floor of the client's map, measured (derived)"
+LIFE_SUPPORT = [(1043.0, 27.26, 1081.5), (1028.0, 25.17, 1131.0), (1023.5, 32.84, 1144.5), (1022.0, 35.75, 1120.0),
+                (1022.0, 35.54, 1097.5), (1022.0, 33.86, 1080.0), (1032.5, 22.87, 1059.0), (1043.0, 25.9, 1059.0)]
+VERMIN = [(1032.5, 17.15, 1106.5), (1028.0, 25.56, 1121.5), (1023.5, 32.84, 1103.5), (1029.5, 19.61, 1080.0)]
+LASER_GUARDS = [(-492.28, -88.13, -483.81), (-492.28, -88.13, -479.81), (-502.28, -88.41, -471.81), (-506.28, -88.41, -481.81),
+                (-502.28, -88.03, -491.81), (-492.28, -88.41, -491.81)]
+CLAMPS_PARTS = [(-654.0, -88.4, -604.0), (-672.0, -88.13, -586.0), (-706.0, -88.5, -588.0), (-714.0, -88.5, -616.0),
+                (-688.0, -88.41, -630.0), (-666.0, -88.41, -632.0)]
+VALVES = [(-988.5, -22.25, 1151.1), (-1006.5, -23.12, 1173.1), (-1030.5, -23.24, 1167.1), (-1042.5, -22.29, 1133.1),
+          (-1006.5, -22.82, 1123.1)]
+BOARDERS = [(-992.5, -22.26, 1151.1), (-1018.5, -23.14, 1169.1), (-1040.5, -23.25, 1151.1), (-1016.5, -22.27, 1133.1)]
+FREE_TERRAMAWS = [(-996.0, -14.44, 1022.0), (-1020.0, -15.01, 1078.0), (-1042.0, -15.11, 1088.0), (-1100.0, -15.34, 1076.0),
+                  (-1118.0, -15.34, 1050.0), (-1048.0, -23.16, 968.0), (-1042.0, -23.16, 940.0), (-986.0, -23.16, 950.0)]
+GUNS = [(-491.38, -88.35, -610.94), (-517.38, -88.35, -582.94), (-563.38, -88.51, -586.94), (-581.38, -87.86, -606.94),
+        (-583.38, -88.09, -624.94), (-535.38, -88.51, -660.94), (-521.38, -87.85, -672.94), (-495.38, -88.5, -636.94)]
+HALL_PACKS = [[(-461.38, -88.41, -592.94), (-465.38, -88.51, -588.94), (-469.38, -88.41, -592.94), (-465.38, -88.41, -596.94)],
+              [(-531.38, -88.41, -556.94), (-535.38, -88.51, -552.94), (-539.38, -88.26, -556.94), (-535.38, -88.41, -560.94)],
+              [(-593.38, -88.4, -596.94), (-597.38, -88.26, -592.94), (-601.38, -88.4, -596.94), (-597.38, -88.4, -600.94)],
+              [(-593.38, -88.4, -620.94), (-597.38, -88.4, -616.94), (-601.38, -88.4, -620.94), (-597.38, -88.17, -624.94)],
+              [(-523.38, -88.4, -696.94), (-527.38, -88.4, -692.94), (-531.38, -88.26, -696.94), (-527.38, -88.4, -700.94)],
+              [(-493.38, -88.26, -660.94), (-497.38, -88.41, -656.94), (-501.38, -88.41, -660.94), (-497.38, -88.41, -664.94)]]
+HALL_PACK_CENTRES = [(-465.38, -88.41, -592.94), (-535.38, -88.51, -556.94), (-597.38, -88.4, -596.94), (-597.38, -88.4, -620.94), (-527.38, -88.4, -696.94), (-497.38, -88.3, -660.94)]
+GOLIATH = (-537.38, -88.5, -596.94)
+
 # Phase 0 (the right-side-up ship): Captain Tyrania and the flight crew on the Starhelm Command Deck.
 b.add(0, 48900, TYRANIA, 0.0, basis='Objective 1844 "Talk to Captain Tyrania in the Galactic Observer\'s Starhelm Command Deck" (TargetGroup 6873 = Creature2 48900) at WorldLocation2 39116 (derived)', prov='derived')
 for k, p in enumerate(ring(wl(39025), 5.0, 2, 90.0)):
@@ -71,7 +103,7 @@ for k, p in enumerate(ring(wl(39025), 5.0, 2, 90.0)):
 # The two science officers at the arrival, one per faction: the hand-in of "Expedition: Into Deep Space" (8874 Exile, 8875 Dominion).
 for cid, name, row, way_in, inside in [(50371, 'Flight Recruiter Adra', 'Officer Adra', 8874, 10130),
                                        (50372, 'Flight Recruiter Reginald', 'Cartographer Reginald', 8875, 10131)]:
-    b.add(0, cid, wl(38906), 89.9, basis='Creature2 %d "W2188 - CoGS %s - Flavor/Ambient Spawn", the only receiver of Quest2 %d ("Speak to %s on the Galactic Observer") and giver and receiver of %d, at their receiver location WorldLocation2 38906 (derived)' % (cid, row, way_in, name, inside), prov='derived')
+    b.add(0, cid, wl(38906), 89.9, basis='Creature2 %d "W2188 - CoGS %s - Flavor/Ambient Spawn", the only receiver of Quest2 %d and giver and receiver of %d, at their receiver location WorldLocation2 38906 (derived)' % (cid, row, way_in, inside), prov='derived')
 # The doors of the way, each on its prop of the map, on all three ships and the Steel Serpent (expedition_door_props.py; issue 3748).
 for prop, pos, yaw, where, seen, how in DEEP_SPACE_DOORS:
     row, display, name, _description = deep_space_door(prop)
@@ -83,17 +115,16 @@ for prop, pos, yaw, where, seen, how in DEEP_SPACE_DOORS:
 
 # Phase 1 (succeeded:1844): the ship stands on end; its life support fails.
 ls = [48994, 49799] * 4
-pack(1, STARLAB_C, ls, 40.0, 'Objective 1851 "Restore Life Support System" (8, TargetGroup 6903 = Creature2 48994 / 49799, at WorldLocation2 39183 r100) (derived); eight on a circle of 40 m round the anchor is a guess')
+spots(1, ls, LIFE_SUPPORT, STARLAB_C, 'Objective 1851 "Restore Life Support System" (8, TargetGroup 6903 = Creature2 48994 / 49799, at WorldLocation2 39183 r100) (derived). ' + FLOOR + '; which eight places is a guess')
 hatch = b.add(1, 49043, DEEP_SPACE_HATCH[1], DEEP_SPACE_HATCH[2], basis='Objective 2000 "Access the Airlock Hatch aboard the Galactic Observer" (TargetGroup 7039 = Creature2 49043) at WorldLocation2 39649 (derived)' + DEEP_SPACE_HATCH_BASIS, prov='derived')
 hatch['active_prop_id'] = DEEP_SPACE_HATCH[0]
 b.add(1, 49289, wl(39294), 0.0, basis='Objective 1966 "Access Maintenance Drone Controls to remotely control a Maintenance Drone" (optional, WorldLocation2 39294) (derived); Creature2 49289 "Maintenance Drone Controls": flavour, not credited (guess)')
-pack(1, wl(39183), [50024, 50024, 48750, 48750], 25.0, 'Creature2 48750 "Nomadic Parasite" (faction 356, level 34) / 50024 "Terramaw" (W2188 "Terramaw Space Foot"): the vermin that came aboard with the cargo; a pack in the Starlab is a guess', prov='guess')
+spots(1, [50024, 50024, 48750, 48750], VERMIN, STARLAB_C, 'Creature2 48750 "Nomadic Parasite" (faction 356, level 34) / 50024 "Terramaw" (W2188 "Terramaw Space Foot"): the vermin that came aboard with the cargo. ' + FLOOR + '; that they are here, and where, is a guess')
 
 # Phase 2 (succeeded:2000): aboard the Steel Serpent; the lasers (objective 1965).
 b.add(2, 49427, SECURITY, 0.0, basis='Objective 1965 "Access the Security Interface to stop the lasers" (TargetGroup 6954 = Creature2 49427) at WorldLocation2 39335 (derived)', prov='derived')
-pack(2, SECURITY, [48738, 48702, 48702, 48705, 48705, 48708], 12.0, 'Creature2 48738 Steelfin Xenonaut / 48702 Abductor / 48705 Constrainer / 48708 Experimenter (faction 340 and 218, level 34: derived), the Steelfin who guard the Steel Serpent; a pack round the security interface is a guess')
-for k, p in enumerate(ring(TURBINE, 30.0, 6, 10.0)):
-    b.add(2, [49073, 49074, 49075, 49076, 49073, 49074][k], p, 0.0, basis='Objective 1848 "Collect Engineer Clamp\'s parts" (6, optional, TargetGroup 6916 = Creature2 49073 Arm / 49074 Leg / 49075 Head / 49076 Torso, at WorldLocation2 39198 r132) (derived); six round the Turbine Stabilizer Room is a guess')
+spots(2, [48738, 48702, 48702, 48705, 48705, 48708], LASER_GUARDS, SECURITY, 'Creature2 48738 Steelfin Xenonaut / 48702 Abductor / 48705 Constrainer / 48708 Experimenter (faction 340 and 218, level 34: derived), the Steelfin who guard the Steel Serpent. ' + FLOOR + '; six round the security interface is a guess')
+spots(2, [49073, 49074, 49075, 49076, 49073, 49074], CLAMPS_PARTS, None, 'Objective 1848 "Collect Engineer Clamp\'s parts" (6, optional, TargetGroup 6916 = Creature2 49073 Arm / 49074 Leg / 49075 Head / 49076 Torso, at WorldLocation2 39198 r132) (derived). ' + FLOOR + '; which six places round the Turbine Stabilizer Room is a guess')
 b.add(2, 50684, wl(40214), 0.0, basis='Objective 2156 "Assemble Engineer Clamp" (optional, TargetGroup 7311 = Creature2 50684 "Ikthian Workbench") at WorldLocation2 40214 (derived)', prov='derived')
 for k, p in enumerate(ring(wl(39989), 25.0, 4, 45.0)):
     b.add(2, 50302, p, 0.0, basis='Objective 2112 "Clog the Steel Serpent\'s Engines in the Turbine Stabilizer Room" (4, optional, TargetGroup 7174 = Creature2 50302 "Turbine Engine", at WorldLocation2 39989 r60) (derived); four round the anchor is a guess')
@@ -106,10 +137,11 @@ pack(3, CELLS, [48708, 49389, 48708, 49389], 20.0, 'Creature2 48708 Steelfin Exp
 # Phase 4 (active:1846): the Steelfin forces in the central hall.
 FORCES = [48713, 48714, 48738, 48702, 48706, 48740, 48742, 48762, 48705]
 for k in range(6):
-    center = ring(HALL, 70.0, 6, 30.0)[k]
     kinds = [FORCES[(k + j) % len(FORCES)] for j in range(4)]
-    pack(4, center, kinds, 4.0, 'Objective 1846 "Kill Steelfin forces aboard the Steel Serpent" (20, at WorldLocation2 39567 r128) (derived); the Steelfin (Creature2 48702 Abductor, 48705 Constrainer, 48706 Enervator, 48713 Exoraider, 48714 Trespasser, 48738 Xenonaut, 48740 Hydroprober, 48742 Crushclaw, 48762 Bonestripper: faction 340, level 34: derived); six packs of four round the hall is a guess')
-b.add(4, 49406, off(HALL, 0.0, 30.0), facing(off(HALL, 0.0, 30.0), HALL), basis='Creature2 49406 "Biolancer Goliath" (Steelfin Triton Guard, difficulty 5, level 34 to 50: derived); no objective names it: a mini boss of the hall is a guess', prov='guess', role='miniboss', encounter='biolancer_goliath')
+    spots(4, kinds, HALL_PACKS[k], HALL_PACK_CENTRES[k], 'Objective 1846 "Kill Steelfin forces aboard the Steel Serpent" (20, at WorldLocation2 39567 r128) (derived); the Steelfin (Creature2 48702 Abductor, 48705 Constrainer, 48706 Enervator, 48713 Exoraider, 48714 Trespasser, 48738 Xenonaut, 48740 Hydroprober, 48742 Crushclaw, 48762 Bonestripper: faction 340, level 34: derived). ' + FLOOR + '; six packs of four, and where, is a guess')
+b.add(4, 49406, GOLIATH, facing(GOLIATH, HALL), basis='Creature2 49406 "Biolancer Goliath" (Steelfin Triton Guard, difficulty 5, level 34 to 50: derived); no objective names it. ' + FLOOR + '; a mini boss of the hall is a guess', prov='guess', role='miniboss', encounter='biolancer_goliath')
+spots(4, [69770] * 8, GUNS, None, 'Objective 4687 (5, optional, at WorldLocation2 39567 r128, the hall) and its unit, Creature2 69770 (an optional objective\'s, by its description), whose activate spell 78967 '
+      'shows the bar with the gun\'s one shot (78959) and takes the unit away (derived). ' + FLOOR + '; eight, and where, is a guess', entity_type=10)
 
 # Phase 5 (active:1999): Captain Rotfin's quarters.
 b.add(5, 48703, ROTFIN, facing(ROTFIN, off(ROTFIN, -20.0, 0.0)), basis='Objective 1998 "Kill Captain Rotfin aboard the Steel Serpent" (Creature2 48703, difficulty 5, level 35: derived) in Rotfin\'s Command Quarters (WorldLocation2 39584 r10) (derived)', prov='derived', role='boss', encounter='rotfin')
@@ -126,10 +158,9 @@ b.add(7, 49594, off(CORTEX, 12.0, 0.0), facing(off(CORTEX, 12.0, 0.0), CORTEX), 
 b.add(7, 49404, wl(39673), 0.0, basis='Objective 1988 "Kill Irontide the Venom Snake aboard the Steel Serpent" (optional; Creature2 49404, difficulty 5, level 35: derived) near Rotfin\'s quarters (anchor 39673, r15) is a guess', prov='guess', role='miniboss', encounter='irontide')
 
 # Phase 8 (succeeded:1850): the upside-down ship's engine room and the engine valves; the datacentre's Terramaws.
-pack(8, ENGINE_B, [48992] * 5, 32.0, 'Objective 1853 "Activate the Engine Valves" (5, TargetGroup 6901 = Creature2 48992 "Engine Valve", at WorldLocation2 39170 r64) (derived); five on a circle of 32 m round the Engine Room is a guess')
-pack(8, ENGINE_B, [48738, 48713, 48714, 48702], 18.0, 'Creature2 48738 Xenonaut / 48713 Exoraider / 48714 Trespasser / 48702 Abductor (faction 340): the boarding party in the Engine Room; four is a guess')
-for k, p in enumerate(ring(DATACENTER, 80.0, 8)):
-    b.add(8, 50024, p, facing(p, DATACENTER), basis='Objective 2108 "Freeze Terramaws causing damage to the Galactic Observer" (8, optional, TargetGroup 7125 = Creature2 50024 / 50172 "Terramaw", at WorldLocation2 39859 r154) (derived); eight on a circle of 80 m is a guess')
+spots(8, [48992] * 5, VALVES, ENGINE_B, 'Objective 1853 "Activate the Engine Valves" (5, TargetGroup 6901 = Creature2 48992 "Engine Valve", at WorldLocation2 39170 r64) (derived). ' + FLOOR + '; which five places round the Engine Room is a guess')
+spots(8, [48738, 48713, 48714, 48702], BOARDERS, ENGINE_B, 'Creature2 48738 Xenonaut / 48713 Exoraider / 48714 Trespasser / 48702 Abductor (faction 340): the boarding party in the Engine Room. ' + FLOOR + '; four, and where, is a guess')
+spots(8, [50024] * 8, FREE_TERRAMAWS, DATACENTER, 'Objective 2108 "Freeze Terramaws causing damage to the Galactic Observer" (8, optional, TargetGroup 7125 = Creature2 50024 / 50172 "Terramaw", at WorldLocation2 39859 r154) (derived). ' + FLOOR + '; which eight places is a guess')
 
 # Phase 9 (active:1852): Riptide the Stone Serpent.
 b.add(9, 48704, RIPTIDE_AT, facing(RIPTIDE_AT, ENGINE_B), basis='Objective 1852 "Kill Riptide the Stone Serpent in the Galactic Observer\'s Engine Room" (Creature2 48704 "Shiphand End Boss", difficulty 5, level 35 to 50: derived) at WorldLocation2 39664 (r15) (derived)', prov='derived', role='boss', encounter='riptide')
@@ -157,10 +188,10 @@ b.definition = definition(
     EV, 'Deep Space Exploration (shiphand, world 2188)',
     'designed. The 28 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order follows the story the creature descriptions tell (the ship is abducted by the Steelfin\'s Steel Serpent, shown in three '
     'positions: right side up, on end, upside down; the crew is rescued from the Steel Serpent, the ship is righted and the crew thanked at the Starlab) and the quest directions 641-655 (guess); the teleports between the four places are ours. The creature that completes each objective is '
-    'read from the target groups (derived) or named in credit (guess). the maintenance drone 1966 and the Ikthian guns 4687 are not built; the gold medal needs Clamp\'s parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706',
+    'read from the target groups (derived) or named in credit (guess). The Ikthian guns 4687 open with the hall and are beside the medal. The maintenance drone 1966 is not built; the gold medal needs Clamp\'s parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706',
     SEQ, CREDIT, PHASE_ON, bonus=[1848, 2156, 2112, 2108, 1988, 4706], hold=[],
     enter=[1999], counts={1999: 1, 1998: 1, 1852: 1, 1846: 20, 1988: 1, 1851: 8, 2108: 8},
-    extra={})
+    extra={'beside_medal': [4687]})
 
 # -- the encounters -------------------------------------------------------------------------------------------------------------
 b.encounters = [
@@ -177,7 +208,7 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=34) for cid, 
 b.notes = [
     'Deep Space Exploration is a shiphand (the Jabbithole event is called "Deep Space Disappearance"; renamed expedition by the 2015 Reloaded patch). Matching maps 77 (normal), 84 (veteran), 120 (Prime); entered through the group finder or !instance enter 2188.',
     'The map holds the Galactic Observer three times (right side up near x 1000 z -900, standing on end near x 1030 z 1150, upside down near x -1030 z 1000) and the Steel Serpent (x -250 to -760, z -1000 to -380). The retail ship transitions are spells (Spell4 48079 "Knocked Down - Upside down Ship Transition", 48289, 48688, 48488 "Knocked Forward"); here the group is teleported between the places (designed).',
-    'Not built: the ship transitions as effects, the ice, goo and steam vents, the laser fences (Spell4 48489, 48490, 47249), the prison cages and CSI breakouts, the abduction scenes (Spell4 47117), the maintenance drone (1966) and Ikthian guns (4687), the stasis (Spell4 47110), the cinematics.',
+    'Not built: the ship transitions as effects, the ice, goo and steam vents, the laser fences (Spell4 48489, 48490, 47249), the prison cages and CSI breakouts, the abduction scenes (Spell4 47117), the maintenance drone (1966), the stasis (Spell4 47110), the cinematics.',
 ]
 
 b.extra['shiphand'] = {
@@ -185,9 +216,10 @@ b.extra['shiphand'] = {
     'doors': [{'prop': prop, **how, 'provenance': 'reference',
                'basis': 'Recordings of retail, %s: %s. %s' % (where, seen, DEEP_SPACE_RANGE_BASIS[how['range']])}
               for prop, _pos, _yaw, where, seen, how in DEEP_SPACE_DOORS if how is not True],
+    'phase_activates': {'4': [{'event': EV, 'objective': 4687}]},
     'provenance': 'guess',
     'basis': ('The map holds the Galactic Observer three times and the Steel Serpent (derived: WorldLocation2 zones 2635-2639 right side up, 2645-2649 on end, 2650-2656 upside down, 2703-2710 the Steel Serpent) and the retail transitions are spells (Spell4 48079 "Knocked Down - Upside down Ship Transition", 48289, 48688, 48488); '
-              'the group is taken to the first anchor of the next place when its step begins: the Starlab of the ship on end (39183, phase 1), the top of the Specimen Observation Chamber (39172, phase 2), the upside-down ship\'s airlock (39178, phase 8) and the Starlab right side up (39512, phase 11)'),
+              'the group is taken to the first anchor of the next place when its step begins: the Starlab of the ship on end (39183, phase 1), the top of the Specimen Observation Chamber (39172, phase 2), the upside-down ship\'s airlock (39178, phase 8) and the Starlab right side up (39512, phase 11). The Ikthian guns (4687) open with the hall, where they lie (phase 4; a guess)'),
 }
 
 

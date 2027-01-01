@@ -28856,6 +28856,14 @@ how the steps are ordered where the tables do not say, every wave size and caden
   far as Access Control, veteran every door).
 - **Deep Space Exploration: the ship is shown in three positions (right side up, on end, upside down) and the Steel Serpent; the group is teleported between the four places as the steps begin
   (39183, 39172, 39178, 39512).** Basis: derived (the anchors and the creature descriptions "Vertical Ship", "Upsidedown Ship", the transition spells), guess (the order and the teleports). Status: guess.
+- **Deep Space Exploration: where the units of the steps stand. Eight Life Support Systems and the vermin on ledges of the ship on end that can be reached from where the group lands, and from which the
+  Airlock Hatch can be reached; the Steelfin by the Security Interface; Engineer Clamp's six parts; the hall's six packs of four; the five Engine Valves, the boarders and the eight Terramaws of the
+  ship upside down.** Basis: derived (the anchors, the counts, and the floor below each unit: the client's collision), guess (which places). That a ledge can be reached is worked out from the floors alone:
+  steps of at most 1.2 m up and 3 m across, walls not looked at. Where: `deep-space-exploration.json`, `tools/research/shiphand_deep_space.py`. Status: guess, to walk in a client.
+- **Deep Space Exploration: eight Ikthian guns (Creature2 69770) lie in the Steel Serpent's hall from the step to fight its Steelfin on, and do not come back; each has one shot, and a shot counts for
+  objective 4687 (five) when it hits one of the Steelfin of that step (1846). They count for no medal (`beside_medal`), so gold asks for what it asked before.** Basis: derived (the unit, its
+  bar 78967 and the one shot 78959, the count of five and the hall, WorldLocation2 39567), designed (eight, for three misses; where they lie; when the objective opens; no medal).
+  Where: `deep-space-exploration.json` (`phase_activates`), `public_event_expeditions.json`, `Scripts.DeepSpaceExploration.IkthianGun`. Status: designed, to try in a client.
 - **Deep Space Exploration's nine doors on the way, each a door unit bound to its prop by ActivePropId. Opening by themselves for a player within 10 m, looked at four times a second, and shutting when
   nobody is there: on the ship right side up the airlock's to the Starlab (3371749), the Starhelm Command Deck's (3371755) and, at the end, both of the Cryo-Cabin's (3368941, 3368943). The upside-down
   airlock's (3371763) opens within 13 m, since its prop hangs 8 m above the floor there, and Captain Rotfin's on the Steel Serpent (3717601) within 12 m. Open from the start: on the ship on end the

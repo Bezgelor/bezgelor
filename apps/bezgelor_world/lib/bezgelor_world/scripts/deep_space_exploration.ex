@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Scripts.DeepSpaceExploration do
   back aboard the Galactic Observer (now upside down) open the engine valves, kill Riptide the Stone Serpent, and re-stabilise
   the ship; the crew thank you at the Starlab. The optional objectives (Engineer Clamp's parts and workbench, clogging the
   engines, freezing eight Terramaws, Irontide the Venom Snake, the 50 minute timer) make the medal.
+  The Ikthian guns in the hall are one more, beside the medal (`DeepSpaceExploration.IkthianGun`).
   """
   use BezgelorWorld.Scripts.Shiphand, world: 2188, event: 447, name: "Deep Space Exploration"
 end
@@ -29,4 +30,33 @@ defmodule BezgelorWorld.Scripts.DeepSpaceExploration.Doors do
   open from the start.
   """
   use BezgelorWorld.Scripts.Shiphand.Doors, world: 2188
+end
+
+defmodule BezgelorWorld.Scripts.DeepSpaceExploration.IkthianGun do
+  @moduledoc """
+  The Ikthian guns in the Steel Serpent's hall (objective 4687, optional, five of them).
+
+  The client's rows do the gun: using one (Creature2 69770) puts its bar up (78967) and takes the unit away; the bar's
+  button (78959) casts one of three at a hostile target, a rage, a weakness or a bleeding, and the bar goes. What counts is
+  not in the rows (the objective is of type Script): each shot that hits one of the Steelfin of the hall's own step (1846).
+  """
+  use BezgelorWorld.Script, spell: 78_959
+
+  alias BezgelorWorld.PublicEvent.Definitions
+  alias BezgelorWorld.Script.Context
+
+  @event 447
+  @forces 1846
+  @guns 4687
+
+  @impl true
+  def on_cast(_player, _spell4_id, hit, ctx) do
+    steelfin = Definitions.get(@event).credit[@forces].kill
+
+    hit_ids = for guid <- hit, %{creature_id: id} <- [Context.creature(ctx, guid)], do: id
+
+    if Enum.any?(hit_ids, &(&1 in steelfin)),
+      do: [{:public_event, :advance, @event, @guns, 1}],
+      else: :ok
+  end
 end
