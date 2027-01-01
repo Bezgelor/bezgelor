@@ -1493,6 +1493,12 @@ SEEN_BESIDE = 1.2                # units of two quests seen in one square metre 
 SEEN_APART = 2.0                 # and this far from every unit of its name: nearer, it is that unit's own place
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
 HIDE_OFFSET = 2.0                # a kill target that hides in another unit stands this far beside it
+# A kill objective whose targets come to the remains of another creature, by the quest's own text: they stand beside that
+# creature's captured spawns (`place_hiding`). Objective id -> the creature.
+LURED_TO = {
+    13169: 34757,  # Vulcarrion Problems (7184): killed Sandswept Roans draw the Blightwing Circlers (34760)
+}
+LURE_OFFSET = 4.0                # and this far beside it, on the ground: clear of a roan's body
 PLACE_ATTEMPTS = 24              # ring places tried before a unit is dropped for want of a free spot
 STACK_RADIUS = 5.0               # two receivers of one quest this close are one hand-in, one too many
 GOLDEN_ANGLE = math.pi * (3 - math.sqrt(5))   # a retry turns this far round the ring from the place before
@@ -2442,11 +2448,15 @@ def main():
         """Captured spawns, within the objective's markers, of the creatures a kill objective's
         targets hide in: the objective's targetGroupIdRewardPane names them beside the targets
         ("Kill $m(creature=30600) hiding in $m(creature=31054)", Flush the Ambush 6625, group
-        3570 = the Suspicious Bushes). Nearest the first marker first."""
+        3570 = the Suspicious Bushes), or `LURED_TO` names the creature they come to. Nearest the
+        first marker first."""
         tg = o.get('targetGroupIdRewardPane', 0)
-        if not tg:
+        if o['ID'] in LURED_TO:
+            others = [LURED_TO[o['ID']]]
+        elif tg:
+            others = [m for m in dict.fromkeys(members(tg)) if m not in ids]
+        else:
             return []
-        others = [m for m in dict.fromkeys(members(tg)) if m not in ids]
         areas = [((m['position0'], m['position1'], m['position2']), m['radius']) for m in mk]
         found = [(cid, tuple(p)) for cid in others for p in live_in_world[world].get(cid, [])
                  if any(math.dist(tuple(p), c) <= r for c, r in areas)]
@@ -2467,6 +2477,12 @@ def main():
         zone = mk[0].get('worldZoneId', 0)
         for j in range(n):
             hid, (x, y, z) = hides[j % len(hides)]
+            if o['ID'] in LURED_TO:
+                ground = ground_height(world, x + LURE_OFFSET, z)
+                place_on(world, ids[j % len(ids)], [point_marker((x + LURE_OFFSET, y if ground is None else ground, z), 0.0, zone)],
+                         0, 1, qid, role, 'objective %d: beside a spawn of %d, whose remains it comes to (%s of %d)'
+                         % (o['ID'], hid, role, n), respawn)
+                continue
             place_on(world, ids[j % len(ids)], [point_marker((x + HIDE_OFFSET, y, z), 0.0, zone)], 0, 1, qid, role,
                      'objective %d: beside a spawn of %d it hides in (targetGroupIdRewardPane %d, %s of %d)'
                      % (o['ID'], hid, o['targetGroupIdRewardPane'], role, n), respawn)
