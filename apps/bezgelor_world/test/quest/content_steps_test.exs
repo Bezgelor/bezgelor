@@ -142,6 +142,49 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
     end
   end
 
+  describe "The Bronze Age (9558): a medal in each of four Prime dungeons" do
+    # The dungeon's event, its world and its bit: the order in which the step names them.
+    @round [{145, 382, 0}, {161, 1336, 1}, {148, 1263, 2}, {166, 1271, 3}]
+
+    test "the client's step is a checklist of four whose text names them" do
+      {:ok, %{objectives: [step]}} = Info.get(9558)
+      assert step.id == 18_251 and step.count == 4 and Info.checklist?(step)
+      {:ok, row} = Store.get_quest_objective(18_251)
+      {:ok, text} = BezgelorData.get_text(row.localizedTextIdFull)
+
+      for name <- [
+            "Bronze medal or higher on Prime difficulty",
+            "Stormtalon's Lair",
+            "Ruins of Kel Voreth",
+            "Skullcano",
+            "Sanctuary of the Swordmaiden"
+          ],
+          do: assert(text =~ name, "#{name}: #{text}")
+    end
+
+    test "each of the four marks its own entry, for any medal" do
+      for {event, world, bit} <- @round, medal <- 1..3 do
+        assert ContentSteps.marked_by(event, @prime_dungeon, world, medal) == [{18_251, bit}]
+      end
+    end
+
+    test "no medal, a normal run, another dungeon and another event of the dungeon mark none" do
+      for {event, world, _bit} <- @round do
+        assert ContentSteps.marked_by(event, @prime_dungeon, world, 0) == []
+        assert ContentSteps.marked_by(event, @dungeon, world, 3) == []
+        assert ContentSteps.marked_by(event, nil, world, 3) == []
+      end
+
+      assert ContentSteps.marked_by(667, @prime_dungeon, 3173, 3) == []
+      # Spiritual Revival, in the Sanctuary of the Swordmaiden.
+      assert ContentSteps.marked_by(202, @prime_dungeon, 1271, 3) == []
+    end
+
+    test "it is a step that the end of some content does" do
+      assert ContentSteps.step?(18_251)
+    end
+  end
+
   # {event, the adventure, its daily quests (Exile, Dominion) and their steps}
   @adventures [
     {158, "War of the Wilds", [{9865, 18_839}, {9866, 18_840}]},

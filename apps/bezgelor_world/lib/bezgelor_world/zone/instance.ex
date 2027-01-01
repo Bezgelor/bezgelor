@@ -16729,6 +16729,10 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
 
+  # One entry of a checklist step, each of which counts once (`{:quest_mark, player, objective_id, bit}`).
+  defp script_effect(state, {:quest_mark, player, objective_id, bit}),
+    do: update_quests(state, player, &PlayerQuests.objective_marked(&1, objective_id, bit))
+
   # A unit leaves loot for one player (`{:leave_loot, player, unit, drops}`), where it now is.
   defp script_effect(state, {:leave_loot, player, unit_id, drops}) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do

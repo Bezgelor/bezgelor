@@ -2170,6 +2170,21 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  Entry `bit` of the checklist step `objective_id` is done: the step moves by one, and not again for the same entry
+  (`BezgelorWorld.Quest.ContentSteps.marked_by/4`). As in `objective_advanced/3`, an imbuement's item must be worn, and
+  the last entry finishes the imbuement.
+  """
+  @spec objective_marked(map(), non_neg_integer(), 0..31) :: {map(), outbound()}
+  def objective_marked(info, objective_id, bit) do
+    match? = fn quest_id, o -> o.id == objective_id and imbuement_worn?(info, quest_id) end
+
+    result = QuestLog.objective_update_unless_used(log(info), match?, 1, nil, bit)
+    {info, out} = run(info, :advance, objective_id, result)
+    {info, imbued} = complete_imbuements(info)
+    {info, out ++ imbued}
+  end
+
+  @doc """
   A script takes objective `index` of quest `quest_id` back to 0 (`QuestLog.objective_reset/3`): the step's units can
   be used again.
   """

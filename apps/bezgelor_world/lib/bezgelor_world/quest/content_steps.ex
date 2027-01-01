@@ -55,6 +55,9 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   @key_dungeon_worlds [382, 1336, 1263, 1271]
   # Dungeon Delver 9929: "a Prime Dungeon with at least a Bronze Medal".
   @medal_dungeons [18_948]
+  # The Bronze Age 9558, the Genesis Key's first imbuement: "Earn a Bronze medal or higher on Prime difficulty in these
+  # dungeons: Stormtalon's Lair, the Ruins of Kel Voreth, Skullcano, and the Sanctuary of the Swordmaiden".
+  @each_key_dungeon [18_251]
   # A Thirst for Adventure 10495 and 10497, Going On an Adventure! 9910.
   @veteran_adventures [21_202, 21_203, 18_923]
 
@@ -79,12 +82,33 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     end
   end
 
+  @doc """
+  The steps that ask for each dungeon of a list, once: `{QuestObjective id, the dungeon's bit in the step's checklist}`
+  for the one that public event `event_id` ends in world `world_id`, on Prime, with `medal` at least bronze.
+
+  The step is a checklist (`Info.checklist?/1`) without units, so its bits are the dungeons in the order its text names
+  them: the same dungeon again counts for nothing (`PlayerQuests.objective_marked/3`).
+  """
+  @spec marked_by(non_neg_integer(), map() | nil, non_neg_integer(), non_neg_integer()) :: [
+          {non_neg_integer(), non_neg_integer()}
+        ]
+  def marked_by(event_id, instance, world_id, medal) do
+    bit = Enum.find_index(@key_dungeon_worlds, &(&1 == world_id))
+    prime? = InstanceRules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
+
+    if bit != nil and prime? and medal >= 1 and content_kind(event_id, instance) == :dungeon,
+      do: Enum.map(@each_key_dungeon, &{&1, bit}),
+      else: []
+  end
+
   @doc "Is QuestObjective `objective_id` one that the end of some content does?"
   @spec step?(non_neg_integer()) :: boolean()
   def step?(objective_id) do
     objective_id in (@expeditions ++
                        @prime_expeditions ++
-                       @dungeons ++ @key_dungeons ++ @medal_dungeons ++ @veteran_adventures) or
+                       @dungeons ++
+                       @key_dungeons ++
+                       @medal_dungeons ++ @each_key_dungeon ++ @veteran_adventures) or
       Enum.any?(veteran_adventure_steps(), fn {_event, steps} -> objective_id in steps end)
   end
 

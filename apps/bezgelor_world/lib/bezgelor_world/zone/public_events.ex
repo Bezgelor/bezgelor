@@ -1352,9 +1352,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # The end of an expedition, a dungeon or an adventure does the steps that ask for any of its kind
   # (`Quest.ContentSteps`).
   defp content_steps(state, id, guid, medal, effect) do
-    for objective_id <- ContentSteps.completed_by(id, get_in(state, [:zone_data, :instance]), state.zone_id, medal),
+    instance = get_in(state, [:zone_data, :instance])
+
+    state =
+      for objective_id <- ContentSteps.completed_by(id, instance, state.zone_id, medal),
+          reduce: state,
+          do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
+
+    for {objective_id, bit} <- ContentSteps.marked_by(id, instance, state.zone_id, medal),
         reduce: state,
-        do: (state -> effect.(state, {:quest_advance, guid, objective_id, 1}))
+        do: (state -> effect.(state, {:quest_mark, guid, objective_id, bit}))
   end
 
   # On veteran difficulty the expedition's success also does its "Expedition: Prime" quest's step
