@@ -2059,7 +2059,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. The intro: reach Thermock on the Hoverbikes (a turnstile, built as presence), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. The intro: ride the Hoverbikes to Thermock (a turnstile, built as being at the end of their way), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).",
       "credit": {
         "270": {
           "interact": [
@@ -2107,7 +2107,17 @@
         269,
         307,
         1407
-      ]
+      ],
+      "centers": {
+        "269": [
+          4697.12,
+          -938.68,
+          -705.57
+        ]
+      },
+      "radii": {
+        "269": 45
+      }
     },
     {
       "id": 111,
@@ -2226,35 +2236,19 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Steal twelve Crates of Valuables for Rollo the Fence. Carrying a crate is not built: activating one counts as delivering it (leftover).",
-      "credit": {
-        "277": {
-          "activate": [
-            24302
-          ]
-        },
-        "1051": {
-          "activate": [
-            24302
-          ]
-        },
-        "1052": {
-          "activate": [
-            24302
-          ]
-        },
-        "1095": {
-          "activate": [
-            24302
-          ]
-        }
-      },
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Steal twelve Crates of Valuables and carry them, one at a time, to Rollo the Fence. A crate that is dropped lies where it fell.",
       "counts": {
         "277": 12,
         "1051": 12,
         "1052": 12,
         "1095": 12
-      }
+      },
+      "script_only": [
+        277,
+        1051,
+        1052,
+        1095
+      ]
     },
     {
       "id": 114,
@@ -2266,29 +2260,17 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Steal six Darkspur Hoverbikes in 240 s. Driving them to the shipping containers is not built: activating a bike counts as delivering it (leftover).",
-      "credit": {
-        "278": {
-          "activate": [
-            24365
-          ]
-        },
-        "1121": {
-          "activate": [
-            24365
-          ]
-        },
-        "1122": {
-          "activate": [
-            24365
-          ]
-        }
-      },
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Steal six Darkspur Hoverbikes and drive them to the shipping container of the route in 240 s. A bike that is left stands where it was left.",
       "counts": {
         "278": 6,
         "1121": 6,
         "1122": 6
-      }
+      },
+      "script_only": [
+        278,
+        1121,
+        1122
+      ]
     },
     {
       "id": 145,
@@ -2404,7 +2386,14 @@
         "309": 1
       },
       "provenance": "guess",
-      "basis": "The adventure's own event: six main objectives (derived: PublicEventObjective 309, 315, 318, 1482, 1483, 1484) driven by the map script, and three unnamed initial objectives 5225-5227 (derived: flags 0x2000505, no text, no target) that we take for the bronze, silver and gold medal (guess): bronze holds unless the adventure is lost, silver unless an hour passes, gold unless somebody dies (reference: the achievements \"under 60 minutes\" and \"no team deaths\", https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale and the achievement category 82); each is worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed). The retail medal combined deaths, time and notoriety ([WOA]); notoriety is not built."
+      "basis": "The adventure's own event: six main objectives (derived: PublicEventObjective 309, 315, 318, 1482, 1483, 1484) driven by the map script, and three unnamed initial objectives 5225-5227 (derived: flags 0x2000505, no text, no target) that we take for the bronze, silver and gold medal (guess): bronze holds unless the adventure is lost, silver unless an hour passes, gold unless somebody dies (reference: the achievements \"under 60 minutes\" and \"no team deaths\", https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale and the achievement category 82); each is worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed). The retail medal combined deaths, time and notoriety ([WOA]); notoriety is not built.",
+      "credit": {
+        "309": {
+          "activate": [
+            23786
+          ]
+        }
+      }
     },
     {
       "id": 148,
@@ -3969,6 +3958,9 @@
         "1472": {
           "interact": [
             24306
+          ],
+          "activate": [
+            24306
           ]
         }
       },
@@ -4580,7 +4572,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Kill the Thrasher Thugs with the Rollers.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Ride to Rocktown and kill the Thrasher Thugs with the Rollers.",
       "credit": {
         "1335": {
           "kill": [
@@ -5057,28 +5049,21 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Collect bot parts and deposit them (carrying is not built: taking a part counts as depositing it).",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Ride to the Heapyard, pick up a Bot Part and carry eight of them, one at a time, to the Bot Depositorium. The first part picked up ends the collecting step.",
       "credit": {
-        "1302": {
-          "activate": [
-            39004
-          ]
-        },
         "1429": {
           "interact": [
             38928
-          ]
-        },
-        "1488": {
-          "activate": [
-            39004
           ]
         }
       },
       "counts": {
         "1302": 8,
         "1488": 1
-      }
+      },
+      "script_only": [
+        1302
+      ]
     },
     {
       "id": 340,
@@ -5156,6 +5141,11 @@
             23809,
             52097
           ]
+        },
+        "1408": {
+          "activate": [
+            40358
+          ]
         }
       },
       "enter": [
@@ -5184,6 +5174,11 @@
             52110,
             40311,
             52186
+          ]
+        },
+        "1409": {
+          "activate": [
+            40358
           ]
         }
       },
@@ -5223,6 +5218,11 @@
           "kill": [
             40406,
             52187
+          ]
+        },
+        "1410": {
+          "activate": [
+            40358
           ]
         }
       },

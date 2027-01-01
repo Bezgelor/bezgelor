@@ -152,6 +152,19 @@ does not have (Thayd's 22053 dives through a tunnel up to 476 m under the height
 bridges 31 to 55 m above it). Snapping them to the terrain would put the tour on the mountain above its
 tunnel, so the vehicle keeps the spline's heights.
 
+## The Hoverbikes of an adventure
+
+Five Hoverbikes of the Crimelords of Whitevale (world 1323) are Taxis too, and no quest names them: their descriptions say where they go
+("Hoverbike - Whitevale Adventure - Null Point to Rocktown"). Each place has one unused spline that starts at it and ends at the other:
+
+| Vehicle | Spline2 | From its WorldLocation2 | Length | Ride at 16 u/s |
+|---|---|---|---|---|
+| 23786, clubhouse to Thermock | 6648 | 9.9 m from 17512 | 745 m | 47 s |
+| 40358, edge of town to the clubhouse | 12077 | 14.5 m from 32330 | 637 m | 40 s |
+| 43344, Null Point to Rocktown | 13027 | 7.0 m from 18019 | 689 m | 43 s |
+| 43415, Null Point to the Heapyard | 13068 | 6.8 m from 18019 | 523 m | 33 s |
+| 43416, Null Point to Little Mikros | 13069 | 7.0 m from 18019 | 450 m | 28 s |
+
 ## Not settled
 
 * **The speed** is the model's run speed: retail may have driven a tour slower (its walk speed is 3)

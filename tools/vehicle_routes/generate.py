@@ -94,6 +94,9 @@ Scourwind Peak" (13779): 20031 starts 23 m under the marker and ends beside the 
 ride shows it (docs/design/designed-values.md, "What Goes Up...: the leap from Scourwind Peak").
 MISSION_RIDES adds the ride back after a path mission, which no quest names.
 
+ADVENTURE_RIDES adds the Hoverbikes of the Crimelords of Whitevale adventure (world 1323), which public event objectives ask
+for and no quest names.
+
 A vehicle a scene seats its rider in (AFTER_SCENE), also `taken_in_air`: a Taxi with no spawn that the unit it is
 boarded from can't be matched to by the rules above, on a spline that starts where the scene has left off.
 `hover_ms`: how long it stands in the air at the spline's end before it lets its rider off over `destination`.
@@ -241,6 +244,19 @@ QUESTLESS = {
             'Rio\'s ravenok, the way back from the race of Challenge 511 (the "Ch511 Return Taxi" of the client\'s tables). '
             'Boarded by a yes to the question (Spell4 38238) of 34088, who stands at the finish. A recording of the retail '
             'ride (https://www.youtube.com/watch?v=6E0y0Kt7RiA&t=402, 6:50 to 7:21) takes 31 s for it (20 u/s).'),
+}
+# Taxi of an adventure -> (world, where it stands (WorldLocation2), its spline, what the client's tables say of it).
+ADVENTURE_RIDES = {
+    23786: (1323, 17512, 6648, 'The Hoverbikes outside the clubhouse ("Hoverbike - Mount for Intro"; public event objective 309, '
+                               '"Get on your Hoverbike"), to the edge of Thermock.'),
+    40358: (1323, 32330, 12077, 'The Hoverbikes at the edge of Thermock ("Hoverbike - Mount for Outro"; objectives 1408, 1409 and 1410 '
+                                'of the three Loose Ends events), to the clubhouse.'),
+    43344: (1323, 18019, 13027, 'The Hoverbikes at the Null Point to Rocktown; the client shows them during event 298, The Battle of '
+                                'Rocktown (Prerequisite 17137).'),
+    43415: (1323, 18019, 13068, 'The Hoverbikes at the Null Point to the Heapyard; the client shows them during events 339 and 340 of '
+                                'the Geargrinders (Prerequisite 17139).'),
+    43416: (1323, 18019, 13069, 'The Hoverbikes at the Null Point to Little Mikros; the client shows them during events 300, 301 and '
+                                '302 of the Sons of Ravok (Prerequisite 17138).'),
 }
 TALK_TO = 3                  # QuestObjectiveType: talk to creature `data`
 CSI = 5                      # Spell4Base castMethod: a window the client answers
@@ -682,6 +698,25 @@ def questless(t):
     return out
 
 
+def adventure_rides(t):
+    """The routes of ADVENTURE_RIDES: the vehicle stands at its marker, its spline starts beside it."""
+    out = []
+    for cid, (world, marker, spline, seen_so) in sorted(ADVENTURE_RIDES.items()):
+        _world, at = t.location(marker)
+        points = [pos(n) for n in travelled(t.nodes[spline])]
+        speed, speed_basis = model_speed(t, cid, True)
+        out.append({
+            'creature_id': cid, 'world_id': world, 'at': [r(v) for v in at], 'spline_ids': [spline],
+            'destination': [r(v) for v in points[-1]], 'destination_yaw': r(last_heading(points), 4),
+            'speed': speed, 'ground': True,
+            'provenance': 'derived',
+            'basis': '%s Spline2 %d, which nothing else uses, starts %.1f m from WorldLocation2 %d, where they stand, and is '
+                     '%.0f m long. Speed: %s.'
+                     % (seen_so, spline, h(at, points[0]), marker, length(points), speed_basis),
+        })
+    return out
+
+
 def ground_under(t, world, end, height=None):
     """The rider's landing point under a spline's `end`: the end itself, unless it hovers more than HOVER above
     the nearest unit standing within STANDING sideways and at most DROP below it; then at that unit's height
@@ -920,6 +955,7 @@ def build(d, terrain_dir, report=False):
         })
         routes.append(record)
     routes += questless(t)
+    routes += adventure_rides(t)
     routes += taken_in_air(t, spawned, {cid for cid, _world in boarded_from})
     routes += after_scene(t)
     routes += recorded_in_air(t)

@@ -195,6 +195,7 @@ class RealData(unittest.TestCase):
         routes = {r['creature_id']: r for r in gen.build(gen.data_dir(None), '/nonexistent')['vehicle_routes']}
         # (the rides back after a path mission belong to no quest)
         cls.mission_rides = {c: routes.pop(c) for c in gen.MISSION_RIDES}
+        cls.adventure_rides = {c: routes.pop(c) for c in gen.ADVENTURE_RIDES}
         cls.routes = routes
 
     def test_every_1_15_quest_vehicle_has_its_spline(self):
@@ -205,6 +206,15 @@ class RealData(unittest.TestCase):
                          {c: [s] for c, s in expected.items()})
         for r in self.routes.values():
             self.assertEqual(r['provenance'], 'derived')
+
+    def test_the_hoverbikes_of_the_crimelords_ride_the_clients_ways(self):
+        self.assertEqual({c: r['spline_ids'] for c, r in self.adventure_rides.items()},
+                         {23786: [6648], 40358: [12077], 43344: [13027], 43415: [13068], 43416: [13069]})
+        tables = gen.Tables(gen.data_dir(None))
+        for r in self.adventure_rides.values():
+            self.assertEqual((r['world_id'], r['speed'], r['ground'], r['provenance']), (1323, 16.0, True, 'derived'))
+            start = gen.pos(tables.nodes[r['spline_ids'][0]][1])
+            self.assertLess(gen.h(r['at'], start), 15.0)
 
     def test_one_vehicle_takes_its_rider_in_the_air(self):
         taken = [r for r in self.routes.values() if r.get('taken_in_air') and 'hover_ms' not in r]

@@ -1161,9 +1161,11 @@ Built to **Level 2** (`docs/research/2026-10-13-crimelords-of-whitevale.md`; cli
 | Goonbot, Onghr, Cap'n Barugh, Tragg, Overbot, Haggar, Bad Cop Skarn, Kozrek, Ma and Pa Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice: Galixio's list and the Meatlocker), the Hackerbot | encounter scripts from the archived ability lists and health (reference), phases where a source names them, waves, mines and hounds |
 | Trash | 32 kits (`trash[]`) for the gang creatures of the events: the archived ability lists; nine base-population packs and eight citizens |
 | Medals | bronze / silver / gold = the objectives 5225-5227 held unless the adventure is lost, an hour passes, someone dies (1000 points each) |
+| The Hoverbikes | five rides on the client's own splines (`vehicle_routes.json`): clubhouse to Thermock, Null Point to Rocktown, the Heapyard and Little Mikros, the edge of town to the clubhouse |
+| Carrying | the crates of the Robbery, the bikes of the Theft and the parts of the Great Bot Robbery (`.Hauls`): one at a time, to Rollo, the container and the Depositorium; what is dropped lies there |
 
-Not built (labelled in the data, filed as enhancement issues): the Hoverbikes (mounting, the ride, the theft), carrying (crates, parts,
-loot), the CSI minigames (hacking, disabling, reviving), the escort of the hostages and of First Mate Barugh, the finding objectives
+Not built (labelled in the data, filed as enhancement issues): carrying the contraband of Pilfer and the chips of Overclock, the police that
+see a theft, the CSI minigames (hacking, disabling, reviving), the escort of the hostages and of First Mate Barugh, the finding objectives
 (Deserters, Assassination, hostages), the poison gas and the blizzard's cold, the gates between the contractors' rooms, Cap'n Barugh's
 Blazing Sword chase and veteran laser, Overbot's Power Surge shield, Kozrek's antidote, notoriety, the rookie challenge (5186), the
 Octagon rematch (vote 38) and the vendors and upgrade depots of the hub, and every position that is not an anchor of the tables.

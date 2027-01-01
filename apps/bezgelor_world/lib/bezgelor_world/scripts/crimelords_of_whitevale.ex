@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Scripts.CrimelordsOfWhitevale do
   themselves. Runs once per instance. Research and the label of every value: `docs/research/2026-10-13-crimelords-of-whitevale.md`,
   `docs/dungeons/crimelords-of-whitevale.md`; the flow's data is the `adventure` block of `crimelords-of-whitevale.json`.
 
-    * starts the adventure's event 146 and the intro "No Place Like Home" (109). The intro done, the **Retaliation vote** (24)
+    * starts the adventure's event 146 and the intro "No Place Like Home" (109). "Get on your Hoverbike" (309) is done by the first
+      player who rides one (`vehicle_routes.json`), or when the group has reached Thermock without. The intro done, the **Retaliation vote** (24)
       names the gang that killed the Blood Scions (nobody voting: the Redmoon line, the documented gold route);
     * **six rounds**: the first is the gang's first vengeance event, then each round is a "What's Next?" vote
       (28-33: a pair of Vengeance / Alliance / Criminal Enterprise / War in the Streets, `Flow.candidates/2`); an
@@ -61,9 +62,8 @@ defmodule BezgelorWorld.Scripts.CrimelordsOfWhitevale do
 
     Logger.info("[Dungeon] Crimelords of Whitevale started (difficulty #{state.difficulty}, #{inspect(instance && instance.owner)})", zone_id: @world)
 
-    # Mounting the Hoverbikes is not built: the objective is counted at the start (designed).
     actions =
-      [{:public_event, :start, @main}, {:public_event, :advance, @main, adv["main_objectives"]["mount"], 1}, {:timer, :silver, adv["timer_minutes"] * 60_000}] ++
+      [{:public_event, :start, @main}, {:public_event, :activate, @main, adv["main_objectives"]["mount"]}, {:timer, :silver, adv["timer_minutes"] * 60_000}] ++
         begin(adv["intro_event"], 0)
 
     {actions, %{state | current: adv["intro_event"]}}
@@ -107,6 +107,15 @@ defmodule BezgelorWorld.Scripts.CrimelordsOfWhitevale do
 
   # -- events finishing --------------------------------------------------------------------------------
 
+  # The group has reached Thermock: on foot, it has done without the bikes.
+  @impl true
+  def on_public_event_objective(event_id, objective, :succeeded, _count, ctx) do
+    adv = adventure()
+    if event_id == adv["intro_event"] and objective == adv["ride_objective"], do: ensure(ctx, adv["main_objectives"]["mount"]), else: :ok
+  end
+
+  def on_public_event_objective(_event_id, _objective, _status, _count, _ctx), do: :ok
+
   @impl true
   def on_public_event_finish(@main, result, ctx), do: finished_main(result, state(ctx), ctx)
 
@@ -121,9 +130,12 @@ defmodule BezgelorWorld.Scripts.CrimelordsOfWhitevale do
     vote = adv["retaliation"]["vote"]
     state = %{state | step: :retaliation, current: nil, vote: vote}
 
-    if state.forced_gang,
-      do: voted(vote, 0, state, ctx),
-      else: {[{:public_event, :vote, @main, {vote, Flow.retaliation_default(adv)}}], state}
+    {actions, state} =
+      if state.forced_gang,
+        do: voted(vote, 0, state, ctx),
+        else: {[{:public_event, :vote, @main, {vote, Flow.retaliation_default(adv)}}], state}
+
+    {ensure(ctx, adv["main_objectives"]["mount"]) ++ actions, state}
   end
 
   defp event_done(event_id, result, %{step: :event} = state, ctx) do

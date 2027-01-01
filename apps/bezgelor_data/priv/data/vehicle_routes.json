@@ -104,6 +104,28 @@
    "basis": "No spawn: seated by its scene. Spline2 17636, which nothing else uses, is the way of 5503 (from the roof to Thermock Hold) from the place over the base where the scene ends: a recording has the ride begin there, hover over the pads of Thermock Hold for 2 s and let its rider drop (https://www.youtube.com/watch?v=s81vlgryVcE&t=120s, 2:00 to 2:52). The ground under the spline's end is the floor of the client's geometry; 1342 m of travel at 28.3 u/s, measured on that recording: 49.2 s to where it hovers."
   },
   {
+   "creature_id": 23786,
+   "world_id": 1323,
+   "at": [
+    4715.359,
+    -938.716,
+    -177.298
+   ],
+   "spline_ids": [
+    6648
+   ],
+   "destination": [
+    4696.686,
+    -938.677,
+    -703.237
+   ],
+   "destination_yaw": -0.4951,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "The Hoverbikes outside the clubhouse (\"Hoverbike - Mount for Intro\"; public event objective 309, \"Get on your Hoverbike\"), to the edge of Thermock. Spline2 6648, which nothing else uses, starts 9.9 m from WorldLocation2 17512, where they stand, and is 745 m long. Speed: Creature2ModelInfo 1913 runLand 16 u/s."
+  },
+  {
    "creature_id": 25119,
    "world_id": 51,
    "quest_id": 5529,
@@ -446,6 +468,94 @@
    "seat_height": 4.0,
    "provenance": "guess",
    "basis": "Boarded by a yes to the question (Spell4 56766) of 35625, whose spawn it takes. Spline2 10473, which nothing else uses, starts 11.5 m from the vehicle and ends 3.3 m from a marker of objective 16393 (WorldLocation2 49466), 943 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=2usHgeVfuPU, 0:49.2 to 1:52.2) has it made at the start of the spline, under way at once, 63 s on the road (15 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is read from the fall and is a guess."
+  },
+  {
+   "creature_id": 40358,
+   "world_id": 1323,
+   "at": [
+    4763.393,
+    -941.244,
+    -638.522
+   ],
+   "spline_ids": [
+    12077
+   ],
+   "destination": [
+    4716.326,
+    -938.716,
+    -185.155
+   ],
+   "destination_yaw": -2.9579,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "The Hoverbikes at the edge of Thermock (\"Hoverbike - Mount for Outro\"; objectives 1408, 1409 and 1410 of the three Loose Ends events), to the clubhouse. Spline2 12077, which nothing else uses, starts 14.5 m from WorldLocation2 32330, where they stand, and is 637 m long. Speed: Creature2ModelInfo 1913 runLand 16 u/s."
+  },
+  {
+   "creature_id": 43344,
+   "world_id": 1323,
+   "at": [
+    4603.823,
+    -916.186,
+    -814.169
+   ],
+   "spline_ids": [
+    13027
+   ],
+   "destination": [
+    4951.695,
+    -938.912,
+    -301.552
+   ],
+   "destination_yaw": -2.5437,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "The Hoverbikes at the Null Point to Rocktown; the client shows them during event 298, The Battle of Rocktown (Prerequisite 17137). Spline2 13027, which nothing else uses, starts 7.0 m from WorldLocation2 18019, where they stand, and is 689 m long. Speed: Creature2ModelInfo 1913 runLand 16 u/s."
+  },
+  {
+   "creature_id": 43415,
+   "world_id": 1323,
+   "at": [
+    4603.823,
+    -916.186,
+    -814.169
+   ],
+   "spline_ids": [
+    13068
+   ],
+   "destination": [
+    4898.265,
+    -927.466,
+    -946.618
+   ],
+   "destination_yaw": -1.0,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "The Hoverbikes at the Null Point to the Heapyard; the client shows them during events 339 and 340 of the Geargrinders (Prerequisite 17139). Spline2 13068, which nothing else uses, starts 6.8 m from WorldLocation2 18019, where they stand, and is 523 m long. Speed: Creature2ModelInfo 1913 runLand 16 u/s."
+  },
+  {
+   "creature_id": 43416,
+   "world_id": 1323,
+   "at": [
+    4603.823,
+    -916.186,
+    -814.169
+   ],
+   "spline_ids": [
+    13069
+   ],
+   "destination": [
+    4226.122,
+    -941.786,
+    -808.589
+   ],
+   "destination_yaw": 2.4535,
+   "speed": 16.0,
+   "ground": true,
+   "provenance": "derived",
+   "basis": "The Hoverbikes at the Null Point to Little Mikros; the client shows them during events 300, 301 and 302 of the Sons of Ravok (Prerequisite 17138). Spline2 13069, which nothing else uses, starts 7.0 m from WorldLocation2 18019, where they stand, and is 450 m long. Speed: Creature2ModelInfo 1913 runLand 16 u/s."
   },
   {
    "creature_id": 51506,
