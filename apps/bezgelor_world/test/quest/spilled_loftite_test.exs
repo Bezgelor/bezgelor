@@ -17,23 +17,32 @@ defmodule BezgelorWorld.Quest.SpilledLoftiteTest do
   @moduletag timeout: 300_000
 
   alias BezgelorCore.AI
+  alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureViewers, Faction}
-  alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
+  alias BezgelorWorld.Quest.{Communicator, Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.{Creatures, Respawn}
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests, Respawn}
 
   @farside 1421
   @crystal 28_229
   @pure 28_233
   @group 8172
   @quests [{6184, 9562, 167}, {6545, 10_160, 166}]
+  # CommunicatorMessages rows that deliver them: started by the server (flag 1), with no WorldZone.
+  @calls %{6184 => 2827, 6545 => 2983}
+  # The quests that a player must have taken for it (Prerequisite 17569 and 17570).
+  @before %{6184 => 6178, 6545 => 6516}
+  @fatalis_fields 1412
+
   # Two crystals, and the client's ground under them.
   @first {3490.0, -718.5, -5816.0}
   @first_ground -723.0
   @second {3438.0, -723.5, -5757.0}
   @second_ground -723.2
+  @third {3354.0, -711.5, -5767.0}
+  @third_ground -712.8
   # The client's model of the crystal hangs over its spawn point: at the scale of 28229, 0.8, from 2.3 m to 5.6 m.
   @tip 2.3
   @top 5.6
@@ -166,6 +175,58 @@ defmodule BezgelorWorld.Quest.SpilledLoftiteTest do
       assert Map.get(MemoryStore.dump(stranger), :quests, %{}) == %{}
     end
 
+    # In the recording the quest is offered by a call that rings 0.15 s after the rider's first touch of a crystal (18:07.2).
+    for {quest, objective, faction} <- @quests do
+      test "#{quest}: the first touch rings the call that offers the quest", %{zone: zone} do
+        {quest, objective, faction} = {unquote(quest), unquote(objective), unquote(faction)}
+        id = 79_000 + System.unique_integer([:positive])
+        MemoryStore.reset(id)
+        on_exit(fn -> MemoryStore.reset(id) end)
+
+        MemoryStore.save_quest(id, %{
+          id: @before[quest],
+          state: 3,
+          flags: 0,
+          objectives: [],
+          reset: nil
+        })
+
+        # Another player who could take it stands by. (What their client is sent goes to a process of its own, which keeps it.)
+        bystander = 79_000 + System.unique_integer([:positive])
+        MemoryStore.reset(bystander)
+        on_exit(fn -> MemoryStore.reset(bystander) end)
+
+        MemoryStore.save_quest(bystander, %{
+          id: @before[quest],
+          state: 3,
+          flags: 0,
+          objectives: [],
+          reset: nil
+        })
+
+        sink = spawn_link(fn -> keep([]) end)
+        come(zone, bystander, faction, beside(@first, @first_ground), connection(sink))
+
+        guid = come(zone, id, faction, beside(@first, @first_ground))
+        walk(zone, guid, @first, @first_ground)
+        assert calls(collect_packets_for(500)) == []
+
+        jump(zone, guid, @first, @first_ground)
+        assert call_id(await_packet(:server_communicator_message, 10_000)) == @calls[quest]
+        send(sink, {:kept, self()})
+        assert_receive {:kept, [_ | _] = sent}
+        assert calls(sent) == [], "the call rang for who stands by"
+
+        # Not again within `PlayerQuests.call_gap_ms/0`, and not for who has the quest.
+        jump(zone, guid, @second, @second_ground)
+        taken = player(quest)
+        guid = come(zone, taken, faction, beside(@third, @third_ground))
+        jump(zone, guid, @third, @third_ground)
+        assert count(taken, quest, objective) == 1
+        assert calls(collect_packets_for(500)) == []
+      end
+    end
+
     # The crystals hang up to 23 m over the ground, so their own height is sent with them, as a scene prop's is.
     test "a crystal is sent at the height it hangs at, and is no target", %{zone: zone} do
       for crystal <- creatures_of(zone, @crystal, {3400.0, -715.0, -5760.0}, 300.0) do
@@ -173,6 +234,50 @@ defmodule BezgelorWorld.Quest.SpilledLoftiteTest do
         assert packet.initial_commands == :explicit
         assert packet.position == crystal.spawn_position
         refute Unit.attackable?(Unit.from_creature(crystal))
+      end
+    end
+  end
+
+  describe "the call that offers the quest" do
+    test "does not ring on entering the quest's zone" do
+      for {quest, _objective, faction} <- @quests do
+        info = %{
+          character: %{id: 9, level: 32, race: 1, class: 1, faction_id: faction},
+          quests: QuestLog.new([%{id: @before[quest], state: 3}])
+        }
+
+        player = %{
+          level: 32,
+          race: 1,
+          class: 1,
+          faction: faction,
+          meets_prerequisite: fn _ -> true end,
+          log: info.quests
+        }
+
+        refute @calls[quest] in Communicator.server_calls(@farside, [@fatalis_fields], player)
+        assert {_info, [_ | _] = out} = PlayerQuests.touch_call(info, @calls[quest])
+        assert calls(out) == [@calls[quest]]
+      end
+    end
+
+    test "rings for nobody who has the quest, has done it or is of the other side" do
+      before = for {_quest, id} <- @before, do: %{id: id, state: 3}
+
+      for {quest, _objective, faction} <- @quests do
+        ring = fn faction, quests ->
+          character = %{id: 9, level: 32, race: 1, class: 1, faction_id: faction}
+          info = %{character: character, quests: QuestLog.new(before ++ quests)}
+          {_info, out} = PlayerQuests.touch_call(info, @calls[quest])
+          calls(out)
+        end
+
+        assert ring.(faction, []) == [@calls[quest]]
+        assert ring.(333 - faction, []) == []
+
+        for state <- [1, 2, 3, 5] do
+          assert ring.(faction, [%{id: quest, state: state}]) == [], "state #{state}"
+        end
       end
     end
   end
@@ -231,9 +336,9 @@ defmodule BezgelorWorld.Quest.SpilledLoftiteTest do
     id
   end
 
-  defp come(zone, id, faction, position) do
+  defp come(zone, id, faction, position, connection \\ nil) do
     guid =
-      enter(zone, connection(),
+      enter(zone, connection || connection(),
         id: id,
         position: position,
         character: [level: 32, faction_id: faction],
@@ -295,6 +400,32 @@ defmodule BezgelorWorld.Quest.SpilledLoftiteTest do
   defp broken?(zone, guid) do
     creatures = :sys.get_state(zone_pid(zone), 60_000).zone_creatures
     AI.dead?(Creatures.get(creatures, guid, System.monotonic_time(:millisecond)).ai)
+  end
+
+  # Keeps what it is sent, until it is asked for it.
+  defp keep(messages) do
+    receive do
+      {:kept, from} ->
+        send(from, {:kept, messages})
+        keep(messages)
+
+      message ->
+        keep([message | messages])
+    end
+  end
+
+  # The communicator calls among these packets (an id of 15 bits), as a client is sent them, as `collect_packets_for/1` or
+  # as `PlayerQuests` gives them.
+  defp calls(packets), do: for(packet <- packets, data = call_data(packet), do: call_id(data))
+
+  defp call_data({:sent, :server_communicator_message, data, _verdict}), do: data
+  defp call_data({:player, :server_communicator_message, data}), do: data
+  defp call_data({:server_communicator_message, data}), do: data
+  defp call_data(_packet), do: nil
+
+  defp call_id(data) do
+    {:ok, id, _reader} = PacketReader.read_bits(PacketReader.new(data), 15)
+    id
   end
 
   # The byte after the unit in the next packet `opcode` of that unit, or nil.
