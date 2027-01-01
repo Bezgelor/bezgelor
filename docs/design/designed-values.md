@@ -4205,12 +4205,28 @@ Within each area the most gameplay-relevant entries come first.
   cast as a timed ability it hit from across the room.) Where:
   `Script.EncounterSpec.engage_range/1`, script flag `engage_range`. Status:
   designed.
-- **A chase leg follows rising ground.** A straight leg runs inside a hill, so the line is sampled about every 3 m
+- **A chase leg, and the walk home after the fight, follow rising ground.** A straight leg runs inside a hill, so the line is sampled about every 3 m
   (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a path of at most 11 points. It stays straight unless the creature is within 1.5 m of the terrain and its target is
-  from 1.5 m under it to 3 m over it (caves, bridges, buildings), where the ground rises more than 10 m over the
-  line, for flyers, for tethered creatures, and on maps with no terrain file. A point is never lowered. Evade,
-  wander and patrol legs are not changed. Basis: the terrain heights are the client's; the tolerances are chosen.
+  from 1.5 m under it to 3 m over it (caves, bridges, buildings; but see the next entry), where the ground rises more than 10 m over the
+  line, for flyers, for tethered creatures, and on maps with no terrain file. A point is never lowered. Wander and
+  patrol legs are not changed. Basis: the terrain heights are the client's; the tolerances are chosen.
   Where: `Zone.ChaseTerrain`. Status: designed.
+- **Up a ramp, over a bridge and into a building a creature follows the steps its target took** (2027-01-01), and goes
+  home by its own. The last 48 steps of each player in the zone are kept, one every 1.5 m or more, none in the air of a
+  jump; one more than 20 m from the last begins anew. A creature keeps up to 48 of its own since the fight began,
+  without the rounds it made. A leg goes by them when the terrain does not describe the way (as for the entry above) and
+  it leads more than 0.5 m up or down, from the step on the creature's own floor that is nearest its target; and where
+  the ground rises more than 10 m over the line, from the step nearest the creature. They may be 1.5 times as long as
+  the straight line, 3 times where that rises more than 1 m in 3, and any length where it rises more than 1 m in 1 or
+  the creature is on its way by the steps of that target already. Every metre by them counts as progress for the threat
+  timeout, also one away from the target. Where they are longer, or lead out of the creature's leash, and with no steps,
+  the leg is straight as before, through a floor if there is one: a creature is never kept from a player on a deck. A leg
+  of part of the way is renewed 0.5 s before it ends. On the steps it is drawn at their height, without the client's
+  ground bit. So a creature may follow a player who drops off a deck the way they fell, and goes home up that way. Not
+  for flyers, swimmers, bosses (a Prime of a group or a raid) and units with a script, whose fights were tuned on
+  straight legs. Basis: the server has no map of ramps and floors that is fit for a tick, and where a player walked can
+  be walked; on a slope the way round is no better than the line; the numbers are chosen. Where: `Zone.ChaseTrail`.
+  Status: designed.
 - **A jumping target is chased at its footing** (2026-12-09). A chase and a keep-pace aim at the height the target
   stands at, and are led up and down by that height's vertical speed, not the target's own. A step of the target
   that rises more than 0.5 m for each metre along the ground, and 0.25 m more, leaves the ground; its footing stays

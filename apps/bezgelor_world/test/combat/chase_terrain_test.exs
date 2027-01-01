@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Combat.ChaseTerrainTest do
   @moduledoc """
   A chase over rising ground (`BezgelorWorld.Zone.ChaseTerrain`), on a written heightmap: a creature
-  goes over a hill, not through it, and the straight line stays where the terrain does not describe
+  goes over a hill, not through it, on its way home too, and the straight line stays where the terrain does not describe
   the ground the units stand on (a cave, a bridge) or where the map has no terrain file.
   """
   use BezgelorWorld.ScriptCase, async: false
@@ -64,6 +64,7 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
       spawn_def: %{faction1: 171, faction2: 171, entity_type: 0},
       spawn_position: position,
       script_flags: %{},
+      world_id: @world,
       leash_range: 500.0
     }
   end
@@ -80,23 +81,24 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
       world_id: world
     }
 
+  # A creature that has just begun to fight the player at `from`.
+  defp fighting(from) do
+    c = creature(from)
+    CreatureCombat.entered_combat(%{c | ai: AI.enter_combat(c.ai, @player)}, from)
+  end
+
+  # Tick `c` for `ms` with `players`; every 50 ms where it is and the leg it is on, and the creature.
+  defp follow(c, players, start, ms) do
+    Enum.map_reduce(0..div(ms, 50), c, fn n, c ->
+      now = start + n * 50
+      c = if rem(n, 5) == 0, do: c |> CreatureCombat.tick(players, now) |> elem(0), else: c
+      {{CreatureCombat.current_position(c, now), Map.get(c, :move)}, c}
+    end)
+  end
+
   # Chase a still player for 5 s; every 50 ms where the creature is, and the legs it took.
   defp chase(from, to, world \\ @world) do
-    c = creature(from)
-    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(from)
-
-    {seen, _} =
-      Enum.map_reduce(0..100, c, fn n, c ->
-        now = 1_000_000 + n * 50
-
-        c =
-          if rem(n, 5) == 0,
-            do: c |> CreatureCombat.tick(%{@player => player(to, world)}, now) |> elem(0),
-            else: c
-
-        {{CreatureCombat.current_position(c, now), Map.get(c, :move)}, c}
-      end)
-
+    {seen, _} = from |> fighting() |> follow(%{@player => player(to, world)}, 1_000_000, 5_000)
     {Enum.map(seen, &elem(&1, 0)), seen |> Enum.map(&elem(&1, 1)) |> Enum.reject(&is_nil/1) |> Enum.uniq()}
   end
 
@@ -111,6 +113,20 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
     assert x > 130.0, "it did not arrive: x #{x}"
     # A still player: the lifted leg is kept, not planned again every tick.
     assert length(legs) == 1
+  end
+
+  test "it goes home over the hill too, to the very place it left" do
+    from = {100.0, -100.0, @z}
+    players = %{@player => player({140.0, -100.0, @z}, @world)}
+    {_, c} = from |> fighting() |> follow(players, 1_000_000, 5_000)
+
+    assert {x, _, _} = c.entity.position
+    assert x > 130.0
+
+    {seen, c} = follow(c, %{}, 1_005_250, 15_000)
+    assert depth(Enum.map(seen, &elem(&1, 0))) < 0.7
+    assert c.entity.position == from
+    assert c.ai.state == :idle
   end
 
   test "a destination inside the hill is put on the ground" do

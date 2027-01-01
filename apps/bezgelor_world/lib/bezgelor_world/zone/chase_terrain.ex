@@ -1,9 +1,9 @@
 defmodule BezgelorWorld.Zone.ChaseTerrain do
   @moduledoc """
-  The points of a chase leg over rising ground (`BezgelorWorld.Zone.CreatureCombat`). A leg is a
-  straight line, which runs inside a hill between its ends, so the line is sampled against the
-  terrain (`BezgelorData.Terrain`) and lifted onto it where the ground is higher. On a map with no
-  terrain file it stays straight.
+  The points of a chase leg, and of the walk home after it, over rising ground
+  (`BezgelorWorld.Zone.CreatureCombat`). A leg is a straight line, which runs inside a hill between
+  its ends, so the line is sampled against the terrain (`BezgelorData.Terrain`) and lifted onto it
+  where the ground is higher. On a map with no terrain file it stays straight.
 
   The terrain knows no caves, bridges or buildings, so the line is only changed where it plainly
   describes the ground the units are on: the creature stands on it, and so does its target (a
@@ -41,9 +41,22 @@ defmodule BezgelorWorld.Zone.ChaseTerrain do
   `[from, to]` unchanged unless the line runs under the ground and may be lifted onto it.
   """
   @spec path(non_neg_integer() | nil, position(), position(), position()) :: [position()]
-  def path(nil, from, to, _target), do: [from, to]
+  def path(world_id, from, to, target) do
+    case way(world_id, from, to, target) do
+      {:ok, points} -> points
+      _ -> [from, to]
+    end
+  end
 
-  def path(world_id, {fx, fy, fz} = from, {tx, ty, tz} = to, {ax, ay, az}) do
+  @doc """
+  As `path/4`, or why the open ground is no way: `:cliff`, it rises too high in between; `:unknown`, it does
+  not describe where the two are (a building, a bridge, a cave, a map with no terrain).
+  """
+  @spec way(non_neg_integer() | nil, position(), position(), position()) ::
+          {:ok, [position()]} | :cliff | :unknown
+  def way(nil, _from, _to, _target), do: :unknown
+
+  def way(world_id, {fx, fy, fz} = from, {tx, ty, tz} = to, {ax, ay, az}) do
     along = :math.sqrt((tx - fx) * (tx - fx) + (tz - fz) * (tz - fz))
     n = min(trunc(along / @spacing), @max_inner)
 
@@ -61,7 +74,7 @@ defmodule BezgelorWorld.Zone.ChaseTerrain do
          true <- Enum.all?(heights, &is_number/1) do
       lift(from, to, Enum.zip([shares, samples, heights]), fy, ty)
     else
-      _ -> [from, to]
+      _ -> :unknown
     end
   end
 
@@ -72,6 +85,10 @@ defmodule BezgelorWorld.Zone.ChaseTerrain do
         {{x, max(line, ground), z}, max(rise, ground - line)}
       end)
 
-    if rise < @worth or rise > @max_rise, do: [from, to], else: [from | points]
+    cond do
+      rise > @max_rise -> :cliff
+      rise < @worth -> {:ok, [from, to]}
+      true -> {:ok, [from | points]}
+    end
   end
 end

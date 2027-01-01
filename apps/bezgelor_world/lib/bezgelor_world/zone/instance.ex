@@ -87,6 +87,7 @@ defmodule BezgelorWorld.Zone.Instance do
   }
 
   alias BezgelorWorld.Zone.Admission
+  alias BezgelorWorld.Zone.ChaseTrail
   alias BezgelorWorld.Zone.EmptyZone
   alias BezgelorWorld.Zone.SlowMessages
   alias BezgelorWorld.Zone.TickPhases
@@ -7867,6 +7868,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp run_creature_tick(n, started_us, state) do
     now = now()
     t0 = TickPhases.now_us()
+    # The steps of the players, for the creatures that chase them (Zone.ChaseTrail).
+    state = ChaseTrail.tick(state, now)
 
     {zone_creatures, casts} =
       Observe.creature_tick(state.zone_id, fn ->
@@ -8044,7 +8047,8 @@ defmodule BezgelorWorld.Zone.Instance do
          reputation_overrides: PlayerAuras.reputation_overrides(info),
          # What its client is not shown, and the world for line of sight (BezgelorWorld.Sight).
          unseen: unseen_units(info),
-         world_id: state.zone_id
+         world_id: state.zone_id,
+         steps: get_in(info, [:chase_trail, :points]) || []
        }}
     end
   end
