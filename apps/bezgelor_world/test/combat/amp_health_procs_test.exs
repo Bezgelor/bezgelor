@@ -157,9 +157,14 @@ defmodule BezgelorWorld.Combat.AmpHealthProcsTest do
 
   test "That's All You Got?: no Defense below 70% health, the Defense above", ctx do
     player = holder(ctx, 984, @thats_all, @stalker)
+
+    # The AMP's proxy (row 214771) puts the Defense on at full health, a moment after the AMP's own aura: lowered before that,
+    # the health has the Defense come below 70% for the one persistence sweep (250 ms) that takes it off.
+    eventually(fn -> has?(ctx, player, @thats_all_defense) end, 5_000, "the AMP never put the Defense on at full health")
+
     set_percent(ctx, player, 40)
 
-    # The AMP's proxy (row 214771) put the Defense on at full health; its persistence takes it off.
+    # Its persistence takes it off.
     eventually(fn -> not has?(ctx, player, @thats_all_defense) end, 5_000, "the Defense stayed at 40% health")
 
     # Regeneration changes the health every 250 ms: below 70% the Defense must never show up, not even
