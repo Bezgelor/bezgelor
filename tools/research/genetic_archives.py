@@ -475,6 +475,12 @@ def ring(centre, n, radius):
     return [(round(x + radius * math.cos(2 * math.pi * k / n), 2), y, round(z + radius * math.sin(2 * math.pi * k / n), 2)) for k in range(n)]
 
 
+# The client's own exit beside the start.
+EXIT_START = (-463.5, -95.54, 246.2)
+EXIT_START_BASIS = ('Creature2 59200 "Genetic Archives Access Panel - Zone Out (From Entrance)" '
+                    '(InstancePortal 132, type 3: an exit; derived), the twin of the entrance 59199 in Western Grimvault; that it is at the entrance is its own description, 6 m behind the start is a guess (no spawn exists)')
+
+
 def main():
     doc = json.load(open(DOC_PATH))
     doc['generated_by'] = 'tools/research/gen_raid.py + overlay.py (research), tools/research/genetic_archives.py (Levels 1-3)'
@@ -496,6 +502,7 @@ def main():
                   'unreferenced, in the Act 1 parent zone 2770, on the Act 1 spine x = -463.5 south of every boss room'},
         {'kind': 'open_world_portal', 'creature_id': 59199, 'instance_portal_id': 102, 'world_id': 1061, 'position': [-322.73, -1040.8, -4097.79],
          'source': 'derived', 'basis': 'nf-worlddb Isigrol/WesternGrimvault.sql spawns the access panel 59199 (InstancePortal 102) here, Bio-Mech Facility Alpha, world 1061'},
+        {'kind': 'exit_portal', 'creature_id': 59200, 'instance_portal_id': 132, 'world_id': 1462, 'position': list(EXIT_START), 'source': 'guess', 'basis': EXIT_START_BASIS},
         {'kind': 'exit_portal', 'creature_id': 54969, 'instance_portal_id': 106, 'world_id': 1462, 'position': [2793.2, -450.0, -159.6], 'source': 'guess',
          'basis': 'Creature2 54969 "Genetic Archives Zone Out - End Portal" (InstancePortal 106, derived); spawned by the map script when Ohmna dies, at WorldLocation2 46459 in the pit (guess: no spawn exists)'},
     ]
@@ -527,7 +534,8 @@ def main():
                                'event_room': key, 'faction1': 1209, 'faction2': 1209, 'source': 'guess',
                                'basis': 'Event room objective %d anchor (derived); units on a ring around it (guess)' % objective})
                 k += 1
-    doc['spawns'] = spawns
+    doc['spawns'] = [{'id': 'ga-exit-start', 'creature_id': {'normal': 59200}, 'name': 'Genetic Archives Access Panel', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
+                      'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}] + spawns
 
     # -- encounters --------------------------------------------------------------------------
     scripts = {'experiment_x89': x89(), 'kuralak': kuralak(), 'phagetech_prototypes': prototypes_commander(), 'phage_maw': phage_maw(),

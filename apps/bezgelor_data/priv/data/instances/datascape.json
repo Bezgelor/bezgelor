@@ -78,6 +78,19 @@
   },
   {
    "kind": "exit_portal",
+   "creature_id": 30345,
+   "instance_portal_id": 130,
+   "world_id": 1333,
+   "position": [
+    0.0,
+    -227.27,
+    6.0
+   ],
+   "basis": "Creature2 30345 \"e155 - Exit Activator - Datascape\" (InstancePortal 130, type 3: an exit; derived), the twin of the entrance 59189 in Western Grimvault; on the teleporter platform players drop onto, 6 m from its middle (guess: no spawn exists)",
+   "provenance": "guess"
+  },
+  {
+   "kind": "exit_portal",
    "creature_id": 65316,
    "world_id": 1333,
    "position": [
@@ -91,6 +104,25 @@
   }
  ],
  "spawns": [
+  {
+   "id": "ds-exit-start",
+   "creature_id": {
+    "normal": 30345
+   },
+   "name": "Eldan Teleport Activator",
+   "position": [
+    0.0,
+    -227.27,
+    6.0
+   ],
+   "yaw": 0.0,
+   "role": "portal",
+   "entity_type": 14,
+   "faction1": 219,
+   "faction2": 219,
+   "basis": "Creature2 30345 \"e155 - Exit Activator - Datascape\" (InstancePortal 130, type 3: an exit; derived), the twin of the entrance 59189 in Western Grimvault; on the teleporter platform players drop onto, 6 m from its middle (guess: no spawn exists). So that a group can leave before the first pull",
+   "provenance": "guess"
+  },
   {
    "id": "binary_system_daemon",
    "creature_id": {
