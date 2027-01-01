@@ -758,6 +758,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
+            # A console of the client's map that a recording shows used (7940 and 8006 in Farside).
+            e["basis"] =~ ~r/the map's own prop \d+.*a recording shows it used there/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
             e["basis"] =~ ~r/^the middle of the circle of clue \d+ of path mission \d+ \(WorldLocation2 \d+\)$/ -> "guess"
             e["basis"] =~ ~r/: guess$/ -> "guess"

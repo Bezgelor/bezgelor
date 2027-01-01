@@ -1149,6 +1149,10 @@ SIGHTED_MISSION_UNITS = {
 # prop of the client's map it is (ActivePropId), what it rests on, provenance). A place is a WorldLocation2 row or a
 # point (x, y, z): the prop's, or on the client's terrain.
 FIGHT_UNITS = [
+    (7940, 38659, 'activate', 2032, (5063.37, -986.51, -1286.28), 1.1938, 2404206,
+     "the console at the foot of the Flamewalkers' pit, the map's own prop 2404206, of the model of this unit "
+     '("firewalker console - q7940 holdout start"); a recording shows it used there '
+     '(https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640)', 'reference'),
     (7744, 38707, 'activate', 2030, 30783, -2.356, None,
      'WorldLocation2 30783, the marker of the step this pioneer begins ("Exile Pioneer 3 - Q7744"); the archive has two '
      'pioneers of this name within 14 m, as 38704, the first group\'s', 'derived'),

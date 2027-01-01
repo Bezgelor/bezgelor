@@ -78081,6 +78081,33 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 38659,
+   "entity_type": 10,
+   "position": [
+    5063.37,
+    -986.51,
+    -1286.28
+   ],
+   "rotation": [
+    1.1938,
+    0.0,
+    0.0
+   ],
+   "area_id": 2032,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7940,
+   "role": "activate",
+   "basis": "the console at the foot of the Flamewalkers' pit, the map's own prop 2404206, of the model of this unit (\"firewalker console - q7940 holdout start\"); a recording shows it used there (https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640)",
+   "provenance": "reference",
+   "active_prop_id": 2404206,
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
    "creature_id": 44222,
    "entity_type": 0,
    "position": [
