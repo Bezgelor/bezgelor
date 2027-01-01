@@ -3569,6 +3569,25 @@ Within each area the most gameplay-relevant entries come first.
   marker (82748) of the Engineer's Unbreakable runes (82737) is cast 3 s after the save, as its hold of 3 s ends. Last
   Stand, the Engineer's Grit and Homeward Bound (61172) cast theirs before their hold ends. On-death effects (mode 2) are as
   before. Where: `zone/instance.ex` `saving?/4`, `spent?/3`. Status: reference (once), designed (the 1 s).
+- **A death save put on by someone else goes off with its caster dead or gone** (2027-01-01). Three abilities put a
+  DelayDeath on an ally: Mending Probes at its eighth tier (60177, 12 s), Astral Infusion (49737 and 54725, 5 s) and
+  Regenerative Pulse (51727 and 51736, 2 s). The spell the save casts heals the ally, puts on "Recently Saved" (77637;
+  73184 for the Pulse) and, for the probes, takes them off and the save with them (60225's row 145371). With the caster dead
+  or out of the zone that spell was not cast, so the probes stayed and their ally could not be killed for the full 12 s.
+  Now it is cast from the caster as it was when it put the save on, as the ticks of a heal over time are. Basis: the client
+  asks nothing of the caster of 79535, 60225, 78208 and 78209 (Spell4Conditions 4, an empty mask), and in our WildStar
+  Logs reports Mending Probes goes on healing after its Medic's death. Those reports have seven rescues by it: each puts
+  "Recently Saved" on and takes the probes off in the same moment, six show a heal within 0.25 s, and none is followed by
+  a second (four holders died 0.4 to 3.0 s later). In none is the Medic known to be dead or gone.
+  "Recently Saved" (77637) and the Pulse's 73184 have Spell4Conditions 1 (mask 225, value 0), which does ask for a living
+  caster; we cast both all the same (designed).
+  For a caster who has left, the spell's packets are not sent (the client has no unit to show them on): the health
+  rises without a heal number. A caster who dies between the save and its spell loses that spell: the ally is held for the
+  hold time without a heal. The next killing blow then sets the save off in full for Mending Probes, and for Astral Infusion
+  while its 5 s last; not for Regenerative Pulse, whose save and hold both last 2 s (by the tables; not run). Where:
+  `zone/instance.ex` `cast_from_copy/4`, `spell/aura_effects.ex` (`delay_death.caster`). Status: derived (that it goes off),
+  designed (77637 and 73184 without a living caster, the caster's power at the time of the cast, no packets for a caster
+  who has left).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.

@@ -4722,6 +4722,13 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A death save whose caster is dead or gone (`cast_from_copy/4`).
+  def handle_info({:cast_from_copy, guid, copy, request}, state) do
+    if is_map_key(state.player_info, guid) and is_map_key(state.entities, guid),
+      do: {:noreply, cast_from_copy(state, guid, copy, request)},
+      else: {:noreply, state}
+  end
+
   # The player's bags could not be read when they changed (PlayerQuests): count them now.
   def handle_info({:recount_items, guid}, state),
     do: handle_cast({:quest_event, guid, {:items_changed, :all}}, state)
@@ -10976,6 +10983,11 @@ defmodule BezgelorWorld.Zone.Instance do
             is_map_key(state.player_info, guid) ->
           last_cast(state, guid, request, now)
 
+        # After the blow, which still has to leave its holder at 1 health.
+        is_map(d[:caster]) and not casts?(state, aura.caster_guid, now) ->
+          send(self(), {:cast_from_copy, guid, d.caster, request})
+          state
+
         true ->
           cast_for(state, aura.caster_guid, request, now)
       end
@@ -10994,6 +11006,62 @@ defmodule BezgelorWorld.Zone.Instance do
     })
 
     state
+  end
+
+  # Can this unit cast now: in the zone and alive?
+  defp casts?(state, guid, now) do
+    case state.player_info[guid] do
+      nil -> match?(%{alive?: true}, unit_of(state, guid, now))
+      info -> info[:ghost] == nil and is_map_key(state.entities, guid)
+    end
+  end
+
+  # A save on `guid` whose caster is dead or has left the zone. Its spell is what heals the holder, takes the save off
+  # (Mending Probes' detonation 60225) and puts "Recently Saved" on it. `update_caster/3` runs nothing for a dead or
+  # missing player, so the save stayed and held every killing blow until it ran out. The client's tables ask nothing of
+  # the caster of these spells (79535, 60225, 78208 and 78209: Spell4Conditions 4, an empty mask), so the spell
+  # goes off all the same, from the caster as it was when it put the save on, with all that it casts in turn.
+  # The client knows no unit that has left: the spell's packets go out only while the caster's body is here.
+  defp cast_from_copy(state, guid, copy, request) do
+    now = now()
+    here = state.player_info[copy.guid]
+    # (stored without the zone's creature lookup, `Spell.Unit.storable/1`)
+    unit = Map.merge(copy, %{position: state.entities[guid].position, creature_near?: creature_near_fun(state)})
+    caster = if here, do: here.caster, else: Caster.new()
+    request = Map.put(request, :user_initiated, false)
+
+    {caster, actions} =
+      caster
+      |> Caster.cast(request, unit, now, spell_world(state))
+      |> run_out(Map.keys(caster.pending), unit, now, spell_world(state))
+
+    {state_actions, others} =
+      actions
+      |> Enum.reject(&(elem(&1, 0) in [:schedule, :execute_cast]))
+      |> Enum.split_with(&state_action?/1)
+
+    state =
+      if here do
+        Enum.each(others, &perform_spell_action(state, copy.guid, here, &1))
+        put_in(state.player_info[copy.guid].caster, caster)
+      else
+        state
+      end
+
+    Enum.reduce(state_actions, state, &apply_state_action(&2, copy.guid, &1))
+  end
+
+  # Execute the casts that are not among `before`, and those they start, until none is left.
+  defp run_out({caster, actions}, before, unit, now, world) do
+    case Map.keys(caster.pending) -- before do
+      [] ->
+        {caster, actions}
+
+      [cast_id | _] ->
+        {caster, more} = Caster.execute(caster, cast_id, unit, now, world)
+        # (one with a later step is not waited for)
+        run_out({caster, actions ++ more}, [cast_id | before], unit, now, world)
+    end
   end
 
   # The on-death spell of a player who dies at once (a mode 2 DelayDeath with no hold: Final Salvo 56710). An

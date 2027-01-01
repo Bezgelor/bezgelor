@@ -681,6 +681,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # death, heal all allies", Final Salvo "Taking damage that kills you will grant...", Cheat Death
   # "Upon dying, enter an immobile spirit form... for 6 s", Self-Destruct "On death, deal..."): its
   # spell goes off, the holder is held for dataBits02 ms, then it dies. 0 and 1 save it.
+  # One put on another unit keeps its caster as it was then, as a periodic heal does: it goes off from that when the
+  # caster is dead or gone (`Zone.Instance`, `cast_from_copy/4`).
   defp run(@effect_delay_death, effect, effect_id, t, index, spell4, caster, acc),
     do:
       lasting(effect, effect_id, t, index, spell4, caster, acc, %{
@@ -688,7 +690,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
           mode: Map.get(effect, :dataBits00, 0),
           spell4_id: Map.get(effect, :dataBits01, 0),
           hold_ms: Map.get(effect, :dataBits02, 0),
-          prerequisite: Map.get(effect, :dataBits03, 0)
+          prerequisite: Map.get(effect, :dataBits03, 0),
+          caster: if(t.unit.guid != caster.guid, do: BezgelorWorld.Spell.Unit.storable(caster))
         }
       })
 
