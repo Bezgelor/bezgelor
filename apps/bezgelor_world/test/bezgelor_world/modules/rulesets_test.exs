@@ -58,11 +58,11 @@ defmodule BezgelorWorld.Modules.RulesetsTest do
     {:server_chat, PacketWriter.to_binary(writer)}
   end
 
-  # The experience a creature of the player's level gives when the player kills it.
-  defp kill(ctx) do
+  # The experience a creature gives when the player, who is level 3, kills it.
+  defp kill(ctx, level \\ 3) do
     total = fn -> zone_state(ctx.zone).player_info[ctx.guid].character[:total_xp] || 0 end
     before = total.()
-    creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 3.0), health: 50)
+    creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 3.0), health: 50, level: level)
     {:ok, :killed, _} = Instance.damage_creature(ctx.zone, creature, ctx.guid, 1_000)
     total.() - before
   end
@@ -92,6 +92,14 @@ defmodule BezgelorWorld.Modules.RulesetsTest do
 
     :ok = Modules.disable(:rulesets)
     assert kill(ctx) == plain
+  end
+
+  test "a Trial of Heroism pays for a creature three levels above, and for none below that",
+       ctx do
+    offer("trial_of_heroism")
+    type("ruleset trial confirm", ctx)
+    assert kill(ctx, 5) == 0
+    assert kill(ctx, 6) > 0
   end
 
   test "a Hardcore character killed by a creature has fallen, and plays on", ctx do

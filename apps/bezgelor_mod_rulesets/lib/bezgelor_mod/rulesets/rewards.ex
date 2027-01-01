@@ -16,6 +16,9 @@ defmodule BezgelorMod.Rulesets.Rewards do
 
   require Logger
 
+  # What stands before the level in the key of a reward for a combination.
+  @combined "with:"
+
   # A mail has room for ten.
   @attachments 10
 
@@ -80,6 +83,13 @@ defmodule BezgelorMod.Rulesets.Rewards do
   def list(%Ruleset{id: id}),
     do: parse(Map.get(Rulesets.settings_now(), Ruleset.rewards_key(id)))
 
+  @doc "The rewards of a ruleset for having the others in `with` as well, in the settings now."
+  @spec combined(Ruleset.t()) :: [{String.t(), [gift()]}]
+  def combined(%Ruleset{with: []}), do: []
+
+  def combined(%Ruleset{id: id}),
+    do: parse(Map.get(Rulesets.settings_now(), Ruleset.combined_key(id)))
+
   @doc "The rewards of a list for the levels above `from`, where the run began, up to `level`."
   @spec due([{String.t(), [gift()]}], integer(), integer()) :: [{String.t(), [gift()]}]
   def due(list, from, level) do
@@ -97,21 +107,31 @@ defmodule BezgelorMod.Rulesets.Rewards do
     runs = Runs.of(character_id)
 
     for %Run{state: "active"} = run <- runs, is_integer(level) do
-      if id = Ruleset.from_string(run.ruleset), do: reached(run, Ruleset.get(id), level)
+      if id = Ruleset.from_string(run.ruleset), do: reached(run, Ruleset.get(id), level, runs)
     end
 
     pay(character_id, runs)
   end
 
-  defp reached(run, ruleset, level) do
+  defp reached(run, ruleset, level, runs) do
     for {key, gifts} <- ruleset |> list() |> due(run.joined_level, level),
         do: Runs.earn(run.id, key, encode(gifts))
+
+    if Enum.all?(ruleset.with, &kept?(&1, runs)) do
+      for {key, gifts} <- ruleset |> combined() |> due(run.joined_level, level),
+          do: Runs.earn(run.id, @combined <> key, encode(gifts))
+    end
 
     if is_integer(ruleset.finish_level) and level >= ruleset.finish_level do
       with :ok <- Store.finish(run.character_id, ruleset.id, ruleset.finish_level),
            do: tell(run.character_id, Texts.finished(ruleset))
     end
   end
+
+  # Does the character keep to this ruleset, or has it done so to its end?
+  defp kept?(id, runs),
+    do:
+      Enum.any?(runs, &(&1.ruleset == Atom.to_string(id) and &1.state in ["active", "finished"]))
 
   @doc "A milestone of an active run is reached: note its reward and give it."
   @spec milestone(Run.t(), String.t()) :: :ok
@@ -190,7 +210,7 @@ defmodule BezgelorMod.Rulesets.Rewards do
   def earned_by("quests"), do: "quests completed"
   def earned_by("zones"), do: "zones explored"
   def earned_by("reputation"), do: "highest reputation"
-
+  def earned_by(@combined <> level), do: "level #{level}, combined"
   def earned_by(key), do: "level #{key}"
 
   @doc "The gifts in words: `the title The Dauntless, Road Render (Red)`."

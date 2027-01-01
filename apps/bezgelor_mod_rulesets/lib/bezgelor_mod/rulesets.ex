@@ -11,6 +11,8 @@ defmodule BezgelorMod.Rulesets do
   | Exhaustion | No rested experience | at level 50 |
   | Vagrant | Grey and white gear without runes | at level 50 |
   | Lunatic | No experience at all; milestones instead | never |
+  | Trial of Heroism | Experience only from kills three levels above, and from quests | at level 48 |
+  | Boaring Adventure | From level 6, experience only from boar-adjacent wildlife | at level 50 |
 
   How it is put together:
 
@@ -27,10 +29,10 @@ defmodule BezgelorMod.Rulesets do
   use Bezgelor.Module,
     id: :rulesets,
     name: "Rulesets",
-    version: "1.0.0",
+    version: "1.1.0",
     hook_api: "~> 1.2",
     summary:
-      "Opt-in rulesets for new characters: Hardcore, Slow & Steady, Exhaustion, Vagrant, Lunatic."
+      "Opt-in rulesets for new characters: Hardcore, Slow & Steady, Vagrant, Lunatic and more."
 
   alias Bezgelor.Hooks
 
@@ -49,7 +51,7 @@ defmodule BezgelorMod.Rulesets do
     ZoneExplored
   }
 
-  alias BezgelorMod.Rulesets.{Command, Milestones, Rewards, Rules, Ruleset, Store}
+  alias BezgelorMod.Rulesets.{Beasts, Command, Milestones, Rewards, Rules, Ruleset, Store}
 
   @doc "The module's id."
   def id, do: :rulesets
@@ -96,6 +98,17 @@ defmodule BezgelorMod.Rulesets do
            doc:
              "Rewards of #{ruleset.name}: #{ruleset.reward_keys}, as in 50=title:78,item:77729; " <>
                "parted by semicolons, an amount as in item:77729x2"
+         ]}
+      end
+
+    combined =
+      for ruleset <- Ruleset.all(), ruleset.with != [] do
+        {Ruleset.combined_key(ruleset.id),
+         [
+           type: :string,
+           default: ruleset.combined_rewards,
+           doc:
+             "More rewards of #{ruleset.name} for a character that has #{Ruleset.names(ruleset.with)} as well"
          ]}
       end
 
@@ -151,7 +164,7 @@ defmodule BezgelorMod.Rulesets do
           max: 14,
           doc: "Lunatic: how many open-world zones make the exploration milestone"
         ]
-      ] ++ rewards
+      ] ++ rewards ++ combined
   end
 
   @impl true
@@ -168,8 +181,10 @@ defmodule BezgelorMod.Rulesets do
   # -- Filters: what the rules change, read from memory only ------------------------------------------
 
   @impl true
-  def filter(:xp_award, %XpAward{} = award, ctx),
-    do: Rules.xp(award, Store.active(award.character_id), settings(ctx))
+  def filter(:xp_award, %XpAward{} = award, ctx) do
+    hunted? = &Beasts.hunted?(&1, Store.side(award.character_id))
+    Rules.xp(award, Store.active(award.character_id), settings(ctx), hunted?)
+  end
 
   def filter(:player_death, %PlayerDeath{} = death, ctx),
     do: Rules.death(death, Store.active(death.character_id), settings(ctx))
@@ -238,7 +253,8 @@ defmodule BezgelorMod.Rulesets do
   defp settings(%{settings: %{hardcore_level_range: _} = settings}), do: settings
   defp settings(_ctx), do: settings_now()
 
-  defp with_defaults(%{hardcore_level_range: _, rewards_hardcore: _} = settings), do: settings
+  defp with_defaults(%{hardcore_level_range: _, rewards_boaring_adventure: _} = settings),
+    do: settings
 
   defp with_defaults(settings),
     do: Map.merge(Bezgelor.Module.Settings.defaults(settings()), settings)

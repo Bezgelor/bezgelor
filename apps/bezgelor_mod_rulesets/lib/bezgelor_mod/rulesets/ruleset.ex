@@ -4,7 +4,8 @@ defmodule BezgelorMod.Rulesets.Ruleset do
   `BezgelorMod.Rulesets.Rules`.
 
   `finish_level` is the level at which the rules lift and the run is finished; without one the run goes on.
-  `rewards` is the default of its reward list (`BezgelorMod.Rulesets.Rewards.parse/1`); nil has no list.
+  `rewards` is the default of its reward list (`BezgelorMod.Rulesets.Rewards.parse/1`); nil has no list. With the
+  rulesets in `with` as well, `combined_rewards` come on top.
   """
 
   @enforce_keys [:id, :name, :summary, :rules]
@@ -15,10 +16,19 @@ defmodule BezgelorMod.Rulesets.Ruleset do
     :rules,
     :finish_level,
     :rewards,
+    :combined_rewards,
+    with: [],
     reward_keys: "level=what it gives"
   ]
 
-  @type id :: :hardcore | :slow_and_steady | :exhaustion | :vagrant | :lunatic
+  @type id ::
+          :hardcore
+          | :slow_and_steady
+          | :exhaustion
+          | :vagrant
+          | :lunatic
+          | :trial_of_heroism
+          | :boaring_adventure
   @type t :: %__MODULE__{
           id: id(),
           name: String.t(),
@@ -26,10 +36,20 @@ defmodule BezgelorMod.Rulesets.Ruleset do
           rules: [String.t()],
           finish_level: pos_integer() | nil,
           rewards: String.t() | nil,
+          combined_rewards: String.t() | nil,
+          with: [id()],
           reward_keys: String.t()
         }
 
-  @ids [:hardcore, :slow_and_steady, :exhaustion, :vagrant, :lunatic]
+  @ids [
+    :hardcore,
+    :slow_and_steady,
+    :exhaustion,
+    :vagrant,
+    :lunatic,
+    :trial_of_heroism,
+    :boaring_adventure
+  ]
 
   @doc "Every ruleset, in the order they are listed."
   @spec all() :: [t()]
@@ -45,6 +65,8 @@ defmodule BezgelorMod.Rulesets.Ruleset do
   def offer_key(:exhaustion), do: :offer_exhaustion
   def offer_key(:vagrant), do: :offer_vagrant
   def offer_key(:lunatic), do: :offer_lunatic
+  def offer_key(:trial_of_heroism), do: :offer_trial_of_heroism
+  def offer_key(:boaring_adventure), do: :offer_boaring_adventure
 
   @doc "The setting with a ruleset's rewards; only for one that has a list."
   @spec rewards_key(id()) :: atom()
@@ -52,6 +74,17 @@ defmodule BezgelorMod.Rulesets.Ruleset do
   def rewards_key(:slow_and_steady), do: :rewards_slow_and_steady
   def rewards_key(:vagrant), do: :rewards_vagrant
   def rewards_key(:lunatic), do: :rewards_lunatic
+  def rewards_key(:trial_of_heroism), do: :rewards_trial_of_heroism
+  def rewards_key(:boaring_adventure), do: :rewards_boaring_adventure
+
+  @doc "The setting with the rewards for having the rulesets in `with` as well."
+  @spec combined_key(id()) :: atom()
+  def combined_key(:trial_of_heroism), do: :rewards_trial_combined
+  def combined_key(:boaring_adventure), do: :rewards_boaring_combined
+
+  @doc "The names of rulesets in a sentence: `Exhaustion and Slow & Steady`."
+  @spec names([id()]) :: String.t()
+  def names(ids), do: Enum.map_join(ids, " and ", &get(&1).name)
 
   @spec get(id()) :: t()
   def get(:hardcore) do
@@ -122,6 +155,40 @@ defmodule BezgelorMod.Rulesets.Ruleset do
       ],
       rewards: "quests=item:73764;zones=title:369;reputation=item:50355",
       reward_keys: "quests, zones or reputation=what it gives"
+    }
+  end
+
+  def get(:trial_of_heroism) do
+    %__MODULE__{
+      id: :trial_of_heroism,
+      name: "Trial of Heroism",
+      summary: "Only strong enemies are worth fighting.",
+      rules: [
+        "A kill gives experience only when the enemy is at least 3 levels above you.",
+        "Quests give theirs when they are handed in; what is killed for them follows the same rule.",
+        "Places found, matches and kills where an instance changes your level give none."
+      ],
+      finish_level: 48,
+      rewards: "48=title:164",
+      with: [:hardcore],
+      combined_rewards: "10=item:21539;20=item:30651;30=item:21797;40=item:15861;48=item:21578"
+    }
+  end
+
+  def get(:boaring_adventure) do
+    %__MODULE__{
+      id: :boaring_adventure,
+      name: "Boaring Adventure",
+      summary: "From level 6, experience only from boar-adjacent wildlife.",
+      rules: [
+        "Up to level 5 everything gives experience. From level 6 only a kill of the right beasts does, and no quest.",
+        "Exiles hunt buzzbings, canimids, chompacabras and pumeras. The Dominion hunts cuboars, warpigs, razortails " <>
+          "and pumeras."
+      ],
+      finish_level: 50,
+      rewards: "50=item:22123",
+      with: [:slow_and_steady, :exhaustion],
+      combined_rewards: "50=item:73764"
     }
   end
 

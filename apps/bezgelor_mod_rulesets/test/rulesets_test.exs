@@ -64,7 +64,10 @@ defmodule BezgelorMod.RulesetsTest do
       :persistent_term.erase(:rulesets_test_mail)
     end)
 
-    offer(~w(hardcore slow_and_steady exhaustion vagrant lunatic))
+    offer(
+      ~w(hardcore slow_and_steady exhaustion vagrant lunatic trial_of_heroism boaring_adventure)
+    )
+
     start_supervised!(Store)
     {_account, character} = account_with_character()
     {:ok, me: caller(character)}
@@ -415,6 +418,68 @@ defmodule BezgelorMod.RulesetsTest do
       assert Store.active(id) == [:hardcore]
       assert kill(me).amount == 100
       assert type(me, "") =~ "Slow & Steady (complete)"
+    end
+  end
+
+  describe "a combination" do
+    test "of Hardcore and a Trial of Heroism has gifts of its own, while both last", %{me: me} do
+      friend = another()
+      join(friend, "trial")
+      me |> join("trial") |> join("hardcore")
+      for who <- [friend, me], do: level_up(who, 10)
+      {id, other} = {me.character_id, friend.character_id}
+      assert_received {:mail, ^id, "trial_of_heroism:with:10", [{21_539, 1}]}
+      refute_received {:mail, ^other, _, _}
+
+      die(me)
+      level_up(me, 48)
+      assert_received {:title, ^id, 164}
+      refute_received {:mail, ^id, "trial_of_heroism:with:48", _}
+      assert state(me, :trial_of_heroism) == "finished"
+    end
+
+    test "of Boaring Adventure, Exhaustion and Slow & Steady counts when they are kept to the end",
+         %{
+           me: me
+         } do
+      me |> join("exhaustion") |> join("slow") |> join("boaring")
+      assert type(me, "boaring") =~ "With Slow & Steady and Exhaustion as well: level 50: "
+      # One of them may have been brought to its end before the others.
+      :ok = Store.finish(me.character_id, :exhaustion, 50)
+      level_up(me, 50)
+      id = me.character_id
+      assert_received {:mail, ^id, "boaring_adventure:50", [{22_123, 1}]}
+      assert_received {:mail, ^id, "boaring_adventure:with:50", [{73_764, 1}]}
+    end
+  end
+
+  describe "a Boaring Adventure" do
+    # A Razorback Cuboar and a Grimtooth Nibbler.
+    @cuboar 36_622
+    @chompacabra 47_297
+
+    defp hunt(me, creature) do
+      award =
+        XpAward.new(100, 2,
+          source: :kill,
+          character_id: me.character_id,
+          level: 9,
+          creature_id: creature
+        )
+
+      Mod.filter(:xp_award, award, ctx()).amount
+    end
+
+    test "hunts the beasts of the character's side, also after a restart" do
+      for {faction, {cuboar, chompacabra}} <- [{166, {100, 0}}, {167, {0, 100}}] do
+        {_account, character} = account_with_character(%{race: 1, faction_id: faction})
+        me = character |> caller() |> join("boaring")
+        assert {hunt(me, @cuboar), hunt(me, @chompacabra)} == {cuboar, chompacabra}
+
+        :ok = stop_supervised(Store)
+        start_supervised!(Store)
+        assert {hunt(me, @cuboar), hunt(me, @chompacabra)} == {cuboar, chompacabra}
+      end
     end
   end
 
