@@ -13231,6 +13231,10 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   - **The Golden Jabbits** (52465) of Clean Room (8993) and Science Without Bounds (9003) stand on ten captured units nobody is
     shown (52475, "Jabbit - Q8993 - Grimvault"), five for each quest with the indices 0 to 4, as many as "Follow the Golden
     Jabbit" counts; the first and the last stand on the quest's "Find" and "Catch" markers (`STATIONS`). Status: derived.
+    The client offers no use of a jabbit during that step (its `prerequisiteIdAnimState` 23996 names the quests' steps
+    "Find", "Catch" and "Defend" only), so a player who comes within 5 m of one while the step is open has followed it, once
+    for each jabbit (2026-12-31, #4061). Where: `Scripts.GoldenJabbit`. Status: derived (that being there does it),
+    guess (the 5 m).
   - **Which quests.** Of the 94 quests with units on such a ring, 39 have theirs where they were seen, 32 of them all and 7
     in part, and two on captured stations (8993, 9003). 7668 is a fortieth, with no ring but one unit on a wide marker's centre. In 22 the archive has places
     that are not used: none has a settled level, or a unit of the same name already stands there, or a script or
