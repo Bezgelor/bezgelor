@@ -15031,6 +15031,13 @@ is the instance (kind micro).
   receiver beside the giver when the quest is done in an instance that spawns it
   (its receiver location and an objective marker in the instance's map). Status:
   derived (Cortex Prime, Corrigan) / guess (Lydia).
+- **Tideborn Cortex Prime turns on a player with the kill to do who comes within
+  16 m of him, 2 s later (#4456).** Basis: Creature2 30896 has Faction2 342
+  "Ikthian Friendly", so he attacked nobody and a player waited for him; the
+  quest's own text has Corrigan Doon in the fight (265183, 285023). He takes
+  Faction2 218 as other quest foes do and keeps it until he dies. Where:
+  `Scripts.CortexPrimeWhitewater`. Status: designed (16 m reaches Corrigan and
+  Lydia, 9 m from him; the 2 s).
 - **Not modelled:** Corrigan following the player in and the scene with Lydia
   that the quest's summary tells. A player whose "Enter the Eldan Tower" was
   already done walks onto the pad the same way. Status: not done.
