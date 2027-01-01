@@ -272,6 +272,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # CasterMovement is 0x22 (WildStar64.exe 0x14053e1b0 removes all of a spell's telegraphs
   # for this result only; 0x16 is ItemBad in the client's and NexusForever's lists).
   @cast_result_caster_movement 0x22
+  @cast_result_damage_interrupts 0x13
   # TargetUnknown (NexusForever CastResult 0x5A): the unit the cast names is not in the world.
   @cast_result_target_unknown 0x5A
   @cast_result_spell_no_charges 0xB6
@@ -4660,6 +4661,38 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp no_longer_still(cast, _motion), do: cast
+
+  @doc """
+  The caster took damage at `now`: its casts whose spell damage interrupts
+  (`CastMethod.damage_interrupted?/1`, propertyFlags 0x8) end with DamageInterrupts. A single cast only
+  while it is still in its cast time, as for movement; a channel, and a ClientSideInteraction window the
+  client has not answered, at any time.
+  """
+  @spec damaged(t(), non_neg_integer() | nil, integer()) :: {t(), [action()]}
+  def damaged(%__MODULE__{} = caster, guid, now) do
+    {ended, kept} =
+      Map.split_with(caster.pending, fn {_id, cast} -> interrupted_by_damage?(cast, now) end)
+
+    if ended == %{},
+      do: {caster, []},
+      else: interrupt_pending(caster, ended, kept, @cast_result_damage_interrupts, guid)
+  end
+
+  defp interrupted_by_damage?(cast, now) do
+    cond do
+      not CastMethod.damage_interrupted?(cast.spell4) ->
+        false
+
+      Map.get(cast, :csi) == :waiting ->
+        true
+
+      Map.get(cast, :kind, :single) == :single ->
+        cast.spell4.cast_time > 0 and in_cast_time_at?(cast, now)
+
+      true ->
+        not field_down?(cast)
+    end
+  end
 
   # Which pending casts movement interrupts: those whose spell has propertyFlags 0x200
   # ("Stationary"), a single cast only while it is still in its cast time (the wait for an

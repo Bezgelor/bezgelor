@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Recall do
   [10s cast]" (GameFormula 971), a 10 second cast with a 20 minute cooldown
   (SpellCoolDown 168, shared with the hearthstone spell 8568 "Recall -
   Transmat"), whose effect 65 (Teleport) without a WorldLocation takes the
-  caster to its bind point. Moving breaks the cast, as for any cast. A cooldown
+  caster to its bind point. Neither moving nor damage breaks this cast (propertyFlags
+  0x18020001); both break 8568 (0x98000208). A cooldown
   still running refuses the cast (the caster's cooldown check), as does a missing
   bind point.
 

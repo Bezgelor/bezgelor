@@ -60,6 +60,16 @@ defmodule BezgelorWorld.Spell.CastMethod do
   # Quantum Cascade have 0x40 and not 0x200: Mobile, they pulse while the caster runs.
   @moving_interrupted 0x200
 
+  # Spell4 propertyFlags 0x8: the cast is interrupted when its caster takes damage. Our reading of the
+  # data: no client function that acts on it was found. The 18 spells named "No Interrupt on Damage",
+  # "No Damage Interrupt", "DamageOK", "Non Interrupt" or "Uninterruptible" all lack the bit, and it is
+  # the only one that tells them from the activation they copy (1817 "Instant Activate" 0x40228 and
+  # 46710 "No Damange Interrupt" 0x40220; 116 "Activating" 0x208 and 47134 "2s Activate Non Interrupt"
+  # 0x200). Of the seven spells whose tooltip says damage interrupts them, all old class abilities out
+  # of use, four have it (8213, 8353, 24253, 26986) and three do not (25791, 35969, 36000). The client
+  # has a CastResult DamageInterrupts (0x13).
+  @damage_interrupted 0x8
+
   # Spell4 propertyFlags 0x10 and 0x1: the spell may be cast while another cast runs. The client's
   # cast check (0x1403afb10) refuses a press with SpellAlreadyCasting while the caster's current
   # cast has time left, and skips that refusal when the running spell has runtime 0x20 (the
@@ -126,6 +136,15 @@ defmodule BezgelorWorld.Spell.CastMethod do
     flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
     Bitwise.band(flags, @moving_interrupted) != 0
   end
+
+  @doc "Is the cast interrupted when the caster takes damage (propertyFlags 0x8)?"
+  @spec damage_interrupted?(map()) :: boolean()
+  def damage_interrupted?(%{id: id}) do
+    flags = Map.get(Store.get_spell4_casting(id), :propertyFlags, 0) || 0
+    Bitwise.band(flags, @damage_interrupted) != 0
+  end
+
+  def damage_interrupted?(_spell4), do: false
 
   @doc """
   May the spell be cast while another cast of the caster runs (propertyFlags 0x10 or 0x1)? The

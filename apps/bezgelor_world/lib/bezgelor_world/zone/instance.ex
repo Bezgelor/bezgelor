@@ -10739,8 +10739,22 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp killed_player_procs(state, _attacker, _victim, _source), do: state
 
+  # Damage to a player's health ends the casts of theirs that damage interrupts: most uses of a quest object, a
+  # mount's summon, eating (`Spell.CastMethod.damage_interrupted?/1`). A shield takes its share of a hit
+  # (ShieldMitigationMax, at most the whole of it): a hit it takes entirely costs no health and interrupts nothing.
+  defp interrupt_by_damage(state, guid) do
+    case state.player_info do
+      %{^guid => %{caster: %{pending: pending}}} when map_size(pending) > 0 ->
+        update_caster(state, guid, fn caster -> Caster.damaged(caster, guid, now()) end)
+
+      _ ->
+        state
+    end
+  end
+
   # The source :vital_drain ({:vital_share, ...}) is a loss of health that is no hit: it does not
-  # dismount, restart the shield's reboot time, wear armor or count as an exchange with a creature.
+  # dismount, interrupt a cast, restart the shield's reboot time, wear armor or count as an
+  # exchange with a creature.
   defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
     hit? = source != :vital_drain
 
@@ -10782,6 +10796,7 @@ defmodule BezgelorWorld.Zone.Instance do
             state =
               if health < entity.health do
                 state
+                |> then(&if(hit?, do: interrupt_by_damage(&1, guid), else: &1))
                 |> CommandHooks.damaged(guid)
                 |> cancel_unstuck(guid)
                 |> ActivityHooks.player_damaged(guid, attacker, &script_effect/2)
