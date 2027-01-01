@@ -210,7 +210,7 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     {9589, 0},
     # Winterfest's conversion and package steps: the spell's own QuestAdvanceObjective (83227/83245
     # on the caster, 83263 on its target) would count them, but the step counts the unit
-    # (`Info.counts_again?/1`), so the cast's unit is the count.
+    # (the conversion's again on each use, `Info.counts_again?/1`), so the cast's unit is the count.
     {10_416, 0},
     {10_417, 0},
     {10_418, 0},

@@ -19,8 +19,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   `designed_live_event_spawns.json` in reach: 61 and 46 plushies, 26 and 23 proselytizers, 27 and 35 Failed
   Deliveries, 38 Hesitant Customers in Illium and 24 in Thayd; the city decoration captures of PR #408 are part of these rows).
   The test counts the rows in reach from the data and asserts the zone holds exactly those, and every one
-  carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
-  designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
+  carries QuestObjective flag 0x4. All but Rising Returns count a unit again, and their objective ids are in
+  the designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
 
   The presentation the server sends is checked too: the catch's SpellGo (the plushie is caught with
   its own activate spell), the hologram the conversion summons (Creature2 72252 / 72259,
@@ -142,12 +142,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   # -- the data the steps rest on --------------------------------------------------------
 
   describe "the rows the steps rest on" do
-    test "each of the eight steps counts more uses than its units, and counts a unit again" do
+    test "the steps count more uses than their units, and count a unit again, but for the packages" do
       for quest_id <-
-            Enum.uniq(
-              Map.values(@plushie) ++
-                Map.values(@consumer) ++ Map.values(@rising) ++ Map.values(@skinflint)
-            ) do
+            Enum.uniq(Map.values(@plushie) ++ Map.values(@consumer) ++ Map.values(@skinflint)) do
         {:ok, info} = Info.get(quest_id)
         [objective | _] = info.objectives
 
@@ -159,6 +156,13 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
         assert objective.count > length(units),
                "quest #{quest_id}: step #{objective.id} counts #{objective.count} uses of " <>
                  "#{length(units)} units"
+      end
+
+      # A Failed Delivery is gathered: each counts once (GitHub #3034).
+      for quest_id <- Map.values(@rising) do
+        {:ok, info} = Info.get(quest_id)
+        [objective | _] = info.objectives
+        refute Info.counts_again?(objective), "quest #{quest_id}: a delivery must count once"
       end
 
       # The flag alone does not say it: the mine of "Mind the Mines, Scrap the Scrab" (5593,
@@ -409,18 +413,30 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
 
     assert uses_of(quest) == 8, "the step counts 8 deliveries"
 
-    # The delivery nearest the marker the player stands on: one of the units in reach, chosen by position.
-    {delivery, _} =
-      Enum.min_by(delivery_units, fn {_, at} -> distance(at, @delivery_at[side]) end)
+    # The eight deliveries nearest the marker the player stands on.
+    deliveries =
+      delivery_units
+      |> Enum.sort_by(fn {_, at} -> distance(at, @delivery_at[side]) end)
+      |> Enum.take(8)
+      |> Enum.map(&elem(&1, 0))
+
+    assert length(deliveries) == 8, "eight deliveries in reach for eight packages"
 
     casts =
-      for round <- 1..8 do
+      for {delivery, round} <- Enum.with_index(deliveries, 1) do
         walk_to(zone, guid, delivery)
         cast = cast_ability(zone, guid, @package, delivery)
         assert cast.spell4_id == @package, "the package spell's ServerSpellStart"
 
         assert eventually(fn -> progress(id, quest) == [round] end, 3_000),
                "after package #{round}: #{inspect(progress(id, quest))}"
+
+        # Gathered: it is out of the player's view and cannot be used for the next one.
+        assert eventually(
+                 fn -> MapSet.member?(Instance.hidden_units(zone, guid), delivery) end,
+                 3_000
+               ),
+               "delivery #{round} is still in the player's view"
 
         cast
       end
