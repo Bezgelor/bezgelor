@@ -8443,21 +8443,25 @@ first; everything after them is ours and gives way to any recording of the event
     level it was, over their head: 469123 for D, 248494 for C, 248509 for B and 248510 for A. The step is counted within a second.
   - From the client's tables: which chest opens on which step (Creature2 `questAnimStateId` and `questAnimObjectiveIndex`:
     Level D on the first, then C, B and A, in both quests); the colors of each window (ClientSideInteraction 949, 289, 290 and
-    291: three, six, nine and twelve, as the steps say); when each chest is there (`prerequisiteIdVisibility`); the place and
-    the facing (WorldLocation2 23104 and 22223, the only marker of a quest's four steps).
+    291: three, six, nine and twelve, as the steps say); when each chest is there (`prerequisiteIdVisibility`); the place
+    (WorldLocation2 23104 and 22223, the only marker of a quest's four steps).
+  - How the chest is turned: the Exiles' a quarter turn from its marker (1.564), matched in the client against
+    [the recording](https://www.youtube.com/watch?v=H-1zX9YuJsM&t=126) by the tips of its wings, within 0.1 rad.
   - Derived: that a step of 6499 counts the chest the client opens on it. The groups its rows name (`targetGroupIdRewardPane`)
     are those of Levels C, B, A and D in this order, the rows of 6167 those of D, C, B and A. Where the groups of a quest's
     steps are each other's in another order, each step takes the one the client opens on it: of all quests, in 6499 alone.
     That the Dominion's chests stand at one place and Scientist Rizz (28785) says their lines (469309, 256034, 256035 and
     256036, which name the levels) as Meloll does: no recording of 6499 is known. Jabbithole's users saw one
     [High Security Eldan Chest](https://datacube.nexus/#/creatures/802) in each camp, at (3577, -5367) and (3458, -5523).
-  - Designed: that everybody near hears the giver. The chests' gates are the client's less its condition on the faction, which
+  - Designed: that the Dominion's chest is turned as its marker is (-0.720); nothing shows how it was. That everybody near
+    hears the giver. The chests' gates are the client's less its condition on the faction, which
     is not read: a player of the other faction sees the first chest as well.
   - Not used: the eight lines for a window that is failed (248495, 469124, 248511 and 248512; 256037, 469312, 256038 and
     256039). No recording shows when one is said.
   - Where: `Quest.Info` (`put_opened_groups`), `Zone.VisibilityGates`, `PlayerQuests.kept_when_used?/1`,
     `Scripts.BestSafecracker`, `CORRECTED_PLACES` of `tools/designed_spawns/generate.py` and
-    `designed_spawn_moves.json`. Status: reference (the Exiles' quest), derived (the Dominion's).
+    `designed_spawn_moves.json`. Status: reference (the Exiles' quest), derived (the Dominion's),
+    guess (the designed values).
 - **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged
   Heel-Turn" (9188, The Defile) in, stood in no world, so the quest could not be handed in. Corrigan Doon (56098), who
   takes the Dominion's twin 9191 in, stood in the den for everybody, freed or not.

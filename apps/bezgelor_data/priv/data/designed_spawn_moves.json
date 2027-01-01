@@ -674,12 +674,12 @@
     -5523.106
    ],
    "rotation": [
-    3.134995,
+    1.564199,
     0.0,
     0.0
    ],
    "label": "High Security Eldan Chest, Level C, Stonebreaker's Stand (quest 6167 Best Safecracker This Side of Nearside)",
-   "basis": "derived: the archive's sighting is cut to whole metres; the quest's steps mark the one place of its four chests, WorldLocation2 22223, and turn it as that row does."
+   "basis": "derived: the archive's sighting is cut to whole metres; the quest's steps mark the one place of its four chests, WorldLocation2 22223. The facing, a quarter turn from that row's, is matched in the client against a recording of the quest (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=126), within 0.1 rad."
   },
   {
    "world_id": 1421,

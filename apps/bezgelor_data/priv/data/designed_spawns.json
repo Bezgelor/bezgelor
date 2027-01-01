@@ -76589,7 +76589,7 @@
     -5523.106
    ],
    "rotation": [
-    3.134995,
+    1.564199,
     0.0,
     0.0
    ],
@@ -76601,7 +76601,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 9488 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 9488 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). Turned a quarter from the marker, as in the recording (matched in the client, within 0.1 rad)",
    "provenance": "derived"
   },
   {
@@ -76614,7 +76614,7 @@
     -5523.106
    ],
    "rotation": [
-    3.134995,
+    1.564199,
     0.0,
     0.0
    ],
@@ -76626,7 +76626,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 16162 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 16162 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). Turned a quarter from the marker, as in the recording (matched in the client, within 0.1 rad)",
    "provenance": "derived"
   },
   {
@@ -76639,7 +76639,7 @@
     -5523.106
    ],
    "rotation": [
-    3.134995,
+    1.564199,
     0.0,
     0.0
    ],
@@ -76651,7 +76651,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 9486 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 9486 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). Turned a quarter from the marker, as in the recording (matched in the client, within 0.1 rad)",
    "provenance": "derived"
   },
   {
@@ -77201,7 +77201,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10069 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 10069 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). How it was turned is not known (no recording of this camp): as the marker is",
    "provenance": "derived"
   },
   {
@@ -77226,7 +77226,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10070 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 10070 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). How it was turned is not known (no recording of this camp): as the marker is",
    "provenance": "derived"
   },
   {
@@ -77251,7 +77251,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). How it was turned is not known (no recording of this camp): as the marker is",
    "provenance": "derived"
   },
   {
@@ -77276,7 +77276,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 16164 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
+   "basis": "objective 16164 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104), as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524). How it was turned is not known (no recording of this camp): as the marker is",
    "provenance": "derived"
   },
   {
