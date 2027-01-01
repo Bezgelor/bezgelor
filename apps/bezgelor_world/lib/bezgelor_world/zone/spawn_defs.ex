@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     BezgelorWorld.Zone.Lifts,
     BezgelorWorld.Zone.VehicleSeats,
     BezgelorWorld.Zone.SceneProps,
+    BezgelorWorld.Quest.BurnedUnits,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.Decontamination,
     BezgelorWorld.Lore.DatacubeSpawns,

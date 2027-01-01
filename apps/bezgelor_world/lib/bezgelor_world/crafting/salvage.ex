@@ -267,7 +267,8 @@ defmodule BezgelorWorld.Crafting.Salvage do
   `:not_salvageable`, `:item_inventory_full`, `:level_too_low` for a loot bag
   above the character's level, `:not_openable` for a loot bag with no designed
   contents, `:currency_full` for a loot bag whose currency the wallet can't hold
-  in full).
+  in full, `:multi_claim` for an item that would roll materials and that the account
+  can claim again from a Multi-Claim account item).
   """
   @spec salvage(map(), term(), keyword()) :: {:ok, [struct()], [{non_neg_integer(), pos_integer()}]} | {:error, atom()}
   def salvage(%{id: cid} = character, guid, opts \\ []) do
@@ -366,6 +367,12 @@ defmodule BezgelorWorld.Crafting.Salvage do
       items = QuestSalvage.contents(item.item_id) ->
         {:ok, items, none()}
 
+      # The account item stays when it is taken, so its materials would never end (our choice,
+      # docs/design/designed-values.md); the rows above are contents someone designed for that item.
+      rolls_materials?(Map.get(info || %{}, :type_id)) and
+          BezgelorWorld.Account.Items.claimable_again?(item.item_id, fn -> account_id(character.id) end) ->
+        {:error, :multi_claim}
+
       # Gear (a Salvage table type) and the cloth salvageables roll materials; anything else is a box,
       # a kit, a sack or a carcass whose contents the client does not hold (the player's "1-2 ore")
       rolls_materials?(Map.get(info || %{}, :type_id)) ->
@@ -376,8 +383,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A roll of the challenge bags, and what the bag holds besides
   defp bag_yield(%{challenge: rule} = bag, _cid, rand) do
-    items = ChallengeBags.roll(rule, rand)
+    items = ChallengeBags.roll(rule, rand) ++ bag.items
 
     if Enum.all?(items, fn {id, _} -> match?({:ok, _}, Store.get(:items, id)) end),
       do: {:ok, items, bag},
@@ -427,11 +435,18 @@ defmodule BezgelorWorld.Crafting.Salvage do
 
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
 
+  defp account_id(cid) do
+    case BezgelorDb.Characters.get_character(cid) do
+      %{account_id: account_id} -> account_id
+      _ -> nil
+    end
+  end
+
   # An account item a chest gives (AccountItem rows, BezgelorWorld.Account.Items.grant/3), in the transaction.
   defp pay_account_items(_cid, []), do: {:ok, []}
 
   defp pay_account_items(cid, ids) do
-    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+    account_id = account_id(cid)
 
     Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
       case BezgelorWorld.Account.Items.grant(account_id, id) do

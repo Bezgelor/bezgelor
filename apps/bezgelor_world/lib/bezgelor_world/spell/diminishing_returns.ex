@@ -62,18 +62,50 @@ defmodule BezgelorWorld.Spell.DiminishingReturns do
   @doc "Scale a control aura's duration at admission, before it is stored."
   @spec apply_aura(history(), map(), integer()) :: {:ok, map(), history()} | {:immune, history()}
   def apply_aura(history, aura, now) do
-    duration = Map.get(aura, :duration, 0)
-
     case __MODULE__.apply(history, aura[:cc_state], now) do
-      {:ok, factor, history} when factor < 1.0 and is_integer(duration) and duration > 0 ->
-        # A duration of zero would make a timed aura permanent (Spell.Auras).
-        {:ok, %{aura | duration: max(1, trunc(duration * factor))}, history}
+      {:ok, factor, history} when factor < 1.0 ->
+        {:ok, Map.put(aura, :duration, shortened(Map.get(aura, :duration, 0), factor)), history}
 
       {:ok, _factor, history} ->
         {:ok, aura, history}
 
       {:immune, history} ->
         {:immune, history}
+    end
+  end
+
+  # A duration of zero would make a timed aura permanent (Spell.Auras).
+  defp shortened(duration, factor) when is_integer(duration) and duration > 0,
+    do: max(1, trunc(duration * factor))
+
+  defp shortened(duration, _factor), do: duration
+
+  @doc """
+  What `apply_aura/3` will do to the next Taunt and Detaunt at `now` on a unit with this `history`: the share of its
+  time each keeps, or `:refused`. A state that keeps all of it is left out. A `Spell.Unit` carries it as `:cc_next`,
+  because the cast's ServerSpellGo states the time before the state lands (`expected/2`).
+  """
+  @spec next(history(), integer()) :: %{non_neg_integer() => float() | :refused}
+  def next(history, _now) when map_size(history) == 0, do: %{}
+
+  def next(history, now) do
+    for cc <- @ruled, is_map_key(history, cc), reduce: %{} do
+      acc ->
+        case __MODULE__.apply(history, cc, now) do
+          {:ok, factor, _history} when factor < 1.0 -> Map.put(acc, cc, factor)
+          {:ok, _factor, _history} -> acc
+          {:immune, _history} -> Map.put(acc, cc, :refused)
+        end
+    end
+  end
+
+  @doc "How long `aura` will hold `unit` (a Spell.Unit) once it lands, by the unit's `:cc_next`; `:refused` when it will not."
+  @spec expected(map(), map()) :: integer() | :refused
+  def expected(%{duration: duration, cc_state: cc}, unit) do
+    case unit |> Map.get(:cc_next, %{}) |> Map.get(cc, 1.0) do
+      :refused -> :refused
+      factor when factor == 1.0 -> duration
+      factor -> shortened(duration, factor)
     end
   end
 

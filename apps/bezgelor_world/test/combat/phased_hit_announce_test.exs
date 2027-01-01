@@ -31,6 +31,8 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
   @falling_rock 47_436
   # A creature's Multiphase spell: five phases, each with a hit in front of it.
   @creature_phases 66_109
+  # Four squares end to end in front of it, struck one after the other.
+  @frigid_slam 45_117
   # A pulse every 500 ms whose blades strike 537 ms later: each hit lands after the next pulse, the last after the channel.
   @blade_dance_base 19_163
   @blade_dance 33_009
@@ -202,6 +204,45 @@ defmodule BezgelorWorld.Combat.PhasedHitAnnounceTest do
            "a hit was announced without its damage: #{inspect(told)}"
 
     assert_finished_after_hits(told)
+  end
+
+  for {place, distance} <- [{"on a seam", 4.0}, {"in the middle of a square", 2.0}] do
+    @tag foes: [distance]
+    test "Frigid Slam strikes a player who stands still #{place} once (GitHub #2288)", ctx do
+      [foe] = ctx.foes
+      {world_id, instance} = ctx.zone
+
+      :ok =
+        Instance.update_entity(
+          ctx.zone,
+          ctx.player,
+          &Map.put(&1, :properties, %{33 => 0.0, 101 => 0.0})
+        )
+
+      :ok =
+        Instance.update_creature(
+          ctx.zone,
+          foe,
+          &put_in(&1.entity.rotation, {:math.pi(), 0.0, 0.0})
+        )
+
+      before = player(ctx.zone, ctx.player).health
+
+      send(
+        GenServer.whereis(Instance.via_tuple(world_id, instance)),
+        {:creature_delayed_cast, foe, %{spell4_id: @frigid_slam, target_id: ctx.player}}
+      )
+
+      told = told(until_finished(@frigid_slam), @frigid_slam)
+      hits = for {:go, targets} <- told, {guid, _} <- targets, guid == ctx.player, do: guid
+
+      assert length(hits) == 1, "struck #{length(hits)} times: #{inspect(told)}"
+
+      assert player(ctx.zone, ctx.player).health < before,
+             "the slam did not hurt the player: #{inspect(told)}"
+
+      assert_finished_after_hits(told)
+    end
   end
 
   @tag class: 3, foes: []

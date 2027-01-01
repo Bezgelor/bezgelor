@@ -28,7 +28,15 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
      "Skywatch Must Hold (4733): the Skywatch foes"},
     {1061, [38_720], "Radiant Beta Down (7668): the Big Bored Barrel"},
     {1061, [58_758], "Yatish's Ultimatum (7404): the dead Falkrin at the bridge"},
-    {51, [17_558, 17_559, 17_560], "The Justice Assembly (4784): the Cartel thugs at Kain's Camp"}
+    {51, [17_558, 17_559, 17_560],
+     "The Justice Assembly (4784): the Cartel thugs at Kain's Camp"},
+    {51,
+     [17_638, 17_639, 17_640, 17_642, 17_643, 17_644, 17_659] ++
+       [17_720, 17_729, 17_747, 17_760, 17_779, 17_780, 17_781],
+     "The Darkspur town bullies of Gallow (4705)"},
+    # (23523 stands on the floor of a house: `BezgelorWorld.CapturedUnitsOnGroundTest`)
+    {51, [23_522, 23_524, 23_525, 23_526], "The Sunderstone Cowards (5359)"},
+    {22, [26_232], "Delivering the Bad News (5914): the Rusthoof Corpse (#1290)"}
   ]
 
   for {world, creatures, what} <- @cases do

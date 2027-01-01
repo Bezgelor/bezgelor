@@ -502,7 +502,7 @@ defmodule Bezgelor.Events.Taxonomy do
     {:bug_filed, "bug.filed", :system, :event,
      visibility: :admin, subject: :bug_report, doc: "The sync job created a bead for a report. `bead_id`, `area`."},
     {:bug_status_changed, "bug.status_changed", :system, :event,
-     subject: :bug_report, doc: "A report's status changed with its bead. `from`, `to`, `bead_id`."},
+     subject: :bug_report, doc: "A report's status changed with its bead, or its player withdrew it or took that back. `from`, `to`, `bead_id`."},
     {:bug_reply_sent, "bug.reply_sent", :system, :event,
      subject: :bug_report, doc: "The player was mailed the reply to a report. `status`, `mail_id`."},
 

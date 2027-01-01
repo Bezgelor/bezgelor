@@ -8,8 +8,8 @@ defmodule BezgelorWorld.E2E.GroupSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, Realms, Repo}
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
-  alias BezgelorWorld.TestClient
+  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
+  alias BezgelorWorld.{GroupRun, TestClient}
 
   @moduletag timeout: 400_000
 
@@ -245,9 +245,115 @@ defmodule BezgelorWorld.E2E.GroupSessionTest do
     {a, b, group}
   end
 
+  # A server setting for the length of a test.
+  defp put_setting(key, value) do
+    old = Application.fetch_env(:bezgelor_world, key)
+    Application.put_env(:bezgelor_world, key, value)
+
+    on_exit(fn ->
+      case old do
+        {:ok, old} -> Application.put_env(:bezgelor_world, key, old)
+        :error -> Application.delete_env(:bezgelor_world, key)
+      end
+    end)
+  end
+
+  # The server moves the client with the full world change, and the client loads.
+  defp load_world(client) do
+    {client, world} = GroupRun.change_world(client)
+    {client, _} = TestClient.expect(client, :server_instance_settings)
+    {GroupRun.loaded(client), world}
+  end
+
+  # The health bar of a ServerGroupMemberStatUpdate, from its health and maximum (packed floats
+  # of 16 bits). Before them: group id 64, identity 14 + 64, levels 7 + 7, 17, member id 16, 5 x (16 + 8).
+  defp health_bar(payload) do
+    r = PacketReader.new(payload)
+    {:ok, _, r} = PacketReader.read_bits(r, 64 + 14 + 64 + 7 + 7 + 17 + 16 + 5 * 24)
+    {:ok, health, r} = PacketReader.read_bits(r, 16)
+    {:ok, max, _} = PacketReader.read_bits(r, 16)
+
+    cond do
+      health == 0 -> :dead
+      health == max -> :full
+      true -> :hurt
+    end
+  end
+
+  # Wait until the client is told that the other member's bar is `bar` (:dead, :hurt or :full).
+  defp told(client, bar, ms \\ 4_000),
+    do: told(client, bar, System.monotonic_time(:millisecond) + ms, [])
+
+  defp told(client, bar, deadline, before) do
+    left = max(deadline - System.monotonic_time(:millisecond), 0)
+    {client, packets} = TestClient.collect(%{client | inbox: []}, min(left, 100))
+    heard = before ++ for {:server_group_member_stat_update, p} <- packets, do: health_bar(p)
+
+    cond do
+      bar in heard ->
+        client
+
+      left == 0 ->
+        flunk("the other member was not told that the bar is #{bar}, only: #{inspect(heard)}")
+
+      true ->
+        told(client, bar, deadline, heard)
+    end
+  end
+
+  test "a member hurt in one world and whole in the next: the other's bar follows", ctx do
+    put_setting(:gm_commands_for_all, true)
+    a = enter(ctx.port, ctx.alpha)
+    b = enter(ctx.port, ctx.beta)
+    {a, b, _group} = group_up(a, b, ctx)
+    # (a unit gets another id in each world)
+    beta = fn -> BezgelorCore.EntityId.player(ctx.beta.character.id) end
+
+    :ok = BezgelorWorld.Zone.Instance.update_entity({426, 1}, beta.(), &%{&1 | health: 23})
+    a = told(a, :hurt)
+
+    # Thayd. Beta arrives with full health and stands still.
+    b = b |> TestClient.clear() |> GroupRun.chat("!tele coordinates 4260 -809 -2207 51")
+    {b, 51} = load_world(b)
+
+    assert {:ok, %{health: health, max_health: health}} =
+             BezgelorWorld.Zone.Instance.get_entity({51, 1}, beta.())
+
+    a = told(a, :full)
+
+    TestClient.close(a)
+    TestClient.close(b)
+  end
+
+  test "a member dies and wakes at the Holo-Crypt: the other's bar follows", ctx do
+    put_setting(:gm_commands_for_all, true)
+    put_setting(:death_overrides, %{countdown_ms: 0})
+    a = enter(ctx.port, ctx.alpha)
+    b = enter(ctx.port, ctx.beta)
+    {a, b, _group} = group_up(a, b, ctx)
+
+    b = GroupRun.chat(b, "!death kill")
+    a = told(a, :dead)
+    {b, _} = TestClient.expect(b, :server_resurrection_show, 10_000)
+
+    # ClientResurrectAccept: unit 32, type 7 (2, the Holo-Crypt), 32.
+    wake =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_bits(2, 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
+    b = b |> TestClient.clear() |> TestClient.send_packet(:client_resurrect_accept, wake)
+    {b, 426} = load_world(b)
+    a = told(a, :full)
+
+    TestClient.close(a)
+    TestClient.close(b)
+  end
+
   # The LootItems of a ServerLootNotify (see ClientSessionTest).
   defp loot_items(data) do
-    alias BezgelorProtocol.PacketReader
     r = PacketReader.new(data)
     {:ok, _owner, r} = PacketReader.read_bits(r, 32 + 32 + 1)
     {:ok, count, r} = PacketReader.read_bits(r, 32)

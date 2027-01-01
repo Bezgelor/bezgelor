@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Sight do
 
     * **In view.** A client knows a creature only once it was sent the creature's
       ServerEntityCreate, which `BezgelorProtocol.CreatureView` sends within
-      #{200} units of the player and never for a unit the zone keeps from that player
+      #{200} units of the player (farther for a unit spawned with `far_view`) and never for a unit the zone keeps from that player
       (a visibility gate, a used-up quest object: `Zone.Instance.hidden_units/2`). A
       creature does not aggro on, keep fighting or hit a player it is not in view of
       (`in_view?/3`, `Zone.CreatureCombat`, `Spell.Caster`).
@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Sight do
 
   alias BezgelorData.Terrain
   alias BezgelorProtocol.CreatureView
+  alias BezgelorWorld.Zone.Creatures
 
   @type vec3 :: {number(), number(), number()}
 
@@ -57,12 +58,12 @@ defmodule BezgelorWorld.Sight do
 
   @doc """
   Does the client of `viewer` (`%{position: vec3, unseen: MapSet}`, the player) know the
-  creature `guid` at `position`: within the view range and not kept from it?
+  creature `guid` at `position`: within the view range (`within`, of a unit seen from farther) and not kept from it?
   """
-  @spec in_view?(map(), non_neg_integer(), vec3()) :: boolean()
-  def in_view?(viewer, guid, position) do
+  @spec in_view?(map(), non_neg_integer(), vec3(), float()) :: boolean()
+  def in_view?(viewer, guid, position, within \\ view_range()) do
     not MapSet.member?(Map.get(viewer, :unseen) || MapSet.new(), guid) and
-      distance(viewer.position, position) <= view_range()
+      distance(viewer.position, position) <= within
   end
 
   @doc """
@@ -130,12 +131,17 @@ defmodule BezgelorWorld.Sight do
 
   # The player of the pair knows the creature of the pair.
   defp player_sees_creature?(%{type: :player} = player, %{type: :creature} = creature),
-    do: in_view?(player, creature.guid, creature.position)
+    do:
+      CreatureView.shown_to?(creature, player.guid) and
+        in_view?(player, creature.guid, creature.position, seen_within(creature))
 
   defp player_sees_creature?(%{type: :creature} = creature, %{type: :player} = player),
-    do: in_view?(player, creature.guid, creature.position)
+    do: player_sees_creature?(player, creature)
 
   defp player_sees_creature?(_a, _b), do: true
+
+  # A unit spawned with `far_view` is sent from farther off (`Zone.Creatures.far_range/1`).
+  defp seen_within(creature), do: max(Creatures.far_range(creature) || 0.0, view_range())
 
   # A spell with no range (0) is held to the view range.
   defp range(spell4) do

@@ -24467,6 +24467,10 @@
       "normal": {
        "health": 40000,
        "damage_scale": 1.0
+      },
+      "veteran": {
+       "health": 40000,
+       "damage_scale": 1.0
       }
      },
      "stationary": true,

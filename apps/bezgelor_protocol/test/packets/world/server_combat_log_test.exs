@@ -39,4 +39,62 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatLogTest do
       assert {:ok, 0, _reader} = PacketReader.read_bits(reader, 4)
     end
   end
+
+  # The client's unpack 0x14009f6b0 and event 0x14060e330: the damage and its type, then nShield, nAbsorption,
+  # nOverkill and nGlanceAmount. There is no raw damage; one given is not sent.
+  test "a Transference entry has shield, absorption, overkill and glance after the damage type" do
+    entry =
+      {:transference,
+       %{
+         mitigated_damage: 101,
+         raw_damage: 999,
+         damage_type: 2,
+         shield: 102,
+         absorption: 103,
+         overkill: 104,
+         glance: 105,
+         target_vulnerable: true,
+         heals: [%{unit_id: 7, amount: 106, vital: 3, overheal: 107, absorption: 108}],
+         cast_data: %{caster_id: 7, target_id: 8, spell4_id: 39_361, combat_result: 2}
+       }}
+
+    assert {:ok, writer} =
+             ServerCombatLog.write(%ServerCombatLog{entry: entry}, PacketWriter.new())
+
+    widths = [6, 32, 3, 32, 32, 32, 32, 1, 32, 32, 32, 5, 32, 32, 32, 32, 18, 4]
+
+    {fields, _reader} =
+      Enum.map_reduce(widths, PacketReader.new(PacketWriter.to_binary(writer)), fn bits, reader ->
+        {:ok, value, reader} = PacketReader.read_bits(reader, bits)
+        {value, reader}
+      end)
+
+    assert fields == [15, 101, 2, 102, 103, 104, 105, 1, 1, 7, 106, 3, 107, 108, 7, 8, 39_361, 2]
+  end
+
+  test "a Transference heal with no vital named is one of health" do
+    entry =
+      {:transference,
+       %{
+         heals: [%{unit_id: 7, amount: 106}],
+         cast_data: %{caster_id: 7, target_id: 8, spell4_id: 39_361, combat_result: 2}
+       }}
+
+    assert {:ok, writer} =
+             ServerCombatLog.write(%ServerCombatLog{entry: entry}, PacketWriter.new())
+
+    {:ok, _skipped, reader} =
+      skip(PacketReader.new(PacketWriter.to_binary(writer)), [6, 32, 3, 32, 32, 32, 32, 1, 32])
+
+    assert {:ok, 7, reader} = PacketReader.read_uint32(reader)
+    assert {:ok, 106, reader} = PacketReader.read_uint32(reader)
+    # Health in the client's Vital table; 0 is Invalid.
+    assert {:ok, 1, _reader} = PacketReader.read_bits(reader, 5)
+  end
+
+  defp skip(reader, widths) do
+    Enum.reduce(widths, {:ok, nil, reader}, fn bits, {:ok, _value, reader} ->
+      PacketReader.read_bits(reader, bits)
+    end)
+  end
 end

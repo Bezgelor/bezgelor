@@ -84,7 +84,8 @@ defmodule BezgelorWorld.Items.Openability do
   # materials yield, not their contents: they open, as a roll. The rest need a contents rule (a loot bag's, or a
   # quest's salvage item, `BezgelorWorld.Crafting.QuestSalvage`).
   defp container_class(%{id: id, type_id: type}) do
-    if Salvage.rolls_materials?(type),
+    # one everybody can claim again is refused (`Salvage.salvage/3`)
+    if Salvage.rolls_materials?(type) and not BezgelorWorld.Account.Items.claimable_again?(id),
       do: %{mechanism: :salvage_container, kind: kind_of_type(type), openable: true, cause: nil},
       else: contents_class(id, :salvage_container, kind_of_type(type))
   end

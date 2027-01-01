@@ -154,9 +154,9 @@ defmodule BezgelorProtocol.ClientOracle.MarketplacePacketsTest do
       end
     end
 
-    test "an auction with item instance data the client reads (extra words, runes)" do
+    test "an auction with item instance data the client reads (circuit, rune slots)" do
       check(ServerAuctionBidPosted, %ServerAuctionBidPosted{
-        auction: auction(%{extra: [1, 2, 3], circuit_data: 99, glyph_data: 7, threshold_data: 5, unknown: 3, world_requirement_item_id: 44})
+        auction: auction(%{microchips: [1, 2, 3], random_circuit_data: 99, random_glyph_data: 7, threshold_data: 5, unknown: 3, core_item_id: 44})
       })
     end
 
@@ -203,6 +203,23 @@ defmodule BezgelorProtocol.ClientOracle.MarketplacePacketsTest do
 
       assert find32(bytes, 33_333)
       assert find32(bytes, 4)
+    end
+
+    # The offsets the auction window reads them at (0x1406a1530), for the stats of the listed item: the power core,
+    # the number of multipliers, the circuit, the slot types and the threshold data.
+    test "AuctionInfo: a crafted item's circuit, power core and rune slots" do
+      crafted = %{
+        item_id: 81_698,
+        random_circuit_data: 0x0100_0000_0022_2123,
+        microchips: [0x3F88_0000, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000, 0x3F80_0000],
+        core_item_id: 82_657,
+        random_glyph_data: 0x0D14,
+        threshold_data: 5
+      }
+
+      assert <<_::binary-size(0x38), 81_698::little-32, 4::little-32, 82_657::little-32, 5::little-8, _::binary-size(3),
+               _multipliers::little-64, 0x0100_0000_0022_2123::little-64, 0x0D14::little-32, _::binary-size(4), 5::little-64,
+               _::binary>> = decoded(ServerAuctionOutbid, %ServerAuctionOutbid{auction: auction(crafted)})
     end
 
     test "ServerAuctionSearchResults: totals and page" do

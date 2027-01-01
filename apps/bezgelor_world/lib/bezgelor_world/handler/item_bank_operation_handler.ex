@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Handler.ItemBankOperationHandler do
   defp stack_with_room(model, item, location) do
     model.bags[location].items
     |> Map.values()
-    |> Enum.filter(&(&1.item_id == item.item_id and &1.quantity < &1.info.max_stack))
+    |> Enum.filter(&(Inventory.stack_merge?(item, &1) and &1.quantity < &1.info.max_stack))
     |> Enum.min_by(& &1.index, fn -> nil end)
     |> case do
       nil -> nil

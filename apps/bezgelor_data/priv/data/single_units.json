@@ -315,43 +315,6 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 28483,
-   "name": "Darkspur Destroyerbot",
-   "kind": "quest",
-   "near": [
-    [
-     4113.3,
-     -738.3,
-     -6101.4
-    ],
-    [
-     4175.0,
-     -734.3,
-     -6157.6
-    ]
-   ],
-   "respawn_time_ms": 60000,
-   "provenance": "guess",
-   "basis": "Marker: WorldLocation2 36075, 36076, search areas of quest 6472 (Dominion) alone. The two factions' quests mark areas 200 m apart, so each has its own."
-  },
-  {
-   "world_id": 1421,
-   "creature_id": 28483,
-   "name": "Darkspur Destroyerbot",
-   "kind": "quest",
-   "near": [
-    [
-     4211.9,
-     -735.3,
-     -5954.0
-    ]
-   ],
-   "respawn_time_ms": 60000,
-   "provenance": "guess",
-   "basis": "Marker: WorldLocation2 36078, search areas of quest 6182 (Exile) alone. The two factions' quests mark areas 200 m apart, so each has its own."
-  },
-  {
-   "world_id": 1421,
    "creature_id": 28832,
    "name": "Darktide Champion",
    "kind": "quest",

@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
   @moduletag no_client_data: :database
 
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorWorld.Group.{Manager, ZoneHooks}
 
   @a 9_100_001
@@ -62,6 +63,104 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
            %Entity{guid: EntityId.player(cid), type: :player, position: pos, health: hp}}
         end)
     }
+  end
+
+  # A grouped player's zone info with a shield of 900 (ShieldCapacityMax, property 41), 350 left.
+  defp shielded(cid),
+    do: %{
+      character: %{id: cid, name: "HookB"},
+      ghost: nil,
+      properties: %{41 => 900.0},
+      shield: 350
+    }
+
+  # The first four packed floats of a ServerGroupMemberStatUpdate: health, max, shield, max.
+  # Before them: group id 64, identity 14 + 64, levels 7 + 7, 17, member id 16, 5 x (16 + 8).
+  defp vitals(payload) do
+    {:ok, _, reader} =
+      payload
+      |> PacketReader.new()
+      |> PacketReader.read_bits(64 + 14 + 64 + 7 + 7 + 17 + 16 + 5 * 24)
+
+    {vitals, _reader} =
+      Enum.map_reduce([:health, :health_max, :shield, :shield_max], reader, fn key, reader ->
+        {:ok, bits, reader} = PacketReader.read_bits(reader, 16)
+        {{key, bits}, reader}
+      end)
+
+    vitals
+  end
+
+  # The packets the members (all of them this process) were sent as the group formed.
+  defp forget_messages do
+    receive do
+      _ -> forget_messages()
+    after
+      0 -> :ok
+    end
+  end
+
+  # A value as a packed float's 16 bits.
+  defp packed(value) do
+    writer = PacketWriter.write_packed_float(PacketWriter.new(), value / 1)
+
+    {:ok, bits, _} =
+      writer |> PacketWriter.to_binary() |> PacketReader.new() |> PacketReader.read_bits(16)
+
+    bits
+  end
+
+  test "the zone reports a member's shield, and the others are sent it with the health" do
+    b = EntityId.player(@b)
+
+    state = %{
+      zone_id: 426,
+      players_in_combat: MapSet.new(),
+      player_info: %{b => shielded(@b)},
+      entities: %{
+        b => %Entity{
+          guid: b,
+          type: :player,
+          level: 3,
+          position: {900.0, 0.0, 0.0},
+          health: 500,
+          max_health: 600
+        }
+      }
+    }
+
+    forget_messages()
+    ZoneHooks.report(state)
+
+    assert_receive {:"$gen_cast", {:send_packet, :server_group_member_stat_update, payload}},
+                   3_000
+
+    assert vitals(payload) == [
+             health: packed(500),
+             health_max: packed(600),
+             shield: packed(350),
+             shield_max: packed(900)
+           ]
+
+    assert %{shield: 350, shield_max: 900} = Manager.state().players[@b]
+  end
+
+  test "a member who enters a zone brings its shield, before the zone's first report" do
+    b = EntityId.player(@b)
+
+    entity = %Entity{
+      guid: b,
+      type: :player,
+      level: 3,
+      position: {0.0, 0.0, 0.0},
+      health: 500,
+      max_health: 600
+    }
+
+    ZoneHooks.entered({22, 1}, entity, shielded(@b), self())
+
+    assert %{world_id: 22, name: "HookB", health: 500, shield: 350, shield_max: 900} =
+             Manager.state().players[@b]
   end
 
   test "group members near the kill share it; strangers, the dead and the far away don't" do
