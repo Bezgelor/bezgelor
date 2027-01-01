@@ -14707,6 +14707,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   one location), journal entries (no location in the client data), datacubes with two units, and Coldburrow
   Cavern's "Decelerated Gestation" (Creature2 22286), which a map script places. Where:
   `Lore.DatacubeSpawns`, added in `Zone.Creatures.world_spawn_defs/1`. Status: derived place, designed facing.
+- **Journals the capture lacks** (2027-01-01, #1937). A journal entry has no place in the client's tables. Jabbithole's
+  users saw five journals of the open zones that no capture has (https://datacube.nexus): Lost to the Tar Pits (33704) in
+  Deradune, and Shipping Manifest (40826), Ivanna Cooks (40842), Call of the Chompacabra (40843) and Captain Aurelius's Log
+  (40845) in Whitevale. Each lies in the middle of the metre it was seen in, on what the client's map has there
+  (`tools/placement_check`'s geometry). Some 140 more journal units (many are entries the story itself gives) have no place
+  here; the archive has one for a few of them, all in instances and on the tutorial ships.
+  Ours: the facing and the 300 s until one is back. Where: `designed_scenery.json`. Status: reference (x and z), derived (height).
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)
   were captured 6 m above the ground, inside the Dominion Icestalker Cruisers (20990, 20991) that the capture never
