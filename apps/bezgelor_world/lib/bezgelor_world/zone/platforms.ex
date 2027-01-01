@@ -80,6 +80,9 @@ defmodule BezgelorWorld.Zone.Platforms do
   multiple of the period. Viewers are sent its places for the next minute with their times
   (`CreatureMovement.key_commands/5`), and again every half minute.
 
+  Four platforms no capture has are added (`@uncaptured`), on paths of the client that no captured unit uses. The
+  paths are the client's; that a platform ran on them is a guess.
+
   Kept in the zone's state under `:platforms` (`%{guid => platform}`); the creature's state carries the same
   record under `:platform`.
   """
@@ -118,6 +121,17 @@ defmodule BezgelorWorld.Zone.Platforms do
   @keys %{for_ms: 60_000, step_ms: 1_000}
   @renew_ms 30_000
 
+  # `%{world => [{creature, a captured sibling's spline, the splines without a unit}]}`. A guess, for these reasons:
+  #   * "Eldan Elevator - Moving Platform - Whitevale - Tract 4" (26388) is captured on 7355, 7368, 7370 and 7372.
+  #     7367, 7369 and 7371 are unused paths of the same shape (straight up, seven nodes, the same stops) at the same
+  #     facility, with nothing else placed in them. Issue 3249 was filed at the foot of 7371. 7367 has the heights
+  #     and times of 7355, and 7369 those of 7368.
+  #   * "Eldan Platform - Celestion - T2" (53664) is captured on 17246 and 17248 at Exo-Site N22. 17247 is an unused
+  #     path of the same shape there: level, four nodes, 15 seconds.
+  # 7373 has the shape too, but nothing more: no report, no twin, and no capture of a platform there, though units
+  # 38 m from its foot were captured. It is left alone.
+  @uncaptured %{51 => [{26_388, 7355, [7367, 7369, 7371]}, {53_664, 17_246, [17_247]}]}
+
   @type vec :: {float(), float(), float()}
   @type t :: %{
           required(:spline) => Spline.t() | nil,
@@ -145,6 +159,30 @@ defmodule BezgelorWorld.Zone.Platforms do
   """
   @spec spawn_defs(non_neg_integer(), map()) :: [map()]
   def spawn_defs(world_id, zone_data) do
+    captured = captured_defs(world_id, zone_data)
+    captured ++ uncaptured_defs(world_id, captured)
+  end
+
+  # The platforms of `@uncaptured`: each a copy of its captured sibling on its own spline, at that spline's third
+  # node, where the captures have the others of its kind.
+  defp uncaptured_defs(world_id, captured) do
+    for {creature_id, sibling, splines} <- Map.get(@uncaptured, world_id, []),
+        %{creature_id: ^creature_id, platform_spline: %{spline_id: ^sibling} = config} = s <-
+          captured,
+        spline_id <- splines,
+        {:ok, %{nodes: [_, _, node | _]}} <- [Store.get_spline(spline_id)] do
+      spline = %{config | spline_id: spline_id}
+      position = {node.position0, node.position1, node.position2}
+
+      Map.merge(s, %{
+        position: Tuple.to_list(position),
+        platform_spline: spline,
+        rotation: facing(spline, position) || Map.get(s, :rotation)
+      })
+    end
+  end
+
+  defp captured_defs(world_id, zone_data) do
     lifts = lift_paths(world_id)
 
     found =

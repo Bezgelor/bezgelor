@@ -41,8 +41,8 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
 
   test "every captured platform with a path is spawned, the doors aside" do
     counts = for world <- [22, 51, 1061], into: %{}, do: {world, length(defs(world))}
-    # 51: 46 captured, less the 4 that a designed lift is (Zone.Lifts, world_lifts_test.exs)
-    assert counts == %{22 => 22, 51 => 42, 1061 => 25}
+    # 51: 46 captured, less the 4 that a designed lift is (Zone.Lifts, world_lifts_test.exs), and the 4 added ones
+    assert counts == %{22 => 22, 51 => 46, 1061 => 25}
 
     ids = for world <- [22, 51, 1061], d <- defs(world), uniq: true, do: d.creature_id
     assert length(ids) == 22
@@ -51,6 +51,35 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     assert Enum.count(defs(51), &(&1.creature_id == @n22)) == 2
     for id <- @walkers_bluff, do: assert(Enum.any?(defs(51), &(&1.creature_id == id)), "#{id}")
     for d <- defs(51), do: assert(d.entity_type == 11 and d.plain and d.keep_height)
+  end
+
+  # Issue 3249: a player stood at the foot of the lift path east of Metal Maw Prime's dome, and it had no platform.
+  # Four are captured; those on 7367, 7369 and 7371 are a guess (`@uncaptured`).
+  test "seven Eldan Elevators run at Augment Facility X426, one of them where the player stood" do
+    elevators = Enum.filter(defs(51), &(&1.creature_id == 26_388))
+
+    assert elevators |> Enum.map(& &1.platform_spline.spline_id) |> Enum.sort() ==
+             [7355, 7367, 7368, 7369, 7370, 7371, 7372]
+
+    foot = {2060.4, -1029.8, 411.6}
+    {_creature, east} = find(loaded(51, 0), 26_388, foot)
+    places = for s <- 0..80, do: Platforms.position(east, s * 500)
+
+    # It comes down to where the player stood, and goes up to the level of the dome's floor (y -971).
+    assert Enum.any?(places, &(dist(&1, foot) < 2.0))
+    assert places |> Enum.map(&elem(&1, 1)) |> Enum.max() > -972.0
+
+    # No two platforms in one shaft.
+    for a <- elevators, b <- elevators, a.platform_spline != b.platform_spline do
+      [ax, _, az] = a.position
+      [bx, _, bz] = b.position
+      assert dist({ax, 0.0, az}, {bx, 0.0, bz}) > 20.0
+    end
+  end
+
+  test "a third platform runs at Exo-Site N22, a guess too" do
+    ids = for %{creature_id: 53_664} = d <- defs(51), do: d.platform_spline.spline_id
+    assert Enum.sort(ids) == [17_246, 17_247, 17_248]
   end
 
   test "each one runs without being called" do
