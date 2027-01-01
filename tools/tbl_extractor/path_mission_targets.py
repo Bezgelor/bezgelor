@@ -199,8 +199,13 @@ SPELL_TYPE_PATH_SOLDIER = 43
 # "Hoogle Stones" (3184), not the Transmorphing Speed Hoogle Totem; the Sparking Wire (tag M3156) of "Power Outage" (3156);
 # the five clues tagged M3218 of "The X-Periment" (3218) and of its Exile twin "Big Baby" (3225); the scan unit of the
 # Exanite Eruptions (tag M3178) of both missions "Exanite Extraction" (3178, 3227). The archive lists each by name.
+#
+# "Augmented Monstrosities" (1033, "Scan the two Augmented Creatures behind force fields in the Ascendancy camp"): the two
+# described "Scientist Scan". The archive's list holds two namesakes of the Augmented Buzzbing as well, of another camp of
+# the episode (26974) and of Celestion (34099), and with them the mission asked for five scans.
 SCAN_CLUES = [54491, 54492, 54494, 54495, 54497]
 SCAN_TARGETS = {
+    1033: [23883, 23884],
     2132: [37471, 37473],
     3156: [53027],
     3178: [53417],

@@ -15718,7 +15718,9 @@ messages; everything below is ours.
   them change, and 390 name-guessed targets no longer count; 41 with an archive keep the guess. Moodie Mojo (1725)
   counts only its Darkloam Totem (31161), not the Moodie drums, masks and corpses. Where: `path_mission_targets.py`
   (the rule). A Specimen Survey (five of the 113) counts the creatures of its objectives instead ("Scan markers and
-  bits" below), and 3242 has its list by hand (`SCAN_TARGETS`). Status: reference, derived or guess per mission
+  bits" below), and 3242 has its list by hand (`SCAN_TARGETS`). So has Augmented Monstrosities (1033): its text says
+  "the two Augmented Creatures behind force fields", which are 23883 and 23884; the archive's list held two namesakes
+  elsewhere, and the mission is complete with the two scans. Status: reference, derived or guess per mission
   (labelled in the JSON).
 - **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
   player's target is scanned on the Scan key or button (the path action with the bot out,

@@ -412,7 +412,7 @@ defmodule BezgelorData.Paths do
   @doc """
   Creature2 ids the generator (`tools/tbl_extractor/path_mission_targets.py`) lists for a scan-type
   mission. A SpecimenSurvey does not read them: it counts the creatures of `survey_objectives/1`. The
-  list holds the creatures the client's table tags with the mission (eight have their list by hand,
+  list holds the creatures the client's table tags with the mission (nine have their list by hand,
   `SCAN_TARGETS`); with no tag, the ones Jabbithole recorded for it (`scan_targets_reference.json`,
   `tools/ground_truth/jabbithole_scan_targets.py`) exactly, when enough of them stand near the mission;
   otherwise a name guess. A tagged or guessed list gains the recorded ones.

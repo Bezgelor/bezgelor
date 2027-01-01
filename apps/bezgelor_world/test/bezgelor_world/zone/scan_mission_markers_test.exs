@@ -188,6 +188,22 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
     scan(zone, guid, valve, fn -> flags(zone, guid, 1693).completed end)
   end
 
+  # "Scan the two Augmented Creatures behind force fields in the Ascendancy camp" (Whitevale, GitHub #4488).
+  test "the two creatures of Augmented Monstrosities (1033) complete it" do
+    canimid_at = {2441.4, -1024.0, 96.7}
+    buzzbing_at = {2499.8, -1023.6, 55.6}
+    {zone, guid} = scientist_at(51, 1175, canimid_at, 9_101_033, faction: 166)
+    canimid = unit(zone, 23_883, canimid_at)
+    buzzbing = unit(zone, 23_884, buzzbing_at)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+
+    scan(zone, guid, canimid, fn -> flags(zone, guid, 1033).objective_flags == 20 end)
+    refute flags(zone, guid, 1033).completed
+
+    Instance.player_relocated(zone, guid, buzzbing_at, nil)
+    scan(zone, guid, buzzbing, fn -> flags(zone, guid, 1033).completed end)
+  end
+
   # Quest 5546 buys from these merchants, whose gate (8411) names the scan mission 1103.
   test "a Scientist who completed mission 1103 still sees the merchants of Wigwalli" do
     {:ok, defs, _} = BezgelorWorld.Zone.Creatures.world_spawn_defs(51)
