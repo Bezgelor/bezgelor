@@ -74184,33 +74184,8 @@
    "creature_id": 25986,
    "entity_type": 0,
    "position": [
-    -1822.5,
-    -1053.54,
-    -5945.5
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1310,
-   "display_info": 23881,
-   "faction1": 893,
-   "faction2": 893,
-   "level": 6,
-   "respawn_time_ms": 60000,
-   "quest_id": 5859,
-   "role": "kill",
-   "basis": "Jabbithole's database (Datacube creatures 3973 and 3984 and 10445): one of 184 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
-  },
-  {
-   "world_id": 1387,
-   "creature_id": 25986,
-   "entity_type": 0,
-   "position": [
-    -1592.5,
-    -1061.56,
+    -1940.5,
+    -1061.23,
     -6001.5
    ],
    "rotation": [
@@ -74226,17 +74201,174 @@
    "respawn_time_ms": 60000,
    "quest_id": 5859,
    "role": "kill",
-   "basis": "Jabbithole's database (Datacube creatures 3973 and 3984 and 10445): one of 184 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1887.5,
+    -1061.47,
+    -5905.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1824.5,
+    -1053.54,
+    -5947.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1807.5,
+    -1044.88,
+    -5803.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1702.5,
+    -1053.54,
+    -5939.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1629.5,
+    -1061.8,
+    -5905.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25986,
+   "entity_type": 0,
+   "position": [
+    -1595.5,
+    -1061.81,
+    -5998.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3973, 3984 and 10445): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1387,
    "creature_id": 25988,
    "entity_type": 0,
    "position": [
-    -1954.5,
-    -1061.47,
-    -5969.5
+    -1949.5,
+    -1061.23,
+    -5973.5
    ],
    "rotation": [
     0.0,
@@ -74251,8 +74383,139 @@
    "respawn_time_ms": 60000,
    "quest_id": 5859,
    "role": "kill",
-   "basis": "Jabbithole's database (Datacube creature 4019): one of 78 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25988,
+   "entity_type": 0,
+   "position": [
+    -1913.5,
+    -1061.47,
+    -5947.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 24399,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25988,
+   "entity_type": 0,
+   "position": [
+    -1819.5,
+    -1053.32,
+    -6046.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 24399,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25988,
+   "entity_type": 0,
+   "position": [
+    -1787.5,
+    -1053.36,
+    -5948.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 24399,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25988,
+   "entity_type": 0,
+   "position": [
+    -1736.5,
+    -1053.54,
+    -5938.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 24399,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 25988,
+   "entity_type": 0,
+   "position": [
+    -1607.5,
+    -1061.81,
+    -5963.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 24399,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 4019): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1387,
@@ -74284,9 +74547,9 @@
    "creature_id": 28883,
    "entity_type": 0,
    "position": [
-    -1758.5,
-    -1044.97,
-    -5828.5
+    -1942.5,
+    -1061.47,
+    -5967.5
    ],
    "rotation": [
     0.0,
@@ -74301,8 +74564,217 @@
    "respawn_time_ms": 60000,
    "quest_id": 5859,
    "role": "kill",
-   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): one of 129 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1941.5,
+    -1061.47,
+    -5987.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1832.5,
+    -1053.36,
+    -5985.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1822.5,
+    -1053.32,
+    -6028.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1789.5,
+    -1053.32,
+    -5957.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1766.5,
+    -1044.97,
+    -5827.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1614.5,
+    -1061.8,
+    -5924.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1600.5,
+    -1061.81,
+    -5950.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 28883,
+   "entity_type": 0,
+   "position": [
+    -1591.5,
+    -1061.81,
+    -5970.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 29734,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3950 and 3954): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1387,
@@ -74334,9 +74806,9 @@
    "creature_id": 50920,
    "entity_type": 0,
    "position": [
-    -1697.5,
-    -1053.54,
-    -5937.5
+    -1945.5,
+    -1061.47,
+    -5995.5
    ],
    "rotation": [
     0.0,
@@ -74351,8 +74823,165 @@
    "respawn_time_ms": 60000,
    "quest_id": 5859,
    "role": "kill",
-   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): one of 155 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1893.5,
+    -1061.47,
+    -5908.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1824.5,
+    -1053.54,
+    -5943.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1796.5,
+    -1045.04,
+    -5805.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1704.5,
+    -1053.54,
+    -5941.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1628.5,
+    -1061.8,
+    -5907.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 50920,
+   "entity_type": 0,
+   "position": [
+    -1600.5,
+    -1061.81,
+    -5997.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 23881,
+   "faction1": 893,
+   "faction2": 893,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5859,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3955 and 6583): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind in every camp of its sightings, as no captured camp of Star-Comm Station has two of a kind): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
   },
   {
    "world_id": 1387,
