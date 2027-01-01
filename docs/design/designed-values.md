@@ -26195,6 +26195,14 @@ Expeditions (`Scripts.Expedition`, `public_event_expeditions.json`,
   good; the portal cannot be targeted; no respawn; the beam is Spell4 81640 ("Etheric Beam - Being to Portal"), cast by each
   organism on its portal every second (not yet seen on a client). Where: `instances/evil-from-the-ether.json` (phases 17
   and 19), `Scripts.EvilFromTheEther`. Status: guess.
+- **Evil from the Ether: the exploding portals go on during the escape to the teleporter (phase 24, objective 4927)**
+  (GitHub #4267). Basis: a player report (small telegraphs that try to hit the players after the last boss, and fail the
+  step) and the client's texts: the step is "Don't get hit the exploding etheric portals appearing in Zarkhov's Shade"
+  (4942), the spell is a hazard of the event (81986 "PE781 - Etheric Burst - Exploding Portal Hazard - Normal", 82773
+  "Veteran") and not one of Katja's. The spell, its 2.5 s and its 1 m circle are the client's; the unit (71132) and its
+  faction are those of Katja's fight. Our choice: one portal every 3 s, where one of the living players stands at that
+  moment, the first 3 s after the escape begins; its level is the run's (23, veteran 50); none is left once the group is
+  back on the ship. Where: `Scripts.EvilFromTheEther.Event`. Status: reference (the spell), guess (how often, and at whom).
 - **Evil from the Ether: Katja over the bridge (Creature2 71832).** Reference: she is a captured unit (NexusForever's world
   database, phase 18, y -830.0, no floor under her), and two retail recordings (YouTube 6EhTLSa2Va0, about 30:40, and
   RrIAwoKSI70, about 17:30) show her hanging there, tied by a beam to the large portal behind her (71134), and only the Katja

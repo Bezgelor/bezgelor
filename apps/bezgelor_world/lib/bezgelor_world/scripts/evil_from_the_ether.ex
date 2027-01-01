@@ -14,10 +14,10 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther do
   MatchFinished, the instance closes after the match's close timer.
 
   The "don't get hit" medal (objective 4942) is lost when a player is hit by one of
-  Katja Zarkhov's exploding portals (Etheric Burst, 81986, and its veteran 82773) once
-  the Shade's bridge phase has begun. A player who dies after the bridge has begun
-  loses it too: a death is a hit by something, and the portal is not the only
-  damage on the bridge.
+  the exploding portals (Etheric Burst, 81986, and its veteran 82773) once the Shade's
+  bridge phase has begun: Katja Zarkhov's, and those of the escape after her (`Event`).
+  A player who dies after the bridge has begun loses it too: a death is a hit by
+  something, and the portal is not the only damage on the bridge.
 
   ## The portals
 
@@ -268,13 +268,16 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   "don't get hit" medal, phase 23 drops the drive schematics where Katja fell,
   phase 25 returns the group to Captain Weir's ship (the expedition's start,
   WorldLocation2 50210) for the final talk. Phase 22 takes the Katja who hangs
-  over the bridge away as she comes down to fight. Phase 2 (the group has gathered at
+  over the bridge away as she comes down to fight. In phase 24 (the escape to the
+  teleporter) an exploding portal opens under one of the players every few seconds,
+  until phase 25. Phase 2 (the group has gathered at
   the Skyrunner's airlock) takes it into the Shade's Medical Bay
   (WorldLocation2 50688), where the Medbay Door objective is: no walk leads
   there from the airlock (designed, issue 1575).
   """
   use BezgelorWorld.Script, public_event: 781
 
+  alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.Expedition
 
   @world 3404
@@ -287,13 +290,52 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @floating_katja 71832
   @schematics 71821
 
-  @impl true
-  def on_public_event_phase(phase, ctx), do: Expedition.phase_actions(@world, phase, difficulty(ctx)) ++ special(phase)
+  # The escape: the portals of Katja's fight go on opening (the small portal 71132, its faction and its time as in her
+  # encounter). How often is designed.
+  @escape 24
+  @portal 71132
+  @portal_faction 218
+  @portal_ms 3_300
+  @burst %{normal: 81_986, veteran: 82_773}
+  @burst_every_ms 3_000
+  # The bridge and the hall, from Katja's place to the teleporter.
+  @escape_way {-53.4, -842.0, 275.0}
+  @escape_range 150.0
 
-  # Prime (veteran) runs: the instance's difficulty 1 (the veteran Creature2 rows where the document has them).
-  defp difficulty(ctx) do
-    instance = BezgelorWorld.Script.Context.instance(ctx)
-    if ((instance && instance[:difficulty]) || 0) == 1, do: :veteran, else: :normal
+  @impl true
+  def on_public_event_phase(phase, ctx) do
+    spawns = Expedition.phase_actions(@world, phase, Expedition.difficulty(ctx))
+    {spawns ++ special(phase), %{escape: phase == @escape}}
+  end
+
+  @impl true
+  def on_timer(:burst, _data, ctx) do
+    if (state(ctx) || %{})[:escape], do: burst(ctx) ++ [{:timer, :burst, @burst_every_ms}], else: :ok
+  end
+
+  def on_timer({:burst_over, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # A portal where one of the players stands: who stays there is hit when its cast ends.
+  defp burst(ctx) do
+    case Context.players_in_range(ctx, @escape_way, @escape_range) do
+      [] ->
+        []
+
+      players ->
+        %{position: position} = Enum.random(players)
+        tag = {:burst, System.unique_integer([:positive])}
+        level = Expedition.creature_level(@world, ctx)
+
+        [
+          {:spawn, @portal, position, [tag: tag, count: 1, level: level, faction: @portal_faction]},
+          # It explodes; it does not fight.
+          {:set_flags, {:spawned, tag}, %{passive: true, stationary: true, invulnerable: true}},
+          {:auto_attack, {:spawned, tag}, false},
+          {:cast, {:spawned, tag}, @burst[Expedition.difficulty(ctx)], {:spawned, tag}},
+          {:timer, {:burst_over, tag}, @portal_ms}
+        ]
+    end
   end
 
   defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
@@ -309,6 +351,7 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
     end
   end
 
-  defp special(25), do: [{:teleport, :players, {:world_location, @start}}]
+  defp special(@escape), do: [{:timer, :burst, @burst_every_ms}]
+  defp special(25), do: [{:despawn, {:creature_id, @portal}}, {:teleport, :players, {:world_location, @start}}]
   defp special(_), do: []
 end
