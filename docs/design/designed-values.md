@@ -32956,3 +32956,18 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Reports about players (2027-01-01)
+
+What the server does with the client's Report Player window ([Reports about players](player-reports.md)). Where:
+`BezgelorDb.PlayerReports`, `BezgelorWorld.Social.ReportPlayer`, `BezgelorPortalWeb.Admin.PlayerReportsLive`. Tests:
+`apps/bezgelor_db/test/player_reports_test.exs`, `apps/bezgelor_world/test/bug_report/player_report_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Reason and source numbers | 0 to 3 and 0 to 11, in the order of the Lua names | `reference` | Two tables of the client (build 16042), at 0x140c33860 and 0x140c34b50 |
+| New reports an account may file | 20 in an hour | `designed` | The same as for bug reports. A chat full of spam is reported in far fewer |
+| The same report again | counted on the open one | `designed` | The window can be sent again at once; staff need one row, and the number |
+| Reported text kept | the first 4,000 characters | `designed` | Holds a mail's subject and text |
+| Statuses | open, action taken, no action | `designed` | What a person can decide. No number of reports does anything by itself |
+| Chat log beside a report | 10 minutes before to 1 minute after, the newest 30 lines | `designed` | Enough to see what the line answered; the log is written in batches, so the line can carry a slightly later time |

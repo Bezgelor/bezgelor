@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Handler.BugReportHandler do
   @moduledoc """
-  The client's two report windows (docs/design/bug-reports.md, "The client's windows").
+  The client's two report windows (docs/design/bug-reports.md, "The client's windows"). A report about
+  a player goes to the staff queue (`BezgelorWorld.Social.ReportPlayer`, docs/design/player-reports.md).
 
     * `BugReportHandler.Window` - ClientReportBug (0x0830), the Report a Bug window of the
       Interface menu: a BugSubcategory id, the picked unit and quest, up to 500 characters of
@@ -87,6 +88,8 @@ defmodule BezgelorWorld.Handler.BugReportHandler do
       {:ok, packet, _reader} ->
         reason = ClientIncidentReport.reason(packet)
         source = ClientIncidentReport.source(packet)
+
+        BezgelorWorld.Social.ReportPlayer.file(session, packet)
 
         Logger.info(
           "[BugReport] player report: #{reason} (#{source}), target character #{packet.character_id}" <>

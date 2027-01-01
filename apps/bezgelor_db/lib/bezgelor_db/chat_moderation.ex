@@ -83,6 +83,28 @@ defmodule BezgelorDb.ChatModeration do
 
   defp escape(text), do: String.replace(text, ["\\", "%", "_"], &"\\#{&1}")
 
+  @doc """
+  What a character wrote in the `minutes` before `until`, oldest first, at most the newest 30 lines:
+  channel lines, and of its whispers only those to `reader_id`. For a report about a player: the
+  whispers to others are nobody's business there.
+  """
+  @spec lines_before(integer(), integer() | nil, DateTime.t(), pos_integer()) :: [ChatLog.t()]
+  def lines_before(character_id, reader_id, %DateTime{} = until, minutes) do
+    since = DateTime.add(until, -minutes * 60, :second)
+
+    from(l in ChatLog,
+      where:
+        l.sender_character_id == ^character_id and l.inserted_at >= ^since and l.inserted_at <= ^until,
+      where:
+        (is_nil(l.recipient_character_id) and is_nil(l.recipient_name)) or
+          l.recipient_character_id == ^(reader_id || 0),
+      order_by: [desc: l.inserted_at, desc: l.id],
+      limit: 30
+    )
+    |> Repo.all()
+    |> Enum.reverse()
+  end
+
   @doc "Delete log rows older than `days` days; returns how many."
   @spec prune_logs(non_neg_integer()) :: non_neg_integer()
   def prune_logs(days) do

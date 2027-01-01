@@ -186,8 +186,9 @@ for staff; the "ignore this player" box is read but not acted on yet.
 * **Report Player**: addon `ReportPlayer`, `ClientIncidentReport`, pack function at 0x14009fd30
   (struct size 48): identity (14 + 64 bits), reason (3 bits: Spam, Bot, Cheat, AFK), source
   (4 bits: Default, Mail, FriendRequest, PartyRequest, InWorld, Chat, GuildRequest, PvpMatch,
-  TradeRequest, AccountFriendRequest, NeighborRequest, Overturn), name (wide string), a 64-bit id,
-  a 32-bit id and a bit for "ignore this player".
+  TradeRequest, AccountFriendRequest, NeighborRequest, Overturn), text (wide string), a 64-bit id,
+  a 32-bit float and a bit for "ignore this player". What each holds, and the staff queue the reports go to:
+  [Reports about players](player-reports.md).
 
 Both readers are tested against byte layouts written the way the pack functions write them.
 They are client-to-server messages, so the client oracle (which runs the client's unpack

@@ -83,6 +83,10 @@ defmodule BezgelorPortalWeb.AdminEvents do
       "reset_instance" => "instances.close",
       "teleport_into" => "characters.teleport"
     },
+    Admin.PlayerReportsLive => %{
+      "filter" => :open,
+      "handle" => "reports.handle"
+    },
     Admin.ChatLive => %{
       # The page shows only the tabs the account's keys allow, and refuses any other.
       "change_tab" => :open,
