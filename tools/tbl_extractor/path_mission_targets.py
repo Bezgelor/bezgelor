@@ -37,8 +37,9 @@ came from server scripts and spawn data. What this derives, and from what:
   list (reference: the creatures Jabbithole recorded for the mission,
   scan_targets_reference.json, written by
   tools/ground_truth/jabbithole_scan_targets.py), exactly, whenever every creature
-  in it has a spawn in our data and enough of them for the mission's scans
-  (scans_needed) stand within 600 units of its location: the archive names a
+  in it has a spawn in our data, or comes with the waves of a holdout (those stand
+  nowhere: 1056's four Dreg attack the beacon of 1766), and enough of them for the
+  mission's scans (scans_needed) stand within 600 units of its location: the archive names a
   creature by name, so an id of it can be a namesake elsewhere (709's control
   panels). Otherwise creatures of the episode's world within 600 units of the
   location whose name holds the mission title's first word ("BIOLOGY: Skeech
@@ -365,6 +366,8 @@ def main(db_dir, out_dir):
             tagged[mid].append(cid)
         for mid in re.findall(r"\bm(\d{1,4})\b", row["description"] or ""):
             lower_tagged[int(mid)].append(cid)
+    # Those that come with the waves of a holdout: they have no place of their own, yet stand in the world.
+    in_waves = {c for mid, m in missions.items() if m["pathMissionTypeEnum"] == 0 for c in tagged[mid]}
     beacons = collections.defaultdict(list)
     for cid, row in c2.items():
         if row.get("pathMissionIdSoldier"):
@@ -493,7 +496,7 @@ def main(db_dir, out_dir):
             near = sum(1 for c in recorded for w, p in stands[c]
                        if l and w == l["world"] and math.dist(p, l["position"]) <= SCAN_RADIUS)
             tagged_targets = targets and basis == "derived"
-            if recorded and not tagged_targets and all(stands[c] for c in recorded) and near >= max(needed, 1):
+            if recorded and not tagged_targets and all(stands[c] or c in in_waves for c in recorded) and near >= max(needed, 1):
                 targets = recorded
                 basis = "reference (Jabbithole archive)"
                 provenance = "reference"

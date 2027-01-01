@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
       uiFlags 0x80, so the client lets a player select one only when it offers a scan of it, and it offers one
       only for a unit it was told is an objective of the survey (ServerPathScientistAddSpecimenSurveyToCreature);
     * "ANALYSIS: Power of the Resonator" (3242; report 3545): towers, controllers, panel, keypad;
-    * "ARCHAEOLOGY: Gigantic Ancient Remains" (814): a bone's scan sets its own bit, so the other stays open.
+    * "ARCHAEOLOGY: Gigantic Ancient Remains" (814): a bone's scan sets its own bit, so the other stays open;
+    * "BIOLOGY: Dreg Decryption" (1056): the Dreg of the camp count, those in the laboratory's tubes do not.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -203,6 +204,25 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
     advance(zone, guid, 1103, :complete)
     assert flags(zone, guid, 1103).completed
     refute Enum.any?(merchants, &hidden?(zone, guid, &1))
+  end
+
+  # The archive records the Dreg of the camp for 1056, not the Dreg Experiments (33370) in the tubes below it. A mark on
+  # a tube tells the player to scan a unit the mission was not about.
+  test "the scanbot marks the Dreg of the camp, and none in the laboratory's tubes" do
+    tube_at = {-7036.722, -1045.079, -897.6528}
+    {zone, guid} = scientist_at(870, 622, tube_at, 9_101_056, faction: 166)
+    tube = unit(zone, 33_370, tube_at)
+    _ = collect_packets(300)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+
+    marked =
+      for {:server_path_scientist_unit_scan_parameters, data} <- collect_packets_for(4_000),
+          [unit, _, 1] <- [read(data, [32, 32, 1])],
+          do: unit
+
+    camp = for c <- creatures_of(zone, 24_140, tube_at, 250.0), do: c.entity.guid
+    assert Enum.any?(camp, &(&1 in marked))
+    refute tube in marked
   end
 
   # "Power Outage" (3156): a wire is gone for the scientist who scanned it (prerequisite 23245).
