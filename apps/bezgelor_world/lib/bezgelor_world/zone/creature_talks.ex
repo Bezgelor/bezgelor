@@ -62,7 +62,7 @@ defmodule BezgelorWorld.Zone.CreatureTalks do
   def part(entry, _talk, _turn), do: entry
 
   defp person(%{ai: %{state: :idle, patrol_enabled: false}} = c) do
-    with %{} = entry <- BezgelorData.AmbientEmotes.get(c.entity.creature_id),
+    with %{} = entry <- Creatures.ambient_entry(c),
          true <- AmbientEmotes.talks?(entry),
          true <- stays?(c) do
       {yaw, _, _} = c.entity.rotation

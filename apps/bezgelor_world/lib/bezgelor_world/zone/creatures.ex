@@ -3316,7 +3316,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       not CreatureRest.rests?(c) and
       not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
-         BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
+         ambient_entry(c) == nil)
   end
 
   defp quiet_idle?(_c, _scan?, _now), do: false
@@ -3399,16 +3399,36 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc """
+  The ambient emotes of this creature (`BezgelorData.AmbientEmotes`), or nil. Those of our choice are one list for all of a kind, but a
+  drink is made sitting: only who was captured in a pose drinks (the capture has a StandState of such a unit, without its value),
+  and not the one of them who stands at the bar.
+  """
+  @spec ambient_entry(map()) :: BezgelorData.AmbientEmotes.entry() | nil
+  def ambient_entry(%{entity: %{creature_id: creature_id}} = c) do
+    case BezgelorData.AmbientEmotes.get(creature_id) do
+      %{within: _} = ours ->
+        if captured_posed?(c), do: ours, else: BezgelorCore.AmbientEmotes.standing(ours)
+
+      entry ->
+        entry
+    end
+  end
+
+  defp captured_posed?(c) do
+    Enum.any?((Map.get(c, :spawn_def) || %{})[:stat_overrides] || [], &match?(%{stat_id: 12}, &1))
+  end
+
   # Are its gestures our choice?
   defp ours?(%{entity: %{creature_id: id}}),
     do: match?(%{within: _}, BezgelorData.AmbientEmotes.get(id))
 
   defp play_ambient_emote(cs, guid, players, now) do
-    with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
+    with %{ai: %{state: state}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
          false <- emote_not_due?(c, now),
-         %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
+         %{gap_ms: gap} = entry <- ambient_entry(c),
          true <- may_emote?(c, now) and not posed?(entry, c),
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
          false <- state == :wandering and Map.has_key?(c, :wander),
@@ -3429,9 +3449,18 @@ defmodule BezgelorWorld.Zone.Creatures do
         if watchers == %{} do
           c
         else
-          play_emote(guid, BezgelorCore.AmbientEmotes.pick(entry), watchers)
-          c = Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
-          if watchers == :all, do: c, else: Map.put(c, :emote_for, watchers)
+          emote = BezgelorCore.AmbientEmotes.pick(entry)
+          play_emote(guid, emote, watchers)
+
+          # Who eats or drinks where it sits isn't stood up between two sips. (One that walks is, or it would slide along.)
+          sits? = BezgelorCore.AmbientEmotes.stays_seated?(entry, emote)
+
+          if sits? and stands?(c, now) and CreatureTalks.stays?(c) do
+            Map.drop(c, [:emote_ends_at, :emote_for])
+          else
+            c = Map.put(c, :emote_ends_at, now + BezgelorCore.AmbientEmotes.hold_ms(gap))
+            if watchers == :all, do: c, else: Map.put(c, :emote_for, watchers)
+          end
         end
 
       if next_at == Map.get(c, :next_emote_at) and what == :wait,

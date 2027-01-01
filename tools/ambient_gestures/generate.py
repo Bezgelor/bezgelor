@@ -46,7 +46,7 @@ OUT = os.path.join(captured.DATA, 'creature_gestures.json')
 RANGE = 80          # m: a gesture is played only for the players this near (the server sends people up to 200 m)
 # Emotes rows by the animation they play (ModelSequence.description, Default_...): all of them made standing.
 GESTURES = {75: 'Talk', 113: 'Emote_Laugh', 116: 'Emote_No', 117: 'Emote_Shrug', 118: 'Emote_Yes', 122: 'Emote_Point', 124: 'Emote_Wave'}
-# Raises a cup and lowers it, standing (Default_Emote_Drink_Loop, the cup by its VisualEffect): only for who has recorded fellows of its own series.
+# Drinks, sitting (Default_Emote_Drink_Loop, the cup by its VisualEffect; the server gives it to those captured in a pose, and they stay seated): only for who has recorded fellows of its own series.
 DRINK = 381
 # No gesture of ours, but no reason against one either: Default_Stand and Default_Ready, and what is made standing and looks odd without
 # its occasion: cheer, applaud, beckon, bow, shout, salute.

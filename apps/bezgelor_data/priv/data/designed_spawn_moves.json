@@ -1210,6 +1210,114 @@
    "stand_state": 9,
    "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
    "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36627,
+   "from": [
+    -2374.311,
+    -772.0698,
+    -3494.723
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36627,
+   "from": [
+    -2371.434,
+    -772.0372,
+    -3507.444
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36628,
+   "from": [
+    -2369.636,
+    -772.0269,
+    -3500.319
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36628,
+   "from": [
+    -2376.458,
+    -772.0469,
+    -3503.099
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36628,
+   "from": [
+    -2377.553,
+    -772.0425,
+    -3500.555
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36629,
+   "from": [
+    -2366.534,
+    -772.5366,
+    -3493.442
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a bench of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36635,
+   "from": [
+    -2365.358,
+    -772.6059,
+    -3496.325
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a bench of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 36635,
+   "from": [
+    -2368.649,
+    -772.4664,
+    -3492.461
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a bench of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 49126,
+   "from": [
+    -2377.394,
+    -772.0292,
+    -3487.506
+   ],
+   "stand_state": 1,
+   "label": "Lightreach Patron - The Emperor's Blessing, Ellevar",
+   "basis": "derived (GitHub #4626): sits (StandState 1, Default_Sit) instead of standing on the seat. The capture has this unit exactly on top of a chair of the client's map and in some pose (a StandState whose value is lost), which it has of no patron who stands on the floor. That the pose is this one: the recorded patrons beside it only drink, and that is made sitting. The place is the capture's."
   }
  ]
 }
