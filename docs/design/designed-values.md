@@ -3792,6 +3792,14 @@ Within each area the most gameplay-relevant entries come first.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
   comes after eating). Where: `spell/food_buffs.ex`, `spell/designed_links.ex`
   `on_finish/1`. Status: derived, designed.
+- **A meal restores Focus** (2027-01-01, #4583). Each pulse of crafted food and of the plain food of vendors (Spell4 82351, reached by 17
+  channels that 312 items cast) promises health and Focus. The Focus row (216690, VitalModifier) has no amount in
+  dataBits01 but a parameter of type 18 (ItemBudget) with the value 4, and the server gave 0. It gives the level budget times 4 now, rounded: 32
+  at level 10, **80 at level 50**. Basis: reference, the amount the client prints in the tooltip (0x1404de8d0 and 0x140565600; the
+  level budget is not multiplied by a property's valuePerPoint there, as the row is no type 11); the older food rows have a plain 80.
+  Three more rows give Focus by this parameter and still give nothing: the PvP gadget Recover (161906) and the runes Harmony (215640) and
+  Reserve Capacitor (216619). They change what a healer can do in a fight and were not part of the report. Where: `spell/caster.ex`
+  (`@meal_focus_rows`). Status: reference; not checked in a client.
 - **Preparation gives its buff when its channel ends, early or not** (issue 2050).
   The Stalker's Preparation (Spell4Base 32921) promises an Empower and
   a Defense "at the end of the channel" (texts 463323, 514962-514976). Both are effects of
