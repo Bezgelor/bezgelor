@@ -9865,7 +9865,8 @@ first; everything after them is ours and gives way to any recording of the event
   The spells have no action bar tooltip; the objective naming the spell is the link (Fire Brigade's 26731 has
   none either). Reach: the spell's targetMaxRange (10 m for 39937); 28755 has none, so the default 25 m
   applies (ours). As for the other zone abilities, a cast counts for the nearest unused unit in reach and
-  takes it out of view (the warned citizen leaves). The rule finds no other quest, so the link is the rule,
+  takes it out of view (the warned citizen runs off: "Evacuate Tempest Refuge"). The rule finds no other quest, so the
+  link is the rule,
   with no switch. Status: designed, client check pending.
 
 - **Quest abilities with an Activate effect (2026-12-06).** `tools/quest_zone_abilities.py`'s fifth
@@ -14931,6 +14932,23 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     and pay nothing, as the quest characters we placed (`DesignedSpawns`, `@people`).
   Where: `CITIZENS` in `tools/designed_spawns/generate.py`, `designed_spawns.json` (roles `citizen` and `talker`), `idle_wander.json`. Test:
   `zone/thayd_citizens_test.exs`. Not tried in a client. Status: designed.
+
+## Evacuate Tempest Refuge (quest 5207)
+
+- **A citizen shouted at answers and runs for the Chronicle House** (2026-12-22, `Scripts.EvacuateTempestRefuge`). The
+  shout (Spell4 28755) only signals retail's server script. The tables give where the citizens go: the quest text names
+  the town's Chronicle House, and WorldLocation2 15573, the row after the objective's marker 15572, stands at its
+  entrance (WorldZone 1121) and is named by no table. They give four answers that no table names either (LocalizedText
+  180533 to 180536, the last "The Chronicle House, you say?"). Ours: which answer (at random), said 0.3 s after the
+  shout, the run from 1.5 s on at 6 m/s straight over the ground, and that the runner goes from view 6.5 s after the
+  shout. The runner is a copy for the player alone; the citizen is used up for the player as before. Three lines about
+  the Chronicle House (181422 to 181424) are not used: nothing says who speaks them. Status: derived (the place, the
+  lines), guess (the choice, the times, the way).
+- **The evacuated citizens stand in the house** (2026-12-22, `designed_scenery.json`). Creature2 21051 and 21052 ("Q5207
+  (Comp)") are shown once the quest is achieved, and no capture has them. Four stand on the floor of the Chronicle House,
+  at the height of its captured furniture. Status: derived (who, when, which house), guess (the number, the places).
+- **Not built: the fires and the debris.** The Fire of Fire Brigade (Creature2 17629, shown during 4757) exists, but no
+  table or capture gives a place for one, and no row describes debris or a burning citizen who moves.
 
 ## Wounded quest units
 

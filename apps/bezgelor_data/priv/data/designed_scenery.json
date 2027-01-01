@@ -18243,6 +18243,110 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21051,
+   "entity_type": 0,
+   "position": [
+    5209.5,
+    -884.2,
+    -2346.5
+   ],
+   "rotation": [
+    2.4,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 25727,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 300000,
+   "quest_id": 5207,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Tempest Refuge Citizen (Creature2 21051, \"Q5207 (Comp)\", shown once Evacuate Tempest Refuge 5207 is achieved): \"the citizens of Tempest Refuge are safe in the town's Chronicle House\" (LocalizedText 180378). Inside the house (WorldZone 1121 Tempest Chronicle House), on the floor its captured cots, chair and couch and WorldLocation2 13029 and 13456 stand on (y -884.2). The number (four) and the exact places are a guess.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21052,
+   "entity_type": 0,
+   "position": [
+    5211.2,
+    -884.2,
+    -2348.3
+   ],
+   "rotation": [
+    -0.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 25770,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 300000,
+   "quest_id": 5207,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Tempest Refuge Citizen (Creature2 21052, \"Q5207 (Comp)\", shown once Evacuate Tempest Refuge 5207 is achieved): \"the citizens of Tempest Refuge are safe in the town's Chronicle House\" (LocalizedText 180378). Inside the house (WorldZone 1121 Tempest Chronicle House), on the floor its captured cots, chair and couch and WorldLocation2 13029 and 13456 stand on (y -884.2). The number (four) and the exact places are a guess.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21051,
+   "entity_type": 0,
+   "position": [
+    5206.2,
+    -884.2,
+    -2350.0
+   ],
+   "rotation": [
+    0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 25731,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 300000,
+   "quest_id": 5207,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Tempest Refuge Citizen (Creature2 21051, \"Q5207 (Comp)\", shown once Evacuate Tempest Refuge 5207 is achieved): \"the citizens of Tempest Refuge are safe in the town's Chronicle House\" (LocalizedText 180378). Inside the house (WorldZone 1121 Tempest Chronicle House), on the floor its captured cots, chair and couch and WorldLocation2 13029 and 13456 stand on (y -884.2). The number (four) and the exact places are a guess.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21052,
+   "entity_type": 0,
+   "position": [
+    5208.6,
+    -884.2,
+    -2356.8
+   ],
+   "rotation": [
+    3.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 25774,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 15,
+   "respawn_time_ms": 300000,
+   "quest_id": 5207,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Tempest Refuge Citizen (Creature2 21052, \"Q5207 (Comp)\", shown once Evacuate Tempest Refuge 5207 is achieved): \"the citizens of Tempest Refuge are safe in the town's Chronicle House\" (LocalizedText 180378). Inside the house (WorldZone 1121 Tempest Chronicle House), on the floor its captured cots, chair and couch and WorldLocation2 13029 and 13456 stand on (y -884.2). The number (four) and the exact places are a guess.",
+   "provenance": "derived"
   }
  ]
 }
