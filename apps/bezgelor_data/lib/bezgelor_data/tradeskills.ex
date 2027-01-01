@@ -264,14 +264,25 @@ defmodule BezgelorData.Tradeskills do
 
   @doc """
   Can an item be salvaged by its type and power level? True when a Salvage row
-  has its Item2Type at that power level, or when SalvageException names the
-  item (any level). The table lists 30 item types (armour, weapons, shields,
-  attachments, support systems, implants, decor) at power levels 5 to 120.
+  of its Item2Type is at that power level or below (`salvage_level/2`), or when
+  SalvageException names the item (any level). The table lists 30 item types
+  (armour, weapons, shields, attachments, support systems, implants, decor) at
+  power levels 5 to 120.
   """
   @spec salvageable?(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: boolean()
   def salvageable?(item_id, type_id, power_level) do
-    MapSet.member?(salvage_index().levels, {type_id, power_level}) or Map.has_key?(salvage_index().exceptions, item_id)
+    salvage_level(type_id, power_level) != nil or
+      Map.has_key?(salvage_index().exceptions, item_id)
   end
+
+  @doc """
+  The level of the Salvage row an item of a type and power level takes: the best one that is not above the item, as
+  the client looks it up (WildStar64 `0x1404aa7d0`). Nil for an item below the type's lowest row, and for a type
+  without rows. Above 50 the rows have gaps: a power level 58 item takes the row of level 56.
+  """
+  @spec salvage_level(non_neg_integer(), non_neg_integer()) :: non_neg_integer() | nil
+  def salvage_level(type_id, power_level),
+    do: salvage_index().levels |> Map.get(type_id, []) |> Enum.find(&(&1 <= power_level))
 
   @doc "Is this Item2Type one the Salvage table lists (the gear types: armour, weapons, shields, attachments, support systems, implants, decor)?"
   @spec salvage_type?(non_neg_integer()) :: boolean()
@@ -282,15 +293,19 @@ defmodule BezgelorData.Tradeskills do
   def salvage_exception(item_id), do: Map.get(salvage_index().exceptions, item_id)
 
   defp salvage_index do
-    case :persistent_term.get({__MODULE__, :salvage_index}, nil) do
+    case :persistent_term.get({__MODULE__, :salvage_rows}, nil) do
       nil ->
+        rows = Enum.filter(Store.list(:salvage), &(&1.item2TypeId != 0))
+
         index = %{
-          types: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: r.item2TypeId),
-          levels: for(r <- Store.list(:salvage), r.item2TypeId != 0, into: MapSet.new(), do: {r.item2TypeId, r.level}),
+          types: MapSet.new(rows, & &1.item2TypeId),
+          # The highest first
+          levels:
+            rows |> Enum.sort_by(& &1.level, :desc) |> Enum.group_by(& &1.item2TypeId, & &1.level),
           exceptions: Map.new(Store.list(:salvage_exceptions), &{&1.item2Id, &1})
         }
 
-        if index.levels != MapSet.new(), do: :persistent_term.put({__MODULE__, :salvage_index}, index)
+        if index.levels != %{}, do: :persistent_term.put({__MODULE__, :salvage_rows}, index)
         index
 
       index ->
