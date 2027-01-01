@@ -425,6 +425,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     39_170 => {"Strainpod", "Strainpod Proximity"},
     39_679 => {"Strain Mine", "Strain Mine"},
     23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"},
+    26_731 => {"Snow Devil - Whitevale Tract 4", "Knockback"},
     32_376 => {"w1627 - Fire Hazard", "Flame Spout"},
     32_377 => {"w1627 - Electrified Puddle", "Puddle Shock"}
   }
@@ -572,6 +573,19 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     {caught, [_]} = Hazards.cast(trap, near, 0)
     {free, []} = Hazards.cast(caught, away, 12_000)
     assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, near, 25_000)
+  end
+
+  # The Snow Devil (#3224) takes who comes within the 8 m of its own spell's circle, once until they have left it.
+  test "a Snow Devil takes a player who comes into its circle once, and again when they come back" do
+    assert [%{param00: 8.0}] = BezgelorData.Store.get_spell4_telegraphs(32_137)
+    {devil, near} = in_reach(26_731, {1000.5, 10.0, 1000.0})
+    at = fn distance -> put_in(near[@player][:position], {1000.5 + distance, 10.0, 1000.0}) end
+
+    assert {^devil, []} = Hazards.cast(devil, at.(8.6), 0)
+    assert {caught, [{_, %{spell4_id: 32_138, target_id: @player}}]} = Hazards.cast(devil, at.(8.4), 0)
+    assert {caught, []} = Hazards.cast(caught, at.(3.0), 5_000)
+    assert {free, []} = Hazards.cast(caught, at.(50.0), 6_000)
+    assert {_, [{_, %{target_id: @player}}]} = Hazards.cast(free, at.(8.0), 7_000)
   end
 
   # The trap is a plant drawn as an attached effect: the unit is an invisible box with no pose of its own, so it never
