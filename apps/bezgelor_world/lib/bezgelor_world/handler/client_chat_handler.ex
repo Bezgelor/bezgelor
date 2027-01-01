@@ -287,7 +287,7 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
   def run_command(line, via, state) do
     parts = String.split(line)
     verb = List.first(parts)
-    player? = verb in BezgelorWorld.PlayerCommands.verbs()
+    player? = verb in BezgelorWorld.PlayerCommands.verbs() or BezgelorWorld.ModuleCommands.command?(verb)
     access = access(parts, state)
 
     Logger.debug("[Commands] #{inspect(verb)} via #{via}",
@@ -694,7 +694,9 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
         reply(
           state,
           server_line() <>
-            "For everyone (each answers help): /c bug | /c idea | /c remember | /c stuck | /c where | /c leave | /c why | /c known | /c news | /c progress. " <>
+            "For everyone (each answers help): /c bug | /c idea | /c remember | /c stuck | /c where | /c leave | /c why | /c known | /c news | /c progress" <>
+            BezgelorWorld.ModuleCommands.help() <>
+            ". " <>
             "Commands: /c teleport coordinates <x> <y> <z> [world] | /c teleport location <id> | " <>
             "/c teleport transmat <name> | /c tp npc <name or id> | /c tp quest <id or title> | /c tp next [id or title] | /c tp challenge <id or title> | " <>
             "/c quest add|prep|complete|finish|reset|info <id or title> | /c quest step <id or title> <step> | /c quest list | /c quest setup <id or title> [reset] [level [n]] [prep|add] [go|next] | " <>
@@ -734,8 +736,12 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       [] ->
         {[], state}
 
-      [name | _] ->
-        reply(state, "Unknown command: #{name}")
+      # A command of a server module (BezgelorWorld.ModuleCommands), or nobody's.
+      [name | args] ->
+        case BezgelorWorld.ModuleCommands.run(name, args, state.session_data) do
+          {:ok, lines} -> {Enum.flat_map(lines, &system/1), state}
+          :none -> reply(state, "Unknown command: #{name}")
+        end
     end
   end
 

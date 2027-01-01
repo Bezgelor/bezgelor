@@ -5,7 +5,7 @@ rule, a bot. Operators compile the modules they want into their build and switch
 admin portal. A module that is switched off is never called, and a call site that no module uses costs one
 `:persistent_term` read.
 
-This page covers what exists today (hook API 1.1.0). It grows with the hooks. To write a module, start with
+This page covers what exists today (hook API 1.2.0). It grows with the hooks. To write a module, start with
 [Writing a server module](authoring.md).
 
 ## What is there
@@ -14,10 +14,10 @@ This page covers what exists today (hook API 1.1.0). It grows with the hooks. To
 |---|---|
 | `apps/bezgelor_module_api` | `Bezgelor.Module` (the behaviour), the hook payload structs, `Bezgelor.Hooks` (the dispatch the game calls) and the settings schema. A module depends on this app. |
 | `apps/bezgelor_modules` | The registry `Bezgelor.Modules`: which modules are compiled in, which a realm has enabled, their settings, and the dispatch table. |
-| `apps/bezgelor_mod_*` | The modules themselves: `bezgelor_mod_xp_rates` and `bezgelor_mod_account_achievements`. |
+| `apps/bezgelor_mod_*` | The modules themselves. The official ones are described below. |
 | `config/modules.exs` | The manifest: the modules compiled into this build. |
 
-Hooks in 1.1.0. A **filter** changes a value, a **check** answers whether something may happen, an **event** tells
+Hooks in 1.2.0. A **filter** changes a value, a **check** answers whether something may happen, an **event** tells
 what happened:
 
 | Hook | Kind | Called from |
@@ -29,12 +29,17 @@ what happened:
 | `vendor_stock` | filter, warm | `BezgelorWorld.Vendor.open/2`, as a vendor's shop opens; a filter adds or removes entries (`Bezgelor.Hooks.VendorStock`). Core then drops entries the client has no item row for, retired items and repeats, keeps at most 200 and renumbers; prices stay the client's |
 | `market_listed` | event | `BezgelorWorld.Marketplace.after_commit/4`, when an auction is listed or a commodity order rests on the book after matching (`Bezgelor.Hooks.MarketListed`: `kind`, `item_id`, `character_id`, `quantity`, `price`, `side`, `order_id` or `auction_id`, `min_bid`, `buyout`) |
 | `market_traded` | event | the same, when a commodity trade fills or an auction sells (`Bezgelor.Hooks.MarketTraded`: `kind`, `item_id`, `quantity`, `amount`, `fee`, `buyer_character_id`, `seller_character_id`) |
-| `may_equip` | check, warm | `ItemMoveHandler` and `ItemSplitHandler`, before an item is worn. Bags are not asked about, and what is worn already stays on (`Bezgelor.Hooks.MayEquip`) |
+| `may_equip` | check, warm | `ItemMoveHandler` and `ItemSplitHandler`, before an item is worn. Bags are not asked about, and what is worn already stays on; `runes` is how many runes are in the item (`Bezgelor.Hooks.MayEquip`) |
 | `may_install_rune` | check, warm | `BezgelorWorld.Runecrafting.install/2`, for the runes that are new in the item (`Bezgelor.Hooks.MayInstallRune`) |
 | `may_interact` | check, warm | `kind` says what: `:trade`, `:group`, `:mail` (credits and items; letters always go), `:market`, `:group_finder` (`Bezgelor.Hooks.MayInteract`) |
 | `player_death` | filter, cold, and event | `BezgelorWorld.Zone.DeathHooks.for_modules/3`, as a character dies. A filter may take experience (`xp_loss`, a share of the level, never below its start) and say a line (`message`). The event has the death as the filters left it (`Bezgelor.Hooks.PlayerDeath`) |
 | `rest_accrual` | filter, warm | `BezgelorProtocol.RestedXp.allowed/3`, before rested experience goes into the pool: the time offline, a rest tick at home, an item. A filter can only give less (`Bezgelor.Hooks.RestAccrual`) |
 | `character_deleted` | event | `BezgelorDb.Characters`, once a character's deletion is stored (`Bezgelor.Hooks.CharacterDeleted`) |
+| `player_login` | event | `BezgelorWorld.Progress.Tracker`, once for each time a player signs in with a character, as it enters its first world (`Bezgelor.Hooks.PlayerLogin`) |
+| `character_level_up` | event | the same, when a character's level is higher than the last one; `from` and `level` may be more than one apart (`Bezgelor.Hooks.CharacterLevelUp`) |
+| `quest_completed` | event | the same, when a quest is handed in (`Bezgelor.Hooks.QuestCompleted`) |
+| `zone_explored` | event | the same, when the last piece of a zone's map is uncovered (`Bezgelor.Hooks.ZoneExplored`) |
+| `reputation_changed` | event | the same, when a reputation rises or falls, with the standing before and after, 0 to 10 (`Bezgelor.Hooks.ReputationChanged`) |
 | `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
@@ -65,8 +70,8 @@ end
 2. Add it to `config/modules.exs`, and to the `applications` of the release in the root `mix.exs`.
 3. Enable it in the admin portal, or from a console: `Bezgelor.Modules.enable(:xp_rates)`.
 
-Optional callbacks: `settings/0`, `filter/3`, `check/3`, `handle_event/3`, `migrations_path/0`, `on_enable/1`, `on_disable/1`,
-`on_settings_changed/2`, and `child_spec/1` for a module's own processes (started under
+Optional callbacks: `settings/0`, `filter/3`, `check/3`, `handle_event/3`, `commands/0` with `command/3`, `migrations_path/0`,
+`on_enable/1`, `on_disable/1`, `on_settings_changed/2`, and `child_spec/1` for a module's own processes (started under
 `Bezgelor.Modules.Supervisor`).
 
 ## Events
@@ -114,6 +119,26 @@ end
 * A check between two characters is asked once per pair. A module that binds one of the two looks at both ids.
 * Every call emits `[:bezgelor, :module, :check]` telemetry, with `denied?` beside what a filter's has.
 
+## Chat commands
+
+A module that defines `commands/0` and `command/3` answers `/c word` for every player:
+
+```elixir
+def commands, do: [{"ruleset", "Rules you can take on for a new character"}]
+
+@impl true
+def command("ruleset", args, %Bezgelor.Module.Caller{} = caller), do: ["Hello, #{caller.name}."]
+```
+
+* The lines it returns are told to the player. A command of the server with the same word comes first, so a module
+  cannot take one over. `/c help` names the modules' commands after the server's.
+* It runs in the player's own connection, and may use the database and the module API. `caller` says who typed it: the
+  character, its level and group, and whether it is in the world, dead or in combat. `Caller.worn/1` lists what it wears.
+* A form for staff asks `Caller.can?(caller, "characters.revive")`: the permission is looked up in the roles of the
+  account, and the line is written to the admin audit log, whatever the answer.
+* A command that raises tells the player that it did not work, and counts as an error: ten in a minute switch the
+  module's commands off. Every call emits `[:bezgelor, :module, :command]` telemetry.
+
 ## A module's own tables
 
 `migrations_path/0` (default `priv/migrations` of the module's app) names a directory of Ecto migrations. They run
@@ -147,7 +172,7 @@ has is listed as failed and cannot be enabled.
 
 ## Not yet
 
-The admin page and the player portal's list of active modules, the command registry, the contributions hook
+The admin page and the player portal's list of active modules, the contributions hook
 kind, `Bezgelor.ModuleCase.zone/2` (zone checks use `BezgelorWorld.TestHelpers`), payload fixtures recorded from
 real play (the fixtures are written by hand), and the other hooks. See the
 issue [#2252](https://github.com/jrimmer/bezgelor/issues/2252) for the stage plan.
@@ -192,6 +217,9 @@ through game state. Every call takes the module's context, `%{module: id, settin
   sends the mail (`module_rewards`), so a second call, a restart or two calls at once give `{:ok, :already_sent}`, and
   a mail that fails can be tried again. Rewards do not count against the daily caps. Call it from an event or the
   module's own process, never from a filter or a check.
+* `grant_title(ctx, character_id, title_id)`: a title for a player's character, online or not. A character that has it
+  keeps it, so the call may be repeated. Not from a filter or a check either.
+* `tell(ctx, character_id, text)`: a line in a character's chat. Nothing happens when it is not in the world.
 * `Bezgelor.Module.Api.Market`: `place_order/3` (commodity exchange), `post_auction/3`, `buy/3` and `bid/3`
   (auction house) as a module character. They are the transactions a player's request is, so fees, mail, expiry, the
   `market.*` events and the admin market pages work unchanged. Selling mints the item, counted against

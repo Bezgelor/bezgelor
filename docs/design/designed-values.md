@@ -32813,6 +32813,12 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
 - **A module's reward mail is paid once per key for all time, and does not count against the daily mint caps.** The
   key has at most 128 characters. Each reward can be paid once only, so the key is the cap. Where:
   `BezgelorDb.Modules.reward_once/5`. Status: designed (#2309).
+- **A module's chat command comes after the server's own, and is for every player; what is for staff is asked for by a
+  permission and written to the admin audit log.** Ten errors in a minute switch the module's commands off. Where:
+  `BezgelorWorld.ModuleCommands`, `Bezgelor.Hooks.command/3`. Status: designed (#2310).
+- **A module hears of a login once for each time a player signs in with a character, and of a level only when it is
+  higher than the last one.** Where: `BezgelorWorld.Progress.Tracker`, `Progress.ModuleEvents`. Status: designed
+  (#2310).
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

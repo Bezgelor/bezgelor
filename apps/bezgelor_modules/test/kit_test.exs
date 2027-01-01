@@ -95,6 +95,39 @@ defmodule Bezgelor.ModuleKitTest do
     def check(:may_equip, _item, _ctx), do: false
   end
 
+  defmodule NoCommand do
+    use Bezgelor.Module,
+      id: :no_command,
+      name: "Bad",
+      version: "1.0.0",
+      hook_api: "~> 1.2",
+      summary: "test"
+
+    @impl true
+    def hooks, do: []
+
+    @impl true
+    def commands, do: [{"greet", "Says hello."}]
+  end
+
+  defmodule TwoWords do
+    use Bezgelor.Module,
+      id: :two_words,
+      name: "Bad",
+      version: "1.0.0",
+      hook_api: "~> 1.2",
+      summary: "test"
+
+    @impl true
+    def hooks, do: []
+
+    @impl true
+    def commands, do: [{"greet me", "Says hello."}]
+
+    @impl true
+    def command(_word, _args, _caller), do: []
+  end
+
   defmodule BadSettings do
     use Bezgelor.Module,
       id: :bad_settings,
@@ -151,6 +184,11 @@ defmodule Bezgelor.ModuleKitTest do
   test "a hook declared as another kind than it is, or without its function, is refused" do
     assert {:error, ":may_equip is not a filter"} = result(CheckAsFilter, "hooks")
     assert {:error, "declares checks but defines no check/3"} = result(NoCheck, "hooks")
+  end
+
+  test "a chat command is one word, and the module has command/3 for it" do
+    assert {:error, "declares commands but defines no command/3"} = result(NoCommand, "commands")
+    assert {:error, "{\"greet me\"" <> _} = result(TwoWords, "commands")
   end
 
   test "a check that answers neither :ok nor a refusal fails" do

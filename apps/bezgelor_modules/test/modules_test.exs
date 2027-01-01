@@ -114,6 +114,43 @@ defmodule Bezgelor.ModulesTest do
     def check(_hook, _payload, _ctx), do: raise("always")
   end
 
+  defmodule Greeter do
+    use Bezgelor.Module,
+      id: :greeter,
+      name: "Greeter",
+      version: "0.1.0",
+      hook_api: "~> 1.2",
+      summary: "Has a chat command that greets and one that raises; test only"
+
+    @impl true
+    def hooks, do: []
+
+    @impl true
+    def commands, do: [{"greet", "Says hello."}, {"trip", "Raises."}]
+
+    @impl true
+    def command("greet", _args, caller), do: ["Hello, #{caller.name}."]
+    def command("trip", _args, _caller), do: raise("always")
+  end
+
+  defmodule Listener do
+    use Bezgelor.Module,
+      id: :listener,
+      name: "Listener",
+      version: "0.1.0",
+      hook_api: "~> 1.2",
+      summary: "Passes on an event; test only"
+
+    @impl true
+    def hooks, do: [event: [:player_login]]
+
+    @impl true
+    def handle_event(:player_login, event, state) do
+      send(:modules_test, {:heard, event.character_id})
+      {:ok, state}
+    end
+  end
+
   setup do
     Process.register(self(), :modules_test)
     previous = Application.get_env(:bezgelor_modules, :modules)
@@ -231,6 +268,49 @@ defmodule Bezgelor.ModulesTest do
       Modules.list()
       assert Enum.find(Modules.list(), &(&1.id == :broken_doorman)).off == [:may_equip]
       assert [{Doorman, :doorman, 10}] = Hooks.table()[{:check, :may_equip}]
+    end
+  end
+
+  test "enabling a module that runs starts it afresh, with one event process" do
+    Application.put_env(:bezgelor_modules, :modules, [Listener])
+    Modules.reload()
+    :ok = Modules.enable(:listener)
+    first = Process.whereis(Hooks.event_server(:listener))
+
+    assert :ok = Modules.enable(:listener)
+    assert status(:listener) == :enabled
+    assert Process.whereis(Hooks.event_server(:listener)) != first
+
+    Hooks.emit(:player_login, %Hooks.PlayerLogin{character_id: 7})
+    assert_receive {:heard, 7}
+    refute_receive {:heard, 7}, 50
+  end
+
+  describe "a module with chat commands" do
+    @caller %Bezgelor.Module.Caller{character_id: 1, name: "Example"}
+
+    setup do
+      Application.put_env(:bezgelor_modules, :modules, [Greeter])
+      Modules.reload()
+    end
+
+    test "has them while it is enabled" do
+      assert Hooks.command("greet", [], @caller) == :none
+      :ok = Modules.enable(:greeter)
+      assert Hooks.command("greet", [], @caller) == {:ok, ["Hello, Example."]}
+      assert Hooks.commands() == [{"greet", "Says hello."}, {"trip", "Raises."}]
+      :ok = Modules.disable(:greeter)
+      refute Hooks.command?("greet")
+    end
+
+    test "that keep raising loses them until it is enabled again" do
+      :ok = Modules.enable(:greeter)
+      for _ <- 1..10, do: assert({:ok, [_]} = Hooks.command("trip", [], @caller))
+      # the registry handles the cast; a call after it is ordered behind it
+      Modules.list()
+      refute Hooks.command?("trip")
+      :ok = Modules.enable(:greeter)
+      assert Hooks.command?("trip")
     end
   end
 

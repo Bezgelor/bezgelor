@@ -20,6 +20,9 @@ defmodule Bezgelor.Hooks do
   wins. The same rules hold. A check that raises or answers anything else counts as an error and as `:ok`, so a
   broken module never stops a player. Its telemetry is `[:bezgelor, :module, :check]`.
 
+  `command/3` runs a chat command of a module in the process of the player who typed it. That is a slow path: a command
+  may read and write the database.
+
   The table itself is written by `Bezgelor.Modules` on enable, disable and reload, never per call.
   """
 
@@ -33,13 +36,15 @@ defmodule Bezgelor.Hooks do
 
   @typedoc """
   `hook => [{module, id, priority}]`, sorted by priority, for filters; `{:check, hook}` the same for checks;
-  `{:event, hook} => [{id, process_name}]` for events.
+  `{:event, hook} => [{id, process_name}]` for events; `{:command, word} => [{module, id, help}]` for chat commands.
   """
-  @type table :: %{(atom() | {:check, atom()} | {:event, atom()}) => [tuple()]}
+  @type table :: %{
+          (atom() | {:check | :event, atom()} | {:command, String.t()}) => [tuple()]
+        }
 
   @doc "The hook API version modules are written against."
   @spec api_version() :: String.t()
-  def api_version, do: "1.1.0"
+  def api_version, do: "1.2.0"
 
   @doc "Is any enabled module filtering `hook`?"
   @spec any?(atom()) :: boolean()
@@ -52,6 +57,54 @@ defmodule Bezgelor.Hooks do
   @doc "Is any enabled module checking `hook`?"
   @spec check?(atom()) :: boolean()
   def check?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), {:check, hook})
+
+  @doc "Does an enabled module have the chat command `word` (`/c word`)?"
+  @spec command?(String.t()) :: boolean()
+  def command?(word), do: Map.has_key?(table(), {:command, word})
+
+  @doc "The chat commands of the enabled modules, `{word, help}`, by word."
+  @spec commands() :: [{String.t(), String.t()}]
+  def commands do
+    Enum.sort(for {{:command, word}, [{_module, _id, help} | _]} <- table(), do: {word, help})
+  end
+
+  @doc """
+  Run the chat command `word` with the words typed after it: `{:ok, lines}` for the player who typed it, or `:none`
+  when no enabled module has it. A command that breaks answers a line that says so, and counts as an error.
+  """
+  @spec command(String.t(), [String.t()], Bezgelor.Module.Caller.t()) ::
+          {:ok, [String.t()]} | :none
+  def command(word, args, caller) do
+    case Map.get(table(), {:command, word}) do
+      [{module, id, _help} | _] -> {:ok, run_command(module, id, word, args, caller)}
+      nil -> :none
+    end
+  end
+
+  defp run_command(module, id, word, args, caller) do
+    started = System.monotonic_time()
+
+    {lines, ok?} =
+      try do
+        lines = module.command(word, args, caller)
+
+        if is_list(lines) and Enum.all?(lines, &is_binary/1),
+          do: {lines, true},
+          else: raise(ArgumentError, "command returned #{inspect(lines)}, not a list of texts")
+      catch
+        kind, reason ->
+          failed(id, :command, kind, reason, __STACKTRACE__)
+          {["/c #{word} did not work. Please try again later."], false}
+      end
+
+    :telemetry.execute(
+      [:bezgelor, :module, :command],
+      %{duration: System.monotonic_time() - started},
+      %{module: id, command: word, ok?: ok?}
+    )
+
+    lines
+  end
 
   @doc "How many unread messages a module's event process may hold before events for it are dropped."
   @spec mailbox_limit() :: pos_integer()

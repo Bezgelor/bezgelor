@@ -11,6 +11,7 @@ defmodule Bezgelor.Hooks.Fixtures do
   alias Bezgelor.Hooks.{
     AchievementCompleted,
     CharacterDeleted,
+    CharacterLevelUp,
     InstanceCreated,
     MarketListed,
     MarketTraded,
@@ -18,11 +19,15 @@ defmodule Bezgelor.Hooks.Fixtures do
     MayInstallRune,
     MayInteract,
     PlayerDeath,
+    PlayerLogin,
     ProgressLoaded,
+    QuestCompleted,
+    ReputationChanged,
     RestAccrual,
     SpawnStats,
     VendorStock,
-    XpAward
+    XpAward,
+    ZoneExplored
   }
 
   @doc "The hook API version the fixtures are written for."
@@ -46,7 +51,12 @@ defmodule Bezgelor.Hooks.Fixtures do
       :may_interact,
       :player_death,
       :rest_accrual,
-      :character_deleted
+      :character_deleted,
+      :player_login,
+      :character_level_up,
+      :quest_completed,
+      :zone_explored,
+      :reputation_changed
     ]
 
   @doc "The hooks that are checks (`check/3`)."
@@ -61,7 +71,12 @@ defmodule Bezgelor.Hooks.Fixtures do
       :market_listed,
       :market_traded,
       :character_deleted,
-      :player_death
+      :player_death,
+      :player_login,
+      :character_level_up,
+      :quest_completed,
+      :zone_explored,
+      :reputation_changed
     ]
 
   @doc "The hooks that are filters (`filter/3`)."
@@ -220,7 +235,8 @@ defmodule Bezgelor.Hooks.Fixtures do
         quality: 4,
         family_id: 1,
         category_id: 1,
-        type_id: 1
+        type_id: 1,
+        runes: 2
       }
     ]
 
@@ -305,6 +321,60 @@ defmodule Bezgelor.Hooks.Fixtures do
         realm_id: BezgelorCore.Realm.id(),
         name: "Example",
         level: 20
+      }
+    ]
+
+  def payloads(:player_login),
+    do: [
+      %PlayerLogin{
+        character_id: 1,
+        account_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        name: "Example",
+        level: 20
+      }
+    ]
+
+  def payloads(:character_level_up),
+    do: [
+      %CharacterLevelUp{
+        character_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        name: "Example",
+        from: 9,
+        level: 10
+      }
+    ]
+
+  def payloads(:quest_completed),
+    do: [
+      %QuestCompleted{
+        character_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        level: 20,
+        quest_id: 6167
+      }
+    ]
+
+  def payloads(:zone_explored),
+    do: [
+      %ZoneExplored{
+        character_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        level: 20,
+        map_zone_id: 17
+      }
+    ]
+
+  def payloads(:reputation_changed),
+    do: [
+      %ReputationChanged{
+        character_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        faction_id: 260,
+        amount: 2_100.0,
+        standing: 6,
+        from: 5
       }
     ]
 

@@ -93,7 +93,9 @@ defmodule Bezgelor.Modules do
              enabled?,
              account_id
            ) do
-      mod = if enabled?, do: start(mod, state.realm_id), else: stop(mod, state.realm_id)
+      # Enabling one that runs starts it afresh: its processes can only be there once.
+      mod = if mod.status == :enabled, do: stop(mod, state.realm_id), else: mod
+      mod = if enabled?, do: start(mod, state.realm_id), else: mod
       state = put_in(state.modules[id], mod) |> rebuild()
       {:reply, if(match?({:failed, _}, mod.status), do: {:error, mod.status}, else: :ok), state}
     else
@@ -292,16 +294,28 @@ defmodule Bezgelor.Modules do
             {{:event, hook}, {mod.id, Hooks.event_server(mod.id)}}
           end
 
-        filters ++ checks ++ events
+        filters ++ checks ++ events ++ commands(mod)
       end)
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new(fn
-        {{:event, _} = key, entries} -> {key, entries}
+        {{kind, _} = key, entries} when kind in [:event, :command] -> {key, entries}
         {hook, entries} -> {hook, Enum.sort_by(entries, &elem(&1, 2))}
       end)
 
     Hooks.put_table(table)
     state
+  end
+
+  # The chat commands of a module, unless core switched them off for errors (`:command` in `off`).
+  defp commands(mod) do
+    if :command not in mod.off and function_exported?(mod.module, :commands, 0) and
+         function_exported?(mod.module, :command, 3),
+       do:
+         for(
+           {word, help} <- mod.module.commands(),
+           do: {{:command, word}, {mod.module, mod.id, help}}
+         ),
+       else: []
   end
 
   defp public(mod) do

@@ -28,6 +28,8 @@ defmodule Bezgelor.Module do
   | `filter/3` | per call | `filter(hook, payload, ctx) :: payload`; pure and fast (see `Bezgelor.Hooks`) |
   | `check/3` | per call | `check(hook, payload, ctx) :: :ok \| {:deny, text}`; the first refusal wins; `hooks/0` lists `check: [hook: priority]` |
   | `handle_event/3` | async | `handle_event(hook, payload, state) :: {:ok, state}`, in the module's own process; `hooks/0` lists `event: [hook]` |
+  | `commands/0` | enable | the module's chat commands, `[{word, help}]`; a command of the server with the same word wins |
+  | `command/3` | per call | `command(word, args, caller) :: [line]`, typed as `/c word args`; `caller` is a `Bezgelor.Module.Caller` |
   | `migrations_path/0` | enable | the directory of the module's Ecto migrations (default `priv/migrations` of its app), run in the Postgres schema `mod_<id>` |
   | `child_spec/1` | enable | the module's own processes, if any |
   | `on_enable/1`, `on_disable/1`, `on_settings_changed/2` | runtime | no restart for any of these |
@@ -46,6 +48,9 @@ defmodule Bezgelor.Module do
   @callback filter(hook(), struct(), map()) :: struct()
   @callback check(hook(), struct(), map()) :: :ok | {:deny, String.t()}
   @callback handle_event(hook(), struct(), state :: map()) :: {:ok, map()}
+  @callback commands() :: [{word :: String.t(), help :: String.t()}]
+  @callback command(word :: String.t(), args :: [String.t()], Bezgelor.Module.Caller.t()) ::
+              [String.t()]
   @callback migrations_path() :: Path.t()
   @callback on_enable(realm_id :: integer()) :: :ok
   @callback on_disable(realm_id :: integer()) :: :ok
@@ -55,6 +60,8 @@ defmodule Bezgelor.Module do
                       filter: 3,
                       check: 3,
                       handle_event: 3,
+                      commands: 0,
+                      command: 3,
                       migrations_path: 0,
                       on_enable: 1,
                       on_disable: 1,

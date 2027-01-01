@@ -5,7 +5,8 @@ defmodule Bezgelor.Hooks.MayEquip do
   Bags are never asked about, and neither is the gear a new character starts with. What is already worn stays on.
 
   `quality` is the item's own where its copy has one (gear that scales with the level), else the one in the client's
-  item table; `family_id`, `category_id` and `type_id` say what kind of item it is. `slot` is the equipment slot.
+  item table; `family_id`, `category_id` and `type_id` say what kind of item it is. `slot` is the equipment slot, and
+  `runes` how many runes are in the item.
   """
 
   @enforce_keys [:character_id, :item_id]
@@ -18,7 +19,8 @@ defmodule Bezgelor.Hooks.MayEquip do
     :quality,
     :family_id,
     :category_id,
-    :type_id
+    :type_id,
+    runes: 0
   ]
 
   @type t :: %__MODULE__{
@@ -30,6 +32,7 @@ defmodule Bezgelor.Hooks.MayEquip do
           quality: non_neg_integer() | nil,
           family_id: non_neg_integer() | nil,
           category_id: non_neg_integer() | nil,
-          type_id: non_neg_integer() | nil
+          type_id: non_neg_integer() | nil,
+          runes: non_neg_integer()
         }
 end
