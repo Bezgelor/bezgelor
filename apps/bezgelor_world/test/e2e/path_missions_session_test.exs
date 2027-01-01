@@ -129,6 +129,8 @@ defmodule BezgelorWorld.E2E.PathMissionsSessionTest do
 
     client = chat(client, "!path holdout 156")
     {client, _} = TestClient.expect(client, :server_path_soldier_holdout_status, 60_000)
+    # (the client is told that the mission has begun)
+    {client, {false, 0}} = mission_update(client, 156)
     {client, _} = TestClient.expect(client, :server_path_soldier_hold_out_next_wave, 60_000)
 
     # Kill each wave as it comes (no combat script: damage through the zone).

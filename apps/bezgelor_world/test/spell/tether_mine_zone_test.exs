@@ -107,6 +107,20 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
     end
   end
 
+  # A fixed time, however much is sent meanwhile (`collect/2` waits for `wait` ms of quiet).
+  defp collect_for(ms) do
+    marker = make_ref()
+    Process.send_after(self(), marker, ms)
+    drain(marker)
+  end
+
+  defp drain(marker) do
+    receive do
+      {:sent, _op, _data} -> drain(marker)
+      ^marker -> :ok
+    end
+  end
+
   defp place(zone, guid) do
     Instance.cast_spell(zone, guid, %{
       spell4_id: @tether_mine,
@@ -275,8 +289,16 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
     end
 
     # It goes after the player, 14 m west of it: no farther than 3 m from the mine while tethered.
-    :ok = Instance.update_creature(zone, foe, &%{&1 | ai: AI.enter_combat(&1.ai, guid)})
-    _ = collect([], 2_000)
+    # (Looked at after 2 s, well before the Tether's 7.5 s are up.)
+    # By the zone's own function: it stops a creature that is on a stroll where it is (a stroll's end is
+    # its position from the start, so a fight set by hand would leave it there, out of the hold).
+    :sys.replace_state(via(zone), fn state ->
+      now = System.monotonic_time(:millisecond)
+      %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, foe, guid, now)}
+    end)
+
+    assert %{ai: %{state: :combat}} = Instance.get_creature(zone, foe)
+    collect_for(2_000)
     {x, _, _} = position = Instance.get_creature(zone, foe).entity.position
     assert distance(position, @point) <= 3.0 + 0.01
     assert x < 113.0
@@ -290,6 +312,29 @@ defmodule BezgelorWorld.Spell.TetherMineZoneTest do
 
   defp distance({x1, _, z1}, {x2, _, z2}),
     do: :math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2))
+
+  test "a foe on a stroll that the mine catches before a fight stops there", %{zone: zone} do
+    guid = enter(zone)
+    _ = collect()
+    _ = place(zone, guid)
+    foe = spawn_foe(zone, {114.0, 0.0, 100.0})
+    goal = {104.5, 0.0, 100.0}
+
+    # It walks past the mine to 7.5 m beyond it, 2 m a second (a stroll's end is its position from the start).
+    :ok =
+      Instance.update_creature(zone, foe, fn c ->
+        now = System.monotonic_time(:millisecond)
+        path = [{114.0, 0.0, 100.0}, goal]
+        ai = AI.start_wander(%{c.ai | wander_enabled: false}, path, 4_750, now)
+        %{c | ai: ai, entity: %{c.entity | position: goal}}
+      end)
+
+    collect_for(5_500)
+    c = Instance.get_creature(zone, foe)
+    assert Enum.any?(c.auras, fn {_, aura} -> aura.cc_state == @cc_tether end)
+    assert c.ai.state != :combat
+    assert distance(c.entity.position, @point) <= 3.0 + 0.01
+  end
 
   test "the mine goes when its 30 s are up" do
     cs = Creatures.new(1)

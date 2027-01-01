@@ -82,8 +82,16 @@ defmodule BezgelorProtocol.ConnectionCreatureCommandFilterTest do
     state = after_teleport() |> cast(@creature)
     refute sent?()
 
+    # (the world entry sets it)
+    state = put_in(state.session_data[:entity_guid], @player)
     {:noreply, state} = Connection.handle_info({:remember_creature, @creature}, state)
     cast(state, @creature)
     assert sent?()
+  end
+
+  test "a creature the left map sent while the player teleports is not remembered" do
+    {:noreply, state} = Connection.handle_info({:remember_creature, @creature}, after_teleport())
+    cast(state, @creature)
+    refute sent?()
   end
 end

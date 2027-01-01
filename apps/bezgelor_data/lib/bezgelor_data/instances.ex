@@ -7,9 +7,10 @@ defmodule BezgelorData.Instances do
   A file holds one instance, or several under `instances` (the world bosses).
   Every instance has `slug`, `name`, `kind` (dungeon, adventure, expedition,
   raid, world_boss), `world_id`, `zone_ids`, `group_size`, `lockout`,
-  `entrances` (`kind`: start, open_world_portal, exit_portal), `spawns` and
-  `encounters`; every spawn, ability and location carries a `source` label
-  (derived, reference or guess) and a `basis`. `script` blocks inside an
+  `entrances` (`kind`: start, open_world_portal, exit_portal, and housing_portal,
+  a housing plug's portal into the instance, which has no position: it stands on
+  the plots that have the plug), `spawns` and `encounters`; every spawn, ability
+  and location carries a `source` label (derived, reference or guess) and a `basis`. `script` blocks inside an
   encounter are the F3 encounter scripts (`BezgelorWorld.Script.EncounterSpec`).
   The format and its generators are described in docs/dungeons/README.md;
   `tools/research/instance_v2.py` converts the older shapes.
@@ -32,6 +33,13 @@ defmodule BezgelorData.Instances do
   @doc "Every instance (world bosses included)."
   @spec all() :: [instance()]
   def all, do: data().all
+
+  @doc "Read the instance files into memory now (about 200 to 400 ms), not at the first zone that needs one."
+  @spec warm() :: :ok
+  def warm do
+    data()
+    :ok
+  end
 
   @doc "An instance by slug, or nil."
   @spec get(String.t()) :: instance() | nil
@@ -199,6 +207,8 @@ defmodule BezgelorData.Instances do
         open: s["open"] == true,
         # (the StandState the unit is created in: an animated prop's look, 3 State0, 4 State1, 5 State2)
         stand_state: s["stand_state"],
+        # (how long after its death it is back, in ms; without it a killed unit stays dead: `Zone.InstanceHooks`)
+        comes_back_ms: s["comes_back_ms"],
         # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
@@ -210,6 +220,8 @@ defmodule BezgelorData.Instances do
         # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map
         # prop drawn at a scale of its own, Kel Voreth's forges in their frames)
         scale: s["scale"],
+        # (the creature this one stands in for, at the same difficulty: it leaves when this spawn's phase brings this one in)
+        replaces: creature(s["replaces"], difficulty),
         # (a staged fight the instance places: such spawns square off and trade blows while idle,
         # `Zone.Sparring`, whatever their factions)
         spar: s["spar"] == true,
@@ -229,6 +241,16 @@ defmodule BezgelorData.Instances do
   @spec phase_spawns(instance() | nil, :normal | :veteran, non_neg_integer()) :: [map()]
   def phase_spawns(instance, difficulty, phase),
     do: Enum.filter(spawns(instance, difficulty), &(&1.phase == phase))
+
+  @doc "The spawns of one event of an adventure (its `adventure` block), of every variant and step; none for another event."
+  @spec event_spawns(instance() | nil, non_neg_integer()) :: [map()]
+  def event_spawns(instance, event_id) do
+    variants =
+      get_in(instance || %{}, ["adventure", "events", to_string(event_id), "variants"]) || []
+
+    phases = for v <- variants, {_step, phase} <- v["phases"] || %{}, uniq: true, do: phase
+    if phases == [], do: [], else: Enum.filter(spawns(instance, :normal), &(&1.phase in phases))
+  end
 
   @doc "The phases an instance's spawns are in, ascending."
   @spec phases(instance() | nil) :: [non_neg_integer()]
@@ -256,6 +278,30 @@ defmodule BezgelorData.Instances do
         creature_id <- creature_ids(e["creature_id"]) ++ Enum.filter(List.wrap(e["defeated_by"]), &is_integer/1),
         into: %{},
         do: {creature_id, id}
+  end
+
+  @doc """
+  Every creature an expedition's waves send at the players, normal and veteran rows both: the `creatures` of the
+  `shiphand` block's `waves`, and those of its `holdouts` (each wave of `waves`, or of every one of the `variants`).
+  Not the friend an `escort` walks, nor the eggs of `death_spawns`: they are in the same block and nobody's foes.
+  """
+  @spec wave_attackers() :: MapSet.t(pos_integer())
+  def wave_attackers do
+    for %{"shiphand" => shiphand} <- all(),
+        creature <- pack_creatures(shiphand["waves"]) ++ holdout_creatures(shiphand["holdouts"]),
+        id <- creature_ids(creature),
+        into: MapSet.new(),
+        do: id
+  end
+
+  defp pack_creatures(waves), do: Enum.flat_map(waves || [], &(&1["creatures"] || []))
+
+  defp holdout_creatures(holdouts) do
+    for h <- holdouts || [],
+        waves <- h["variants"] || [h["waves"] || []],
+        wave <- waves,
+        %{"creature" => creature} <- wave,
+        do: creature
   end
 
   # A spawn that names no entity type of its own is a CollectableUnit (EntityType 8) when its
@@ -432,7 +478,7 @@ defmodule BezgelorData.Instances do
     for i <- all,
         e <- i["entrances"] || [],
         is_integer(e["creature_id"]),
-        e["kind"] in ["open_world_portal", "exit_portal"],
+        e["kind"] in ["open_world_portal", "exit_portal", "housing_portal"],
         into: %{} do
       {e["creature_id"],
        %{

@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Zone.PvpHooks do
   they may hurt each other, the stats of the scoreboard, the death notices
   and the respawn waves. `BezgelorWorld.Matching.Manager` tells the zone about
   the match (`Zone.Instance.pvp/2`: `{:setup, ...}`, `{:state, s}`, `{:time_expired}`,
-  `{:finish, winner, reason}`); the map script (`BezgelorWorld.Scripts.WalatikiTemple`)
+  `{:finish, winner, reason}`, or `{:finish, winner, reason, :unpaid}`); the map script (`BezgelorWorld.Scripts.WalatikiTemple`)
   runs the objectives.
 
   The zone state's `:pvp` holds
@@ -200,7 +200,9 @@ defmodule BezgelorWorld.Zone.PvpHooks do
       team_size: Map.get(setup, :team_size),
       respawns: %{},
       # The result an arena reported to the group finder, `{winner, reason}` (once).
-      ending: nil
+      ending: nil,
+      # The match ended without a reward for anybody (`{:finish, winner, reason, :unpaid}`).
+      unpaid: false
     }
 
     state = state |> Map.put(:pvp, pvp) |> set_active(false)
@@ -248,11 +250,17 @@ defmodule BezgelorWorld.Zone.PvpHooks do
   end
 
   # A member left the match for good (the group finder says so): not counted any more.
-  def message(%{pvp: %{rules: :pool, dm: dm, state: :in_progress} = pvp} = state, {:left, cid}, _effect) do
+  # Before the fight nobody can have won: the finder sees to a side that is empty.
+  def message(%{pvp: %{rules: :pool, dm: dm, state: phase} = pvp} = state, {:left, cid}, _effect)
+      when phase != :finished do
     team = Map.get(dm.teams, cid)
     state = Map.put(state, :pvp, %{pvp | dm: Deathmatch.left(dm, cid)})
-    if team == nil, do: state, else: check_elimination(state)
+    if team == nil or phase != :in_progress, do: state, else: check_elimination(state)
   end
+
+  # The match pays nobody (`Pvp.Rules.pays?/3`): the map script must not count it as done.
+  def message(%{pvp: %{} = pvp} = state, {:finish, winner, reason, :unpaid}, effect),
+    do: message(Map.put(state, :pvp, %{pvp | unpaid: true}), {:finish, winner, reason}, effect)
 
   def message(%{pvp: %{} = pvp} = state, {:finish, winner, reason}, effect) do
     cancel_wave(pvp)

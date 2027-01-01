@@ -48,9 +48,17 @@ defmodule BezgelorWorld.Spell.RestrictorT8Test do
 
   defp run(_c, [], _unit, _world, acc), do: acc
 
-  defp run(c, [{:schedule, delay, id} | rest], unit, world, acc) do
-    {c, more} = Caster.execute(c, id, unit, delay, world)
-    run(c, rest ++ more, unit, world, acc ++ more)
+  # (a queued timer holds the moment it fires, not its delay: the field Restrictor leaves behind ends by the clock)
+  defp run(c, [{:schedule, at, id} | rest], unit, world, acc) do
+    {c, more} = Caster.execute(c, id, unit, at, world)
+
+    timers =
+      Enum.map(more, fn
+        {:schedule, delay, id} -> {:schedule, at + delay, id}
+        action -> action
+      end)
+
+    run(c, rest ++ timers, unit, world, acc ++ more)
   end
 
   defp run(c, [action | rest], unit, world, acc), do: run(c, rest, unit, world, acc ++ [action])

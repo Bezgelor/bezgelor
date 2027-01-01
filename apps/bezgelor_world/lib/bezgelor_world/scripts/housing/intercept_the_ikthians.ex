@@ -453,11 +453,6 @@ defmodule BezgelorWorld.Scripts.Housing.InterceptTheIkthians do
     landing = {x + dx * away, y, z + dz * away}
     hanging = {x, y + height(slot, Context.now(ctx)), z}
 
-    count =
-      if Context.challenge(ctx, player, @challenge) != nil,
-        do: [{:challenge, player, {:advance, 1}, @challenge}],
-        else: []
-
     bark =
       case slot.kind do
         @roan -> [{:say, {:spawned, {:animal, i}}, {:text_id, @moo}}]
@@ -465,14 +460,14 @@ defmodule BezgelorWorld.Scripts.Housing.InterceptTheIkthians do
         _ -> []
       end
 
-    count ++
-      [
-        {:pose, {:spawned, {:animal, i}},
-         [{0, hanging, ahead(hanging, slot.yaw)}, {ms, landing, ahead(landing, slot.yaw)}],
-         :still},
-        {:despawn, {:spawned, {:beam, i}}},
-        {:despawn, {:spawned, {:ship, i}}}
-      ] ++ bark
+    # (It counts for a run that began with this very jump too; for a player without one it does nothing.)
+    [
+      {:challenge, player, {:advance, 1}, @challenge},
+      {:pose, {:spawned, {:animal, i}},
+       [{0, hanging, ahead(hanging, slot.yaw)}, {ms, landing, ahead(landing, slot.yaw)}], :still},
+      {:despawn, {:spawned, {:beam, i}}},
+      {:despawn, {:spawned, {:ship, i}}}
+    ] ++ bark
   end
 
   # A point 1 m ahead of a position, level, for a unit turned `yaw` (forward is -z at yaw 0).

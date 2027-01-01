@@ -322,7 +322,7 @@ defmodule BezgelorWorld.Guild.Core do
          {:ok, target} <- online_target(target),
          :ok <- same_faction(state, guild, actor, target),
          :ok <- not_member(guild, target),
-         :ok <- guild_has_room(guild),
+         :ok <- guild_has_room(guild, target.name),
          :ok <- target_can_join(state, guild, target),
          :ok <- no_invite_pending(state, target) do
       if ignored? do
@@ -387,7 +387,7 @@ defmodule BezgelorWorld.Guild.Core do
 
     with %{} = guild <- state.guilds[gid],
          :ok <- not_member(guild, %{character_id: cid}),
-         :ok <- guild_has_room(guild),
+         :ok <- guild_has_room(guild, name_of(state, cid)),
          :ok <- target_can_join(state, guild, %{character_id: cid}) do
       {state, effects} = add_member(state, guild, cid, @lowest_rank, now)
 
@@ -551,14 +551,14 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc "Give or take influence as a game master (it stays between 0 and the cap)."
   @spec admin_influence(state(), map(), integer(), String.t(), DateTime.t()) :: {state(), effects()}
-  def admin_influence(state, guild, amount, by, _now) do
+  def admin_influence(state, guild, amount, by, now) do
     value = (guild.influence + amount) |> max(0) |> min(Types.influence_cap())
     guild = %{guild | influence: value}
 
     {%{state | guilds: Map.put(state.guilds, guild.id, guild)},
      [
        {:persist, {:data, guild.id, %{influence: value}}},
-       {:guild, guild.id, influence_packet(guild)},
+       {:guild, guild.id, influence_packet(guild, now)},
        {:log, :info, "[Guild] #{by} changed the influence of #{guild.name} (#{guild.id}) by #{amount} to #{value}"}
      ]}
   end
@@ -1099,7 +1099,7 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc "`ClientGuildStandardModify` / `ClientGuildSetStandard`: change the holomark (costs influence)."
   @spec set_standard(state(), integer(), integer(), map(), DateTime.t()) :: {state(), effects()}
-  def set_standard(state, actor, gid, standard, _now) do
+  def set_standard(state, actor, gid, standard, now) do
     with {:ok, guild} <- member_guild(state, actor, gid),
          :ok <- if(guild.type == 1, do: :ok, else: {:error, :not_a_guild, ""}),
          :ok <- need(guild, actor, :edit_holomark),
@@ -1121,7 +1121,7 @@ defmodule BezgelorWorld.Guild.Core do
             {:data, gid,
              %{background_part_id: new.background, foreground_part_id: new.foreground, scan_lines_part_id: new.scan_lines}}},
            {:guild, gid, %P.Standard{id: gid, standard: View.standard(guild)}},
-           {:guild, gid, influence_packet(guild)},
+           {:guild, gid, influence_packet(guild, now)},
            {:guild, gid, result(gid, :standard_changed, "")},
            {:holomark, gid}
          ]}
@@ -1131,11 +1131,11 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
-  defp influence_packet(guild) do
+  defp influence_packet(guild, now) do
     %P.InfluenceAndMoney{
       id: guild.id,
       influence: guild.influence,
-      bonus_influence: guild.bonus_influence,
+      bonus_influence: Rules.influence_left(guild, now),
       money: guild.money,
       war_coins: guild.war_coins
     }
@@ -1181,7 +1181,7 @@ defmodule BezgelorWorld.Guild.Core do
          {:persist, {:spend_influence, gid, cost}},
          {:persist, {:perk, gid, perk_id, %{unlocked_at: now, active_until: nil}}},
          {:guild, gid, %P.PerkUnlocked{id: gid, perk: perk_id}},
-         {:guild, gid, influence_packet(guild)},
+         {:guild, gid, influence_packet(guild, now)},
          {:event, gid, %{type: 1, character_id: perk_id, at: now}},
          {:log, :info, "[Guild] #{name_of(state, actor)} unlocked perk #{perk_id} for #{guild.name} (#{gid}) for #{cost} influence"},
          {:telemetry, [:bezgelor, :guild, :perk_unlocked], %{influence: cost}, %{perk: perk_id}}
@@ -1261,7 +1261,7 @@ defmodule BezgelorWorld.Guild.Core do
          {:persist, {:spend_influence, gid, cost}},
          {:persist, {:perk, gid, perk_id, %{active_until: until}}},
          {:guild, gid, %P.PerkActivated{id: gid, perk: perk_id, days: @perk_days}},
-         {:guild, gid, influence_packet(guild)},
+         {:guild, gid, influence_packet(guild, now)},
          {:event, gid, %{type: 2, character_id: perk_id, at: now}},
          {:perk_buff, gid, perk_id, :on},
          {:log, :info, "[Guild] #{name_of(state, actor)} activated perk #{perk_id} of #{guild.name} (#{gid})"},
@@ -1327,8 +1327,10 @@ defmodule BezgelorWorld.Guild.Core do
   end
 
   @doc """
-  Earn influence (from experience a member gains): added up to the cap; the
-  daily bonus pool doubles it until it is used up. `source` is a short text for the log.
+  Earn influence (from experience members gain in a guild group): `amount` is added until the
+  guild has earned the day's allowance (`Types.daily_bonus/0`) or holds the most it can
+  (`Types.influence_cap/0`); the rest is lost. The allowance left is `bonus_influence`, that of
+  the day `bonus_day`: the client's "bonus influence remaining".
   """
   @spec add_influence(state(), integer(), integer(), DateTime.t()) :: {state(), effects()}
   def add_influence(state, gid, amount, now) do
@@ -1337,34 +1339,40 @@ defmodule BezgelorWorld.Guild.Core do
         {state, []}
 
       %{type: 1} = guild when amount > 0 ->
-        today = Rules.bank_day(now)
-        {bonus, bonus_day} = refill_bonus(guild, today)
-        extra = min(bonus, amount)
-        gained = amount + extra
-        influence = min(guild.influence + gained, Types.influence_cap())
-        guild = %{guild | influence: influence, bonus_influence: bonus - extra}
-        state = %{state | guilds: Map.put(state.guilds, gid, guild)}
+        today = Rules.influence_day(now)
+        left = Rules.influence_left(guild, now)
+        gained = amount |> min(left) |> min(Types.influence_cap() - guild.influence)
 
-        {state, achievement_effects} = member_probes(state, gid, [{:influence, 1, 0, gained}], now)
+        if gained > 0 do
+          day = %{bonus_influence: left - gained, bonus_day: today}
+          guild = Map.merge(guild, Map.put(day, :influence, guild.influence + gained))
+          state = %{state | guilds: Map.put(state.guilds, gid, guild)}
 
-        {state,
-         [
-           {:persist, {:add_influence, gid, gained, Types.influence_cap()}},
-           {:persist, {:data, gid, %{bonus_influence: guild.bonus_influence, bonus_day: bonus_day}}},
-           {:guild, gid, influence_packet(guild)}
-         ] ++ achievement_effects}
+          {state, achievement_effects} = member_probes(state, gid, [{:influence, 1, 0, gained}], now)
+
+          {state,
+           [
+             {:persist, {:add_influence, gid, gained, Types.influence_cap()}},
+             {:persist, {:data, gid, day}},
+             {:guild, gid, influence_packet(guild, now)}
+           ] ++ achievement_effects}
+        else
+          {state, []}
+        end
 
       _ ->
         {state, []}
     end
   end
 
-  # The bonus pool refills once a day (the Lua UI shows it as "bonus influence").
-  defp refill_bonus(guild, today) do
-    case Map.get(guild, :bonus_day) do
-      ^today -> {guild.bonus_influence, today}
-      _ -> {Types.daily_bonus(), today}
-    end
+  @doc """
+  Is `cid` in a guild group: does its group (`party`, character ids, itself included) hold two or
+  more members of `guild` who are online? Others in the group neither help nor hinder.
+  """
+  @spec guild_party?(state(), map(), integer(), [integer()]) :: boolean()
+  def guild_party?(state, guild, cid, party) do
+    here? = &(Map.has_key?(guild.members, &1) and MapSet.member?(state.online, &1))
+    here?.(cid) and Enum.any?(party, &(&1 != cid and here?.(&1)))
   end
 
   @doc """
@@ -1437,8 +1445,8 @@ defmodule BezgelorWorld.Guild.Core do
   end
 
   @doc "The bank's money or a member's withdrawals changed (a bank operation ran): refresh the cache and tell the guild."
-  @spec bank_changed(state(), integer(), map()) :: {state(), effects()}
-  def bank_changed(state, gid, change) do
+  @spec bank_changed(state(), integer(), map(), DateTime.t()) :: {state(), effects()}
+  def bank_changed(state, gid, change, now) do
     case state.guilds[gid] do
       nil ->
         {state, []}
@@ -1453,7 +1461,7 @@ defmodule BezgelorWorld.Guild.Core do
           end
 
         state = %{state | guilds: Map.put(state.guilds, gid, guild)}
-        effects = if change[:money], do: [{:guild, gid, influence_packet(guild)}], else: []
+        effects = if change[:money], do: [{:guild, gid, influence_packet(guild, now)}], else: []
 
         effects =
           case change[:member] do
@@ -1688,8 +1696,10 @@ defmodule BezgelorWorld.Guild.Core do
   defp not_member(guild, target),
     do: if(Map.has_key?(guild.members, target.character_id), do: {:error, :already_a_member, Map.get(target, :name, "")}, else: :ok)
 
-  defp guild_has_room(guild),
-    do: if(map_size(guild.members) >= Types.max_members(guild.type), do: {:error, :cannot_invite_guild_full, ""}, else: :ok)
+  # The client's sentence names who can't be invited: "Can't invite $1n. The $2n has too many
+  # members." (text 470457).
+  defp guild_has_room(guild, name),
+    do: if(map_size(guild.members) >= Types.max_members(guild.type), do: {:error, :cannot_invite_guild_full, name}, else: :ok)
 
   defp same_faction(state, guild, actor, target) do
     cond do

@@ -87,10 +87,19 @@ defmodule BezgelorWorld.CombatCase do
 
   @doc """
   Enter player `id` into `zone`. Options: `:class` (1 Warrior), `:level` (3),
-  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`.
+  `:position`, `:yaw`, `:health`, `:faction` (166), `:connection`, `:equipped`
+  (`%{item_id, slot}` maps: the gear its properties and health come from), `:luck` (false: no deflect, which a player
+  has a 5% chance of at every hit).
   Returns the player's guid.
   """
   def enter_player(zone, id, opts \\ []) do
+    {player, character, conn} = entrant(id, opts)
+    :ok = Instance.enter(zone, player, character, conn)
+    player.guid
+  end
+
+  @doc "What `enter_player/3` enters into the zone: `{entity, character, connection}`."
+  def entrant(id, opts \\ []) do
     level = Keyword.get(opts, :level, 3)
     health = Keyword.get(opts, :health, 200 * level)
     yaw = Keyword.get(opts, :yaw, 0.0)
@@ -107,6 +116,12 @@ defmodule BezgelorWorld.CombatCase do
       max_health: health
     }
 
+    # (the avoid rating and base avoid chance)
+    player =
+      if Keyword.get(opts, :luck, true),
+        do: player,
+        else: Map.put(player, :properties, %{33 => 0.0, 101 => 0.0})
+
     character = %{
       id: id,
       name: "Fighter#{id}",
@@ -119,8 +134,10 @@ defmodule BezgelorWorld.CombatCase do
       faction_id: Keyword.get(opts, :faction, 166)
     }
 
-    :ok = Instance.enter(zone, player, character, conn)
-    player.guid
+    character =
+      if gear = opts[:equipped], do: Map.put(character, :equipped, gear), else: character
+
+    {player, character, conn}
   end
 
   @doc "The point `distance` in front of a unit at `position` facing `yaw`."
@@ -167,6 +184,9 @@ defmodule BezgelorWorld.CombatCase do
         |> Map.put(:spawn_position, position)
         |> Map.put(:spawn_def, %{faction1: faction, faction2: faction, entity_type: Keyword.get(opts, :entity_type, 0), stat_overrides: stats})
         |> Map.delete(:profile)
+        # (the shield is the new creature's, not the spawned one's)
+        |> Map.delete(:max_shield)
+        |> BezgelorWorld.Zone.CreatureShield.spawned()
       end)
 
     guid
@@ -220,6 +240,64 @@ defmodule BezgelorWorld.CombatCase do
           Process.sleep(50)
           poll(fun, deadline, message)
         end
+    end
+  end
+
+  @doc """
+  Runs `start`, and `act` in the zone's process at the first state for which `look.(state)` is truthy, before the zone
+  handles another message: no timer (a hit that lands, a pulse) comes in between, however busy the machine.
+  `act.(found, state)` gets what `look` returned and returns `{reply, state}`. Returns `{found, reply}`.
+  """
+  def catch_state({world_id, instance}, look, act, start, message \\ "the zone never came to the awaited state") do
+    test = self()
+    ref = make_ref()
+    # Nobody waits for the zone's answer to the system message below, which holds its whole state.
+    from = {spawn(fn -> :ok end), ref}
+
+    change = fn state ->
+      try do
+        found = look.(state)
+        {reply, changed} = act.(found, state)
+        send(test, {ref, {:ok, {found, reply}}})
+        changed
+      catch
+        kind, reason ->
+          send(test, {ref, {:failed, Exception.format(kind, reason, __STACKTRACE__)}})
+          state
+      end
+    end
+
+    # A debug function sees each new state in the zone's process, right after the message that led to it.
+    watch = fn _, event, _ ->
+      if look.(state_of(event)) do
+        send(self(), {:system, from, {:replace_state, change}})
+        first_in_mailbox(from)
+        :done
+      end
+    end
+
+    :ok = :sys.install(Instance.via_tuple(world_id, instance), {ref, watch, nil}, 20_000)
+    start.()
+
+    receive do
+      {^ref, {:ok, result}} -> result
+      {^ref, {:failed, error}} -> flunk("in the zone's process: " <> error)
+    after
+      60_000 -> flunk(message)
+    end
+  end
+
+  defp state_of({:noreply, state}), do: state
+  defp state_of({:out, _reply, _from, state}), do: state
+  defp state_of(_event), do: %{}
+
+  # Every other message goes behind the system message from `from`, in the order they came.
+  defp first_in_mailbox(from, others \\ []) do
+    receive do
+      message when not (is_tuple(message) and tuple_size(message) == 3 and elem(message, 1) == from) ->
+        first_in_mailbox(from, [message | others])
+    after
+      0 -> others |> Enum.reverse() |> Enum.each(&send(self(), &1))
     end
   end
 

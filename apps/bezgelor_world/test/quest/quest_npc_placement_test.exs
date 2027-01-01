@@ -64,7 +64,10 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
              [{8117, :receiver}, {9203, :receiver}] ++
              # #1957: Corrigan's private copy stands at the crash site (designed-values).
              [{6613, :receiver}] ++
-             [{6759, :talk_to}, {6762, :talk_to}]
+             [{6759, :talk_to}, {6762, :talk_to}] ++
+             # Caretaker Showdown's two Avatars (33720, 33887) are the player's own: `Scripts.CaretakerShowdown` spawns
+             # each for the player on the step (caretaker_showdown_test.exs).
+             [{6972, :talk_to}]
          )
 
   @alt_receivers [
@@ -135,6 +138,17 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
     refute Enum.any?(Scope.places(53_909), &(&1.world == 426))
   end
 
+  # Its marker (24552) lies in the doorway on the bed of Lake Larallen: that door is the way to her.
+  test "The Sunken Temple is handed in to Artemis Zin in the Water Temple, not in the lake" do
+    Relations.warm()
+    assert Relations.receivers(6794) == [31_857]
+    {:ok, inside} = Store.get_world_location(24_707)
+
+    assert [place] = Scope.places(31_857)
+    assert place.world == inside.worldId
+    assert distance(place.position, {inside.position0, inside.position1, inside.position2}) < 0.1
+  end
+
   defp gaps(%{id: id, info: info}) do
     givers = Enum.filter(Relations.givers(id), &creature?/1)
     receivers = Enum.filter(Relations.receivers(id), &creature?/1)
@@ -194,6 +208,8 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
         ]
         # A Widow's Closure reuses Final Farewell's marker at Renzo's corpse, not its Thayd hand-in.
         |> Enum.reject(&(id == 9153 and &1 == 40_430))
+        # The Sunken Temple's marker is the door on the lake bed; Artemis Zin stands in the temple behind it.
+        |> Enum.reject(&(id == 6794 and &1 == 24_552))
         |> locations()
 
       cond do

@@ -4,7 +4,8 @@ defmodule BezgelorDb.WriteBehind.Tables do
   they outlive any writer:
 
     * jobs: `ordered_set` of `{{character_id, seq}, tag, key, job}`, `seq`
-      a node-wide monotonic integer, so a character's jobs sort in queue order;
+      a node-wide monotonic integer, so a character's jobs sort in queue order. The tag
+      `:any` counts as every tag (a hand-in can write all of them);
     * overlay: `set` of `{{character_id, key}, token, value}`;
     * session: `set` of `{{character_id, tag}, version, value}`, the state of an
       online character kept for the length of its session (see "The session cache"
@@ -29,6 +30,9 @@ defmodule BezgelorDb.WriteBehind.Tables do
 
   @impl true
   def init(_opts) do
+    # Named here, before any writer asks: two that asked at once could each name it.
+    BezgelorDb.WriteBehind.Receipts.run()
+
     :ets.new(@jobs, [
       :ordered_set,
       :public,
@@ -179,10 +183,9 @@ defmodule BezgelorDb.WriteBehind.Tables do
   end
 
   defp guard(:all), do: []
-  defp guard([tag]), do: [{:"=:=", :"$1", tag}]
 
   defp guard(tags) when is_list(tags),
-    do: [List.to_tuple([:orelse | Enum.map(tags, &{:"=:=", :"$1", &1})])]
+    do: [List.to_tuple([:orelse | Enum.map([:any | tags], &{:"=:=", :"$1", &1})])]
 
   @doc "Characters with queued jobs."
   def characters do
@@ -245,6 +248,14 @@ defmodule BezgelorDb.WriteBehind.Tables do
   @doc false
   def clear_overlay(character_id, key, token) do
     :ets.select_delete(@overlay, [{{{character_id, key}, token, :_}, [], [true]}])
+    :ok
+  rescue
+    ArgumentError -> :ok
+  end
+
+  @doc false
+  def drop_overlay(character_id, key) do
+    :ets.delete(@overlay, {character_id, key})
     :ok
   rescue
     ArgumentError -> :ok

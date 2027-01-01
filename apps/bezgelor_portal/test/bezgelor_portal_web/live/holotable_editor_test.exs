@@ -421,7 +421,7 @@ defmodule BezgelorPortalWeb.HolotableEditorTest do
       query = URI.decode_query(uri.query, %{}, :rfc3986)
 
       assert uri.host == "github.com"
-      assert uri.path == "/jrimmer/bezgelor/new/main"
+      assert uri.path == "/Bezgelor/bezgelor/new/main"
 
       assert query["filename"] =~
                ~r"\Aapps/bezgelor_data/priv/data/instances/holotable/skullcano/\d{4}-\d\d-\d\d-[0-9a-f]{8}\.json\z"

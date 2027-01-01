@@ -26,10 +26,10 @@ had no driver; 17 to 18 per lane were Scan missions.
    (the report notes the basis per mission: "targets: guess (name holds 'X')"). A wrong guess is invisible to the bot:
    it scans what the server says and is credited, or is not.
 2. **Mission 778** (Exile, Whitevale 121): no creature is derived at all. Reported as a gap.
-3. **Checklists longer than the world.** Mission 3156 (Exile, ScanChecklist) needs 8 bits and its two derived
-   creatures spawn twice in all: the server completes it with those two (designed-values "Scan markers and bits"), the
-   bot reports a gap with both numbers. A mission is only
-   called a gap when the live units in the world are fewer than the scans it still needs.
+3. **Checklists longer than the world.** Since 2026-12-25 many scan targets the capture lacks stand where players saw
+   them (designed-values "Scan targets the capture lacks"). Mission 3122 counts four console panels, and its episode
+   has one: the server completes it with what stands there (designed-values "Scan markers and bits"). A mission is
+   only called a gap when the live units in the world are fewer than the scans it still needs.
 
 ## Not verified over the wire
 

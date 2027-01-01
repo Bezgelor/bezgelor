@@ -170,6 +170,13 @@ defmodule BezgelorWorld.Scripts.Housing.ThatsTheSpirit do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
   @impl true
   def on_timer(:populate, _data, ctx) do
     case area(ctx) do

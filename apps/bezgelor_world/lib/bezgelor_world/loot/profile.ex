@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Loot.Profile do
   What a creature is, for loot: its family and body type (from its model,
   `BezgelorData.Loot`), level, Creature2Difficulty (rank and group size, the
   credits weight `clusterContributionValueDifficulty`), the rank tier
-  (`BezgelorWorld.Loot.Config`) and whether the first attacker tags it.
+  (`BezgelorWorld.Loot.Config`) and whether the first attacker tags it. `place` is
+  where it is killed (`BezgelorWorld.Loot.Place`), which caps its gear's item level.
 
   ## Difficulty rows
 
@@ -40,7 +41,8 @@ defmodule BezgelorWorld.Loot.Profile do
             weight: 0.0,
             family: nil,
             body: nil,
-            hard_tag: false
+            hard_tag: false,
+            place: :world
 
   @type t :: %__MODULE__{}
 

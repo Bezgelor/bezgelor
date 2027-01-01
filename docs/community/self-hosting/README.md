@@ -24,7 +24,7 @@ and the [deployment notes](../../deploy/README.md), which have more detail.
 ## 1. Get the code
 
 ```bash
-git clone https://github.com/jrimmer/bezgelor.git
+git clone https://github.com/Bezgelor/bezgelor.git
 cd bezgelor
 mise install
 ```
@@ -57,6 +57,7 @@ Settings come from environment variables. The ones that matter for a server of y
 | `WORLD_PUBLIC_ADDRESS` | 127.0.0.1 | The IPv4 address players' clients reach the world server on (an address, not a name) |
 | `POSTGRES_HOST`, `POSTGRES_PORT` | localhost, 5433 | Where the database is |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | bezgelor, bezgelor_dev, bezgelor_dev | The database's user, password and name |
+| `POSTGRES_BIND` | 127.0.0.1 | The address the database in Docker listens on; the default lets only this machine connect |
 | `BEZGELOR_DATA_DIR` | `~/.local/share/bezgelor/data` | The data you extracted |
 | `BEZGELOR_TERRAIN_DIR` | `~/.local/share/bezgelor/terrain` | The terrain heights and the floors of buildings, if you made them |
 | `REALM_NAME` | Bezgelor | The realm's name in the client's realm list (used by a release's seeding) |
@@ -82,6 +83,13 @@ to the server's address *before* step 4. If you change it later, seed again:
 | 24000 | World server | Players (TCP) |
 | 4000 | The website: accounts, the admin pages | Players, or put a web server in front of it |
 | 5433 | PostgreSQL | Nobody: keep it on the machine |
+
+**A database made with an older `docker-compose.yml`** listens on every address of the machine, with the default
+password unless you set one, and a firewall such as ufw does not stop a port that Docker publishes. After updating, stop
+the server, then make the container again: `docker compose down`, then `docker compose up -d`. The data stays (never add
+`-v` to `down`: that deletes it). `docker compose ps` must then show `127.0.0.1:5433`. If the port could be reached
+from the internet, treat the database as read by others: change its password (`ALTER USER bezgelor PASSWORD '...'` in
+`psql`, then the same in `POSTGRES_PASSWORD`), and ask your players to change theirs.
 
 ## 4. Create the database and start the servers
 
@@ -155,6 +163,11 @@ chat tabs. It is optional: every request it sends stands for a `/c` command, nee
 ([admin commands](admin-commands.md)) and writes the same audit log entry. A player without the add-on types
 the commands instead. The [design notes](../../design/field-kit.md) describe the protocol.
 
+## Bots (optional)
+
+Programs can play characters on your server through [Bot Link](../../design/bot-link.md); it is off unless you set
+`BOTS=on`, and only accounts with the **Bot User** role may use it.
+
 ## Store banners and crash reports (optional)
 
 The game client fetches two things from the website on its own, when a loader points it there (#2071, #2072).
@@ -173,9 +186,11 @@ pictures.
 - **Crash reports**: the client posts them to `/errors.php`. Each is kept in
   `crash-reports/<hash>/<date and time>/` (`id.txt`, `info.txt`, `dump.dmp`, `log.txt`); reports of the same
   crash share the hash folder. At most 1,000 reports and 2 GB of them are kept, and each may be up
-  to 64 MB. Two uploads are read at once, for 60 seconds at most; a further one is answered 503. A report is
-  deleted after 90 days, once a day; the bug report it filed stays. Only the account the server runs as can open the
-  folder and the files in it.
+  to 64 MB. When the store is full, the oldest report of the most frequent crash makes room for a new one; the last
+  report of a crash stays. For one sender that is done at most ten times an hour. From four fifths on, the server's
+  log says so, at most once a day. Two uploads are read at once, for 60 seconds at most; a further one is answered
+  503. A report is deleted after 90 days, once a day; the bug report it filed stays. Only the account the server runs
+  as can open the folder and the files in it.
   The client sends a report over plain HTTP only, even when the address it was given says `https://`, and does not
   send it again after a redirect. A web server in front that redirects everything to HTTPS must therefore pass
   `POST /errors.php` on to the portal over plain HTTP, with `X-Forwarded-Proto: https`; the Caddy site file of the
@@ -202,6 +217,23 @@ anywhere else.
 Two things are not finished for other hosts yet. A release sends its account emails through Resend only, and
 needs a Resend key even if you would rather use another mail service. The deployment scripts assume Ubuntu
 24.04; elsewhere you build and run the release yourself.
+
+## Updating to a new version
+
+1. Stop the server properly (see below) and back up the database.
+2. Get the new code: `git pull`, then `mix deps.get`.
+3. Extract the game data again with the command of [step 2](#2-extract-the-game-data-from-your-client). A new version can
+   read tables that an older extractor did not write, or worked out differently.
+4. Run `mix ecto.migrate`, start the server and read the first lines of its log.
+
+The server also starts with older tables, and says so in its log. Two lines name the file and what is wrong with it:
+
+* `[DataDir] ... is missing from ...`: a table that this version needs is not there.
+* `[DataDir] ... attack table older than this build, creatures keep their usual attack ...`: the two tables of creature
+  attacks, `creature_auto_attacks.json` and `creature_display_attacks.json`, come from an older extractor. Everything
+  works, but many creatures strike with a swing that their model cannot show.
+
+For both, repeat step 3 and restart.
 
 ## Stopping the server and what a crash costs
 
@@ -247,6 +279,6 @@ progress back with an admin command.
 
 ## When something goes wrong
 
-Type `/c bug` in the game, or open an [issue](https://github.com/jrimmer/bezgelor/issues) with what you did and
+Type `/c bug` in the game, or open an [issue](https://github.com/Bezgelor/bezgelor/issues) with what you did and
 what happened. The server's log (`logs/dev.log` in development, `journalctl -u bezgelor@<instance>` for our deployment
 scripts) usually says why a client was turned away.

@@ -18,7 +18,9 @@ defmodule BezgelorData.Runes do
   Life, Logic, Fusion); a slot the maker adds can be any element. Which
   elements a drop's own default slots have is not in a table (the
   ItemRuneSlotRandomization table is empty in this client): they are drawn at
-  random, deterministically from the item's id, once (designed).
+  random, deterministically from the item's id, once (designed). A copy with
+  a level of its own (`BezgelorData.ScaledItems.row/2`) has at most 3, whatever
+  its quality (`add_limit/1`).
   """
 
   alias BezgelorData.Store
@@ -139,16 +141,20 @@ defmodule BezgelorData.Runes do
   def gear?(_), do: false
 
   @doc """
-  The most rune slots an item can have: its quality's `maxRunes` (never fewer
-  than its fixed sockets); 0 for an item that cannot carry runes.
+  The most rune slots an item can have: its quality's `maxRunes`, or the limit of a
+  copy with a level of its own (never fewer than its fixed sockets); 0 for an item
+  that cannot carry runes.
   """
   @spec max_for(map()) :: non_neg_integer()
   def max_for(%{id: id} = item) do
     fixed = fixed_sockets(id) || []
 
     if fixed != [] or gear?(item) do
-      quality = Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :maxRunes, 0)
-      min(max(quality, length(fixed)), @max_slots)
+      most =
+        scaled_limit(item) ||
+          Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :maxRunes, 0)
+
+      min(max(most, length(fixed)), @max_slots)
     else
       0
     end
@@ -163,22 +169,41 @@ defmodule BezgelorData.Runes do
   the Rune Rundown shoulders (one fixed Life socket, instance 139 with
   `socketCountMax` 0, quality 3 with `maxRunes` 2) may add one slot, which the
   client offers. 0 for an item that cannot carry runes (`max_for/1` is 0).
+
+  A copy with a level of its own (Item2 flag 0x100000 and a level sent with it,
+  `scaled?` in `BezgelorData.ScaledItems.row/2`) has a limit of its own there
+  (`0x14040f09f`-`0x14040f0ca`): GameFormula 2382 `dataint03` (3), whatever its
+  quality. Seen in the client: a Superb copy has 3 slots and no "add" button.
   """
   @spec add_limit(map()) :: non_neg_integer()
   def add_limit(%{id: id} = item) do
     if max_for(item) == 0 do
       0
     else
-      base =
-        case rune_instance(id) do
-          %{socketCountMax: max} when is_integer(max) and max > 0 -> max
-          _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :maxRunes, 0)
-        end
-
-      flag = if Bitwise.band(Map.get(item, :flags) || 0, 0x1000) != 0, do: 1, else: 0
-      min(base + flag, @max_slots)
+      min(scaled_limit(item) || quality_limit(item, id), @max_slots)
     end
   end
+
+  defp quality_limit(item, id) do
+    base =
+      case rune_instance(id) do
+        %{socketCountMax: max} when is_integer(max) and max > 0 -> max
+        _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :maxRunes, 0)
+      end
+
+    flag = if Bitwise.band(Map.get(item, :flags) || 0, 0x1000) != 0, do: 1, else: 0
+    base + flag
+  end
+
+  # The client falls back on 3 as well, without the formula (`0x14040f0c5`).
+  defp scaled_limit(%{scaled?: true}) do
+    case Store.get_game_formula(2382) do
+      {:ok, %{dataint03: limit}} -> limit
+      _ -> 3
+    end
+  end
+
+  defp scaled_limit(_item), do: nil
 
   @doc """
   The slots the client counts for an item before any slot was bought: its rune instance's
@@ -242,6 +267,7 @@ defmodule BezgelorData.Runes do
               _ -> Map.get(Store.get(:item_qualities, item.quality_id) |> ok_or(%{}), :defaultRunes, 0)
             end
 
+          count = min(count, scaled_limit(item) || count)
           s = :rand.seed_s(:exsss, {seed, id, 17})
 
           {types, _} =

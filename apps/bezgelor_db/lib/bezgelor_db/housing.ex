@@ -27,6 +27,17 @@ defmodule BezgelorDb.Housing do
   @spec get_by_owner(integer()) :: Residence.t() | nil
   def get_by_owner(character_id), do: Repo.get_by(Residence, owner_id: character_id)
 
+  @doc "Has a character of the account (a deleted one does not count) a residence?"
+  @spec account_residence?(integer()) :: boolean()
+  def account_residence?(account_id) do
+    from(r in Residence,
+      join: c in Character,
+      on: c.id == r.owner_id,
+      where: c.account_id == ^account_id and is_nil(c.deleted_at)
+    )
+    |> Repo.exists?()
+  end
+
   @doc "A residence by id (no associations), or nil."
   @spec get(integer()) :: Residence.t() | nil
   def get(residence_id), do: Repo.get(Residence, residence_id)
@@ -401,12 +412,16 @@ defmodule BezgelorDb.Housing do
     :ok
   end
 
-  @doc "Count of a residence's neighbours."
+  @doc "Count of a residence's neighbours: those `neighbours/1` lists, so no deleted character."
   @spec neighbour_count(integer()) :: non_neg_integer()
   def neighbour_count(residence_id),
     do:
       Repo.aggregate(
-        from(n in ResidenceNeighbour, where: n.residence_id == ^residence_id),
+        from(n in ResidenceNeighbour,
+          join: c in Character,
+          on: c.id == n.character_id,
+          where: n.residence_id == ^residence_id and is_nil(c.deleted_at)
+        ),
         :count
       )
 

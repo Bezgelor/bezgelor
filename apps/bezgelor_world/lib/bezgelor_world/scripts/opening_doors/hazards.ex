@@ -39,11 +39,15 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Hazards do
   end
 
   # The lab, the west passage, Core Control and both sides of the rescue.
-  # Placement is estimated from WorldLocation2 (39041/2, 38976, 38965,
-  # 38936 and 51206) and Exolab_010 props. Keep the ramp and pads clear.
+  # Placement is estimated from WorldLocation2 (38976, 38965, 38936 and
+  # 51206) and Exolab_010 props. Keep the ramp and pads clear. The first four
+  # stand at the sides of the pad, measured on the two recordings' frames
+  # with the Avatar's marker 39041: the floor ahead of the pad is clear.
   @fires [
-    {-9.0, -147.65, -19.0},
-    {10.0, -147.65, -20.0},
+    {-20.0, -147.69, -5.0},
+    {23.0, -147.69, -14.0},
+    {-28.0, -147.6, -36.0},
+    {24.0, -147.6, -32.0},
     {-6.0, -147.65, -47.0},
     {-31.0, -147.69, -52.0},
     {31.0, -147.69, -52.0},
@@ -102,6 +106,10 @@ defmodule BezgelorWorld.Scripts.OpeningDoors.Hazards do
     [{:apply_aura, guid, @alert}] ++
       fires ++ [field_timer(guid, :start), timer(guid, 2_000, :rock)]
   end
+
+  # The flames that stand between the low camera of the rescue and the recordings' picture.
+  @before_camera [{-7.0, -222.0}, {7.0, -222.0}, {12.0, -192.73}]
+  def before_camera?({x, _, z}), do: {x, z} in @before_camera
 
   def stop_attacks(guid) do
     [

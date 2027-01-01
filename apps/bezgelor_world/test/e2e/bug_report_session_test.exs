@@ -124,6 +124,26 @@ defmodule BezgelorWorld.E2E.BugReportSessionTest do
     client |> chat(text) |> chat_lines()
   end
 
+  test "a report number of 20 digits is answered, and the connection goes on", ctx do
+    client = ctx |> log_in() |> enter_world(ctx.character)
+    {client, _} = TestClient.collect(client, 500)
+    client = TestClient.clear(client)
+    long = String.duplicate("9", 20)
+
+    client =
+      for command <- ["confirm #{long}", "confirm -#{long}", "reopen #{long} still there", "withdraw #{long}", "restore #{long}"],
+          reduce: client do
+        client ->
+          {client, lines} = say(client, "!bug #{command}")
+          assert Enum.any?(lines, &(&1 == "You have no report with that number.")), "#{command}: #{inspect(lines)}"
+          client
+      end
+
+    {client, lines} = say(client, "!bug status")
+    assert Enum.any?(lines, &(&1 =~ "You have not sent any reports yet"))
+    TestClient.close(client)
+  end
+
   test "a client files a quest bug with !bug and a bead appears after the sync", ctx do
     client = ctx |> log_in() |> enter_world(ctx.character)
     {client, _} = TestClient.collect(client, 500)

@@ -111,6 +111,9 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
         &middot;
         <a :if={@report.character_id} href={"/admin/characters/#{@report.character_id}"} class="link">{@report.character_name}</a>
       </p>
+      <p :if={match?(%{status: "withdrawn", withdrawn_at: %DateTime{}}, @report)} class="text-sm" id="withdrawn">
+        The player withdrew this report on {Calendar.strftime(@report.withdrawn_at, "%Y-%m-%d %H:%M UTC")}. It was {@report.withdrawn_from} before. They get no mail about it{if @report.bead_id, do: ", and its bead stays as it is"}.
+      </p>
 
       <div class="card bg-base-100 shadow">
         <div class="card-body">

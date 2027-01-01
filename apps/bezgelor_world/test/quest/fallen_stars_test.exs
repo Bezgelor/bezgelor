@@ -206,12 +206,13 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           assert eventually(fn -> giver in Instance.hidden_units(c.zone, player) end, @patience)
 
           # The lead's music plays from the scene's start on, into the concert.
-          # (The giver stands by the stage: until then they may have the piece of the band before.)
-          put_on = fn -> for {:apply_aura, piece} <- music_changes(c, module), do: piece end
-          assert eventually(fn -> put_on.() != [] end, @patience)
-          [music] = put_on.()
+          # (The script chooses it as the scene begins. The giver stands by the stage: until then they may have the piece of
+          # the band before.)
+          music = script_state(c.zone, "FallenStars").hearing[player]
+          assert music in @music
           assert music == Map.get(@recorded, lead, music)
           assert eventually(fn -> music(c) == [music] end, @patience)
+          put_on = music_auras(c)
           # (The stage is the last show's until this player's scene is over.)
           Instance.cinematic_state(c.zone, player, @cinematic_ended)
           assert eventually(fn -> length(near(c, on_stage)) == 1 end, @patience)
@@ -224,14 +225,8 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           refute giver in Instance.hidden_units(c.zone, player)
           # (The music is looked at every second.)
           Process.sleep(1_500)
-          # (The piece of the band before, if the player had it, comes off, twice.)
-          changes = music_changes(c, module)
-
-          assert Enum.reject(
-                   changes,
-                   &(match?({:remove_aura, _}, &1) and &1 != {:remove_aura, music})
-                 ) == [apply_aura: music]
-
+          # Never taken off and put on again: that would be another cast of it.
+          assert music_auras(c) == put_on
           assert music(c) == [music]
 
           # A passer-by hears the band by its stage, until they walk away.
@@ -431,30 +426,17 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   end
 
   # The quest's music on the player, and what the script did about it.
-  defp music(c) do
-    for %{spell4_id: spell} <- Instance.spell_state(c.zone, c.guid).auras,
+  defp music(c), do: for({spell, _cast, _effect} <- music_auras(c), do: spell)
+
+  defp music_auras(c) do
+    for %{spell4_id: spell} = aura <- Instance.spell_state(c.zone, c.guid).auras,
         spell in @music,
-        do: spell
+        do: {spell, aura.cast_id, aura.effect_unique_id}
   end
 
   defp music_actions(%{zone: zone, guid: player}) do
     for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <-
           actions(zone),
-        do: {kind, spell}
-  end
-
-  # Since the scene `module` began.
-  defp music_changes(c, module) do
-    player = c.guid
-
-    since =
-      c.zone
-      |> actions()
-      |> Enum.reverse()
-      |> Enum.take_while(fn {_script, action} -> action != {:cinematic, player, module} end)
-      |> Enum.reverse()
-
-    for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <- since,
         do: {kind, spell}
   end
 

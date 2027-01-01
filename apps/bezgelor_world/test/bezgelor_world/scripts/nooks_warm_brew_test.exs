@@ -60,7 +60,7 @@ defmodule BezgelorWorld.Scripts.NooksWarmBrewTest do
 
     Instance.activate_unit(zone, guid, brew)
     # Past the activate spell's 2 s cast.
-    refute_packet(:server_spell_go, 3_000)
+    refute Enum.any?(collect_packets_for(3_000), &match?({:server_spell_go, _}, &1))
     refute Enum.any?(actions(zone), &match?({_, {:apply_aura, _, 50_277}}, &1))
   end
 end

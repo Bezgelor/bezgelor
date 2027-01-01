@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
   that long after a player steps off it, and one naming `leave_spell` gives that spell
   (`leave_spell/3`): the Hycrest Insurrection's drop ship, which the group jumps out of,
   100 m above the barn, with a rocket pack); a ghost; an immunity as above; any aura on JumpHeight,
-  GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
-  boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
+  or SlowFallMultiplier, whatever its value (slow falls, jump boosts, speed pads and bounces),
+  or gravity below normal after combining all GravityMultiplier auras (`light?/1`); a cast of the player's own (leaps and dashes
   move the player); a move of the server's (Gate, knockbacks). A player whom a spell's
   move throws (a vent, a trampoline, a jet boost: `thrown/5`) lands free once. Only a landing on
   terrain counts, so a world without terrain files, a building's floor, a bridge
@@ -42,9 +42,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
     ServerPlayerHealthUpdate
   }
 
-  # UnitProperty2: JumpHeight, GravityMultiplier, SlowFallMultiplier (any aura on them exempts)
-  # and FallingDamageMultiplier (scales the damage; with no value, exempts).
-  @exempt_properties [129, 130, 180]
+  # UnitProperty2: JumpHeight, SlowFallMultiplier (any aura on them exempts), GravityMultiplier
+  # (exempts while it is below normal) and FallingDamageMultiplier (scales the damage; with no
+  # value, exempts).
+  @exempt_properties [129, 180]
+  @gravity_multiplier 130
   @falling_damage_multiplier 134
   # UpdateHealthMask FallDamage.
   @mask 0x40
@@ -118,6 +120,23 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
+  @doc """
+  What the zone knows of player `guid`'s feet: `:carried` by a lift, a taxi or a vehicle, `:swimming`
+  (`Zone.Breath.mode/4`), in the `:air` (`airborne?/2`), else `:ground`. The small steps at the top of a jump read as
+  `:ground`.
+  """
+  @spec footing(map(), non_neg_integer()) :: :ground | :air | :carried | :swimming
+  def footing(state, guid) do
+    info = state.player_info[guid] || %{}
+
+    cond do
+      carried?(info) -> :carried
+      Map.has_key?(info, :swim) -> :swimming
+      airborne?(state, guid) -> :air
+      true -> :ground
+    end
+  end
+
   # A place this much above the terrain or less is on the ground, however its step looked: a steep slope, at a mount's
   # speed above all.
   @ground_m 2.0
@@ -173,7 +192,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc """
   Where to store player `guid` when it leaves: `:here`, its own place, unless its last steps show it in mid-air
-  (`airborne?/2`) and it is not on the terrain. Then it is the last place it stood for certain (`note_ground/4`), or nil
+  (`airborne?/2`) and it is not on the terrain, or the zone has it on a moving platform of `Zone.Platforms` (which is elsewhere when it comes
+  back). Then it is the last place it stood for certain (`note_ground/4`), or nil
   when the zone knows of none: what is stored already stays. The pilot of a remote-controlled probe
   (`BezgelorWorld.Quest.RemoteProbes`) is stored where they took it over.
   """
@@ -185,9 +205,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
         %{position: position, rotation: rotation, world_zone_id: nil, at: System.monotonic_time(:millisecond)}
 
       {%{} = info, %{position: position}} ->
-        if not airborne?(state, guid) or on_ground?(state, position, ground),
-          do: :here,
-          else: info[:stood]
+        cond do
+          BezgelorWorld.Zone.Platforms.moving?(state, info[:platform_unit]) -> info[:stood]
+          not airborne?(state, guid) or on_ground?(state, position, ground) -> :here
+          true -> info[:stood]
+        end
 
       _ ->
         nil
@@ -236,15 +258,18 @@ defmodule BezgelorWorld.Zone.FallDamage do
 
   @doc """
   Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
-  it there is not a step in the air, no fall or flight is under way, and the place it stood before is not where it is
-  now. The next step the client sends is judged as usual.
+  it there is not a step in the air, no fall or flight is under way, it is on no platform, and the place it stood before
+  is not where it is now. The next step the client sends is judged as usual.
   """
   @spec grounded(map(), non_neg_integer()) :: map()
   def grounded(state, guid) do
     case state.player_info do
       %{^guid => info} ->
         info =
-          info |> Map.put(:vertical, false) |> Map.drop([:fall, :fall_thrown, :in_flight, :stood])
+          info
+          |> Map.put(:vertical, false)
+          |> Map.replace(:platform_unit, 0)
+          |> Map.drop([:fall, :fall_thrown, :in_flight, :stood])
 
         put_in(state.player_info[guid], info)
 
@@ -483,7 +508,27 @@ defmodule BezgelorWorld.Zone.FallDamage do
   defp exempt_now?(info) do
     Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
       Map.get(info, :fall_platform, false) or
-      info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1)
+      info |> Map.get(:auras, %{}) |> Enum.any?(&exempting_aura?/1) or
+      light?(info)
+  end
+
+  # Is the player's gravity below normal? A place whose low gravity another aura takes back (the
+  # Halon Ring's Augmentation Control Room 68: a quarter times four) has normal gravity, and a pull
+  # to the ground a higher one: falls cost what they do anywhere. Auras that are no plain multiplier
+  # (no value, or an amount as the anti-gravity stimpacks 32032 have) exempt, whatever they come to.
+  defp light?(info) do
+    auras =
+      for {_key, %{modifier: %{property: @gravity_multiplier}} = aura} <-
+            Map.get(info, :auras, %{}),
+          do: aura
+
+    Enum.any?(auras, &(not multiplier?(&1.modifier))) or
+      PropertyModifiers.apply(%{@gravity_multiplier => 1.0}, auras, 1)[@gravity_multiplier] < 1.0
+  end
+
+  defp multiplier?(modifier) do
+    Map.get(modifier, :percentage, 0.0) != 0.0 and
+      Enum.all?([:flat, :per_level], &(Map.get(modifier, &1, 0.0) == 0.0))
   end
 
   defp exempting_aura?({_key, %{modifier: %{property: property}}})

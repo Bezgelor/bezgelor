@@ -205,7 +205,6 @@ defmodule BezgelorProtocol.PacketRegistry do
       client_cinematic_camera_subject_spline: Handler.ClientNoticeHandler,
       client_cinematic_camera_subject_unit: Handler.ClientNoticeHandler,
       client_cinematic_white_out_finished: Handler.ClientNoticeHandler,
-      client_fortune_notify_game: Handler.ClientNoticeHandler,
       client_fortune_notify_storefront: Handler.ClientNoticeHandler,
       state2: Handler.ClientNoticeHandler,
       # Marketplace/Auction
@@ -214,6 +213,7 @@ defmodule BezgelorProtocol.PacketRegistry do
       # Unknown opcodes (for investigation)
       client_unknown_0x0269: Handler.Unknown0x0269Handler,
       client_unknown_0x00FB: Handler.Unknown0x00FBHandler,
+      client_game_camera_constrained: Handler.GameCameraConstrainedHandler,
       # The client's acknowledgement of a ServerMovementControl (named Server0635 in NexusForever)
       client_unknown_0x0635: Handler.MovementControlAckHandler
     }

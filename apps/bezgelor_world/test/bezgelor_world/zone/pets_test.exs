@@ -396,6 +396,9 @@ defmodule BezgelorWorld.Zone.PetsTest do
     ordered = Pets.order(state, @owner, {:command, 0}, now)
     assert Enum.all?(Map.values(pets(ordered)), &(Map.get(&1, :attack) == nil))
 
+    # (hurt, as an object an Assist bot would help with)
+    state = update_in(state.zone_creatures.creatures[node].entity, &%{&1 | health: 1, max_health: 100})
+
     for stance <- [1, 2, 8, 16] do
       state = Pets.order(state, @owner, {:stance, 0, stance}, now)
 

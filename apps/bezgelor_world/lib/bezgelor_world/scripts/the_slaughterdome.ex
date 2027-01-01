@@ -8,8 +8,11 @@ defmodule BezgelorWorld.Scripts.TheSlaughterdome do
 
   What it does, in the order of a match:
 
-    * **load**: the two PvP forcefield doors (Creature2 35295 and 35296) stand
-      closed in front of the team starts;
+    * **load**: the two PvP forcefield doors (Creature2 35296, which stands in for
+      the capture's 35295 as well: the client would keep that one drawn shut) stand
+      closed in front of the team starts, each bound to the forcefield prop of the
+      client's map it stands on (`active_prop_id`), which the client keeps shut until
+      the unit says open;
     * **initialized**: public event 205 ("Arena": the scoreboard, objectives 739 and
       740 "Defeat the Enemy Team") and the sub event of the game size (209 2v2, 210
       3v3, 211 5v5: "Prepare for Battle", then "Participate in the Arena") start;
@@ -20,7 +23,9 @@ defmodule BezgelorWorld.Scripts.TheSlaughterdome do
       the states;
     * **finish**: the winner's "Defeat the Enemy Team" objective is done and both
       events end (the scoreboard is shown); the doors open so the arena can be
-      walked; the group finder announces the result and pays the rewards.
+      walked; the group finder announces the result and pays the rewards. A match that pays
+      nobody (`Pvp.Rules.pays?/3`) counts for nothing: no objective is done and both events
+      end as failed.
 
   The arena has no other mechanic in the client's tables: no power-ups, flags or
   control points (the older `Dominion/Exile Flag - PvP Object` rows of the world
@@ -48,7 +53,8 @@ defmodule BezgelorWorld.Scripts.TheSlaughterdome do
   def on_load(_ctx) do
     actions =
       for d <- doors() do
-        {:spawn, d.creature_id, d.position, door: true, tag: :doors, yaw: d.yaw * :math.pi() / 180}
+        {:spawn, d.creature_id, d.position,
+         door: true, tag: :doors, yaw: d.yaw * :math.pi() / 180, active_prop_id: d.active_prop_id}
       end
 
     {actions, %{events?: false, done: false, result: nil}}
@@ -89,10 +95,11 @@ defmodule BezgelorWorld.Scripts.TheSlaughterdome do
   def on_pvp_match_finish(winner, reason, ctx) do
     s = state(ctx)
     sub = sub(team_size(ctx))
-    result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
+    unpaid? = match?(%{pvp: %{unpaid: true}}, ctx.z)
+    result = if winner == :draw or reason == :cancelled or unpaid?, do: :failure, else: :success
 
     won =
-      if winner in [0, 1],
+      if winner in [0, 1] and not unpaid?,
         do: [
           {:public_event, :activate, @event, {@objective[winner], 1}},
           {:public_event, :advance, @event, {@objective[winner], 1}}
@@ -141,6 +148,12 @@ defmodule BezgelorWorld.Scripts.TheSlaughterdome do
 
   defp doors do
     for d <- instance()["doors"] || [],
-        do: %{creature_id: d["creature_id"], team: d["team"], position: List.to_tuple(d["position"]), yaw: (d["yaw"] || 0) / 1}
+        do: %{
+          creature_id: d["creature_id"],
+          team: d["team"],
+          position: List.to_tuple(d["position"]),
+          yaw: (d["yaw"] || 0) / 1,
+          active_prop_id: d["active_prop_id"]
+        }
   end
 end

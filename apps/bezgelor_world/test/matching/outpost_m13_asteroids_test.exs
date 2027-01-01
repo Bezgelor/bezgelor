@@ -12,9 +12,10 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
   @hazard 30_936
   @strike 34_578
 
-  defp m13_zone,
+  defp m13_zone(difficulty \\ 0),
     do:
       start_zone(
+        instance: %{kind: :expedition, owner: nil, difficulty: difficulty, defeated: []},
         scripts: [
           {:map, :all, OutpostM13, nil},
           {:map, :all, OutpostM13Asteroids, nil},
@@ -40,6 +41,19 @@ defmodule BezgelorWorld.Matching.OutpostM13AsteroidsTest do
     assert ax >= x0 and ax <= x1 and az >= z0 and az <= z1
     refute OutpostM13Asteroids.in_hall?(at)
     assert_action(zone, {:cast, _, @strike, :self}, 2_000)
+  end
+
+  test "the asteroids are level 14, in a veteran run level 50 (issue #2956)" do
+    for {difficulty, level} <- [{0, 14}, {1, 50}] do
+      zone = m13_zone(difficulty)
+      arrival = OutpostM13.Event.outpost_arrival().position
+
+      _player =
+        enter(zone, connection(), position: arrival, id: 7_810 + difficulty, health: 100_000_000)
+
+      :ok = fire(zone, :on_public_event_objective, [108, 262, :succeeded, 1])
+      assert_action(zone, {:spawn, @hazard, _, %{level: ^level}}, 8_000)
+    end
   end
 
   test "once on the surface, a player who comes into the map wears the helmet in the low gravity" do

@@ -118,9 +118,10 @@ defmodule BezgelorWorld.Spell.PersonalSpellModifiers do
 
   def live_npc_hit?(_caster, _target, _spells), do: false
 
-  defp group_matches?(0, _spells), do: true
+  @doc "Is one of `spells` (the hit's Spell4 and its root) in the spell group? Group 0 names none and takes every hit."
+  def group_matches?(0, _spells), do: true
 
-  defp group_matches?(group, spells) do
+  def group_matches?(group, spells) do
     Enum.any?(spells, &(is_integer(&1) and &1 > 0 and group in Store.get_spell4_groups(&1)))
   end
 end

@@ -510,4 +510,130 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
     sync(ctx.pid)
     assert Instance.get_creature(ctx.zone, guid) != nil
   end
+
+  # Who may gather a node is read from the database in the zone's own process, and an error that nothing there
+  # catches ends the zone and disconnects everyone in it.
+  describe "while the zone cannot reach the database" do
+    @describetag :capture_log
+
+    alias BezgelorDb.Repo
+
+    setup ctx do
+      a = join(ctx.zone, player("Outage", level: 10), :a)
+      {:ok, _} = Tradeskills.learn(%{id: a.cid, name: a.name}, 13, 0)
+      equip_granted(a.cid, 12_631)
+      {guid, _} = node(ctx.world_id, @iron_node)
+      {:ok, a: a, node: guid, monitor: Process.monitor(ctx.pid)}
+    end
+
+    # A second Repo at a port nobody listens on, for the calling process and the zone alone: what they read fails as it
+    # does when PostgreSQL is away (DBConnection.ConnectionError), here after some 100 ms of waiting for a connection.
+    defp away_repo do
+      {:ok, socket} = :gen_tcp.listen(0, ip: {127, 0, 0, 1})
+      {:ok, port} = :inet.port(socket)
+      :ok = :gen_tcp.close(socket)
+
+      name = :"harvest_away_#{System.unique_integer([:positive])}"
+      where = [name: name, hostname: "127.0.0.1", port: port, pool: DBConnection.ConnectionPool]
+      start_supervised!({Repo, where ++ [pool_size: 1, queue_target: 10, queue_interval: 50]})
+      name
+    end
+
+    defp zone_repo(pid, repo) do
+      :sys.replace_state(pid, fn state ->
+        Repo.put_dynamic_repo(repo)
+        state
+      end)
+    end
+
+    defp retry_after(ms) do
+      Application.put_env(:bezgelor_world, :harvest_database_retry_ms, ms)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :harvest_database_retry_ms) end)
+    end
+
+    # The database reads the zone's process makes, answered or not.
+    defp count_reads(pid) do
+      counter = :counters.new(1, [])
+      on_read(pid, fn -> :counters.add(counter, 1, 1) end)
+      counter
+    end
+
+    # `fun` runs in process `pid` after each of its database reads.
+    defp on_read(pid, fun) do
+      id = "harvest-reads-#{System.unique_integer([:positive])}"
+      handler = fn _event, _measurements, _meta, _config -> if self() == pid, do: fun.() end
+      :ok = :telemetry.attach(id, [:bezgelor_db, :repo, :query], handler, nil)
+      on_exit(fn -> :telemetry.detach(id) end)
+    end
+
+    defp assert_zone_goes_on(ctx) do
+      monitor = ctx.monitor
+      ended = "the zone ended, and with it the session of everyone in it"
+      refute_receive {:DOWN, ^monitor, :process, _, _}, 500, ended
+      assert Instance.get_creature(ctx.zone, ctx.node) != nil
+    end
+
+    test "a press (F) is refused and the zone goes on; once the database answers it gathers", ctx do
+      zone_repo(ctx.pid, away_repo())
+      Instance.activate_unit(ctx.zone, ctx.a.guid, ctx.node, :cast, 7)
+      assert_zone_goes_on(ctx)
+      assert_receive {:sent, :a, :server_chat, _}, 2_000
+
+      zone_repo(ctx.pid, Repo)
+      retry_after(0)
+      Instance.activate_unit(ctx.zone, ctx.a.guid, ctx.node, :plain)
+      sync(ctx.pid)
+      assert Instance.get_creature(ctx.zone, ctx.node) == nil
+    end
+
+    test "damage to a node is refused and the zone goes on", ctx do
+      zone_repo(ctx.pid, away_repo())
+      test = self()
+      # (From a process of its own: the call ends with the zone.)
+      hit = fn -> Instance.damage_creature(ctx.zone, ctx.node, ctx.a.guid, 700) end
+      spawn(fn -> send(test, {:hit, hit.()}) end)
+      assert_zone_goes_on(ctx)
+      assert_receive {:hit, {:error, {:cannot_gather, :unavailable}}}, 2_000
+    end
+
+    # Each read that fails holds up the whole zone while it waits for a connection (4 to 6 s with the server's pool).
+    test "after a read that failed the next hits and presses are refused without another", ctx do
+      zone_repo(ctx.pid, away_repo())
+      reads = count_reads(ctx.pid)
+
+      for _ <- 1..3, do: Instance.damage_creature(ctx.zone, ctx.node, ctx.a.guid, 700)
+      Instance.activate_unit(ctx.zone, ctx.a.guid, ctx.node, :cast, 7)
+      assert_zone_goes_on(ctx)
+      assert :counters.get(reads, 1) == 1
+
+      retry_after(0)
+      Instance.damage_creature(ctx.zone, ctx.node, ctx.a.guid, 700)
+      assert :counters.get(reads, 1) == 2
+    end
+
+    test "a press is refused when only the read of the tool slot fails", ctx do
+      away = away_repo()
+      # (The handler runs in the process that read: the zone's next read goes to the other Repo.)
+      on_read(ctx.pid, fn -> Repo.put_dynamic_repo(away) end)
+      Instance.activate_unit(ctx.zone, ctx.a.guid, ctx.node, :cast, 7)
+      assert_zone_goes_on(ctx)
+      assert_receive {:sent, :a, :server_chat, _}, 2_000
+    end
+
+    # (`Spell.Caster` asks both in the zone's process, one after the other: either read may be the one that fails.)
+    test "a spell's hit on a node is refused, and no tool's pulse, not raised", ctx do
+      victim = %{entity_type: 5, creature_id: @iron_node}
+      miner = %{type: :player, character_id: ctx.a.cid, level: 10}
+      pulse = BezgelorData.Store.get_item_special(12_631).spell4IdOnActivate
+      assert BezgelorWorld.Zone.Harvest.refusal(victim, miner) == nil
+      assert BezgelorWorld.Harvest.Tools.node_pulse?(victim, miner, pulse)
+
+      Repo.put_dynamic_repo(away_repo())
+      retry_after(0)
+      assert BezgelorWorld.Zone.Harvest.refusal(victim, miner) == :unavailable
+      refute BezgelorWorld.Harvest.Tools.node_pulse?(victim, miner, pulse)
+    after
+      Repo.put_dynamic_repo(Repo)
+    end
+  end
 end

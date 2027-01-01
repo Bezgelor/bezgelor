@@ -95,10 +95,17 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroJoTest do
       assert jo_usable?(zone, player)
     end
 
-    test "control: the other searches keep their places; only 4421 and 4420 (the Biomatics Chamber 4622) are done by their zones" do
+    test "control: only 4421, 4420, 4430 and 4443 are done by their zones" do
       d = BezgelorWorld.PublicEvent.Definitions.get(@event)
-      assert d.enter_zones == %{4421 => @incubation_complex, 4420 => 4622}
-      assert Enum.sort(d.enter) == [4397, 4420, 4421, 4443, 4447]
+
+      assert d.enter_zones == %{
+               4421 => @incubation_complex,
+               4420 => 4622,
+               4430 => 4623,
+               4443 => 4623
+             }
+
+      assert Enum.sort(d.enter) == [4397, 4420, 4421, 4430, 4443, 4447]
     end
   end
 end

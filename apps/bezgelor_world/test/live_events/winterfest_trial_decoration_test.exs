@@ -137,7 +137,12 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   defp units_of(file, world) do
     for s <- read_data(file)["spawns"],
         s["world_id"] == world,
-        do: %{creature_id: s["creature_id"], at: xz(s["position"]), entity_type: s["entity_type"]}
+        do: %{
+          creature_id: s["creature_id"],
+          at: xz(s["position"]),
+          entity_type: s["entity_type"],
+          role: s["role"]
+        }
   end
 
   # A capital's obstacles: every unit and marker within reach of Papa Phineas, in the horizontal plane.
@@ -151,12 +156,15 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
   # Each walk line is tagged :giver (Papa Phineas to a giver: 3 m) or :other (@walk_clearance).
   # The walk lines of a capital: Papa Phineas to each unit within reach, and between the givers within
   # reach of one another (the event's units, the designed units and the captured NPCs, entity type 10).
+  # A designed unit that a quest step has a player use (role "activate") is no giver.
   defp walk_lines(c) do
     units = c.event_units ++ c.designed ++ c.scenery ++ c.captured
 
+    designed = Enum.reject(c.designed, &(&1.role == "activate"))
+
     givers =
       Enum.filter(
-        c.event_units ++ c.designed ++ Enum.filter(c.captured, &(&1.entity_type == 10)),
+        c.event_units ++ designed ++ Enum.filter(c.captured, &(&1.entity_type == 10)),
         &near?(&1.at, c.center, @reach)
       )
 

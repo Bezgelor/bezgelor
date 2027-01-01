@@ -58,6 +58,8 @@ Rows already in the tracker or the design notes (`tools/levelling/quest_gear_aud
 | plan #309 (Farside has no spawns) | zone 936: 30 quests in the band | 37 | Farside (WorldZone 936, world 1421): the data places no creature there, so no quest has a giver or a receiver that stands in a world (docs/plans/2026-10-26-post-1-0-plan.md, M5 'Farside (needs spawns: #309)'; docs/design/designed-values.md, 'The band reaches level 30': Farside quests are not given ... |
 | designed-values.md (Coralus, zone 1480) | zone 1480: 112 quests in the band | 144 | WorldZone 1480 (the Coralus family) is a world with no spawn data: no giver, no receiver, no spawns (docs/design/designed-values.md, designed areas: 'cannot be started in any case'). That note names three Coralus quests (14 quests); the same cause is read here for the whole zone, which is an infere... |
 
+Note, 2026-12-25: Farside has its creatures since #1757 (the places where players recorded them in retail), so the row of plan #309 above is out of date. The audit has not been run again.
+
 ## Per zone
 
 | Zone | Quests | Pass | Warn | Fail | Level 21 | Level 25 |

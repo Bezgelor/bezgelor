@@ -10,7 +10,10 @@ defmodule BezgelorProtocol.CreatureMovement do
   has bit `0x100` (set by the client itself for Walk mode under SetStateDefault).
   With an explicit state lacking it, the unit is drawn at its raw position and
   floats wherever that is above the terrain (client movement tick 0x1405b5070).
-  So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault.
+  So moving creatures get `Move | 0x100`, and resting creatures SetStateDefault. A creature in another
+  mode than Walk gets the state the client derives for that mode instead, without the bit
+  (`path_commands/3`, `resting_state/1`). The client lowers a unit onto the terrain, which knows no props: one that walks
+  on a prop of the map (`:raised`) gets no bit either, and is drawn at the height of its path.
   """
 
   alias BezgelorCore.{EntityClock, Spline}
@@ -23,14 +26,35 @@ defmodule BezgelorProtocol.CreatureMovement do
   @state_move 0x0002
   # No flag: not moving, so the client does not turn the unit to its move vector (a platform).
   @state_still 0x0000
-  # ModeType.Walk
+  # ModeType.Walk and Swim
   @mode_walk 0
+  @mode_swim 1
 
-  @doc "Commands for walking a linear path (wander, waypoint patrols)."
-  @spec path_commands([{float(), float(), float()}], float()) :: [map()]
-  def path_commands(path, speed) do
+  @typedoc "How a creature moves (`ServerEntityCreate.walk_mode/2`)."
+  @type mode ::
+          non_neg_integer() | :raised | :swim | {:ashore, non_neg_integer() | :raised}
+
+  @doc """
+  Commands for moving along a linear path (wander, waypoint patrols, chases, a script's path).
+
+  `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`): a hovering creature gets
+  the state of that mode, not the ground bit, which would draw most of them up to 1 m in the ground while
+  they move. The mode itself is not sent: the unit has it from its creation. `:raised`: one in Walk mode that is not on the
+  terrain (`ServerEntityCreate.walk_mode/2`). One that swims in the water and walks on land is told its mode with each way:
+  `:swim`, or `{:ashore, mode}` with the mode it walks in.
+  """
+  @spec path_commands([{float(), float(), float()}], float(), mode()) :: [map()]
+  def path_commands(path, speed, mode \\ @mode_walk)
+
+  def path_commands(path, speed, :swim = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, @mode_swim)
+
+  def path_commands(path, speed, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ path_commands(path, speed, walk)
+
+  def path_commands(path, speed, mode) do
     [
-      %{type: :set_state, state: @state_move_on_ground},
+      %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
       # Auto-face along the path
       %{type: :set_rotation_defaults, blend: false},
@@ -45,6 +69,13 @@ defmodule BezgelorProtocol.CreatureMovement do
       }
     ]
   end
+
+  @doc """
+  The state of a unit in `mode` that does not move by itself, as the client derives it: `moving_state/1`
+  without Move. For a unit whose state is set and not left to the client (`Zone.CorpseFall`).
+  """
+  @spec resting_state(non_neg_integer()) :: non_neg_integer()
+  def resting_state(mode), do: moving_state(mode) - @state_move
 
   @doc """
   The rotation a unit has at the end of `path_commands/2`'s path, walked from `from`: the client
@@ -72,20 +103,29 @@ defmodule BezgelorProtocol.CreatureMovement do
   @doc """
   Commands for following a client table spline from time parameter `t`
   (NexusForever SplineAI: SetMode(Walk) + LaunchSpline). The client animates the
-  whole spline, including mode, pauses and Catmull-Rom curves, by itself.
+  whole spline, including mode, pauses and Catmull-Rom curves, by itself. `t` is
+  sent within the mode's period: the parameter is a 32-bit float, too coarse for
+  the rounds of a unit that has been under way for days.
+
+  `mode` is the unit's own movement mode (`ServerEntityCreate.movement_mode/1`). It keeps it after the
+  patrol: a hovering creature put in Walk has no hover animations any more, its death among them. The
+  state goes with it (`moving_state/1`).
   """
-  @spec spline_commands(Spline.t(), float()) :: [map()]
-  def spline_commands(%Spline{} = spline, t) do
+  @spec spline_commands(Spline.t(), float(), non_neg_integer() | :swim) :: [map()]
+  def spline_commands(spline, t, mode \\ @mode_walk)
+  def spline_commands(spline, t, :swim), do: spline_commands(spline, t, @mode_swim)
+
+  def spline_commands(%Spline{} = spline, t, mode) do
     [
-      %{type: :set_mode, mode: @mode_walk},
-      %{type: :set_state, state: @state_move_on_ground},
+      %{type: :set_mode, mode: mode},
+      %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation_defaults, blend: false},
       %{
         type: :set_position_spline,
         spline_id: spline.spline_id,
         speed: spline.speed,
-        position: t,
+        position: within_period(t, spline.mode),
         mode: spline.mode,
         offset: 0,
         blend: false,
@@ -94,6 +134,15 @@ defmodule BezgelorProtocol.CreatureMovement do
       }
     ]
   end
+
+  # The state the client itself derives for a moving unit in each mode (0x140783231). Only Walk has the
+  # ground bit 0x100: with it the client would lower a unit in hover mode to `groundOffsetHover` above the
+  # terrain, which is -1 on most models, so up to 1 m into the ground (0x1405b5553).
+  defp moving_state(1), do: 0x0282
+  defp moving_state(2), do: 0x0482
+  defp moving_state(3), do: 0x0082
+  defp moving_state(:raised), do: @state_move
+  defp moving_state(_walk), do: @state_move_on_ground
 
   @doc """
   Commands that hold a unit at `position`, turned by `rotation`, with no motion of its own: state 0, without the ground bit,
@@ -116,20 +165,15 @@ defmodule BezgelorProtocol.CreatureMovement do
   which makes the client face the unit where its path goes. The time parameter is taken within the mode's period,
   so it stays small however long the zone has run.
 
-  The unit faces as the same spline's node facings say (SetRotationSpline, at the same time
+  The unit faces as the same spline's node facings say, turned by 180 degrees in the reversed modes 3 and 5
+  (docs/research/2026-10-09-client-error-logs.md has every mode; SetRotationSpline, at the same time
   parameter), so the client turns it with its path. Without it the unit keeps the rotation it was
   created with, and a captured moving platform's capture has 0 there where its spline's facing does
   not (the A9 retest of 1.1.4: lifts drawn turned).
   """
   @spec platform_commands(Spline.t(), number()) :: [map()]
   def platform_commands(%Spline{} = spline, elapsed_ms) do
-    t = Spline.t_at(spline, elapsed_ms)
-
-    t =
-      case period(spline.mode) do
-        nil -> t
-        period -> t - Float.floor(t / period) * period
-      end
+    t = spline |> Spline.t_at(elapsed_ms) |> within_period(spline.mode)
 
     platform_motion(Application.get_env(:bezgelor_protocol, :platform_motion, :still)) ++
       [
@@ -193,6 +237,13 @@ defmodule BezgelorProtocol.CreatureMovement do
       %{type: :set_move, move: {0.0, 0.0, 0.0}, blend: false}
     ]
 
+  defp within_period(t, mode) do
+    case period(mode) do
+      nil -> t
+      period -> t - Float.floor(t / period) * period
+    end
+  end
+
   # How much of the time parameter one cycle of a looping spline mode takes (BezgelorCore.Spline).
   defp period(mode) when mode in [1, 4, 6, 7], do: 2.0
   defp period(mode) when mode in [2, 5], do: 1.0
@@ -207,11 +258,29 @@ defmodule BezgelorProtocol.CreatureMovement do
   def face_commands({_, _, _} = rotation, blend \\ true),
     do: [%{type: :set_rotation, rotation: rotation, blend: blend}]
 
-  @doc "Commands that stop a creature where it is (e.g. a patrol interrupted by combat)."
-  @spec stop_commands({float(), float(), float()}) :: [map()]
-  def stop_commands(position) do
+  @doc "The command that puts one that swims (`path_commands/3`) in its mode; none for any other, which keeps the one it was made in."
+  @spec mode_commands(mode()) :: [map()]
+  def mode_commands(:swim), do: [%{type: :set_mode, mode: @mode_swim}]
+  def mode_commands({:ashore, _walk}), do: [%{type: :set_mode, mode: @mode_walk}]
+  def mode_commands(_mode), do: []
+
+  @doc """
+  Commands that stop a creature where it is (e.g. a patrol interrupted by combat). One that is `:raised` (see
+  `path_commands/3`) keeps its height; any other is left to the client, which stands it on the ground, or lets it
+  swim where it is (`:swim`).
+  """
+  @spec stop_commands({float(), float(), float()}, mode()) :: [map()]
+  def stop_commands(position, mode \\ @mode_walk)
+
+  def stop_commands(position, :swim = mode),
+    do: mode_commands(mode) ++ stop_commands(position, @mode_swim)
+
+  def stop_commands(position, {:ashore, walk} = mode),
+    do: mode_commands(mode) ++ stop_commands(position, walk)
+
+  def stop_commands(position, mode) do
     [
-      %{type: :set_state_default},
+      if(mode == :raised, do: %{type: :set_state, state: 0}, else: %{type: :set_state_default}),
       %{type: :set_move_defaults, blend: false},
       %{type: :set_position, position: position, blend: true}
     ]

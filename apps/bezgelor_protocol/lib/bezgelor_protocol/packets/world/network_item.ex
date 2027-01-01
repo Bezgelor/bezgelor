@@ -198,6 +198,18 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   @doc """
+  A stored item's EffectiveItemLevel: its own saved level, quality and tier packed for the client
+  (`BezgelorData.ScaledItems.pack/1`), else the level of its Item2 row (`item_level/1`).
+  """
+  @spec effective_item_level(map()) :: non_neg_integer()
+  def effective_item_level(%{item_id: item_id} = item) do
+    case BezgelorData.ScaledItems.saved(item) do
+      nil -> item_level(item_id)
+      saved -> BezgelorData.ScaledItems.pack(saved)
+    end
+  end
+
+  @doc """
   The item's level (Item2 PowerLevel), sent as EffectiveItemLevel. The client averages it over an inspected
   player's equipped items for `Unit:GetEffectiveItemLevel` (its ServerInspectPlayerResponse handler,
   WildStar64 `0x1403deff0`); with 0 every inspected player reads 0.
@@ -224,7 +236,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       bag_index: item.slot,
       stack_count: item.quantity,
       charges: item.charges || default_charges(item.item_id),
-      effective_item_level: item_level(item.item_id),
+      effective_item_level: effective_item_level(item),
       durability: item.durability,
       # ItemFlags: Soulbound for a bound item, so the client doesn't ask again to bind an
       # item it already bound (bind on equip, BezgelorWorld.Inventory).
@@ -235,6 +247,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     |> mark_circuit_present()
   end
 
+  @doc """
+  The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
+  as `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
+  what they would be depends on the row it gets once it is taken.
+  """
+  @spec state_fields(map()) :: map()
+  def state_fields(%{item_id: item_id, circuit: circuit, runes: runes} = item) do
+    %{item_id: item_id}
+    |> Map.merge(circuit_fields(circuit))
+    |> Map.merge(if(runes, do: rune_fields(item), else: %{}))
+    |> mark_circuit_present()
+  end
+
   # The client keeps an item's rune slots only if the item's circuit data counts as present: the top
   # byte (bits 56-63) of RandomCircuitData is at least 1. It starts at 0 for armour and weapons
   # (Item2 family 1 and 2) that carry no circuit, and then the client clears the item's slot types
@@ -242,10 +267,19 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   # and crashes (bez-x8q7, bez-78a2; docs/research/2026-11-30-rune-crash-circuit-count.md). Any other
   # family counts as present from the start. The other seven bytes (the circuit's properties) are
   # left as they are, so a plain item still has none.
+  #
+  # A circuit that is not all zero needs the byte whatever the family: the client's stat builder
+  # (0x40c660) passes a circuit with a count below 1 to 0x40bdf0, which clears every byte of it
+  # (0x40be66), so crafted modules, which have no rune slots, lost their chosen
+  # stats (#2158).
   @circuit_present Bitwise.bsl(1, 56)
 
   @doc false
   @spec mark_circuit_present(map()) :: map()
+  def mark_circuit_present(%{random_circuit_data: data} = item)
+      when is_integer(data) and data != 0,
+      do: %{item | random_circuit_data: Bitwise.bor(data, @circuit_present)}
+
   def mark_circuit_present(%{random_glyph_data: glyphs, item_id: item_id} = item)
       when is_integer(glyphs) and glyphs != 0 do
     case BezgelorData.Store.get(:items, item_id) do
@@ -274,13 +308,17 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     * `Glyphs`: the rune item in each slot (0 for empty), one entry per slot.
 
   The slots are the stored ones (`item.runes`, once the item was engraved) or
-  the item's default ones, drawn from its database id. Items that cannot carry
+  the item's default ones, drawn from its database id. How many goes by the copy's
+  own quality when it has one (`BezgelorData.ScaledItems`). Items that cannot carry
   runes send nothing.
   """
   @spec rune_fields(map()) :: map()
   def rune_fields(%{item_id: item_id} = item) do
     with {:ok, row} <- BezgelorData.Store.get(:items, item_id),
-         row = Map.put(row, :id, item_id),
+         row =
+           row
+           |> BezgelorData.ScaledItems.row(BezgelorData.ScaledItems.saved(item))
+           |> Map.put(:id, item_id),
          true <- BezgelorData.Runes.max_for(row) > 0 do
       {slots, installed} =
         case Map.get(item, :runes) do
@@ -308,9 +346,14 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   The item message fields of a crafted item's circuit data
   (`inventory_items.circuit`, built by `BezgelorWorld.Crafting.Circuit`):
 
-    * `RandomCircuitData`: the property chosen for each socket in bytes 0-4 and
-      the Assault/Support position (0-255) in byte 6 (the client's
-      `FUN_1405924b0` copies exactly these from the craft's stats);
+    * `RandomCircuitData`: the property chosen for each socket in bytes 0-4,
+      each the UnitProperty2 id **plus one** (0 = none), and the
+      Assault/Support position (0-255) in byte 6. It is the encoding of the
+      craft's stats (`BezgelorWorld.Crafting.props_from_stats/1`): the client's
+      `FUN_1405924b0` copies those bytes into an item unchanged, and its item
+      stat calculation takes one off again (WildStar64 `0x14040e7a8`-`0x14040e7b6`:
+      0 is property 197, none; any other byte is reduced by one). The stored
+      `props` are the plain ids (#2158);
     * `Microchips`: five float32 multipliers, one per stat slot (1.0 for a slot
       that is not a socket): the client hands this array, as is, to the same
       stat calculation its circuit window uses (decompiled `FUN_14056aa20`,
@@ -326,7 +369,11 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
   def circuit_fields(%{"props" => props} = data) do
     props_bits =
-      props |> Enum.with_index() |> Enum.reduce(0, fn {p, i}, acc -> Bitwise.bor(acc, Bitwise.bsl(Bitwise.band(p, 0xFF), 8 * i)) end)
+      props
+      |> Enum.with_index()
+      |> Enum.reduce(0, fn {p, i}, acc ->
+        Bitwise.bor(acc, Bitwise.bsl(property_byte(p), 8 * i))
+      end)
 
     max = max(Map.get(data, "apsp_max", 1), 1)
     apsp_byte = round(Map.get(data, "apsp", 0) / max * 255)
@@ -348,6 +395,9 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   end
 
   def circuit_fields(_), do: %{}
+
+  defp property_byte(property_id) when property_id in 1..254, do: property_id + 1
+  defp property_byte(_none), do: 0
 
   defp write_unknown58(writer) do
     writer
