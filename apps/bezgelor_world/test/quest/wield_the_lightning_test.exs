@@ -1,0 +1,243 @@
+defmodule BezgelorWorld.Quest.WieldTheLightningTest do
+  @moduledoc """
+  "Wield the Lightning" (Farside; Exile Quest2 6169, Dominion 6501; report 5075 in #923): six bombs go on the Power
+  Drills 44567, then "Detonate the elect-bombs on Power Drills" (15591; "lit-bombs", 15616) had nothing to do it with.
+
+  The step is an ActivateEntity with no `data` whose units are the drills again, and a drill is closed to the player once
+  it has their bomb (Creature2 `prerequisiteIdAnimState` 19348, its own bit of the first step). What does the step is
+  Spell4 43977 "Detonate" (QuestAdvanceObjective rows for step 1 of both quests, 2 s after the cast), the quest's
+  ability on the tracker in a recording of the live game (2015):
+  https://www.youtube.com/watch?v=vepsji3-5TI&t=1416.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  import BezgelorWorld.ClientGate, only: [assert_offered: 3, refute_offered: 3]
+
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog}
+
+  @farside 1421
+  @drill 44_567
+  @detonate 43_977
+  @accepted 1
+  @achieved 2
+  @completed 3
+
+  # The middle of the six drills: all within 75 m.
+  @base {3010.0, -656.5, -6108.0}
+  @sides [
+    %{quest: 6169, before: 6161, step: 15_591, faction: 167, race: 1},
+    %{quest: 6501, before: 6493, step: 15_616, faction: 166, race: 5}
+  ]
+
+  describe "the quest in its zone" do
+    setup do
+      zone =
+        start_zone(
+          world_id: @farside,
+          instance_id: 916_900 + System.unique_integer([:positive]),
+          scripts: nil,
+          load_timeout: 60_000
+        )
+
+      drills = creatures_of(zone, @drill, @base, 90.0)
+      assert length(drills) == 6
+      %{zone: zone, drills: drills}
+    end
+
+    @tag timeout: 120_000
+    test "both sides plant the six bombs, detonate them with the quest's ability and hand in by call", c do
+      players = for side <- @sides, do: join(c.zone, side, :before)
+
+      for p <- players do
+        Instance.quest_accept(c.zone, p.guid, p.quest)
+        assert eventually(fn -> state(p) == @accepted end, 5_000), inspect(quest(p))
+      end
+
+      for {drill, n} <- Enum.with_index(c.drills, 1) do
+        for p <- players do
+          beside(c.zone, p, drill)
+          assert_offered(c.zone, p.guid, drill)
+          assert buttons(c.zone, p) == [], "a button before the bombs are planted"
+          Instance.activate_unit(c.zone, p.guid, drill.entity.guid, :cast, n)
+        end
+
+        for p <- players do
+          assert eventually(fn -> objectives(p) == [n, 0] end, 6_000), inspect({n, quest(p)})
+          refute_offered(c.zone, p.guid, drill)
+        end
+      end
+
+      for p <- players do
+        # Nothing is left to press, and the ability is there.
+        for drill <- c.drills, do: refute_offered(c.zone, p.guid, drill)
+        assert buttons(c.zone, p) == [{@detonate, p.step}]
+      end
+
+      for p <- players, do: detonate(c.zone, p)
+
+      for p <- players do
+        assert eventually(fn -> state(p) == @achieved end, 8_000), inspect(quest(p))
+        assert objectives(p) == [6, 1]
+        assert buttons(c.zone, p) == []
+
+        Instance.quest_complete(c.zone, p.guid, p.quest, 0, true)
+        assert eventually(fn -> state(p) == @completed end, 5_000), inspect(quest(p))
+      end
+
+      assert script_errors(c.zone) == []
+    end
+
+    test "the step is done two seconds after the two-second cast, from anywhere", c do
+      # On the way out of Crescent Heights, 400 m from the drills: the spell has no range and asks for no place.
+      p = join(c.zone, hd(@sides), [6, 0], {3410.0, -640.0, -6108.0})
+      assert_shortcut(p.step, true)
+      pressed = System.monotonic_time(:millisecond)
+      detonate(c.zone, p)
+      assert eventually(fn -> objectives(p) == [6, 1] end, 8_000), inspect(quest(p))
+      assert_in_delta System.monotonic_time(:millisecond) - pressed, 4_000, 600
+      assert_shortcut(p.step, false)
+    end
+
+    test "one player's press does nothing for another, and a press with a bomb missing does nothing", c do
+      [side, _] = @sides
+      p = join(c.zone, side, [6, 0])
+      friend = join(c.zone, side, [6, 0])
+      early = join(c.zone, side, [5, 0])
+      assert buttons(c.zone, early) == []
+
+      detonate(c.zone, early)
+      detonate(c.zone, p)
+      assert eventually(fn -> objectives(p) == [6, 1] end, 8_000), inspect(quest(p))
+      assert objectives(friend) == [6, 0]
+      assert objectives(early) == [5, 0]
+
+      detonate(c.zone, friend)
+      assert eventually(fn -> objectives(friend) == [6, 1] end, 8_000), inspect(quest(friend))
+    end
+
+    test "a player who signs out between the last bomb and the press has the ability when they are back", c do
+      p = join(c.zone, hd(@sides), [6, 0])
+      assert_shortcut(p.step, true)
+      Instance.leave(c.zone, p.guid)
+      collect_packets(200)
+      p = %{p | guid: come(c.zone, p)}
+      assert_shortcut(p.step, true)
+      detonate(c.zone, p)
+      assert eventually(fn -> state(p) == @achieved end, 8_000), inspect(quest(p))
+    end
+
+    test "given up and taken again, the quest starts with six drills to plant and no ability", c do
+      p = join(c.zone, hd(@sides), [6, 0])
+      assert buttons(c.zone, p) == [{@detonate, p.step}]
+      Instance.quest_abandon(c.zone, p.guid, p.quest)
+      assert_shortcut(p.step, false)
+      MemoryStore.save_quest(p.id, done(hd(@sides).before))
+      Instance.leave(c.zone, p.guid)
+      p = %{p | guid: come(c.zone, p)}
+      Instance.quest_accept(c.zone, p.guid, p.quest)
+      assert eventually(fn -> objectives(p) == [0, 0] end, 5_000), inspect(quest(p))
+      assert buttons(c.zone, p) == []
+      for drill <- c.drills, do: assert_offered(c.zone, p.guid, drill)
+    end
+  end
+
+  describe "which steps the rule reaches" do
+    test "the two steps, once the drills have their bombs and not before" do
+      for side <- @sides do
+        assert Abilities.wanted(log(side.quest, [5, 0])) == MapSet.new()
+        assert Abilities.wanted(log(side.quest, [6, 0])) == MapSet.new([{@detonate, side.step}])
+        assert Abilities.wanted(log(side.quest, [6, 1], @achieved)) == MapSet.new()
+      end
+    end
+
+    # The client's tables have more ActivateEntity steps with no `data` that a spell's own row does and no item casts. Each
+    # of those has a unit to press or come up to, or a place to go to, and their spell is no button: "holdout victory"
+    # (7924, 7999), the dust devil's swoop (7652), what a talk casts (6619), the scans (5920).
+    test "no other step of any quest has its ability from this rule" do
+      reached =
+        for %{id: quest} <- BezgelorData.Store.list(:quests),
+            {:ok, info} <- [Info.get(quest)],
+            {o, index} <- Enum.with_index(info.objectives),
+            Abilities.units_used_up?(quest, o, index),
+            do: {quest, o.id}
+
+      assert Enum.sort(reached) == [{6169, 15_591}, {6501, 15_616}]
+
+      for {quest, objectives} <- [
+            {7924, [0]},
+            {7999, [0]},
+            {7652, [8, 0]},
+            {6619, [1, 0]},
+            {5920, [0, 0, 0]},
+            {9686, [0]}
+          ],
+          do: assert(Abilities.wanted(log(quest, objectives)) == MapSet.new(), "quest #{quest}")
+    end
+  end
+
+  # -- helpers ---------------------------------------------------------------------------
+
+  # A player with the quest at `progress`, or one who has done the quest before it (`:before`).
+  defp join(zone, side, progress, at \\ @base) do
+    id = 79_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    MemoryStore.save_quest(
+      id,
+      if(progress == :before, do: done(side.before), else: entry(side.quest, progress))
+    )
+
+    p = Map.merge(side, %{id: id, at: at})
+    Map.put(p, :guid, come(zone, p))
+  end
+
+  defp come(zone, p) do
+    enter(zone, connection(),
+      id: p.id,
+      position: p.at,
+      health: 100_000_000,
+      character: [level: 50, faction_id: p.faction, race: p.race]
+    )
+  end
+
+  defp entry(quest, objectives, state \\ @accepted),
+    do: %{id: quest, state: state, flags: 2, objectives: objectives, reset: nil}
+
+  defp done(quest), do: %{entry(quest, [1], @completed) | flags: 0}
+  defp log(quest, objectives, state \\ @accepted), do: QuestLog.new([entry(quest, objectives, state)])
+
+  defp quest(p), do: get_in(MemoryStore.dump(p.id), [:quests, p.quest]) || %{}
+  defp state(p), do: quest(p)[:state]
+  defp objectives(p), do: quest(p)[:objectives]
+
+  defp beside(zone, p, drill) do
+    {x, y, z} = drill.entity.position
+    Instance.player_moved(zone, p.guid, {x + 2.5, y, z}, nil)
+  end
+
+  # What the zone holds to be on the player's tracker.
+  defp buttons(zone, p) do
+    {:ok, %{unit: player}} = Instance.command_snapshot(zone, p.guid)
+    player.quests |> Abilities.wanted() |> Enum.sort()
+  end
+
+  defp detonate(zone, p) do
+    Instance.cast_objective_ability(zone, p.guid, %{
+      spell4_id: @detonate,
+      target_id: 0,
+      client_cast_id: System.unique_integer([:positive])
+    })
+  end
+
+  # ServerQuestSpellShortcut: Detonate comes to (true), or leaves (false), the line of objective `step`.
+  defp assert_shortcut(step, add?) do
+    data = await_packet(:server_quest_spell_shortcut, 6_000)
+    {:ok, spell, r} = PacketReader.read_bits(PacketReader.new(data), 18)
+    {:ok, reason, r} = PacketReader.read_bits(r, 3)
+    {:ok, source, r} = PacketReader.read_bits(r, 32)
+    {:ok, add, _} = PacketReader.read_bits(r, 1)
+    assert {spell, reason, source, add == 1} == {@detonate, 2, step, add?}
+  end
+end
