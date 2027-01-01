@@ -24066,7 +24066,8 @@ the client's items (Item2Types 201, 272, 273, 538; five tiers of power level
   (Default_Cast_Burrow_Up), stands as a crab, after 1.2 s runs away from the nearest
   player (15 m, else 10 or 6 m, else turned aside in sixteenths of a turn) and stays there;
   it is fought and mined on, and its last hit is an ordinary death (Default_Death). A press
-  then starts no gathering cast. Its way is checked over the terrain (`scurry_target/4`):
+  then starts no gathering cast, and its "F" prompt goes when it runs (`Harvest.dug_out/2`).
+  Its way is checked over the terrain (`scurry_target/4`):
   no step of more than 1.2 m in 1.5 m (a wall of rock, a cliff), ground within 1 m of the
   line it runs; with no terrain file, or off the terrain (a cave), it does not run. Props
   and buildings are not looked at. Basis: a retail recording

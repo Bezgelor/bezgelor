@@ -483,6 +483,21 @@ defmodule BezgelorWorld.Zone.Harvest do
     end
   end
 
+  @doc """
+  Node `guid` dug itself out and is about to run (`Zone.Creatures.maybe_scurry/3`): it is fought from now
+  on, not pressed, so the invisible unit with its "F" prompt goes. Left where the node stood, it would
+  offer a prompt that does nothing, and outlive the node (`gather/8` looks for it beside the node).
+  """
+  @spec dug_out(map(), non_neg_integer()) :: map()
+  def dug_out(%{zone_creatures: zone_creatures} = state, guid) do
+    with %{scurried: true, entity: %Entity{} = node} <- Map.get(zone_creatures.creatures, guid),
+         companion_guid when companion_guid != nil <- companion_of(zone_creatures, node) do
+      %{state | zone_creatures: Creatures.remove(zone_creatures, companion_guid)}
+    else
+      _ -> state
+    end
+  end
+
   # The invisible unit standing on `node` (`Zone.Creatures`, harvest_companion), or nil.
   defp companion_of(zone_creatures, %Entity{} = node) do
     Enum.find_value(zone_creatures.creatures, fn {guid, cs} ->

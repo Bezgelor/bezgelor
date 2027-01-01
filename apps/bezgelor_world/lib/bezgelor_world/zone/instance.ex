@@ -5165,6 +5165,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # It runs away from the nearest player (the one mining it, as a rule).
   def handle_info({:node_scurry_run, guid}, state) do
     now = now()
+    # (before it runs: its "F" prompt is found by where it stands)
+    state = Harvest.dug_out(state, guid)
 
     away =
       case Map.get(state.zone_creatures.creatures, guid) do
