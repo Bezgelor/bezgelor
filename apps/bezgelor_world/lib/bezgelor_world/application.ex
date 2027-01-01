@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Application do
     # Register world handlers with packet registry before starting supervision tree
     # This breaks the compile-time dependency from protocol to world layer
     BezgelorWorld.HandlerRegistration.register_all()
+    # What a server module may do to the game (Bezgelor.Module.Api).
+    BezgelorWorld.ModuleApi.register()
     # Online characters' reputation for the zones' faction checks (Progress.ReputationCache).
     BezgelorWorld.Progress.ReputationCache.init()
     # Online characters' achievements, titles and tradeskill tiers for the player spell unit

@@ -15,7 +15,8 @@ defmodule BezgelorDb.Schema.Account do
   - `verifier` - SRP6 password verifier (hex string)
   - `game_token` - Current game session token
   - `session_key` - Current session key for packet encryption
-  - `kind` - `"human"`, or `"bot"` for the account of one bot (`BezgelorDb.Bots`): made by the server, never
+  - `kind` - `"human"`, `"bot"` for the account of one bot (`BezgelorDb.Bots`), or `"module"` for the
+    account of a server module's characters (`BezgelorDb.Modules.character/4`): made by the server, never
     changed afterwards, and no password, website or login server lets it in
 
   ## Example

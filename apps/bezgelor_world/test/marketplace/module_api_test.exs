@@ -1,0 +1,278 @@
+defmodule BezgelorWorld.ModuleApiTest do
+  @moduledoc """
+  What a server module may do (`Bezgelor.Module.Api`, carried out by `BezgelorWorld.ModuleApi`): own characters
+  that never log in, mint credits and items against daily caps, and act in the commodity exchange and the
+  auction house as those characters, through the transactions a player's request is.
+  """
+  use ExUnit.Case, async: false
+
+  alias Bezgelor.Events
+  alias Bezgelor.Events.Sink.Memory
+  alias Bezgelor.Module.Api
+  alias Bezgelor.Module.Api.Market
+  alias BezgelorDb.Marketplace, as: Db
+  alias BezgelorDb.{Accounts, Mail, Modules, Repo}
+
+  @moduletag :database
+
+  # Item2 15891 stacks to 99 (a crafting material); 50873 is a level 5 weapon the auction house accepts
+  # (marketplace_test.exs).
+  @commodity 15_891
+  @weapon 50_873
+
+  @ctx %{
+    module: :test_module,
+    settings: %{mint_items_per_day: 100, mint_credits_per_day: 1_000_000}
+  }
+
+  setup do
+    :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo)
+    Ecto.Adapters.SQL.Sandbox.mode(Repo, {:shared, self()})
+    Events.flush()
+    Memory.clear()
+    {:ok, a: character("Alpha Seller"), b: character("Beta Buyer")}
+  end
+
+  defp character(name) do
+    {:ok, who} = Api.character(@ctx, "#{name} #{System.unique_integer([:positive])}" |> letters())
+    who
+  end
+
+  # Names are letters and single spaces.
+  defp letters(name), do: String.replace(name, ~r/\d/, fn d -> <<?a + String.to_integer(d)>> end)
+
+  defp credits(%{id: id}) do
+    {:ok, total} = Mail.adjust_credits(id, 0)
+    total
+  end
+
+  describe "character/2" do
+    test "makes the character once, on an account of kind module that nobody can sign in to", %{
+      a: a
+    } do
+      assert {:ok, again} = Api.character(@ctx, a.name)
+      assert again == a
+
+      character = Repo.get!(BezgelorDb.Schema.Character, a.id)
+      account = Accounts.get_by_id(character.account_id)
+      assert account.kind == "module"
+      assert account.salt == "none"
+    end
+
+    test "a module's name belongs to it: another module asking for it gets its own character or a refusal",
+         %{a: a} do
+      assert {:error, _} = Api.character(%{@ctx | module: :other_module}, a.name)
+    end
+  end
+
+  describe "mint/3" do
+    test "credits arrive as a gain with source module, and count against the daily cap", %{a: a} do
+      assert :ok = Api.mint(:credits, %{character_id: a.id, amount: 600_000}, @ctx)
+      assert credits(a) == 600_000
+      Events.flush()
+
+      assert [%{data: %{"source" => "module", "module" => "test_module"}, amount: 600_000}] =
+               Memory.events(type: "currency.changed", character_id: a.id)
+
+      assert {:error, :cap} = Api.mint(:credits, %{character_id: a.id, amount: 500_000}, @ctx)
+      assert credits(a) == 600_000
+      assert Modules.minted("test_module", "credits") == 600_000
+      assert :ok = Api.mint(:credits, %{character_id: a.id, amount: 400_000}, @ctx)
+    end
+
+    test "a module with no cap in its settings mints nothing", %{a: a} do
+      ctx = %{@ctx | settings: %{}}
+      assert {:error, :cap} = Api.mint(:credits, %{character_id: a.id, amount: 1}, ctx)
+      assert credits(a) == 0
+    end
+
+    test "without a backend nothing happens" do
+      backend = Api.backend()
+      Api.put_backend(nil)
+      on_exit(fn -> Api.put_backend(backend) end)
+      assert {:error, :no_backend} = Api.character(@ctx, "Nobody Here")
+    end
+  end
+
+  describe "the commodity exchange" do
+    test "a sell order mints its items into the book and counts them", %{a: a} do
+      assert {:ok, %{rests: 10, filled: 0, order_id: id}} =
+               Market.place_order(@ctx, a, %{
+                 side: :sell,
+                 item_id: @commodity,
+                 count: 10,
+                 price: 100
+               })
+
+      assert is_integer(id)
+      assert Db.holdings().items == %{@commodity => 10}
+      assert Modules.minted("test_module", "item") == 10
+    end
+
+    test "the order is told to the economy log, and the minted items are a gain with source module",
+         %{a: a, b: b} do
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 10, price: 100})
+
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 10_000}, @ctx)
+
+      {:ok, _} =
+        Market.place_order(@ctx, b, %{side: :buy, item_id: @commodity, count: 4, price: 100})
+
+      Events.flush()
+
+      assert [%{data: %{"source" => "module", "module" => "test_module"}, amount: 10}] =
+               Memory.events(type: "item.acquired", character_id: a.id)
+
+      assert [_] = Memory.events(type: "market.order_placed", character_id: a.id)
+      assert [_] = Memory.events(type: "market.trade")
+
+      assert [%{data: %{"sink" => "market"}}] =
+               Memory.events(type: "currency.changed", character_id: b.id)
+               |> Enum.filter(&(&1.data["sink"] == "market"))
+    end
+
+    test "an item the exchange does not take is refused, and nothing is minted", %{a: a} do
+      assert {:error, :item_bad_id} =
+               Market.place_order(@ctx, a, %{side: :sell, item_id: @weapon, count: 1, price: 100})
+
+      assert Modules.minted("test_module", "item") == 0
+    end
+
+    test "a switched-off exchange refuses a module as it does a player", %{a: a} do
+      BezgelorWorld.Marketplace.set_disabled([:commodities, :auctions])
+      on_exit(fn -> BezgelorWorld.Marketplace.set_disabled([]) end)
+
+      assert {:error, :commodity_disabled} =
+               Market.place_order(@ctx, a, %{
+                 side: :sell,
+                 item_id: @commodity,
+                 count: 1,
+                 price: 100
+               })
+
+      assert {:error, :item_auction_disabled} =
+               Market.post_auction(@ctx, a, %{
+                 item_id: @weapon,
+                 count: 1,
+                 min_bid: 500,
+                 buyout: 2_000
+               })
+
+      assert Modules.minted("test_module", "item") == 0
+    end
+
+    test "an order past the item cap is refused and leaves no trace", %{a: a} do
+      ctx = %{@ctx | settings: %{mint_items_per_day: 5, mint_credits_per_day: 0}}
+
+      assert {:error, :cap} =
+               Market.place_order(ctx, a, %{
+                 side: :sell,
+                 item_id: @commodity,
+                 count: 10,
+                 price: 100
+               })
+
+      assert Db.holdings().items == %{}
+      assert Modules.minted("test_module", "item") == 0
+    end
+
+    test "another module character buys from it with minted credits", %{a: a, b: b} do
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 10, price: 100})
+
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 10_000}, @ctx)
+
+      assert {:ok, %{filled: 4}} =
+               Market.place_order(@ctx, b, %{
+                 side: :buy,
+                 item_id: @commodity,
+                 count: 4,
+                 price: 100
+               })
+
+      assert credits(b) < 10_000
+      assert Db.holdings().items == %{@commodity => 6}
+    end
+
+    test "a buyer without the credits is refused", %{a: a, b: b} do
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 10, price: 100})
+
+      assert {:error, :not_enough_cash} =
+               Market.place_order(@ctx, b, %{
+                 side: :buy,
+                 item_id: @commodity,
+                 count: 4,
+                 price: 100
+               })
+    end
+
+    test "a bad request is refused", %{a: a} do
+      assert {:error, :bad_request} =
+               Market.place_order(@ctx, a, %{
+                 side: :sell,
+                 item_id: @commodity,
+                 count: 0,
+                 price: 100
+               })
+
+      assert {:error, :bad_request} =
+               Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 1, price: 0})
+    end
+  end
+
+  describe "the auction house" do
+    test "a listing pays its fee from the character's credits and mints the item", %{a: a} do
+      :ok = Api.mint(:credits, %{character_id: a.id, amount: 100_000}, @ctx)
+
+      assert {:ok, %{auction_id: id, fee: fee}} =
+               Market.post_auction(@ctx, a, %{
+                 item_id: @weapon,
+                 count: 1,
+                 min_bid: 500,
+                 buyout: 2_000
+               })
+
+      assert fee > 0
+      assert credits(a) == 100_000 - fee
+      assert %{seller_id: seller, item_id: @weapon, buyout: 2_000} = Db.get_auction(id)
+      assert seller == a.id
+      assert Modules.minted("test_module", "item") == 1
+    end
+
+    test "no credits for the fee: refused, and the item is not counted", %{a: a} do
+      assert {:error, :not_enough_cash} =
+               Market.post_auction(@ctx, a, %{
+                 item_id: @weapon,
+                 count: 1,
+                 min_bid: 500,
+                 buyout: 2_000
+               })
+
+      assert Modules.minted("test_module", "item") == 0
+    end
+
+    test "another character buys it out; a bid below the minimum is refused", %{a: a, b: b} do
+      :ok = Api.mint(:credits, %{character_id: a.id, amount: 100_000}, @ctx)
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 100_000}, @ctx)
+
+      {:ok, %{auction_id: id}} =
+        Market.post_auction(@ctx, a, %{item_id: @weapon, count: 1, min_bid: 500, buyout: 2_000})
+
+      assert {:error, :bid_too_low} = Market.bid(@ctx, b, %{auction_id: id, amount: 100})
+      assert {:ok, %{kind: :buyout}} = Market.buy(@ctx, b, %{auction_id: id, buyout: 2_000})
+      assert credits(b) == 100_000 - 2_000
+      assert {:error, :not_found} = Market.buy(@ctx, b, %{auction_id: id, buyout: 2_000})
+    end
+
+    test "a character cannot buy its own listing", %{a: a} do
+      :ok = Api.mint(:credits, %{character_id: a.id, amount: 100_000}, @ctx)
+
+      {:ok, %{auction_id: id}} =
+        Market.post_auction(@ctx, a, %{item_id: @weapon, count: 1, min_bid: 500, buyout: 2_000})
+
+      assert {:error, :own_item} = Market.buy(@ctx, a, %{auction_id: id, buyout: 2_000})
+    end
+  end
+end

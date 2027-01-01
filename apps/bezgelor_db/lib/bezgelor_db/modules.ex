@@ -7,7 +7,8 @@ defmodule BezgelorDb.Modules do
   import Ecto.Query
 
   alias BezgelorDb.Repo
-  alias BezgelorDb.Schema.{ModuleRealm, ModuleSetting}
+  alias BezgelorDb.Characters
+  alias BezgelorDb.Schema.{Account, ModuleCharacter, ModuleRealm, ModuleSetting}
 
   @doc "The ids of the modules enabled on `realm_id`."
   @spec enabled(integer()) :: [String.t()]
@@ -75,7 +76,115 @@ defmodule BezgelorDb.Modules do
   @spec migrate(Path.t(), String.t()) :: :ok
   def migrate(path, prefix) do
     Repo.query!(~s(CREATE SCHEMA IF NOT EXISTS "#{prefix}"))
-    Ecto.Migrator.run(Repo, path, :up, all: true, prefix: prefix, log: false, migration_lock: false)
+
+    Ecto.Migrator.run(Repo, path, :up,
+      all: true,
+      prefix: prefix,
+      log: false,
+      migration_lock: false
+    )
+
     :ok
+  end
+
+  @doc """
+  Count `amount` of `kind` (`"item"` or `"credits"`) against a module's daily cap, in one statement: `:ok` when
+  the day's total stays within `cap`, `{:error, :cap}` (nothing counted) when it would not.
+  """
+  @spec mint(String.t(), String.t(), pos_integer(), integer(), Date.t()) :: :ok | {:error, :cap}
+  def mint(module, kind, amount, cap, day \\ Date.utc_today())
+
+  def mint(module, kind, amount, cap, day)
+      when is_integer(amount) and amount > 0 and is_integer(cap) and amount <= cap do
+    %{num_rows: rows} =
+      Repo.query!(
+        """
+        INSERT INTO module_mints AS m (module, day, kind, amount) VALUES ($1, $2, $3, $4)
+        ON CONFLICT (module, day, kind) DO UPDATE SET amount = m.amount + EXCLUDED.amount
+        WHERE m.amount + EXCLUDED.amount <= $5
+        """,
+        [module, day, kind, amount, cap]
+      )
+
+    if rows == 1, do: :ok, else: {:error, :cap}
+  end
+
+  def mint(_module, _kind, _amount, _cap, _day), do: {:error, :cap}
+
+  @doc "What a module has minted of `kind` on `day`."
+  @spec minted(String.t(), String.t(), Date.t()) :: non_neg_integer()
+  def minted(module, kind, day \\ Date.utc_today()) do
+    %{rows: rows} =
+      Repo.query!(
+        "SELECT amount FROM module_mints WHERE module = $1 AND day = $2 AND kind = $3",
+        [module, day, kind]
+      )
+
+    case rows do
+      [[amount]] -> amount
+      [] -> 0
+    end
+  end
+
+  @doc """
+  The character `name` of a module on a realm, made on first use: an account of kind `"module"` (an address
+  nobody can receive mail at and no password that could match, so nobody can sign in to it) and a character
+  that never logs in. `attrs` are the character's own fields (`:race`, `:class`, `:faction_id`, `:sex`,
+  `:world_id`, `:world_zone_id`, ...).
+  """
+  @spec character(String.t(), integer(), String.t(), map()) ::
+          {:ok, %{account_id: integer(), character_id: integer()}} | {:error, term()}
+  def character(module, realm_id, name, attrs) do
+    case Repo.get_by(ModuleCharacter, module: module, realm_id: realm_id, name: name) do
+      %ModuleCharacter{} = row ->
+        {:ok, %{account_id: row.account_id, character_id: row.character_id}}
+
+      nil ->
+        create_character(module, realm_id, name, attrs)
+    end
+  end
+
+  # The advisory lock keeps two first calls from making two characters.
+  defp create_character(module, realm_id, name, attrs) do
+    Repo.transaction(fn ->
+      Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
+        "module_character:#{module}:#{realm_id}:#{name}"
+      ])
+
+      case Repo.get_by(ModuleCharacter, module: module, realm_id: realm_id, name: name) do
+        %ModuleCharacter{} = row ->
+          %{account_id: row.account_id, character_id: row.character_id}
+
+        nil ->
+          with {:ok, account} <- new_account(),
+               {:ok, character} <-
+                 Characters.create_character(
+                   account.id,
+                   Map.merge(attrs, %{name: name, realm_id: realm_id})
+                 ),
+               {:ok, _row} <-
+                 Repo.insert(%ModuleCharacter{
+                   module: module,
+                   realm_id: realm_id,
+                   name: name,
+                   account_id: account.id,
+                   character_id: character.id
+                 }) do
+            %{account_id: account.id, character_id: character.id}
+          else
+            {:error, reason} -> Repo.rollback(reason)
+          end
+      end
+    end)
+  end
+
+  @no_password "none"
+
+  defp new_account do
+    email = "module-#{Ecto.UUID.generate()}@modules.invalid"
+
+    %Account{kind: "module"}
+    |> Account.changeset(%{email: email, salt: @no_password, verifier: @no_password})
+    |> Repo.insert()
   end
 end

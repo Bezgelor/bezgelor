@@ -145,3 +145,19 @@ tuning of a scaled creature is multiplied by the scale. Rewards are not scaled.
 (creature ids, comma separated; empty: no vendor), `elements` (`air`, `water`, `earth`, `fire`, `logic`, `life`,
 `fusion`; empty: all), `min_level`, `max_level`, `min_quality`, `max_items`. A rune costs what the client's tables
 say; the module does not change prices. The module is one filter and no process.
+
+## What a module may do: `Bezgelor.Module.Api`
+
+A module acts on the game through a narrow API, carried out by the world server (`BezgelorWorld.ModuleApi`), never
+through game state. Every call takes the module's context, `%{module: id, settings: settings}`.
+
+* `character(ctx, name)`: a character the module owns, made on first use on an account of kind `module` that nobody
+  can sign in to. A name is letters and single spaces, 3 to 24 characters.
+* `mint(:credits, %{character_id: id, amount: n}, ctx)`: credits for a module character, counted against the setting
+  `mint_credits_per_day`; `{:error, :cap}` when it would pass it. A module with no cap in its settings mints nothing.
+* `Bezgelor.Module.Api.Market`: `place_order/3` (commodity exchange), `post_auction/3`, `buy/3` and `bid/3`
+  (auction house) as a module character. They are the transactions a player's request is, so fees, mail, expiry, the
+  `market.*` events and the admin market pages work unchanged. Selling mints the item, counted against
+  `mint_items_per_day`.
+
+What a module mints shows in the economy events as `source: module`, `module: <id>`.

@@ -789,8 +789,24 @@ end
 
 Notes: the seller's items and the buyer's credits are minted, so the module is an economy faucet by design; the
 daily caps and the `source` on every event keep it measurable. Proceeds of the seller's sales go to its module
-character and leave the economy. Whether WildStar's markets were shared between factions decides whether there is
-one seller or one per faction; to settle from the client's data before building (not checked here).
+character and leave the economy.
+
+**Settled (2026-12-17): the markets are shared between factions, so there is one seller.** From the client's own
+data: no marketplace packet (`marketplace_packets.ex`) carries a faction field; no marketplace Lua file of the
+client (`MarketplaceAuction`, `MarketplaceCommodity`, `MarketplaceListings`, `MarketplaceCREDD`) refers to a
+faction or a realm; the client's search filter `equippable_by` takes a faction, which a shared list needs and a
+per-faction one would not; and `BezgelorDb.Marketplace` has no faction column. The bot uses one module character.
+
+**As built (differences from the sketch above):**
+
+* Items are minted by the market call that sells them (`place_order`, `post_auction`), inside the order's own
+  transaction, so an item never exists outside an order or a listing and a refused order counts nothing against the
+  cap. `mint/3` takes credits (a buyer's money, a listing fee). A module character has no bag to hold an item in.
+* The calls take the module's context (`%{module: id, settings: map}`) and the character, and the daily caps are
+  the settings `mint_items_per_day` and `mint_credits_per_day`; a module with no cap in its settings mints nothing.
+* The economy events carry `source: :module` and `module: id` (two fields, not a tuple).
+* The market's access rules for players (the entitlement, an open broker window) and a player's order and listing
+  limits do not apply to a module character; the mint caps bound it.
 
 ### 5.5 Rune broker (`bezgelor_mod_rune_broker`)
 
