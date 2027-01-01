@@ -263,7 +263,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       Fluff" (88590) takes 88570 off. No row casts either. Cast on the Medic: the marker when the launch
       executes, the removal when a detonation (63022) does.
 
-  Crafted food casts the buff its tooltip promises after eating when the meal's
+  Food and drink cast the buff their tooltip promises when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
   """

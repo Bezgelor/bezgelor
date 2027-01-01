@@ -1,10 +1,11 @@
 defmodule BezgelorWorld.Spell.FoodBuffs do
   @moduledoc """
-  The buff crafted food gives after eating. Eating is a channel (Smoked Cubacon, Item2 18489:
+  The buff food and drink give after a meal. Eating is a channel (Smoked Cubacon, Item2 18489:
   Spell4 82357, a pulse each second proxying the restore spell 82351); the buff its tooltip
   promises (Spell4 34816, 30 minutes) is linked by no client table. `tools/food_buffs.py` derives
   the links from the tooltips (its docstring has the rule) into
-  `apps/bezgelor_data/priv/data/designed_food_buffs.json`.
+  `apps/bezgelor_data/priv/data/designed_food_buffs.json`. Food and drink of the vendors have theirs by the
+  client's names of the two spells (Gladedancer Brew 53917 and "Energized!" 53916).
 
   `BezgelorWorld.Spell.DesignedLinks.on_finish/1` casts the buff on the eater when the channel's
   last pulse executes: a meal stopped earlier gives none. Designed, docs/design/designed-values.md,

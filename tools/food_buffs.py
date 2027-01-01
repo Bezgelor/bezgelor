@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The buff crafted food gives after eating (`apps/bezgelor_data/priv/data/designed_food_buffs.json`).
+"""The buff food and drink give after a meal (`apps/bezgelor_data/priv/data/designed_food_buffs.json`).
 
 Eating crafted food is a channel. Smoked Cubacon (Item2 18489, ItemSpecial 4941) casts Spell4 82357,
 a 6 s channel (channelInitialDelay 1000, channelPulseTime 1000, channelMaxTime 6000) whose one effect
@@ -22,7 +22,21 @@ Spell4 links to the buff Spell4 N when
   * and there is exactly one such N.
 
 In the 1.7.8 client tables the rule links 16 spells, cast by 267 items; no tooltip of any other
-spell an item casts on use (channel or not) prints the tooltip of a spell its effects do not reach. The server casts N on the eater when
+spell an item casts on use (channel or not) prints the tooltip of a spell its effects do not reach.
+
+Food and drink that vendors sell name their buff in words: "After drinking for 6s you will become Energized and
+your Movement Speed will increase by 5% for 30 minutes." (Gladedancer Brew, Spell4 53917). The client's names for
+the two spells pair them: "Consumable - Drink - Vendor Food - Gladedancer Brew" and "Energized!- Gladedancer
+Brew - Consumable - Drink - Vendor Food" (53916, 1,800,000 ms). So a channel an item casts on use, without a link by
+the first rule, links to N when
+
+  * its tooltip says "After eating for" or "After drinking for";
+  * without the "- Tier n" at their ends, its name is "KIND - NAME" and N's ends with "- NAME - KIND";
+  * every effect of N lasts, and N is not a channel itself;
+  * and there is exactly one such N.
+
+The four Star-Comm drinks are left out: their buffs also cast the crash that follows them, a row that does not last.
+The server casts N on the eater when
 the channel's last pulse executes (`BezgelorWorld.Spell.FoodBuffs`): a meal stopped before its end
 gives no buff.
 
@@ -49,6 +63,10 @@ from tbl_extractor import TblExtractor  # noqa: E402
 # Effects that give a spell to the unit or cast it from another: AddSpell, the Proxy family.
 GRANTING_EFFECTS = {0x39, 0x13, 0x19, 0x1A, 0x5E, 0x60}
 SPELL_TOOLTIP = re.compile(r'\$\(spell=(\d+)\.cTooltip\)')
+MEAL = re.compile(r'After (?:eating|drinking) for ')
+TIERS = re.compile(r'(?: - +Tier \d+)+$')
+# Spell4Base castMethod of a channel.
+CHANNELED = 1
 
 
 def load(db, name):
@@ -73,13 +91,32 @@ def reached(spell_id, spells, effects_of, seen=None):
     return seen
 
 
+def meal_buffs(spells, bases, lasting):
+    """The lasting spells by the end of their name, "NAME - KIND"."""
+    found = {}
+    for spell_id, spell in spells.items():
+        name = TIERS.sub('', spell.get('description') or '')
+        base = bases.get(spell.get('spell4BaseIdBaseSpell')) or {}
+        if ' - Consumable - ' not in name or not lasting(spell_id) or base.get('castMethod') == CHANNELED:
+            continue
+        # "Energized!- Gladedancer Brew - ...", "Focused! - Nectar of the Godwood - ..."
+        found.setdefault(re.split(r'- ', name, maxsplit=1)[1], []).append(spell_id)
+    return found
+
+
 def build(db, texts):
     spells = by_id(load(db, 'Spell4'))
+    bases = by_id(load(db, 'Spell4Base'))
     specials = by_id(load(db, 'ItemSpecial'))
     effects_of = {}
     for e in load(db, 'Spell4Effects'):
         effects_of.setdefault(e['spellId'], []).append(e)
 
+    def lasting(spell_id):
+        rows = effects_of.get(spell_id)
+        return bool(rows) and all((e.get('durationTime') or 0) > 0 for e in rows)
+
+    by_name = meal_buffs(spells, bases, lasting)
     items_of = {}
     for item in load(db, 'Item2'):
         special = specials.get(item.get('itemSpecialId00') or 0)
@@ -95,8 +132,12 @@ def build(db, texts):
         tooltip = texts.get(spell.get('localizedTextIdActionBarTooltip') or 0) or ''
         own = reached(spell_id, spells, effects_of)
         named = sorted({int(n) for n in SPELL_TOOLTIP.findall(tooltip)} - own)
-        named = [n for n in named
-                 if effects_of.get(n) and all((e.get('durationTime') or 0) > 0 for e in effects_of[n])]
+        named = [n for n in named if lasting(n)]
+        says = 'prints the tooltip of Spell4 %d'
+        if not named and MEAL.search(tooltip):
+            kind, _, name = TIERS.sub('', spell.get('description') or '').rpartition(' - ')
+            named = [n for n in by_name.get('%s - %s' % (name, kind), []) if n not in own]
+            says = 'promises a buff in words, and the client\'s names of the two spells pair it with Spell4 %d'
         if len(named) != 1:
             continue
         buff = named[0]
@@ -106,14 +147,14 @@ def build(db, texts):
             'items': len(items_of[spell_id]),
             'provenance': 'derived',
             'basis': ('Spell4 %d, cast on use by %d items, is a %d ms channel; its action bar tooltip (text %d) '
-                      'prints the tooltip of Spell4 %d, which no effect of it reaches and whose %d effects all '
+                      '%s, which no effect of it reaches and whose %d effects all '
                       'last %d ms' % (spell_id, len(items_of[spell_id]), spell['channelMaxTime'],
-                                      spell['localizedTextIdActionBarTooltip'], buff, len(effects_of[buff]),
+                                      spell['localizedTextIdActionBarTooltip'], says % buff, len(effects_of[buff]),
                                       max(e['durationTime'] for e in effects_of[buff]))),
         })
 
     return {
-        '_comment': ('The buff crafted food gives after eating: generated by tools/food_buffs.py from the client '
+        '_comment': ('The buff food and drink give after a meal: generated by tools/food_buffs.py from the client '
                      'tables (the rule is in its docstring). Each entry casts `buff_spell4_id` on the eater when '
                      'the last pulse of the channel `spell4_id` executes (BezgelorWorld.Spell.FoodBuffs).'),
         'buffs': buffs,
