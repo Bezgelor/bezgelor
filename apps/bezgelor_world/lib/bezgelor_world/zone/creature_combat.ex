@@ -2268,6 +2268,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:script_move, Map.get(c, :move))
   end
 
+  @doc """
+  A creature that slid to `position` (`Spell.VectorSlide`) while on its way: it goes on from there, at its pace, to where it
+  was going. A script's own move is left as it is.
+  """
+  @spec slid(map(), {float(), float(), float()}, integer()) :: map()
+  def slid(%{move: %{to: to, started_at: started, arrives_at: arrives} = way} = c, position, now) do
+    if posed?(c, now) or script_moving?(c, now) do
+      c
+    else
+      points = Map.get(way, :points) || [way.from, to]
+      speed = path_length(points) * 1000 / max(arrives - started, 1)
+      aim = Map.get(way, :aim, to)
+      over = if Map.has_key?(way, :aim), do: {Map.get(c, :world_id), aim}
+      leg(c, position, aim, max(speed, @slowest_chase), now, over)
+    end
+  end
+
   # A script's move still under way: a cast in progress does not stop it (the Cyclopean Parasite steps within
   # its Splattering Slime, Scripts.InfestationCyclopean).
   defp script_moving?(c, now), do: (Map.get(c, :script_move_until) || 0) > now and script_moved?(c)

@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
 
   alias BezgelorWorld.CombatCase
   alias BezgelorWorld.Spell.{Caster, PlayerProperties}
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance}
 
   @pos {1_000.0, 10.0, 1_000.0}
   @press 88_033
@@ -114,13 +115,124 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       "the foe behind the Engineer was not pulled"
     )
 
-    assert_in_delta flat(position(zone, behind), hole),
-                    1.5,
-                    0.01,
-                    "the foe was not pulled to the hole"
+    # (1.5 m from the middle, or nearer once it has drifted)
+    assert flat(position(zone, behind), hole) < 1.51, "the foe was not pulled to the hole"
 
     assert flat(position(zone, center), hole) < 0.01
     assert_in_delta flat(position(zone, out), hole), 18.0, 0.01
+  end
+
+  # The hole's VectorSlide row (230482 at tier 0): 4 m/s towards the foe the hole opened on.
+  describe "the drift" do
+    @near 5.5
+
+    test "takes a creature in the hole to the middle at 4 m/s, at every tier" do
+      center = foe(1, @hole)
+      near = foe(2, @hole + @near)
+
+      for press <- @presses do
+        timed = run(press, [center, near])
+        slid = slides(timed, near.guid)
+        assert slid != [], "Spell4 #{press}: no drift"
+        assert flat(List.last(slid), center.position) < 0.5
+        assert slides(timed, center.guid) == []
+      end
+    end
+
+    test "draws a foe who walks in after the pull one metre at each look, and lets go of one who walks out" do
+      # It comes in at 1 s, 5.5 m from the middle, and is out of the hole from 2 s on.
+      walks = fn t ->
+        [foe(1, @hole), foe(2, if(t in 1_000..1_999, do: @hole + @near, else: @hole + 30.0))]
+      end
+
+      timed = run_from_opening(walks)
+      opened = opened_at(timed)
+
+      slid =
+        for {t, {:slide, guid, to}} <- timed,
+            guid == foe(2, 0.0).guid,
+            do: {t - opened, flat(to, foe(1, @hole).position)}
+
+      assert [{1_250, 4.5}, {1_500, 3.5}, {1_750, 2.5}] ==
+               for({t, d} <- slid, do: {t, Float.round(d, 2)})
+    end
+
+    test "goes to the middle of the hole when the foe it opened on has walked off" do
+      walks = fn t ->
+        [
+          foe(1, if(t >= 1_000, do: @hole + 30.0, else: @hole)),
+          foe(2, if(t >= 1_000, do: @hole - 4.0, else: @hole - 30.0))
+        ]
+      end
+
+      timed = run_from_opening(walks)
+      assert [to | _] = slides(timed, foe(2, 0.0).guid)
+      assert_in_delta flat(to, foe(1, @hole).position), 3.0, 0.01
+      assert slides(timed, foe(1, 0.0).guid) == []
+    end
+
+    test "never takes the foe the hole opened on, also when it has walked a few metres off" do
+      walks = fn t -> [foe(1, if(t >= 1_000, do: @hole + 3.0, else: @hole))] end
+      assert slides(run_from_opening(walks), foe(1, 0.0).guid) == []
+    end
+
+    test "leaves creatures that crowd control cannot move, rooted ones, and gathering nodes" do
+      for still <- [
+            %{cc_immune?: true},
+            %{interrupt_armor: -1},
+            %{cc_states: [2]},
+            %{entity_type: 5},
+            %{effect_immunities: MapSet.new([3])}
+          ] do
+        assert drifted(still) == [], inspect(still)
+      end
+
+      # A stun or a snare does not hold it.
+      for moved <- [%{}, %{cc_states: [0]}, %{interrupt_armor: 2}],
+          do: assert(drifted(moved) != [], inspect(moved))
+    end
+
+    # A player's own client does the sliding, from the row in the Go.
+    test "is listed for a player in the hole, whom the server does not move" do
+      player = %{type: :player, entity_type: 20, guid: 0x2000_0002, duel_opponent: 0x2000_0001}
+
+      units = fn t ->
+        [foe(1, @hole), foe(2, if(t >= 1_000, do: @hole + 4.0, else: @hole + 30.0), player)]
+      end
+
+      timed = run_from_opening(units)
+      opened = opened_at(timed)
+
+      listed =
+        for {t, {_to, :server_spell_go, bin}} <- timed,
+            %{unit_id: guid, effects: effects} <- Decode.go(bin).targets,
+            guid == player.guid,
+            effect <- effects,
+            effect.spell4_effect_id == 230_482,
+            do: {t - opened, effect.time_remaining}
+
+      # It comes in at 1 s and has the 5 s that the hole has left.
+      assert listed == [{1_000, 5_000}]
+      assert slides(timed, player.guid) == [] and moves(timed, player.guid) == []
+
+      # (no client moves a creature by the row)
+      rows =
+        for {_t, {_to, :server_spell_go, bin}} <- run(@press, [foe(1, @hole)]),
+            t <- Decode.go(bin).targets,
+            e <- t.effects,
+            do: e.spell4_effect_id
+
+      refute 230_482 in rows
+    end
+
+    # Past the pull: the foe comes into the hole a second after it opened.
+    defp drifted(extra) do
+      units = fn t ->
+        [foe(1, @hole), foe(2, if(t >= 1_000, do: @hole + 4.0, else: @hole + 30.0), extra)]
+      end
+
+      slides(run_from_opening(units), foe(2, 0.0).guid)
+    end
   end
 
   # The hole's damage row (230481 at tier 0) ticks every second for its 6 s on the foes in its 6 m circle.
@@ -274,6 +386,63 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
     eventually(fn -> zone_state(zone).player_info[player].caster.finishing == %{} end)
   end
 
+  test "in a zone, a creature in the hole drifts to its middle, and one immune to pulls stays" do
+    {zone, world} = start_zone()
+    player = enter_player(zone, 13_414, class: 2, level: 50, position: @pos, health: 1_000_000)
+
+    [center, near, armored] =
+      for {d, extra} <- [
+            {@hole, %{}},
+            {@hole + 5.0, %{}},
+            {@hole + 4.0,
+             %{interrupt_armor: -1, script_flags: %{stationary: true, cc_immune: true}}}
+          ] do
+        guid = spawn_creature(world, ahead(@pos, 0.0, d), level: 50, health: 50_000_000)
+        still = Map.merge(%{auto_attack: false, script_flags: %{stationary: true}}, extra)
+        :ok = Instance.update_creature(zone, guid, &Map.merge(&1, still))
+        guid
+      end
+
+    hole = ahead(@pos, 0.0, @hole)
+    CombatCase.cast(zone, player, {:spell4, @press}, center)
+    eventually(fn -> flat(position(zone, near), hole) < 0.5 end, 5_000, "no drift to the middle")
+    assert flat(position(zone, center), hole) < 0.01
+    assert_in_delta flat(position(zone, armored), hole), 4.0, 0.01
+  end
+
+  # Stopped at each look, a creature that chases would walk only from its next tick on, and might never leave the hole.
+  test "a creature on its way goes on from where it slid to, as fast and to the same place" do
+    {zone, world} = start_zone()
+    player = enter_player(zone, 13_415, class: 2, level: 50, position: @pos, health: 1_000_000)
+    guid = spawn_creature(world, ahead(@pos, 0.0, 30.0), level: 50, health: 50_000_000)
+    Instance.update_creature(zone, guid, &%{&1 | ai: BezgelorCore.AI.enter_combat(&1.ai, player)})
+
+    runner =
+      eventually(fn ->
+        with %{move: %{to: _}} = c <- CombatCase.creature(zone, guid), do: c, else: (_ -> nil)
+      end)
+
+    now = runner.move.started_at + 100
+    {x, y, z} = at = CreatureCombat.current_position(runner, now)
+    slid = CreatureCombat.slid(runner, {x, y, z - 1.0}, now)
+
+    assert slid.move.to == runner.move.to
+    assert CreatureCombat.current_position(slid, now) == {x, y, z - 1.0}
+    pace = fn c, from, t -> flat(CreatureCombat.current_position(c, t + 500), from) end
+    assert_in_delta pace.(slid, {x, y, z - 1.0}, now), pace.(runner, at, now), 0.05
+
+    # In the zone: it is not stopped.
+    cs =
+      Creatures.slide(
+        zone_state(zone).zone_creatures,
+        guid,
+        {x, y, z - 1.0},
+        System.monotonic_time(:millisecond)
+      )
+
+    assert %{move: %{to: _}} = cs.creatures[guid]
+  end
+
   defp position(zone, guid), do: CombatCase.creature(zone, guid).entity.position
 
   # The press with `units` given by the time since the hole opened (its flight comes first).
@@ -301,6 +470,7 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
         do: at - opened
   end
 
+  defp slides(timed, guid), do: for({_t, {:slide, ^guid, to}} <- timed, do: to)
   defp moves(timed, guid), do: for({_t, {:forced_move, ^guid, to}} <- timed, do: to)
 
   defp flat({x, _, z}, {px, _, pz}), do: :math.sqrt((x - px) ** 2 + (z - pz) ** 2)
@@ -383,7 +553,11 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
         with {at, {_, _, to}} <-
                Enum.find(
                  done,
-                 &match?({_t, {:forced_move, guid, _to}} when guid == unit.guid, &1)
+                 &match?(
+                   {_t, {kind, guid, _to}}
+                   when kind in [:forced_move, :slide] and guid == unit.guid,
+                   &1
+                 )
                ),
              true <-
                Enum.any?(
