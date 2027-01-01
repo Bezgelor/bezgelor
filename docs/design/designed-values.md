@@ -14882,6 +14882,17 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   draws the objective. Status: derived (the place of the marker, the rule's reach is ours, `MARKER_RANGE`); the test
   is `apps/bezgelor_world/test/bezgelor_world/everpool_escapade_test.exs`; client check pending: at the marker the
   camera casts on the unit and credits 9771, 9768 and 9770.
+- **The four dailies of the open war at level 50 have their people** (2027-01-01, #3633, `designed_scenery.json`): Snowy Sanction (10544, Exile)
+  and Wintry Wetwork (10547, Dominion) in the Northern Wastes, Blood Red Sands (10550) and Extreme Prejudice (10553) in the Crimson
+  Badlands. Each asks for a named officer of the other side and three of their soldiers; no capture and no sighting has any.
+  - The givers (75070 to 75073) stand on the quests' receiver locations, Agent Crinox (75077) and Administrator Domas (75075) on
+    the one-metre markers of their steps (derived).
+  - The markers of Zakazrar (75081) and Adrena (75079) are areas of 85 m: both stand in the middle, on the ground, with two of
+    their 'Target Boss Guard' (75126, 75125) 3 m beside them (guess).
+  - Three soldiers for each quest, as many as the step counts, on the ground within its markers; a step with two markers has two in
+    the camp and one at the other (guess). All come back after 60 s, as designed kill targets do.
+  - They are in the other side's camps, so they attack on sight (`stand_in` false).
+  Status: derived (the named places), guess (the others). Test: `quest/open_war_dailies_test.exs`. Not yet tried in a client.
 - **Level 50 quest units written by hand** (2026-12-22, `designed_scenery.json`). Quests whose holders waited for a unit no
   capture has and whose zones the generator does not place. Test: `quest/level_50_quest_units_test.exs`. Not yet tried in a
   client.

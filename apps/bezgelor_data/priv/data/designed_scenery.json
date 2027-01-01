@@ -18243,6 +18243,648 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75070,
+   "entity_type": 0,
+   "position": [
+    -28629.0,
+    -679.848,
+    -28766.301
+   ],
+   "rotation": [
+    0.895533,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 23187,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10544,
+   "role": "giver",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Avra Darkos (75070) gives and takes 10544: on the quest's receiver location, WorldLocation2 53003.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75071,
+   "entity_type": 0,
+   "position": [
+    -28213.801,
+    -698.449,
+    -28725.6
+   ],
+   "rotation": [
+    0.560811,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 26446,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10547,
+   "role": "giver",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Agent Lex (75071) gives and takes 10547: on the quest's receiver location, WorldLocation2 53002.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75072,
+   "entity_type": 0,
+   "position": [
+    -21975.199,
+    -969.184,
+    -28302.1
+   ],
+   "rotation": [
+    1.462216,
+    0.0,
+    0.0
+   ],
+   "area_id": 1968,
+   "display_info": 23187,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10550,
+   "role": "giver",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Avra Darkos (75072) gives and takes 10550: on the quest's receiver location, WorldLocation2 53009.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75073,
+   "entity_type": 0,
+   "position": [
+    -22495.9,
+    -940.192,
+    -27821.1
+   ],
+   "rotation": [
+    -3.009531,
+    0.0,
+    0.0
+   ],
+   "area_id": 1969,
+   "display_info": 26446,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10553,
+   "role": "giver",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Agent Lex (75073) gives and takes 10553: on the quest's receiver location, WorldLocation2 53011.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75077,
+   "entity_type": 0,
+   "position": [
+    -28213.7,
+    -699.387,
+    -28705.3
+   ],
+   "rotation": [
+    -2.099299,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 39648,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10544,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Agent Crinox (75077), whom 10544 asks for: on its step's marker, WorldLocation2 53006.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75075,
+   "entity_type": 0,
+   "position": [
+    -28650.7,
+    -677.839,
+    -28748.2
+   ],
+   "rotation": [
+    0.535711,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 39647,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10547,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Administrator Domas (75075), whom 10547 asks for: on its step's marker, WorldLocation2 53004.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75081,
+   "entity_type": 0,
+   "position": [
+    -22407.6,
+    -957.944,
+    -27814.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6014,
+   "display_info": 39650,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Zakazrar the Silent (75081), whom 10550 asks for: in the middle of its step's marker, WorldLocation2 53012 (radius 85 m), on the ground there: guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75079,
+   "entity_type": 0,
+   "position": [
+    -22005.3,
+    -983.667,
+    -28224.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6012,
+   "display_info": 39649,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Adrena the Sanguine (75079), whom 10553 asks for: in the middle of its step's marker, WorldLocation2 53010 (radius 84 m), on the ground there: guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75126,
+   "entity_type": 0,
+   "position": [
+    -22404.6,
+    -958.55,
+    -27814.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6014,
+   "display_info": 28221,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Zakazrar's Guard (75126, 'Target Boss Guard'), 3 m from Zakazrar the Silent 75081: two of them and the places are a guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75126,
+   "entity_type": 0,
+   "position": [
+    -22407.6,
+    -957.938,
+    -27811.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6014,
+   "display_info": 28092,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Zakazrar's Guard (75126, 'Target Boss Guard'), 3 m from Zakazrar the Silent 75081: two of them and the places are a guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75125,
+   "entity_type": 0,
+   "position": [
+    -22002.3,
+    -983.306,
+    -28224.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6012,
+   "display_info": 29158,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Adrena's Guard (75125, 'Target Boss Guard'), 3 m from Adrena the Sanguine 75079: two of them and the places are a guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75125,
+   "entity_type": 0,
+   "position": [
+    -22008.3,
+    -983.156,
+    -28224.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6012,
+   "display_info": 29157,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Adrena's Guard (75125, 'Target Boss Guard'), 3 m from Adrena the Sanguine 75079: two of them and the places are a guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75076,
+   "entity_type": 0,
+   "position": [
+    -28223.4,
+    -700.037,
+    -28723.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 28206,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10544,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Dominion Bodyguard (75076), 1 of the three 10544 counts: on the ground within its step's marker, WorldLocation2 53007 (radius 73 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75076,
+   "entity_type": 0,
+   "position": [
+    -28240.4,
+    -701.03,
+    -28712.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 28205,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10544,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Dominion Bodyguard (75076), 2 of the three 10544 counts: on the ground within its step's marker, WorldLocation2 53007 (radius 73 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75076,
+   "entity_type": 0,
+   "position": [
+    -28241.4,
+    -700.338,
+    -28733.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1798,
+   "display_info": 26575,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10544,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Dominion Bodyguard (75076), 3 of the three 10544 counts: on the ground within its step's marker, WorldLocation2 53007 (radius 73 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75074,
+   "entity_type": 0,
+   "position": [
+    -28673.8,
+    -677.4,
+    -28746.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 29221,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10547,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Exile Protector (75074), 1 of the three 10547 counts: on the ground within its step's marker, WorldLocation2 53005 (radius 93 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75074,
+   "entity_type": 0,
+   "position": [
+    -28655.8,
+    -679.463,
+    -28757.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 27779,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10547,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Exile Protector (75074), 2 of the three 10547 counts: on the ground within its step's marker, WorldLocation2 53005 (radius 93 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 1658,
+   "creature_id": 75074,
+   "entity_type": 0,
+   "position": [
+    -28640.0,
+    -678.5,
+    -28752.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1787,
+   "display_info": 29236,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10547,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Exile Protector (75074), 3 of the three 10547 counts: on the ground within its step's marker, WorldLocation2 53005 (radius 93 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75080,
+   "entity_type": 0,
+   "position": [
+    -22484.5,
+    -942.638,
+    -27803.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1969,
+   "display_info": 28221,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). ICI Hunter-Killer (75080), 1 of the three 10550 counts: on the ground within its step's marker, WorldLocation2 53013 (radius 53 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75080,
+   "entity_type": 0,
+   "position": [
+    -22496.5,
+    -942.744,
+    -27803.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1969,
+   "display_info": 28092,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). ICI Hunter-Killer (75080), 2 of the three 10550 counts: on the ground within its step's marker, WorldLocation2 53013 (radius 53 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75080,
+   "entity_type": 0,
+   "position": [
+    -22161.4,
+    -995.138,
+    -27764.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6014,
+   "display_info": 28223,
+   "outfit_info": 0,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10550,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). ICI Hunter-Killer (75080), 3 of the three 10550 counts: on the ground within its step's marker, WorldLocation2 53017 (radius 20 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75078,
+   "entity_type": 0,
+   "position": [
+    -21963.4,
+    -970.662,
+    -28325.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1968,
+   "display_info": 29158,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Sanguine Assassin (75078), 1 of the three 10553 counts: on the ground within its step's marker, WorldLocation2 53014 (radius 55 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75078,
+   "entity_type": 0,
+   "position": [
+    -21987.4,
+    -971.088,
+    -28325.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1968,
+   "display_info": 29157,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Sanguine Assassin (75078), 2 of the three 10553 counts: on the ground within its step's marker, WorldLocation2 53014 (radius 55 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 75078,
+   "entity_type": 0,
+   "position": [
+    -22020.4,
+    -992.5,
+    -28150.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 6013,
+   "display_info": 29769,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10553,
+   "role": "kill",
+   "basis": "The level 50 dailies of the open war (10544, 10547, 10550, 10553). Sanguine Assassin (75078), 3 of the three 10553 counts: on the ground within its step's marker, WorldLocation2 53016 (radius 18 m): guess.",
+   "provenance": "guess",
+   "stand_in": false
   }
  ]
 }
