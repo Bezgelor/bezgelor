@@ -57,12 +57,12 @@
    "world_id": 1138,
    "creature_id": 23758,
    "position": [
-    2.742,
-    0.083,
-    9.787
+    6.7,
+    2.1,
+    9.57
    ],
    "dialog": false,
-   "basis": "Creature2 23758 \"Q4516 - Exit Control Panel - The Dust Stalker's Access Panel\" (activate spell 1817), the unit of QuestObjective 7638 'Get out of the ship before it explodes' (TargetGroup 7630) whose marker is WorldLocation2 12400, the entry; the click takes the player out, to where they came in. Placed 2.5 units beside the entry (guess)",
+   "basis": "Creature2 23758 \"Q4516 - Exit Control Panel - The Dust Stalker's Access Panel\" (activate spell 1817), the unit of QuestObjective 7638 'Get out of the ship before it explodes' (TargetGroup 7630) whose marker is WorldLocation2 12400, the entry; the click takes the player out, to where they came in. Placed on the hull rib beside the entry (guess)",
    "provenance": "guess"
   }
  ],
@@ -90,14 +90,14 @@
    "entity_type": 32,
    "position": [
     -0.085,
-    8.692,
+    6.5,
     258.957
    ],
-   "yaw": 180,
+   "yaw": 0,
    "role": "quest_object",
    "display_info": 24632,
    "level": 1,
-   "basis": "Creature2 16733 \"Q4516 - Ship Control Panel\" (activate spell 63240), QuestObjective 7637 'Use the Bridge Controls to set the Dust Stalker to self-destruct', whose marker is WorldLocation2 17585 (world 1138, zone 950); no spawn in the NexusForever world database",
+   "basis": "Creature2 16733 \"Q4516 - Ship Control Panel\" (activate spell 63240), QuestObjective 7637 'Use the Bridge Controls to set the Dust Stalker to self-destruct', whose marker is WorldLocation2 17585 (world 1138, zone 950); no spawn in the NexusForever world database. The marker lies on the ledge over the bow step of the deck, at 8.69: the console stands on the step under it, in the client's map at 6.5, and has the marker's own facing (identity), toward the player who comes up from the entry",
    "provenance": "derived"
   },
   {
@@ -105,15 +105,17 @@
    "label": "The Dust Stalker's exit control panel",
    "creature_id": 23758,
    "position": [
-    2.742,
-    0.083,
-    9.787
+    6.7,
+    2.1,
+    9.57
    ],
-   "yaw": 157.63,
+   "yaw": 90,
+   "pitch": -24,
+   "keep_height": true,
    "role": "quest_object",
    "display_info": 23952,
    "level": 1,
-   "basis": "the exit portal entrance above (Creature2 23758, QuestObjective 7638)",
+   "basis": "the exit portal entrance above (Creature2 23758, QuestObjective 7638). Its model is a wall monitor (PRP_ControlPanel_ShipHand_HandledWallMonitor_000), which two captured units of it carry 2.1 and 2.2 units over their floor (16670 over WorldLocation2 27395, 71283). The rib of the client's map is the nearest wall to the entry marker 12400, level with it; its face is there at x 6.72 and leans back 24 degrees",
    "provenance": "guess"
   }
  ],

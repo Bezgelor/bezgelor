@@ -3544,7 +3544,7 @@
   "23747": {"guesses":[{"what":"drops"}]},
   "23753": {"guesses":[{"what":"drops"}]},
   "23754": {"guesses":[{"what":"drops"}]},
-  "23758": {"instance":"dust-stalker","guesses":[{"what":"the fight as a whole","basis":"Placed 2.5 units beside the entry (guess)"}],"placed":[1,1],"name":{"text_id":200422}},
+  "23758": {"instance":"dust-stalker","guesses":[{"what":"the fight as a whole","basis":"Placed on the hull rib beside the entry (guess)"}],"placed":[1,1],"name":{"text_id":200422}},
   "23762": {"guesses":[{"what":"drops"}]},
   "23763": {"guesses":[{"what":"drops"}]},
   "23767": {"guesses":[{"what":"drops"}]},
