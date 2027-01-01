@@ -791,6 +791,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
        when type in [@effect_fluff, @effect_reward_property_modifier],
        do: acc
 
+  # Holographic Distraction's debuff (69674): its holder notices less (`Spell.Distraction`).
+  @distraction BezgelorWorld.Spell.Distraction.debuff()
+  defp run(@effect_fluff, effect, effect_id, t, index, %{id: @distraction} = spell4, caster, acc),
+    do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{awareness: BezgelorWorld.Spell.Distraction.lessened()})
+
   # (These Kicks 72268, a Fluff row alone, brings a bar: `weapon_bar/1`)
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [

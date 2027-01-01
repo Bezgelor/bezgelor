@@ -189,6 +189,7 @@ defmodule BezgelorWorld.Spell.Caster do
     DamageCalculator,
     DefaultAttack,
     DesignedLinks,
+    Distraction,
     EffectCoverage,
     FieldUnit,
     FusionProbe,
@@ -4307,9 +4308,12 @@ defmodule BezgelorWorld.Spell.Caster do
   defp succeeded(unit, spell4, cast, hit, targets),
     do: [{:spell_success, spell4.id, hit}] ++ cast_executed(unit, spell4, cast) ++ cast_landed(unit, spell4, cast, targets)
 
-  # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before).
-  defp cast_executed(%{type: :player}, spell4, cast) do
-    if Map.get(cast, :went, false), do: [], else: [{:cast_executed, spell4.id}]
+  # A player's cast, said once: at its first execution (`:went` marks a cast that has executed before). The hologram of
+  # Holographic Distraction, which no row puts, comes with it.
+  defp cast_executed(%{type: :player} = unit, spell4, cast) do
+    if Map.get(cast, :went, false),
+      do: [],
+      else: [{:cast_executed, spell4.id} | Distraction.actions(unit, spell4, cast)]
   end
 
   defp cast_executed(_unit, _spell4, _cast), do: []

@@ -84,7 +84,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
-  alias BezgelorWorld.Spell.{Tether, Unit}
+  alias BezgelorWorld.Spell.{Distraction, Tether, Unit}
   alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureShield, CreatureTurn}
   alias BezgelorWorld.Zone.{PlayerResources, SceneProps}
 
@@ -349,10 +349,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
       # A corpse (Zone.SceneProps) never starts a fight.
       if Unit.attackable?(unit) and unit.alive? and not Map.get(unit, :corpse?, false) do
+        awareness = Distraction.awareness(Map.get(creature_state, :auras))
+
         candidates
         |> Enum.sort()
         |> Enum.find_value(fn {d, guid, player} ->
-          factor = level_factor(unit.level, Map.get(player, :level))
+          factor = level_factor(unit.level, Map.get(player, :level)) * awareness
           contact = unit.hit_radius + player.hit_radius
 
           reach =

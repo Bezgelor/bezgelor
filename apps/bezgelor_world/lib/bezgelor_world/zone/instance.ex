@@ -7893,6 +7893,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # Summoned creatures whose time is up, or whose summoner's fight ended, go (Zone.Summons).
     state = Summons.tick(state, now, &summoner_fighting?(state, &1, now))
+    # The foes round a Scientist's hologram come under its debuff (Zone.Distraction).
+    distractions = if rem(n, @idle_ticks) == 0, do: BezgelorWorld.Zone.Distraction.casts(state, now), else: []
     # Tether anchors whose unit, caster or player is gone end (Zone.TetherAnchors).
     state = TetherAnchors.tick(state, tether_anchor_ops(now))
     # A platform that comes to players who stand still, whose views nothing else looks over, is shown to them.
@@ -7910,7 +7912,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end)
 
     state =
-      Enum.reduce(casts ++ pet_casts, state, fn
+      Enum.reduce(casts ++ pet_casts ++ distractions, state, fn
         {guid, %{cancel_casts: true}}, state ->
           state |> cancel_creature_casts(guid) |> clear_creature_cooldowns(guid)
 
@@ -11464,8 +11466,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
     opts =
       case {Map.get(state.player_info, owner), Map.get(state.entities, owner)} do
-        {%{character: character}, %Entity{} = entity} ->
-          [faction: Map.get(character, :faction_id), level: entity.level, passive: true]
+        {%{character: character} = info, %Entity{} = entity} ->
+          look = Pets.mimic(summon.creature_id, info)
+          [faction: Map.get(character, :faction_id), level: entity.level, passive: true, look: look]
 
         _ ->
           case Creatures.get(state.zone_creatures, owner, now) do
