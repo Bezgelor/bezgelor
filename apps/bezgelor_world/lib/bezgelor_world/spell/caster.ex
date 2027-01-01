@@ -3100,10 +3100,14 @@ defmodule BezgelorWorld.Spell.Caster do
         # goes off: Gamma Rays' side beams go off with it, before the Empower that same cast may grant.
         group_crit? = ForcedAction.group_crit?(Map.get(unit, :group_crits, []), spell4.id)
 
+        # "Your next attack has a 100% chance to critically hit" (Shock & Awe): one direct hit of this execution.
+        hit_crits = ForcedAction.used_hit_crits(unit, [spell4.id, root_spell4_id(cast, spell4)])
+
         params = %{
           opener: opener,
           cast_id: cast_id,
           forced_crit: next_crits != [] or group_crit?,
+          hit_crit: hit_crits != [] and not Map.get(cast, :periodic_origin, false),
           taxi_node: Map.get(cast, :taxi_node),
           visual_only: Map.get(cast, :visual_only, false),
           death_save: Map.get(cast, :death_save, false),
@@ -3138,6 +3142,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {targets, effect_actions, proxies} =
           execute_effects(spell4, effect_caster, targets, world, params)
+
+        hit_crits = if hit_crit_used?(targets), do: hit_crits, else: []
 
         proxies =
           if Map.get(cast, :carried_rows) do
@@ -3514,7 +3520,7 @@ defmodule BezgelorWorld.Spell.Caster do
            modify_actions ++
            go_before_auras(effect_actions, before_restore ++ go_actions) ++
            actuator_drain_action(unit, spell4, effect_actions) ++
-           for(id <- next_crits, do: {:remove_auras, unit.guid, {:spell4, id}, :consumed, []}) ++
+           for(id <- next_crits ++ hit_crits, do: {:remove_auras, unit.guid, {:spell4, id}, :consumed, []}) ++
            SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
@@ -7673,6 +7679,20 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp lethal_stealth_crit?(_params, _spell4), do: false
 
+  # Has a hit of this execution been the certain critical one (`ForcedAction.hit_crits/2`)? `land_damage/6` marks it.
+  # It counts from its roll: a missile's too, so that two in the air are not both certain (the buff's own row 207455
+  # takes it off only as a critical hit lands).
+  defp hit_crit_used?(targets),
+    do: Enum.any?(targets, fn t -> Enum.any?(t.effects, &Map.get(&1, :hit_crit, false)) end)
+
+  # The roll options of the next direct hit: the first ones are certain to crit, until one did.
+  defp hit_crit(opts, type, %{hit_crit: true}, {targets, _actions, _proxies})
+       when type in @damage_types or type == @effect_distributed_damage do
+    if hit_crit_used?(targets), do: opts, else: Keyword.merge(opts, forced_crit: true, hit_crit: true)
+  end
+
+  defp hit_crit(opts, _type, _params, _acc), do: opts
+
   defp dispatch_effect(effect, spell4, caster_unit, {targets, actions, proxies}, world, params) do
     random = Map.get(world, :random)
     # The cast its chain began with names a hit's spell for the procs (`source()`).
@@ -8086,6 +8106,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 params[:announce_cast_id]
               )
               |> defer_closing_hit(closing_ms, params[:announce_cast_id])
+              |> hit_crit(type, params, acc)
 
             on_impact(
               acc,
@@ -9990,6 +10011,12 @@ defmodule BezgelorWorld.Spell.Caster do
          ]}
 
       {:hit, d} ->
+        # The certain critical hit of Shock & Awe (`hit_crit_used?/1`); one that did not crit leaves it.
+        info =
+          if opts[:hit_crit] == true and d.combat_result == @combat_result_critical,
+            do: Map.put(info, :hit_crit, true),
+            else: info
+
         if opts[:defer_hit] do
           # Go creates the target and effect for the missile, but must not queue
           # a floating number based on defenses that can change before impact.

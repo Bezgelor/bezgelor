@@ -3868,6 +3868,19 @@ Within each area the most gameplay-relevant entries come first.
   Where: `spell/designed_links.ex` `@links`, `spell/forced_action.ex` `group_crits/2`,
   `spell/prerequisite.ex`. Status: client (the spells, groups, chance, durations and conditions), designed (the links
   and their moment), not checked in a client.
+- **Shock & Awe makes one direct hit crit** (2027-01-01). The Empower of the Spellslinger's AMP 279 (Spell4 61345, row
+  149361) reads "Your next attack has a 100% chance to critically hit" (texts 525723, the buff, and 531698, the AMP),
+  for 5 s. From the client: the chance of 1.0, the spell group 333 (direct hits) and the count of 1. The buff's own
+  second row (207455) casts its removal (79067) as a critical hit of that group lands. Derived: the count is one hit,
+  not one cast. In recorded fights the gadget Savagery, whose row 161556 is the same, gave its critical hit to the
+  first direct hit 3 of 3 times, while that hit's Multi-Hit did not crit, 2 of 2. That is a small sample, and no
+  recording has Shock & Awe itself. So one foe of an area attack gets the critical hit, and a hit that does not crit
+  (a deflected one) leaves the buff on. Ticks, heals, Multi-Hits and hits outside the group neither crit by it nor use
+  it. Ours: of several foes, the first in the cast's order; the spell a cast began with counts for the group too, as
+  for Lethal; a missile uses the buff when it is launched, where its critical hit is rolled, so two in the air are not
+  both certain (and one that Sentinel's Guard then deflects has still used it). The same row on the gadgets Savagery
+  and Brutality is not enabled yet. Where: `spell/forced_action.ex` `hit_crits/2`, `spell/caster.ex`
+  `hit_crit_used?/1`. Status: derived, designed, not checked in a client.
 - **A target of shared damage takes no more than its row's cap** (2026-12-25, issue 2911). The units a DistributedDamage
   row hits share its damage evenly, each up to dataBits03, a share of the total: Tier 8 Rive (row 230673, 0.7; text
   767235) and row 221158 (0.2; text 569619). So a lone foe takes 70% of a Tier 8 Rive, and two or
