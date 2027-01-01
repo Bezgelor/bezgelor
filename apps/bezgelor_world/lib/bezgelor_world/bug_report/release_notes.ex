@@ -18,7 +18,10 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
   plain sentence each, without a "Known issue:" prefix (the heading says it; the News tab's plain
   lists, which have no headings, add it). An item may name a `group` (a class, "All classes", an area):
   the page lists a section's items under their group headings, in order, a group being one run of
-  items, and the News tab's plain lines start with it. The text is for
+  items, and the News tab's plain lines start with it. An item may also carry translations of its text,
+  `{"text": "plain sentence", "locale": {"fr": "...", "de": "..."}}`, and an entry's own `locale` those of
+  its title. The website shows them to readers of that language, and the English where one is missing
+  (`in_language/2`); the News tab, `/c news` and the Markdown page are in English. The text is for
   players: plain sentences, no issue ids, commit hashes, code names or markup. The website's page
   (`/community/release-notes`) reads `sections`, `tools/release_notes.py` writes the same entries as
   `docs/players/release-notes.md`, and the News tab and `/c news` read them through
@@ -37,12 +40,15 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
 
   @typedoc """
   One line of a section; `group` is the heading it is listed under inside the section (a class, \"All classes\",
-  an area) or nil; `field_kit` is the add-on version it belongs to, or nil.
+  an area) or nil; `field_kit` is the add-on version it belongs to, or nil. `locale` holds the text's
+  translations by language; `language` is there only when `in_language/2` put one in the text's place.
   """
   @type item :: %{
+          optional(:language) => String.t(),
           text: String.t(),
           credit: String.t() | nil,
           group: String.t() | nil,
+          locale: %{String.t() => String.t()},
           field_kit: String.t() | nil
         }
 
@@ -51,10 +57,13 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
   `sections` in reading order, the same items as plain lines (`server`: the game's, `field_kit`: the
   add-on's), and the Field Kit version. `point_releases` are its hotfixes, newest first, as
   `%{version, date, items}` (`items` being lines of the same kind as a section's, with no group).
+  `locale` and `language` are the title's, as an item's are its text's.
   """
   @type entry :: %{
+          optional(:language) => String.t(),
           date: String.t(),
           title: String.t(),
+          locale: %{String.t() => String.t()},
           version: String.t() | nil,
           sections: [
             %{key: :new | :improved | :fixed | :known_issues, label: String.t(), items: [item()]}
@@ -71,6 +80,45 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes do
 
   @doc "Checks the JSON text of a release notes file (see `Parser.parse/1`)."
   defdelegate parse(json), to: Parser
+
+  @doc "The languages these entries have at least one translation in, in the parser's order."
+  @spec languages([entry()]) :: [String.t()]
+  def languages(entries) do
+    used =
+      for entry <- entries,
+          part <- [entry | entry.sections ++ entry.point_releases],
+          text <- [part | Map.get(part, :items, [])],
+          language <- Map.keys(Map.get(text, :locale, %{})),
+          into: MapSet.new(),
+          do: language
+
+    Enum.filter(Parser.languages(), &(&1 in used))
+  end
+
+  @doc """
+  The entries as a reader of `language` sees them: each title and line that has a translation in it reads as
+  that translation and says so (`language`); the others stay in English.
+  """
+  @spec in_language([entry()], String.t()) :: [entry()]
+  def in_language(entries, language) do
+    for entry <- entries do
+      %{
+        translate(entry, :title, language)
+        | sections: Enum.map(entry.sections, &items_in(&1, language)),
+          point_releases: Enum.map(entry.point_releases, &items_in(&1, language))
+      }
+    end
+  end
+
+  defp items_in(part, language),
+    do: %{part | items: Enum.map(part.items, &translate(&1, :text, language))}
+
+  defp translate(%{locale: locale} = said, key, language) do
+    case locale do
+      %{^language => text} -> said |> Map.put(key, text) |> Map.put(:language, language)
+      _none -> said
+    end
+  end
 
   @doc "The entry's title, after its version when it has one."
   @spec heading(entry()) :: String.t()

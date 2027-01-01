@@ -180,7 +180,10 @@ so, or skip.
   "credit" }`, no group); several are listed newest first. The release notes page draws each in a small box
   under the release's title, `release_notes.py` as a block quote under its heading, and the News tab and
   `/c news` list its lines after the entry's own ("Hotfix 1.2.5.1: ..."). The home page does not show it. A hotfix is written into the file by hand
-  (`release_notes_from_prs.py` neither creates nor changes point releases). A Field Kit `version` in the newest entry that has one
+  (`release_notes_from_prs.py` neither creates nor changes point releases). So is a **translation**: an item's
+  `"locale": { "fr": "...", "de": "..." }` beside its `text`, or an entry's own `locale` for its title. The website shows it to
+  readers of that language and the English where one is missing; the game and `release-notes.md` stay in English.
+  Correct or remove a line's translations when its English changes. A Field Kit `version` in the newest entry that has one
   must be the add-on's `toc.xml` version (a test checks it). Then run `python3 -I tools/release_notes.py`, which
   rewrites `docs/players/release-notes.md`; `--check` fails when it is stale. The website's page
   (`/community/release-notes`), the News tab and `/c news` read the same file.

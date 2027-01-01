@@ -14,13 +14,17 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     known_issues: "Known Issues"
   ]
   @section_keys Enum.map(@sections, fn {key, _} -> Atom.to_string(key) end)
-  @keys ["date", "title", "version", "field_kit", "point_releases" | @section_keys]
+  @keys ["date", "title", "version", "field_kit", "point_releases", "locale" | @section_keys]
   @field_kit_keys ["version" | @section_keys]
   @point_release_keys ["version", "date", "fixed"]
   # What a point release is called on the page, in the News tab and in `/c news`.
   @point_release_term "Hotfix"
-  @item_keys ["text", "credit", "group"]
+  @item_keys ["text", "credit", "group", "locale"]
+  # The languages a text may be translated into. English is the text itself.
+  @languages ["fr", "de"]
   @max_text 240
+  # A translation is often longer than its English, and only the website's page shows it.
+  @max_translation 320
   @max_group 40
 
   @doc "Parses the JSON text of a release notes file: `{:ok, entries}` (checked, newest first) or `{:error, reason}`."
@@ -62,6 +66,7 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     with :ok <- known_keys(raw, @keys, "entry"),
          {:ok, date} <- check_date(raw["date"]),
          {:ok, title} <- check_text(raw["title"], "title"),
+         {:ok, locale} <- check_locale(raw["locale"], "title"),
          {:ok, version} <- check_optional_version(raw["version"]),
          {:ok, own} <- check_sections(raw, nil),
          {:ok, kit, kit_version} <- check_field_kit(Map.get(raw, "field_kit")),
@@ -72,6 +77,7 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
        %{
          date: date,
          title: title,
+         locale: locale,
          version: version,
          sections: sections(own, kit),
          point_releases: point_releases,
@@ -98,6 +104,9 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
       end
     end)
   end
+
+  @doc "The languages a text may be translated into, as the codes used in the file (English is not one)."
+  def languages, do: @languages
 
   @doc "What a point release is called (\"Hotfix\")."
   def point_release_term, do: @point_release_term
@@ -280,26 +289,52 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     end
   end
 
-  # An item is its text, or `{"text": ..., "credit": ..., "group": ...}` when it names who it came from
-  # and the group it is listed under (a class, "All classes", an area).
+  # An item is its text, or `{"text": ..., "credit": ..., "group": ..., "locale": {"fr": ...}}` when it names
+  # who it came from, the group it is listed under (a class, "All classes", an area), or has a translation.
   defp check_item(%{} = item, where, kit) do
     with :ok <- known_keys(item, @item_keys, where),
          {:ok, text} <- check_text(item["text"], where),
          {:ok, group} <- check_group(item["group"], where),
-         {:ok, credit} <- check_credit(item["credit"], group, where) do
-      {:ok, %{text: text, credit: credit, group: group, field_kit: kit}}
+         {:ok, locale} <- check_locale(item["locale"], where),
+         {:ok, credit} <- check_credit(item["credit"], group, locale, where) do
+      {:ok, %{text: text, credit: credit, group: group, locale: locale, field_kit: kit}}
     end
   end
 
   defp check_item(item, where, kit) do
     with {:ok, text} <- check_text(item, where) do
-      {:ok, %{text: text, credit: nil, group: nil, field_kit: kit}}
+      {:ok, %{text: text, credit: nil, group: nil, locale: %{}, field_kit: kit}}
     end
   end
 
-  # The object form names a credit, a group, or both: an item with only text is a plain string.
-  defp check_credit(nil, group, _where) when is_binary(group), do: {:ok, nil}
-  defp check_credit(credit, _group, where), do: check_text(credit, where <> " credit")
+  # The object form names a credit, a group or a translation: an item with only text is a plain string.
+  defp check_credit(nil, group, locale, _where) when is_binary(group) or map_size(locale) > 0,
+    do: {:ok, nil}
+
+  defp check_credit(credit, _group, _locale, where), do: check_text(credit, where <> " credit")
+
+  # The translations of the text beside it, by language. Any of them may be missing (the page then shows the
+  # English), and each is checked like the English.
+  defp check_locale(nil, _where), do: {:ok, %{}}
+
+  defp check_locale(%{} = locale, where) when map_size(locale) > 0 do
+    Enum.reduce_while(locale, {:ok, locale}, fn {language, text}, ok ->
+      with :ok <- known_language(language, where),
+           {:ok, _text} <- check_text(text, "#{where} locale #{language}", @max_translation) do
+        {:cont, ok}
+      else
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp check_locale(_other, where),
+    do: {:error, "#{where} locale must be an object with at least one language (leave it out)"}
+
+  defp known_language(language, _where) when language in @languages, do: :ok
+
+  defp known_language(language, where),
+    do: {:error, "#{where} locale has the unknown language #{inspect(language)} (known: #{Enum.join(@languages, ", ")})"}
 
   defp check_group(nil, _where), do: {:ok, nil}
 
@@ -332,7 +367,9 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
   Plain text for players: non-empty, one line, no markup, no issue ids, no commit hashes and no
   names we do not publish. Returns `{:ok, text}` or `{:error, reason}`.
   """
-  def check_text(text, where) when is_binary(text) do
+  def check_text(text, where, max \\ @max_text)
+
+  def check_text(text, where, max) when is_binary(text) do
     cond do
       String.trim(text) == "" ->
         {:error, "empty text in #{where}"}
@@ -340,8 +377,8 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
       text != String.trim(text) ->
         {:error, "text with surrounding spaces in #{where}: #{inspect(text)}"}
 
-      String.length(text) > @max_text ->
-        {:error, "text longer than #{@max_text} characters in #{where}"}
+      String.length(text) > max ->
+        {:error, "text longer than #{max} characters in #{where}"}
 
       String.contains?(text, ["\n", "\r", "\t"]) ->
         {:error, "text with a line break in #{where}"}
@@ -363,7 +400,7 @@ defmodule BezgelorWorld.BugReport.ReleaseNotes.Parser do
     end
   end
 
-  def check_text(text, where), do: {:error, "#{where} must be text, got #{inspect(text)}"}
+  def check_text(text, where, _max), do: {:error, "#{where} must be text, got #{inspect(text)}"}
 
   # A word of 7 to 40 lowercase hex digits with both a digit and a letter (a commit abbreviation).
   defp hash_like?(text) do
