@@ -73,6 +73,27 @@ defmodule BezgelorWorld.Social.WhoTest do
       # path 0 (Soldier) is a real path; only 4 means "none"
       assert {0, ["Alpha"]} = ask([{:combo, %{none | path: 0}}])
     end
+
+    test "combo: Cassian finds the Dominion's Humans, whom the client has no race for" do
+      none = %{text: "", race: 0, path: 4, class: 0, zone: 0, zone2: 0}
+
+      online = [
+        record(1, name: "Exile", race: 1, faction: 167),
+        record(2, name: "Lowborn", race: 1, faction: 166),
+        record(3, name: "Draken", race: 5, faction: 166),
+        record(4, name: "Cassiana", race: 4, faction: 167)
+      ]
+
+      names = fn text ->
+        asker = %{hd(online) | character_id: System.unique_integer([:positive])}
+        request = %{parameters: [{:combo, %{none | text: text}}], group_counts: []}
+        Enum.map(Who.query(asker, request, online).players, & &1.name)
+      end
+
+      assert names.("Cassian") == ["Lowborn", "Cassiana"]
+      assert names.("cassians") == ["Lowborn"]
+      assert names.("cass") == ["Cassiana"]
+    end
   end
 
   describe "groups" do

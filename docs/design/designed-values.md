@@ -19156,7 +19156,8 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   the name (NF; path 4 = none). A zone, as a parameter or in a combo, matches a
   player in that zone or in any zone inside it (`parentZoneId`): the client
   names only top-level zones (its zone lookup skips rows with a parent), while
-  a player's presence holds the subzone. Where: `Social.Who`. Status: NF-default plus
+  a player's presence holds the subzone. The search text "Cassian" or "Cassians" also finds the Cassians, race 1 (Human in the
+  client's tables) with the Dominion's faction, as the client has no race of that name (designed). Where: `Social.Who`. Status: NF-default plus
   designed, open question.
 - **Account friends:** mutual, one row; each side a private note; the
   display name is the nickname (1-32 characters: letters, digits, space,
