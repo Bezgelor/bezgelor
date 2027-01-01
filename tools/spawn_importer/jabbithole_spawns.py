@@ -664,6 +664,9 @@ TWIN_REACH = 100.0
 # The names the rule leaves alone, and why.
 TWINS_LEFT = {"Lucent": "a hologram that came and went in many places: which of them are spawns is another question"}
 BASE_FACTION = {166: DOMINION, 167: EXILE}            # Prerequisite type 250, the player's base faction
+CUBE_FACTION = {1: EXILE, 2: DOMINION}                # datacubeFactionEnum (0: both)
+EXPERIMENTATION = 22                                  # pathMissionTypeEnum: its object is a PathScientistExperimentation
+CHALLENGE_LABEL = re.compile(r"\bch ?(\d+)\b", re.I)  # "Ch954" in a Creature2 row's description
 RECEIVER_PLACES = ("WorldLocation2IdReceiver", "worldLocation2IdAltReceiver00", "worldLocation2IdAltReceiver01",
                    "worldLocation2IdAltReceiver02")
 
@@ -698,12 +701,13 @@ class Sides:
 
     def unit(self, c):
         """The one side a unit is for, or None. The first of these that names a side counts: who can see or use it, the
-        quests it gives and takes, its faction."""
+        quests it gives and takes, its datacube, its faction."""
         row = self.tables["creatures"][c]
         gates = [self.gate(v) for k, v in row.items() if k.startswith("prerequisiteId")]
         served = [self.quest(v) for k, v in row.items() if k.startswith(("questIdGiven", "questIdReceive"))]
+        cube = self.tables.get("cubes", {}).get(row.get("datacubeId") or 0, {}).get("datacubeFactionEnum")
         for found in (set().union(self.quest(row.get("questAnimStateId")), *gates), set().union(*served),
-                      {row.get("factionId")} & {DOMINION, EXILE}):
+                      {CUBE_FACTION[cube]} if cube in CUBE_FACTION else set(), {row.get("factionId")} & {DOMINION, EXILE}):
             if found:
                 return min(found) if len(found) == 1 else None
         return None
@@ -711,8 +715,13 @@ class Sides:
 
 def own_places(world_id, tables, sides):
     """{Creature2: the places (x, z, radius) in the world the client's tables name for it}: the markers of the quest steps
-    that count it, but for steps of the other side's quests, and where it takes a quest in."""
+    that count it, but for steps of the other side's quests, where it takes a quest in, its datacube's place, that of the
+    path mission whose beacon or experiment it is, and that of the challenge its description names."""
     creatures, found = tables["creatures"], collections.defaultdict(list)
+    missions, experiments = tables.get("missions", {}), collections.defaultdict(list)
+    for m in missions.values():
+        if m.get("pathMissionTypeEnum") == EXPERIMENTATION:
+            experiments[m.get("objectId")].append(m)
 
     def add(c, location):
         m = tables["locations"].get(location or 0)
@@ -731,6 +740,13 @@ def own_places(world_id, tables, sides):
             if k.startswith("questIdReceive") and quest in tables["quests"]:
                 for place in RECEIVER_PLACES:
                     add(c, tables["quests"][quest].get(place))
+        add(c, tables.get("cubes", {}).get(row.get("datacubeId") or 0, {}).get("worldLocation2Id"))
+        add(c, missions.get(row.get("pathMissionIdSoldier") or 0, {}).get("worldLocation2Id00"))
+        if row.get("pathScientistExperimentationId"):
+            for m in experiments.get(row["pathScientistExperimentationId"], ()):
+                add(c, m.get("worldLocation2Id00"))
+        for challenge in CHALLENGE_LABEL.findall(row.get("description") or ""):
+            add(c, tables.get("challenges", {}).get(int(challenge), {}).get("worldLocation2IdIndicator"))
     return found
 
 
@@ -1045,6 +1061,9 @@ WRONG_ROWS = [
      "27982 is that of the Exiles' 6162"),
     (1421, 28802, None, (-5368.0, -5366.0), "the chest of the Exiles' 6167 at the marker (23104) of the Dominion's 6499, whose own "
      "four stand round it: the archive cannot tell them apart"),
+    (1421, 29824, [(29824, (3435.0, -724.5, -5661.0)), (28870, (3441.0, -723.2, -5674.0))], None,
+     "the two beacons of \"RESCUE OP: Exotic Extraterrestrials\" stand 14 m apart, the Dominion's (mission 1676) and the Exiles' "
+     "(1563), each on its own mission's marker; the archive saw one of the name on both places, and step 2 made one spawn of them"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
@@ -1626,7 +1645,8 @@ def client_tables():
 
     return {"creatures": creatures, "quests": rows("quests.json"), "objectives": rows("quest_objectives.json"),
             "locations": rows("world_locations.json"), "groups": rows("TargetGroup.json"), "displays": displays,
-            "prerequisites": rows("prerequisites.json"),
+            "prerequisites": rows("prerequisites.json"), "missions": rows("path_missions.json"),
+            "challenges": rows("challenges.json"), "cubes": rows("Datacube.json"),
             "name": lambda c: texts.get(str(creatures[c].get("localizedTextIdName") or 0))}
 
 

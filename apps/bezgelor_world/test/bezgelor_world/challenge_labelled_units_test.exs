@@ -16,8 +16,8 @@ defmodule BezgelorWorld.ChallengeLabelledUnitsTest do
 
   alias BezgelorWorld.Challenge
 
-  # challenge => {units, first tier}. The two Hot Feet (952, 954) share their Fire Motes: the world
-  # data has one Creature2 in both halls.
+  # challenge => {units, first tier}. The two Hot Feet (952, 954) share their Fire Motes, of one name and one spell;
+  # each side's stand in its own hall.
   @challenges %{
     185 => {[21_185, 21_187], 4},
     236 => {[23_151], 8},

@@ -483,6 +483,23 @@ class Twins(OfOneName):
         self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
         self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
 
+    def test_the_other_places_the_tables_name(self):
+        # A datacube's, a Soldier's beacon's mission's, an experiment's mission's and a challenge's place.
+        nobody = [dict(o, type=2, data=0) for o in self.STEPS]
+        for of in (lambda n: {"datacubeId": n}, lambda n: {"pathMissionIdSoldier": n + 2},
+                   lambda n: {"pathScientistExperimentationId": n + 6}, lambda n: {"description": "Farside - Ch%d" % (n + 950)}):
+            with self.subTest(of(1)):
+                zone, tables = self.twins((1, 10.0, 219), (1, 510.0, 219), steps=nobody,
+                                          c1=dict(self.OWN["c1"], **of(1)), c2=dict(self.OWN["c2"], **of(2)))
+                tables["cubes"] = {1: {"worldLocation2Id": 6}, 2: {"worldLocation2Id": 5}}
+                tables["missions"] = {3: {"worldLocation2Id00": 6}, 4: {"worldLocation2Id00": 5},
+                                      5: {"pathMissionTypeEnum": 22, "objectId": 7, "worldLocation2Id00": 6},
+                                      6: {"pathMissionTypeEnum": 22, "objectId": 8, "worldLocation2Id00": 5},
+                                      7: {"pathMissionTypeEnum": 2, "objectId": 7, "worldLocation2Id00": 5}}
+                tables["challenges"] = {951: {"worldLocation2IdIndicator": 6}, 952: {"worldLocation2IdIndicator": 5}}
+                self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
+                self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
+
     def test_two_units_of_one_side_are_not_told_apart(self):
         zone, tables = self.twins((1, 10.0, 219))
         tables["creatures"][3] = dict(tables["creatures"][2])
@@ -502,6 +519,10 @@ class Twins(OfOneName):
         sides = js.Sides(tables)
         # A quest's state before its faction; its faction; the quests it gives before its faction; both sides: nobody's.
         self.assertEqual([sides.unit(c) for c in (1, 2, 10, 11)], [js.EXILE, js.DOMINION, js.EXILE, None])
+        tables["cubes"] = {1: {"datacubeFactionEnum": 1}, 2: {"datacubeFactionEnum": 2}, 3: {"datacubeFactionEnum": 0}}
+        for cube, side in ((1, js.EXILE), (2, js.DOMINION), (3, js.EXILE)):
+            tables["creatures"][11] = {"datacubeId": cube, "factionId": js.EXILE}
+            self.assertEqual(sides.unit(11), side)
 
 
 class Transients(unittest.TestCase):
