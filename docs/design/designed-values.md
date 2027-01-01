@@ -16076,7 +16076,8 @@ messages; everything below is ours.
   unit every sighted tier of its display spell was, when at least 3 were seen
   and all agree (the file's "display_spells": the Settler Digital Bank Box
   18838 of all 41 sighted banks, the Settler Mailbox 18829 of all 32 sighted
-  mailboxes), on the ring; else nothing, listed under "unmatched". Status:
+  mailboxes), on the ring; else nothing, listed under "unmatched". The 30 recyclers of display spell 40751 ("Recycler (machine)"),
+  which nobody saw, put up the template's own recycler, 35207 (derived, `settler_structures.json`). Status:
   reference (positions, units), designed (matching, the agreement rule).
   `Path.SettlerStructures.stand/6`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
