@@ -24,6 +24,7 @@ The server's half is the app `bezgelor_bots`. It is off unless the configuration
 | `limits.intents_per_s` | | 20 | What one bot near people may ask for in a second |
 | `activity.max_hot`, `max_warm_share`, `min_warm`, `throttle` | | 150, 0.15, 20, true | See [Activity](#activity) |
 | `grace_ms` | | 60000 | How long a bot stands in the world without its program |
+| `allow_seed` | | off | `attach` may carry a [seed](#a-seed-for-the-dice). Never in a production build, whatever it says |
 
 **From other machines.** Tokens must never cross a network in the clear, so Bot Link itself listens on this host only.
 Set `BOTS_EXTERNAL=on` and let the web proxy pass `/botlink` on; the site's Caddy file has the line, commented out:
@@ -89,7 +90,7 @@ without making twice as many bots. For that it names its earlier session in `hel
 | `create` | `ref`, `bots`: up to 100 of `{class, faction, race, sex, path, start, level}` | `created`, a result for each, in order |
 | `delete` | `ref`, `bots`: names | `deleted`. An online bot is not deleted (`online`); one still leaving is waited for, up to 5 s. Names are never given out again |
 | `list` | `ref` | `list`: the owner's bots |
-| `attach` | `ref`, `bots`: up to 100 of `{character, level}` | `queued`, then `attached` or `not_attached` for each |
+| `attach` | `ref`, `bots`: up to 100 of `{character, level, seed}` | `queued`, then `attached` or `not_attached` for each |
 | `detach` | `ref`, `bots`: ids | `detaching`, then `detached` for each |
 | `do` | `bot`, `id`, `intent`, ... | `result` with the same `id` |
 | `state` | `bot`, `ref` | `state`: everything the bot's client knows |
@@ -106,7 +107,22 @@ characters, and never lowered. The server picks the name.
 
 Refusals: `limit_owned`, `limit_online`, `world_full` (each with `max`), `level_above_owner`, `level_too_low`,
 `no_such_character` (no such race in that class or faction), `no_such_bot`, `already_attached`, `leaving`, `bots_off`,
-`login_failed`, `invalid` (with `field`). `seed` is not supported yet and refused as `seed_not_allowed`.
+`login_failed`, `invalid` (with `field`), `seed_not_allowed`.
+
+### A seed for the dice
+
+For test runs that compare like with like. `{"character":"Brenis Ashford","seed":42}` in `attach`, a whole number from
+0 to 4294967295, gives the bot dice of its own: with the same seed they fall the same in the same order.
+
+- **Its own dice** are for what the server rolls for that bot alone: whether its hits are deflected, their spread,
+  critical hits and Multi-Hits, its heals, its procs, the hits of creatures on it, what it loots without a group, and
+  how many quest items a kill leaves for it. Hits, ticks over time, hits taken, procs and loot each have a row of
+  their own, so that one hit more does not change the loot.
+- **Everything shared keeps the zone's dice**: where creatures walk and what they do, a group's loot, the hits of
+  other players, and the hits of its pets. The server also runs on real time. So two runs are alike, not equal.
+- A bot taken over after a drop goes on with its dice, unless the new `attach` names another seed. A bot that logs out
+  loses them.
+- A server allows it with `config :bezgelor_bots, allow_seed: true`. Else the bot is refused with `seed_not_allowed`.
 
 ### Other messages from the server
 

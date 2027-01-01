@@ -50,6 +50,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.Progress.PlayerCache.init()
     # The players in god mode (`/c death god`, a test tool).
     BezgelorWorld.GodMode.init()
+    # The bots that roll from a seed (a test tool, off by default).
+    BezgelorWorld.BotDice.init()
     # The day's wishes at the housing Wishing Wells (Housing.Wishes).
     BezgelorWorld.Housing.Wishes.init()
     # The commodity exchange's short price memory (Marketplace.PriceMemory).

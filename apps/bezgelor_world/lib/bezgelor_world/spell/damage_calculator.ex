@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Spell.{Auras, PersonalSpellModifiers, ThreatControl}
 
   # SpellEffectType
@@ -295,7 +296,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @tool_multi_hit_share 0.5
 
   defp exact_rolled(attacker, victim, effect, share, opts) do
-    random = Keyword.get(opts, :random, &next/2)
+    random = dice(opts, attacker, victim)
     d = exact(attacker, victim, effect, share)
     base = d.raw_damage
     damage = trunc(base * (random.(95, 103) / 100))
@@ -334,7 +335,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   end
 
   defp rolled(attacker, victim, effect, opts) do
-    random = Keyword.get(opts, :random, &next/2)
+    random = dice(opts, attacker, victim)
     damage_type = field(effect, :damageType)
 
     deflect = rating_percent(victim, @rating_avoid_increase)
@@ -622,7 +623,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   @doc "Roll a Multi-Heal share using the caster's Multi-Hit stats."
   @spec roll_multi_heal_severity(unit(), non_neg_integer(), keyword()) :: number() | nil
   def roll_multi_heal_severity(caster, amount, opts) when amount > 0 do
-    random = Keyword.get(opts, :random, &next/2)
+    random = dice(opts, caster, %{})
     multi_hit_severity(caster, random)
   end
 
@@ -719,7 +720,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   """
   @spec heal(unit(), unit(), map(), keyword()) :: description()
   def heal(caster, target, effect, opts \\ []) do
-    random = Keyword.get(opts, :random, &next/2)
+    random = dice(opts, caster, %{})
     multiplier = BezgelorWorld.Spell.RunicHealing.heal_multiplier(effect, caster)
     base = base_damage(caster, target, effect, multiplier)
     amount = trunc(base * (random.(95, 103) / 100))
@@ -1319,6 +1320,12 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
 
   # NexusForever IsSuccessfulChance: Random.Next(1, 10000) <= pct * 10000.
   defp success?(pct, random), do: random.(1, 10_000) <= pct * 10_000
+
+  # The random source of a roll: a test's, a seeded bot's own (`BezgelorWorld.BotDice`), or the zone's.
+  defp dice(opts, attacker, victim) do
+    Keyword.get(opts, :random) ||
+      BotDice.for_hit(attacker, victim, opts[:periodic] == true) || (&next/2)
+  end
 
   defp next(low, high), do: low + :rand.uniform(high - low) - 1
 

@@ -32414,6 +32414,10 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   parked.** Two marks, so that bots do not wake and park in turn. Where: `BezgelorBots.Manager.tiers/3`. Status: designed.
 - **Limits: 600 bots in the world, 5 online and 20 owned per person, 2 logins a second.** Where: `BezgelorBots.Config`.
   Status: designed.
+- **A seeded bot has five rows of dice: its hits and heals, their ticks over time, the hits of creatures on it, its procs,
+  its loot.** One row for all would let a single hit more change every drop after it. Seeds are off by default and
+  refused in a production build, as somebody could try them until one gave lucky rolls. Where: `BezgelorWorld.BotDice`,
+  `BezgelorBots.Config.seeds?/1`. Status: designed.
 - **Without its program a bot stands for 60 s, then logs out.** Long enough to restart a program. Status: designed.
 - **A bot moves 7 m/s, a step each 125 ms, up to 200 m in one request, and follows the terrain where it is within 3 m of
   the straight line.** Basis: the stock client's movement packets. Where: `BezgelorBots.Body`. Status: designed.

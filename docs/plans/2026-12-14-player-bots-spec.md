@@ -87,7 +87,8 @@ Where it differs from the sections below:
 - Telegraphs come with `cast_start` at once; there is no separate `urgent` message. A hot bot's frame waits 50 ms.
 - At least 20 bots away from people are awake, whatever the share says, so that one person's few bots play.
 - A bot that could not enter is reported with `not_attached`.
-- `seed` is refused with `seed_not_allowed` everywhere: the server's dice per bot are not built.
+- `seed` works where the server allows it (`allow_seed`, never in a production build); a bot's pets, its harvest, its
+  crafting and the rewards of events and challenges still use the zone's dice.
 - The body steps a straight line with the terrain's height; choosing a way is the program's.
 - Nameplate labels other than the name, the map, headroom, latency and per-user limits on the admin page, and the `!bots` chat commands are not built.
 - No JSON Schemas or conformance kit yet.

@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Imbuements
   alias BezgelorWorld.{Inventory, SupplySatchel}
 
@@ -3433,7 +3434,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           imbuement_worn?(info, quest.id),
           do: o
 
-    for o <- Enum.uniq_by(wanted, & &1.data), pieces <- KillDrops.bags(o, creature_id), do: {o.data, pieces}
+    random = loot_dice(info)
+
+    for o <- Enum.uniq_by(wanted, & &1.data),
+        pieces <- KillDrops.bags(o, creature_id, random),
+        do: {o.data, pieces}
   end
 
   @doc "Does an active step of the player's accepted quests collect virtual item `virtual_id`?"
@@ -3467,11 +3472,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           not (unit_key != nil and QuestLog.unit_used?(quest, o.id, unit_key)),
           do: o
 
+    random = loot_dice(info)
+
     for o <- Enum.uniq_by(wanted, & &1.data),
-        pieces = KillDrops.use_bag(o, creature_id),
+        pieces = KillDrops.use_bag(o, creature_id, random),
         pieces > 0,
         do: {o.data, pieces}
   end
+
+  # A seeded bot rolls its own (`BezgelorWorld.BotDice`).
+  defp loot_dice(info), do: BotDice.uniform(info[:guid], :loot) || (&:rand.uniform/0)
 
   @doc "The unit has left its bag (`use_drops/3`): it is used for the steps it did so for, which have not moved yet."
   @spec use_dropped(map(), non_neg_integer(), term()) :: {map(), outbound()}

@@ -2,9 +2,10 @@ defmodule BezgelorBots.BotLinkTest do
   @moduledoc "Bot Link end to end: a program on a WebSocket, and its bots in a real world."
   use BezgelorBots.Test.LinkCase
 
-  alias BezgelorBots.Body
+  alias BezgelorBots.{Body, Config}
   alias BezgelorDb.{Authorization, BotTokens, Bots}
   alias BezgelorProtocol.ClientMessages
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Handler.SocialHandler
   alias BezgelorWorld.Social.Presence
 
@@ -500,6 +501,53 @@ defmodule BezgelorBots.BotLinkTest do
       assert {_, %{"ok" => true}} = ask(program, bot, %{intent: "stop"})
     end
 
+    test "a seed for its dice is refused where the server does not allow it", %{port: port} do
+      {program, _} = sign_in(port, person().token)
+      {program, [%{"character" => name}]} = create(program, [@warrior])
+      {_, queued} = attach_seeded(program, name, 42)
+      assert %{"count" => 0, "refused" => [refused]} = queued
+      assert %{"character" => ^name, "reason" => "seed_not_allowed"} = refused
+    end
+
+    @tag bots: [allow_seed: true]
+    test "a seed gives the bot dice of its own, until it logs out", %{port: port} do
+      # Whatever the setting says
+      assert Config.seeds?(:dev)
+      refute Config.seeds?(:prod)
+
+      owner = person()
+      {program, _} = sign_in(port, owner.token)
+      {program, [%{"character" => name}]} = create(program, [@warrior])
+
+      program =
+        Enum.reduce(["42", -1, 1.5, 4_294_967_296], program, fn wrong, program ->
+          {program, %{"refused" => [refused]}} = attach_seeded(program, name, wrong)
+          assert %{"reason" => "invalid", "field" => "seed"} = refused
+          program
+        end)
+
+      {program, %{"count" => 1}} = attach_seeded(program, name, 42)
+      {program, %{"bot" => bot}} = Program.hear(program, "attached", fn _ -> true end, 60_000)
+      id = character_id(bot)
+      assert BotDice.seed(id) == 42
+      BotDice.uniform(BezgelorCore.EntityId.player(id), :loot).()
+      next = :ets.lookup(BotDice, {id, :loot})
+
+      # A program that takes the bot over with the same seed goes on with its dice.
+      body = Body.whereis(id)
+      Program.close(program)
+      wait_until(fn -> Body.info(body).attached == false end)
+      {program, _} = sign_in(port, owner.token)
+      {program, %{"count" => 1}} = attach_seeded(program, name, 42)
+      {program, _} = Program.hear(program, "attached", fn _ -> true end, 60_000)
+      assert BotDice.seed(id) == 42
+      assert :ets.lookup(BotDice, {id, :loot}) == next
+
+      Program.tell(program, %{op: "detach", ref: 9, bots: [bot]})
+      wait_until(fn -> BotDice.seed(id) == nil end)
+      assert :ets.lookup(BotDice, {id, :loot}) == []
+    end
+
     @tag bots: [grace_ms: 300]
     test "a bot nobody takes over logs out", %{port: port} do
       {program, _} = sign_in(port, person().token)
@@ -542,6 +590,11 @@ defmodule BezgelorBots.BotLinkTest do
       {_, queued} = Program.hear(program, "queued", &(&1["ref"] == 3))
       assert [%{"reason" => "bots_off"}] = queued["refused"]
     end
+  end
+
+  defp attach_seeded(program, name, seed) do
+    Program.tell(program, %{op: "attach", ref: 5, bots: [%{character: name, seed: seed}]})
+    Program.hear(program, "queued", &(&1["ref"] == 5))
   end
 
   # Where the creature is now, as long as it walks about.

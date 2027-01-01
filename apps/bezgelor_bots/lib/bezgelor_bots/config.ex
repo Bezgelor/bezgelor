@@ -16,6 +16,8 @@ defmodule BezgelorBots.Config do
     activity: %{max_hot: 150, max_warm_share: 0.15, min_warm: 20, throttle: true},
     # How long a bot stays in the world without its program.
     grace_ms: 60_000,
+    # Whether a program may give a bot a seed for its dice (`seeds?/1`).
+    allow_seed: false,
     sign_in_ms: 5_000,
     heartbeat_ms: 15_000,
     silence_ms: 45_000,
@@ -39,6 +41,16 @@ defmodule BezgelorBots.Config do
 
   @spec enabled?() :: boolean()
   def enabled?, do: get(:enabled) == true
+
+  # Known when this is compiled: a release has no Mix.
+  @build Mix.env()
+
+  @doc """
+  Whether `attach` may carry a `seed` (`BezgelorWorld.BotDice`): with `allow_seed: true`, and never in a production
+  build, where somebody could try seeds until one gave lucky rolls.
+  """
+  @spec seeds?(atom()) :: boolean()
+  def seeds?(build \\ @build), do: build != :prod and get(:allow_seed) == true
 
   @doc "The world's realm id: tokens and bots belong to one."
   @spec realm_id() :: integer()

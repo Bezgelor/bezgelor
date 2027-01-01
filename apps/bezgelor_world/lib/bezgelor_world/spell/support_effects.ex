@@ -72,6 +72,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Spell.{
@@ -582,7 +583,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           spell > 0,
           do: {spell, Map.get(effect, :"dataBits0#{i + 1}", 0) || 0}
 
-    case pick(choices, Keyword.get(opts, :random)) do
+    random = Keyword.get(opts, :random) || BotDice.between(caster_unit[:guid], :hits)
+
+    case pick(choices, random) do
       nil ->
         {targets, actions, proxies}
 

@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Quest.{Info, KillDrops, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.{Instance, Loot, PlayerQuests}
 
@@ -154,6 +155,20 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       assert PlayerQuests.kill_drops(info, @crawler, nil) == []
       # The other step still wants its own.
       assert [{@mandibles, 2}] = PlayerQuests.kill_drops(info, @burrower, nil)
+    end
+
+    test "a bot with a seed draws its bags from its own dice" do
+      on_exit(fn -> BotDice.stop(900_003) end)
+      info = %{player([{@deep_fry, [0, 0]}]) | guid: BezgelorCore.EntityId.player(900_003)}
+
+      [first, again] =
+        for _ <- 1..2 do
+          BotDice.start(900_003, 42)
+          for _ <- 1..40, do: PlayerQuests.kill_drops(info, @crawler, nil)
+        end
+
+      assert length(Enum.uniq(first)) > 1
+      assert again == first
     end
 
     test "nobody without the quest gets a bag" do
