@@ -460,7 +460,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   @doc """
-  Does this creature hold its fire until it is hit? Two kinds of unit that stand where players
+  Does this creature hold its fire until it is hit? Three kinds of unit, two of them units that stand where players
   gather and that the captures do not show attacking them (designed, docs/design/designed-values.md,
   Combat: creatures; reports 609 and 628). Each still fights back, and a quest can still ask for it.
 
@@ -472,6 +472,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       is hostile to both factions; the ones hostile to one are the other side's own (factions 170
       and 171) where both sides share a place: Krag Studrok (24654, Exile) and Huntress Kezzia
       (25026, Dominion) stand 5 m apart in Whitevale, and each attacked the other faction on sight.
+    * A unit of one side at which the client lets nobody aim a cast (`out_of_reach?/1`): the Exile Captives of
+      "Due Process" (5386, GitHub #4525) attacked the Dominion player who came to fit their shock collars, and the
+      player could not hit back.
 
   A scripted unit (one with script flags) is its script's business and keeps the plain rules.
   """
@@ -484,8 +487,31 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
          Faction.service_npc?(%{
            vendor?: spawn_def[:vendor] == true,
            creature_id: get_in(creature_state, [:entity, Access.key(:creature_id)])
-         }))
+         }) or out_of_reach?(creature_state))
   end
+
+  # The two player factions (Exile, Dominion).
+  @player_factions [167, 166]
+  # Creature2 `flags` bit 0: the client refuses every cast at the unit whose target group does not hold it
+  # (Spell4CastResult 89, `BezgelorData.UnitFlags`).
+  @no_cast_target 1
+
+  # A unit of one side with that flag is a citizen, a vendor, or a captive, nobody the other side fights. One of any
+  # other faction keeps the plain rules (many are hazards), and so does a guard (issue 1015).
+  defp out_of_reach?(%{entity: %{creature_id: id, faction: _}} = creature_state) when is_integer(id) do
+    with {flags, _ui_flags} <- BezgelorData.UnitFlags.shown(id),
+         true <- Bitwise.band(flags, @no_cast_target) != 0,
+         {faction, _} when is_integer(faction) <- ServerEntityCreate.creature_factions(creature_state) do
+      one_side?(faction) and not guard_of_one_side?(creature_state, faction)
+    else
+      _ -> false
+    end
+  end
+
+  defp out_of_reach?(_creature_state), do: false
+
+  defp one_side?(faction),
+    do: Enum.count(@player_factions, &(Faction.disposition(faction, &1) == :friendly)) == 1
 
   @doc """
   How much of its aggro range a creature of `creature_level` uses against a
@@ -2757,9 +2783,6 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
-  # The two player factions (Exile, Dominion).
-  @player_factions [167, 166]
-
   # Friendly to neither player faction (hostile or neutral to both), or a unit some content
   # asks to be killed. A unit of one side (townspeople, janitors, shoppers, wounded and caged
   # characters: friendly to its own side's players, hostile to the other's) gets no swing, nor
@@ -2782,9 +2805,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp guard_of_one_side?(creature_state, faction) do
     id = creature_state.entity.creature_id
 
-    is_integer(id) and
-      Enum.count(@player_factions, &(Faction.disposition(faction, &1) == :friendly)) == 1 and
-      armed?(id) and guard_rank?(id) and not service_role?(id)
+    is_integer(id) and one_side?(faction) and armed?(id) and guard_rank?(id) and not service_role?(id)
   end
 
   defp armed?(id) do

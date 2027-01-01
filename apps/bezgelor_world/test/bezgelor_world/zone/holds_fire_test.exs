@@ -3,7 +3,8 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
   Units that should not attack the players passing them (reports 609 and 628), with the client's
   own tables and the captured spawns: a designed stand-in for a kill target (Captain Thokov in the
   Tremor Ridge settlement) and the other side's quest NPCs where both factions share a place (Krag
-  Studrok and Huntress Kezzia in Whitevale) hold their fire until hit
+  Studrok and Huntress Kezzia in Whitevale) hold their fire until hit, and so does a unit of one side that the
+  client lets nobody aim a cast at (the Exile Captives of "Due Process", GitHub #4525)
   (`Zone.CreatureCombat.holds_fire?/1`). Corpses are `Zone.SceneProps`' (test/spell/corpses_test.exs).
   """
   use ExUnit.Case, async: false
@@ -167,6 +168,34 @@ defmodule BezgelorWorld.Zone.HoldsFireTest do
       # A script (script flags) keeps the plain rules: then each attacks on sight, as reported.
       assert aggro(Map.put(krag, :script_flags, %{}), @dominion) == 1
       assert aggro(Map.put(kezzia, :script_flags, %{}), @exile) == 1
+    end
+  end
+
+  # "Due Process" (5386, Dominion): "Apply Shock Collars to Prisoners" in Deadrock Prison, Whitevale.
+  describe "a unit of one side that no cast can be aimed at" do
+    @captives [22_581, 22_875, 22_877, 23_377]
+
+    test "the Exile Captives do not attack the Dominion player who comes with the collars" do
+      captives = Enum.filter(DesignedSpawns.for_world(@algoroc_world), &(&1.creature_id in @captives))
+      assert captives |> Enum.map(& &1.creature_id) |> Enum.uniq() |> Enum.sort() == @captives
+
+      for spawn_def <- captives do
+        c = spawned(@algoroc_world, spawn_def)
+        assert Faction.disposition(Unit.from_creature(c).faction, @dominion) == :hostile
+        assert CreatureCombat.holds_fire?(c), "#{spawn_def.creature_id} attacks on sight"
+        assert aggro(c, @dominion) == nil
+
+        # It has an attack: with the plain rules it would use it.
+        assert aggro(Map.put(c, :script_flags, %{}), @dominion) == 1
+      end
+    end
+
+    # The Fool's Hope SatCom Tech (Wilderrun) and a cactoid of Deradune: a guard without the flag, and a hazard of no side.
+    test "an enemy soldier and a hazard keep the plain rules" do
+      for {world, creature_id} <- [{22, 48_921}, {22, 23_155}] do
+        c = spawned(world, captured(world, creature_id))
+        refute CreatureCombat.holds_fire?(c), "#{creature_id} holds its fire"
+      end
     end
   end
 end
