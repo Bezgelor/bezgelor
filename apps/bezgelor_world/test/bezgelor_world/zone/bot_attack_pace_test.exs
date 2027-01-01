@@ -25,7 +25,8 @@ defmodule BezgelorWorld.Zone.BotAttackPaceTest do
     {"Diminisherbot", 27_021, 42_833, 34_429, 2_000},
     {"Repairbot", 26_998, 42_810, 49_983, 3_000}
   ]
-  @swarm_summon 55_674
+  # Shadow Peep's Auto Attack #1, a creature's.
+  @creature_attack 4_495
 
   defp state do
     entity = %Entity{
@@ -102,8 +103,21 @@ defmodule BezgelorWorld.Zone.BotAttackPaceTest do
   end
 
   test "a pet with no listed time keeps the creatures' minimum of 2.5 s" do
-    attack = Pets.pet_attack(@swarm_summon)
-    assert @swarm_summon |> fight() |> swings(attack, 7_500) == [0, 2_500, 5_000, 7_500]
+    assert Pets.attack_interval(@creature_attack) == nil
+    refute Pets.keeps_beat?(@creature_attack)
+
+    state = fight(42_814)
+    [pet] = Map.keys(state.player_info[@owner].pets)
+
+    zone_creatures =
+      Creatures.update(state.zone_creatures, pet, fn c ->
+        c
+        |> Map.put(:pet_attack, @creature_attack)
+        |> Map.put(:pet_attack_interval, nil)
+        |> Map.put(:attack_override, @creature_attack)
+      end)
+
+    assert swings(%{state | zone_creatures: zone_creatures}, @creature_attack, 7_500) == [0, 2_500, 5_000, 7_500]
   end
 
   test "in a zone, two bots out together each attack every 2 s" do

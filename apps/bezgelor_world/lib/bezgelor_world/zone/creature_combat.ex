@@ -2034,8 +2034,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           _ -> []
         end
 
+      interval = max(profile.interval, cast_time(spell4_id))
+
+      # A Phantom keeps its beat (Zone.Pets.keeps_beat?/1).
+      next =
+        if Map.get(c, :keeps_beat, false),
+          do: next_due(Map.get(c, :next_attack_at), interval, now),
+          else: now + interval
+
       {c
-       |> Map.put(:next_attack_at, now + max(profile.interval, cast_time(spell4_id)))
+       |> Map.put(:next_attack_at, next)
        |> Map.put(:swing, swing + 1)
        |> touch(target_guid, now),
        [{guid(c), %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}] ++ owner_heal}
@@ -2720,7 +2728,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
       # community tester saw it hit from 60 m, and ranged players must still be hit).
       range: ore_wurm_range(c, range),
-      # A pet whose tooltip says its pace keeps it (Zone.Pets.attack_interval/1).
+      # A pet with a pace of its own keeps it (Zone.Pets.attack_interval/1).
       interval: Map.get(c, :pet_attack_interval) || max(interval, @min_attack_interval),
       run_speed: (model_info && Store.get_model_run_speed(model_info)) || @default_run_speed,
       # What Unit.from_creature/1 gives it, without building the whole unit.

@@ -294,6 +294,7 @@ defmodule BezgelorWorld.Zone.Pets do
                     c
                     |> Map.put(:pet_attack, attack)
                     |> Map.put(:pet_attack_interval, attack_interval(attack))
+                    |> Map.put(:keeps_beat, keeps_beat?(attack))
                 end
 
               # A bot whose swing also restores its owner's shield (`pet_owner_heal/1`).
@@ -536,13 +537,28 @@ defmodule BezgelorWorld.Zone.Pets do
     49_983 => 3_000
   }
 
+  # Spectral Swarm's Phantoms, by the Spell4Base of "Esper - Spectral Swarm - Auto Attack #1", every tier's:
+  # measured in retail's logs, the 1 s of the attack's cooldown group (213) and retail's own delay
+  # (docs/design/designed-values.md). Their tooltip's 1.25 s is not what they did.
+  @phantom_attack_base 12_879
+  @phantom_attack_ms 1_120
+
   @doc """
   The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
-  (`@attack_intervals`); nil for the pets not listed there, which keep the creatures' pace
-  (`CreatureCombat`, at least 2.5 s).
+  (`@attack_intervals`) or, for the Phantoms, from retail's logs; nil for the other pets, which keep
+  the creatures' pace (`CreatureCombat`, at least 2.5 s).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
-  def attack_interval(attack), do: Map.get(@attack_intervals, attack)
+  def attack_interval(attack),
+    do: if(keeps_beat?(attack), do: @phantom_attack_ms, else: Map.get(@attack_intervals, attack))
+
+  @doc """
+  Is the next of a pet's attacks with `attack` counted from when the last was due, not from the tick
+  it was made on? The Phantoms' alone: their time is no multiple of the zone's tick (250 ms), which
+  would make each of their attacks late and 1.12 s into 1.25 s.
+  """
+  @spec keeps_beat?(non_neg_integer()) :: boolean()
+  def keeps_beat?(attack), do: AbilityPackets.spell4_base(attack) == @phantom_attack_base
 
   # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
   # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
