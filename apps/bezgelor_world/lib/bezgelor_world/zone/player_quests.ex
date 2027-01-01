@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     Relations,
     ResidenceSteps,
     ScanSteps,
+    SideTwin,
     StarterItems,
     StepPlaces,
     Store,
@@ -88,13 +89,15 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @doc """
   The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
   client got at login (`QuestLog.seed/2`). A call of a live event that is over is left out
-  (`QuestLog.withdraw_closed_calls/1`).
+  (`QuestLog.withdraw_closed_calls/1`), and a finished quest that goes on for the other side only counts for its
+  twin (`Quest.SideTwin`).
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
     {:ok, log, _events} =
       id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
 
+    {log, _twins} = SideTwin.settle(log, character)
     %{log | seed: Map.get(character, :daily_seed)}
   end
 
@@ -1375,7 +1378,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # The player is of the faction, race and class the quest asks for (not its level: the item waits
   # in the bags until the player is ready). The item of a quest the character can never take would
   # sit in the bags for good, costing a slot for nothing. A character record without these facts
-  # (a test's) passes.
+  # (a test's) passes. Nor does the item drop of a quest that goes on for the other side only and has a
+  # twin that goes on for this one (`Quest.SideTwin`): its story would end there.
   defp starter_suits?(info, quest_id) do
     character = info.character
 
@@ -1383,7 +1387,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
          faction when not is_nil(faction) <- Map.get(character, :faction_id),
          race when not is_nil(race) <- Map.get(character, :race),
          class when not is_nil(class) <- Map.get(character, :class) do
-      QuestLog.suits?(info_q, %{faction: faction, race: race, class: class, level: 100})
+      QuestLog.suits?(info_q, %{faction: faction, race: race, class: class, level: 100}) and
+        SideTwin.twin(quest_id, character) == nil
     else
       :error -> false
       nil -> true
@@ -2813,6 +2818,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     info = info |> Map.put(:quest_spells, shown) |> Map.put(:quests, log)
 
     {info, out} = carry_out(info, events)
+    {info, twins} = settle_side_twins(info, events)
     {info, counted} = count_finished_quests(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
@@ -2821,7 +2827,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # QuestLog redraws the selected quest on each objective update, and an objective it lists
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
-    {info, removals ++ out ++ counted ++ credited ++ additions}
+    {info, removals ++ out ++ twins ++ counted ++ credited ++ additions}
   end
 
   # The events in their order. At a hand-in the player is told the quest is completed before they are told of its
@@ -2847,6 +2853,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       end)
 
     {info, out}
+  end
+
+  # A quest handed in that goes on for the other side only counts for its twin at once (`Quest.SideTwin`). The client
+  # is told the twin is completed, and rings the call that waits on it. Nothing is stored: `load/1` settles the log again.
+  defp settle_side_twins(info, events) do
+    if Enum.any?(events, &match?({:complete, _quest}, &1)) do
+      {log, twins} = SideTwin.settle(log(info), info.character)
+      completed = QuestLog.state(:completed)
+
+      {Map.put(info, :quests, log),
+       for(id <- twins, do: player(%ServerQuestStateChange{quest_id: id, state: completed}))}
+    else
+      {info, []}
+    end
   end
 
   # A quest handed in moves the steps of other quests that count finished quests

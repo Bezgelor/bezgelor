@@ -7460,6 +7460,21 @@ first; everything after them is ours and gives way to any recording of the event
   the audit row C14 ("a quest abandoned or completed removes its pushed and collected items") already said so.
   Where: `quest/quest_log.ex` `abandon/2`. Status: designed.
 
+- **The item of a quest that goes on for one side only drops for that side, and who finished it on the other side has
+  finished its twin.** "Forgotten Fragment" is two quests, each started by a Weathered Eldan Gauntlet of its own and each
+  shutting the other out: 10607 (item 33018) and 10608 (item 38030). Both are open to both sides. After 10607 the
+  Caretaker calls an Exile (CommunicatorMessages 8181, quest 9201) or a Dominion character (8182, quest 9202); after
+  10608 only the Dominion's call exists (8183), and 9201 asks for 10607 alone (Quest2 `preq_quest0`). An Exile who
+  finished 10608 had no next quest (GitHub #4875). Two rules, read from the tables and not listed: a starter item does
+  not drop when calls wait on its quest, every one offers a quest the character can never take, and its twin goes on for
+  them; and a finished quest of that kind counts for the twin, when the log is loaded and at the hand-in, so that the twin's call rings. The
+  second is not stored. Of all quests only 10608 for an Exile falls under both. Basis: the calls, the sides and the
+  exclusions are `reference` (client tables). That 38030 was the Dominion's gauntlet is `derived`: the archived item pages
+  name 9201, side Exiles, as the quest of 33018 and 9202 as that of 38030 (Jabbithole weathered-eldan-gauntlet-33018,
+  snapshot 2025-08-20, and -38030, snapshot 2023-05-23; the page of 38030 shows both sides). What retail did for an
+  Exile with 10608 finished is not known: that it counts for 10607 is ours. Where: `quest/side_twin.ex`,
+  `zone/player_quests.ex` `load/1`, `settle_side_twins/2`, `starter_suits?/2`. Status: designed.
+
 - **A starter item the quest's units ask the player not to hold is used up when the quest is accepted (default
   off).** An item that starts a quest is kept in the bags on accept and taken at the turn-in
   (`Zone.PlayerQuests.accept/5`). The Ravenok Eggs of Motherly Love (4975, creature 19277) are offered by the client
