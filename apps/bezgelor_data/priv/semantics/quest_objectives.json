@@ -946,6 +946,18 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@designed_guides",
+     "ids": [
+      4145,
+      7666,
+      9033,
+      18864
+     ],
+     "issue": "#1436",
+     "reason": "Scent of Blood (3167): Spell4 7666 \"q3167 - View Scent Trail - Deradune\" shows the way of its three trail steps and does not do them. No table grants it and no step names it, so no rule links the two."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@revealing",
      "ids": [
       7306,
