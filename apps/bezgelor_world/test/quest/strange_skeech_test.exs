@@ -16,13 +16,17 @@ defmodule BezgelorWorld.Quest.StrangeSkeechTest do
   client (WildStar64.exe 0x140553790) alike. The hidden step was one that finishes with the others (`Info.undriven?/1`), and
   the others waited for it. Its units are known: the Skeech Remains 38413 are in view while their bit of it is clear
   (prerequisite 14897).
+
+  Lucent stands at the table only for a player who has used it, until he is met in the Progenitor's Hideaway ("He's Lost
+  It", 7726 and 7727; GitHub #4908). He stood there from the start, and the Exiles' one on 16 more places of Farside.
   """
   use BezgelorDb.DataCase
 
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{ChecklistIndex, Info, ObjectiveRules, QuestLog}
-  alias BezgelorWorld.Zone.PlayerQuests
+  alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
 
   @remains 38_413
   @table 38_423
@@ -41,6 +45,8 @@ defmodule BezgelorWorld.Quest.StrangeSkeechTest do
       faction: 167,
       camp: {1094.78, -919.84, -1276.51},
       lucent: 37_899,
+      table: {1101.0, -1261.0},
+      last: 7726,
       receiver: 54_731
     },
     %{
@@ -49,6 +55,8 @@ defmodule BezgelorWorld.Quest.StrangeSkeechTest do
       faction: 166,
       camp: {1091.98, -918.19, -1821.43},
       lucent: 37_901,
+      table: {1073.0, -1827.0},
+      last: 7727,
       receiver: 37_895
     }
   ]
@@ -136,6 +144,41 @@ defmodule BezgelorWorld.Quest.StrangeSkeechTest do
 
       assert length(remains) >= 5
       assert Enum.sort(bits) == Enum.to_list(0..(length(remains) - 1))
+    end
+  end
+
+  describe "Lucent" do
+    test "stands once, at his side's Operating Table" do
+      {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(@farside)
+      spawns = captured ++ DesignedSpawns.for_world(@farside)
+
+      for %{lucent: lucent, table: {x, z}} <- @quests do
+        assert [[at_x, _, at_z]] =
+                 for(%{creature_id: ^lucent, position: at} <- spawns, do: at)
+
+        assert :math.sqrt((at_x - x) ** 2 + (at_z - z) ** 2) < 6.0
+      end
+    end
+
+    test "is in view from the use of the table until he is met in the Hideaway" do
+      for q <- @quests do
+        gate = VisibilityGates.gate(q.lucent)
+        sees = fn quests -> VisibilityGates.shown?(gate, QuestLog.new(quests)) end
+
+        held = fn id, progress ->
+          %{id: id, state: 1, flags: 2, objectives: progress, reset: nil}
+        end
+
+        done = %{id: q.id, state: 3, objectives: []}
+
+        refute sees.([]), "#{q.id}: before the quest"
+        refute sees.([held.(q.id, [5, 1, 5, 0, 0])]), "#{q.id}: before the table is used"
+        assert sees.([held.(q.id, [5, 1, 5, 1, 0])]), "#{q.id}: after it"
+        assert sees.([done]), "#{q.id}: handed in"
+        assert sees.([done, held.(q.last, [1, 0, 0, 0, 0])]), "#{q.last}: on the way"
+        refute sees.([done, held.(q.last, [1, 1, 0, 0, 0])]), "#{q.last}: met in the Hideaway"
+        refute sees.([done, %{id: q.last, state: 3, objectives: []}]), "#{q.last}: handed in"
+      end
     end
   end
 

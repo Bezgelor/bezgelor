@@ -927,6 +927,9 @@ WRONG_ROWS = [
     (1421, 27759, None, None, "\"Vicious Vlogg's Ship\" of 6181 and 6518: the archive saw it in flight, along the client's "
                               "Spline2 7889 and 7893, up to 330 m over the ground; it flies for each player who chases it "
                               "(BezgelorWorld.Scripts.LightTheSky)"),
+    (1421, 37899, None, None, "Lucent of \"Strange Skeech\" (7720): the archive has the hologram a player's message calls up "
+     "(38493) and the one of \"He's Lost It\" (38556) under his name. He stands at the Operating Table alone, where "
+     "tools/designed_spawns puts him, and only for a player who has used it"),
     (1421, 28239, None, (-6200.0, -6050.0), "the ship that gives 6181 and 6518: these eight sightings lie in the air "
      "along Spline2 7888; recordings (see BezgelorWorld.Scripts.LightTheSky) show one, on the ground at the ninth"),
     (2979, 59013, None, None, "\"Enraged Elemental - Q9374\": what a player's opening of an Ikthian Vent lets out "

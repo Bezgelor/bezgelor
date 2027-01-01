@@ -144,6 +144,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   (CommunicatorMessages 3519, whose condition is 7166 achieved). His gate is `{:not, 13631}`, 13631 being 7166 achieved
   or completed; no client table names it for him, so that he uses it is our reading. The Assistant at the camp is 42626.
 
+  37899 and 37901, the Exiles' and the Dominion's Lucent ("Strange Skeech" 7720, "The Prime Skeech" 7721), are put
+  together on an Operating Table. In a recording of 7720 (https://www.youtube.com/watch?v=4euUaA8luac&t=2155) nobody
+  stands there until the table is used; then he fades in beside it. Their gates are 24729 and 24724: the table's step
+  (index 3) done or the quest completed, and Lucent not yet met in the Progenitor's Hideaway ("He's Lost It", 7726 and
+  7727, index 1), nor that quest completed. No client table names the two conditions, so that they are his is our reading.
+
   The earlier copy of a pair can be hidden once the later copy shows: the Exo-Lab Artemis Zin,
   26072, is hidden once 50949's gate (19189: 8826 achieved, completed or its objective done) is
   met, so one copy stands. Its gate is `{:not, 19189}`. Not 5861's completion: 26072 also gives
@@ -348,6 +354,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     56_732 => 26_367,
     # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
     34_967 => {:not, 13_631},
+    # Lucent: from the use of the Operating Table until he is met in the Progenitor's Hideaway.
+    37_899 => 24_729,
+    37_901 => 24_724,
     # The XAS Forward Camp once Taken Away is achieved (6956): the filled cage, its captive and the later Armin.
     16_838 => 6956,
     16_600 => 6956,
