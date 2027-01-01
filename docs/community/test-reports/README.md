@@ -98,6 +98,32 @@ SIM_RUNS=2 SIM_REPORT=../../docs/community/test-reports/stormtalons-lair-sim-202
   LIMIT_HEAVY=1 ../../scripts/limited.sh mix test test/encounter_sim/stormtalons_lair_sim_test.exs --include encounter_sim
 ```
 
+### Class kits: schema `bezgelor.class_kits.v1`
+
+`class-kits.json` says how much of each class's level 50 kit the spell system runs: 32 abilities, each at tier index 1
+and at the highest, and the 87 AMPs of the class. It is worked out from the tables, so it has no date: a test
+(`apps/bezgelor_world/test/ability/class_kit_coverage_test.exs`) computes it again on every run and fails when the file
+is out of date. What it found is in [Abilities and AMPs, levels 31 to 50](../../design/abilities-amps-31-50.md).
+
+| Field | Meaning |
+|---|---|
+| `classes[].abilities`, `ability_casts`, `amps` | how many abilities, ability and tier pairs, and AMPs were looked at |
+| `acting` | of the pairs and AMPs, those of which at least one effect runs |
+| `complete` | those of which every effect runs |
+| `coverage_percent` | those that act and are complete, in percent |
+| `does_nothing` | the ones of which no effect runs |
+| `left_out` | the ones with an effect that is not run: `rows` is `[effect type, Spell4Effects id]` |
+| `not_granted` | abilities the server never gives a character |
+| `shared_amps` | the client's AMPs of no class: how many, how many have no spell, and the ids of those that do nothing |
+
+An effect that runs is not proof that its number is right.
+
+```bash
+cd apps/bezgelor_world
+KIT_COVERAGE=write mix test test/ability/class_kit_coverage_test.exs         # write the file
+mix test test/combat/class_kits_50_test.exs --include sweep                  # cast the kit in a zone, about 20 minutes
+```
+
 ### Coverage audit and coverage sweep
 
 The audit and the sweep answer "does every level 1-15 quest, path mission and quest item work through the real
