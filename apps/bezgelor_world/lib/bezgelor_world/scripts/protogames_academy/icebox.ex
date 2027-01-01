@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Icebox do
       interrupted: his interrupt armor is -1, armor that cannot be broken.
     * **The Frost Machine** (`extra.frost_machine`, Creature2 67738) stands in the middle of the arena from the start:
       the map script spawns it with him (the same phase of `spawns`), he a few metres in front of it towards the party.
-      It does nothing until `first_ms` (18 s) after he is pulled.
+      It does nothing until `first_ms` (18 s, veteran 10 s) after he is pulled.
     * Then it casts **Frost Blast**: it turns to face one of the four `safe_yaw_degrees` and casts `spell`
       (79253, the client's 10 s cast) on itself. The spell's telegraph (TelegraphDamage 14208) is a Pie, which covers
       the whole 90 m around the machine **except** the 90 degree wedge in front of it (NexusForever's reading of the
@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Icebox do
     * **Melee Mechs** (`mechs`): three come out of the machine as each cast begins, from the second cast on
       (`mechs.from_cast`). A wave is skipped while a mech of an earlier wave is still alive; after `mechs.chances` (3)
       skipped waves in the fight they come every wave, alive or not, until he dies or the group wipes.
+    * On veteran four come, from the first cast on, and the machine casts every 30 s (`gap_ms` 15 s).
     * The next cast starts `gap_ms` (0) after the aura ends (a 20 s cycle: the 10 s cast, the 10 s aura), facing
       another of the four directions, chosen at random but never the one before. It goes on until he dies.
     * Phineas (`lines.speaker`, Creature2 68342) says `lines.first_cast` at the first cast and, from the first cast that

@@ -1853,6 +1853,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
     # (the tester's reference videos, 2026-12-09: Homing Missile at 10 s, then every 25 s; Barrage at 15 s, then 25 s
     # after the cast finishes or from the moment the Moment of Opportunity starts)
+    # (GitHub #224: 6 to 8 s after the pull in the recordings of veteran runs)
+    test "veteran: the first Barrage comes 7 s after the pull" do
+      assert %{first_ms: 7_000, every_ms: nil, spell4_id: 81_647} = ability(@seek_vet, "Barrage")
+    end
+
     test "the footage's cadences: Homing Missile 10 s then every 25 s; Barrage 15 s, then 25 s after it ends" do
       assert %{first_ms: 10_000, every_ms: 25_000, jitter_ms: 0} = ability(@seek, "Homing Missile")
       assert %{first_ms: 15_000, every_ms: nil, jitter_ms: 0} = ability(@seek, "Barrage")
@@ -2078,6 +2083,7 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
     # (the machine stands from the start, with its own kit, as the map script's phase spawns it in the dungeon)
     defp icebox_fight(opts \\ []) do
       spec = spec(@icebox, abilities: Keyword.get(opts, :abilities, []), first: 150, every: 60_000)
+      spec = update_in(spec.extra["frost_machine"], &Map.merge(&1, Keyword.get(opts, :machine, %{})))
       {zone, _, _} = fight = fight(@icebox, spec, {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, extra: [{:creature, [67_738], Encounter, spec_for(67_738)}])
       Instance.scripts(zone, {:signal_maps, :spawn, {67_738, @machine_at, 10}})
       assert eventually(fn -> length(machines(zone)) == 1 end, 3_000), "no Frost Machine at the start"
@@ -2154,6 +2160,22 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       assert :math.sqrt((bx - sx) ** 2 + (bz - sz) ** 2) < :math.sqrt((mx - sx) ** 2 + (mz - sz) ** 2) - 5.0
       # (it casts only when he tells it to)
       assert spec_for(67_738).abilities == []
+    end
+
+    # (GitHub #224: recordings of veteran runs, 2015 to 2018)
+    test "veteran: the machine casts 10 s after the pull and every 30 s, and four mechs come with its first cast" do
+      vet = spec_for(@icebox_vet).extra["frost_machine"]
+      assert %{"first_ms" => 10_000, "cast_ms" => 5_000, "aura_ms" => 10_000, "gap_ms" => 15_000} = vet
+      assert %{"creature" => 71_208, "count" => 4, "from_cast" => 1, "chances" => 3} = vet["mechs"]
+
+      normal = spec_for(@icebox).extra["frost_machine"]
+      mechs = Map.merge(normal["mechs"], Map.take(vet["mechs"], ["count", "from_cast"]))
+      machine = vet |> Map.take(["first_ms", "cast_ms", "gap_ms"]) |> Map.put("mechs", mechs)
+      {zone, _player, guid} = icebox_fight(machine: machine)
+      assert_action(zone, {:timer, :frost_blast, 10_000})
+      first_blast(zone, guid)
+      assert eventually(fn -> length(mechs(zone)) == 4 end, 3_000), "not four Melee Mechs with the first cast"
+      assert_action(zone, {:timer, :frost_blast, 30_000})
     end
 
     test "he Blasts his target and cannot be interrupted; the Frost Machine stands from the start and first casts 18 s after the pull, whatever his health, and there is never a second" do
@@ -2430,6 +2452,11 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       Instance.player_moved(zone, player, {60.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
       assert eventually(fn -> Map.get(Instance.get_creature(zone, guid), :chase_pace) == 10.0 end, 3_000),
              "his pace: #{inspect(Map.get(Instance.get_creature(zone, guid), :chase_pace))}"
+    end
+
+    # (GitHub #224: recordings of veteran runs)
+    test "veteran: the first two Botherbots come 2 s after the pull" do
+      assert %{"first_ms" => 2_000, "first_count" => 2} = spec_for(@super_vet).extra["bots"]
     end
 
     test "Botherbots: two 10 s after the pull, at the walls, with the DANGER warning and Phineas's line; three more as each Moment of Opportunity ends, with More Botherbots arrive" do
