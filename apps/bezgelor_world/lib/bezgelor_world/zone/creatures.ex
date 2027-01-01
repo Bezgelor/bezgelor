@@ -388,7 +388,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        scenery = checklist_scenery(defs, world_id) ++ fires(defs)
+        scenery = checklist_scenery(defs, world_id) ++ fires(defs) ++ planted(defs)
         # A rare or a quest boss the data holds in several places is one unit (Zone.SingleUnits).
         {:ok, SingleUnits.one_each(defs ++ scenery, world_id), designed ++ occupants ++ scenery}
 
@@ -408,18 +408,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp checklist_scenery(_defs, _world_id), do: []
 
   defp checklist_scenery(defs, target_id, scenery_id),
-    do: stand_on(defs, fn creature_id -> if creature_id == target_id, do: scenery_id end)
+    do: stand_on(defs, fn creature_id -> if creature_id == target_id, do: [scenery_id], else: [] end)
 
   # The fire on each unit a quest has the player burn (`Quest.BurnedUnits`).
-  defp fires(defs), do: stand_on(defs, &BezgelorWorld.Quest.BurnedUnits.fire/1)
+  defp fires(defs), do: stand_on(defs, &List.wrap(BezgelorWorld.Quest.BurnedUnits.fire(&1)))
 
-  # A unit of `scenery.(creature_id)` on the spot of each unit that has one, with its checklist index.
+  # What the player puts down on each marker of a quest (`Quest.PlantedUnits`).
+  defp planted(defs), do: stand_on(defs, &BezgelorWorld.Quest.PlantedUnits.on/1)
+
+  # The units `scenery.(creature_id)` on the spot of each unit that has some, with its checklist index.
   defp stand_on(defs, scenery) do
     for %{creature_id: target_id, quest_checklist_idx: bit} = target <- defs,
         bit in 0..31,
-        scenery_id = scenery.(target_id) do
+        scenery_id <- scenery.(target_id) do
       target
-      |> Map.take([:position, :rotation, :quest_checklist_idx])
+      |> Map.take([:position, :rotation, :quest_checklist_idx, :keep_height])
       # Like every spawn def it names its factions, here none: the unit's own come from its creature row.
       |> Map.merge(%{
         creature_id: scenery_id,
