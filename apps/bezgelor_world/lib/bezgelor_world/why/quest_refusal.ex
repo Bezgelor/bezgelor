@@ -54,9 +54,6 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :no_hand_in, _quest_id, _snap),
     do: "This quest is not offered yet: there is nobody on this server to hand it in to."
 
-  def text(:accept, :contracts_not_available, _quest_id, _snap),
-    do: "Contracts are not available on this server yet."
-
   def text(:accept, :already_completed, _quest_id, _snap),
     do: "You have already finished this quest."
 
@@ -81,6 +78,15 @@ defmodule BezgelorWorld.Why.QuestRefusal do
 
   def text(:accept, :no_call, _quest_id, _snap),
     do: "This quest comes by a communicator call, and that call is not open to you right now."
+
+  def text(op, :no_contract_board, _quest_id, _snap) when op in [:accept, :complete],
+    do: "Contracts are taken and handed in at a Contract Board. Move closer to one and try again."
+
+  def text(:accept, :contract_not_counted, _quest_id, _snap),
+    do: "This contract cannot be completed on this server yet. Please choose another one."
+
+  def text(:accept, :too_many_contracts, _quest_id, _snap),
+    do: "You already have as many contracts as you can hold. Finish or abandon one first."
 
   def text(:accept, :daily_not_served, _quest_id, _snap),
     do: "This daily quest cannot be completed on this server yet. Please choose another one."

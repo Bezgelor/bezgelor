@@ -12164,6 +12164,15 @@ first; everything after them is ours and gives way to any recording of the event
   which has no monthly or yearly one). That a period ends with the calendar's month and year, and not a month or a year
   after the hand-in, is our choice. Where: `quest/quest_log.ex` `next_reset/2`.
   Status: designed.
+- **Contracts are taken and handed in at a Contract Board, and only those whose step the server counts** (#2860). A
+  contract (Quest2 type 13, flag 0x80000) has no giver or receiver among the creatures; the client shows Accept and Turn
+  In at a board only (`Contracts.lua`, `IsAtContractBoard`), so a Protostar Contract Dispenser (Creature2 69721) in sight
+  stands for both, as any quest giver does. Counted are kills of a creature list, collecting from one, and the steps of
+  "Steps that ask for any expedition, dungeon or adventure": 11 of the 55 contracts. The others are refused with a line that says so. At
+  most 4 are in progress at once (RewardPropertyPremiumModifier, property 37: 3, and 4 with Signature; the client holds a
+  Basic account to 3). Whether a contract is among the day's offers, which the client draws itself, is not checked. Where:
+  `quest/contracts.ex`, `quest/quest_log.ex`. Status: board and limit client values; leaving out uncounted contracts
+  designed.
 - **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
   Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
   "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)
