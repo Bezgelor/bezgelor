@@ -360,17 +360,19 @@
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.Caster (effect_delay)"
+        "BezgelorWorld.Spell.Caster (effect_delay)",
+        "BezgelorWorld.Spell.TickTimes (first tick)"
       ],
       "tests": [
-        "apps/bezgelor_world/test/spell/caster_test.exs"
+        "apps/bezgelor_world/test/spell/caster_test.exs",
+        "apps/bezgelor_world/test/spell/tick_times_test.exs"
       ],
       "hypotheses": [],
       "next_experiment": "",
       "special_cases": [
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@delay_is_first_tick",
-         "ids": [60755], "issue": "#2911",
-         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/tick_times.ex", "match": "@ticks_at_its_end",
+         "ids": [81827, 57340, 83512, 83513, 83514, 60902, 60756, 64974, 54084, 55746, 55095, 61036, 87524], "issue": "#2304",
+         "reason": "A player's periodic row with a delayTime ticks first after that delay. Retail combat logs show two kinds: these spells last their delay and their duration, so a tick comes at the end too (Venom 6 ticks in 318 of 320 series), the others last their duration (Chemical Burn 4 ticks in 256 of 256). No column of the client's tables tells the two apart; a delayed row nobody measured is taken for the second kind."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@lands_with_the_first",
          "ids": [75924, 46801, 46802, 86857, 52952, 39998], "issue": "#1783",
          "reason": "Area spells whose Damage row has a delayTime 1.25 to 3.5 s after the spell's first row keep landing with it. The server chooses an area row's targets when the spell goes off, so a target that has walked out would be hit: the first four hit during or after a throw the server does not make, the last two are Soldier tools."}
@@ -3104,9 +3106,6 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_spells",
          "ids": [77045], "issue": "#2911",
          "reason": "Annihilation's Tier 8 mark (77045, group 1267) is kept per caster: its condition 40089 asks for the Medic's own mark (tooltip 514800, your Annihilation), so another Medic's field must not replace it. The other spells of the group are unchanged."},
-        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@tick_on_landing",
-         "ids": [40935], "issue": "#2936",
-         "reason": "Fatal Wounds' proxy 40935 deals its first tick as it lands (WildStar Logs; its row's delayTime is 0)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
          "ids": [29487, 40784, 64892], "issue": "#1240",
          "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750)."},

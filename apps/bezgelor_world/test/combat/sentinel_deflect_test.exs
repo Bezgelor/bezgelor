@@ -137,6 +137,22 @@ defmodule BezgelorWorld.Combat.SentinelDeflectTest do
     assert first_outcomes(ally, ally_id, 3, []) == [:deflect, :hit, :hit]
   end
 
+  test "T4 takes the blow that follows damage over time, whose roll was made before; the next one lands" do
+    # Ignite's closing blow, on a holder who would deflect every roll
+    %{zone: zone, world: world, ally: ally, ally_id: ally_id} = guarded(@guard_t4)
+    :ok = Instance.update_entity(zone, ally, &put_in(&1.properties[101], 1.0))
+    creature = spawn_creature(world, ahead(@pos, 0.0, 5.0), health: 5_000_000, level: 50)
+    :ok = Instance.update_creature(zone, creature, &Map.put(&1, :auto_attack, false))
+    view(creature, zone_state(zone).player_info[ally].connection)
+    flush_sent()
+    request = %{spell4_id: 40_841, target_id: ally, user_initiated: false, no_deflect_roll: true}
+
+    for outcome <- [:deflect, :hit] do
+      send(GenServer.whereis(Instance.via_tuple(world, 1)), {:creature_delayed_cast, creature, request})
+      assert first_outcomes(ally, ally_id, 1, []) == [outcome]
+    end
+  end
+
   # Hits already on their way settle one after the other, as the zone's impacts do.
   describe "hits that arrive" do
     test "each spends one deflect, whatever was still there when they were launched" do

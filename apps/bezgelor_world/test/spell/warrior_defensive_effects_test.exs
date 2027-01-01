@@ -42,8 +42,9 @@ defmodule BezgelorWorld.Spell.WarriorDefensiveEffectsTest do
     assert_in_delta active[101], baseline[101] + 0.05, 0.000_1
 
     # Use the existing stance's periodic child as a control for the selected stance.
+    # (Its row has no delay: it comes with the stance, before the health has grown back to the new maximum.)
     eventually(fn -> spell_auras(zone, guid, 83_330) != [] end, 7_000)
-    assert %{health: ^raised} = player(zone, guid)
+    eventually(fn -> player(zone, guid).health == raised end, 7_000)
     active = properties(zone, guid)
     assert_in_delta active[32], baseline[32] + active[36] * 0.25 * 0.80, 0.000_1
 

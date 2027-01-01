@@ -51,12 +51,14 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
     {remaining, expired} = Auras.expire(auras, 9_000)
     {_caster, reapplied, 9_000} = apply_bolster(caster, esper, ally, remaining, 9_000, request)
     assert [{:removed, %{expires_at: 8_000}, :expired}] = expired
-    assert [%{expires_at: 11_000, next_tick_at: 4_000}] = Map.values(remaining)
+    # (cast at 3 s, its first heal is due at once)
+    assert [%{expires_at: 11_000, next_tick_at: 3_000}] = Map.values(remaining)
     assert Auras.caster_stacks(reapplied) == %{{@tier_four, esper.guid} => 2}
   end
 
   for {label, rank, spell} <- [{4, 5, @tier_four}, {8, 9, @bolster}] do
-    test "Tier #{label} Bolster still lands its eighth heal when reapplied before the sweep" do
+    # Nine heals in 8 s, from 0 to 8 s (55 of 55 full Bolsters in the logs from late 2016 on); it was eight, from 1 s.
+    test "Tier #{label} Bolster still lands its ninth heal when reapplied before the sweep" do
       spell = unquote(spell)
       request = %{@request | tier: unquote(rank)}
       esper = player(0x2000_0001, {0.0, 0.0, 0.0})
@@ -67,7 +69,7 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
       {caster, auras, 3_100} = apply_bolster(caster, esper, ally, auras, 3_100, request)
 
       {auras, earlier_ticks} =
-        Enum.reduce(1_000..7_900//100, {auras, []}, fn sweep, {auras, ticks} ->
+        Enum.reduce(0..7_900//100, {auras, []}, fn sweep, {auras, ticks} ->
           {auras, due} = Auras.advance_ticks(auras, sweep)
           {auras, due ++ ticks}
         end)
@@ -77,7 +79,7 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
       {_control, due_without_refresh} = Auras.advance_ticks(auras, 8_050)
       assert [final] = Enum.filter(due_without_refresh, &(&1.periodic.kind == :heal))
       assert final.next_tick_at == 8_000
-      assert Enum.count(earlier_ticks, &(&1.effect_unique_id == final.effect_unique_id)) == 7
+      assert Enum.count(earlier_ticks, &(&1.effect_unique_id == final.effect_unique_id)) == 8
       heal = Enum.find(Caster.periodic_tick(final, ally, crit: false), &match?({:heal, ^ally_guid, _}, &1))
       assert {:heal, ^ally_guid, amount} = heal
       assert amount > 0
@@ -86,7 +88,11 @@ defmodule BezgelorWorld.Spell.BolsterCastGateTest do
       active = Map.reject(reapplied, fn {_, aura} -> Auras.expired?(aura, 8_010) end)
       assert Auras.caster_stacks(active) == %{{spell, esper.guid} => 2}
 
-      {after_tick, due_after_refresh} = Auras.advance_ticks(reapplied, 8_050)
+      {after_tick, due} = Auras.advance_ticks(reapplied, 8_050)
+      # The new Bolster ticks as it lands.
+      {first_ticks, due_after_refresh} = Enum.split_with(due, &(&1.applied_at == 8_010))
+      assert Enum.any?(first_ticks, &(&1.periodic.kind == :heal and &1.next_tick_at == 8_010))
+
       assert Enum.sort_by(due_after_refresh, & &1.effect_unique_id) ==
                Enum.sort_by(due_without_refresh, & &1.effect_unique_id)
 

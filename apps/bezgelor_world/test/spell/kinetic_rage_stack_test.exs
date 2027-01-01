@@ -17,9 +17,13 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
   @guid 1
   @player %{character: %{level: 50}, properties: %{137 => 0.2, 138 => 1.0}}
 
+  # The drain's row has no delay: it ticks as Rage lands, then every 250 ms. A stack that the Blade's own tick adds keeps
+  # that cadence.
   test "Rage reports one aggregate count and scales both properties without restarting its drain" do
     {one, _} = rage(@player, 1, 0)
     assert_rage(one, 1)
+    assert drain_aura(one).next_tick_at == 0
+    {one, [%{effect_id: @drain}]} = PlayerAuras.advance_ticks(one, 0)
     assert drain_aura(one).next_tick_at == 250
 
     {two, packets} = rage(one, 2, 200)
@@ -169,7 +173,7 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
 
   defp rage(info, cast, now) do
     {:ok, spell} = Store.get(:spells, @rage)
-    unit = %{guid: @guid}
+    unit = %{guid: @guid, type: :player}
     target = %{unit: unit, effects: []}
 
     Store.get_spell4_effects(@rage)
@@ -185,7 +189,9 @@ defmodule BezgelorWorld.Spell.KineticRageStackTest do
                  {[target], [], []}
                )
 
-      {info, sent, _} = PlayerAuras.apply(info, @guid, Map.put(aura, :cast_id, cast), now)
+      # (cast by the Blade's own tick)
+      aura = Map.merge(aura, %{cast_id: cast, periodic_origin: true})
+      {info, sent, _} = PlayerAuras.apply(info, @guid, aura, now)
       {info, packets ++ sent}
     end)
   end

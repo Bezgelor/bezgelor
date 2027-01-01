@@ -41,6 +41,14 @@ defmodule BezgelorWorld.Spell.AurasTest do
     )
   end
 
+  # A periodic aura of `spell4_id` as a caster of `type` puts it on.
+  defp periodic(spell4_id, type, tick_ms, opts) do
+    row = Enum.find(Store.get_spell4_effects(spell4_id), %{}, &((Map.get(&1, :tickTime) || 0) > 0))
+    {:ok, spell4} = Store.get(:spells, spell4_id)
+    periodic = %{kind: :proxy, tick_ms: tick_ms, effect: row, spell4: spell4, caster: %{guid: @me, type: type}}
+    aura(spell4_id, Keyword.put(opts, :extra, %{periodic: periodic}))
+  end
+
   defp packet(%module{} = packet) do
     {:ok, w} = module.write(packet, BezgelorProtocol.PacketWriter.new())
     {module.opcode(), BezgelorProtocol.PacketWriter.to_binary(w)}
@@ -128,16 +136,15 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert [{:added, _}] = events
     end
 
-    # "Recommended Doses" (8062, 7757): the fire shot takes health as it lands, then every 500 ms (recording).
-    test "the fire of Vera and of the Inquisitor hurts as it lands, another burn one tick later" do
-      for {spell, first} <- [{69_369, 0}, {69_510, 0}, {@phantasmal_armor, 500}] do
-        burn = Map.put(aura(spell, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
-        {auras, _} = Auras.add(%{}, burn, 0)
+    # "Recommended Doses" (8062, 7757): the fire shot takes health as it lands, then every 500 ms (recording). Its row has
+    # no delay, so a player's hurts at once by the rule for all of them (`Spell.TickTimes`); a creature's waits a tick.
+    test "the fire of Vera and of the Inquisitor hurts as it lands" do
+      for spell <- [69_369, 69_510], {caster, first} <- [{:player, 0}, {:creature, 500}] do
+        {auras, _} = Auras.add(%{}, periodic(spell, caster, 500, id: 1, cast: 1, duration: 7_000), 0)
         assert %{1 => %{next_tick_at: ^first}} = auras
       end
 
-      burn = Map.put(aura(69_369, id: 1, cast: 1, duration: 7_000), :periodic, %{tick_ms: 500})
-      {auras, _} = Auras.add(%{}, burn, 0)
+      {auras, _} = Auras.add(%{}, periodic(69_369, :player, 500, id: 1, cast: 1, duration: 7_000), 0)
 
       {_, ticks} =
         Enum.reduce(0..8_000//250, {auras, 0}, fn now, {auras, ticks} ->
@@ -194,8 +201,7 @@ defmodule BezgelorWorld.Spell.AurasTest do
     end
 
     test "periodic auras tick every tickTime while they last" do
-      periodic = %{kind: :heal, tick_ms: 2_000}
-      {auras, _} = add(%{}, aura(41334, id: 1, duration: 4_000, extra: %{periodic: periodic}))
+      {auras, _} = add(%{}, periodic(41334, :creature, 2_000, id: 1, duration: 4_000))
       assert auras[1].next_tick_at == 2_000
       assert {_, []} = Auras.advance_ticks(auras, 1_999)
       {auras, [_]} = Auras.advance_ticks(auras, 2_000)
@@ -205,21 +211,20 @@ defmodule BezgelorWorld.Spell.AurasTest do
 
     # A solo WildStar Logs report: every Fatal Wounds application dealt a tick at once, then one a second.
     test "Fatal Wounds' proxy ticks as it lands, then every second" do
-      periodic = %{kind: :proxy, tick_ms: 1_000}
-      {auras, _} = add(%{}, aura(@fatal_wounds, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+      {auras, _} = add(%{}, periodic(@fatal_wounds, :player, 1_000, id: 1, duration: 8_000), 500)
       assert auras[1].next_tick_at == 500
       {auras, [_]} = Auras.advance_ticks(auras, 500)
       assert auras[1].next_tick_at == 1_500
 
       # A refresh ticks at once as well.
-      refresh = aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000, extra: %{periodic: periodic})
+      refresh = periodic(@fatal_wounds, :player, 1_000, id: 2, cast: 2, duration: 8_000)
       {auras, _} = add(auras, refresh, 1_200)
       assert auras[2].next_tick_at == 1_200
     end
 
-    test "other periodic auras still tick one tickTime after they land" do
-      periodic = %{kind: :proxy, tick_ms: 1_000}
-      {auras, _} = add(%{}, aura(@test_dot, id: 1, duration: 8_000, extra: %{periodic: periodic}), 500)
+    # The rule for players is in `Spell.TickTimesTest`.
+    test "a creature's periodic aura still ticks one tickTime after it lands" do
+      {auras, _} = add(%{}, periodic(@test_dot, :creature, 1_000, id: 1, duration: 8_000), 500)
       assert auras[1].next_tick_at == 1_500
     end
 
@@ -227,7 +232,9 @@ defmodule BezgelorWorld.Spell.AurasTest do
           {:heal, 77_076, 200_305, 166},
           {:damage, 79_300, 208_614, 171}
         ] do
-      test "renewing Field Probes preserves the waiting #{kind} on a later effect row" do
+      # It used to keep the old tick that was waiting; in the logs a refresh of a row without a delay ticks at once
+      # (Murder, 794 of 794).
+      test "renewing Field Probes ticks its #{kind} at once, on a later effect row too" do
         kind = unquote(kind)
         spell_id = unquote(spell_id)
         tick_row = unquote(tick_row)
@@ -272,14 +279,14 @@ defmodule BezgelorWorld.Spell.AurasTest do
           end)
         end
 
-        auras = %{} |> renew.(1, 0) |> renew.(2, 495)
+        assert {auras, [%{effect_id: ^tick_row, cast_id: 1}]} = %{} |> renew.(1, 0) |> Auras.advance_ticks(0)
+        auras = renew.(auras, 2, 495)
         assert Enum.all?(Map.values(auras), &(&1.cast_id == 2 and &1.expires_at == 4_495))
-        assert {_, []} = Auras.advance_ticks(auras, 499)
 
         assert {auras, [%{effect_id: ^tick_row, cast_id: 2} = tick]} =
-                 Auras.advance_ticks(auras, 500)
+                 Auras.advance_ticks(auras, 495)
 
-        assert auras[tick.effect_unique_id].next_tick_at == 1_000
+        assert auras[tick.effect_unique_id].next_tick_at == 995
 
         actions = Caster.periodic_tick(tick, target, random: &uncritical_roll/2)
 
