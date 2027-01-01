@@ -441,6 +441,28 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # The client draws a tree only when it is told its health, and the archive has none. The other nodes are drawn without it.
+  test "every tree has its health and level, and no other gathering node has" do
+    rows =
+      for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands],
+          {:ok, zone} = Store.get_creature_spawns(world),
+          s <- zone.creature_spawns ++ zone.object_spawns,
+          %{tradeskill_id: trade} when trade in [13, 15, 18, 20] <- [BezgelorData.Tradeskills.harvest_node(s.creature_id)],
+          do: {world, trade, s.creature_id, for(o <- s[:stat_overrides] || [], do: {o.stat_id, o.value})}
+
+    {trees, others} = Enum.split_with(rows, &(elem(&1, 1) == 15))
+
+    assert Enum.frequencies_by(trees, fn {world, _, tree, stats} -> {world, tree, stats} end) == %{
+             {@farside, 29_536, [{0, 17_839.0}, {10, 30.0}]} => 57,
+             {@northern_wastes, 24_861, [{0, 1_992.0}, {10, 8.0}]} => 15,
+             {@star_comm_basin, 29_506, [{0, 1_992.0}, {10, 8.0}]} => 10,
+             {@crimson_badlands, 29_548, [{0, 28_452.0}, {10, 42.0}]} => 44
+           }
+
+    assert length(others) == 962
+    assert for({_, _, _, [_ | _]} = row <- others, do: row) == []
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)

@@ -3,6 +3,7 @@
     python3 -I -m unittest discover -s tools/spawn_importer
 """
 
+import json
 import os
 import sys
 import collections
@@ -590,6 +591,51 @@ class OneNode(unittest.TestCase):
         zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), world_id=2997)
         self.assertEqual(js.one_node(zone, self.tables()), {})
         self.assertEqual(len(zone["object_spawns"]), 2)
+
+
+class TreeStats(unittest.TestCase):
+    """A tree has the health and level the client draws it by (step 15)."""
+
+    TRADES = {23293: 20, 29536: 15, 24861: 15, 99999: 15, 24681: 13, 27267: 18, 38681: None}
+
+    def tables(self):
+        return {"trade": self.TRADES.get}
+
+    def zone(self, *nodes):
+        return {"world_id": 1421, "creature_spawns": [], "object_spawns": [
+            {"creature_id": c, "position": [float(i), 5.0, 0.0]} for i, c in enumerate(nodes)]}
+
+    def stats(self, zone):
+        return [{o["stat_id"]: o["value"] for o in s["stat_overrides"]} if "stat_overrides" in s else None
+                for s in zone["object_spawns"]]
+
+    def test_a_tree_has_its_health_and_level_and_nothing_else_has(self):
+        zone = self.zone(29536, 23293, 24681, 27267, 38681, 24861)
+        self.assertEqual(js.tree_stats(zone, self.tables()), {29536: 1, 24861: 1})
+        self.assertEqual(self.stats(zone), [{0: 17839.0, 10: 30.0}, None, None, None, None, {0: 1992.0, 10: 8.0}])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone(29536, 24861, 29536)
+        js.tree_stats(zone, self.tables())
+        before = json.dumps(zone)
+        self.assertEqual(js.tree_stats(zone, self.tables()), {})
+        self.assertEqual(json.dumps(zone), before)
+
+    def test_a_tree_without_a_value_stops_the_import(self):
+        with self.assertRaisesRegex(ValueError, "99999"):
+            js.tree_stats(self.zone(99999), self.tables())
+
+    def test_the_captured_ones_are_what_most_captured_trees_have(self):
+        seen = collections.defaultdict(collections.Counter)
+        for zone in json.loads((js.OUT.parent / "creature_spawns.json").read_text())["zone_spawns"]:
+            for s in zone["object_spawns"]:
+                if s["creature_id"] in js.TREE_STATS:
+                    stats = {o["stat_id"]: o["value"] for o in s["stat_overrides"]}
+                    seen[s["creature_id"]][stats[0], stats[10]] += 1
+        # (29536 stands in Farside only, and no capture has Farside)
+        self.assertEqual(sorted(seen), [24861, 29506, 29548])
+        for tree, values in seen.items():
+            self.assertEqual(values.most_common(1)[0][0], js.TREE_STATS[tree], tree)
 
 
 if __name__ == "__main__":
