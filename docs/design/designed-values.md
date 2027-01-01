@@ -32956,3 +32956,18 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Space Madness: the escaped experiments (veteran, 2027-01-01)
+
+The client has an optional objective of Space Madness's veteran run that counts three creatures to collect, one "from the first stage of
+madness", one from the second and one from the third. Where: `collects` in the `shiphand` block of `instances/space-madness.json`,
+`BezgelorWorld.Scripts.Shiphand`. Tests: `apps/bezgelor_world/test/shiphand/space_madness_experiments_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The creatures | Slinking Slank 69899, Talking Rockmite 69900, Party Down-Grazer 69901 | `derived` | TargetGroups 12595 to 12597 of objectives 4709 to 4711, whose parent is 4712 (count 3) |
+| On veteran only | yes | `derived` | Their descriptions: "W2149 - Veteran Collect Phase 1" to "3" |
+| A stage of madness | the lab's first, second and third wave; the fourth is the boss | `guess` | Objective 1662, the lab's waves: "as you descend further into madness" |
+| Where they stand | WorldLocation2 49630, 49631, 49632 | `guess` | Places of 1 m in the middle of the lab that no other row names |
+| How long one stays | until it is used | `guess` | No table says; one that left with its stage could not be made up for |
+| The medal | does not ask for them | `designed` | The medal stays as it was: helms, datapads and the timer make gold |

@@ -122,10 +122,10 @@ b.definition = definition(
     'designed. The 26 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order (the captain, the major, the airlock, the observation deck and its workers, the lab, the hazmat suit, the waves of the lab, '
     'the livestock, the air scrubbers and their waves, the engineering computer) follows the objective texts and the station\'s geography (the anchors run from the shuttle at z 337 through the airlock at z 270, the deck at z 158, the lab at z 120 and the storage at z 72 '
     'to the livestock at z 232 and engineering at z 322) (guess). The four waves of 1662 are the lab\'s (three waves and the lab event boss) and the six of 2115 the air scrubbers\' (a coloured theme with a boss in the sixth); each wave cleared counts one (the holdouts of the instance document\'s shiphand block). '
-    'The veteran-only collect objectives (4709-4712: Creature2 69899-69901), the volatile Rowsdowers (4708) and the duplicate hazmat closet row (4736) are not built; the gold medal needs the helms, the datapads and the 35 minute timer 4705',
+    'The veteran-only collect objectives (4709-4711: Creature2 69899-69901, and 4712 that counts them) open with the lab's first three waves (the shiphand block's collects) and are beside the medal. The volatile Rowsdowers (4708) and the duplicate hazmat closet row (4736) are not built; the gold medal needs the helms, the datapads and the 35 minute timer 4705',
     SEQ, CREDIT, PHASE_ON, bonus=[1594, 1596, 4705], hold=[],
     enter=[], counts={1579: 1, 1588: 1, 1589: 1, 1590: 8, 1593: 10, 1662: 4, 2115: 6, 1594: 6, 1596: 6, 1603: 1},
-    extra={})
+    extra={'beside_medal': [4709, 4710, 4711, 4712], 'advance_with': {'4712': {'4709': 1, '4710': 1, '4711': 1}}})
 
 # -- Level 1+: the waves ---------------------------------------------------------------------------------------------------------
 def w(cid, n):
@@ -145,6 +145,10 @@ SHADOW = [[w(46621, 3)], [w(48345, 2), w(48346, 2)], [w(48347, 2), w(48348, 2)],
 DOOR_RANGE_BASIS = ('. The distance is designed: %g m, looked at four times a second, so that the door has sunk away before a running player '
                     'reaches it (the recordings show it begin at 6 to 8 m)' % SPACE_MADNESS_RANGE)
 
+# Veteran's escaped experiments: (id, stage, Creature2, objective, WorldLocation2, its facing in radians, the stage in words).
+EXPERIMENTS = [('slank', 1, 69899, 4709, 49630, -0.827, 'first'), ('rockmite', 2, 69900, 4710, 49631, -0.843, 'second'),
+               ('downgrazer', 3, 69901, 4711, 49632, -0.841, 'third')]
+
 b.extra['shiphand'] = {
     'holdouts': [
         {'id': 'lab', 'start': {'event': EV, 'objective': 1662, 'status': 'active'}, 'site': 37993, 'radius': 14.0, 'gap_ms': 4000, 'aggro': True,
@@ -159,11 +163,17 @@ b.extra['shiphand'] = {
                    'Blazing Succubus / Incubus, Inferno Intensity), Electric (Sparkriden, Shockwing, Sparkcharged, Voltmarked, Thunder Surger) and Shadow (Dark, Drifting and Stampeding Horror, Wretched, Smoldering, Decrepit Atrocity) (derived). One theme is drawn at random when the air scrubbers start '
                    '(the retail rule is not known: the "Some of them have random elements" of the Shiphand Missions page, reference); wave 1 of a theme is not in the rows we can tell apart (Fire Establisher and Blazing Crewmen, Mr. Sparkles, the Websack: guesses); a wave cleared counts one (guess)')},
     ],
+    'collects': [
+        {'id': i, 'start': {'event': EV, 'objective': 1662, 'status': 'active', 'count': n - 1}, 'difficulty': 'veteran', 'creature': cid, 'at': at, 'yaw': yaw,
+         'activate': [{'event': EV, 'objective': 4712}, {'event': EV, 'objective': o}], 'provenance': 'guess',
+         'basis': ('Objective %d (ActivateTargetGroup, TargetGroup of Creature2 %d, a part of 4712 "Collect escaped Experiments from the stages of madness", count 3) and the row\'s description "Veteran Collect Phase %d" (derived): veteran only. '
+                   'WorldLocation2 %d is one of four places of 1 m in the middle of the lab (49630 to 49633) that no other row names (derived); that the experiments stood there is a guess, and so is that the %s stage is the lab\'s %s wave' % (o, cid, n, at, stage, stage))}
+        for i, n, cid, o, at, yaw, stage in EXPERIMENTS],
     'doors': [{'prop': prop, **how, 'provenance': 'reference',
                'basis': 'Recordings of retail, %s: %s%s' % (where, seen, DOOR_RANGE_BASIS if how is SPACE_MADNESS_BY_ITSELF else '')}
               for prop, _pos, _yaw, where, seen, how in SPACE_MADNESS_DOORS if how is not True],
     'provenance': 'guess',
-    'basis': 'The lab\'s four waves and the air scrubbers\' six, and the doors that open on the way; the rest of the mission is the event\'s own (the definition and the phases)',
+    'basis': 'The lab\'s four waves and the air scrubbers\' six, the doors that open on the way, and veteran\'s escaped experiments; the rest of the mission is the event\'s own (the definition and the phases)',
 }
 
 b.encounters = [
@@ -181,7 +191,7 @@ b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=32) for cid, 
 b.notes = [
     'Space Madness is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 76 (normal), 83 (veteran), 119 (Prime); entered through the group finder, or !instance enter 2149.',
     'The retail spawn list does not survive; creatures stand on and round the client\'s anchors of the Venture Labs station. The positions are guesses.',
-    'Level 1 with the lab\'s and the air scrubbers\' waves one after the other (a Level 2 part); not built: the sanity meter and the hazmat suit\'s protection (Spell4 44759-44761, 45018), the skybox changes, the vents (Fire, Vomit, Magic Vent spells), the showers, Rowsdower explosions (4708), the cameras, the web cocoons and the other flavour, the veteran collect objectives (4709-4712).',
+    'Level 1 with the lab\'s and the air scrubbers\' waves one after the other (a Level 2 part); not built: the sanity meter and the hazmat suit\'s protection (Spell4 44759-44761, 45018), the skybox changes, the vents (Fire, Vomit, Magic Vent spells), the showers, Rowsdower explosions (4708), the cameras, the web cocoons and the other flavour.',
 ]
 
 if __name__ == '__main__':

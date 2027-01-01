@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
         ids = Enum.map(template.objectives, & &1.id)
 
         for step <- definition.sequence, id <- step, do: assert(id in ids, "#{slug}: objective #{id}")
-        for id <- definition.bonus ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
+        for id <- definition.bonus ++ definition.beside_medal ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
         for id <- Map.values(definition.locations), do: assert({:ok, _} = BezgelorData.get_world_location(id), "#{slug}: location #{id}")
         assert definition.scope == :instance
         assert definition.medal == :bonus
@@ -172,7 +172,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           assert {:ok, _} = BezgelorData.get_world_location(next["teleport"])
         end
 
-        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) do
+        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) ++ (block["collects"] || []) do
           assert entry["provenance"] in @classes and is_binary(entry["basis"]) and entry["basis"] != "", "#{slug}: #{inspect(entry["id"])} provenance"
 
           for trigger <- [entry["start"], entry["stop"]], is_map(trigger) do
@@ -181,6 +181,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           end
 
           if adv = entry["advance"], do: assert(adv["objective"] in objective_ids)
+          for o <- entry["activate"] || [], do: assert(o["event"] in events and o["objective"] in objective_ids, "#{slug}: opens #{inspect(o)}")
 
           for c <- creature_ids(entry["creatures"] || []) ++ creature_ids(entry["spawn"]) ++ creature_ids(entry["creature"]) ++
                      creature_ids(for(w <- entry["waves"] || List.flatten(entry["variants"] || []), l <- List.wrap(w), %{"creature" => c} <- List.wrap(l), do: c)) do
@@ -188,7 +189,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           end
 
           for spell <- List.wrap(entry["spell"]), do: assert({:ok, _} = BezgelorData.Store.get(:spells, spell))
-          for site <- (entry["sites"] || []) ++ (entry["points"] || []) ++ List.wrap(entry["site"]) ++ (entry["path"] || []), is_integer(site), do: assert({:ok, _} = BezgelorData.get_world_location(site), "#{slug}: place #{site}")
+          for site <- (entry["sites"] || []) ++ (entry["points"] || []) ++ List.wrap(entry["site"]) ++ List.wrap(entry["at"]) ++ (entry["path"] || []), is_integer(site), do: assert({:ok, _} = BezgelorData.get_world_location(site), "#{slug}: place #{site}")
         end
       end
     end

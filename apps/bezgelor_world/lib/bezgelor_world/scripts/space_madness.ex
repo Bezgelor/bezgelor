@@ -11,6 +11,10 @@ defmodule BezgelorWorld.Scripts.SpaceMadness do
 
   The lab's four waves (objective 1662) and the air scrubbers' six (2115, a fire, electric or shadow theme with its boss in the sixth) come one after
   the other as the `shiphand` block's holdouts: a wave comes in when the one before is dead, and counts when it is cleared.
+
+  On veteran an escaped experiment stands in the lab during each of its first three waves, the "stages of madness" (4709 to 4711:
+  an Experimental Slank, an Experimental Rockmite and a Party Downgrazer, Creature2 69899 to 69901). Using one collects it, and the
+  three together are the optional objective 4712 (the block's `collects`). The medal does not ask for them.
   """
   use BezgelorWorld.Scripts.Shiphand, world: 2149, event: 390, name: "Space Madness"
 end
