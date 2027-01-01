@@ -18243,6 +18243,60 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1645.097,
+    -1060.464,
+    -5880.327
+   ],
+   "rotation": [
+    -0.816,
+    0.0,
+    0.0
+   ],
+   "area_id": 1304,
+   "display_info": 26157,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "active_prop_id": 4011500607252,
+   "role": "activate",
+   "basis": "An Eldan Signal Relay of ARCHAEOLOGY: Eldan Enigma (path mission 1365, Security Hub Sigma; GitHub #3557). The client's map has four signal stations in the hub (prp_playerpaths_scientist_commstation_000). The capture has a relay on each of the two in the west (props 3405910218516 and 4024385509140), at the prop's place and with its yaw less half a turn. This one stands the same way on the station in the northeast, which had none.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26756,
+   "entity_type": 10,
+   "position": [
+    -1566.163,
+    -1060.464,
+    -5956.192
+   ],
+   "rotation": [
+    2.427433,
+    0.0,
+    0.0
+   ],
+   "area_id": 1304,
+   "display_info": 26157,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "active_prop_id": 4032975443732,
+   "role": "activate",
+   "basis": "An Eldan Signal Relay of ARCHAEOLOGY: Eldan Enigma (path mission 1365, Security Hub Sigma; GitHub #3557). The client's map has four signal stations in the hub (prp_playerpaths_scientist_commstation_000). The capture has a relay on each of the two in the west (props 3405910218516 and 4024385509140), at the prop's place and with its yaw less half a turn. This one stands the same way on the station in the southeast, which had none.",
+   "provenance": "derived"
   }
  ]
 }
