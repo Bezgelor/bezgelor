@@ -3264,18 +3264,23 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def interaction_shut_by_bit?(info, creature_id, checklist_bit) do
     with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id),
          id when is_integer(id) and id > 0 <- Map.get(creature, :prerequisiteIdAnimState) do
-      Enum.any?(checklist_conditions(id, 4), fn {quest_id, index} ->
-        with %{} = quest <- Map.get(log(info).quests, quest_id),
-             {:ok, info_q} <- Info.get(quest_id),
-             %{} = objective <- Enum.at(info_q.objectives, index) do
-          QuestLog.checklist_bit?(quest, objective, index, checklist_bit)
-        else
-          _ -> false
-        end
-      end)
+      reads_set_bit?(info, id, checklist_bit)
     else
       _ -> false
     end
+  end
+
+  # Does prerequisite `id` read the unit's bit in an objective that has it set?
+  defp reads_set_bit?(info, id, checklist_bit) do
+    Enum.any?(checklist_conditions(id, 4), fn {quest_id, index} ->
+      with %{} = quest <- Map.get(log(info).quests, quest_id),
+           {:ok, info_q} <- Info.get(quest_id),
+           %{} = objective <- Enum.at(info_q.objectives, index) do
+        QuestLog.checklist_bit?(quest, objective, index, checklist_bit)
+      else
+        _ -> false
+      end
+    end)
   end
 
   # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696); the Molecular Reconstructor and the
@@ -3351,6 +3356,27 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         Enum.any?(0..4, fn i ->
           case Map.get(creature, :"prerequisiteIdPriority0#{i}") do
             id when is_integer(id) and id > 0 -> prerequisite_reads_bit?(id, 4)
+            _ -> false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  @doc """
+  Does the client draw the unit done for this player now: one of its animation priorities reads its checklist bit
+  (`done_look?/1`), and the bit is set in the objective that condition names? A Bio-Mech Power Pylon of "Power It Up"
+  (33051, 6917) lies in pieces (AP_State0_Idle) until its bit is set, then it stands (AP_State1_Idle).
+  """
+  @spec drawn_done_by_bit?(map(), non_neg_integer(), term()) :: boolean()
+  def drawn_done_by_bit?(info, creature_id, checklist_bit) do
+    case BezgelorData.Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        Enum.any?(0..4, fn i ->
+          case Map.get(creature, :"prerequisiteIdPriority0#{i}") do
+            id when is_integer(id) and id > 0 -> reads_set_bit?(info, id, checklist_bit)
             _ -> false
           end
         end)

@@ -7902,7 +7902,19 @@ first; everything after them is ours and gives way to any recording of the event
   Relog or a
   zone change can show it again until it is pressed. A unit whose checklist bit
   is set in the player's progress is not hidden: the client shows it done by
-  itself (below). Nor is a unit that its own script has set casting by the
+  itself (below). Nor is a used unit that stands for a prop of the client's map
+  (ActivePropId) and whose look (`prerequisiteIdPriority00` to `04`) reads its bit,
+  once the bit is set (#4827): without the unit the client draws the bare prop, so the
+  spot is never empty and the unit only loses its look. The Bio-Mech Power Pylons
+  (33051) of "Power It Up" (6917) lie in pieces in AP_State0_Idle and stand in
+  AP_State1_Idle, which their prerequisite 11988 asks for once the bit is set or the
+  quest is achieved or completed; taken away 2 s after the use, they fell apart again.
+  52 creatures that quest steps count stay by this rule, 256 placed units. The client can go on
+  offering such a unit while the step is open; a cast on it is refused (CastResult
+  SpellPreRequisites, designed) until its record runs out. Where: `zone/instance.ex`
+  `done_on_prop?/4`, `zone/player_quests.ex` `drawn_done_by_bit?/3`. Basis: the creature
+  rows and the model; recordings show units of this kind stay (the cages 20427 of 5315);
+  status: derived. Nor is a unit that its own script has set casting by the
   activation (an armed Explosive Sim-Mine of the New Player Experience going
   off): its cast plays out in view, and the unit goes from the player's view when that cast
   has ended on the client (it has gone off and its ServerSpellFinish was sent), at most
