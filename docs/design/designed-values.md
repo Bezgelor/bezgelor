@@ -3546,8 +3546,10 @@ Within each area the most gameplay-relevant entries come first.
   quest 6341's Flame of Faith (42084, row 108189). Both are VitalModifier rows; before, the health rose and no message
   said by what. The DelayDeath entry stays, and comes first. No amount changed. Basis: a WildStar Logs report
   (QWtxa6D2jky1PgnF, fight 20, one case) has a heal of 41133 at the time of the killing hit, amount 8227, overheal 1320,
-  on a player with 8228 maximum health: a full heal, where row 92086 gives 50 %. The 50 % is therefore unconfirmed. It is
-  one case, and may come from another version of the game or from health scaling, so the amount stays the client table's.
+  on a player with 8228 maximum health: a full heal, where row 92086 gives 50 %. Seven rescues
+  in five reports, heal and overheal together as a share of the maximum health: 62, 63, 63, 73, 88, 97 and 116 %. None is
+  50 %, and one player had both 62 and 88 %. What raised them (healing modifiers, another version of the game, health
+  scaling) is not known, so the 50 % is unconfirmed and the amount stays the client table's.
   The other saves give health by Heal rows, whose amounts the client already gets (Last Stand, Grit, Astral Infusion,
   Mending Probes, 61172). The Spellslinger's Grit (40866) has a fixed 1 health, which the server does not apply. **In the
   client** the entry raises only the event CombatLogHeal (0x14060dd20), for the combat log and add-ons that count
@@ -3556,6 +3558,70 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `rescue_heal/3`, `zone/instance.ex` `{:rescue_heal, ...}`. Status: reference (a heal entry with an
   amount), derived (the message type, the missing floating number), unconfirmed (To the Pain's 50 %), designed (the same
   for the Flame of Faith).
+- **Blows that kill in the same moment set a death save off once** (2026-12-31). The save's spell runs on a message of its
+  own after the blow, and the marker of its cooldown on a later one. To the Pain (row 147910) has no hold time
+  (dataBits02), so a second killing blow before its spell ran cast it again: half of the maximum health twice, a full heal
+  (a client test at Holo Assailants: full once, half the next time). Now a save whose spell has not run yet holds the
+  player at 1 health, as a hold time does, for at most 1 s; and a save with a Prerequisite does not go off again until 1 s
+  after its hold, when its marker is up. A killing blow after the save's spell kills. Basis: each of the seven rescues of To
+  the Pain in our WildStar Logs reports has one heal of 41133, also where several hits came at the same millisecond. The
+  rule is for every save. The Spellslinger's Grit (40868) and the Flame of Faith (46212) have no hold time either, and the
+  marker (82748) of the Engineer's Unbreakable runes (82737) is cast 3 s after the save, as its hold of 3 s ends. Last
+  Stand, the Engineer's Grit and Homeward Bound (61172) cast theirs before their hold ends. On-death effects (mode 2) are as
+  before. Where: `zone/instance.ex` `saving?/4`, `spent?/3`. Status: reference (once), designed (the 1 s).
+- **A death save put on by someone else goes off with its caster dead or gone** (2027-01-01). Three abilities put a
+  DelayDeath on an ally: Mending Probes at its eighth tier (60177, 12 s), Astral Infusion (49737 and 54725, 5 s) and
+  Regenerative Pulse (51727 and 51736, 2 s). The spell the save casts heals the ally and puts on "Recently Saved" (77637),
+  and for the probes takes them off and the save with them (60225's row 145371); the Pulse's only puts on its marker (73184,
+  30 s). With the caster dead
+  or out of the zone that spell was not cast, so the probes stayed and their ally could not be killed for the full 12 s.
+  Now it is cast from the caster as it was when it put the save on, as the ticks of a heal over time are. Basis: the client
+  asks nothing of the caster of 79535, 60225, 78208 and 78209 (Spell4Conditions 4, an empty mask), and in our WildStar
+  Logs reports Mending Probes goes on healing after its Medic's death. Those reports have seven rescues by it: each puts
+  "Recently Saved" on and takes the probes off in the same moment, six show a heal within 0.25 s, and none is followed by
+  a second (four holders died 0.4 to 3.0 s later). In none is the Medic known to be dead or gone.
+  "Recently Saved" (77637) and the Pulse's 73184 have Spell4Conditions 1 (mask 225, value 0), which does ask for a living
+  caster; we cast both all the same (designed).
+  For a caster who has left, the spell's packets are not sent (the client has no unit to show them on): the health
+  rises without a heal number. A caster who dies between the save and its spell loses that spell: the ally is held for the
+  hold time without a heal. The next killing blow then sets the save off in full for Mending Probes; not for Astral
+  Infusion, whose save is used up as it goes off (below), nor for Regenerative Pulse, whose save and hold both last 2 s (by
+  the code and the tables; not run). Where:
+  `zone/instance.ex` `cast_from_copy/4`, `spell/aura_effects.ex` (`delay_death.caster`). Status: derived (that it goes off),
+  designed (77637 and 73184 without a living caster, the caster's power at the time of the cast, no packets for a caster
+  who has left).
+- **Astral Infusion saves once** (2027-01-01). Its two DelayDeath rows (205008 of 49737, 205009 of the surged 54725) are the
+  only ones of mode 1 (dataBits00). We read that as used up when it saves: that one aura leaves, and the hold of 2 s, the
+  healing, the Defense and the absorb stay. Before, the save stayed on for its 5 s, and a target under constant killing
+  blows lived for 6.2 s. Basis: derived from the tables, no logged rescue. The tooltip says only "Upon receiving fatal
+  damage, prevent death and restore" health. To the Pain and its like have a condition of their own (dataBits03), Mending
+  Probes a row that takes it off, and Regenerative Pulse lasts no longer than its hold; Astral Infusion has none of the
+  three, and the "Recently Saved" its save puts on (77637, 120 s) is asked about only as the save is put on (prerequisite
+  36320). The contrast in the tables is the Engineer's Personal Defense Unit, "Delay Death" (70562, row 179343): the same
+  5 s, the same hold of 2 s and no condition either, but mode 0. Nothing casts it, so it shows no behaviour.
+  Thirteen applications in our WildStar Logs reports have no killing blow in them. The client (WildStar64.exe
+  0x140718120) builds its plain effect class for type 0x79, and NexusForever has no handler: neither says what the mode is.
+  The client is sent nothing when the save leaves, and the one removal of the whole
+  buff as its time runs out. Where: `zone/instance.ex` `use_up_save/3`.
+  Status: derived, unconfirmed.
+- **A death save goes before an on-death effect** (2027-01-01). A player can hold both kinds of DelayDeath: a save (modes 0
+  and 1) and an effect of mode 2 that goes off as they die, by an AMP (the Spellslinger's Final Salvo 56710, the Esper's
+  Cheat Death 57227 and From the Grave 57806) or a PvP chest rune (Self-Destruct 82097, Greater Good 82100). The one put on
+  first went off, and an AMP's is on from the login: the player died with the save unused, also a Spellslinger's own
+  Homeward Bound. Now a save goes first, whichever was put on first, and the effect stays on for the next death. Basis: the
+  tooltips. The effects are for "damage that kills you", "upon dying", "upon death"; the saves are for damage that "would
+  kill you", and "prevent death". The tables name no order: dataBits04 and dataBits05 read as a limit, so many times in so
+  many ms (To the Pain 300000 and 1). No event of our WildStar Logs reports is one of these effects, so none shows both.
+  Not changed: a save put on while Cheat Death holds the death does not stop it. Where: `zone/instance.ex`
+  `save_or_hold/7`. Status: derived (tooltips), unconfirmed by a recording.
+- **Every on-death effect of a player goes off at the death** (2027-01-01). A player can hold several (the entry above lists
+  them): an Esper can take Cheat Death and From the Grave together, and a PvP chest rune goes with any AMP. Only the one put
+  on first went off. Now each casts its spell at the killing blow, once, and the player dies once, after the longest of the
+  holds (Cheat Death 6 s, From the Grave and Greater Good 250 ms, Self-Destruct 10 ms, Final Salvo none). Basis: each
+  tooltip gives its effect "upon death" or the like, and none excludes another; Cheat Death's spell (57234) does nothing but
+  root the Esper for its 6 s. Pets did so already (`hold_pet_death/3`). That the other effect goes off at the blow, and not
+  again as Cheat Death's 6 s end, is our choice: it is when each goes off alone. Where: `zone/instance.ex`
+  `on_death_effects/6`. Status: derived (each goes off), designed (when), unconfirmed by a recording.
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
