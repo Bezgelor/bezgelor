@@ -11857,6 +11857,20 @@ first; everything after them is ours and gives way to any recording of the event
     "Staying Hydrated"; here nobody hurts them.
   Where: `designed_quest_holdouts.json`, `FIGHT_UNITS` of `tools/designed_spawns/generate.py`,
   `designed_spawn_moves.json`. Status: derived, the designed ones as named, the rest from the client and the recordings.
+- **Quest holdout "To the Dishonor" (2027-01-01):** 6164 (step 9480) and 6496 (10063), event 250, Farside, run as the quest
+  holdouts above, by the recordings their records name.
+  - Derived: the attackers' points, out of the client's points round the ring (WorldLocation2 rows that none of its tables
+    names). Commander Durek (Kezrek Warbringer) runs the way of Spline2 7873 and 7874 (13525 and 7874), straight and at
+    7.5 m/s (95 m in the 13 s of the recording), to a place 2 m from its end; Admiral Gelic Ironscale comes in on 7875 and
+    stands 4 m across from him.
+  - Designed: in the live game the two strike each other; here they stand face to face with their weapons drawn.
+  - Designed: Ironscale flees on 7876 (derived) at 8 m/s (a guess), 1 s after the victory, and says his last line then; in
+    the recordings he does both some 12 s into the last wave.
+  - Designed: a line that the recording has up to 2 s before a wave is announced is said with the announcement.
+  - Designed: the runner comes, and the fight begins, when a player with the quest is within 20 m of the ring
+    (`@return_range`), or at the accept within 60 m of it. Who gives the quest stands 64 m (Exile) and 69 m (Dominion)
+    from it, so it begins as the player arrives.
+  Where: `designed_quest_holdouts.json`, `designed_spawn_moves.json`. Status: derived, the designed ones as named.
 - **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
   "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
   to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with

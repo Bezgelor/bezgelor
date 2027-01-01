@@ -1282,6 +1282,67 @@
    "retire": true,
    "label": "Private Paxton (quest 6463, Showdown With Paxton), the archive's sight of the one who is fought",
    "basis": "derived: the archive keys a unit by its name; the Paxton of the fight is 29321, and comes when the flamethrower is used. A recording shows it with nobody beside it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=6451). The quest Meet the Team (6453) speaks with 29320 at Arcanus Base, where it stays."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44024,
+   "from": [
+    2907.0,
+    -576.08,
+    -6473.0
+   ],
+   "one_unit": true,
+   "retire": true,
+   "label": "Darktide Dragoon (quests 6164 and 6496, To the Dishonor), the archive's sight of the last wave's",
+   "basis": "derived: the archive keys a unit by its name; the Dragoon of the last wave is 44459. A recording shows the ring empty before the fight (https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498). The Anti-Gravity of the Situation (8668, 8729) counts 6 of 44024, of which 18 stay in Farside."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50149,
+   "from": [
+    2902.0,
+    -576.08,
+    -6477.0
+   ],
+   "retire": true,
+   "label": "Commander Durek (quest 6164, To the Dishonor), the archive's sight of the one who runs to the duel",
+   "basis": "derived: the archive keys a unit by its name (50149 is the arkship tutorial's hologram of him); the Durek of the fight is 44154, and this is a point of his way, Spline2 7873."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 50149,
+   "from": [
+    2909.0,
+    -576.08,
+    -6442.0
+   ],
+   "retire": true,
+   "label": "Commander Durek (quest 6164, To the Dishonor), the archive's sight of the one who runs to the duel",
+   "basis": "derived: as the one at 2902/-6477."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 30877,
+   "from": [
+    2905.0,
+    -576.5,
+    -6525.0
+   ],
+   "retire": true,
+   "label": "Admiral Gelic Ironscale (quests 6164 and 6496, To the Dishonor), the archive's sight of the one of the duel",
+   "basis": "derived: the archive keys a unit by its name (30877 is the hologram of quest 6637 in Ellevar); the Ironscale of the duel is 72186, and this is a point of his way in, Spline2 7875."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 30877,
+   "from": [
+    2950.0,
+    -565.5,
+    -6540.0
+   ],
+   "retire": true,
+   "label": "Admiral Gelic Ironscale (quests 6164 and 6496, To the Dishonor), the archive's sight of the one of the duel",
+   "basis": "derived: as the one at 2905/-6525; this is a point of the way he flees, Spline2 7876 (https://www.youtube.com/watch?v=qH9foYuzoBc&t=4565)."
   }
  ]
 }
