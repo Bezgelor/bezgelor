@@ -13319,6 +13319,14 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   (`Zone.VisibilityGates`, `@whole_gates`): the marker shows until used, then the explosive. The 8 m reach is ours
   (the Dominion entries stand 6.1 to 6.3 m from their generators). Status: designed (rule, reach), derived (positions
   and indices from QuestDirection and the capture), not yet seen in a client.
+- **The Timed Explosives of "Cutting the Power" explode** (2027-01-01, #2076; Dominion 7898, Exile 8042). The explosive
+  (39904) a player sets off counted and only vanished: its activate spell 41764 has an Activate and a RavelSignal to a script
+  of retail's, and no row of the client's tables names an explosion for it. Now a bomb stands in its place for 4.1 s with the
+  same look (Creature2 38052 with display 24352) and casts Spell4 41142 "Timed Explosive Detonation": the red circle grows for
+  3 s, then the blast. Basis: 41142 is what the planted Timed Explosives of "Firebomb the Forges" (7911) cast in a retail
+  recording, whose unit has the same name. Our choices: that spell, that it is for show only
+  (its knockdown does not run), and that the generator still counts at the use and not at the blast. Everybody near sees it.
+  Where: `BezgelorWorld.Scripts.CuttingThePower`. Status: guess; a recording of the quest would settle it. Not seen in a client.
 - **The band reaches level 30, and Whitevale is a levelling zone** (2026-11-03, milestone 2, levels 16-30): the
   quest-level cap is 30 (it was 20), and Whitevale joined the levelling zones (Galeras and Auroria were in
   already). Up to level 20 a quest is placed wherever its giver stands, as before (`UNGATED_LEVEL`); above 20
