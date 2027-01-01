@@ -119,6 +119,35 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # GitHub #2458: seven of the crystals a Scientist scans lay 1.5 to 6.6 m under the ground, where nobody could see or
+  # target them.
+  test "no Iridescent Crystal of Crystal Healing lies under the ground" do
+    assert {:ok, zone} = Store.get_creature_spawns(@northern_wastes)
+
+    crystals =
+      for s <- zone.creature_spawns ++ zone.object_spawns, s.creature_id == 34_077, do: s.position
+
+    assert length(crystals) == 21
+
+    # A spot where a player can stand beside each of the seven, in the client's map.
+    for [x, y, z] <- [
+          [-28_675.5, -746.21, -29_132.0],
+          [-28_696.5, -729.78, -28_969.5],
+          [-28_598.5, -739.06, -29_184.0],
+          [-28_595.5, -745.56, -29_113.5],
+          [-28_564.0, -726.59, -28_930.0],
+          [-28_538.5, -749.79, -29_077.0],
+          [-28_147.0, -720.0, -29_228.0]
+        ] do
+      assert [_, height, _] =
+               Enum.min_by(crystals, fn [cx, _, cz] ->
+                 :math.pow(cx - x, 2) + :math.pow(cz - z, 2)
+               end)
+
+      assert_in_delta height, y, 0.5, "the crystal at #{x}, #{z}"
+    end
+  end
+
   # The same fault: "Stolen Munitions{p:Stolen Munitions}", a collectable (CreationTypeEnum 8), so an object.
   test "the Stolen Munitions of Guarding the Front stand in both Dreg camps" do
     assert {:ok, zone} = Store.get_creature_spawns(@crimson_badlands)

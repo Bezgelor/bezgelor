@@ -324,6 +324,11 @@ class SharedPlaces(unittest.TestCase):
             have = sorted((s["creature_id"], s["position"][0], s["position"][2])
                           for s in zones[world] if s["creature_id"] in units)
             self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
+            heights = {(s["creature_id"], s["position"][0], s["position"][2]): s["position"][1]
+                       for s in zones[world] if s["creature_id"] in units}
+            for unit, x, z, *y in stay:
+                if y:
+                    self.assertEqual(heights[(unit, x, z)], y[0], (world, unit, x, z))
 
 
 class Share(unittest.TestCase):

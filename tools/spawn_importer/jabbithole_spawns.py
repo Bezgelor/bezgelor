@@ -130,7 +130,7 @@ units per captured spawn there):
      name, so each unit got them more than once. `SHARED_PLACES` has such units with the spawns that stay: step 2's
      rule over the sightings of all of them together gives the places, and a recording how many stand on one.
      `share_places` leaves out the others and puts a spawn that stays on its spot, for units that came to stand in each
-     other.
+     other. One unit by itself is listed there when some of its places lay inside the ground.
 
   12. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
       Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
@@ -1136,7 +1136,7 @@ def add_plural_names(zone, tables, plural=PLURAL_NAMES):
 
 
 # Step 11: units that stood on the same places, by (world, their Creature2 ids): the spawns that stay, (Creature2, x, z),
-# with the floor's y in the client's map as a fourth where step 2's height is half a metre under it.
+# with the floor's y in the client's map as a fourth where step 2's height is half a metre or more under it.
 SHARED_PLACES = {
     # The Augmented of the Kinetic Enhancement Lab (quests 7090 and 7091): Human 34081, Granok 34082, Aurin 34083, Mordesh
     # 34084. The archive has all four on the same places of the west room, and Human and Mordesh on those of the middle
@@ -1190,6 +1190,19 @@ SHARED_PLACES = {
         # the halls above the lab
         (33987, -28649.0, -29407.0), (33987, -28688.0, -29431.0), (33987, -28656.0, -29479.0),
         (33987, -28671.0, -29515.0), (33987, -28654.0, -29444.0)],
+    # Iridescent Crystal, "ANALYSIS: Crystal Healing" (quests 7086 and 7092, #2458), a crystal that stands still. Seven of
+    # the 21 places step 2 gives lay 1.5 to 6.6 m under the ground with no cave there: nobody could see or target those. They
+    # are put on the nearest spot of the client's map where a player can stand, 0.7 to 4.1 m away seen from above. Two more,
+    # half a metre in the ground, are on it. The others keep their place and height.
+    (1658, (34077,)): [
+        (34077, -28675.5, -29132.0, -746.2), (34077, -28696.5, -28969.5, -729.8), (34077, -28598.5, -29184.0, -739.1),
+        (34077, -28595.5, -29113.5, -745.6), (34077, -28564.0, -28930.0, -726.6), (34077, -28538.5, -29077.0, -749.8),
+        (34077, -28147.0, -29228.0, -720.0),
+        (34077, -28654.0, -28898.0, -716.0), (34077, -28568.0, -28898.0, -719.0),
+        (34077, -28787.0, -29067.0), (34077, -28785.0, -29007.0), (34077, -28703.0, -29074.0),
+        (34077, -28613.0, -28954.0), (34077, -28525.0, -29125.0), (34077, -28392.0, -29051.0),
+        (34077, -28356.0, -28740.0), (34077, -28354.0, -28882.0), (34077, -28350.0, -29134.0),
+        (34077, -28302.0, -29275.0), (34077, -28226.0, -28890.0), (34077, -28142.0, -28956.0)],
 }
 SHARE_REACH = 6.0   # a spawn this near (seen from above) can be put on a spot of SHARED_PLACES
 
