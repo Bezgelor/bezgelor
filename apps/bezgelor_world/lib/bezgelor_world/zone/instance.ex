@@ -16625,6 +16625,12 @@ defmodule BezgelorWorld.Zone.Instance do
     state
   end
 
+  # One step of a scripted counter (`{:award_step, player, id}`).
+  defp script_effect(state, {:award_step, guid, achievement_id}) do
+    publish_progress(state, guid, {:scripted_step, achievement_id})
+    state
+  end
+
   defp script_effect(state, {:award, guid, achievement_id, bit}) do
     publish_progress(state, guid, {:scripted_bit, achievement_id, bit})
     state

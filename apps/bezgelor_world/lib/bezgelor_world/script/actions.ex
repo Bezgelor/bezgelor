@@ -381,6 +381,8 @@ defmodule BezgelorWorld.Script.Actions do
       which nothing in the event stream completes) to the players of `player`; one already
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
+    * `{:award_step, player, achievement_id}` - one step of a scripted counter (type 12 with a `value`), which
+      completes at its value
     * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
       spell (a creature's own materialise or dissolve visual); everybody in the zone is sent it, with
       `{:visual_effect, who, visual_effect_id, range}` the players within `range` of the creature
@@ -445,7 +447,7 @@ defmodule BezgelorWorld.Script.Actions do
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot take_item give_credits mail stand_state
             keep_stand_state keep_scale
-            bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
+            bring_in award award_step touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."
   def verbs, do: @verbs
