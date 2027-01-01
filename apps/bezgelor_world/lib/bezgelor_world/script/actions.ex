@@ -141,7 +141,8 @@ defmodule BezgelorWorld.Script.Actions do
       drop too; it stays so at the end (`:settle` puts the unit on the ground again)
     * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
       sample puts it at the position looking at the point; several are one motion through them;
-      `{:pose, who, samples, :still}` carries it (no movement animation of its own)
+      `{:pose, who, samples, :still}` carries it (no movement animation of its own), and
+      `{:pose, who, samples, :as_turned}` carries it with the rotation it was spawned with, `roll:` too
     * `{:leave, who}` - gone for everyone, as with `:despawn`, but a unit of the world is back at its place, as a new one, after the
       respawn time of its rank, as when a spell's DespawnUnit effect takes it (`BezgelorWorld.Spell.UnitEffects`)
     * `{:stop, who}`

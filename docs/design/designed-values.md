@@ -30120,6 +30120,29 @@ test/bezgelor_world/script/ravenok_racer_test.exs. Sources: the client's tables 
   the countdown, who is off the ravenok at one of its panels is out. The parked Runt and the camp's own three birds are out of a racer's view until then.
   Status: as marked.
 
+## Dan's Dancer Evolution! (challenge 1005)
+
+GitHub #1582. Where: `Scripts.DanceMachine`, `Challenge` (`reached?/2`), test/challenges/dance_machine_test.exs. The dance
+machine (Creature2 52873) in the Lair of the Black Hoods in Thayd. No recording of a dance is known.
+
+- **From the client:** the use of the machine (Spell4 58836) puts the player on the pad and holds them there; the four
+  buttons (ActionBarShortcutSet 478, shown by Spell4 56015: Left, Down, Up, Right); an arrow of its own colour for each direction
+  (Creature2 47947 to 47950); the medals for 20, 25 and 30: reference. The four arrows on the screen are in the
+  world capture, and point left, down, up and right in the order of the buttons: reference.
+- **The dance lasts 33 s.** Basis: derived. The bar and the hold last that long, each while the challenge runs.
+- **An arrow rises to the arrow on the screen that points as it does, and the button is to be pressed as it arrives.** Basis: derived.
+  The client has units named "Green Start" and "Green Top" for each colour, so an arrow goes from a start to a top; where the
+  starts were is not known.
+- **38 arrows, the first 2 s after the start, then one each 0.75 s, each in a lane by chance; each rises 6 m in 2.5 s.** Basis:
+  designed. They fill the 33 s, and gold leaves eight to miss.
+- **A press counts from 0.35 s before to 0.5 s after the arrow is at its top.** Basis: designed; later rather than earlier, as
+  the press of a player comes in late by the way to the server and back. Of two arrows in a lane the nearer one counts.
+- **A press of another button takes the arrow that is due, without a point.** Basis: designed, so that pressing all four
+  buttons all the time earns no medal. A press with no arrow due does nothing.
+- **Each dancer sees their own arrows alone, and the camera turns to the screen 1.5 s after the start.** Basis: designed.
+- **A run begun from the challenge log or by a group member's offer begins again, with a full clock, at the machine.** Basis: designed.
+  Status: as marked; not checked in a client yet.
+
 ## The vista and challenge trampolines
 
 - **The jump pads of A View of Thayd and the Airbooms of Explosive Ascent launch any player who steps on one**

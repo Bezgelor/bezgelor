@@ -1723,6 +1723,13 @@
    "basis": "Retail recording: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 35', 2018-11-22, https://www.youtube.com/watch?v=yfWlym6QxtE&t=8768. Timer at the start: 10:00; 10:00 at 44% (kills started it and counted) from the banner's first frame at 8768.75 (none at 8768.5, 4 fps) to 8769.25, 9:58 at 8769.5."
   },
   {
+   "id": 1005,
+   "name": "Dan's Dancer Evolution!",
+   "duration_ms": 33000,
+   "provenance": "derived",
+   "basis": "The client's own rows: the dance's action bar (Spell4 56015, effect 133706) and the hold on the pad (Spell4 58836, effect 141445) each last 33 s, on the condition that this challenge runs (Prerequisite 30377). No recording of a run is known."
+  },
+  {
    "id": 1013,
    "name": "Between a Rock and a Hot Place",
    "duration_ms": 120000,

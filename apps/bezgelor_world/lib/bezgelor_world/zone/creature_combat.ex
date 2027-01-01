@@ -2405,10 +2405,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @doc """
   `script_pose/3`; with `still: true` the unit is carried through the motion: its state is set to none, so it makes no
   movement of its own. With `off_ground: true` it runs through it at the heights given: Move without the ground bit, where
-  the client otherwise draws a runner on the ground under it (a leap from a peak).
+  the client otherwise draws a runner on the ground under it (a leap from a peak). With `as_turned: true` it keeps the
+  rotation it has, its roll too, whatever its samples look at (an arrow on a wall).
   """
   def script_pose(c, [{_, position, look}], _now, opts) do
-    rotation = look_rotation(position, look, c.entity.rotation)
+    rotation = posed_rotation(position, look, c.entity.rotation, opts)
 
     # (a carried unit has no state from the first: the same before a motion as after it)
     send_commands(c, free(c, [rotation]) ++ if(opts[:still], do: [%{type: :set_state, state: 0}], else: []) ++ [
@@ -2428,7 +2429,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     {rotations, _} =
       Enum.map_reduce(samples, c.entity.rotation, fn {at, position, look}, last ->
-        rotation = look_rotation(position, look, last)
+        rotation = posed_rotation(position, look, last, opts)
         {{rem(clock + at, 0x1_0000_0000), rotation}, rotation}
       end)
 
@@ -2493,6 +2494,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     tilted? = Enum.any?(rotations ++ [c.entity.rotation || {0.0, 0.0, 0.0}], fn {_, pitch, _} -> abs(pitch) > 0.01 end)
     if tilted?, do: [%{type: :set_mode, mode: @mode_free}], else: []
   end
+
+  defp posed_rotation(position, look, last, opts),
+    do: if(opts[:as_turned], do: last, else: look_rotation(position, look, last))
 
   # The rotation that looks from a position at a point: forward is -Z at yaw 0, the pitch is the angle above
   # the horizontal; straight above or below, the yaw it had.

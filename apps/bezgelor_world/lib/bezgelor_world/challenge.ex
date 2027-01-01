@@ -119,6 +119,8 @@ defmodule BezgelorWorld.Challenge do
   @careful_descent 415
   # Bull's-Eye!: a landing gives one medal at most (55 of 50 stays bronze until the next; recordings, designed-values.md).
   @bulls_eye 621
+  # "Dan's Dancer Evolution!"
+  @dancer_evolution 1005
   # "IMBUEMENT: An Urnest Request" (quest 9306)
   @urnest_request 1054
   @careful_descent_objective 250_553
@@ -2023,6 +2025,10 @@ defmodule BezgelorWorld.Challenge do
   # "Land in the center of the pond after being fired out of the XAS Retrofitted Cannon": the cannon's script counts each
   # landing (`BezgelorWorld.Scripts.XasCannon`); being in the pond is none.
   defp reached?(%{id: @bulls_eye}, _ctx), do: false
+
+  # "Test your dance skills on Dan's Dancer Evolution machine": its indicator is the room, where the player stands all the
+  # while; the machine's script counts the steps (`BezgelorWorld.Scripts.DanceMachine`).
+  defp reached?(%{id: @dancer_evolution}, _ctx), do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a
