@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Scripts.EverstarRadioactivePoolsTest do
   @moduletag :no_client_data
   @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
+  alias BezgelorWorld.Hazard
   alias BezgelorWorld.Scripts.EverstarRadioactivePools
   alias BezgelorWorld.Zone.Instance
 
@@ -85,5 +86,63 @@ defmodule BezgelorWorld.Scripts.EverstarRadioactivePoolsTest do
 
     refute Enum.any?(collect_packets(300), &match?({:server_hazard_list, _}, &1))
     assert {max, max} = health(zone, guid)
+  end
+
+  defp meter(zone, guid), do: script_state(zone, "EverstarRadioactivePools").meters[guid]
+
+  # Our choice: the poison's Damage row runs while the poison is held, but outside a pool it does no damage.
+  @tag skip: @needs_client_data
+  test "who steps out is hurt no more, and stepping back in goes on from where the meter stands",
+       %{zone: zone} do
+    guid = enter(zone, connection(), position: @pool, health: 10_000)
+    hold_timers(zone, script(zone, "EverstarRadioactivePools").id)
+
+    # Ten seconds: a meter of 20, over the first threshold.
+    before = (meter(zone, guid) || %{value: 0.0}).value
+    pulse(zone, 10)
+    assert %{value: full, tier: 1} = meter(zone, guid)
+    assert full == before + 20.0
+    {inside, max} = health(zone, guid)
+    assert inside < max
+
+    # Three seconds outside: the meter goes down and is still over the threshold, the health does not.
+    :ok = Instance.update_entity_position(zone, guid, @dry)
+    pulse(zone, 3)
+    assert %{value: outside, tier: 1} = meter(zone, guid)
+    assert outside == full - 6.0
+    {rested, _} = health(zone, guid)
+    assert rested >= inside
+
+    # Back in: on from there, and it hurts at once.
+    :ok = Instance.update_entity_position(zone, guid, @pool)
+    {again, _} = health(zone, guid)
+    pulse(zone, 5)
+    assert %{value: back} = meter(zone, guid)
+    assert back == outside + 10.0
+    {hurt, _} = health(zone, guid)
+    assert hurt < again
+    assert script_errors(zone) == []
+  end
+
+  # Seconds in a pool => the part of the maximum health they cost, by the client's rows.
+  defp cost(seconds) do
+    entry = Hazard.entry(190)
+
+    {_, cost} =
+      Enum.reduce(1..seconds, {nil, 0.0}, fn _, {meter, cost} ->
+        {meter, actions} = Hazard.step(entry, meter, true)
+        {meter, cost + Enum.sum(for({:damage, f} <- actions, do: f))}
+      end)
+
+    cost
+  end
+
+  @tag skip: @needs_client_data
+  test "crossing a pool costs little, and it takes 36 s to die in one" do
+    assert cost(4) == 0.0
+    assert_in_delta cost(10), 0.12, 0.001
+    assert_in_delta cost(15), 0.22, 0.001
+    assert_in_delta cost(35), 0.95, 0.001
+    assert_in_delta cost(36), 1.0, 0.001
   end
 end

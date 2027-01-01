@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Hazard do
   goes down at the rate it goes up (the table says only one rate); a threshold's spell runs while
   the meter is at or above it and below the next; its damage is dealt here once a second, from
   its Damage row, rather than by the spell (a player's spell on themselves deals them no damage);
+  who is not exposed is not hurt (`BezgelorWorld.Hazard.Meter` leaves the damage out);
   the hazard's `CurrentThreshold` is the number of thresholds reached; it is removed once the
   meter is empty again.
   """
