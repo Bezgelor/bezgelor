@@ -544,7 +544,7 @@
   "creature_spawns_jabbithole.json": {
    "area": "Open world and spawns: Creature spawns",
    "provenance": "derived",
-   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar). The creatures that were within 0.6 m of the terrain or 0.5 m of a building's or a prop's floor in the client's collision geometry have that floor's height (floor_heights.py)."
+   "basis": "Farside (world 1421), the Northern Wastes (world 1658), Star-Comm Basin (world 2979) and the Crimson Badlands (world 2997), which NexusForever has no capture of: the Jabbithole archive's retail sightings clustered into spawn places by tools/spawn_importer/jabbithole_spawns.py (median 1.1 m from a captured spawn in Whitevale and Ellevar). The creatures that were within 0.6 m of the terrain or 0.5 m of a building's or a prop's floor in the client's collision geometry have that floor's height, and so do the things of which that floor hid at least half (floor_heights.py)."
   },
   "scan_targets_reference.json": {
    "area": "Quests and paths: Path missions",

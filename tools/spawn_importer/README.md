@@ -48,7 +48,8 @@ anchors, mines, vortexes (`leave_out_transients`).
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit
-another file or a test names by its exact place. It needs the client's files and changes nothing the second time.
+another file or a test names by its exact place. A thing (entity type 10) goes on its floor only when that hides at least half of its
+model, as it did a page or a datapad. It needs the client's files and changes nothing the second time.
 
 ## Credit
 

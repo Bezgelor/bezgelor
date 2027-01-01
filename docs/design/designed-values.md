@@ -13158,6 +13158,10 @@ The archive's heights are whole metres, so the sighted creatures stood up to hal
 within 0.6 m or the floor of a building or a prop within 0.5 m (2026-12-28, #1291, `tools/spawn_importer/floor_heights.py`; derived, the limits ours). As they
 were stay who hovers or swims, a kind of which more than half has no floor that near (it floats), who would be in a prop, objects of
 other entity types, and the units that another data file or a test names by the exact place.
+Since 2027-01-01 (#4484) a thing (entity type 10) gets its floor's height too when the floor would hide at least half of its model: the
+client does not raise a unit out of the terrain, so a page (0.06 m), a datapad (0.07 m) or the Skeech Remains (0.13 m) half a metre low could
+be used and not seen. 98 things: 62 of Farside, 34 of Star-Comm Basin, 2 of the Crimson Badlands. The height of a model is that of its
+collision shape times the scales of its look and its Creature2 row; a thing without a shape stays. Derived; the half is ours.
 Sightings of two units with one name (2026-12-20, #2686): the archive keys a creature by its name, so one unit had the
 sightings of both, often one faction's of the other's. A quest's unit that stood nowhere gets its own back
 (`tools/spawn_importer/jabbithole_spawns.py`, step 5; provenance derived): those inside its step's marker, or all when

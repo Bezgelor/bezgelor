@@ -2134,7 +2134,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4015.0,
-      -722.5,
+      -722.19,
       -5560.0
      ],
      "rotation": [
@@ -18694,7 +18694,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1031.0,
-      -951.5,
+      -951.0,
       -1633.0
      ],
      "rotation": [
@@ -18786,7 +18786,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1100.0,
-      -963.5,
+      -963.38,
       -1486.0
      ],
      "rotation": [
@@ -18809,7 +18809,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1104.0,
-      -960.5,
+      -960.0,
       -1595.0
      ],
      "rotation": [
@@ -18901,7 +18901,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1184.0,
-      -964.5,
+      -964.0,
       -1702.0
      ],
      "rotation": [
@@ -18924,7 +18924,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1186.0,
-      -960.5,
+      -960.38,
       -1394.0
      ],
      "rotation": [
@@ -18993,7 +18993,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4323.0,
-      -685.5,
+      -685.15,
       -1537.0
      ],
      "rotation": [
@@ -34449,7 +34449,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3862.0,
-      -1304.5,
+      -1304.12,
       -1338.0
      ],
      "rotation": [
@@ -34518,7 +34518,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3911.0,
-      -1288.5,
+      -1288.04,
       -1440.0
      ],
      "rotation": [
@@ -34587,7 +34587,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3978.0,
-      -1285.5,
+      -1285.07,
       -1408.0
      ],
      "rotation": [
@@ -34610,7 +34610,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3987.0,
-      -1288.5,
+      -1288.06,
       -1447.0
      ],
      "rotation": [
@@ -34840,7 +34840,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4095.0,
-      -1288.5,
+      -1288.09,
       -1341.0
      ],
      "rotation": [
@@ -38037,7 +38037,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3387.0,
-      -727.5,
+      -727.12,
       -5677.0
      ],
      "rotation": [
@@ -38083,7 +38083,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3584.0,
-      -735.5,
+      -735.12,
       -6022.0
      ],
      "rotation": [
@@ -38106,7 +38106,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3721.0,
-      -746.5,
+      -746.38,
       -5454.0
      ],
      "rotation": [
@@ -38129,7 +38129,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3747.0,
-      -747.5,
+      -747.31,
       -5478.0
      ],
      "rotation": [
@@ -38175,7 +38175,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4262.0,
-      -737.5,
+      -737.25,
       -5956.0
      ],
      "rotation": [
@@ -57725,7 +57725,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3973.0,
-      -942.5,
+      -942.09,
       -1495.0
      ],
      "rotation": [
@@ -62187,7 +62187,7 @@
      "quest_checklist_idx": 0,
      "position": [
       889.0,
-      -962.5,
+      -962.31,
       -1824.0
      ],
      "rotation": [
@@ -85555,7 +85555,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5146.0,
-      -459.5,
+      -459.25,
       -11634.0
      ],
      "rotation": [
@@ -85578,7 +85578,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5150.0,
-      -459.5,
+      -459.25,
       -11762.0
      ],
      "rotation": [
@@ -85601,7 +85601,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5219.0,
-      -435.5,
+      -435.33,
       -11925.0
      ],
      "rotation": [
@@ -85624,7 +85624,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5229.0,
-      -459.5,
+      -459.25,
       -11650.0
      ],
      "rotation": [
@@ -85647,7 +85647,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5264.0,
-      -459.5,
+      -459.25,
       -11927.0
      ],
      "rotation": [
@@ -85693,7 +85693,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5344.0,
-      -459.5,
+      -459.25,
       -11965.0
      ],
      "rotation": [
@@ -85716,7 +85716,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5388.0,
-      -459.5,
+      -459.12,
       -12004.0
      ],
      "rotation": [
@@ -85785,7 +85785,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5437.0,
-      -459.5,
+      -459.06,
       -11958.0
      ],
      "rotation": [
@@ -85854,7 +85854,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5540.0,
-      -459.5,
+      -459.25,
       -11951.0
      ],
      "rotation": [
@@ -85877,7 +85877,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5613.0,
-      -459.5,
+      -459.25,
       -11964.0
      ],
      "rotation": [
@@ -85946,7 +85946,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5696.0,
-      -459.5,
+      -459.12,
       -11954.0
      ],
      "rotation": [
@@ -86015,7 +86015,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5761.0,
-      -459.5,
+      -459.25,
       -12001.0
      ],
      "rotation": [
@@ -86107,7 +86107,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5929.0,
-      -435.5,
+      -435.29,
       -11901.0
      ],
      "rotation": [
@@ -86130,7 +86130,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5934.0,
-      -459.5,
+      -459.25,
       -11621.0
      ],
      "rotation": [
@@ -86153,7 +86153,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5983.0,
-      -459.5,
+      -459.25,
       -11750.0
      ],
      "rotation": [
@@ -86176,7 +86176,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5984.0,
-      -459.5,
+      -459.25,
       -11638.0
      ],
      "rotation": [
@@ -86199,7 +86199,7 @@
      "quest_checklist_idx": 0,
      "position": [
       6022.0,
-      -459.5,
+      -459.25,
       -11694.0
      ],
      "rotation": [
@@ -93858,7 +93858,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1152.0,
-      -963.5,
+      -963.06,
       -1623.0
      ],
      "rotation": [
@@ -93881,7 +93881,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1191.0,
-      -920.5,
+      -920.26,
       -1434.0
      ],
      "rotation": [
@@ -93927,7 +93927,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1792.0,
-      -867.5,
+      -867.12,
       -1511.0
      ],
      "rotation": [
@@ -98573,7 +98573,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2976.0,
-      -715.5,
+      -715.08,
       -2072.0
      ],
      "rotation": [
@@ -98596,7 +98596,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2978.0,
-      -715.5,
+      -715.08,
       -2009.0
      ],
      "rotation": [
@@ -98619,7 +98619,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2983.0,
-      -715.5,
+      -715.08,
       -1074.0
      ],
      "rotation": [
@@ -98642,7 +98642,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2986.0,
-      -715.5,
+      -715.08,
       -1013.0
      ],
      "rotation": [
@@ -99930,7 +99930,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3152.0,
-      -680.5,
+      -680.0,
       -5371.0
      ],
      "rotation": [
@@ -100045,7 +100045,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4001.0,
-      -666.5,
+      -666.0,
       -6500.0
      ],
      "rotation": [
@@ -103955,7 +103955,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3957.0,
-      -723.5,
+      -723.03,
       -1253.0
      ],
      "rotation": [
@@ -104001,7 +104001,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3987.0,
-      -723.5,
+      -723.03,
       -1223.0
      ],
      "rotation": [
@@ -104162,7 +104162,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4375.0,
-      -940.5,
+      -940.0,
       -1824.0
      ],
      "rotation": [
@@ -104622,7 +104622,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1865.0,
-      -728.5,
+      -728.02,
       -1165.0
      ],
      "rotation": [
@@ -104668,7 +104668,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1913.0,
-      -728.5,
+      -728.02,
       -1206.0
      ],
      "rotation": [
@@ -104691,7 +104691,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1987.0,
-      -720.5,
+      -720.02,
       -1863.0
      ],
      "rotation": [
@@ -104737,7 +104737,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2005.0,
-      -720.5,
+      -720.02,
       -1841.0
      ],
      "rotation": [
@@ -107727,7 +107727,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3862.0,
-      -738.5,
+      -738.0,
       -5401.0
      ],
      "rotation": [
@@ -108877,7 +108877,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5772.0,
-      -13.5,
+      -13.0,
       -12008.0
      ],
      "rotation": [
@@ -111430,7 +111430,7 @@
      "quest_checklist_idx": 0,
      "position": [
       5799.0,
-      -10.5,
+      -10.1,
       -11986.0
      ],
      "rotation": [
@@ -114259,7 +114259,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3024.0,
-      -715.5,
+      -715.08,
       -1066.0
      ],
      "rotation": [
@@ -126955,7 +126955,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3391.0,
-      -841.5,
+      -841.38,
       -5810.0
      ],
      "rotation": [
@@ -131946,7 +131946,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4441.0,
-      -717.5,
+      -717.06,
       -6315.0
      ],
      "rotation": [
@@ -138524,7 +138524,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3891.0,
-      -946.5,
+      -946.0,
       -1592.0
      ],
      "rotation": [
@@ -142020,7 +142020,7 @@
      "quest_checklist_idx": 0,
      "position": [
       2022.0,
-      -720.5,
+      -720.02,
       -1844.0
      ],
      "rotation": [
@@ -144918,7 +144918,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1657.0,
-      -880.5,
+      -880.31,
       -1727.0
      ],
      "rotation": [
@@ -145792,7 +145792,7 @@
      "quest_checklist_idx": 0,
      "position": [
       1350.0,
-      -870.5,
+      -870.03,
       -1296.0
      ],
      "rotation": [
@@ -224670,7 +224670,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -301.0,
-      -1073.5,
+      -1073.04,
       -43.0
      ],
      "rotation": [
@@ -225452,7 +225452,7 @@
      "quest_checklist_idx": 0,
      "position": [
       152.0,
-      -1073.5,
+      -1073.04,
       -12.0
      ],
      "rotation": [
@@ -225521,7 +225521,7 @@
      "quest_checklist_idx": 0,
      "position": [
       174.0,
-      -1073.5,
+      -1073.04,
       9.0
      ],
      "rotation": [
@@ -225567,7 +225567,7 @@
      "quest_checklist_idx": 0,
      "position": [
       188.0,
-      -1073.5,
+      -1073.04,
       -49.0
      ],
      "rotation": [
@@ -225613,7 +225613,7 @@
      "quest_checklist_idx": 0,
      "position": [
       212.0,
-      -1073.5,
+      -1073.04,
       -11.0
      ],
      "rotation": [
@@ -226832,7 +226832,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -219.0,
-      -1075.5,
+      -1075.19,
       235.0
      ],
      "rotation": [
@@ -226924,7 +226924,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -170.0,
-      -1087.5,
+      -1087.25,
       138.0
      ],
      "rotation": [
@@ -227062,7 +227062,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -99.0,
-      -1089.5,
+      -1089.12,
       -141.0
      ],
      "rotation": [
@@ -227085,7 +227085,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -77.0,
-      -1089.5,
+      -1089.31,
       179.0
      ],
      "rotation": [
@@ -227108,7 +227108,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -4.0,
-      -1084.5,
+      -1084.38,
       164.0
      ],
      "rotation": [
@@ -227292,7 +227292,7 @@
      "quest_checklist_idx": 0,
      "position": [
       102.0,
-      -1090.5,
+      -1090.44,
       -27.0
      ],
      "rotation": [
@@ -227361,7 +227361,7 @@
      "quest_checklist_idx": 0,
      "position": [
       138.0,
-      -1073.5,
+      -1073.31,
       -149.0
      ],
      "rotation": [
@@ -227384,7 +227384,7 @@
      "quest_checklist_idx": 0,
      "position": [
       143.0,
-      -1083.5,
+      -1083.38,
       -67.0
      ],
      "rotation": [
@@ -227407,7 +227407,7 @@
      "quest_checklist_idx": 0,
      "position": [
       198.0,
-      -1078.5,
+      -1078.31,
       127.0
      ],
      "rotation": [
@@ -228051,7 +228051,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -46.0,
-      -1079.5,
+      -1079.25,
       276.0
      ],
      "rotation": [
@@ -228304,7 +228304,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -399.0,
-      -1080.5,
+      -1080.34,
       -17.0
      ],
      "rotation": [
@@ -228327,7 +228327,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -348.0,
-      -1080.5,
+      -1080.32,
       -105.0
      ],
      "rotation": [
@@ -228350,7 +228350,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -338.0,
-      -1080.5,
+      -1080.32,
       83.0
      ],
      "rotation": [
@@ -228373,7 +228373,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -328.0,
-      -1080.5,
+      -1080.34,
       42.0
      ],
      "rotation": [
@@ -228396,7 +228396,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -320.0,
-      -1080.5,
+      -1080.33,
       -166.0
      ],
      "rotation": [
@@ -228419,7 +228419,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -314.0,
-      -1080.5,
+      -1080.35,
       -85.0
      ],
      "rotation": [
@@ -228442,7 +228442,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -297.0,
-      -1080.5,
+      -1080.34,
       97.0
      ],
      "rotation": [
@@ -228465,7 +228465,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -296.0,
-      -1080.5,
+      -1080.33,
       -111.0
      ],
      "rotation": [
@@ -228488,7 +228488,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -281.0,
-      -1080.5,
+      -1080.35,
       -144.0
      ],
      "rotation": [
@@ -228511,7 +228511,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -267.0,
-      -1080.5,
+      -1080.31,
       -272.0
      ],
      "rotation": [
@@ -228534,7 +228534,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -249.0,
-      -1080.5,
+      -1080.34,
       -205.0
      ],
      "rotation": [
@@ -228557,7 +228557,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -217.0,
-      -1073.5,
+      -1073.25,
       -204.0
      ],
      "rotation": [
@@ -228580,7 +228580,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -172.0,
-      -1073.5,
+      -1073.07,
       -240.0
      ],
      "rotation": [
@@ -228603,7 +228603,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -158.0,
-      -1073.5,
+      -1073.25,
       -188.0
      ],
      "rotation": [
@@ -233433,7 +233433,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -139.0,
-      -1071.5,
+      -1071.19,
       302.0
      ],
      "rotation": [
@@ -233479,7 +233479,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -125.0,
-      -1087.5,
+      -1087.08,
       177.0
      ],
      "rotation": [
@@ -233525,7 +233525,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -111.0,
-      -1087.5,
+      -1087.08,
       155.0
      ],
      "rotation": [
@@ -233709,7 +233709,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -28.0,
-      -1089.5,
+      -1089.25,
       145.0
      ],
      "rotation": [
@@ -233870,7 +233870,7 @@
      "quest_checklist_idx": 0,
      "position": [
       19.0,
-      -1083.5,
+      -1083.12,
       147.0
      ],
      "rotation": [
@@ -243234,7 +243234,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -21977.0,
-      -1057.5,
+      -1057.14,
       -27955.0
      ],
      "rotation": [
@@ -269937,7 +269937,7 @@
      "quest_checklist_idx": 0,
      "position": [
       -21977.0,
-      -1057.5,
+      -1057.14,
       -27955.0
      ],
      "rotation": [
