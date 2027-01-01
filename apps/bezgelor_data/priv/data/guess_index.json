@@ -7642,6 +7642,7 @@
   "51083": {"guesses":[{"what":"drops"}]},
   "51092": {"guesses":[{"what":"drops"}]},
   "51111": {"guesses":[{"what":"drops"}]},
+  "51118": {"instance":"drusera-micro-instance-3","guesses":[{"what":"the fight as a whole","basis":"The place is a guess: no table places the unit and no capture has it."}],"placed":[1,1],"name":{"text_id":465657}},
   "51126": {"guesses":[{"what":"drops"}]},
   "51129": {"guesses":[{"what":"drops"}]},
   "51130": {"guesses":[{"what":"drops"}]},
