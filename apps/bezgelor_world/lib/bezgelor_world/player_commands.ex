@@ -26,6 +26,18 @@ defmodule BezgelorWorld.PlayerCommands do
 
   @verbs ~w(bug idea remember stuck where leave why known progress guess wip news)
 
+  @doc """
+  What a player types where `/c` is a chat channel of the client's language: the client looks in the channels'
+  words first, so the line never reaches the server (a player reports that `/c` is the shout in the French client,
+  #2330). A `!` line is ordinary chat, whatever the channels are called, so it comes first; `/cc` is the client's second
+  name for `/c`, unless the language uses that word for a channel too (docs/research/2026-10-14-slash-commands.md).
+  """
+  @spec other_ways() :: String.t()
+  def other_ways,
+    do:
+      "If /c is a chat channel in your game's language (a player reports that it shouts in French), press Enter " <>
+        "and type !stuck instead. /cc stuck may work as well."
+
   @doc "The verbs of the commands for everyone."
   @spec verbs() :: [String.t()]
   def verbs, do: @verbs

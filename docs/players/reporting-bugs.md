@@ -10,7 +10,9 @@ installed, there is a third: a short step-by-step window that sends the same rep
 
 ## The quick way: `/c bug` in chat
 
-Type `/c bug` and press Enter ([typing commands](typing-commands.md)). The game asks you a few short questions. You
+Type `/c bug` and press Enter ([typing commands](typing-commands.md)). If `/c` shouts instead, as a player
+reports of the French game, press Enter and type `!bug` ([more](typing-commands.md#if-c-is-a-chat-channel-in-your-language)).
+The game asks you a few short questions. You
 answer by typing `/c bug` followed by a number from the list, or by `/c bug` followed by your own
 words.
 

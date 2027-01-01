@@ -5,7 +5,9 @@ standing still, the game moves you to a safe place nearby.
 
 ## How it works
 
-Type `/c stuck` and press Enter ([typing commands](typing-commands.md)).
+Type `/c stuck` and press Enter ([typing commands](typing-commands.md)). If `/c` shouts instead, as
+a player reports of the French game, press Enter and type `!stuck`
+([more](typing-commands.md#if-c-is-a-chat-channel-in-your-language)).
 
 ```
 You:  /c stuck

@@ -55,6 +55,19 @@ defmodule BezgelorPortalWeb.HelpControllerTest do
     assert html =~ ~s(href="/help/reporting-bugs")
   end
 
+  test "the guides say what to type where /c is a chat channel, and link to it", %{conn: conn} do
+    html = conn |> get("/help/typing-commands") |> html_response(200)
+    assert html =~ "!why quest"
+    assert html =~ "/cc stuck"
+    assert html =~ ~s(id="if-c-is-a-chat-channel-in-your-language")
+
+    for {slug, command} <- [{"reporting-bugs", "!bug"}, {"getting-unstuck", "!stuck"}] do
+      html = conn |> get("/help/#{slug}") |> html_response(200)
+      assert html =~ command
+      assert html =~ ~s(href="/help/typing-commands#if-c-is-a-chat-channel-in-your-language")
+    end
+  end
+
   test "the travelling guide renders with its title", %{conn: conn} do
     html = conn |> get("/help/getting-around") |> html_response(200)
     assert title(html) == "Getting around · Help · Bezgelor"

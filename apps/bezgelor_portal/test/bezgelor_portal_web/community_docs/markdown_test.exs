@@ -149,6 +149,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.MarkdownTest do
 
     test "game_command?/1 looks at the first word only" do
       assert Markdown.game_command?("/c bug")
+      assert Markdown.game_command?("/cc stuck")
       assert Markdown.game_command?("/fk")
       refute Markdown.game_command?("/cheat")
       refute Markdown.game_command?("c /c")

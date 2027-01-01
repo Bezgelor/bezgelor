@@ -97,6 +97,11 @@ found on this path. No channel or addon uses `c` (Society commands are `c1`...).
 handles ClientCheat by passing the text to its command manager, the same path as its chat
 commands.
 
+**Other languages (#2330).** `SplitInput` looks in the chat channels before the console commands (step 2 above), and
+the channels' words are localized. A French player reports that `/c` is the shout there; the French text file has
+not been read. `/cc` has the same handler and sends the same message, so it is the way in where `c` is taken,
+unless a language uses `cc` for a channel as well (no English channel does; not read for the others).
+
 ## 4. Typing `!`
 
 Nothing in the stock UI puts `!` into a closed chat box; the default input maps

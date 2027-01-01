@@ -108,6 +108,16 @@ defmodule BezgelorWorld.GuessTest do
     refute help =~ "/c wip"
   end
 
+  # A player reports that /c is the shout in the French client (#2330): !help is what such a player can type.
+  test "the chat handler's !help names ! and /cc for a language that uses /c itself" do
+    {[{:server_chat, payload}], _state} =
+      BezgelorWorld.Handler.ClientChatHandler.command("help", %{session_data: %{character_id: 1}})
+
+    help = system_text(payload)
+    assert help =~ "/cc stuck"
+    assert help =~ "!stuck"
+  end
+
   # The text of a System-channel ServerChat, up to and including the wide string.
   defp system_text(payload) do
     {:ok, 2, r} = PacketReader.read_bits(PacketReader.new(payload), 14)
