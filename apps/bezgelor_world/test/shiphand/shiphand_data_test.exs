@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Shiphand.DataTest do
   @moduledoc """
   The data of the six shiphand missions (Fragment Zero, Infestation, Rage Logic, Space Madness, Deep Space Exploration,
-  The Gauntlet): the instance documents are valid, every definition names objectives its event has, every phase of the
+  The Gauntlet) and of Quiet Downs, the Shade's Eve mission of the same shape: the instance documents are valid, every definition names objectives its event has, every phase of the
   definition has creatures, every creature and spell the documents name exists in the client's tables, the bosses are in
   their phases, every record carries its provenance and basis, and the map and event scripts are bound.
   """
@@ -18,7 +18,8 @@ defmodule BezgelorWorld.Shiphand.DataTest do
     {1627, "rage-logic", 214, [213, 214], BezgelorWorld.Scripts.RageLogic},
     {2149, "space-madness", 390, [390], BezgelorWorld.Scripts.SpaceMadness},
     {2188, "deep-space-exploration", 447, [447], BezgelorWorld.Scripts.DeepSpaceExploration},
-    {2183, "the-gauntlet", 446, [446], BezgelorWorld.Scripts.TheGauntlet}
+    {2183, "the-gauntlet", 446, [446], BezgelorWorld.Scripts.TheGauntlet},
+    {3044, "quiet-downs", 597, [597], BezgelorWorld.Scripts.QuietDowns}
   ]
 
   @classes ~w(derived reference guess)

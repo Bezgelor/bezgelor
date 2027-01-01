@@ -11789,6 +11789,49 @@
      "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800), place and facing. Its height is not the marker's -834.297 but the city's ground there, -839.71 (the server's terrain reads -839.705): the marker stands on the holiday ground of Shindig Hollow, which the city does not show, and the teleporter hung 5.4 m in the air. Back to -834.297 when that ground is shown."
     }
    ]
+  },
+  "shades_eve": {
+   "spawns": [
+    {
+     "world_id": 22,
+     "creature_id": 66037,
+     "entity_type": 0,
+     "position": [
+      -3469.5,
+      -884.96,
+      -992.2
+     ],
+     "rotation": [
+      2.885,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 50,
+     "provenance": "guess",
+     "basis": "The Angel of Illium (Creature2 66037), who gives quest 9706 and takes it in: no capture has her. The captured Thayd has her counterpart (66036) 4 m from the place of the Exiles' portal (WorldLocation2 47630), so she stands 4 m from the Dominion's (WorldLocation2 47632), on the side of the Parade Grounds (WorldLocation2 46856), and faces them. Height: the terrain there"
+    },
+    {
+     "world_id": 22,
+     "creature_id": 68111,
+     "entity_type": 14,
+     "position": [
+      -3467.88,
+      -884.25,
+      -996.09
+     ],
+     "rotation": [
+      1.6894,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 1,
+     "world_location_id": 47632,
+     "provenance": "derived",
+     "basis": "WorldLocation2 47632, the marker of quest 9706's portal step (18628), place and facing; Creature2 68111 is the portal of Illium (InstancePortal 145). Thayd's (66038) is in designed_scenery.json"
+    }
+   ]
   }
  }
 }

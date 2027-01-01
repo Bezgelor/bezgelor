@@ -458,6 +458,34 @@
       "counts": {"1898": 1}
     },
     {
+      "id": 597,
+      "name": "Quiet Downs (Shade's Eve, world 3044)",
+      "provenance": "guess",
+      "basis": "designed: the client's event tells three stories of one town and a vote picks one; its objectives, their counts, target groups, areas and flags are the client's rows (derived), and nothing records how a run went. Played here is the story in which the group is made welcome (3057 to 3137), then the laboratory all three end in (2838 to 2854). The order follows the texts and the places; the units of each step come in by phase_on; the objectives of the other two stories and the timed step 4770 are left out (docs/design/designed-values.md, Quiet Downs)",
+      "start": {"kind": "script"},
+      "scope": "instance",
+      "no_reward": true,
+      "medal": "bonus",
+      "sequence": [[3057], [3058], [3066, 3067, 3068, 3069], [3070], [3113], [3137], [2838], [2839], [2840], [2841], [2854]],
+      "alongside": {"2838": [2842, 2843], "2841": [2844]},
+      "succeed_with": {"2841": [2844]},
+      "enter": [2854],
+      "early_kills": [2840],
+      "counts": {"3113": 1},
+      "radii": {"3070": 6},
+      "credit": {
+        "3057": {"interact": [65085]},
+        "2843": {"kill": [62810, 62812, 62813, 63367, 63368, 63369, 63370, 63371, 63372, 63373, 63374, 63375]}
+      },
+      "phase_on": [
+        {"phase": 1, "on": "active:3066"},
+        {"phase": 2, "on": "succeeded:3113"},
+        {"phase": 3, "on": "succeeded:3137"},
+        {"phase": 4, "on": "active:2839"}
+      ],
+      "omit": [2705, 2724, 2725, 2726, 2727, 2728, 2729, 2731, 2732, 2735, 2737, 2738, 2821, 2822, 2823, 2846, 2848, 2849, 2850, 2851, 2866, 2874, 2875, 2876, 2877, 2893, 2948, 2949, 2966, 2967, 2968, 2969, 2970, 2973, 2974, 2975, 2976, 2977, 2978, 2979, 2980, 3059, 3062, 3063, 3064, 3065, 3076, 3090, 3091, 3092, 3093, 3094, 3095, 3096, 3097, 3098, 3099, 3100, 3101, 3102, 3103, 3104, 3106, 3107, 3146, 3147, 3159, 3160, 3161, 3162, 3163, 3164, 3165, 3166, 3292, 4770]
+    },
+    {
       "id": 379,
       "name": "Dueling Pit",
       "provenance": "guess",

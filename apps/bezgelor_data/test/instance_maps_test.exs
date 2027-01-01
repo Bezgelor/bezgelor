@@ -18,11 +18,11 @@ defmodule BezgelorData.InstanceMapsTest do
     for i <- Instances.all(), Instances.kind(i) in @pve, uniq: true, do: i["world_id"]
   end
 
-  test "the instances have 98 levels, each with a folder and a size" do
+  test "the instances have 100 levels, each with a folder and a size" do
     levels = Enum.flat_map(instance_worlds(), &InstanceMaps.levels/1)
 
     # (one of them the SuperMall's, world 3094)
-    assert length(levels) == 98
+    assert length(levels) == 100
     assert Enum.all?(levels, &(&1.folder != "" and &1.side > 0))
   end
 

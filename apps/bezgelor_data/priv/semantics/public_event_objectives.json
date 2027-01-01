@@ -4092,6 +4092,15 @@
      ],
      "issue": "#2347",
      "reason": "Straining to be Heard (event 448): the sterilizer (1913) stands beside the steps from 2105 on; the script leaves it out when it opens a step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/quiet_downs.ex",
+     "match": "@untouched 2844",
+     "ids": [
+      2844
+     ],
+     "issue": "#1803",
+     "reason": "Quiet Downs (event 597): to stay clear of the plague (2844, type 5, Script) is lost when a circle of it catches a player; the row names neither the hazard nor the spell."
     }
    ],
    "next_experiment": "",
@@ -4398,6 +4407,15 @@
      ],
      "issue": "#369",
      "reason": "The Assault on Kel Voreth (event 203) is our own design (docs/design/designed-values.md): Toric speaks when the step ends; the step itself counts by its own rule."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/quiet_downs.ex",
+     "match": "@flee 2841",
+     "ids": [
+      2841
+     ],
+     "issue": "#1803",
+     "reason": "Quiet Downs (event 597): the plague stands in the hall while the group follows the Angel (2841, type 6); the step itself counts by its own rule. The row has no column for the hazard."
     }
    ],
    "next_experiment": "Find what places the trigger volume in the client (objectId resolves as a TargetGroup in 204 of 243 rows; the TargetGroup may name volume creatures).",

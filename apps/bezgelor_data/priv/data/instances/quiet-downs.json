@@ -1,0 +1,1564 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "Written by hand from the client's tables (PublicEvent 597 and its objectives, TargetGroup, Creature2, WorldLocation2, Spell4) and the geometry of the map",
+ "slug": "quiet-downs",
+ "name": "Quiet Downs",
+ "kind": "expedition",
+ "world_id": 3044,
+ "world_asset": "Map/ShadesEveInstance",
+ "zone_ids": [
+  4192,
+  4382,
+  4383,
+  4384,
+  4397,
+  4398,
+  4404,
+  4405,
+  4422,
+  4425,
+  4649,
+  4705
+ ],
+ "public_event_ids": [
+  597
+ ],
+ "matching_game_map_ids": [
+  98
+ ],
+ "group_finder": false,
+ "level": {
+  "normal_creature_level": 50,
+  "veteran_creature_level": 50,
+  "portal_level_range": [
+   10,
+   50
+  ],
+  "provenance": "derived",
+  "basis": "The Creature2 rows of the event are level 50, and InstancePortal 145 lets players of level 10 to 50 in. The world has flag 8 like the SuperMall: players below 50 are raised for the visit"
+ },
+ "group_size": {
+  "max": 5,
+  "provenance": "derived",
+  "basis": "MatchingGameMap 98 lists the world with the expeditions: one to five players"
+ },
+ "lockout": {
+  "period": "none",
+  "provenance": "guess",
+  "basis": "Expeditions have no lockout; that this one has none either is designed"
+ },
+ "spawn_source": "instance",
+ "coordinate_note": "position = [x, y, z] with y up; yaw in degrees about +y, 0 looks to -z",
+ "labels": {
+  "derived": "from client tables (row cited in basis)",
+  "reference": "from a public guide or video (URL in basis)",
+  "guess": "designed or extrapolated (reasoning in basis)"
+ },
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "the road to Quiet Downs (players appear here)",
+   "world_id": 3044,
+   "world_location_id": 48729,
+   "position": [
+    320.5,
+    -870.09,
+    -242.41
+   ],
+   "yaw": -87.7,
+   "provenance": "guess",
+   "basis": "WorldLocation2 48729, an unused marker of the map at the head of the road to the town's gate (derived); that players arrive there is a guess"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Mysterious Portal, Illium",
+   "world_id": 22,
+   "creature_id": 68111,
+   "instance_portal_id": 145,
+   "world_location_id": 47632,
+   "position": [
+    -3467.88,
+    -884.25,
+    -996.09
+   ],
+   "yaw": 96.8,
+   "faction": 166,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 68111 (InstancePortal 145, quest 9706) and WorldLocation2 47632, the place of that quest's first step"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Mysterious Portal, Thayd",
+   "world_id": 51,
+   "creature_id": 66038,
+   "instance_portal_id": 145,
+   "world_location_id": 47630,
+   "position": [
+    3708.01,
+    -839.64,
+    -1679.97
+   ],
+   "yaw": -82.0,
+   "faction": 167,
+   "dialog": false,
+   "provenance": "derived",
+   "basis": "Creature2 66038 (InstancePortal 145, quest 9705) and WorldLocation2 47630, the place of that quest's first step"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Escape Portal",
+   "world_id": 3044,
+   "creature_id": 68112,
+   "instance_portal_id": 147,
+   "position": [
+    316.5,
+    -870.56,
+    -236.5
+   ],
+   "yaw": -45.0,
+   "provenance": "guess",
+   "basis": "Creature2 68112 on InstancePortal 147 (type 3, an exit) is the client's own way out of this world (derived); its place beside the arrival is designed"
+  }
+ ],
+ "objectives": [],
+ "spawns": [
+  {
+   "id": "p0-1",
+   "creature_id": 68112,
+   "name": "Escape Portal",
+   "position": [
+    316.5,
+    -870.56,
+    -236.5
+   ],
+   "yaw": -45.0,
+   "phase": 0,
+   "entity_type": 14,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "Designed place: the client's own way out of this world (Creature2 68112, entity type 14, InstancePortal 147 of type 3) has no spawn that survives; it stands 7 m from the arrival, so that a group can always leave"
+  },
+  {
+   "id": "p0-2",
+   "creature_id": 65058,
+   "name": "Gatekeeper Syn",
+   "position": [
+    338.73,
+    -869.95,
+    -258.05
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3057 (TargetGroup 10911) is a talk at WorldLocation2 47072, and the town's gatekeeper (Creature2 65058) belongs to this part of the event by its description; the facing (towards the arrival) is designed"
+  },
+  {
+   "id": "p0-3",
+   "creature_id": 65085,
+   "name": "Etty Windsen",
+   "position": [
+    340.91,
+    -870.11,
+    -256.9
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "The villager whom objective 3057 names (Creature2 65085, derived) at WorldLocation2 46640, one of the event's places beside the gatekeeper's; that it is hers in this part of the event is a guess"
+  },
+  {
+   "id": "p0-4",
+   "creature_id": 65060,
+   "name": "Mayor Goodthorpe",
+   "position": [
+    671.75,
+    -863.34,
+    -291.97
+   ],
+   "yaw": 133.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3058 (TargetGroup 10912 = Creature2 65060) is a talk at WorldLocation2 47073; the facing (towards the fountain) is designed"
+  },
+  {
+   "id": "p0-5",
+   "creature_id": 65064,
+   "name": "Orvil Churchjorst",
+   "position": [
+    656.82,
+    -861.7,
+    -286.71
+   ],
+   "yaw": -70.6,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48251) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-6",
+   "creature_id": 65065,
+   "name": "Licinus Valio",
+   "position": [
+    677.13,
+    -863.15,
+    -294.04
+   ],
+   "yaw": 111.0,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48253) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-7",
+   "creature_id": 65066,
+   "name": "Eva Courtly",
+   "position": [
+    675.28,
+    -862.89,
+    -314.84
+   ],
+   "yaw": 171.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48257) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-8",
+   "creature_id": 65067,
+   "name": "Axeus Maxian",
+   "position": [
+    667.96,
+    -862.8,
+    -316.29
+   ],
+   "yaw": -171.1,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48256) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-9",
+   "creature_id": 65068,
+   "name": "Fabus Lustinio",
+   "position": [
+    681.12,
+    -863.19,
+    -299.36
+   ],
+   "yaw": 128.3,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48254) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-10",
+   "creature_id": 65079,
+   "name": "Helene Whisperwalk",
+   "position": [
+    682.87,
+    -863.39,
+    -305.96
+   ],
+   "yaw": 141.5,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48255) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-11",
+   "creature_id": 65080,
+   "name": "Stephen Meddock",
+   "position": [
+    658.54,
+    -862.62,
+    -307.92
+   ],
+   "yaw": -140.4,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48249) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-12",
+   "creature_id": 65083,
+   "name": "Ann Whispergrove",
+   "position": [
+    661.89,
+    -862.71,
+    -312.4
+   ],
+   "yaw": -154.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48250) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-13",
+   "creature_id": 65084,
+   "name": "Nate Whispergrove",
+   "position": [
+    657.25,
+    -863.01,
+    -301.84
+   ],
+   "yaw": -124.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48245) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-14",
+   "creature_id": 65086,
+   "name": "Moris Willowstorm",
+   "position": [
+    658.47,
+    -861.7,
+    -279.9
+   ],
+   "yaw": -47.7,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48252) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-15",
+   "creature_id": 65087,
+   "name": "Mara Redthorpe",
+   "position": [
+    675.68,
+    -861.57,
+    -279.19
+   ],
+   "yaw": 17.1,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48258) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-16",
+   "creature_id": 65088,
+   "name": "Chris P.",
+   "position": [
+    639.22,
+    -858.82,
+    -317.68
+   ],
+   "yaw": 172.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48266) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-17",
+   "creature_id": 65091,
+   "name": "Edward Stonesend",
+   "position": [
+    608.22,
+    -856.88,
+    -311.51
+   ],
+   "yaw": -159.2,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48267) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-18",
+   "creature_id": 65092,
+   "name": "Sicinia Tiberia",
+   "position": [
+    609.99,
+    -858.27,
+    -257.15
+   ],
+   "yaw": -101.0,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48268) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-19",
+   "creature_id": 65093,
+   "name": "Gilvert Cliffcreek",
+   "position": [
+    708.4,
+    -861.1,
+    -269.65
+   ],
+   "yaw": 101.9,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48270) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-20",
+   "creature_id": 65094,
+   "name": "Ruth Ashfell",
+   "position": [
+    703.24,
+    -863.26,
+    -301.86
+   ],
+   "yaw": 123.7,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48271) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-21",
+   "creature_id": 65095,
+   "name": "Lyza Creekmarsh",
+   "position": [
+    662.55,
+    -857.41,
+    -222.14
+   ],
+   "yaw": 46.0,
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "A villager of this part of the event by its Creature2 description (derived); which of the town's unused markers (WorldLocation2 48273) is whose, and the facing, are designed"
+  },
+  {
+   "id": "p0-22",
+   "creature_id": 65191,
+   "name": "Fence Gate",
+   "position": [
+    468.98,
+    -832.48,
+    -263.76
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 6075078,
+   "provenance": "guess",
+   "basis": "The client keeps this door prop shut until a unit bound to it says open. Creature2 65191 (derived: this event's own door by its description) stands on the prop's place; it opens when the group has been let in (shiphand.doors). That the gate waits for the talk is designed"
+  },
+  {
+   "id": "p0-23",
+   "creature_id": 63056,
+   "name": "Shadestricken Door",
+   "position": [
+    619.03,
+    -949.36,
+    254.07
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 58179633035252,
+   "open": true,
+   "provenance": "guess",
+   "basis": "The client keeps this door prop shut until a unit bound to it says open. Creature2 63056 (derived: this event's own door by its description) stands on the prop's place; open from the start: the group arrives behind it"
+  },
+  {
+   "id": "p0-24",
+   "creature_id": 63026,
+   "name": "Shadestricken Door",
+   "position": [
+    591.56,
+    -954.51,
+    81.69
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 58244057544692,
+   "open": true,
+   "provenance": "guess",
+   "basis": "The client keeps this door prop shut until a unit bound to it says open. Creature2 63026 (derived: this event's own door by its description) stands on the prop's place; open from the start: a side room of the laboratory"
+  },
+  {
+   "id": "p0-25",
+   "creature_id": 63026,
+   "name": "Shadestricken Door",
+   "position": [
+    543.5,
+    -954.55,
+    81.69
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "entity_type": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 58239762577396,
+   "open": true,
+   "provenance": "guess",
+   "basis": "The client keeps this door prop shut until a unit bound to it says open. Creature2 63026 (derived: this event's own door by its description) stands on the prop's place; open from the start: a side room of the laboratory"
+  },
+  {
+   "id": "p0-26",
+   "creature_id": 63057,
+   "name": "Shadestricken Door",
+   "position": [
+    567.6,
+    -954.55,
+    39.54
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "entity_type": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "active_prop_id": 58248352511988,
+   "provenance": "guess",
+   "basis": "The client keeps this door prop shut until a unit bound to it says open. Creature2 63057 (derived: this event's own door by its description) stands on the prop's place; the morgue behind the laboratory: it opens when the cultists are dead (shiphand.doors)"
+  },
+  {
+   "id": "p1-1",
+   "creature_id": 65193,
+   "name": "Wonderful Door Knocker",
+   "position": [
+    673.53,
+    -859.09,
+    -171.92
+   ],
+   "yaw": -36.0,
+   "phase": 1,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3066 (an activation) names this Creature2 in its TargetGroup, at WorldLocation2 47113; position and facing are the marker's"
+  },
+  {
+   "id": "p1-2",
+   "creature_id": 65194,
+   "name": "Wonderful Dirt Pile",
+   "position": [
+    636.56,
+    -857.27,
+    -130.71
+   ],
+   "yaw": 18.2,
+   "phase": 1,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3067 (an activation) names this Creature2 in its TargetGroup, at WorldLocation2 47114; position and facing are the marker's"
+  },
+  {
+   "id": "p1-3",
+   "creature_id": 65199,
+   "name": "Wonderful Costume",
+   "position": [
+    592.4,
+    -854.75,
+    -321.91
+   ],
+   "yaw": 69.3,
+   "phase": 1,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3068 (an activation) names this Creature2 in its TargetGroup, at WorldLocation2 47115; position and facing are the marker's"
+  },
+  {
+   "id": "p1-4",
+   "creature_id": 65206,
+   "name": "Wonderful Ingredients",
+   "position": [
+    708.77,
+    -861.71,
+    -187.22
+   ],
+   "yaw": -0.0,
+   "phase": 1,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3069 (an activation) names this Creature2 in its TargetGroup, at WorldLocation2 47116; position and facing are the marker's"
+  },
+  {
+   "id": "p1-5",
+   "creature_id": 65229,
+   "name": "Extra Wonderful Drink",
+   "position": [
+    676.68,
+    -861.82,
+    -309.13
+   ],
+   "yaw": -53.9,
+   "phase": 1,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3113 (an activation) names this Creature2 in its TargetGroup, at WorldLocation2 47118; position and facing are the marker's"
+  },
+  {
+   "id": "p2-1",
+   "creature_id": 65332,
+   "name": "Lab Door",
+   "position": [
+    760.37,
+    -960.68,
+    -262.5
+   ],
+   "yaw": -90.0,
+   "phase": 2,
+   "entity_type": 32,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived",
+   "basis": "Objective 3137 (TargetGroup 10975) is an activation at WorldLocation2 47214; position and facing are the marker's"
+  },
+  {
+   "id": "p3-1",
+   "creature_id": 62831,
+   "name": "Shadestricken Zealot",
+   "position": [
+    607.77,
+    -949.16,
+    252.68
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 46534 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-2",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    608.98,
+    -949.31,
+    250.61
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 46536 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-3",
+   "creature_id": 63111,
+   "name": "Shadestricken Guardian",
+   "position": [
+    608.81,
+    -949.31,
+    257.47
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 46537 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-4",
+   "creature_id": 62830,
+   "name": "Shadestricken Chemist",
+   "position": [
+    587.13,
+    -949.31,
+    260.26
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48188 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-5",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    582.29,
+    -949.31,
+    301.0
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48200 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-6",
+   "creature_id": 62830,
+   "name": "Shadestricken Chemist",
+   "position": [
+    548.92,
+    -949.31,
+    260.71
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48189 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-7",
+   "creature_id": 62831,
+   "name": "Shadestricken Zealot",
+   "position": [
+    552.96,
+    -949.3,
+    301.08
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48201 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-8",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    582.27,
+    -949.29,
+    285.05
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48196 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-9",
+   "creature_id": 63111,
+   "name": "Shadestricken Guardian",
+   "position": [
+    552.92,
+    -949.3,
+    284.68
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48197 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-10",
+   "creature_id": 62814,
+   "name": "Shadestricken Plaguetech",
+   "position": [
+    577.5,
+    -946.26,
+    335.08
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48206 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-11",
+   "creature_id": 62831,
+   "name": "Shadestricken Zealot",
+   "position": [
+    556.9,
+    -946.26,
+    335.11
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). WorldLocation2 48207 is one of the unused markers of this hall (derived); who stands on it is designed"
+  },
+  {
+   "id": "p3-12",
+   "creature_id": 62815,
+   "name": "Shadestricken Scientist",
+   "position": [
+    563.0,
+    -955.25,
+    179.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-13",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    572.0,
+    -955.16,
+    182.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-14",
+   "creature_id": 62814,
+   "name": "Shadestricken Plaguetech",
+   "position": [
+    568.0,
+    -955.07,
+    101.0
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-15",
+   "creature_id": 62830,
+   "name": "Shadestricken Chemist",
+   "position": [
+    554.5,
+    -955.17,
+    92.0
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-16",
+   "creature_id": 62831,
+   "name": "Shadestricken Zealot",
+   "position": [
+    580.0,
+    -955.17,
+    92.0
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-17",
+   "creature_id": 63111,
+   "name": "Shadestricken Guardian",
+   "position": [
+    553.0,
+    -955.17,
+    60.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-18",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    583.0,
+    -955.17,
+    60.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-19",
+   "creature_id": 62830,
+   "name": "Shadestricken Chemist",
+   "position": [
+    567.5,
+    -955.07,
+    53.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-20",
+   "creature_id": 62815,
+   "name": "Shadestricken Scientist",
+   "position": [
+    530.0,
+    -955.22,
+    77.5
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-21",
+   "creature_id": 62831,
+   "name": "Shadestricken Zealot",
+   "position": [
+    604.0,
+    -955.13,
+    86.0
+   ],
+   "yaw": 90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-22",
+   "creature_id": 62832,
+   "name": "Shadestricken Cohort",
+   "position": [
+    610.0,
+    -955.29,
+    60.5
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the 22 cultists objective 2838 counts (TargetGroup 10564, derived). The place is designed: floor of the client's map that a walk from the arrival reaches"
+  },
+  {
+   "id": "p3-23",
+   "creature_id": 62812,
+   "name": "Plaguebringer Svetlana",
+   "position": [
+    521.5,
+    -955.19,
+    84.5
+   ],
+   "yaw": -90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the three plaguebringers objective 2843 counts. The client has twelve of them (TargetGroup 11081) and no place for any: which three stand here, and where, is designed"
+  },
+  {
+   "id": "p3-24",
+   "creature_id": 63374,
+   "name": "Plaguebringer Magnumia",
+   "position": [
+    613.0,
+    -955.28,
+    92.0
+   ],
+   "yaw": 90.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the three plaguebringers objective 2843 counts. The client has twelve of them (TargetGroup 11081) and no place for any: which three stand here, and where, is designed"
+  },
+  {
+   "id": "p3-25",
+   "creature_id": 62810,
+   "name": "Plaguebringer Frizont",
+   "position": [
+    567.5,
+    -955.07,
+    70.0
+   ],
+   "yaw": 180.0,
+   "phase": 3,
+   "faction1": 218,
+   "faction2": 218,
+   "provenance": "guess",
+   "basis": "One of the three plaguebringers objective 2843 counts. The client has twelve of them (TargetGroup 11081) and no place for any: which three stand here, and where, is designed"
+  },
+  {
+   "id": "p3-26",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    550.0,
+    -955.13,
+    62.0
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-27",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    586.0,
+    -955.13,
+    96.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-28",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    550.0,
+    -955.13,
+    111.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-29",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    517.0,
+    -955.22,
+    75.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-30",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    526.0,
+    -955.32,
+    95.0
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-31",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    536.0,
+    -955.32,
+    89.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-32",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    601.0,
+    -955.28,
+    54.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-33",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    615.5,
+    -955.28,
+    65.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p3-34",
+   "creature_id": 63027,
+   "name": "Pathogen Samples",
+   "position": [
+    606.5,
+    -955.13,
+    98.5
+   ],
+   "yaw": 0.0,
+   "phase": 3,
+   "entity_type": 10,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "One of the nine samples objective 2842 counts (TargetGroup 10589 = Creature2 63027, derived); the client has no place for them, so these are designed: reachable floor in the three rooms of the laboratory"
+  },
+  {
+   "id": "p4-1",
+   "creature_id": 62681,
+   "name": "Jack Shade",
+   "position": [
+    567.58,
+    -956.72,
+    -10.71
+   ],
+   "yaw": 180.0,
+   "phase": 4,
+   "faction1": 233,
+   "faction2": 233,
+   "role": "boss",
+   "encounter": "jack_shade",
+   "provenance": "guess",
+   "basis": "Jack Shade (objective 2840, TargetGroup 10567) at WorldLocation2 47835, the marker in the pit of the morgue inside that objective's own area (derived); he faces the door (designed)"
+  },
+  {
+   "id": "p4-2",
+   "creature_id": 62682,
+   "name": "The Angel",
+   "position": [
+    575.0,
+    -955.1,
+    12.0
+   ],
+   "yaw": 0.0,
+   "phase": 4,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess",
+   "basis": "The Angel (Creature2 62682, derived: this event's own by its description) stands at the edge of the pit on the door's side; the place is designed"
+  }
+ ],
+ "encounters": [
+  {
+   "id": "jack_shade",
+   "name": "Jack Shade",
+   "objective_id": 2840,
+   "creature_id": 62681,
+   "role": "boss",
+   "provenance": "derived",
+   "basis": "Creature2 62681, difficulty 5, level 50, faction 233: the unit of objective 2840 (TargetGroup 10567)",
+   "abilities": [
+    {
+     "name": "Poison Jets",
+     "spell4_id": 75353,
+     "provenance": "derived",
+     "basis": "Spell4 75353, a telegraph of this boss by its description, left to right"
+    },
+    {
+     "name": "Poison Jets",
+     "spell4_id": 75348,
+     "provenance": "derived",
+     "basis": "Spell4 75348, the same from right to left"
+    },
+    {
+     "name": "Terrorize",
+     "spell4_id": 76335,
+     "provenance": "derived",
+     "basis": "Spell4 76335, a telegraph on the ground under a player, range 70 m"
+    },
+    {
+     "name": "Boomerang Derby",
+     "spell4_id": 76337,
+     "provenance": "derived",
+     "basis": "Spell4 76337, a telegraph round the boss"
+    }
+   ],
+   "script": {
+    "provenance": "guess",
+    "basis": "The spells, his two attacks, the Shadelings and the spoken lines are the client's rows for this boss (derived). The order, the first casts, the repeats, the health of each phase, the number of Shadelings and the leash are designed (docs/design/designed-values.md, Quiet Downs). His health and damage are the rows' own: no tuning",
+    "encounter": {
+     "leash_range": 70.0,
+     "auto_attack": [
+      75332,
+      75333
+     ],
+     "on_aggro": [
+      {
+       "yell": [
+        631052,
+        631039
+       ]
+      },
+      {
+       "flags": {
+        "scripted_proxies": [
+         76347
+        ]
+       }
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100
+      },
+      {
+       "id": 2,
+       "health_below": 66,
+       "on_enter": [
+        {
+         "yell": [
+          631053,
+          631054
+         ]
+        },
+        {
+         "spawn": 62684,
+         "count": 3,
+         "radius": 8.0,
+         "tag": "adds",
+         "attack": true,
+         "faction": 218,
+         "level": 50
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "health_below": 33,
+       "on_enter": [
+        {
+         "yell": [
+          631055
+         ]
+        },
+        {
+         "spawn": 62684,
+         "count": 5,
+         "radius": 8.0,
+         "tag": "adds",
+         "attack": true,
+         "faction": 218,
+         "level": 50
+        }
+       ]
+      }
+     ],
+     "on_reset": [
+      {
+       "despawn": "adds"
+      }
+     ],
+     "abilities": [
+      {
+       "name": "Poison Jets (left to right)",
+       "spell4_id": 75353,
+       "first_ms": 6000,
+       "every_ms": 22000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "derived (spell) / designed (times)"
+      },
+      {
+       "name": "Poison Jets (right to left)",
+       "spell4_id": 75348,
+       "first_ms": 17000,
+       "every_ms": 22000,
+       "jitter_ms": 1500,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "derived (spell) / designed (times)"
+      },
+      {
+       "name": "Terrorize",
+       "spell4_id": 76335,
+       "first_ms": 12000,
+       "every_ms": 20000,
+       "jitter_ms": 2000,
+       "target": "random_player",
+       "hazard": {
+        "creature": 67716,
+        "faction": "owner",
+        "level": 50,
+        "linger_ms": 10000
+       },
+       "provenance": "guess",
+       "basis": "derived (spell; Creature2 67716, the unit its fields are cast from, by its description) / designed (times)"
+      },
+      {
+       "name": "Boomerang Derby",
+       "spell4_id": 76337,
+       "first_ms": 26000,
+       "every_ms": 34000,
+       "jitter_ms": 2000,
+       "target": "self",
+       "phases": [
+        2,
+        3
+       ],
+       "provenance": "guess",
+       "basis": "derived (spell) / designed (times, and that it waits for the second phase). Its endless aura 76347 is left out: nothing in the rows ends it"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "phases": {
+  "event_id": 597,
+  "provenance": "guess",
+  "basis": "Designed: which units a step brings in (public_event_definitions.json, phase_on)",
+  "counts": {
+   "0": 26,
+   "1": 5,
+   "2": 1,
+   "3": 34,
+   "4": 2
+  }
+ },
+ "notes": [
+  "Event 597 tells one of three stories of the same town, chosen by a vote. This is the one in which the group is made welcome (objectives 3057, 3058, 3066 to 3070, 3113, 3137), and the laboratory they all end in (2838 to 2844, 2854). The other two stories and the vote are not built: the definition leaves their objectives out.",
+  "Not built: Hat Trick (Spell4 76330), the healing of the Angel (76312, 76317), the endless part of Boomerang Derby (76347) and the timed step 4770.",
+  "The laboratory's other door props have no unit and stay shut: nothing is known to stand behind them."
+ ],
+ "sources": [
+  "docs/design/designed-values.md (Quiet Downs)",
+  "docs/design/live-events.md (Shade's Eve)"
+ ],
+ "shiphand": {
+  "teleports": {
+   "2": 47213,
+   "3": 46308
+  },
+  "doors": [
+   {
+    "prop": 6075078,
+    "open_on": {
+     "event": 597,
+     "objective": 3057,
+     "status": "succeeded"
+    },
+    "provenance": "guess",
+    "basis": "The gate of the town: designed to open when the group has been let in"
+   },
+   {
+    "prop": 58248352511988,
+    "open_on": {
+     "event": 597,
+     "objective": 2839,
+     "status": "active"
+    },
+    "provenance": "guess",
+    "basis": "The morgue: the client has a door of its own for it (Creature2 63057), and the step behind it follows the cultists' (derived); designed to open with that step"
+   }
+  ],
+  "guide": {
+   "creature": 62682,
+   "faction": 219,
+   "adopt": true,
+   "stay": true,
+   "start": {
+    "event": 597,
+    "objective": 2841,
+    "status": "active"
+   },
+   "stop": {
+    "event": 597,
+    "objective": 2841,
+    "status": "succeeded"
+   },
+   "path": [
+    [
+     575.0,
+     -955.1,
+     12.0
+    ],
+    [
+     567.71,
+     -954.92,
+     21.94
+    ],
+    [
+     567.5,
+     -955.0,
+     36.0
+    ],
+    [
+     567.5,
+     -955.07,
+     60.0
+    ],
+    [
+     567.5,
+     -955.07,
+     90.0
+    ],
+    [
+     567.5,
+     -955.07,
+     118.0
+    ],
+    [
+     567.5,
+     -955.07,
+     150.0
+    ],
+    [
+     567.5,
+     -954.65,
+     190.0
+    ],
+    [
+     567.5,
+     -952.46,
+     205.0
+    ],
+    [
+     567.5,
+     -952.41,
+     240.0
+    ],
+    [
+     567.5,
+     -952.54,
+     300.0
+    ],
+    [
+     567.58,
+     -946.26,
+     321.02
+    ],
+    [
+     567.69,
+     -946.2,
+     325.78
+    ]
+   ],
+   "near": 45.0,
+   "arrive": 3.0,
+   "tick_ms": 500,
+   "speed": 8.0,
+   "provenance": "guess",
+   "basis": "Objective 2841 has the group follow the Angel to WorldLocation2 46484 (derived). The way is the only one the map has: the morgue, the laboratory, the corridor, the hall and its stairs (walked on the client's geometry); the pace and the distance at which she waits are designed"
+  },
+  "exit": {
+   "creature": 68112,
+   "at": [
+    567.6,
+    -946.3,
+    333.0
+   ],
+   "yaw": 0.0,
+   "provenance": "guess",
+   "basis": "The same way out, put up behind the last step when the event has ended; the place is designed"
+  },
+  "provenance": "guess",
+  "basis": "The bunker and the laboratory lie apart from the town and from each other (derived: WorldLocation2 47213 and 46308). What takes the group from one to the next is not known: the toast and the door of the bunker do it here (designed)"
+ }
+}
