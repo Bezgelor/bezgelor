@@ -11337,6 +11337,13 @@ first; everything after them is ours and gives way to any recording of the event
     out together with its removal.
   Where: as above, `yields_at` in `Script.Actions`, `designed_scenery.json` (the hologram). Status: designed (what is
   called so), guess (the points' order), the rest from the client and the recording.
+- **The Lopp banners of "Casual Desecration" (7410, Malgrave).** The client has a Lopp banner for each Scourwind Feather
+  Banner a player replaces (Creature2 59197, "Quest Target Replacement") and for the one that gives the quest (59202,
+  "Quest Giver Replacement"); no capture has either. One stands on the spot and facing of each of the 17 captured Feather
+  Banners and of the giver (`designed_scenery.json`): derived from the names. Who sees them is the client's (reference):
+  59197's gate 29009 asks for the unit's own bit in the step, or the quest completed, which the zone reads per unit
+  (`Zone.VisibilityGates`, `@whole_gates`), so each has its Feather Banner's checklist index; 59202's gate 29008 asks for
+  the quest taken. Status: derived.
 - **Quest holdout "Yatish's Ultimatum" (2026-12-22, #2539):** the banner step of 7404 (13592, event 365, Malgrave) runs as
   the quest holdouts above. Walking up to the mound did the step until then.
   - From the client: the kind, the first wave's delay (5 s), the time between waves (30 s), the limit (240 s), the number
