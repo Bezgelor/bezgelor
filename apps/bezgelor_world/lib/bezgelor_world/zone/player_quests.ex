@@ -3329,6 +3329,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
   def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
 
+  # The Field Barricades of "Osun Hurdles" (6726): the spears that were lashed to one stand on it (`Scripts.OsunHurdles`).
+  def kept_when_used?(30_861), do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.
