@@ -33,6 +33,23 @@ error and the exit status is 1.
 
 Reading is done in pieces, so memory use stays around 100 MB however large the archive is.
 
+## Textures
+
+`textures.py` turns the client's pictures (`.tex`) into PNG files, one for each texture, all formats included. It has no
+dependencies either.
+
+```bash
+python3 tools/archive/unpack.py extract <install>/Patch/ClientData.index 'UI/Icon/Item/Armor/**' tex/
+python3 tools/archive/textures.py info tex/        # size, levels and format
+python3 tools/archive/textures.py convert tex/ png/
+```
+
+`--level 1` writes the half size, `--level 2` the quarter, and so on. The sides of a cube map and the slices of a texture
+with depth stand below each other. An icon takes a few hundredths of a second, a compressed texture of 1024 by 1024 pixels
+a few seconds. The pictures are the client's: keep them out of the repository.
+
+The format is written down in [docs/community/protocol/texture-format.md](../../docs/community/protocol/texture-format.md).
+
 ## Tests
 
 ```bash
