@@ -14194,6 +14194,16 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   - The Northern Wastes, Star-Comm Basin and the Crimson Badlands have the same fault (29 of 29, 10 of 10 and 92 of 96 farming places)
     and are as they were: no recording of them was looked at.
   Status: reference (one node, that the kind changes), derived (the weights, the places), designed (10 m, the moment of the change).
+- **The trees of the archive's four worlds have health and a level** (Farside, the Northern Wastes, Star-Comm Basin, the Crimson
+  Badlands; 2027-01-01). The client draws a tree only when it is told its health, and the archive has none: the 126 trees could be
+  used and not seen. Their rows now have both (step 15 of `tools/spawn_importer/jabbithole_spawns.py`, `TREE_STATS`), and the
+  client is sent them as for a captured node.
+  - Azure Ash Tree (24861, the Northern Wastes) and Blazing Pine (29506, Star-Comm Basin) 1,992 at level 8, Drywood Tree (29548,
+    the Crimson Badlands) 28,452 at level 42: what 87 of 88, 103 of 103 and 78 of 78 captured trees of the kind have.
+  - The Logicwood Tree (29536) stands in Farside only and no capture has one: 17,839 at level 30, what the server works out for
+    its row (`CreatureProperties.max_health/2`).
+  - The other 962 nodes of these worlds (plants, ore, relics) are drawn without health and have none.
+  Status: reference (the three captured kinds), derived (the Logicwood Tree).
 - **The animals of the Beryl Forest** (Farside, Bio-Dome 3, zone 2034; 2026-12-31). The import gave the forest 183 hostile wild
   units; 50 of them are left out (step 13 of `tools/spawn_importer/jabbithole_spawns.py`, `UNSEEN`, each row with its count). Basis:
   the minimaps of four recordings of the live game, which show a red dot for each hostile unit:

@@ -167,6 +167,10 @@ units per captured spawn there):
       Nodes of two trades stay beside each other, and so do a quest's own plants (38681, 38682: no trade). The worlds are in
       `ONE_NODE_WORLDS`: 1658, 2979 and 2997 have the same fault and were not looked at in a recording.
 
+  15. Trees have health and a level. The client draws a tree only when it is told its health (ServerEntityCreate has it for a
+      node whose row has one), and the archive has none: players could use these trees and not see them. Each tree gets the
+      values of its kind in `TREE_STATS` (`tree_stats`). The other nodes are drawn without them and stay as they are.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -177,7 +181,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8 and 10 to 14 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 15 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -1394,6 +1398,34 @@ def one_node(zone, tables, worlds=ONE_NODE_WORLDS):
     return dict(gone)
 
 
+# Step 15: {tree: (health, level)}. Three are what most captured trees of the kind have in creature_spawns.json.
+SURVIVALIST = 15
+TREE_STATS = {
+    24861: (1992.0, 8.0),       # Azure Ash Tree, 87 of 88
+    29506: (1992.0, 8.0),       # Blazing Pine, 103 of 103
+    29548: (28452.0, 42.0),     # Drywood Tree, 78 of 78
+    # Logicwood Tree: in Farside only, so no capture has one. Derived: the health the server works out for it at its level
+    # (BezgelorWorld.CreatureProperties.max_health/2).
+    29536: (17839.0, 30.0),
+}
+
+
+def tree_stats(zone, tables):
+    """Step 15 on `zone` (changed in place). Returns how many trees of each kind got their health and level."""
+    given = collections.Counter()
+    for s in zone["object_spawns"]:
+        unit = s["creature_id"]
+        if tables["trade"](unit) != SURVIVALIST:
+            continue
+        if unit not in TREE_STATS:
+            raise ValueError("TREE_STATS has no health and level for the tree %d: the client would not draw it" % unit)
+        stats = [{"stat_id": i, "value": v} for i, v in zip((0, 10), TREE_STATS[unit])]
+        if s.get("stat_overrides") != stats:
+            s["stat_overrides"] = stats
+            given[unit] += 1
+    return dict(given)
+
+
 def still_left_out(skipped, plural=PLURAL_NAMES):
     """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
@@ -1490,7 +1522,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10, 11, 13 and 14 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11 and 13 to 15 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1511,13 +1543,15 @@ def finish(zone, tables):
         print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
     for trade, n in one_node(zone, tables).items():
         print("world %d: %d gathering node(s) of trade %d out of another's place" % (zone["world_id"], n, trade))
+    for unit, n in tree_stats(zone, tables).items():
+        print("world %d: %d %s: %d with health and a level" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10, 11, 13 and 14, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13 to 15, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")
