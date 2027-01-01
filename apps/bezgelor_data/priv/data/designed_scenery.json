@@ -18243,6 +18243,141 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 33704,
+   "entity_type": 10,
+   "position": [
+    -4948.5,
+    -994.12,
+    307.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1880,
+   "display_info": 26389,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The journal \"Lost to the Tar Pits\". No capture has it. Jabbithole's users saw it here (creature 1464 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground of Leviathan's Rest, read from the client's map. Guess: its facing, and the 300 s until it is back, as the captured journals'.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40826,
+   "entity_type": 10,
+   "position": [
+    1774.5,
+    -996.99,
+    -724.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1151,
+   "display_info": 26389,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The journal \"Shipping Manifest\". No capture has it. Jabbithole's users saw it here (creature 2715 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the map's crate there, read from the client's map. Guess: its facing, and the 300 s until it is back, as the captured journals'.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40842,
+   "entity_type": 10,
+   "position": [
+    2130.5,
+    -958.34,
+    -720.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1151,
+   "display_info": 26834,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The journal \"Ivanna Cooks\". No capture has it. Jabbithole's users saw it here (creature 2709 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the load beside the map's tent there, read from the client's map. Guess: its facing, and the 300 s until it is back, as the captured journals'.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40843,
+   "entity_type": 10,
+   "position": [
+    2644.5,
+    -935.69,
+    -523.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1166,
+   "display_info": 26863,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The journal \"Call of the Chompacabra\". No capture has it. Jabbithole's users saw it here (creature 4488 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. Guess: its facing, and the 300 s until it is back, as the captured journals'.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 40845,
+   "entity_type": 10,
+   "position": [
+    2453.5,
+    -986.34,
+    -300.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1152,
+   "display_info": 26389,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The journal \"Captain Aurelius's Log\". No capture has it. Jabbithole's users saw it here (creature 4355 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. Guess: its facing, and the 300 s until it is back, as the captured journals'.",
+   "provenance": "reference"
   }
  ]
 }
