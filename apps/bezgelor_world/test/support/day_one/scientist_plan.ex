@@ -56,8 +56,9 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
   end
 
   @doc """
-  The plan of a datacube discovery (24): the zone's datacubes that a creature holds
-  (`Scientist.zone_datacubes/1`), each counted once however many creatures hold it.
+  The plan of a datacube discovery (24): the zone's datacubes that a creature holds and, in a player's own row
+  (`BezgelorData.Paths.for_player/2`), that are for their side (`Scientist.zone_datacubes/2`), each counted once
+  however many creatures hold it.
 
     * `{:ok, %{holders, left, needed}}`: `holders` is `%{datacube => [creature]}` for the cubes with a
       live holder in the world, `left` the discoveries still to make;
@@ -67,7 +68,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
   """
   @spec datacube_plan(map(), non_neg_integer(), map()) :: {:ok, map()} | {:error, term()}
   def datacube_plan(row, flags, spawns) do
-    cubes = Scientist.zone_datacubes(row.objectId)
+    cubes = Scientist.zone_datacubes(row.objectId, Map.get(row, :side, 0))
     needed = Missions.needed_for(row)
     held = Enum.group_by(PathData.datacube_creatures(), &elem(&1, 1), &elem(&1, 0))
 

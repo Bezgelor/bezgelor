@@ -9835,8 +9835,8 @@ first; everything after them is ours and gives way to any recording of the event
   it. A spell that asks for a dead target is left out here too. It links Freebot Refuel 8166 (14953, Spell4 42691), Due
   Process 5386 (7942, 30042), Researcher Rescue 7881 and Rocket Rescue 7880 (14502 and 14283, 43968), Overgrowth 7858 and Taming The Forest 7859 (14227 and 14383, 43886), Last
   Man Standing 5026 (7180, 29093), Survival of the Fittest 3295 (4282, 8298), and finds the designed links of 9447 and
-  13944 by itself, with the same reach. The units of all ten are placed: those of 7858, 7859 and 7880 from the Jabbithole
-  archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 34 of 38850), the seven of 7881 by the marker rule.
+  13944 by itself, with the same reach. The units of all ten are placed: those of 7858, 7859, 7880 and 7881 from the Jabbithole
+  archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 16 of the Exiles' 38850, 18 of the Dominion's 40049).
   7880 and 7881 have no giver: creatures of the area drop the item that starts them (`quest_starter_drops.json`).
   **Ours**: the reach is the spell's targetMaxRange but at least 5 m (30042 has 1 m, 8298 3 m, 29093 1 m; the client measures between hit circles,
   the server between centres); the unit a cast used goes from the player's view, as for the other abilities (not 13944's, who is still to be killed), and 7081's and
@@ -14206,6 +14206,52 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   show, those rules say who walks.
   Status: reference (the middle room's places, how many stand on one and who stands, KEL), derived (the outer rooms, the
   heights), guess (which of the two kinds has which corner, who walks in the outer rooms, and the facing, 0).
+- **No harvest add stands beside a farming node** (Farside, the Northern Wastes, Star-Comm Basin and the Crimson Badlands;
+  2026-12-31). The Jabbithole import had put 339 plants there for good, eight kinds ("Budding Stoutroot"), whose Creature2
+  descriptions say "Harvesting - Farming - Random Add", "- Global Add" or "- Add" (20 rows do): 147, 47, 38 and 107 by world, up to
+  four kinds on one node. Step 12 of `tools/spawn_importer/jabbithole_spawns.py` (`HARVEST_ADD`) leaves them out. Basis for all four worlds:
+  the description, and that no capture has one, though the captured worlds hold some 1,540 farming nodes. They are neutral, so one
+  that stands is a yellow dot on the minimap: in the Beryl Forest four recordings (named below) show none within 4 m of the 17 to
+  28 of these places each has in view; in the Crimson Badlands [one](https://www.youtube.com/watch?v=cK2sqiyaDn8&t=190) (3:10 to 5:00,
+  Megatech Station) shows none in 104 of 110 frames where 4 to 7 would be in view, and one in 6. The rest of Farside, the Northern
+  Wastes and Star-Comm Basin were not checked in a recording. What brings one out on the live servers no recording shows, and here
+  nothing does: open. Status: derived.
+- **The animals of the Beryl Forest** (Farside, Bio-Dome 3, zone 2034; 2026-12-31). The import gave the forest 183 hostile wild
+  units; 50 of them are left out (step 13 of `tools/spawn_importer/jabbithole_spawns.py`, `UNSEEN`, each row with its count). Basis:
+  the minimaps of four recordings of the live game, which show a red dot for each hostile unit:
+  [2014](https://www.youtube.com/watch?v=OO2921jQOzE&t=74), [2015](https://www.youtube.com/watch?v=swK4CKh8wYY&t=28) and
+  [2018](https://www.youtube.com/watch?v=iitphxQv5mI&t=735) by Exiles, [2017](https://www.youtube.com/watch?v=WGG_5i44250&t=188) by a
+  Dominion player; 1,622 frames, one a second, each laid on the zone's map by the farming icons (11 of 12 within 1.6 m of our nodes).
+  In a frame every dot goes to the nearest of our spawns within 15 m. The Fungal Spores, which do not walk, prove the method: a dot
+  on 18 of 19 places, in 78 % of the frames. The other hostile units had one in 27 %, and the same ones lacked it in different years and on both
+  sides. **The rule:** a spawn goes when it has a dot in under 20 % of the frames of every recording, and two recordings, or 100
+  frames of one, had it in view. With what the method misses counted in, the forest had 1.6, 1.4, 1.8 and 2.4 times the units of the
+  2015, 2014, 2017 and 2018 recordings, and has 1.1, 1.1, 1.4 and 1.9 times now: it stays on the full side. Left as they are: Maw and Kalifa
+  (rare, several places on purpose), the Banespore and the Timber ravenok of its quests, eight units no recording had in view. Nine
+  of the 50 are the attackers of the Soldier holdout "Grimtail Ambush" (2223), which brings them itself, so they go in any case. For "Alchemical Potential"
+  and "Destructive Potential" (7854, 7855) 81 of 111 animals are left. Of world 1421's creatures
+  1,655 walk now, 1,681 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
+  there), designed (15 m, 20 %, 100 frames).
+- **The attackers of Farside's defence fights come with the fight** (world 1421; 2027-01-01). The import let 69 units stand for
+  good that the archive had seen while somebody fought them: 16 at "Ikthian Infestation" (missions 1536, 1604), 11 at "Skeech
+  Security" (2248, 2349), and those of four pairs of quests: 3 of "To the Dishonor" (6164, 6496), 8 of "Staying Hydrated" and
+  "Surveyor Support" (7744, 7745), 6 of "No More Pellementals" and "Summoning Shutdown" (7940, 8006), 25 of "Element of Surprise"
+  (6179, 6471): 7 thieves, 4 crystals, and 14 Darkspur who fight beside the thieves (28120, 28948, 29710), all that stood in the
+  two holds. Step 13 of `tools/spawn_importer/jabbithole_spawns.py` leaves them out (`HOLDOUT_ATTACKERS`, each row with its
+  basis). Basis: the client's descriptions, which name the fight, and recordings that show nobody at the place before it, of each
+  side: [1536](https://www.youtube.com/watch?v=RNgAII7nko8&t=1822), [6164](https://www.youtube.com/watch?v=vepsji3-5TI&t=530),
+  [6496](https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498), [6179](https://www.youtube.com/watch?v=0TpuU-roO4M&t=1908),
+  [6471](https://www.youtube.com/watch?v=qH9foYuzoBc&t=2190), [7744](https://www.youtube.com/watch?v=MZImxQcGYB4&t=314),
+  [7745](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111), [7940](https://www.youtube.com/watch?v=H9FYIfKf7dA&t=636),
+  [8006](https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The descriptions of 28120 and 28948 name 6182 instead, whose Darkspur
+  come with its script in Fatalis Fields, and that of 29710 names none: the name plates of the fight's recording do. No recording
+  of the Dominion's beacon of 1604 (its Exile twin stands 81 m off) or of 2248 and 2349 was found: there the description says it,
+  and that the mission brings the same units itself. Of those left out other quests count two: the Aggravated Snapperling (7746,
+  7747: 136 units are left for 16 kills) and the Acolyte Smoke-Seeker (7944, 8010: 181 for 22). Scan mission 1561 takes the
+  Darktide Bodyguard as one of 15 kinds. Left standing for want of a proof: the eight Farside Scroungers (28214) of "Alien Ambush"
+  (1565, 1607), whom "Aggressive Aliens" (6183, 6546) counts as well, and the third Acolyte, 44 m from the ritual. Of world 1421's
+  creatures 1,631 walk now, 24 fewer (`idle_wander.json`). Status: reference (the places with a recording), derived (1604, 2248,
+  2349).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
   2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
   reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
@@ -15565,10 +15611,16 @@ See `docs/research/2026-10-11-path-missions.md`. NF handles none of these
 messages; everything below is ours.
 
 - **Needed counts where the client computes them:** a DatacubeDiscovery needs
-  the zone's Datacube type-0 rows that some Creature2 holds; flag types
+  the zone's Datacube type-0 rows that some Creature2 holds and that are for
+  both sides or the player's own (`datacubeFactionEnum`); flag types
   (Holdout, Door, Cartography, Experimentation) need 1. Basis: client
-  `GetNumNeeded` for the rest. Where: `path/missions.ex` `needed_for/1`.
-  Status: designed (datacube count to check in client).
+  `GetNumNeeded` (0x14056d330) for all but the flag types; for the cubes it is
+  the size of a list per side, which the loader 0x1404a8d30 fills, and a cube
+  that is not on the player's list counts nothing (0x1404a7b30). On Farside
+  (2241) that is 15 of the 19 for each side; until 2027-01-01 the server asked
+  for all 19. A mission saved with all of its side's cubes is completed at the
+  next map entry. Where: `path/missions.ex` `needed_for/1`. Status: derived, the
+  flag types designed.
 - **Holdout attackers:** the Creature2 rows whose designer description is
   tagged `M<mission id>`; a wave does not stack the ones before it: the first
   half of the waves sends the easy version of each kind (creatures sharing a
@@ -16077,10 +16129,11 @@ messages; everything below is ours.
     depot (a taxi, group 1131), and eight groups with a structure have a point
     72 to 192 units away and 200 or more from every other depot (the
     sprinklers 2516, 2519 and 2556, the healing fields 2366 and 2367, the
-    Sanctuary 1042, the bank box 1460, the Aurin War Council 1453). For 39
-    groups the point is within 25 units of another depot and 66 to 2,874
+    Sanctuary 1042, the bank box 1460, the Aurin War Council 1453). For ten
+    groups the point is within 25 units of another depot and 166 to 2,874
     from their own: 56601 and 56602 name each other's, 29761 one 391 units off,
-    52347 one 904, Farside's 28999 to 29003 that of the depot's other place.
+    52347 one 904, Farside's 39264 one 2,874. (39 until 2027-01-01, when
+    Farside's depots had both sides' places.)
     Two of those were seen, both at their own depot: the mailbox of 1045, 6
     units from it (its point is 167 away), and the unit of 2465, 33 units from
     it (207). So the point of another depot is not taken. Basis: derived from
@@ -20926,7 +20979,7 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
 - `General (2) with target 0 whose area has challenge NPCs counts touching them instead (Flitterfly Chaser, 410)` — the challenge NPCs are the Creature2 rows whose description reads "CHnnn ... Challenge NPC" (derived from the client data; only 410 has any: 28977 "CH410 - Everstar Butterfly - Challenge NPC", 129 spawns in world 990); tier 6 (ChallengeTier 929) and achievement 3505 "Flitter Flyin'" (type 12, value 6) agree. A catch is coming within 3.5 units (3D) of a flitterfly: it gives the Butterfly Buff (Spell4 50157, refreshed), counts one, starts the unlocked challenge anywhere in its area (no start place needed), steps 3505 (`{:scripted_step, id}`) and hides that flitterfly from the catcher for 5 minutes; reaching the indicator no longer counts; the flitterflies make short flights round their spots (our choice, #1291) and are caught where they are just then — `Scripts.EverstarFlitterfly` (`catch_range/0`, `back_ms/0`, `buff/0`), `Challenge.touch_creatures/1`, `ScriptedAwards.for_touch/1` — designed (range, hide time), derived (the NPCs, buff, tier, achievement) (2026-12-04)
 - `Xenobite Egg Smasher (107): walking over an egg smashes it` — a Combat challenge (TargetGroup 1854 = Xenobite Egg 12836, ChallengeTier 158: ten) that counts kills, and nothing broke the eggs: no activate spell, and players walk over them (a community tester, 2026-12-11, retail). A living player who comes within 2 m of a living egg kills it, credited to that player (the kill path, so the challenge counts and starts it); it comes back after its spawn's respawn time (300 s) — `Scripts.ColdburrowXenobiteEggs` (`smash_range/0`) — designed (the range; 2 m covers a player running past at 7 m/s between two 250 ms creature ticks) (2026-12-11)
 - `General (2) with target 0 and a reward pane counts the uses of the pane's units (12 challenges: Frantic Field Medicine 112, Minefield Mayhem 114, Explosive Beginnings 302, Stinger Extraction 359, Tunnel Vision 472, Webwood Cocktail Party 516, Burn the Bodies 522, Picking the Desert Rose 552, Where There's Smoke 581, Garr Egg Squish 664, Spider Egg Poacher 986, It Looked Back! 1090)` — the client names nothing to count (target 0) but its targetGroupIdRewardPane lists the units the progress text names, as for Item and Collect challenges; Not when the challenge is time-tiered (Pulp-Gulp Guzzler 666) or its first tier is 0 (743, 753, 1078): they keep the indicator. Nor The Price of Clean Energy 1114, whose script counts the waste brought to its intake. Using a pane unit counts, reaching the indicator does not — `Challenge` (`pane_counts?/1`) — derived (2026-12-05)
-- `General (2) whose row names nothing to count (no reward pane; target 0, or a number that is no creature list and no unit's activate spell) counts the uses of the units labelled with it: the Creature2 rows whose description reads "CHnnn" or "Challenge nnn" and whose activate spell has a DespawnUnit effect (Spell4Effects 97), and any unit with the same name and activate spell` — seven challenges with a count as first tier (not time-tiered): Green Thumb 185, Hot Hand 467, Dig Site Security 504, Lowland Lavender Eggs 505, Capital Trash 710, Hot Feet 952 and 954. GitHub #2329: 504's target 3513 is a TargetGroup of two Pell factions and an unused Esper spell, so its lights (33146 "Dominion Bio-Mech Security - Challenge 504", 14 spawns, tiers 4 and 8) counted nothing; the other six have target 0 and were completed by reaching the indicator, which they no longer are. Retail recordings show the count: 504 starts at 0/4, 467, 505 and 710 at 1/6 and 185 at 1/4 on the first use. The DespawnUnit condition keeps out the beacons and people that start a challenge. The "Bad Vegetable" units of 185 (21186, 21188: their spell 39920 poisons) do not count. 952 and 954 share the Fire Mote 45263, the one the world data has in both halls. Not covered, as their units are not used: Larallen Lake Currents 494 (swum through) and Getting into the Flow 496 (its crystals 32188 have no spawn), which have the same target 3513 — `Challenge.labelled_creatures/1` — derived (the labels, the recordings), designed (the shared Fire Mote) (2026-12-15)
+- `General (2) whose row names nothing to count (no reward pane; target 0, or a number that is no creature list and no unit's activate spell) counts the uses of the units labelled with it: the Creature2 rows whose description reads "CHnnn" or "Challenge nnn" and whose activate spell has a DespawnUnit effect (Spell4Effects 97), and any unit with the same name and activate spell` — seven challenges with a count as first tier (not time-tiered): Green Thumb 185, Hot Hand 467, Dig Site Security 504, Lowland Lavender Eggs 505, Capital Trash 710, Hot Feet 952 and 954. GitHub #2329: 504's target 3513 is a TargetGroup of two Pell factions and an unused Esper spell, so its lights (33146 "Dominion Bio-Mech Security - Challenge 504", 14 spawns, tiers 4 and 8) counted nothing; the other six have target 0 and were completed by reaching the indicator, which they no longer are. Retail recordings show the count: 504 starts at 0/4, 467, 505 and 710 at 1/6 and 185 at 1/4 on the first use. The DespawnUnit condition keeps out the beacons and people that start a challenge. The "Bad Vegetable" units of 185 (21186, 21188: their spell 39920 poisons) do not count. 952 and 954 each have Fire Motes of their own (45263 in the Exiles' hall, 45271 in the Dominion's), of one name and one spell, so the rule counts either for both. Not covered, as their units are not used: Larallen Lake Currents 494 (swum through) and Getting into the Flow 496 (its crystals 32188 have no spawn), which have the same target 3513 — `Challenge.labelled_creatures/1` — derived (the labels, the recordings) (2026-12-15; the Fire Motes of each side 2027-01-01)
 - `Chasing Fireflies (493) counts the Fireflies (30974) the player jumps through` — a General (2) challenge with target 0, no reward pane and a first tier of 6, "Collect Fireflies near Celestial Falls", so it was completed by reaching its indicator. Its unit's label names the quest of the same place ("Q6680 - Fireflies ... (Quest Target)"), not the challenge, so the rule above does not find it. Recordings show the first swarm start it at 1/6 with 5:00 on the clock (links in `designed_challenge_durations.json`; also, uploaded before the launch, https://www.youtube.com/watch?v=WsK4_CD6v_A&t=110). Reaching the indicator no longer counts — `Challenge:@designed_units`, `Zone.Instance` (`launched_by_spout/3`) — derived (the unit), 2026-12-22, #1451
 - `The same rule (a General challenge whose row names nothing to count counts the units labelled with it) also reads a label "Cnnn" or the challenge's name, and also takes a unit whose use does not take it away, when the challenge has no flag 0x04 and either the client offers the unit for the challenge (its Creature2 prerequisiteIdAnimState reads PrerequisiteType 69 "challenge is active" of it) or the label calls it a target` — six more challenges, which were completed by standing at their indicator: Defusing the Situation 236 (Sunderstone Proximity Mine 23151, "Ch236 - Quest Target"), Veggie Delight 294 (Sallec Radish 25444 and Sallec Carrot 25445, prerequisite 22390), Speeder Beater 424 (Darkspur Speeder 29638, prerequisite 10368), Shifting Priorities 437 (Eldan Relay 29893, prerequisite 22392), Here Comes the Boom 490 (Mining Burrow 32060, prerequisite 11654) and Waterlogged 603 (Shipwrecked Victims 36879, 36888 to 36890; 31 of 36879 stand in world 2997). The flag condition keeps out the beacons of 183 and 433, which start a challenge; the bottle 31482 that begins What's on Tap? 460 has neither the prerequisite nor the word. The plagued vegetables of 294 (25447, 25448) do not count ("Gather good Veggies"). Not enforced: "without taking any damage from the blast" (236) — `Challenge.labelled_creatures/1`, `counted_unit?/2` — derived (2026-12-22)
 - `Veggie Delight (294) takes 12 vegetables` — GitHub #2240: a time-tiered challenge's row has only the times that must be left for silver (60 s) and gold (120 s), its first tier is 0, and no table or recording found gives the number. 12 is the gold count of Green Thumb (185, "Collect healthy vegetables from Clearfield Farm", tiers 4, 8, 12), the same task in Galeras; 33 good vegetables stand in the farmstead (another 11 in Vandarin Market, outside the challenge's area). Its time limit is the 5-minute default — `Challenge:@designed_goals` — designed: our choice, not known from retail (2026-12-22)

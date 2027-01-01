@@ -639,6 +639,35 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       assert Scientist.datacube_step(row(2136), creature, MapSet.new()) == {:add, 1}
       assert Scientist.datacube_step(row(2136), creature, MapSet.new([cube])) == nil
     end
+
+    # The client keeps a list of a zone's datacubes for each side (0x1404a8d30) and GetNumNeeded (0x14056d330) answers its
+    # size: the Datacube rows of type 0 that are for both sides (0) or for this one.
+    test "each side's datacube discovery needs the cubes of that side" do
+      needed =
+        for mission <- BezgelorData.Store.list(:path_missions),
+            mission.pathMissionTypeEnum == 24,
+            {faction, side} <- [{167, 1}, {166, 2}],
+            mission.pathMissionFactionEnum in [0, side] do
+          %{worldZoneId: zone} = PathData.row(:datacube_discovery, mission.objectId)
+
+          cubes =
+            for cube <- BezgelorData.Store.list(:datacubes),
+                cube.worldZoneId == zone and cube.datacubeTypeEnum == 0,
+                cube.datacubeFactionEnum in [0, side],
+                do: cube
+
+          row = PathData.for_player(mission, faction)
+
+          assert Missions.needed_for(row) == max(length(cubes), 1),
+                 "mission #{mission.id}, side #{side}"
+
+          {{mission.id, side}, length(cubes)}
+        end
+
+      # Farside, Southern Grimvault and Whitevale have cubes of one side: 19, 9 and 31 in all.
+      assert %{{2241, 1} => 15, {2241, 2} => 15, {2470, 1} => 7, {2470, 2} => 7, {3103, 1} => 23, {3103, 2} => 24} =
+               Map.new(needed)
+    end
   end
 
   describe "Settler" do

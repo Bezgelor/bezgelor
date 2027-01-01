@@ -76,7 +76,12 @@ units per captured spawn there):
        d. doors: one Creature2 for each entrance or exit of a cave, all of one name (`NAMED_DOORS`, by hand): the
           sighting at the client's marker for that door;
        e. a lone boss seen in several places (`ONE_PLACE`, by hand): only its busiest place inside the client's marker
-          for it stays, the others are where players dragged it.
+          for it stays, the others are where players dragged it;
+       f. the units of a world of two halves, one for each side (`TWIN_WORLDS`): Farside's Lost Relic is 38862 in the
+          Exiles' half and 40033 in the Dominion's, and the archive has one creature for both. The client's tables say
+          whose a unit is (`Sides`) and where its own places are (`own_places`); where each side has one unit of the name,
+          a sighting belongs to the one whose places are nearer, within `TWIN_REACH` (`share_twins`, before a to e). Names
+          with several units of one side (Experimental Console) and units no table gives a place are in `WRONG_ROWS`.
 
   6. Step 2 takes one place for all sightings within 25 m (collectables: 35 m), so objects that stand closer together
      lost some of theirs: a Soldier's mission that needs eight cages had five. `CLOSE_UNITS` lists lost places of
@@ -94,8 +99,8 @@ units per captured spawn there):
          stand hang up to 23 m over it;
        * Flamewalker Relic (38702), 9 places on the cliffs of Flamewalker Hold, and Damaged Scanbot (38555), 1 place in
          a tree: several floors lie over one another and nothing tells which it was;
-       * Damaged Scanbot at (1252, -1806), (1257, -1838) and (1321, -1775): in the area of the Dominion's quest 8001,
-         whose unit is 39961; Dirt Mound (45516) at (3848, -1334): most likely the second clue, 45667, 5.5 m away;
+       * Damaged Scanbot (39961) at (1321, -1775): the recording that shows two others of step 2's lost places never has
+         this one in view; Dirt Mound (45516) at (3848, -1334): most likely the second clue, 45667, 5.5 m away;
        * Valo Alera (38682) and Prickly Cactus (38681), harvest nodes: only part of their places has one at a time (in
          the captures both of two near sightings have a node in 3 cases of 10, against 7 of 10 for objects);
        * Water Bottle (39523) and Farside Triangulation Part (40748): a Settler's project counts only the units the
@@ -110,7 +115,8 @@ units per captured spawn there):
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
-     of a floor is that floor's. Run it after a new import.
+     of a floor is that floor's. Run it after a new import. `SUNK` has the heights of the Dominion's units of step 5 f it
+     does not reach (`raise_sunk`, after step 6).
 
   10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
@@ -138,6 +144,28 @@ units per captured spawn there):
       of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
+      The same goes for the plants a harvest brings out now and then ("Budding Stoutroot - Harvesting - Farming - Random
+      Add"; `HARVEST_ADD`, 20 rows): the archive saw them on the farming nodes, in three of the worlds up to four kinds on
+      one. No capture has one, though the captured worlds have some 1,540 farming nodes. They are neutral, so one that
+      stands is a yellow dot on the minimap. In Farside's Beryl Forest (1421) four recordings show none within 4 m of 17
+      to 28 places each; at Megatech Station in the Crimson Badlands (2997) one shows none where the archive's places
+      make 4 to 7. The rest of Farside, 1658 and 2979 were not checked in a recording: there only the description and
+      the captures say it. No recording shows what brings one out, and the server never does.
+
+  13. Of the animals of the Beryl Forest that walk more than a quarter did not stand there (`UNSEEN`, `leave_out_unseen`). Four recordings of
+      the live game (2014, 2015, 2017 and 2018, both sides) were followed on the minimap, which is north up and has a red
+      dot for each hostile unit: 1,622 frames, one a second, each put on the zone's map by its farming icons (to about
+      2 m). In each frame every dot went to the nearest of our spawns within 15 m. The check: the Fungal Spores, which do
+      not walk, have a dot on 18 of their 19 places, in 78 % of the frames; the other hostile units had one in 27 %, and the
+      same ones lacked it in different years. A spawn is left out when it has a dot in less than a fifth of the frames of
+      every recording and either two recordings or 100 frames of one have it in view. Rare ones with several places on
+      purpose (Maw 62005, Kalifa 50623), the ravenok and the Banespore of the quests there stay. A dot has no name, so
+      which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
+      stood round its beacon for good; the holdout brings them itself.
+      The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and four pairs
+      of quests, 69 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
+      not begun; of "Skeech Security" (2248, 2349) none was found. Left as they are: the Farside Scrounger (28214) of "Alien
+      Ambush" (1565, 1607), which "Aggressive Aliens" counts too and no recording shows missing; what starts a fight (40031, 43720).
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -149,7 +177,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -207,6 +235,12 @@ EVENT_UNITS = frozenset({
 
 # Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
 TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
+# The plants a harvest brings out now and then, as their descriptions call them ("Random Add", "Global Add", "Add").
+HARVEST_ADD = re.compile(r"Harvesting - Farming - (?:\w+ )?Add\b")
+HARVEST_BASIS = {      # what says so besides the description, by world
+    1421: "no capture has one, and four recordings of the Beryl Forest show none standing; the rest of Farside not checked in one",
+    2997: "no capture has one, and a recording of Megatech Station shows none standing; the rest not checked in one",
+}
 # The same, where the description has no such mark.
 TRANSIENT_UNITS = {
     33916: "the anchor of a Tether (GameFormula 646)",
@@ -524,6 +558,17 @@ def camp_lead(zone, position, faction):
     return lead
 
 
+def dress(s, unit, tables):
+    """Makes the spawn `s` one of `unit`, at the place it has."""
+    row = tables["creatures"][unit]
+    s["creature_id"] = unit
+    s["display_info"] = display({"display_infos": tables["displays"](unit)}, s["position"])
+    if "faction1" in s:
+        if entity_type({"creationTypeEnum": row.get("CreationTypeEnum")}) in CREATURE_TYPES:
+            s["entity_type"] = entity_type({"creationTypeEnum": row.get("CreationTypeEnum")})
+        s["faction1"] = s["faction2"] = row.get("factionId") or 0
+
+
 def share_sightings(zone, tables, designed=frozenset()):
     """Step 5 on `zone` (changed in place), but for the `designed` units, which designed_spawns.json or step 7
     (`right_units`) places in this world. Returns [(unit, the unit that had its sightings, rule, how many)]."""
@@ -538,21 +583,12 @@ def share_sightings(zone, tables, designed=frozenset()):
     names.pop(None, None)
     done = []
 
-    def dress(s, unit):
-        row = creatures[unit]
-        s["creature_id"] = unit
-        s["display_info"] = display({"display_infos": tables["displays"](unit)}, s["position"])
-        if "faction1" in s:
-            if entity_type({"creationTypeEnum": row.get("CreationTypeEnum")}) in CREATURE_TYPES:
-                s["entity_type"] = entity_type({"creationTypeEnum": row.get("CreationTypeEnum")})
-            s["faction1"] = s["faction2"] = row.get("factionId") or 0
-
     def move(unit, other, taken, rule):
         if taken:
             for s in taken:
                 spawns[other].remove(s)
                 spawns[unit].append(s)
-                dress(s, unit)
+                dress(s, unit, tables)
             done.append((unit, other, rule, len(taken)))
 
     def twin(unit, other):
@@ -566,7 +602,7 @@ def share_sightings(zone, tables, designed=frozenset()):
             listed = zone["creature_spawns"] if "id" in s else zone["object_spawns"]
             if "id" in s:
                 s["id"] = max(x["id"] for x in listed) + 1
-            dress(s, unit)
+            dress(s, unit, tables)
             listed.append(s)
             spawns[unit].append(s)
         done.append((unit, other, "a", len(spawns[unit])))
@@ -619,6 +655,128 @@ def share_sightings(zone, tables, designed=frozenset()):
                 move(unit, other, [best], "c")
                 break
     return done
+
+
+# Rule f: the worlds of two halves, one for each side. The Crimson Badlands (2997) have such units too, not looked at yet.
+TWIN_WORLDS = (1421,)
+# Further than this from a unit's own places a sighting is not told to be its. In Farside the furthest that is lies 68 m
+# off (Trapped Researcher, 40049); an Experimental Console that no quest names lies 110 m from one.
+TWIN_REACH = 100.0
+# The names the rule leaves alone, and why.
+TWINS_LEFT = {"Lucent": "a hologram that came and went in many places: which of them are spawns is another question"}
+BASE_FACTION = {166: DOMINION, 167: EXILE}            # Prerequisite type 250, the player's base faction
+CUBE_FACTION = {1: EXILE, 2: DOMINION}                # datacubeFactionEnum (0: both)
+EXPERIMENTATION = 22                                  # pathMissionTypeEnum: its object is a PathScientistExperimentation
+CHALLENGE_LABEL = re.compile(r"\bch ?(\d+)\b", re.I)  # "Ch954" in a Creature2 row's description
+RECEIVER_PLACES = ("WorldLocation2IdReceiver", "worldLocation2IdAltReceiver00", "worldLocation2IdAltReceiver01",
+                   "worldLocation2IdAltReceiver02")
+
+
+class Sides:
+    """Whose a unit is by the client's tables."""
+
+    def __init__(self, tables):
+        self.tables = tables
+
+    def quest(self, q):
+        """The sides that can take a quest."""
+        row = self.tables["quests"].get(q or 0)
+        if not row:
+            return set()
+        side = QUEST_FACTION.get(row.get("questPlayerFactionEnum"))
+        return {side} if side else {DOMINION, EXILE}
+
+    def gate(self, prerequisite, depth=0):
+        """The sides a prerequisite names: by the player's base faction, a quest's state, or another prerequisite."""
+        row, found = self.tables.get("prerequisites", {}).get(prerequisite or 0), set()
+        for i in range(3) if row and depth < 5 else ():
+            kind, comparison, value, thing = (row.get(k + str(i)) for k in (
+                "prerequisiteTypeId", "prerequisiteComparisonId", "value", "objectId"))
+            if kind == 250 and comparison == 1 and value in BASE_FACTION:
+                found.add(BASE_FACTION[value])
+            elif kind in (6, 43, 94):
+                found |= self.quest(thing)
+            elif kind == 11:
+                found |= self.gate(thing, depth + 1)
+        return found
+
+    def unit(self, c):
+        """The one side a unit is for, or None. The first of these that names a side counts: who can see or use it, the
+        quests it gives and takes, its datacube, its faction."""
+        row = self.tables["creatures"][c]
+        gates = [self.gate(v) for k, v in row.items() if k.startswith("prerequisiteId")]
+        served = [self.quest(v) for k, v in row.items() if k.startswith(("questIdGiven", "questIdReceive"))]
+        cube = self.tables.get("cubes", {}).get(row.get("datacubeId") or 0, {}).get("datacubeFactionEnum")
+        for found in (set().union(self.quest(row.get("questAnimStateId")), *gates), set().union(*served),
+                      {CUBE_FACTION[cube]} if cube in CUBE_FACTION else set(), {row.get("factionId")} & {DOMINION, EXILE}):
+            if found:
+                return min(found) if len(found) == 1 else None
+        return None
+
+
+def own_places(world_id, tables, sides):
+    """{Creature2: the places (x, z, radius) in the world the client's tables name for it}: the markers of the quest steps
+    that count it, but for steps of the other side's quests, where it takes a quest in, its datacube's place, that of the
+    path mission whose beacon or experiment it is, that of the challenge its description names, and a Settler depot's."""
+    creatures, found = tables["creatures"], collections.defaultdict(list)
+    missions, experiments = tables.get("missions", {}), collections.defaultdict(list)
+    for m in missions.values():
+        if m.get("pathMissionTypeEnum") == EXPERIMENTATION:
+            experiments[m.get("objectId")].append(m)
+
+    def add(c, location):
+        m = tables["locations"].get(location or 0)
+        if c in creatures and m and m["worldId"] == world_id:
+            found[c].append((m["position0"], m["position2"], m["radius"]))
+
+    for q in tables["quests"].values():
+        for k in ("objective0", "objective01", "objective02", "objective03", "objective04", "objective05"):
+            o = tables["objectives"].get(q.get(k) or 0)
+            for c in step_units(o, creatures, tables["groups"]) if o else ():
+                if sides.unit(c) in sides.quest(q["ID"]):
+                    for i in range(4):
+                        add(c, o.get("worldLocationsIdIndicator0%d" % i))
+    for c, row in creatures.items():
+        for k, quest in row.items():
+            if k.startswith("questIdReceive") and quest in tables["quests"]:
+                for place in RECEIVER_PLACES:
+                    add(c, tables["quests"][quest].get(place))
+        add(c, tables.get("cubes", {}).get(row.get("datacubeId") or 0, {}).get("worldLocation2Id"))
+        add(c, missions.get(row.get("pathMissionIdSoldier") or 0, {}).get("worldLocation2Id00"))
+        if row.get("pathScientistExperimentationId"):
+            for m in experiments.get(row["pathScientistExperimentationId"], ()):
+                add(c, m.get("worldLocation2Id00"))
+        for challenge in CHALLENGE_LABEL.findall(row.get("description") or ""):
+            add(c, tables.get("challenges", {}).get(int(challenge), {}).get("worldLocation2IdIndicator"))
+    for group in tables.get("improvements", {}).values():
+        add(group.get("creature2IdDepot"), group.get("worldLocation2IdDisplayPoint"))
+    return found
+
+
+def share_twins(zone, tables):
+    """Rule f of step 5 on `zone` (changed in place): a spawn that stands nearer to the places of the other side's unit of
+    its name than to its own unit's becomes that unit. Returns [(unit, the unit it was, rule, how many)]."""
+    if zone["world_id"] not in TWIN_WORLDS:
+        return []
+    sides, done = Sides(tables), collections.Counter()
+    places, names = own_places(zone["world_id"], tables, sides), collections.defaultdict(list)
+    for c in sorted(places):
+        if sides.unit(c):
+            names[tables["name"](c)].append(c)
+    twins = {}
+    for name, units in names.items():
+        if name and name not in TWINS_LEFT and sorted(sides.unit(c) for c in units) == [DOMINION, EXILE]:
+            twins.update({units[0]: units[1], units[1]: units[0]})
+
+    def off(s, c):
+        return min(max(0.0, math.hypot(s["position"][0] - x, s["position"][2] - z) - r) for x, z, r in places[c])
+
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        c = s["creature_id"]
+        if c in twins and off(s, twins[c]) < off(s, c) and off(s, twins[c]) <= TWIN_REACH:
+            dress(s, twins[c], tables)
+            done[twins[c], c] += 1
+    return [(unit, other, "f", n) for (unit, other), n in sorted(done.items())]
 
 
 # Step 6: places where the archive saw objects a quest, path mission or challenge uses, by (world, Creature2). x and z are
@@ -786,6 +944,9 @@ CLOSE_UNITS = {
                     (1248.0, -960.5, -1692.0)],
     # Skeech Remains, quests 7720 and 7721.
     (1421, 38413): [(1049.0, -957.3, -1468.0), (1083.0, -958.1, -1631.0)],
+    # Damaged Scanbot of the Dominion, quest 8001. A recording of 2018 has the minimap's mark of one on both places
+    # (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=2443, 40:43 to 43:57).
+    (1421, 39961): [(1252.0, -953.0, -1806.0), (1257.0, -951.2, -1838.0)],
     # Damaged Scanbot, quest 7926.
     (1421, 38555): [(1265.0, -919.9, -1092.0), (1326.0, -921.4, -1010.0), (1365.0, -932.6, -1046.0)],
     # Concentrated Primal Life, quests 7856 and 7857.
@@ -796,11 +957,11 @@ CLOSE_UNITS = {
                     (4937.0, -870.2, -1537.0), (4937.0, -859.3, -1510.0), (4954.0, -862.1, -1475.0),
                     (4963.0, -859.0, -1471.0), (4963.0, -857.4, -1491.0), (4983.0, -768.7, -1515.0),
                     (4984.0, -851.6, -1494.5), (5001.0, -765.7, -1535.0), (5004.0, -757.4, -1554.0)],
-    # Lost Relic, quests 7878 and 7879.
+    # Lost Relic, quest 7878, and the Dominion's, quest 7879.
     (1421, 38862): [(4187.0, -934.3, -1134.0), (4210.0, -920.8, -1292.0), (4260.0, -940.4, -1202.0),
-                    (4263.0, -928.8, -1274.0), (4409.0, -941.2, -1091.0), (4452.0, -957.6, -1962.0),
-                    (4494.0, -939.2, -1115.0), (4502.0, -943.7, -1235.0), (4507.0, -942.9, -1140.0),
-                    (4522.0, -943.1, -1247.0), (4559.0, -951.2, -1838.0)],
+                    (4263.0, -928.8, -1274.0), (4409.0, -941.2, -1091.0), (4494.0, -939.2, -1115.0),
+                    (4502.0, -943.7, -1235.0), (4507.0, -942.9, -1140.0), (4522.0, -943.1, -1247.0)],
+    (1421, 40033): [(4452.0, -957.6, -1962.0), (4559.0, -951.2, -1838.0)],
     # Abandoned Supplies, path mission 2310.
     (1421, 39632): [(3950.0, -928.4, -1377.0), (3998.0, -940.4, -1371.0)],
     # Primal Ragethorn, quests 7858 and 7859.
@@ -857,6 +1018,30 @@ SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that pl
 LEVEL_APART = 20.0      # two places one over the other, this far apart in height, are two (the Charge Targets of a wall)
 
 
+# Step 9 is for creatures, and for a floor within 0.6 m. These are the other units rule f gave the Dominion that lay under
+# their floor: {(world, Creature2): {(x, z): the client's floor there}} (tools/placement_check/geometry.py).
+SUNK = {
+    (1421, 29138): {(3997.0, -5790.0): -720.1},                                     # a Soldier's beacon
+    (1421, 40033): {(4442.0, -1857.0): -930.0, (4482.0, -1883.0): -945.9, (4512.0, -1928.0): -941.9},     # Lost Relic
+    (1421, 43880): {(4781.0, -1713.0): -987.0},                                     # Pell Barrel
+    (1421, 45271): {(3123.0, -2019.0): -714.9, (3160.0, -2018.0): -724.9},          # Fire Mote, on the ramps of the hall
+    (1421, 49451): {(4079.0, -1961.0): -725.1},                                     # Scientist Microscope
+    (1421, 54207): {(4690.0, -1948.0): -974.1},                                     # DATACUBE: Problematic Prototype
+}
+
+
+def raise_sunk(zone, sunk=SUNK):
+    """Puts the spawns of SUNK on their floor (`zone` is changed in place). Returns how many it moved."""
+    moved = 0
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        x, y, z = s["position"]
+        floor = sunk.get((zone["world_id"], s["creature_id"]), {}).get((x, z), y)
+        if floor != y:
+            s["position"] = [x, floor, z]
+            moved += 1
+    return moved
+
+
 # Step 7: the units step 3 took the wrong Creature2 row of the archive's name for: (world, wrong row, the right one or
 # None when it is no standing unit or [(unit, place)] when several share the name, the part of the world as (min z,
 # max z), why).
@@ -885,6 +1070,32 @@ WRONG_ROWS = [
      "which 37919 and 37921 offer alike"),
     (1421, 38593, 39970, (-2100.0, -2050.0), "the Eldan Cache on the Dominion's wall is that of \"The Observer's Terrace\" "
      "(8002, objective 14492); 38593 is the Exiles' (7927, objective 14167), and both have one name"),
+    (1421, 38552, 38219, (-2127.0, -2118.0), "the consoles of Alpha Complex are all named \"Experimental Console\"; this pair, at "
+     "the edge of the two platforms of the Dominion's half, offers \"Primal Empowerment\" (7999). Each stands 1 m from a map prop "
+     "of its own model, which the pillars do not have (prop_bindings.json), and a recording shows the quest taken there "
+     "(https://www.youtube.com/watch?v=5VBcHQuKVWI&t=2479)"),
+    (1421, 38552, 39940, (-2153.0, -2151.0), "the same: one of the two pillars 7999 counts, \"south\" in the "
+     "client's table. Which one is south is derived: the quest's TargetGroup (8123) and its markers (WorldLocation2 32078, "
+     "32079) both have two entries, taken in their order"),
+    (1421, 38552, 39941, (-2145.0, -2143.0), "the same: the other pillar, \"north\" (32078)"),
+    (1421, 38552, 38554, (-935.0, -932.0), "the same on the Exiles' side: the pair at the edge of the platforms offers 7924 "
+     "(the same map props, and https://www.youtube.com/watch?v=4euUaA8luac&t=666)"),
+    (1421, 38552, 38553, (-907.0, -905.0), "the same: \"north\" of 7924's two pillars (32085), by the order of "
+     "TargetGroup 8114; \"south\", at (1269, -909), is 38552's own"),
+    (1421, 38220, 38221, (-2032.0, -2030.0), "the Destroyed Scanbot of the Dominion's half offers \"Scuttled Scanbots\" "
+     "(8001), and a recording shows it taken there (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=2440)"),
+    (1421, 27982, 29572, (-5881.0, -5879.0), "\"Q6494\", the Dominion's Human Prisoner, 5.6 m from that quest's marker (22807); "
+     "27982 is that of the Exiles' 6162"),
+    (1421, 28802, None, (-5368.0, -5366.0), "the chest of the Exiles' 6167 at the marker (23104) of the Dominion's 6499, whose own "
+     "four stand round it: the archive cannot tell them apart"),
+    (1421, 59135, 59137, (-2027.0, -2025.0), "Amita of the scene with Raju: \"Dominion\" in the client's description, 59135 is the "
+     "Exiles'. The scene stands once in each half, and no table gives it a place"),
+    (1421, 59136, 59138, (-2027.0, -2025.0), "Raju, the same"),
+    (1421, 38224, 38227, (-1734.0, -1732.0), "the Eldan Security Console in the Dominion's half: \"Dominion\" in the client's "
+     "description, 38224 is the Exiles'. No quest counts either, and the archive saw one only here"),
+    (1421, 29824, [(29824, (3435.0, -724.5, -5661.0)), (28870, (3441.0, -723.2, -5674.0))], None,
+     "the two beacons of \"RESCUE OP: Exotic Extraterrestrials\" stand 14 m apart, the Dominion's (mission 1676) and the Exiles' "
+     "(1563), each on its own mission's marker; the archive saw one of the name on both places, and step 2 made one spawn of them"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
@@ -899,7 +1110,8 @@ WRONG_ROWS = [
      "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
      "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
     (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
-    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the two holds "
+     "are the attackers of \"Element of Surprise\" (`HOLDOUT_ATTACKERS`)"),
     (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
     (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
     (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
@@ -1004,10 +1216,7 @@ def right_rows(zone, tables, wrong=WRONG_ROWS):
                 continue
             for s in hit:
                 unit = s["creature_id"] if isinstance(new, list) else new
-                s["creature_id"] = unit
-                s["display_info"] = display({"display_infos": tables["displays"](unit)}, s["position"])
-                if "faction1" in s:
-                    s["faction1"] = s["faction2"] = tables["creatures"][unit].get("factionId") or 0
+                dress(s, unit, tables)
         if count:
             done.append((old, new, count))
     return done
@@ -1223,6 +1432,189 @@ def share_places(zone, shared=SHARED_PLACES):
     return done
 
 
+# Step 13: where the recordings show nobody, or somebody for less than a fifth of the time. (unit, x, z, the frames with a dot of those that have the place in view, by
+# recording with 15 or more of them). The recordings of the Beryl Forest: O youtube.com/watch?v=OO2921jQOzE (SuperParsonian, 2014,
+# Exile, 1:14 to 3:45), K swK4CKh8wYY (Kirsti, 2015, Exile, 0:28 to 13:42), W WGG_5i44250 (BezScemy, 2017, Dominion, 3:08 to
+# 7:42), M iitphxQv5mI (Mofi, 2018, Exile, 12:15 to 19:45).
+UNSEEN = {
+    1421: [
+        # Fungal Spore
+        (19193, 2110, -1772, "K 0/100"),
+        # Woodland Wildcat
+        (38110, 1812, -1359, "O 0/26, M 0/302"),
+        (38110, 1891, -1540, "K 13/159, O 14/119, M 14/78, W 15/90"),
+        (38110, 1898, -1412, "K 7/42, O 0/17, M 20/305"),
+        (38110, 1946, -1558, "K 6/77, M 1/27, W 0/45"),
+        (38110, 1956, -1775, "K 0/116, W 0/53"),
+        (38110, 1992, -1468, "M 0/327"),
+        (38110, 2015, -1419, "M 0/366"),
+        # Wildwood Entangler
+        (38115, 1848, -1586, "K 0/60, O 0/112, W 0/112"),
+        (38115, 1891, -1312, "K 25/165, O 0/18, M 78/409"),
+        (38115, 1920, -1464, "K 0/100, O 0/96, M 0/366, W 0/16"),
+        (38115, 1932, -1647, "K 0/69, W 0/29"),
+        # Savage Bloodtail
+        (38127, 1851, -1629, "K 11/82, O 0/106, W 0/95"),
+        (38127, 1873, -1445, "K 0/96, O 0/122, M 4/368"),
+        (38127, 1901, -1370, "K 10/155, O 0/20, M 0/323"),
+        (38127, 1918, -1540, "K 25/168, O 1/119, M 0/113, W 10/55"),
+        (38127, 1934, -1697, "K 8/83, W 0/27"),
+        (38127, 2000, -1751, "K 0/163, W 5/61"),
+        # Savage Grimtail
+        (38136, 1851, -1589, "K 0/65, O 0/111, W 0/108"),
+        # Fungal Crawler
+        (44206, 1960, -1700, "K 17/156, W 0/26"),
+        (44206, 1967, -1729, "K 0/133, W 1/44"),
+        (44206, 2063, -1780, "K 30/173, W 3/21"),
+        # Fungal Slimer
+        (44207, 2064, -1765, "K 2/156, W 0/18"),
+        (44207, 2080, -1786, "K 0/145, W 0/19"),
+        (44207, 2110, -1771, "K 12/101"),
+        # Woodland Saberclaw
+        (61766, 1805, -1342, "O 0/27, M 1/292"),
+        (61766, 1887, -1481, "K 1/72, O 0/123, M 0/322, W 0/54"),
+        (61766, 1916, -1294, "K 0/202, O 0/18, M 0/409"),
+        (61766, 1922, -1697, "K 0/82, W 0/35"),
+        (61766, 1926, -1658, "K 0/23, W 0/29"),
+        (61766, 1955, -1252, "K 0/85, M 0/265"),
+        (61766, 1957, -1222, "K 0/59, M 0/165"),
+        (61766, 1969, -1662, "K 0/168, W 0/23"),
+        (61766, 1990, -1425, "M 41/354"),
+        (61766, 1996, -1370, "K 0/118, M 0/398"),
+        (61766, 2007, -1594, "K 3/110"),
+        # Woodland Direpaw
+        (62002, 1892, -1470, "K 0/101, O 0/123, M 0/342, W 0/41"),
+        # Tanglevine Menace
+        (62024, 1916, -1525, "K 22/140, O 8/120, M 0/183, W 11/59"),
+        (62024, 1926, -1549, "K 17/156, O 0/99, M 5/75, W 0/61"),
+        (62024, 1972, -1608, "K 1/119, W 0/19"),
+        (62024, 1999, -1598, "K 0/113"),
+        # Guardian Redtail
+        (39219, 1977, -1659, "K 0/182, W 0/17"),
+        (39219, 1984, -1684, "K 0/190, W 0/15"),
+        # Treetopper Scratchtail
+        (39221, 1978, -1655, "K 0/136, W 0/17"),
+        (39221, 1980, -1680, "K 0/185, W 0/16"),
+        # Treetopper Bloodtail
+        (39229, 1972, -1657, "K 0/169, W 0/18"),
+        (39229, 1980, -1681, "K 0/175"),
+        # Treetopper Grimtail
+        (39230, 1974, -1658, "K 0/179, W 0/19"),
+        # Treetopper Clawtail
+        (43517, 1971, -1658, "K 0/180, W 0/19"),
+        (43517, 1997, -1650, "K 0/95"),
+    ],
+}
+# The attackers of the Soldier holdout "Grimtail Ambush" ("M2223 - Guardian Redtail - D5 - Farside Holdout"): it brings them.
+HOLDOUT_2223 = frozenset({39219, 39221, 39229, 39230, 43517})
+# The attackers of Farside's other defence fights, and what they steal: (unit, x, z, the missions or quests, what the row rests on).
+# The archive saw them while somebody fought there; with no fight on, a recording shows nobody at the place. Every unit's
+# Creature2 description names its fight ("M1536 M1604 - Darktide Infester - Farside - Soldier holdout"), or calls it a holdout's,
+# but for three Darkspur of "Element of Surprise": their name plates in the recording of that fight do (28120 and 28948 name 6182 as
+# well, whose own come with its script, in Fatalis Fields; 29710 names none).
+_INFESTATION = "recording: the Exiles' beacon before the fight, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015)"
+_INFESTATION_TWIN = "recording: as at the Exiles' beacon of the same fight, 81 m off, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015); none of this place found"
+_SKEECH = "client text and our own holdout, no recording found"
+_DISHONOR = "recording: both sides, youtube.com/watch?v=vepsji3-5TI&t=530 (2015), youtube.com/watch?v=qH9foYuzoBc&t=4498 (2018)"
+_SURPRISE = "recording: both sides, youtube.com/watch?v=0TpuU-roO4M&t=1908 (2015), youtube.com/watch?v=qH9foYuzoBc&t=2190 (2018)"
+_THIRD_GROUP_X = "recording: Exile, youtube.com/watch?v=MZImxQcGYB4&t=314 (2015)"
+_THIRD_GROUP_D = "recording: Dominion, youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (2018)"
+_RITUAL_X = "recording: Exile, youtube.com/watch?v=H9FYIfKf7dA&t=636 (2015)"
+_RITUAL_D = "recording: Dominion, youtube.com/watch?v=qH9foYuzoBc&t=436 (2018)"
+HOLDOUT_ATTACKERS = {
+    1421: [
+        # Darktide Engineer, Invader, Infester, Infecter
+        (43971, 3393, -5118, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3358, -5132, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3359, -5104, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3388, -5145, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3376, -5112, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3399, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28813, 3379, -5124, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28814, 3377, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        # the same, at the Dominion's beacon
+        (43971, 3441, -5077, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3459, -5125, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3440, -5106, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3471, -5096, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3458, -5092, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3480, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28813, 3451, -5089, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28814, 3458, -5093, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        # Tanglevine Hag, Grunt, Charger, Scout
+        (43403, 1196, -1701, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1215, -1720, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1098, -1400, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1124, -1407, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1079, -1422, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1107, -1399, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1210, -1716, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1108, -1398, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1211, -1718, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1106, -1397, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1213, -1715, "M2248/M2349 Skeech Security", _SKEECH),
+        # Darktide Swarmer, Bodyguard
+        (28505, 2898, -6476, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2901, -6477, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2915, -6456, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        # Darkspur Swindler, Mugger and Chomper: every one the archive has in Farside is in one of the two holds
+        (28120, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3557, -5926, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3540, -5930, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3557, -5923, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3532, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3358, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3356, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3350, -5662, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3374, -5651, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3354, -5659, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3348, -5663, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3369, -5649, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Darkspur Safecracker, and the Brilliant Loftite it steals
+        (28950, 3536, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3535, -5931, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5917, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5922, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3356, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3359, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3385, -5645, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3540, -5929, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3359, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3361, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Aggravated Snapperling, Charging Sandhoof, Burrowing Spinedragon
+        (38712, 4274, -1377, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38713, 4272, -1379, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4271, -1375, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4274, -1400, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        # the same, at the Dominion's settlers
+        (38712, 4264, -1710, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4264, -1726, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4262, -1701, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38714, 4263, -1706, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        # Flamewalker Scorch-Foot, Ember, Acolyte Smoke-Seeker
+        (38658, 5055, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (44516, 5049, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (38675, 5051, -1289, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        # the same, at the other ritual
+        (38658, 5071, -1815, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (44516, 5067, -1813, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (38675, 5057, -1810, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+    ],
+}
+
+
+def leave_out_unseen(zone, *tables):
+    """Step 13 on `zone` (changed in place), by the given tables or both of its own. Returns how many spawns of each unit went."""
+    rows = {row[:3] for table in tables or (UNSEEN, HOLDOUT_ATTACKERS) for row in table.get(zone["world_id"], ())}
+    gone = [s for s in zone["creature_spawns"]
+            if (s["creature_id"], s["position"][0], s["position"][2]) in rows]
+    zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if s not in gone]
+    return collections.Counter(s["creature_id"] for s in gone)
+
+
 def still_left_out(skipped, plural=PLURAL_NAMES):
     """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
@@ -1235,12 +1627,15 @@ def counted(tables):
                      for c in step_units(o, tables["creatures"], tables["groups"]))
 
 
-def transient(creature_id, row):
-    """Why a unit is one an ability makes for a while, or None."""
+def transient(creature_id, row, world_id=None):
+    """Why a unit is one an ability or a harvest makes for a while, or None."""
     if creature_id in TRANSIENT_UNITS:
         return "made for a while: " + TRANSIENT_UNITS[creature_id]
     if TRANSIENT.search(row.get("description") or ""):
         return "made for a while by an ability (description)"
+    if HARVEST_ADD.search(row.get("description") or ""):
+        return ("comes out of a farming node now and then (description; %s)"
+                % HARVEST_BASIS.get(world_id, "no capture has one; not checked in a recording"))
     return None
 
 
@@ -1249,7 +1644,7 @@ def leave_out_transients(zone, tables):
     keep, reasons = counted(tables), {}
     for s in zone["creature_spawns"] + zone["object_spawns"]:
         c = s["creature_id"]
-        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}), zone["world_id"])
         if reason:
             reasons[c] = reason
     for kind in ("creature_spawns", "object_spawns"):
@@ -1282,6 +1677,9 @@ def client_tables():
 
     return {"creatures": creatures, "quests": rows("quests.json"), "objectives": rows("quest_objectives.json"),
             "locations": rows("world_locations.json"), "groups": rows("TargetGroup.json"), "displays": displays,
+            "prerequisites": rows("prerequisites.json"), "missions": rows("path_missions.json"),
+            "challenges": rows("challenges.json"), "cubes": rows("Datacube.json"),
+            "improvements": rows("PathSettlerImprovementGroup.json"),
             "name": lambda c: texts.get(str(creatures[c].get("localizedTextIdName") or 0))}
 
 
@@ -1311,9 +1709,9 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
-    for unit, other, rule, n in share_sightings(zone, tables, placed):
+    for unit, other, rule, n in share_twins(zone, tables) + share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
               % (zone["world_id"], unit, tables["name"](unit), n, other, rule))
     for old, new, n in right_rows(zone, tables):
@@ -1323,18 +1721,22 @@ def finish(zone, tables):
         print("world %d: %d spawn(s) out of places where nobody stands" % (zone["world_id"], cleared))
     for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
+    if raised := raise_sunk(zone):
+        print("world %d: %d spawn(s) put on their floor" % (zone["world_id"], raised))
     for unit, n in add_plural_names(zone, tables):
         print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
     for units, n, moved in share_places(zone):
         print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
               % (zone["world_id"], list(units), n, moved))
+    for unit, n in sorted(leave_out_unseen(zone).items()):
+        print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

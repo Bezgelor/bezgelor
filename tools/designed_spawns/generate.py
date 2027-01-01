@@ -392,6 +392,7 @@ CORRECTED_PLACES = {
     # (tools/placement_check), each checked to be free to stand on.
     (51, 41516, 8167, (3206.1, 3090.5)): ((3218.094, -968.578, 3086.0), WALKWAY),
     (51, 41516, 8167, (3230.1, 3090.5)): ((3218.094, -968.578, 3095.0), WALKWAY),
+    (1421, 29882, 6499): ((3575.54, -737.96, -5366.05), 'on the floor a metre from its place beside the marker, which hung 2.1 m over it'),
     (51, 41814, 8168): ((3273.64, -927.632, 3114.148), 'on the floor under the marker, which is 2.8 m over it'),
     (51, 23523, 5359): ((2264.325, -995.059, -322.152),
                         'on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand'),

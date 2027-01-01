@@ -425,6 +425,52 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
              inspect(hit)
     end
 
+    # The Beryl Forest's own animals of this holdout stood round its beacon for good, as the archive had seen them
+    # (creature_spawns_jabbithole.json); none stands there now, so the holdout has to bring every one.
+    test "Grimtail Ambush (2223, the Beryl Forest) brings all of its own: four kinds of Treetoppers, then the Guardian" do
+      place = {1977.53, -921.34, -1662.61}
+      own = [39_219, 39_221, 39_229, 39_230, 43_517]
+      {:ok, farside} = BezgelorData.Store.get_creature_spawns(1421)
+      assert Enum.filter(farside.creature_spawns, &(&1.creature_id in own)) == []
+
+      {zone, guid} = start(0, 9_102_223, 2034, position: place, faction_id: 167, level: 50)
+      Instance.path_mission(zone, guid, {:start_holdout, 2223})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      {ending, hit} = fight(zone, guid, place, System.monotonic_time(:millisecond) + 120_000)
+      assert ending_reason(ending) == {420, 9}
+      assert hit |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort() == own
+    end
+
+    # The same for the other two Soldier missions of Farside whose attackers stood there for good, both sides'.
+    for {mission, name, event, faction, place, own, spare} <- [
+          {1536, "Ikthian Infestation, Exile", 252, 167, {3375.7, -726.69, -5117.67},
+           [28_809, 28_813, 28_814, 43_969, 43_971], [44_032]},
+          {1604, "Ikthian Infestation, Dominion", 267, 166, {3453.91, -724.42, -5095.64},
+           [28_809, 28_813, 28_814, 43_969, 43_971], [44_033]},
+          {2248, "Skeech Security, Exile", 421, 167, {1106.38, -965.59, -1401.06},
+           [39_365, 39_366, 39_368, 39_369, 43_400, 43_401, 43_403, 43_408], [39_343, 39_344, 39_345]},
+          {2349, "Skeech Security, Dominion", 434, 166, {1210.99, -963.62, -1713.7},
+           [39_365, 39_366, 39_368, 39_369, 43_400, 43_401, 43_403, 43_408], [39_881, 39_882, 39_883]}
+        ] do
+      @tag mission: {mission, event, faction, place, own, spare}
+      test "#{name} (#{mission}) brings all of its own, and none of them stands there before", %{mission: mission} do
+        {mission, event, faction, place, own, spare} = mission
+        {:ok, farside} = BezgelorData.Store.get_creature_spawns(1421)
+        assert Enum.filter(farside.creature_spawns, &(&1.creature_id in own)) == []
+
+        {zone, guid} = start(0, 9_100_000 + mission, 936, position: place, faction_id: faction, level: 50)
+        Instance.path_mission(zone, guid, {:start_holdout, mission})
+        _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+        {ending, hit} =
+          fight(zone, guid, place, System.monotonic_time(:millisecond) + 120_000, [], MapSet.new(), spare)
+
+        assert ending_reason(ending) == {event, 9}
+        assert hit |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.sort() == own
+      end
+    end
+
     test "attackers no participant can attack are not spawned: a holdout of the faction's own people is won" do
       # A unit the participants cannot attack could never be killed, and the holdout ended FailTimeOut (the
       # day-one Exile Soldier, round 20261105T010550, 30 futile fights). Mission 662's attackers are Dominion

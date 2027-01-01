@@ -211,7 +211,7 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
 
   test "no structure goes up beside another depot than the one it is built at" do
     # Some groups' display point is another depot's: those of 56601 and 56602 (Grimvault, 165 units, the other
-    # side's depot), Wilderrun's 29761 (391) and 52347 (904), and Farside's depots with two places. A
+    # side's depot), Wilderrun's 29761 (391) and 52347 (904), and one of Farside's 39264 (2,874). A
     # station's buff goes to who uses it, so its builder has to find it.
     all = groups_at_depots()
     depots = Enum.uniq(for {_, _, world, depot} <- all, do: {world, depot})

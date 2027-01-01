@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Path.Scientist do
 
   import Bitwise
 
+  alias BezgelorData.Lore
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
   alias BezgelorWorld.Path.Missions
@@ -372,10 +373,12 @@ defmodule BezgelorWorld.Path.Scientist do
 
   @doc """
   The datacubes a DatacubeDiscovery mission (objectId = PathScientistDatacubeDiscovery)
-  counts: Datacube rows of type 0 in its zone that a creature holds.
+  counts: Datacube rows of type 0 in its zone that a creature holds. With a `side` (1 Exile, 2 Dominion) only those for
+  both sides and for that one, as the client counts them: it keeps a list for each side (loader `0x1404a8d30`), and a cube
+  that is not on the player's own is no progress (`0x1404a7b30`).
   """
-  @spec zone_datacubes(non_neg_integer()) :: [non_neg_integer()]
-  def zone_datacubes(discovery_id) do
+  @spec zone_datacubes(non_neg_integer(), 0..2) :: [non_neg_integer()]
+  def zone_datacubes(discovery_id, side \\ 0) do
     with %{worldZoneId: zone} <- PathData.row(:datacube_discovery, discovery_id) do
       held =
         for {_creature, datacube} <- PathData.datacube_creatures(),
@@ -384,6 +387,7 @@ defmodule BezgelorWorld.Path.Scientist do
 
       for d <- Store.get_zone_datacubes(zone),
           Map.get(d, :datacubeTypeEnum, 0) == 0,
+          Lore.for_faction?(d, side),
           MapSet.member?(held, d.id),
           do: d.id
     else
@@ -394,9 +398,9 @@ defmodule BezgelorWorld.Path.Scientist do
 
   @doc "The step activating a datacube creature makes on a discovery mission, or nil."
   @spec datacube_step(map(), non_neg_integer(), MapSet.t()) :: tuple() | nil
-  def datacube_step(%{pathMissionTypeEnum: @datacube, objectId: object}, creature_id, found) do
+  def datacube_step(%{pathMissionTypeEnum: @datacube, objectId: object} = row, creature_id, found) do
     with datacube when is_integer(datacube) <- PathData.datacube_for_creature(creature_id),
-         true <- datacube in zone_datacubes(object),
+         true <- datacube in zone_datacubes(object, Map.get(row, :side, 0)),
          false <- MapSet.member?(found, datacube) do
       {:add, 1}
     else

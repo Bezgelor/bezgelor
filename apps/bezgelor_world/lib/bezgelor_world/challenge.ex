@@ -499,8 +499,7 @@ defmodule BezgelorWorld.Challenge do
   rows whose description names the challenge, by its number ("Dominion Bio-Mech Security - Challenge
   504 - ...", "stray flame - ch467 target", "Darkspur Speeder - C424") or by its name ("Eldan Relay -
   ... - Shifting Priorities"), with the units that have the same name and the same activate spell (the
-  Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954: the world has only the first, in both
-  halls). A label alone also names what starts a challenge (a beacon, a cabinet, a rider), so one of
+  Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954, each in its own side's hall). A label alone also names what starts a challenge (a beacon, a cabinet, a rider), so one of
   these must hold too:
 
     * the use takes the unit away (an activate spell with a DespawnUnit effect);

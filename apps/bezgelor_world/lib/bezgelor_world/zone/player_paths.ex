@@ -86,7 +86,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
-  alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.Path.{Missions, Scientist, Store}
   alias BezgelorWorld.Storefront.Mode
   alias BezgelorWorld.SupplySatchel
 
@@ -157,7 +157,23 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   def entered(info, zone_id) do
     info = ensure_loaded(info)
     # The map entry's ServerChangeWorld emptied the client's episodes.
-    episodes(%{info | path: Map.put(info.path, :sent_episodes, MapSet.new())}, zone_id)
+    {info, out} = episodes(%{info | path: Map.put(info.path, :sent_episodes, MapSet.new())}, zone_id)
+    {info, completed} = complete_found(info)
+    {info, out ++ completed}
+  end
+
+  # A datacube mission saved with every cube of the player's own side is complete. Until 2027-01-01 it asked for the other
+  # side's cubes as well, so there are some saved that way, and no cube is left that could complete them.
+  defp complete_found(info) do
+    for {id, %{completed: false} = progress} <- info.path.missions,
+        %{} = row <- [mission_row(info, id)],
+        row.pathMissionTypeEnum == Scientist.datacube_type() and row.pathTypeEnum == info.path.active,
+        progress.objective_flags >= Missions.needed_for(row),
+        reduce: {info, []} do
+      {info, out} ->
+        {info, completed} = save_progress(info, row, progress, Missions.complete(progress, row))
+        {info, out ++ completed}
+    end
   end
 
   # The active path's episodes in WorldZone `zone_id` and those it has progress in,
@@ -493,7 +509,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   def advance(info, mission_id, step) do
     info = ensure_loaded(info)
 
-    with %{} = row <- PathData.mission(mission_id),
+    with %{} = row <- mission_row(info, mission_id),
          true <- row.pathTypeEnum == info.path.active and row.pathEpisodeId == info.path.episode,
          progress = Map.get(info.path.missions, mission_id) || Missions.new(row),
          false <- progress.completed do
@@ -605,7 +621,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   def complete_mission(info, mission_id) do
     info = ensure_loaded(info)
 
-    with %{} = row <- PathData.mission(mission_id),
+    with %{} = row <- mission_row(info, mission_id),
          progress = Map.get(info.path.missions, mission_id) || Missions.new(row),
          false <- progress.completed do
       {info, out} = save_progress(info, row, progress, Missions.complete(progress, row))
@@ -620,6 +636,9 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
       _ -> {info, []}
     end
   end
+
+  defp mission_row(info, mission_id),
+    do: mission_id |> PathData.mission() |> PathData.for_player(Map.get(info.character, :faction_id))
 
   # Save a mission's new progress, tell the client, and reward a completion.
   defp save_progress(info, _row, old, old), do: {info, []}

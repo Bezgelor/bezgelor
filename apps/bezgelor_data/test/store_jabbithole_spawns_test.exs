@@ -71,6 +71,116 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # The archive listed the plants a harvest brings out now and then ("Budding Stoutroot": "Harvesting -
+  # Farming - Random Add") as creatures. They are neutral, so one that stands is a yellow dot on the
+  # minimap; four recordings of the Beryl Forest and one of the Crimson Badlands show the farming nodes
+  # without any.
+  test "no plant that comes out of a harvest stands beside the farming nodes" do
+    for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+
+      farming =
+        for %{creature_id: id} <- zone.creature_spawns ++ zone.object_spawns,
+            {:ok, %{description: "" <> text}} <- [Store.get_creature_full(id)],
+            text =~ "Harvesting - Farming",
+            do: text
+
+      adds = Enum.filter(farming, &(&1 =~ ~r/\bAdd\b/))
+      assert Enum.frequencies(adds) == %{}, "world #{world}"
+      assert length(farming) > 50, "world #{world} has lost its farming nodes"
+    end
+  end
+
+  # The Beryl Forest (Farside, Bio-Dome 3), counted on the minimaps of four recordings, 2014 to 2018, both
+  # sides (`UNSEEN` of the importer): the Fungal Spores stand where the archive has them; of the animals that
+  # walk more than a quarter did not stand there.
+  describe "the Beryl Forest" do
+    setup do
+      {:ok, zone} = Store.get_creature_spawns(@farside)
+
+      places =
+        for %{creature_id: id, position: [x, _y, z]} <- zone.creature_spawns,
+            x > 1700 and x < 2150 and z > -1805 and z < -1210,
+            do: {id, round(x), round(z)}
+
+      %{places: places, counts: Enum.frequencies_by(places, &elem(&1, 0))}
+    end
+
+    test "nobody stands where the recordings show nobody", %{places: places} do
+      # (at most 1 dot in the 570 to 610 frames of each of the first three, 4 in 586 at the last)
+      gone = [
+        {38_115, 1920, -1464},
+        {61_766, 1887, -1481},
+        {62_002, 1892, -1470},
+        {38_127, 1873, -1445}
+      ]
+
+      assert Enum.filter(gone, &(&1 in places)) == []
+
+      # (a dot in most of the frames)
+      stays = [{19_193, 1885, -1462}, {38_115, 1921, -1573}, {38_115, 1933, -1499}]
+      assert stays -- places == []
+    end
+
+    test "its quests keep their targets", %{counts: counts} do
+      # "Alchemical Potential", "Destructive Potential" (7854, 7855): 32 Life Essences from these
+      animals = [38_110, 38_115, 38_127, 38_136, 50_623, 61_766, 62_002]
+      assert Enum.map(animals, &counts[&1]) == [24, 23, 12, 14, 8, 16, 8]
+
+      # "A New Friend", "A Hungry Cub" (7862, 7863): 8 of the Timber ravenok
+      assert Enum.map([38_112, 61_767, 61_972], &counts[&1]) == [13, 9, 9]
+
+      # "Primal Vengeance", "Primal Aggression" (7864, 7865): the Banespore
+      assert counts[38_719] == 3
+    end
+
+    test "the attackers of its Soldier holdout (2223) come with it, not before", %{counts: counts} do
+      assert Map.take(counts, [39_219, 39_221, 39_229, 39_230, 43_517]) == %{}
+    end
+  end
+
+  # Farside's defence fights (holdouts): the archive saw their attackers while somebody fought them, and the import let
+  # them stand for good. A fight brings its own (`HOLDOUT_ATTACKERS` of the importer names each row and what it rests on).
+  describe "the defence fights of Farside" do
+    setup do
+      {:ok, zone} = Store.get_creature_spawns(@farside)
+      %{places: Enum.group_by(zone.creature_spawns, & &1.creature_id, &{round(hd(&1.position)), round(List.last(&1.position))})}
+    end
+
+    for {fight, units} <- [
+          {"Ikthian Infestation (missions 1536, 1604)", [43_971, 28_809, 28_813, 28_814]},
+          {"Skeech Security (missions 2248, 2349)", [43_403, 39_365, 39_366, 39_368]},
+          {"To the Dishonor (quests 6164, 6496)", [28_505, 28_508]},
+          {"Element of Surprise (quests 6179, 6471), its thieves and crystals", [28_950, 28_204]},
+          # (28120 and 28948 name 6182 as well: its script brings them, in Fatalis Fields)
+          {"Element of Surprise (quests 6179, 6471), who fights beside the thieves", [28_120, 28_948, 29_710]},
+          {"Staying Hydrated, Surveyor Support (quests 7744, 7745)", [38_712, 38_713, 38_714]},
+          {"No More Pellementals, Summoning Shutdown (quests 7940, 8006)", [38_658, 44_516]}
+        ] do
+      test "nobody of #{fight} stands there without the fight", %{places: places} do
+        assert Map.take(places, unquote(units)) == %{}
+      end
+    end
+
+    test "the Acolytes of the last wave of 7940 and 8006 are gone from the two rituals; the third, 44 m off, stays", %{
+      places: places
+    } do
+      assert places[38_675] == [{5017, -1302}]
+    end
+
+    test "what only looks like one of them stays", %{places: places} do
+      # the Farside Scrounger, of "Alien Ambush" (1565, 1607), which the client also counts for "Aggressive Aliens"
+      # (6183, 6546): nothing shows that it did not stand there
+      assert length(places[28_214]) == 8
+      # the console that starts 8006, the flamethrower that starts 6159, the Ritualists the recordings show standing
+      assert {5080, -1818} in places[40_031]
+      assert {3967, -6528} in places[43_720]
+      assert length(places[53_886]) == 2
+      # the attackers of "Arm a Geddon" (#372)
+      assert {length(places[28_316]), length(places[28_492])} == {3, 4}
+    end
+  end
+
   # GitHub #2639: the archive names the scanbot and the Tactical Uplink of both sides' camps alike, and the tool took
   # the Dominion row everywhere; at the Exile camp, Bloodstone Landing, the Dominion scanbots attacked Exiles.
   test "Bloodstone Landing's scanbots and Tactical Uplink are the Exile ones" do

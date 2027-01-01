@@ -5,6 +5,7 @@
 
 import os
 import sys
+import collections
 import unittest
 import unittest.mock
 
@@ -108,6 +109,25 @@ class CloseUnits(unittest.TestCase):
                                 (key, p))
 
 
+class RaiseSunk(unittest.TestCase):
+    def test_only_the_unit_at_that_place_gets_the_height(self):
+        def spawn(unit, z):
+            return {"creature_id": unit, "position": [1.0, 5.0, z]}
+        zone = {"world_id": 9, "creature_spawns": [spawn(1, 2.0), spawn(1, 3.0)], "object_spawns": [spawn(2, 2.0), spawn(3, 2.0)]}
+        sunk = {(9, 1): {(1.0, 2.0): 5.5}, (9, 2): {(1.0, 2.0): 6.0}, (22, 3): {(1.0, 2.0): 7.0}}
+        self.assertEqual(js.raise_sunk(zone, sunk), 2)
+        self.assertEqual([s["position"] for s in zone["creature_spawns"] + zone["object_spawns"]],
+                         [[1.0, 5.5, 2.0], [1.0, 5.0, 3.0], [1.0, 6.0, 2.0], [1.0, 5.0, 2.0]])
+        self.assertEqual(js.raise_sunk(zone, sunk), 0)
+
+    def test_the_committed_file_has_every_height(self):
+        have = {(zone["world_id"], s["creature_id"], *s["position"]) for zone in js.json.loads(js.OUT.read_text())["zone_spawns"]
+                for s in zone["creature_spawns"] + zone["object_spawns"]}
+        for (world, unit), heights in js.SUNK.items():
+            for (x, z), y in heights.items():
+                self.assertIn((world, unit, x, y, z), have)
+
+
 class RightRows(unittest.TestCase):
     TABLES = {"creatures": {600: {"factionId": 219}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
 
@@ -122,6 +142,14 @@ class RightRows(unittest.TestCase):
         self.assertEqual([(s["creature_id"], s["display_info"], s["faction1"]) for s in zone["creature_spawns"]],
                          [(600, 6, 219), (500, 5, 7)])
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [])
+
+    def test_the_right_row_has_the_entity_type_of_its_own_creation_type(self):
+        # As the consoles of Alpha Complex: 38552 is of type 10, 38219 of type 20.
+        zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219, "CreationTypeEnum": 20}})
+        for s in zone["creature_spawns"]:
+            s["entity_type"] = 10
+        js.right_rows(zone, tables, [(1421, 500, 600, (0.0, 50.0), "")])
+        self.assertEqual([s["entity_type"] for s in zone["creature_spawns"]], [32, 10])
 
     def test_a_name_of_several_units_puts_each_on_its_place(self):
         zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219}, 601: {"factionId": 166}})
@@ -326,7 +354,7 @@ class SharedPlaces(unittest.TestCase):
             self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
 
 
-class Share(unittest.TestCase):
+class OfOneName(unittest.TestCase):
     """Two units of one name: the first has every sighting (step 5)."""
 
     def tables(self, quests, objectives, **creatures):
@@ -354,6 +382,8 @@ class Share(unittest.TestCase):
     STEPS = [{"ID": 30, "type": 23, "data": 7, "targetGroupIdRewardPane": 8, "worldLocationsIdIndicator00": 5},
              {"ID": 31, "type": 23, "data": 8, "worldLocationsIdIndicator00": 6}]
 
+
+class Share(OfOneName):
     def test_a_step_s_unit_gets_the_sightings_in_its_marker(self):
         # As 7103: the reward pane names the other side's unit; the step's own group decides.
         zone = self.zone((1, 10.0, 219), (1, 510.0, 219), (1, 200.0, 219))
@@ -423,6 +453,101 @@ class Share(unittest.TestCase):
             self.assertEqual(js.share_sightings(zone, tables), [])
 
 
+class Twins(OfOneName):
+    """Two units of one name in a world of two halves, one for each side (rule f of step 5): the Dominion's (2) is counted in
+    the circle round 0, the Exiles' (1) in the one round 500."""
+    GATES = {"prerequisites": {8: {"prerequisiteTypeId0": 250, "prerequisiteComparisonId0": 1, "value0": 166},
+                               9: {"prerequisiteTypeId1": 6, "objectId1": 21},
+                               10: {"prerequisiteTypeId0": 11, "objectId0": 8}}}
+    OWN = {"c1": {"prerequisiteIdActivate00": 9}, "c2": {"prerequisiteIdActivate00": 10}}
+
+    def setUp(self):
+        patch = unittest.mock.patch.object(js, "TWIN_WORLDS", (9,))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def tables(self, quests, objectives, **creatures):
+        return dict(super().tables(quests, objectives, **creatures), **self.GATES)
+
+    def twins(self, *spawns, steps=None, **creatures):
+        zone = self.zone(*spawns)
+        return zone, self.tables(self.QUESTS, steps or self.STEPS, **(creatures or self.OWN))
+
+    def test_a_sighting_is_the_unit_s_whose_places_are_nearer(self):
+        # In the circle, 70 m from its edge, in the other's circle, and nearer to the other's edge.
+        zone, tables = self.twins((1, 10.0, 219), (1, 120.0, 219), (1, 510.0, 219), (1, 390.0, 219))
+        self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 2)])
+        self.assertEqual(self.units(zone), [(2, 10.0), (2, 120.0), (1, 510.0), (1, 390.0)])
+        self.assertEqual(zone["creature_spawns"][0]["display_info"], 200)
+        self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_a_sighting_far_from_both_stays(self):
+        zone, tables = self.twins((1, -151.0, 219), (1, -150.0, 219))
+        js.share_twins(zone, tables)
+        self.assertEqual(self.units(zone), [(1, -151.0), (2, -150.0)])
+
+    def test_a_step_that_names_both_units_is_a_place_of_its_own_side_s(self):
+        # As "Flamewalker Relics": the Exiles' group names the Dominion's unit too.
+        zone, tables = self.twins((1, 510.0, 219), (2, 520.0, 219))
+        tables["groups"][8]["data1"] = 2
+        self.assertEqual(js.share_twins(zone, tables), [(1, 2, "f", 1)])
+        self.assertEqual(self.units(zone), [(1, 510.0), (1, 520.0)])
+
+    def test_who_takes_a_quest_in_stands_at_the_quest_s_place(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        zone, tables = self.twins((1, 10.0, 466), (1, 510.0, 466), steps=steps,
+                                  c1={"questIdReceive00": 21}, c2={"questIdReceive00": 20})
+        tables["quests"] = {20: dict(self.QUESTS[0], WorldLocation2IdReceiver=5),
+                            21: dict(self.QUESTS[1], worldLocation2IdAltReceiver01=6)}
+        self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
+        self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
+
+    def test_the_other_places_the_tables_name(self):
+        # A datacube's, a Soldier's beacon's mission's, an experiment's mission's, a challenge's and a depot's place.
+        nobody = [dict(o, type=2, data=0) for o in self.STEPS]
+        for of in (lambda n: {"datacubeId": n}, lambda n: {"pathMissionIdSoldier": n + 2},
+                   lambda n: {"pathScientistExperimentationId": n + 6}, lambda n: {"description": "Farside - Ch%d" % (n + 950)},
+                   lambda n: {"depot": n}):
+            with self.subTest(of(1)):
+                zone, tables = self.twins((1, 10.0, 219), (1, 510.0, 219), steps=nobody,
+                                          c1=dict(self.OWN["c1"], **of(1)), c2=dict(self.OWN["c2"], **of(2)))
+                tables["cubes"] = {1: {"worldLocation2Id": 6}, 2: {"worldLocation2Id": 5}}
+                tables["missions"] = {3: {"worldLocation2Id00": 6}, 4: {"worldLocation2Id00": 5},
+                                      5: {"pathMissionTypeEnum": 22, "objectId": 7, "worldLocation2Id00": 6},
+                                      6: {"pathMissionTypeEnum": 22, "objectId": 8, "worldLocation2Id00": 5},
+                                      7: {"pathMissionTypeEnum": 2, "objectId": 7, "worldLocation2Id00": 5}}
+                tables["challenges"] = {951: {"worldLocation2IdIndicator": 6}, 952: {"worldLocation2IdIndicator": 5}}
+                if "depot" in of(1):
+                    tables["improvements"] = {1: {"creature2IdDepot": 1, "worldLocation2IdDisplayPoint": 6},
+                                              2: {"creature2IdDepot": 2, "worldLocation2IdDisplayPoint": 5}}
+                self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
+                self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
+
+    def test_two_units_of_one_side_are_not_told_apart(self):
+        zone, tables = self.twins((1, 10.0, 219))
+        tables["creatures"][3] = dict(tables["creatures"][2])
+        tables["groups"][7]["data1"] = 3
+        self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_a_name_left_alone_and_another_world(self):
+        zone, tables = self.twins((1, 10.0, 219))
+        with unittest.mock.patch.dict(js.TWINS_LEFT, {"Explorer": ""}):
+            self.assertEqual(js.share_twins(zone, tables), [])
+        with unittest.mock.patch.object(js, "TWIN_WORLDS", (1421,)):
+            self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_whose_a_unit_is(self):
+        _, tables = self.twins(c1={"prerequisiteIdActivate00": 9, "factionId": js.DOMINION}, c2={"factionId": js.DOMINION},
+                               c10={"questIdGiven00": 21}, c11={"prerequisiteIdActivate00": 8, "prerequisiteIdVisibility": 9})
+        sides = js.Sides(tables)
+        # A quest's state before its faction; its faction; the quests it gives before its faction; both sides: nobody's.
+        self.assertEqual([sides.unit(c) for c in (1, 2, 10, 11)], [js.EXILE, js.DOMINION, js.EXILE, None])
+        tables["cubes"] = {1: {"datacubeFactionEnum": 1}, 2: {"datacubeFactionEnum": 2}, 3: {"datacubeFactionEnum": 0}}
+        for cube, side in ((1, js.EXILE), (2, js.DOMINION), (3, js.EXILE)):
+            tables["creatures"][11] = {"datacubeId": cube, "factionId": js.EXILE}
+            self.assertEqual(sides.unit(11), side)
+
+
 class Transients(unittest.TestCase):
     """Units an ability makes for a while (step 10)."""
 
@@ -460,11 +585,87 @@ class Transients(unittest.TestCase):
         self.assertEqual(zone["creature_spawns"], [])
         self.assertIn("Tether", entry["reason"])
 
+    def test_a_plant_that_comes_out_of_a_harvest_is_left_out(self):
+        zone = self.zone(1, 2, 3, 4, 5)
+        tables = self.tables(c1="Budding Stoutroot - Harvesting - Farming - Random Add",
+                             c2="Budding Logicleaf - Harvesting - Farming - Global Add",
+                             c3="Budding Octopod - Harvesting - Farming - Add",
+                             c4="Stoutroot - Harvesting - Farming - Normal Node",
+                             c5="Additional Farmhand - Harvesting - Farming")
+        skipped = js.leave_out_transients(zone, tables)
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [4, 5])
+        self.assertEqual([e["creature_id"] for e in skipped], [1, 2, 3])
+        self.assertIn("Megatech Station", skipped[0]["reason"])
+        [entry] = js.leave_out_transients(self.zone(1, world_id=1658), tables)
+        self.assertIn("not checked in a recording", entry["reason"])
+
     def test_a_unit_a_quest_step_counts_stays(self):
         zone = self.zone(1)
         step = {"ID": 5, "type": 2, "data": 1}
         self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
         self.assertEqual(len(zone["creature_spawns"]), 1)
+
+
+class Unseen(unittest.TestCase):
+    """Units no recording of the live game shows at their place (step 13)."""
+
+    ROWS = {9: [(5, 100, 0, "A 0/300")]}
+
+    def zone(self, world=9):
+        spawns = [(5, 100.0), (5, 101.0), (6, 100.0), (5, 0.0)]
+        return {"world_id": world, "object_spawns": [], "creature_spawns": [
+            {"id": i + 1, "creature_id": c, "position": [x, 3.0, 0.0]} for i, (c, x) in enumerate(spawns)]}
+
+    def left(self, zone):
+        return [(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]]
+
+    def test_only_that_unit_at_that_place_goes(self):
+        zone = self.zone()
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), collections.Counter({5: 1}))
+        self.assertEqual(self.left(zone), [(5, 101.0), (6, 100.0), (5, 0.0)])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        js.leave_out_unseen(zone, self.ROWS)
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), {})
+        self.assertEqual(len(zone["creature_spawns"]), 3)
+
+    def test_another_world_is_left_alone(self):
+        zone = self.zone(world=8)
+        self.assertEqual(js.leave_out_unseen(zone, self.ROWS), {})
+        self.assertEqual(len(zone["creature_spawns"]), 4)
+
+    def test_every_row_keeps_to_the_rule_it_was_made_by(self):
+        """Under a fifth of the frames of every recording; two recordings, or 100 frames of one; an attacker of a holdout needs neither."""
+        for world, rows in js.UNSEEN.items():
+            self.assertEqual(len(rows), len({row[:3] for row in rows}))
+            for unit, x, z, frames in rows:
+                seen = [tuple(map(int, f.split()[1].split("/"))) for f in frames.split(", ")]
+                self.assertTrue(all(dots < 0.2 * n for dots, n in seen), (world, unit, x, z))
+                self.assertTrue(unit in js.HOLDOUT_2223 or len(seen) > 1 or seen[0][1] >= 100, (world, unit, x, z))
+
+    def test_the_committed_file_has_none_of_them(self):
+        zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
+        for table in (js.UNSEEN, js.HOLDOUT_ATTACKERS):
+            for world, rows in table.items():
+                have = {(s["creature_id"], s["position"][0], s["position"][2]) for s in zones[world]}
+                self.assertEqual([row for row in rows if row[:3] in have], [])
+
+    def test_both_tables_are_read_without_a_word(self):
+        """The importer itself names no table: the recordings' rows and the attackers of the defence fights both go."""
+        for table in (js.UNSEEN, js.HOLDOUT_ATTACKERS):
+            unit, x, z = table[1421][0][:3]
+            zone = {"world_id": 1421, "object_spawns": [], "creature_spawns": [
+                {"id": 1, "creature_id": unit, "position": [float(x), 3.0, float(z)]}]}
+            self.assertEqual(js.leave_out_unseen(zone), {unit: 1})
+
+    def test_every_attacker_names_its_fight_and_what_it_rests_on(self):
+        """A recording of the place before the fight, or the client's text and our own holdout: then the row says that none was found."""
+        for world, rows in js.HOLDOUT_ATTACKERS.items():
+            self.assertEqual(len(rows), len({row[:3] for row in rows}))
+            for unit, x, z, fight, basis in rows:
+                self.assertRegex(fight, r"^[MQ]\d+/[MQ]\d+ \w")
+                self.assertRegex(basis, r"^(recording: .*youtube\.com/watch\?v=[\w-]{11}&t=\d+|client text and our own holdout, no recording found)", (unit, x, z))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,9 @@ defmodule BezgelorData.Paths do
   @faction_exile 167
   @faction_dominion 166
 
+  # PathMission.pathMissionTypeEnum
+  @datacube_discovery 24
+
   @reward_level 0
   @reward_episode 2
 
@@ -156,7 +159,7 @@ defmodule BezgelorData.Paths do
   The missions of an episode a player of `faction_id` (Faction2 id) can do, by
   id. Only the first of missions sharing a (type, objectId) is kept: the
   client stops reading an episode's mission list at such a duplicate
-  (`0x14056da50`; episodes 134 and 283 have them).
+  (`0x14056da50`; episodes 134 and 283 have them). Each row is this player's (`for_player/2`).
   """
   @spec episode_missions(non_neg_integer(), non_neg_integer() | nil) :: [map()]
   def episode_missions(episode_id, faction_id) do
@@ -167,7 +170,18 @@ defmodule BezgelorData.Paths do
     |> Enum.filter(&(&1.pathMissionFactionEnum in allowed))
     |> Enum.sort_by(& &1.id)
     |> Enum.uniq_by(&{&1.pathMissionTypeEnum, &1.objectId})
+    |> Enum.map(&for_player(&1, faction_id))
   end
+
+  @doc """
+  A PathMission row as a player of `faction_id` has it: what a DatacubeDiscovery (type 24) asks for depends on the
+  player's side, so its row also says which that is (`:side`, a `faction_enum/1`, 0 for no known one).
+  """
+  @spec for_player(map() | nil, non_neg_integer() | nil) :: map() | nil
+  def for_player(%{pathMissionTypeEnum: @datacube_discovery} = row, faction_id),
+    do: Map.put(row, :side, faction_enum(faction_id) || 0)
+
+  def for_player(row, _faction_id), do: row
 
   @doc "PathMission faction enum for a Faction2 id (nil: unknown, only both-faction missions)."
   def faction_enum(@faction_exile), do: 1
