@@ -360,7 +360,7 @@ defmodule BezgelorWorld.FieldKit.Requests do
                     here: place.world_id == snap.world_id,
                     teleport: allowed?(["teleport", "quest"], state),
                     teleport_op:
-                      if(place.kind == "objective" and in_log?, do: "tp.next", else: "tp.quest")
+                      if(place.kind != "giver" and in_log?, do: "tp.next", else: "tp.quest")
                   })
 
                 {{:ok, data, ["Where to go: #{place.label}."]}, [], [], state}

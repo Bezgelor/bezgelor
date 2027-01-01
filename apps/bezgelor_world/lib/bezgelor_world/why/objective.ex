@@ -641,9 +641,10 @@ defmodule BezgelorWorld.Why.Objective do
 
   @doc """
   Where to go for quest `quest_id` (the Field Kit's *Take me there*, the "Where" line of `/c why
-  quest`): step `index` when given, else the first unfinished step of a quest in progress, else
-  (not taken, or no place known for the step) its giver. `{:ok, %{kind, index, world_id,
-  zone_id, map_zone_id, position, label}}` or `:none`. Nothing moves.
+  quest`): step `index` when given, else the first unfinished step of a quest in progress, else whoever
+  takes a finished quest in, else (not taken, or no place known) its giver. `{:ok, %{kind, index,
+  world_id, zone_id, map_zone_id, position, label}}` (`kind` is `"objective"`, `"receiver"` or `"giver"`) or
+  `:none`. Nothing moves.
   """
   @spec where(non_neg_integer(), non_neg_integer() | nil, map()) :: {:ok, map()} | :none
   def where(quest_id, index, snap) do
@@ -672,23 +673,19 @@ defmodule BezgelorWorld.Why.Objective do
           nil
       end
 
-    found =
-      with i when is_integer(i) <- step,
-           {:ok, place} <- TeleportShortcuts.place_of(quest_id, {:objective, i}, me) do
-        {:ok, Map.merge(place, %{kind: "objective", index: i})}
+    targets =
+      if(is_integer(step), do: [{{:objective, step}, "objective", step}], else: []) ++
+        if(quest && quest.state == @achieved, do: [{:receiver, "receiver", nil}], else: []) ++
+        [{:giver, "giver", nil}]
+
+    Enum.find_value(targets, :none, fn {target, kind, index} ->
+      with {:ok, place} <- TeleportShortcuts.place_of(quest_id, target, me) do
+        map_zone_id = Context.map_zone(place.world_id, place.zone_id)
+        {:ok, Map.merge(place, %{kind: kind, index: index, map_zone_id: map_zone_id})}
       else
-        _ ->
-          with {:ok, place} <- TeleportShortcuts.place_of(quest_id, :giver, me),
-               do: {:ok, Map.merge(place, %{kind: "giver", index: nil})}
+        _ -> nil
       end
-
-    case found do
-      {:ok, place} ->
-        {:ok, Map.put(place, :map_zone_id, Context.map_zone(place.world_id, place.zone_id))}
-
-      _ ->
-        :none
-    end
+    end)
   end
 
   # -- words -----------------------------------------------------------------------------------

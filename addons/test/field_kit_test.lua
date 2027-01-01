@@ -1474,13 +1474,14 @@ tests["tracker: our entries in the quest tracker's menu; a step's entry asks abo
 	local menu = tracker.wndQuestRightClick
 	local extra = rows(menu, "TrackerMenuExtra")[1]
 	local items = extra.kids.ExtraList.children
-	check(#items == 3, "why, report, and one entry for the step not done")
+	check(#items == 4, "why, report, where, and one entry for the step not done")
 	check(items[1].text == "Why? (this quest)" and items[2].text == "Report a problem", "the two quest entries, short enough: "
 		.. items[1].text)
 	check(items[1].tooltip:find("^Why isn't this working%?"), "the whole text in the tooltip")
-	check(items[3].text:find("^Why%? Kill 3 Yetis"), "the step's entry, without markup")
+	check(items[3].text == "Show me where to go", "where to go: " .. items[3].text)
+	check(items[4].text:find("^Why%? Kill 3 Yetis"), "the step's entry, without markup")
 
-	addon:OnTrackerMenuItem(items[3], items[3])
+	addon:OnTrackerMenuItem(items[4], items[4])
 	check(closed, "the tracker's menu closes")
 	local req = lastOf("why.quest")
 	check(req.args.quest_id == 3480 and req.args.objective == 1 and addon.strPage == "quests", "asks about that step, on the Quests page")
@@ -1539,7 +1540,7 @@ tests["tracker: our rows are not under the Abandon confirmation of the stock men
 	check(nExtraBottom <= nListTop or nExtraTop >= nListBottom, string.format(
 		"nor over the stock rows (%d-%d, ours %d-%d)", nListTop, nListBottom, nExtraTop, nExtraBottom))
 	check(nListBottom - nListTop == 222 - 60, "the stock rows keep their room")
-	check(nExtraBottom - nExtraTop == 4 * ktStockRow.height and nHeight == 222 + 4 * ktStockRow.height,
+	check(nExtraBottom - nExtraTop == 5 * ktStockRow.height and nHeight == 222 + 5 * ktStockRow.height,
 		"the menu grows by exactly our rows")
 end
 
@@ -1566,7 +1567,7 @@ tests["tracker: our rows are the stock menu rows, the menu grows by their height
 	local menu = tracker.wndQuestRightClick
 	local extra = rows(menu, "TrackerMenuExtra")[1]
 	local items = extra.kids.ExtraList.children
-	check(#items == 4, "four rows")
+	check(#items == 5, "five rows")
 	check(menu.offsets[1] == 500 and menu.offsets[3] == 700 and menu.offsets[2] == 300, "the menu keeps its place and width")
 	check(menu.offsets[4] - 522 == #items * ktStockRow.height, "it grows by exactly the rows' height: " .. (menu.offsets[4] - 522))
 	local l, t, r, b = unpack(extra.offsets)
@@ -1579,7 +1580,7 @@ tests["tracker: our rows are the stock menu rows, the menu grows by their height
 		check(Apollo.GetTextWidth("CRB_InterfaceSmall", w.text) <= nTextWidth, "the label fits the row: " .. w.text)
 		check(#(w.tooltip or "") >= #w.text, "and the whole text is its tooltip: " .. tostring(w.tooltip))
 	end
-	check(items[3].text:find("%.%.%.$"), "a long step is cut: " .. items[3].text)
+	check(items[4].text:find("%.%.%.$"), "a long step is cut: " .. items[4].text)
 end
 
 tests["quests page: a right-click on a quest opens the tracker's entries; a click asks why"] = function()
@@ -1604,13 +1605,14 @@ tests["quests page: a right-click on a quest opens the tracker's entries; a clic
 	check(not item.checked, "and does not leave the row picked")
 	check(#env.sent == nSent, "nothing is asked")
 	local entries = rows(menu, "TrackerMenuExtra")[1].kids.ExtraList.children
-	check(#entries == 3 and entries[1].text == "Why? (this quest)" and entries[2].text == "Report a problem"
-		and entries[3].text == "Why? Kill 3 Yetis", "the tracker menu's entries: why, report, why per unfinished step")
-	check(menu.offsets[4] - menu.offsets[2] == 60 + 3 * ktStockRow.height and menu.offsets[1] == 380,
+	check(#entries == 4 and entries[1].text == "Why? (this quest)" and entries[2].text == "Report a problem"
+		and entries[3].text == "Show me where to go" and entries[4].text == "Why? Kill 3 Yetis",
+		"the tracker menu's entries: why, report, where, why per unfinished step")
+	check(menu.offsets[4] - menu.offsets[2] == 60 + 4 * ktStockRow.height and menu.offsets[1] == 380,
 		"framed like the tracker's menu, at the pointer, as tall as its rows")
 
 	connect(addon, false)
-	addon:OnTrackerMenuItem(entries[3], entries[3])
+	addon:OnTrackerMenuItem(entries[4], entries[4])
 	check(addon.wndQuestMenu == nil, "an entry closes the menu")
 	local req = lastOf("why.quest")
 	check(req and req.args.quest_id == 3480 and req.args.objective == 1, "and asks about that step")
@@ -1623,6 +1625,35 @@ tests["quests page: a right-click on a quest opens the tracker's entries; a clic
 	entries = rows(addon.wndQuestMenu, "TrackerMenuExtra")[1].kids.ExtraList.children
 	addon:OnTrackerMenuItem(entries[2], entries[2])
 	check(addon.strPage == "bug" and addon.tBug.quest.id == 3480, "Report a problem opens the wizard on the quest")
+end
+
+tests["tracker: Show me where to go pins the quest's place without opening the Field Kit; no place says so"] = function()
+	local tracker = { xmlDoc = {} }
+	function tracker:ShowQuestRightClick(queQuest)
+		self.wndQuestRightClick = Apollo.LoadForm(self.xmlDoc, "QuestTrackerRightClick", nil, self)
+		self.wndQuestRightClick.offsets = { 0, 0, 200, 222 }
+	end
+	local addon = load(function() env.stock.QuestTracker = tracker end)
+	connect(addon, false)
+	addon:ShowPage("news")
+	local function choose()
+		tracker:ShowQuestRightClick(quest(3480, "Reporting for Duty", true))
+		for _, item in ipairs(rows(tracker.wndQuestRightClick, "TrackerMenuExtra")[1].kids.ExtraList.children) do
+			if item.text == "Show me where to go" then addon:OnTrackerMenuItem(item, item) end
+		end
+		return lastOf("quest.where")
+	end
+
+	local req = choose()
+	check(req and req.args.quest_id == 3480 and req.args.objective == nil, "asks for the quest's place, not a step's")
+	answer(req, { kind = "receiver", label = "Durek", position = { x = 1, y = 2, z = 3 }, map_zone_id = 7, here = true })
+	check(env.navpoint and env.navpoint.pos.z == 3 and env.arrow, "the pin and the arrow")
+	check(addon.strPage == "news", "the page stays as it was")
+
+	req = choose()
+	answer(req, { kind = "receiver", label = "Durek" })
+	check(addon.strPage == "quests" and texts(addon.wndQuests:FindChild("AnswerList")):find("no position"),
+		"a place that cannot be shown opens the page with the reason")
 end
 
 tests["tracker: without the stock tracker or menu nothing is hooked and nothing breaks"] = function()

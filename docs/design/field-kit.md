@@ -111,7 +111,7 @@ Error codes: `bad_request` (not JSON, a field missing or of the wrong type), `to
 | `why.target` | | `target`, `details` (testers) | `/c why` with a target | anyone |
 | `why.quest` | `quest_id`? (none: the tracked quest), `objective`?, `details`? | `quest_id`, `title`, `state`, `answer`, `quest_lines`, `objectives` (`index`, `text`, `progress`, `max`, `done`, `optional`, `counts`, `waiting`, `units`, `blocked`), `known`, `where`, `details` | `/c why quest [id] [step] [details]` | anyone; details: characters.view |
 | `known.quests` | `quest_ids` (at most 40) | `issues` (`quest_id`, `objectives`, `summary`, `workaround`, `gm_workaround`) | `/c known [id]` | anyone; GM workaround: quests.modify or tester.tools (testers see it) |
-| `quest.where` | `quest_id`, `objective`? | `kind` (giver or objective), `index`, `world_id`, `zone_id`, `map_zone_id`, `position`, `label`, `here`, `teleport`, `teleport_op` | the "Where to go" line of `/c why quest` | anyone; `teleport` true only with characters.teleport |
+| `quest.where` | `quest_id`, `objective`? | `kind` (giver, objective or receiver), `index`, `world_id`, `zone_id`, `map_zone_id`, `position`, `label`, `here`, `teleport`, `teleport_op` | the "Where to go" line of `/c why quest` | anyone; `teleport` true only with characters.teleport |
 | `quest.info` | `quest_id` | `id`, `title`, `level`, `min_level`, `zone`, `world`, `world_id`, `givers`, `state` | `/c quest info <id>` | characters.view |
 | `quest.list` | | `quests` | `/c quest list` | characters.view |
 | `quest.action` | `quest_id`, `action` (add, prep, complete, finish, reset) | `quest_id`, `result` | `/c quest <action> <id>` | quests.modify |
@@ -303,7 +303,7 @@ happened?*; it sends `origin` `tracker` and `objective`), *Take me there* and, w
 allows it, *Teleport there*. *Why? (my target)* asks `why.target`, *Known issues* `known.quests`;
 testers have a *Details* box (ids, types, creature counts). Right-clicking a quest opens a menu
 made like the quest tracker's (`QuestMenu`, the stock frame and rows) with the entries the tracker's
-menu gets: why, *Report a problem*, *Why?* per unfinished step; the quest rows take right-clicks
+menu gets: why, *Report a problem*, *Show me where to go*, *Why?* per unfinished step; the quest rows take right-clicks
 (`ProcessRightClick`, as the stock tracker's rows), and the line under the title says what a click
 and a right-click do.
 
@@ -313,7 +313,10 @@ then `GameLib.SetNavPoint({x, y, z}, map_zone_id)`, `GameLib.ShowNavPointHintArr
 opened at it (`ContentFinder_OpenMapToNavPoint`), the calls the shipped MatchMaker, ChatLog and
 ZoneMap make (`docs/community/lua-api/addons/ChatLog.md`, GameLib `SetNavPoint`,
 `ShowNavPointHintArrow`). It replaces a pin the player set; a pin is only set when the player
-presses the button.
+presses the button. *Show me where to go* in a quest's menu (the tracker's and this page's) does the same for the
+whole quest: the first step that is not done, for a finished quest whoever takes it in, else the giver. The place is
+the server's, so it is there also for a step the client has no map region for (a step with no
+location in the tables, a unit the server places). The page opens only when there is no place to show.
 
 ### The quest tracker
 

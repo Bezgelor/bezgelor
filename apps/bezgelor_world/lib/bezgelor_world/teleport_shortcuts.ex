@@ -976,12 +976,13 @@ defmodule BezgelorWorld.TeleportShortcuts do
   def world_name(world_id), do: world_label(world_id)
 
   @doc """
-  Where a quest's giver or one of its objectives is, for a map pin (the Field Kit's *Take me
+  Where a quest's giver, its receiver or one of its objectives is, for a map pin (the Field Kit's *Take me
   there*): `{:ok, %{world_id, zone_id, position, label}}` or `:none`. `kind` is `:giver`
-  (the nearest spawn of a creature that gives it) or `{:objective, index}` (its map marker, else
+  (the nearest spawn of a creature that gives it), `:receiver` (the nearest spawn of a creature that takes it
+  in, else the place the quest names for it) or `{:objective, index}` (its map marker, else
   the nearest spawn of its target). Nothing moves; `me` is `%{world_id, instance_id, position}`.
   """
-  @spec place_of(non_neg_integer(), :giver | {:objective, non_neg_integer()}, map()) ::
+  @spec place_of(non_neg_integer(), :giver | :receiver | {:objective, non_neg_integer()}, map()) ::
           {:ok, map()} | :none
   def place_of(quest_id, :giver, me) do
     ids = Relations.givers(quest_id)
@@ -1004,20 +1005,32 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
+  def place_of(quest_id, :receiver, me) do
+    with {:ok, info} <- Info.get(quest_id),
+         {:ok, location, label} <- receiver_place(info, me) do
+      {:ok, pin(location, label)}
+    else
+      _ -> :none
+    end
+  end
+
   def place_of(quest_id, {:objective, index}, me) do
     with {:ok, info} <- Info.get(quest_id),
          %{} = objective <- Enum.at(info.objectives, index),
          {:ok, location, label} <- objective_place(objective, me) do
-      {:ok,
-       %{
-         world_id: location.world_id,
-         zone_id: location[:zone_id],
-         position: location.position,
-         label: label
-       }}
+      {:ok, pin(location, label)}
     else
       _ -> :none
     end
+  end
+
+  defp pin(location, label) do
+    %{
+      world_id: location.world_id,
+      zone_id: location[:zone_id],
+      position: location.position,
+      label: label
+    }
   end
 
   defp spawns_of(ids) do

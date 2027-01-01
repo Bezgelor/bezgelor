@@ -7,7 +7,8 @@
 --
 --   * The tracker's right-click menu on a quest (QuestTracker:ShowQuestRightClick(queQuest), which
 --     builds the menu afresh each time): after it runs, our own small form is added at the
---     bottom of that menu: "Why isn't this working?", "Report a problem", one "Why?" per step
+--     bottom of that menu: "Why isn't this working?", "Report a problem", "Show me where to go" (a
+--     map pin and the arrow, also where the game has no marker of its own), one "Why?" per step
 --     (objectives have no menu of their own), and the quest's known issue when there is one.
 --   * The objective tracker's own way for addons to add a section (the ObjectiveTracker_NewAddOn
 --     event, used by the shipped contract, event and challenge trackers): a "Known issues"
@@ -123,11 +124,14 @@ function FieldKit:TrackerMenuEntries(queQuest)
 			action = "why", quest_id = nQuestId, title = strTitle },
 		{ text = "Report a problem with this quest (Bezgelor Field Kit).", labels = { "Report a problem", "Report" },
 			action = "report", quest_id = nQuestId, title = strTitle },
+		{ text = "Show me where to go: a pin on your map and the direction arrow, for the next step, the giver or the hand-in.",
+			labels = { "Show me where to go", "Show me where", "Where?" }, action = "where", quest_id = nQuestId, title = strTitle },
 	}
+	local nQuestEntries = #tEntries
 	local bOk, tObjectives = pcall(queQuest.GetVisibleObjectiveData, queQuest)
 	if bOk and type(tObjectives) == "table" then
 		for _, tObjective in ipairs(tObjectives) do
-			if #tEntries >= 2 + knMaxSteps then
+			if #tEntries >= nQuestEntries + knMaxSteps then
 				break
 			end
 			local bDone = (tObjective.nCompleted or 0) >= (tObjective.nNeeded or 1)
@@ -201,6 +205,8 @@ function FieldKit:OnTrackerMenuItem(wndHandler, wndControl)
 	self:QuestsCloseMenu()
 	if tEntry.action == "report" then
 		self:WizardFromQuest(tEntry.quest_id, tEntry.title, tEntry.index, nil)
+	elseif tEntry.action == "where" then
+		self:ShowMeWhere(tEntry.quest_id)
 	else
 		self:QuestsAsk(tEntry.quest_id, tEntry.title, tEntry.index)
 	end
