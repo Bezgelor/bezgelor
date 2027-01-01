@@ -14319,6 +14319,14 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   something beside the spot catches the character 0.3 to 0.4 m up (the branches of the platform at the Vengeful Mender
   36240, plant stalks at a Rotwind Creeper 48145); pictures show both units in place. The measurement found the floor
   of the Coward's house and the Agent's wall, which the map check had missed.
+- **No ring unit stands on a rock face** (2027-01-01; #4797). A unit added on a 12 m ring round a step's marker, to reach
+  the step's count, took the terrain's height on its spot whatever the slope. Of the 207 such units that stand on the
+  terrain of Olyssia and Alizar, four stood on ground steeper than 45 degrees: a Splotted Splorg of "A Bad
+  Snog" (6918; 66 degrees), a Grimfang Cocoon of "Backed Into A Corner" (8241; 57), a bomb site of "Miner Cutoff" (5357;
+  50) and a growth of "Infestation Inspection" (8191; 45.1). Three stand on gentle ground (7 to 18 degrees) of the same ring now, the fourth 3 m nearer to its
+  marker (20 degrees), each on a spot `tools/placement_check` finds free to stand on. Basis: retail's places are not known; a
+  player has to reach them. The limit of 45 degrees is ours. Where: `CORRECTED_PLACES` in
+  `tools/designed_spawns/generate.py`. Status: derived (the ring), designed (the limit and the spot on it).
 - **A giver must stand in the zone its quest's accept prerequisite names**
   (2026-10-17, `:prerequisites` at accept for Levian Bay 10088-10090): some
   quests exist as per-zone copies that exclude each other (Crimson Isle's 10084

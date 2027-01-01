@@ -10,6 +10,9 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   The storm emitters of The Storm's Power (6576) stand on posts of the client's map (#3500).
   Each unit of these creatures must stand within `@tolerance` of the terrain under it
   (`BezgelorData.Terrain`, the client's heightmap; buildings and props are not in it).
+
+  A unit added on a marker's ring to reach the step's count must stand where a player can: four stood on a rock face,
+  a Splotted Splorg of "A Bad Snog" (6918) on one of 66 degrees (#4797).
   """
   use ExUnit.Case, async: true
 
@@ -19,6 +22,9 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
   @moduletag :terrain
 
   @tolerance 0.5
+
+  # The steepest ground a ring unit may stand on, in degrees. Ours.
+  @steepest 45
 
   # {world_id, creature ids, what the units are}
   @cases [
@@ -62,5 +68,31 @@ defmodule BezgelorWorld.QuestUnitsOnGroundTest do
       assert off == [],
              "units off the ground (creature, y, terrain, {x, z}): #{inspect(off)}"
     end
+  end
+
+  for {world, name} <- [{22, "Olyssia"}, {51, "Alizar"}] do
+    test "no unit of a marker's ring stands on a rock face (#{name})" do
+      ring =
+        for %{label: "top-up" <> _, position: [x, y, z]} = s <-
+              DesignedSpawns.for_world(unquote(world)),
+            ground = Terrain.height_at(unquote(world), x, z),
+            # (in a cave or a house the terrain is not what it stands on)
+            abs(y - ground) <= 1.0,
+            do: {s.creature_id, slope(unquote(world), x, z), {x, z}}
+
+      assert ring != []
+
+      steep = for {_id, degrees, _at} = unit <- ring, degrees > @steepest, do: unit
+
+      assert steep == [],
+             "ring units on a rock face (creature, degrees, {x, z}): #{inspect(steep)}"
+    end
+  end
+
+  # The ground's slope in degrees, from the heights 1 m to each side.
+  defp slope(world, x, z) do
+    dx = Terrain.height_at(world, x + 1, z) - Terrain.height_at(world, x - 1, z)
+    dz = Terrain.height_at(world, x, z + 1) - Terrain.height_at(world, x, z - 1)
+    :math.atan(:math.sqrt(dx * dx + dz * dz) / 2) * 180 / :math.pi()
   end
 end

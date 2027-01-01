@@ -504,6 +504,15 @@ CORRECTED_PLACES = {
     (51, 42664, 8241, (723.317, 2554.509)): ((724.82, -957.06, 2555.01),
                                              "the ring's unit stood inside a dead branch; the placement check's nearest "
                                              "standing spot"),
+    # Ring units that stood on a rock face steeper than 45 degrees, out of a player's reach (#4797).
+    (22, 34235, 6918, (-2678.471, -3044.472)): ((-2666.471, -785.037, -3044.472),
+        "the ring's unit stood on a rock face of 66 degrees; gentle ground on the same ring"),
+    (51, 42664, 8241, (709.901, 2550.15)): ((708.018, -969.746, 2546.203),
+        "the ring's unit stood on a rock face of 57 degrees; gentle ground on the same ring"),
+    (51, 45047, 5357, (2552.345, -360.621)): ((2562.737, -984.438, -354.621),
+        "the ring's unit stood on a rock face of 50 degrees; gentle ground on the same ring"),
+    (51, 41981, 8191, (1011.821, 2481.782)): ((1015.128, -948.511, 2484.111),
+        "the ring's unit stood on a rock face of 45 degrees; gentle ground 3 m nearer to the marker"),
     # "Descent Into Madness" (9017): Elyona the Mad. Her marker, WorldLocation2 41267, has no facing.
     (1061, 52295, 9017): ((2539.015, -1194.991, -8822.056),
                           "on her marker, which has no facing: she faces the way in, 248 m off at WorldLocation2 41266, as "
