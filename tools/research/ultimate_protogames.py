@@ -327,12 +327,12 @@ def slimy_script():
 def hut_script():
     return boss_script(
         'hut_hut', 'UltimateProtogames.HutHut',
-        'derived (spells, telegraphs, absorb shield, fumble, endzone and lineman units) / reference (health, ability names, the football rule) / guess (cadence, phases, the football is simplified)',
+        'derived (spells, telegraphs, absorb shield, fumble, endzone and lineman units) / reference (health, ability names, the football rule) / guess (cadence, phases, how the football is played)',
         ('Spell4 "e2675 - Hut-Hut - ..." rows are his kit (derived). Jabbithole lists Swipe, Tackle, Going All The Way and Celebration Dance (reference, %s%s). '
          'The client objectives name the rules: force a fumble within 30 s (2878), score without fumbling the Protostar Intern (2879), score an extra point (4541, 2880), do not let him score (2882), '
          'beat him in five minutes (2884). Going All The Way is a line charge with a 35 s absorb shield (72695); breaking it makes him Fumble (Butterfingers 72698); if it holds he scores (the Boss Touchdown, 72061) and '
          'dances (Celebration Dance 71709, 5 s, Lowered Morale 71710). "Players now respawn inside of the starter ring upon a wipe" (%s). Team Evil linemen (61691) and special teams (63032, 65694) come with him. '
-         'Carrying the Intern to the Player Endzone (61608) is not built: the group scores by breaking the shield.' % (JH, HP_PAGE['hut_hut'], P0303)),
+         'The fumbled Protostar Intern (61714) is passed (71373, 71353) into the end zone of the Player Endzone unit (61608, its 35 m x 100 m square 71962).' % (JH, HP_PAGE['hut_hut'], P0303)),
         {
             'auto_attack': [71107, 71108],
             'interrupt_armor': -1,
@@ -357,6 +357,12 @@ def hut_script():
                 },
                 'basis': ('Going All The Way: the absorb shield is 3.5% of his health (guess) and has to be broken in 35 s (derived: the shield channel); broken it is a Fumble (stun 8 s, guess) and the 15 s Touchdown Vulnerability (71612); '
                           'unbroken he scores, dances 5 s and the group is Lowered Morale (71710); charges every 45 s, 32 s in the last phase (guess)'),
+                'football': {
+                    'middle': [-12503.82, -788.21, -6876.03], 'end_zone': [-12585.1, -788.2, -6887.2], 'extra_at': -36.5,
+                    'fumble_metres': [15.0, 20.0], 'extra_after_ms': 3000, 'extra_ms': 45000,
+                    'basis': ('the middle of the field WorldLocation2 45855 and the players\' end zone 45856 (derived; 82 m ahead, the far end from where the group arrives); a fumble flies 15 to 20 m (derived, 72746); '
+                              'the extra point begins 36.5 m behind the middle (derived point, WorldLocation2 46003; that it is the extra point\'s is a guess) 3 s after the touchdown (guess) and lasts 45 s (derived, objective 4541)'),
+                },
             },
         })
 
@@ -741,7 +747,7 @@ def kits():
                  note='Creature2 62081 "[UP] e2677 - Super Smash - Asteroid": the combo meter (2700) also counts the asteroids; health a guess', label='derived (creature) / guess (health)'))
     # creatures with a short fuse (Scripts.UltimateProtogames.Fuse): the spell is cast by the module after_ms after they appear
     fuses = {
-        'team-evil-special-teams': {'spell': 72781, 'after_ms': 24000, 'gone_ms': 1800, 'notify': []},
+        'team-evil-special-teams': {'spell': 72781, 'after_ms': 24000, 'gone_ms': 1800, 'notify': [], 'tells': [61417]},
         'squirg-bomber': {'spell': 72114, 'after_ms': 4000, 'gone_ms': 1200, 'notify': [62010]},
         'explosive-splorg': {'spell': 72357, 'after_ms': 5000, 'gone_ms': 1800, 'notify': []},
     }
@@ -860,9 +866,9 @@ def rooms():
             ev(2878, 'challenge', 'Butterfingers: force a fumble on Hut-Hut within 30 s', 'fumble_30', 'A fumble (the absorb shield broken) within 30 s of the pull', n=1),
             ev(2882, 'optional', 'Shut Out: defeat Hut-Hut without letting him score any points', 'hut_scored', 'He scores when a Going All The Way shield holds', none=True),
             within(2884, 'optional', 'Total Domination: defeat Hut-Hut in under 5 minutes', 300000, 'engage:hut_hut', 'boss:hut_hut', 'from the pull'),
-            unbuilt(2879, 'challenge', 'Teamwork: score without fumbling the Protostar Intern', 'carrying the Protostar Intern to the endzone is not built'),
-            unbuilt(2880, 'challenge', 'Slick Moves: score an extra point without fumbling once', 'the football is not built'),
-            unbuilt(4541, 'optional', 'Extra Point: score an extra point within 45 s', 'the football is not built'),
+            ev(2879, 'challenge', 'Teamwork: score without fumbling the Protostar Intern', 'teamwork', 'A touchdown with an Intern that no pass and no holder let fall to the ground (Hut-Hut\'s own fumble does not count)', n=1),
+            ev(2880, 'challenge', 'Slick Moves: score an extra point without fumbling once', 'slick_moves', 'An extra point with an Intern that no pass and no holder let fall to the ground', n=1),
+            ev(4541, 'optional', 'Extra Point: score an extra point within 45 s', 'extra_point', 'After a touchdown another Intern lies in the group\'s half for 45 s; each touchdown gives one more try (guess)', n=1),
         ])
     # -- the event rooms (three of these are drawn)
     R['elemental_hospital'] = dict(

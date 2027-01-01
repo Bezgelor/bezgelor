@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames.Fuse do
   Splorg's Explode (72357), the Team Evil Special Teams' Self-Destruct (72781). Killing it first stops the fuse.
 
   `fuse.notify` lists creatures that are told when it dies (`:squirgling_down`, with its unit id): Bubbles' Ink Shield
-  ends when the last of his squirglings is down.
+  ends when the last of his squirglings is down. `fuse.tells` lists those who hear whom its spells hit (`:spell_hit`): Hut-Hut,
+  about the Force Fumble (72772) of the Special Teams.
   """
   use BezgelorWorld.Scripts.UltimateProtogames.Boss
 
@@ -36,6 +37,10 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames.Fuse do
       {for(id <- fuse(ctx)["notify"] || [], do: {:signal, {:creature_id, id}, :squirgling_down, %{guid: ctx.owner}}), state(ctx)}
     end)
   end
+
+  @impl true
+  def on_spell_hit(spell4_id, hit, ctx),
+    do: for(id <- fuse(ctx)["tells"] || [], do: {:signal, {:creature_id, id}, :spell_hit, %{spell: spell4_id, hit: hit}})
 
   defp fuse(ctx), do: Map.get(args(ctx).extra || %{}, "fuse", %{})
 end

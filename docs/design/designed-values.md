@@ -28022,7 +28022,18 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   all three buffs). Where: `extra.food`. Status: guess.
 - **Hut-Hut: a charge every 45 s (32 s in the last phase), the absorb shield is 3.5% of his health to break in 35 s
   (Fumble), else he scores and dances 5 s.** Basis: derived (the spells: shield 35 s, Butterfingers, Touchdown Vulnerability
-  15 s, Celebration Dance 5 s), guess (the shield's size and the replacement of the football by damage). Where: `extra.charge`. Status: guess.
+  15 s, Celebration Dance 5 s), guess (the shield's size; that the Touchdown Vulnerability comes with the Fumble, its name says the
+  touchdown). Where: `extra.charge`. Status: guess.
+- **Hut-Hut's football: the Fumble sends the Protostar Intern 15 to 20 m in 2 s in any direction; 1.5 s after he came down the nearest
+  player within 3.5 m holds him, rooted, with the bar of "The Forward Pass": 40 m in 3 s, looked at every 250 ms from 750 ms on; the
+  players' end zone is 35 m x 100 m round WorldLocation2 45856.** Basis: reference (rows of 72746, 71424, 71373, 71353, 71962), derived
+  (the far end zone is the players'). Where: `UltimateProtogames.Football`, `extra.football`. Status: reference / derived.
+- **Hut-Hut's football, the rules: a point needs a holder in the end zone; the thrower does not catch his own pass; the Intern stays on
+  the field (92 m, 49 m to each side); who falls, leaves or is hit by a Force Fumble drops him; "without fumbling" means that no pass
+  and no holder let him fall (Hut-Hut's own Fumble does not count); the next charge takes an Intern in play back; 3 s after a touchdown
+  the extra point's Intern lies 36.5 m behind the middle (WorldLocation2 46003) for 45 s (objective 4541); the announcer's lines
+  (623030, 656661, 656668, 589671, 623450) come from Hut-Hut.** Basis: guess; the client's texts name the rules, no source says how
+  they were counted. Where: `UltimateProtogames.Football`, `UltimateProtogames.HutHut`, `extra.football`. Status: guess.
 - **The Elemental Master: eight forms of 22 s (fire, water, air, earth, twice), every form below 20%.** Basis: guess. Status: guess.
 - **Bubbles: Pulverize pounds fifteen times, one a second on random players; the Ink Shield at 66% and 33% with four
   squirglings, 40 s at most.** Basis: derived (15 pounds: objective 3200; Pulverize's spells), reference (the Ink Shield exists:

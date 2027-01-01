@@ -2034,6 +2034,15 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@throws",
+          "ids": [
+            71353
+          ],
+          "issue": "#247",
+          "reason": "\"The Forward Pass\" (71353) throws the Protostar Intern of Hut-Hut's football 40 m ahead. Its ForcedMove row is aimed at the primary target, the unit its base places (Spell4Base creature2IdPositionalAoe), but the client names the player who pressed the button, and they flew with it; the script moves the Intern. The Medic's Fusion Probe and the Engineer's Electro-Drill have the same columns, so this spell is listed. A cast that knows the unit it places would replace the entry"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@pulls_to_primary",
           "ids": [
             88035

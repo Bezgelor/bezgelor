@@ -19,17 +19,23 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorData.Instances
+  alias BezgelorCore.Telegraph
+  alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.PublicEvent
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.UltimateProtogamesTest.Spawner
   alias BezgelorWorld.Scripts.UltimateProtogames, as: Dungeon
-  alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, Fuse, HutHut, SlimyFeast}
+  alias BezgelorWorld.Scripts.UltimateProtogames.{Boss, Bubbles, ForwardPass, Fuse, HutHut, SlimyFeast}
 
   @bev 61_463
   @slimy 61_468
   @hut 61_417
+  # The Protostar Intern, what roots his holder and shows the bar of one button, and the button.
+  @intern 61_714
+  @holds 71_373
+  @intern_bar 1530
+  @forward_pass 71_353
   @master 63_319
   @gatekeeper 62_428
   @warden 62_324
@@ -575,6 +581,109 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
     end
   end
 
+  # The field of these tests: the middle where Hut-Hut stands, the end zone from 27.5 m ahead on. He loses the Intern 5 m from
+  # where he stands, and his charge (a spell without an effect here) knocks nobody down.
+  describe "Hut-Hut's football" do
+    defp football do
+      spec = spec(@hut, abilities: [])
+      spec = update_in(spec.extra["charge"], &Map.merge(&1, %{"first_ms" => 150, "shield_ms" => 60_000, "spell" => 78_039}))
+
+      field = %{"middle" => [0.0, 0.0, 0.0], "end_zone" => [45.0, 0.0, 0.0], "fumble_metres" => [5.0, 5.0], "extra_at" => -10.0, "extra_after_ms" => 200}
+      spec = update_in(spec.extra["football"], &Map.merge(&1, field))
+
+      {zone, player, guid} = fight(@hut, spec, {0.0, 0.0, 0.0}, {0.0, 0.0, -25.0}, extra: [{:spell, [@forward_pass], ForwardPass, nil}]) |> pull()
+      assert eventually(fn -> state_of(zone, guid).charge != nil end, 4_000)
+      damage(zone, guid, player, 100_000)
+      assert eventually(fn -> lying(zone, guid) != [] end, 5_000), "the Intern is on the ground: #{inspect(script_errors(zone), limit: 3)}"
+      {zone, player, guid}
+    end
+
+    defp balls(zone, guid), do: Map.values(state_of(zone, guid).balls)
+    defp lying(zone, guid), do: for(%{where: {:lies, _}, at: at} <- balls(zone, guid), do: at)
+    defp holders(zone, guid), do: for(%{where: {:held, player}} <- balls(zone, guid), do: player)
+    defp interns(zone), do: creatures_of(zone, @intern, {0.0, 0.0, 0.0}, 120.0)
+
+    # Rooted (crowd control state 2), with the bar of one button.
+    defp held?(zone, player) do
+      auras = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).player_info[player] |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&(&1[:spell4_id] == @holds))
+      Enum.any?(auras, &(&1[:cc_state] == 2)) and Enum.any?(auras, &match?(%{action_bar: %{set_id: @intern_bar}}, &1))
+    end
+
+    # To the Intern on the ground, with the eyes on `at`.
+    defp pick_up(zone, guid, player, at) do
+      [ball] = lying(zone, guid)
+      Instance.player_moved(zone, player, ball, {Telegraph.angle_to(ball, at), 0.0, 0.0})
+      assert eventually(fn -> holders(zone, guid) == [player] and held?(zone, player) end, 5_000), "held, with the bar"
+      ball
+    end
+
+    defp press(zone, player),
+      do: Instance.bar_button(zone, player, %{set: 7, index: 0, target: player, position: nil, client_cast_id: System.unique_integer([:positive])})
+
+    test "who walks up to the fumbled Intern holds him; passed to a friend in the end zone it is a touchdown, then comes the extra point" do
+      assert Store.action_bar_shortcut(@intern_bar, 0) == {6, @forward_pass}
+      capture_events()
+      {zone, player, guid} = football()
+      assert length(interns(zone)) == 1
+      refute held?(zone, player)
+      assert press(zone, player) == :none, "no bar without the Intern"
+
+      friend_at = {32.0, 0.0, 0.0}
+      friend = join(zone, position: friend_at, health: @sturdy, id: 7_702)
+      ball = pick_up(zone, guid, player, friend_at)
+      assert interns(zone) == [], "he is in the player's hands"
+      refute "touchdown" in map_events(zone)
+
+      assert press(zone, player) == :cast
+      assert eventually(fn -> "touchdown" in map_events(zone) end, 6_000), "caught in the end zone"
+      assert "teamwork" in map_events(zone), "no pass fell to the ground"
+      assert_action(zone, {:apply_aura, friend, @holds})
+      assert eventually(fn -> not held?(zone, player) and not held?(zone, friend) end, 2_000), "both are free again"
+      {:ok, %{position: {x, _, z}}} = Instance.get_entity(zone, player)
+      assert {x, z} == {elem(ball, 0), elem(ball, 2)}, "the thrower did not fly with him"
+      assert_receive {:encounter_event, :mechanic, %{mechanic: "football", outcome: "touchdown"}}, 2_000
+
+      # Another one lies in the group's half.
+      assert eventually(fn -> lying(zone, guid) == [{-10.0, 0.0, 0.0}] end, 3_000)
+      Instance.player_moved(zone, friend, {29.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
+      pick_up(zone, guid, player, {29.0, 0.0, 0.0})
+      assert press(zone, player) == :cast
+      assert eventually(fn -> "extra_point" in map_events(zone) and "slick_moves" in map_events(zone) end, 6_000)
+      assert balls(zone, guid) == []
+    end
+
+    test "a pass that nobody catches lies on the ground and is no teamwork any more; who holds him and is hit by a Force Fumble drops him" do
+      {zone, player, guid} = football()
+      pick_up(zone, guid, player, {0.0, 0.0, 90.0})
+      assert press(zone, player) == :cast
+      assert eventually(fn -> lying(zone, guid) != [] end, 6_000)
+      assert [%{dropped?: true}] = balls(zone, guid)
+      assert length(interns(zone)) == 1
+
+      pick_up(zone, guid, player, {0.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, guid), :on_signal, [:spell_hit, %{spell: 72_772, hit: [player]}])
+      assert eventually(fn -> holders(zone, guid) == [] and not held?(zone, player) end, 2_000)
+      assert eventually(fn -> length(interns(zone)) == 1 end, 2_000)
+    end
+
+    test "nobody keeps the Intern: a holder who leaves drops him, the next charge takes him back, and the end of the fight clears the field" do
+      {zone, player, guid} = football()
+      friend = join(zone, position: {0.0, 0.0, 25.0}, health: @sturdy, id: 7_702)
+      pick_up(zone, guid, friend, {0.0, 0.0, 0.0})
+      Instance.leave(zone, friend)
+      assert eventually(fn -> length(lying(zone, guid)) == 1 and length(interns(zone)) == 1 end, 3_000)
+
+      pick_up(zone, guid, player, {0.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, guid), :on_timer, [:charge_begin, nil])
+      assert eventually(fn -> balls(zone, guid) == [] and not held?(zone, player) end, 2_000), "he has him again"
+
+      damage(zone, guid, player, 100_000)
+      assert eventually(fn -> length(lying(zone, guid)) == 1 end, 5_000)
+      damage(zone, guid, player, 1_000_000_000)
+      assert eventually(fn -> interns(zone) == [] end, 3_000), "the fight is over"
+    end
+  end
+
   # -- the Elemental Master -----------------------------------------------------------------------------------
 
   describe "the Elemental Master" do
@@ -766,6 +875,12 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       for id <- [62_597, 63_032] do
         assert %{module: Fuse} = module_spec(id)
       end
+    end
+
+    test "Hut-Hut hears whom a Force Fumble of the special teams hits" do
+      {zone, player, guid} = fight(63_032, spec(63_032, abilities: []), {0.0, 0.0, 0.0}, {10.0, 0.0, 0.0})
+      trigger(zone, script_name(zone, guid), :on_spell_hit, [72_772, [player]])
+      assert_action(zone, {:signal, {:creature_id, @hut}, :spell_hit, %{spell: 72_772, hit: [player]}})
     end
   end
 
@@ -980,6 +1095,22 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert points(zone) == 1500 + 500 + 500 + 250 and Enum.all?([2680, 3206, 3207, 3210], &(status_of(zone, &1) == :succeeded)), inspect(statuses(zone))
       # a boss room gives the loot time before the next room
       assert_action(zone, {:timer, {:next, 4}, 20_000})
+    end
+
+    test "Hut-Hut's room: a touchdown without a fall is Teamwork, the extra point and Slick Moves are given for the next Intern" do
+      zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      assert room(zone, 5).key == "hut_hut"
+      refute Enum.any?([2879, 2880, 4541], &lost?(zone, &1)), "open until the room ends"
+
+      signal(zone, "mechanic", %{"event" => "touchdown", "boss" => "hut_hut"})
+      for {event, objective} <- [{"teamwork", 2879}, {"extra_point", 4541}, {"slick_moves", 2880}] do
+        refute status_of(zone, objective) == :succeeded
+        signal(zone, "mechanic", %{"event" => event, "boss" => "hut_hut"})
+        assert eventually(fn -> status_of(zone, objective) == :succeeded end, 2_000), event
+      end
+
+      assert points(zone) == 250 + 500 + 250
     end
 
     test "a death loses No Deaths (an optional of the Prototentiary and the Derby) once; a wipe puts the group back at the room's start" do

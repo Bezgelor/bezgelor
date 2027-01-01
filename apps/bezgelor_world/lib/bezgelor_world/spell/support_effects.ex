@@ -813,6 +813,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # ForcedMove rows move nothing, on the server or the client (not listed), and the script moves and turns it (the
   # Cyclopean Parasite's Splattering Slime and Burrowing Assault, Scripts.InfestationCyclopean). Listed, the
   # Splattering Slime's kind 5 rows turned it half a turn where retail turns it a whole one (a client test).
+  # "The Forward Pass" (71353) moves the Protostar Intern it throws, its own unit (Spell4Base creature2IdPositionalAoe), not the
+  # player: the client names the player as the target of the press, and they flew 40 m with it
+  # (`Scripts.UltimateProtogames.HutHut` moves the Intern).
+  @throws [71_353]
   defp instant_forced_move(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc) do
     if scripted_move?(t, spell4, caster_unit),
       do: acc,
@@ -820,8 +824,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   end
 
   defp scripted_move?(t, spell4, caster_unit) do
-    t.unit.guid == caster_unit.guid and
-      Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
+    id = Map.get(spell4 || %{}, :id)
+    t.unit.guid == caster_unit.guid and (id in Map.get(caster_unit, :scripted_moves, []) or id in @throws)
   end
 
   # For Tier 8 Whirlwind (53596), text 516891 gives the direction of kind 3 on another unit. Collapse's
