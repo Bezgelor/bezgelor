@@ -7392,6 +7392,14 @@ first; everything after them is ours and gives way to any recording of the event
   place would be the fuller answer). Status: designed; client test: hand in 3765 to Sergeant Kormak at Tremor
   Ridge, and eavesdrop on Caius in 5914.
 
+  **Botsmith Redfield stays in Gallow after "A Call to Arm"** (2027-01-01, GitHub #1626). The client shows him as three
+  creatures, one after the other: 17364 until the servomotor of 4294 (Algoroc) is found, 34936 from then on, and 50617 once
+  "Gallow's Savior" (5425) is handed in (visibility prerequisites 7697, 22025 and 22015). Only 17364 stood, so he took the
+  quest in as a stand-in and was gone after it. The other two stand at his place now, with his facing and look, and 34936
+  takes 4294 in. 5425 needs 4294 handed in, through "The Final Showdown" (3930), so a player sees one of the three. Status:
+  derived (the three have one model, display group and outfit group; no capture and no archive has the later two, so that
+  they stand on the same spot is our reading). Not seen in a client. Test: `test/quest/botsmith_redfield_copies_test.exs`.
+
   **`/c quest prep` reaches the step a quest's own units are shown at.** A gate is a prerequisite in all but
   name: Arwick Redleaf, the only giver of "Arwick's Revenge" (6310), is shown once 8784 is achieved or
   completed, which neither 6310's quest fields nor its Prerequisite entry name. `Quest.Chain` reads the quest's
