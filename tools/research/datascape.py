@@ -652,8 +652,9 @@ def main():
     doc['vortices'] = {k: {'position': list(p), 'source': 'derived', 'basis': 'WorldLocation2 of the zone Elemental Vortex ' + k.title() + ' (objectives 395/396/397 anchors 23398-23400)'} for k, p in VORTICES.items()}
 
     # -- spawns ------------------------------------------------------------------------------
-    spawns = [{'id': 'ds-exit-start', 'creature_id': {'normal': 30345}, 'name': 'Eldan Teleport Activator', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
-               'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}]
+    exit_start = {'id': 'ds-exit-start', 'creature_id': {'normal': 30345}, 'name': 'Eldan Teleport Activator', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
+                  'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}
+    spawns = []
     by_id = {s['id']: s for s in doc['spawns']}
     daemons_basis = ('the pillar line N1 (133.2, -225.9, -207.7) to S1 (133.2, -225.9, -141.0) of RaidCore SystemDaemons.lua (reference): the Daemons stand 66.7 m apart, '
                      'just beyond the 62-67 m at which they Synchronize')
@@ -703,7 +704,7 @@ def main():
         for i, (cid, pos) in enumerate(zip(ids, ring(centre, len(ids), 4.0))):
             spawns.append({'id': '%s-%d' % (pid, i + 1), 'creature_id': {'normal': cid}, 'position': list(pos), 'yaw': 0, 'pack': pid, 'role': 'trash',
                            'faction1': 1209, 'faction2': 1209, 'source': 'guess', 'basis': basis + '; places on a 4 m ring around a point near the anchors (guess)'})
-    doc['spawns'] = spawns
+    doc['spawns'] = spawns + [exit_start]
 
     # -- encounters ---------------------------------------------------------------------------
     hd = h(30495)
@@ -799,7 +800,7 @@ def main():
 
     # -- public event 157 -------------------------------------------------------------------------
     write_event(doc)
-    print('datascape.json: %d spawns, %d encounters, %d units, %d trash; event 157 written' % (len(spawns), len(doc['encounters']), len(units), len(doc['trash'])))
+    print('datascape.json: %d spawns, %d encounters, %d units, %d trash; event 157 written' % (len(doc['spawns']), len(doc['encounters']), len(units), len(doc['trash'])))
 
 
 def write_event(doc):

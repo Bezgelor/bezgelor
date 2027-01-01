@@ -534,8 +534,8 @@ def main():
                                'event_room': key, 'faction1': 1209, 'faction2': 1209, 'source': 'guess',
                                'basis': 'Event room objective %d anchor (derived); units on a ring around it (guess)' % objective})
                 k += 1
-    doc['spawns'] = [{'id': 'ga-exit-start', 'creature_id': {'normal': 59200}, 'name': 'Genetic Archives Access Panel', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
-                      'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}] + spawns
+    doc['spawns'] = spawns + [{'id': 'ga-exit-start', 'creature_id': {'normal': 59200}, 'name': 'Genetic Archives Access Panel', 'position': list(EXIT_START), 'yaw': 0.0, 'role': 'portal',
+                               'entity_type': 14, 'faction1': 219, 'faction2': 219, 'source': 'guess', 'basis': EXIT_START_BASIS + '. So that a group can leave before the first pull'}]
 
     # -- encounters --------------------------------------------------------------------------
     scripts = {'experiment_x89': x89(), 'kuralak': kuralak(), 'phagetech_prototypes': prototypes_commander(), 'phage_maw': phage_maw(),
@@ -640,7 +640,7 @@ def main():
     })
     json.dump(canonicalise(ev), open(EVENTS_PATH, 'w'), indent=2, ensure_ascii=False)
     open(EVENTS_PATH, 'a').write('\n')
-    print('genetic-archives.json: %d spawns, %d encounters, %d units, %d trash; event 159 written' % (len(spawns), len(doc['encounters']), len(units), len(doc['trash'])))
+    print('genetic-archives.json: %d spawns, %d encounters, %d units, %d trash; event 159 written' % (len(doc['spawns']), len(doc['encounters']), len(units), len(doc['trash'])))
 
 
 if __name__ == '__main__':
