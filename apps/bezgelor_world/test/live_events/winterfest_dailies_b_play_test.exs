@@ -19,8 +19,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   `designed_live_event_spawns.json` in reach: 61 and 46 plushies, 26 and 23 proselytizers, 27 and 35 Failed
   Deliveries, 38 Hesitant Customers in Illium and 24 in Thayd; the city decoration captures of PR #408 are part of these rows).
   The test counts the rows in reach from the data and asserts the zone holds exactly those, and every one
-  carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
-  designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).
+  carries QuestObjective flag 0x4. The steps of the first three count a unit again: their objective ids are in the
+  designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`). Skinflint Savings
+  is not in it: its coupons go to eight different customers.
 
   The presentation the server sends is checked too: the catch's SpellGo (the plushie is caught with
   its own activate spell), the hologram the conversion summons (Creature2 72252 / 72259,
@@ -142,12 +143,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   # -- the data the steps rest on --------------------------------------------------------
 
   describe "the rows the steps rest on" do
-    test "each of the eight steps counts more uses than its units, and counts a unit again" do
-      for quest_id <-
-            Enum.uniq(
-              Map.values(@plushie) ++
-                Map.values(@consumer) ++ Map.values(@rising) ++ Map.values(@skinflint)
-            ) do
+    test "six of the eight steps count more uses than their kinds of unit, and count a unit again" do
+      for quest_id <- Map.values(@plushie) ++ Map.values(@consumer) ++ Map.values(@rising) do
         {:ok, info} = Info.get(quest_id)
         [objective | _] = info.objectives
 
@@ -167,6 +164,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
       [mine | _] = mines.objectives
       assert Map.get(mine, :flags) |> Bitwise.band(0x4) == 0x4
       refute Info.counts_again?(mine), "the mine of quest 5593 must count once per unit"
+    end
+
+    test "Skinflint Savings counts a customer once, and its capital has more customers than it asks for" do
+      for {side, quest_id} <- @skinflint do
+        {:ok, info} = Info.get(quest_id)
+        [objective | _] = info.objectives
+        refute Info.counts_again?(objective)
+
+        customers = placed(@capital[side], @customers[side], @customer_at[side], 800.0)
+        assert length(customers) > objective.count
+      end
     end
 
     test "the conversion and package steps are done with their quest's own spell" do
@@ -259,11 +267,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
     play_rising(@exile)
   end
 
-  test "Skinflint Savings (Dominion): /makeitrain on the Hesitant Customers, eight times" do
+  test "Skinflint Savings (Dominion): /makeitrain on eight different Hesitant Customers" do
     play_skinflint(@dominion)
   end
 
-  test "Skinflint Savings (Exile): /makeitrain on the Hesitant Customers, eight times" do
+  test "Skinflint Savings (Exile): /makeitrain on eight different Hesitant Customers" do
     play_skinflint(@exile)
   end
 
@@ -466,8 +474,17 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
 
     assert uses_of(quest) == 8, "the step counts 8 uses"
 
-    for round <- 1..8 do
-      unit = Enum.at(units, rem(round - 1, length(units)))
+    # The coupons go to different customers: the second shower on one of them counts for nothing.
+    [first | _] = units
+    walk_to(zone, guid, first)
+    Instance.entity_emote(zone, guid, first, @makeitrain)
+    assert eventually(fn -> progress(id, quest) == [1] end, 3_000)
+    Instance.entity_emote(zone, guid, first, @makeitrain)
+    # A call to the zone: the emote before it has been handled.
+    assert creatures_of(zone, hd(@customers[side]), @customer_at[side], 800.0) != []
+    assert progress(id, quest) == [1]
+
+    for {unit, round} <- units |> Enum.take(8) |> Enum.with_index(1) |> Enum.drop(1) do
       walk_to(zone, guid, unit)
       Instance.entity_emote(zone, guid, unit, @makeitrain)
 

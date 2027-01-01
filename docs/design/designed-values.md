@@ -7060,8 +7060,13 @@ first; everything after them is ours and gives way to any recording of the event
     `Info.counts_again?/1`); every quest not listed there keeps the once-per-unit rule. "Recommended Doses" (8062, 7757)
     is listed too, on a recording (its own entry in Quests), and its Dominion step carries no flag, so the list alone
     decides. Nobody states the flag's meaning: it is
-    our reading of these eight rows, with the 8247 counter-example keeping it out of every other quest. Status: guess
+    our reading of these rows, with the 8247 counter-example keeping it out of every other quest. Status: guess
     for the meaning, derived for the list.
+  * *Skinflint Savings (21135 / 21136) counts each customer once* (2027-01-01, GitHub #4153). It was in the list as well, so
+    that eight `/makeitrain` at one Hesitant Customer finished it. The step asks for 8, and each capital has more
+    customers than that since the captured decoration was added; the giver wants the coupons handed out "to rich guys" and
+    the summary has them "scattered [...] all around". It is out of the list; the other six steps stay in it. Status: guess (a
+    report and the texts).
   * *A unit a quest step takes out of the world comes back in 3000 ms.* A caught Runaway Plushie is caught with its own
     activate spell (Spell4 83219), whose DespawnUnit row (Spell4Effects 219737, type 97, delayTime 100) takes it out;
     the conversion's proxied spell (83227 Illium / 83245 Thayd) carries a DespawnUnit row on the unit it converted
