@@ -4252,7 +4252,10 @@ Within each area the most gameplay-relevant entries come first.
   1/2/3 levels above the creature, none at 4+ (grey, the client's trivial
   con). Retail: "Creatures will now aggro less often if you are of a much
   higher level" (Closed Beta 3), "run through lvl 10 mobs on your level 50"
-  (player). Steps designed. Where: `zone/creature_combat.ex` `level_factor/2`.
+  (player). The player's level here is the one they play at: in a rallied
+  dungeon or expedition, or while mentoring, the effective level (GitHub #3808:
+  the creatures of a level 23 expedition left a level 27 player alone).
+  Steps designed. Where: `zone/creature_combat.ex` `level_factor/2`.
   Status: designed, to tune.
 - **Creatures stand still while casting a spell with a cast time** (a GM's
   `!creature attack` or a script's): `casting_until` for the cast time; the
