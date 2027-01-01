@@ -492,8 +492,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   # Units that appear with the effect of their own Creature2ActionSet when their gate opens before the player. Gizmo (70252, "All
   # Broke Up" 9958; set 1641 "Teleport In/Out Yellow - Halon Ring"): a recording (_4jrOVcqjXU 3:06) has the green and
-  # yellow glow as Kaffee has put him together.
-  @appear_with_effect [70_252]
+  # yellow glow as Kaffee has put him together. The units of "Crowning Ceremony" (8759): the light round Yaenna (53278, set 2980), the
+  # fireworks (53253, 2977) and the flowers that grow (53288 and 53311, 2983); a recording (3DfuGzYL_cc 0:36) has them as the step is done.
+  @appear_with_effect [70_252, 53_253, 53_278, 53_288, 53_311]
 
   @doc """
   The creature as it is sent to a player whose gate for it has just opened: one of `@appear_with_effect` with the create flag that
