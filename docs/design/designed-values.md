@@ -32773,6 +32773,12 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   designed.
 - **A module may set an instance's capacity from 1 to 40 and a health or damage scale from 0.05 to 10.** Where:
   `Bezgelor.Hooks.InstanceCreated`, `Bezgelor.Hooks.SpawnStats`. Status: designed.
+- **The rune broker offers no vendor by default; defaults are levels 1 to 50, quality Good or better, at most 100
+  runes, lowest level first.** Which creatures are the capitals' runecrafting vendors is not in a client table, so
+  the realm lists them. A rune is priced by the client, so the design's price multiplier is not offered. Where:
+  `BezgelorMod.RuneBroker`. Status: designed.
+- **A shop keeps at most 200 entries after a `vendor_stock` filter.** Where: `Bezgelor.Hooks.VendorStock`. Status:
+  designed.
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

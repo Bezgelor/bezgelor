@@ -24,6 +24,7 @@ Hooks in 1.0.0:
 | `progress_loaded` | filter, cold | `BezgelorWorld.Progress.Tracker`, once per login, after the character's progression is read. A filter may add `grants`: achievements the character is given as completed (`Bezgelor.Hooks.ProgressLoaded`) |
 | `instance_created` | filter, cold | `BezgelorWorld.Instances.Manager`, when an instanced map is created, before anyone is in it. A filter may set the capacity, a health and damage scale and the level scaling flag (`Bezgelor.Hooks.InstanceCreated`); core never asks again for that instance |
 | `creature_spawn_stats` | filter, warm | `BezgelorWorld.Zone.Creatures`, as a creature is created from a spawn definition; a filter multiplies its health and damage (`Bezgelor.Hooks.SpawnStats`). `instance` says which instanced map and its scale; creatures a script spawns after the map has loaded carry none |
+| `vendor_stock` | filter, warm | `BezgelorWorld.Vendor.open/2`, as a vendor's shop opens; a filter adds or removes entries (`Bezgelor.Hooks.VendorStock`). Core then drops entries the client has no item row for, retired items and repeats, keeps at most 200 and renumbers; prices stay the client's |
 | `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
@@ -137,3 +138,10 @@ instance admits that many: a player who joins the group later cannot enter, and 
 kinds), `health_curve` and `damage_curve` (group size to multiplier, written for five players; a larger map counts a
 group as its share of the map's size, out of five), `scale_players_level` (off). A script's own health or damage
 tuning of a scaled creature is multiplied by the scale. Rewards are not scaled.
+
+## Rune broker
+
+`bezgelor_mod_rune_broker`: the vendors the realm names also sell runes, after their own items. Settings: `vendors`
+(creature ids, comma separated; empty: no vendor), `elements` (`air`, `water`, `earth`, `fire`, `logic`, `life`,
+`fusion`; empty: all), `min_level`, `max_level`, `min_quality`, `max_items`. A rune costs what the client's tables
+say; the module does not change prices. The module is one filter and no process.

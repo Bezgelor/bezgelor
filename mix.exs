@@ -32,6 +32,7 @@ defmodule Bezgelor.MixProject do
           bezgelor_mod_xp_rates: :permanent,
           bezgelor_mod_account_achievements: :permanent,
           bezgelor_mod_dungeon_scaling: :permanent,
+          bezgelor_mod_rune_broker: :permanent,
           bezgelor_protocol: :permanent,
           bezgelor_auth: :permanent,
           bezgelor_realm: :permanent,
