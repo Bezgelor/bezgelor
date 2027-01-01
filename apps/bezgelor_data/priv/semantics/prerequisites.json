@@ -2687,7 +2687,8 @@
   },
   "143": {
    "consumers": [
-    "BezgelorWorld.Spell.Prerequisite"
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
    ],
    "evidence": [
     {
@@ -2719,6 +2720,11 @@
      "kind": "guide",
      "source": "prerequisite_processors.xlsx, a community table of the client's prerequisite processors (shared 2026-12-06)",
      "note": "names it WorldDifficulty"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "14893 (= 1) gates achievements 6021 to 6027, an expedition 'on Prime difficulty'; 29885 and 36607 (= 0) those of a dungeon 'on Normal difficulty'",
+     "source": "Achievement.tbl prerequisiteIdServer"
     }
    ],
    "hypotheses": [
@@ -2735,12 +2741,14 @@
      "statement": "The difficulty is one value for the world the unit is in (normal 0, veteran 1), not a property of the unit or the encounter"
     }
    ],
-   "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss only.",
+   "meaning": "The difficulty of the content the unit is in equals `value`: 0 normal, 1 veteran. Read from the row pairs it gates (Spell4 76107: Vulnerability 10 s under value 0, 5 s under value 1). The server knows it for an encounter's boss and for the run a player is in.",
    "name": "Difficulty",
    "next_experiment": "A retail capture of the client's +0x6424 in a normal and a veteran run of one expedition (or of the two Spell4 76107 rows' vulnerability tooltip in each) would settle that the field is the instance's difficulty.",
    "special_cases": [],
    "status": "probable",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/progress/run_achievements_test.exs"
+   ]
   },
   "144": {
    "consumers": [],
@@ -4669,7 +4677,10 @@
    "tests": []
   },
   "193": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -4694,20 +4705,24 @@
    ],
    "hypotheses": [
     {
-     "confidence": "low",
+     "confidence": "high",
      "counter_evidence": [],
      "evidence": [
-      "PrerequisiteType.tbl 193"
+      "Prerequisite 26825 (193 and difficulty 1) gates achievements 4964 to 4967, 'on Rallied Veteran difficulty'",
+      "18938, 22265, 36602 and 36604 (193 or a level of the dungeon) gate the achievements for normal difficulty of Stormtalon's Lair, Skullcano, the Ruins of Kel Voreth and the Sanctuary of the Swordmaiden",
+      "18940 (193 or level 50) gates the ones for Prime difficulty"
      ],
-     "statement": "The condition tests what the failure text names ('Requirement not met'); which field (objectId or value) it compares, and how, is not known"
+     "statement": "The run is rallied: its players are scaled to its level"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'Requirement not met'. The client always fails it: a server-side condition.",
+   "meaning": "The player is in a run that is rallied to its level; `objectId` and `value` are 0 in every row. The client always fails it: a server-side condition.",
    "name": "Unknown193",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "A recording of a level 50 character that defeats a boss of a rallied normal dungeon and gets its achievement for normal difficulty would settle it.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/progress/run_achievements_test.exs"
+   ]
   },
   "194": {
    "consumers": [],
@@ -5140,7 +5155,10 @@
    "next_experiment": "A retail capture of an achievement's checklist progressing (its data0 then data1) replayed through the client's type 201 function would settle the bit order of the two 32-bit halves."
   },
   "203": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Guild.Core"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -5161,15 +5179,22 @@
      "kind": "data-correlation",
      "note": "7 conditions; comparisons {1: 7}",
      "source": "Prerequisite.tbl"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "its rows gate 65 achievements and nothing else; their texts say 'with an all guild group' or 'in a guild group'",
+     "source": "Achievement.tbl prerequisiteIdServer"
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text ''). The client always fails it: a server-side condition.",
+   "meaning": "The player's group is of its guild alone; `objectId` and `value` are 0 in every row. The client always fails it: a server-side condition.",
    "name": "Unknown203",
-   "next_experiment": "Server-side only: read the rows that use it (which spells, quests, events) and their objectIds/values to infer the subject.",
+   "next_experiment": "Whether a guild member without a group counted: a recording of a guild achievement earned alone would settle it.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "probable",
+   "tests": [
+    "apps/bezgelor_world/test/bezgelor_world/guild/manager_test.exs"
+   ]
   },
   "204": {
    "consumers": [
@@ -8721,8 +8746,22 @@
    "tests": []
   },
   "290": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
+   ],
    "evidence": [
+    {
+     "address": "0x14049efa0",
+     "kind": "client-decompile",
+     "note": "compare(comparison, game global +0x6428, value); +0x6424 beside it is the difficulty type 143 reads",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_14049efa0"
+    },
+    {
+     "kind": "data-correlation",
+     "note": "44587 (= 1) gates achievements 7181 to 7186, 'on Prime 1 difficulty'; 44676 (>= 0) gates 4738 to 4743, the same bosses at any level",
+     "source": "Achievement.tbl prerequisiteIdServer"
+    },
     {
      "kind": "client-table",
      "note": "failure text: ''",
@@ -8745,12 +8784,14 @@
     }
    ],
    "hypotheses": [],
-   "meaning": "Unknown (generic failure text '').",
+   "meaning": "The Prime level of the run the player is in (0 anywhere else) compared with `value`; `objectId` is 0 in every row.",
    "name": "Unknown290",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "None: the achievements' texts name the same level.",
    "special_cases": [],
-   "status": "unknown",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/progress/run_achievements_test.exs"
+   ]
   },
   "291": {
    "consumers": [],

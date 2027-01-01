@@ -89,10 +89,11 @@ defmodule BezgelorWorld.Guild.Manager do
 
   @doc """
   A member's progression event (`BezgelorWorld.Progress`): it advances the guild
-  achievements of the member's guild. Does nothing for a player in no guild.
+  achievements of the member's guild. Does nothing for a player in no guild. `run` is the run the
+  member is in (`BezgelorWorld.Progress.Engine.run_facts/1`).
   """
-  def member_event(cid, event) do
-    if guild_of_type(cid, 1), do: cast({:member_event, cid, event}), else: :ok
+  def member_event(cid, event, run \\ %{}) do
+    if guild_of_type(cid, 1), do: cast({:member_event, cid, event, run}), else: :ok
   end
 
   @doc "A character was deleted: it leaves every guild it was in (a leader cannot be deleted)."
@@ -373,7 +374,7 @@ defmodule BezgelorWorld.Guild.Manager do
   def handle_cast({:set_standard, cid, gid, standard}, state),
     do: {:noreply, run(ensure_loaded(state), cid, &Core.set_standard(&1, cid, gid, standard, &2))}
 
-  def handle_cast({:member_event, cid, event}, state) do
+  def handle_cast({:member_event, cid, event, run}, state) do
     state = ensure_loaded(state)
 
     case Core.guild_of_type(state.core, cid, 1) do
@@ -382,7 +383,10 @@ defmodule BezgelorWorld.Guild.Manager do
 
       guild ->
         probes = BezgelorWorld.Progress.Engine.probes(event)
-        {:noreply, if(probes == [], do: state, else: run(state, nil, &Core.member_probes(&1, guild.id, probes, &2)))}
+        member = Map.put(run, :guild_group?, Core.guild_group?(guild, Groups.members(cid)))
+
+        count = &Core.member_probes(&1, guild.id, probes, &2, member)
+        {:noreply, if(probes == [], do: state, else: run(state, nil, count))}
     end
   end
 

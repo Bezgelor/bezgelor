@@ -1384,10 +1384,11 @@ defmodule BezgelorWorld.Guild.Core do
   with the leader's facts: in a guild of both factions the leader's faction
   decides which faction's achievements the guild can earn (Guild: Exile Nemesis
   for a Dominion leader), whoever's deed advanced it, and a new leader of the
-  other faction changes that from then on.
+  other faction changes that from then on. `member` has the facts of the member's own event: the run it
+  is in (`Progress.Engine.run_facts/1`) and whether its group is of the guild alone (`guild_group?/2`).
   """
-  @spec member_probes(state(), integer(), [tuple()], DateTime.t()) :: {state(), effects()}
-  def member_probes(state, gid, probes, now) do
+  @spec member_probes(state(), integer(), [tuple()], DateTime.t(), map()) :: {state(), effects()}
+  def member_probes(state, gid, probes, now, member \\ %{}) do
     case state.guilds[gid] do
       %{type: 1} = guild ->
         facts = Map.get(state.chars, guild.leader_id, %{})
@@ -1402,6 +1403,7 @@ defmodule BezgelorWorld.Guild.Core do
             achievements: MapSet.new(for({id, %{completed_at: %DateTime{}}} <- guild.achievements, do: id)),
             titles: MapSet.new()
           })
+          |> Map.merge(member)
 
         meets? = fn prerequisite_id -> Prerequisite.met?(prerequisite_id, unit) end
 
@@ -1412,6 +1414,11 @@ defmodule BezgelorWorld.Guild.Core do
         {state, []}
     end
   end
+
+  @doc "Is a group of these characters (none: no group) one of the guild's members alone?"
+  @spec guild_group?(map(), [integer()]) :: boolean()
+  def guild_group?(guild, characters),
+    do: characters != [] and Enum.all?(characters, &Map.has_key?(guild.members, &1))
 
   defp guild_achieved(state, _guild, _rows, []), do: {state, []}
 

@@ -55,6 +55,12 @@ Within each area the most gameplay-relevant entries come first.
     (patch notes 2014-07-01, `docs/research/2026-10-13-shiphands.md`); that it is not a choice is our reading.
   * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
+  * Prerequisite type 193, which the client leaves to the server, is read as "in a run that is rallied to its
+    level". Basis: derived from its 12 conditions, all of achievements: one is named "Rallied Veteran", the others
+    stand beside the levels of a normal dungeon or level 50. Where: `spell/prerequisite.ex`, `progress/engine.ex`.
+  * Prerequisite type 203, which the client leaves to the server too, is read as "in a group of guild members
+    alone". Basis: derived from the texts of its achievements ("with an all guild group"). A member without a group
+    does not count (guess). Where: `guild/core.ex` (`guild_group?/2`).
   * Mentoring lasts across distance and zones until cancelled, the group is left or a member logs out; the
     client's "too far apart" countdown (0x43A) is not sent. Mentoring in a rallied run gives the lower of the two.
   * The effective level lives in the zone's player info: leaving the instance, a relog or a world change ends a
