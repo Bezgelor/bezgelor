@@ -164,11 +164,7 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
   # `{spells, decided?}`: decided? is false when the prerequisites were not read (no unit) or no slot
   # passed, so every slot is returned and the old choice applies.
   defp slot_choice(creature, unit) do
-    slots =
-      for i <- 0..3,
-          id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
-          id > 0,
-          do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
+    slots = slots(creature)
 
     allowed =
       if unit == nil,
@@ -178,6 +174,62 @@ defmodule BezgelorWorld.Zone.ClientSideInteractions do
     if allowed == [],
       do: {Enum.map(slots, &elem(&1, 0)), false},
       else: {Enum.map(allowed, &elem(&1, 0)), true}
+  end
+
+  # Each activate slot with a spell, in order: `{Spell4 id, its prerequisite or 0}`.
+  defp slots(creature) do
+    for i <- 0..3,
+        id = Map.get(creature, String.to_atom("spell4IdActivate0#{i}")) || 0,
+        id > 0,
+        do: {id, Map.get(creature, String.to_atom("prerequisiteIdActivateSpell0#{i}")) || 0}
+  end
+
+  # Prerequisite type 15: the player is under (1) or not under (2) the Spell4 `value`.
+  @under_spell 15
+  @equal 1
+  @not_equal 2
+
+  @doc """
+  The spell the player gets for failing the window of `spell4_id` at `creature`, or nil.
+
+  The slots themselves name it. The Security Station (20709, "Security Breach" 5172) has its memory window 29089 in
+  slot 01, and in slot 00 a plain use of 10 s, 69789, for a player under 63097 "Shocked - Q5172 - CSI Fail". So a
+  failure shocks the player, and the next use needs no window. Others say it the other way round: the window is
+  offered to a player who is NOT under the spell (the Honeyworks valves, 32299 and 32300), or step by step through
+  two such spells (the Transfer Pod Power Controls 22858). `unit` is the player; only the window the client opens for
+  it, the first slot that passes, can have failed.
+  """
+  @spec failure_spell(map(), non_neg_integer(), map() | nil) :: non_neg_integer() | nil
+  def failure_spell(_creature, _spell4_id, nil), do: nil
+
+  def failure_spell(creature, spell4_id, unit) do
+    {before, rest} =
+      creature |> slots() |> Enum.split_while(fn {_id, own} -> not slot_passes?(own, unit) end)
+
+    case rest do
+      [{^spell4_id, own} | _] ->
+        asked_spell(own, @not_equal) || asked_spell(last_gate(before), @equal)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp last_gate([]), do: 0
+  defp last_gate(slots), do: slots |> List.last() |> elem(1)
+
+  defp asked_spell(prerequisite, comparison) do
+    with {:ok, entry} <- Store.get_prerequisite(prerequisite) do
+      # (A condition with an object as well asks for more than the spell: two public event units.)
+      Enum.find_value(0..2, fn i ->
+        if Map.get(entry, :"prerequisiteTypeId#{i}") == @under_spell and
+             Map.get(entry, :"prerequisiteComparisonId#{i}") == comparison and
+             (Map.get(entry, :"objectId#{i}") || 0) == 0,
+           do: Map.get(entry, :"value#{i}")
+      end)
+    else
+      _ -> nil
+    end
   end
 
   # The client takes the first passing slot whatever its cast method. A creature with no gated
