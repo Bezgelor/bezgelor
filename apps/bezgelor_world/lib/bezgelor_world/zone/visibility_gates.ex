@@ -84,6 +84,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   of 3156 (23245) is gone once scanned. So are the gates of the units of an Explorer's TRACKING missions (type 18),
   which read the mission's state (155) and at most the path (52) and the faction (250): the traveler that stands at the start (60217 of 1097)
   goes during a run, one that stands at the end (42900 of 1963) is there once the mission is done.
+  So is the gate of the artillery at the end of the Explorer's "VISTA: Artillery Support" (1364), which asks that the
+  mission is complete (`@finished_scenes`).
   Gates on the state of any other mission (54, 67, 155) or on
   the unit's own bit in it (107) stay unapplied, and so do those of a unit that is no target of the
   scan mission they read (the merchants of Wigwalli Village, 8411): most hide a unit whose copy for
@@ -1106,7 +1108,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           {:ok, row} <- [Store.get_creature_full(id)],
           gate = Map.get(row, :prerequisiteIdVisibility, 0),
           is_integer(gate) and gate > 0,
-          path_only?(gate, id, @max_depth) or power_map_gate?(gate),
+          path_only?(gate, id, @max_depth) or power_map_gate?(gate) or finished_scene?(gate),
           into: %{},
           do: {id, gate}
 
@@ -1179,6 +1181,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
         {@base_faction, _comparison, _object, _faction} -> true
         _ -> false
       end)
+  end
+
+  # The missions whose scene stands for a player once they are complete: the artillery of 1364 (`designed_scenery.json`).
+  @finished_scenes [1364]
+  # PathMissionState: complete.
+  @complete 4
+
+  # Does the gate ask for one thing, that such a mission is complete?
+  defp finished_scene?(id) do
+    case flat_conditions(id, @max_depth) do
+      [{@mission_state, @equal, mission, @complete}] -> mission in @finished_scenes
+      _ -> false
+    end
   end
 
   defp flat_conditions(_id, 0), do: [:too_deep]

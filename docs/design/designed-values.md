@@ -16111,6 +16111,14 @@ messages; everything below is ours.
   (prerequisite 2967) and a walkthrough of the zone says they open a way up;
   retail placed the slabs and no capture saw them, so where, how many and for
   how long are tuned in the game on a NexusForever server. Status: guess.
+- **The artillery of "VISTA: Artillery Support"** (2027-01-01, #1935, Levian Bay, mission 1364) stands at the vista for a
+  player whose mission is complete, as the visibility prerequisite 19755 of its four creatures says (reference). The
+  Dominion Cannon (26751) stands at WorldLocation2 41661 and faces as it does: no client table names that location, and it
+  is 2.5 m from the vista's own (derived). One of the Levian Mortar Soldiers (48425) stands where the Jabbithole archive
+  saw one (reference). The other (48426) and the Captain (48427) stand on free floor round the cannon (guess). Where:
+  `designed_scenery.json`, `Zone.VisibilityGates` (`@finished_scenes`). Status: as marked.
+  The Loose Stone (27045, "Explorer Switch"), which the archive saw at (-2493, -5178) beside the captured Large Stone
+  (26884), is not placed: what its use did is not known, and the way up is open to everyone today.
 
 ### Soldier beacons and SWAT tools (2026-10-14)
 
