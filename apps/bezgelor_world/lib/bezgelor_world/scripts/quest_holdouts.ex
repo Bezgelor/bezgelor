@@ -63,6 +63,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
+
+  The twin quests of the two factions have one defence (`BezgelorData.QuestHoldouts.twins/1`): while the run of one is on,
+  or about to begin, the other's starts none, and its players take part in that one (designed).
   """
   use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
 
@@ -119,6 +122,27 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @doc "Is the holdout's step the player's to do: its quest accepted, the steps it waits for done, itself not?"
   @spec on_step?(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: boolean()
   def on_step?(ctx, guid, holdout), do: active?(ctx, guid, holdout, step(holdout))
+
+  @doc "The holdouts a run of `holdout` is for: its own, and the same defence of a twin quest."
+  @spec sides(QuestHoldouts.t()) :: [QuestHoldouts.t()]
+  def sides(holdout), do: [holdout | QuestHoldouts.twins(holdout.objective_id)]
+
+  @doc "The one of `sides/1` whose step is the player's to do, or `holdout` itself when none is."
+  @spec side(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: QuestHoldouts.t()
+  def side(ctx, guid, holdout), do: Enum.find(sides(holdout), holdout, &on_step?(ctx, guid, &1))
+
+  @doc "Is the step of one of `sides/1` the player's to do?"
+  @spec on_a_side?(Context.t(), non_neg_integer(), QuestHoldouts.t()) :: boolean()
+  def on_a_side?(ctx, guid, holdout), do: Enum.any?(sides(holdout), &on_step?(ctx, guid, &1))
+
+  # Does a run of the holdout go on, its own or a twin's?
+  defp running?(ctx, objective_id) do
+    ids = [objective_id | for(twin <- QuestHoldouts.twins(objective_id), do: twin.objective_id)]
+    Enum.any?(ids, &Context.running?(ctx, {:quest_holdout, &1}))
+  end
+
+  # Is one about to begin, its own or a twin's?
+  defp waiting?(s, h), do: Enum.any?(sides(h), &(&1.objective_id in s.waiting))
 
   @doc """
   The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, to the players in its
@@ -218,7 +242,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     s = state(ctx)
 
     # (one that is on already, or about to begin, is not begun again)
-    begins = for %{objective_id: id} = h <- later, id not in s.waiting, not Context.running?(ctx, {:quest_holdout, id}), do: h
+    begins = for h <- later, not waiting?(s, h), not running?(ctx, h.objective_id), do: h
 
     waits = for h <- begins, action <- open(h, guid), do: action
 
@@ -278,12 +302,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
     due =
       for {h, guids} <- here,
-          h.objective_id not in s.waiting,
+          not waiting?(s, h),
           rested?(s.ended[h.objective_id], now(ctx)),
           guid = Enum.find(guids, &begun?(ctx, &1, h)),
-          not Context.running?(ctx, {:quest_holdout, h.objective_id}),
+          not running?(ctx, h.objective_id),
           do: {h, guid}
 
+    # (one of two twins, when players of both stand there)
+    due = Enum.uniq_by(due, fn {h, _guid} -> h |> sides() |> Enum.map(& &1.objective_id) |> Enum.min() end)
     {opened, plain} = Enum.split_with(due, fn {h, _guid} -> opening?(h) end)
 
     starts =
@@ -296,7 +322,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     greeted =
       for {h, guids} <- here,
           guids -- Map.get(s.near, h.objective_id, []) != [],
-          not Context.running?(ctx, {:quest_holdout, h.objective_id}),
+          not running?(ctx, h.objective_id),
           rested?(s.greeted[h.objective_id], now(ctx)),
           do: h
 
@@ -325,14 +351,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   # (a greeting stops when the holdout starts)
   def on_timer({:line, objective_id, _index}, line, ctx) do
-    if line.on == :approach and Context.running?(ctx, {:quest_holdout, objective_id}),
+    if line.on == :approach and running?(ctx, objective_id),
       do: :ok,
       else: [line |> by_onlooker(QuestHoldouts.get(objective_id), ctx) |> say()]
   end
 
   # (they keep them when the next one has begun)
   def on_timer({:stand_up, objective_id, creature_id}, spell, ctx) do
-    if Context.running?(ctx, {:quest_holdout, objective_id}),
+    if running?(ctx, objective_id),
       do: :ok,
       else: [{:remove_aura, {:creature_id, creature_id}, spell, :any}]
   end
@@ -340,7 +366,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # Back to the place it was spawned at, and turned as it stood there; nothing when it has not left it (a run lost
   # before the walk).
   def on_timer({:go_back, objective_id, creature_id}, speed, ctx) do
-    with false <- Context.running?(ctx, {:quest_holdout, objective_id}),
+    with false <- running?(ctx, objective_id),
          [%{spawn_position: {_, _, _} = home} = unit | _] <- Context.creatures(ctx, creature_id),
          away when away > @home_m <- Context.distance(unit.position, home) do
       ms = max(round(1000 * away / speed), 1)
@@ -352,7 +378,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   def on_timer({:home, objective_id, creature_id}, front, ctx) do
-    if Context.running?(ctx, {:quest_holdout, objective_id}),
+    if running?(ctx, objective_id),
       do: :ok,
       else: [{:face, {:creature_id, creature_id}, front}]
   end
@@ -515,7 +541,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     gone = if result == :success, do: Enum.flat_map(players, &dismiss(ctx, h, &1)), else: []
 
     {machine_leaves(h) ++ props_leave(h) ++ leave ++ off ++ gone ++ lines ++ rise ++ back,
-     %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
+     %{state | ended: for(side <- sides(h), into: state.ended, do: {side.objective_id, now(ctx)})}}
   end
 
   def on_signal(_name, _data, _ctx), do: :ok
@@ -837,14 +863,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # Nothing when a run is going: that one can take the player in itself (`PathHoldout`). Who starts it takes part, though
   # their use of the unit may not be counted yet, with the others on the step.
   defp start(ctx, h, guid) do
-    if Context.running?(ctx, {:quest_holdout, h.objective_id}), do: [], else: run(ctx, h, guid)
+    if running?(ctx, h.objective_id), do: [], else: run(ctx, h, guid)
   end
 
   defp run(ctx, h, guid) do
     near = for p <- Context.players_in_range(ctx, h.position, Holdout.join_range()), do: p.guid
 
     if guid in near do
-      others = for other <- near, other != guid, on_step?(ctx, other, h), do: other
+      others = for other <- near, other != guid, on_a_side?(ctx, other, h), do: other
       # (who follows its players goes, and the run has its own come from there, for everybody to see)
       players = [guid | others]
       followers = for p <- players, unit <- followers(ctx, h, p), do: unit

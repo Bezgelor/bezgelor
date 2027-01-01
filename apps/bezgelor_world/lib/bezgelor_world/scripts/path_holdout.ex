@@ -64,6 +64,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       the one attacked can be the unit it was started with; and those attacked can be whole again after each wave;
     * where its plan says so (`vigor?`), who takes part has "Vigor" (Spell4 33794, "[Holdout Buff]", 50 health every
       2 s) from its start to its end;
+    * the players of a twin quest (`BezgelorData.QuestHoldouts.twins/1`: the other faction's, with the same defence) take
+      part in it as well: each hears the calls of their own quest, and the victory does the steps of that one;
     * the map's scripts are told of the start (`{:quest_holdout_started, objective_id}`, with its players) and of the
       end (`{:quest_holdout_ended, objective_id}`): its reason and its players.
   """
@@ -108,10 +110,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   @doc "Does the player take part in the holdout of a quest step, while it runs?"
   @spec takes_part?(Context.t(), non_neg_integer(), pos_integer()) :: boolean()
   def takes_part?(ctx, guid, objective_id) do
-    case Context.run_state(ctx, {:quest_holdout, objective_id}) do
-      %{participants: participants, done: false} -> MapSet.member?(participants, guid)
-      _ -> false
-    end
+    ids = [objective_id | for(twin <- BezgelorData.QuestHoldouts.twins(objective_id), do: twin.objective_id)]
+
+    Enum.any?(ids, fn id ->
+      case Context.run_state(ctx, {:quest_holdout, id}) do
+        %{participants: participants, done: false} -> MapSet.member?(participants, guid)
+        _ -> false
+      end
+    end)
   end
 
   # "[Holdout Buff] Vigor - Heal over time": it lasts until it is taken off.
@@ -790,8 +796,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Told to the zone's scripts: the quest's companion cries out (`BezgelorWorld.Scripts.QuestCompanions`).
-  defp started(%{objective_id: objective}, participants),
-    do: [{:signal, :map, {:quest_holdout_started, objective}, participants}]
+  defp started(%{objective_id: _} = plan, participants),
+    do: for(side <- QuestHoldouts.sides(plan), do: {:signal, :map, {:quest_holdout_started, side.objective_id}, participants})
 
   defp started(_plan, _participants), do: []
 
@@ -880,23 +886,24 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # The lines of a quest's holdout that go with `on` (`BezgelorData.QuestHoldouts`), each at its time and on a timer of
   # its own: two lines of one text (or by one speaker) in the same wave are both said.
-  defp lines(%{lines: lines}, on),
-    do:
-      for(
-        {%{on: ^on} = line, i} <- Enum.with_index(lines),
+  # Those a twin quest alone has come too, for its players.
+  defp lines(%{lines: lines} = plan, on) do
+    twins = for twin <- tl(QuestHoldouts.sides(plan)), line <- twin.lines, line not in lines, do: line
+
+    for {%{on: ^on} = line, i} <- Enum.with_index(lines ++ twins),
         do: {:timer, {:line, i}, Holdout.scale(line.at_ms), line}
-      )
+  end
 
   defp lines(_plan, _on), do: []
 
   # The Datachron calls of its start (a CommunicatorMessages row, or a text with its speaker's portrait), for who joins the
   # run later: a recording of "A Rose Forgotten" has "Holdout starting!" and the call as its player walks up to a run
   # somebody else had begun. (One that is still to come reaches them with the others.)
-  defp start_calls(%{plan: %{lines: lines}} = s, guids, ctx) do
-    for %{on: :start, at_ms: at_ms} = line <- lines,
+  defp start_calls(%{plan: %{lines: _}} = s, guids, ctx) do
+    for guid <- guids,
+        %{on: :start, at_ms: at_ms} = line <- QuestHoldouts.side(ctx, guid, s.plan).lines,
         is_integer(line[:message]) or line[:talking_head] == true,
         now(ctx) - s.started_at >= Holdout.scale(at_ms),
-        guid <- guids,
         do: line |> Map.put(:to, [guid]) |> QuestHoldouts.say()
   end
 
@@ -905,14 +912,18 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # What is said as a wave's last attacker dies.
   defp cleared_lines(%{plan: %{lines: lines}, wave: wave} = s, ctx) do
     cleared = {:cleared, wave - 1}
-    for %{on: ^cleared} = line <- lines, do: say(line, s, ctx)
+    for %{on: ^cleared} = line <- lines, action <- say(line, s, ctx), do: action
   end
 
   defp cleared_lines(_s, _ctx), do: []
 
-  # A line said, or a Datachron call (`message`) or story panel (`panel`) to those who take part now.
+  # A line said, or a Datachron call (`message`) or story panel (`panel`) to those who take part now and whose quest has
+  # it; nothing when none of them has such a quest.
   defp say(line, s, ctx) do
-    line |> Map.put(:to, MapSet.to_list(s.participants)) |> QuestHoldouts.by_onlooker(s.plan, ctx) |> QuestHoldouts.say()
+    case for(guid <- s.participants, line in QuestHoldouts.side(ctx, guid, s.plan).lines, do: guid) do
+      [] -> []
+      to -> [line |> Map.put(:to, to) |> QuestHoldouts.by_onlooker(s.plan, ctx) |> QuestHoldouts.say()]
+    end
   end
 
   # Who took the quest can stand well away from where its attackers come in (Kit Brinny, 33 m): they follow 80 m from
@@ -1009,7 +1020,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp set_out(s), do: if(hunted?(s.plan), do: [{:timer, :attack_defenders, 1}], else: [])
 
   @impl true
-  def on_timer({:line, _index}, line, ctx), do: [say(line, state(ctx), ctx)]
+  def on_timer({:line, _index}, line, ctx), do: say(line, state(ctx), ctx)
 
   def on_timer({:pose, _creature_id}, pose, _ctx), do: [take_pose(pose)]
 
@@ -1354,11 +1365,14 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # Who has the holdout's window.
   defp watchers(s), do: MapSet.union(s.participants, s.helpers)
 
-  # A quest holdout is its step's players'; a Soldier joins at the beacon.
-  defp arrivals(s, ctx),
-    do: if(Holdout.quest?(s.plan), do: QuestHoldouts.players(ctx, s.plan, Holdout.join_range()), else: [])
+  # A quest holdout is its step's players', and those of a twin quest's; a Soldier joins at the beacon.
+  defp arrivals(s, ctx) do
+    if Holdout.quest?(s.plan),
+      do: for(side <- QuestHoldouts.sides(s.plan), guid <- QuestHoldouts.players(ctx, side, Holdout.join_range()), uniq: true, do: guid),
+      else: []
+  end
 
-  defp taking_part?(s, ctx, guid), do: not Holdout.quest?(s.plan) or QuestHoldouts.on_step?(ctx, guid, s.plan)
+  defp taking_part?(s, ctx, guid), do: not Holdout.quest?(s.plan) or QuestHoldouts.on_a_side?(ctx, guid, s.plan)
 
   @impl true
   def on_signal({:join, guid}, _data, ctx) do
@@ -1813,26 +1827,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     notify = if Keyword.get(opts, :notify, true), do: s.participants, else: []
     ends = for p <- Enum.concat(notify, s.helpers), do: {:packet, p, ending(s, reason)}
 
-    rewards = if reason == :success, do: for(p <- s.participants, action <- rewards(s, p), do: action), else: []
+    rewards = if reason == :success, do: for(p <- s.participants, action <- rewards(s, p, ctx), do: action), else: []
 
     folds = if reason == :success, do: [], else: beacon_looks(s, notify, @box, ctx)
-    free = folds ++ starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ if(shared_start?(s, ctx), do: [], else: starter_look(s.plan, :idle))
+    free = folds ++ starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ starter_look(s.plan, :idle)
 
     {ends ++ free ++ no_vigor(s, s.participants) ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ Thieves.clean_up(s.plan) ++ Burrows.clean_up(s, ctx) ++
        beacon_goes(s, reason, ctx) ++ defenders_rise(s) ++ starter_let_go(s, ctx) ++ [{:cancel_timers} | defenders_go(s, ctx)],
      %{s | done: true, mode: :inactive}}
   end
-
-  # Does the unit it started with have another holdout running (the twin quest's, for a player of the other faction)? Then
-  # it keeps its look until that one ends.
-  defp shared_start?(%{plan: %{look: %{}, start: start, objective_id: own, world: world}}, ctx) do
-    Enum.any?(
-      BezgelorData.QuestHoldouts.in_world(world),
-      &(&1.start == start and &1.objective_id != own and Context.running?(ctx, {:quest_holdout, &1.objective_id}))
-    )
-  end
-
-  defp shared_start?(_s, _ctx), do: false
 
   # A quest's defenders go with the end of the run (`on_unload/1`), or run off first where the plan says so: the run is
   # over when they are there.
@@ -1902,11 +1905,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  # (its own step last: the others can be ones the quest needs too)
-  defp rewards(%{plan: %{objective_id: objective} = plan}, player),
-    do: for(id <- Map.get(plan, :also_does, []) ++ [objective], do: {:advance_objective, player, id, 1})
+  # The steps of the player's own quest. (The holdout's last: the others can be ones the quest needs too.)
+  defp rewards(%{plan: %{objective_id: _} = plan}, player, ctx) do
+    side = QuestHoldouts.side(ctx, player, plan)
+    for id <- Map.get(side, :also_does, []) ++ [side.objective_id], do: {:advance_objective, player, id, 1}
+  end
 
-  defp rewards(s, player), do: [{:path_mission, player, s.mission, :complete}]
+  defp rewards(s, player, _ctx), do: [{:path_mission, player, s.mission, :complete}]
 
   # A quest's attackers lie where they fell (the recording shows the last wave's bodies after the victory); those it
   # defended go with the run (designed). Who is alive ends its casts before it goes: the client keeps the visual of a

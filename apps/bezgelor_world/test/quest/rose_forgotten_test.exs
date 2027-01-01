@@ -301,6 +301,69 @@ defmodule BezgelorWorld.Quest.RoseForgottenTest do
       end
     end
 
+    @tag :pure
+    test "one defence for both quests, as for every pair of quests that share one" do
+      pairs =
+        for h <- QuestHoldouts.all(),
+            twin <- QuestHoldouts.twins(h.objective_id),
+            h.objective_id < twin.objective_id,
+            do: {h.objective_id, twin.objective_id}
+
+      assert pairs == [
+               {12_996, 12_998},
+               {13_601, 15_258},
+               {13_816, 13_819},
+               {13_818, 13_820},
+               {18_396, 18_400}
+             ]
+
+      # (the lines of a victory are the run's alone)
+      for {a, b} <- pairs, id <- [a, b] do
+        refute Enum.any?(QuestHoldouts.get(id).lines, &(&1.on not in [:start, :used]))
+      end
+    end
+
+    # GitHub #3708
+    test "players of both factions have one defence, each with their own call and step", %{
+      zone: zone,
+      id: id
+    } do
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      [{exile_quest, _, exile_call} = exile, dominion] = @quests
+      {dominion_quest, _, dominion_call} = dominion
+      first = player(zone, id, exile, [1, 1, 1, 0, 0, 0], @mound)
+      second = player(zone, id + 1, dominion, [1, 1, 1, 0, 0, 0], @mound)
+      hold_timers(zone, script_id(zone, "QuestHoldouts"), 0)
+      unit = journal(zone, @mound)
+      read(zone, first, unit)
+      hold_timers(zone, script_id(zone, "PathHoldout"), 4_000)
+      read(zone, second, unit)
+
+      heard = fn ->
+        for {_, {:talking_head, to, {:message, call}}} <- actions(zone), do: {to, call}
+      end
+
+      assert eventually(fn -> length(heard.()) == 2 end, @patience), inspect(heard.())
+      assert Enum.sort(heard.()) == Enum.sort([{[first], exile_call}, {[second], dominion_call}])
+
+      for {kinds, count, i} <- [{[54_916], 3, 0}, {[54_914], 6, 1}, {[63_558], 1, 2}] do
+        if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+
+        assert eventually(fn -> length(attackers(zone, kinds)) == count end, @patience),
+               "wave #{i + 1}: #{length(attackers(zone, kinds))}"
+
+        assert Enum.count(script_list(zone), &(&1.name == "PathHoldout")) == 1
+        for c <- attackers(zone, kinds), do: damage(zone, c.entity.guid, first, 10_000_000)
+        assert eventually(fn -> attackers(zone, kinds) == [] end, @patience)
+      end
+
+      for {character, quest} <- [{id, exile_quest}, {id + 1, dominion_quest}] do
+        assert eventually(fn -> objectives(character, quest) == [1, 1, 1, 1, 0, 0] end, @patience)
+      end
+
+      assert script_errors(zone) == []
+    end
+
     test "the pod's journal does not start it", %{zone: zone, id: id} do
       guid = player(zone, id, hd(@quests), [1, 1, 1, 0, 0, 0], @pod)
       hold_timers(zone, script_id(zone, "QuestHoldouts"), 0)

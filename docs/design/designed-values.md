@@ -10723,8 +10723,15 @@ first; everything after them is ours and gives way to any recording of the event
     away, as those who take part are, and that a hit from there does not open the window; that they are told of the end
     as those are, a lost one too; that a pet's hit is its owner's, as for the kill; and that healing somebody who takes
     part is not enough. Where: `Scripts.PathHoldout` (`helpers`), `Scripts.PathHoldout.Attacker`.
+  - Twin quests of the two factions have one defence (#3708). Five pairs of records are the same but for the quest, its
+    steps and its words: "A Rose Forgotten" 9614 and 9615, "Heresy Cubed" 8568 and 7372, "Frozen Dinners" 7068 and 7069,
+    and both drop zones of "Supply Drop" 7443 and 7442. In the client's rows each pair names one PathSoldierEvent, one
+    place and one unit to use. Designed: that players of both factions there at the same time defend in one run, not in
+    one each with twice the attackers; that each then hears their own quest's call and gets their own quest's steps; and
+    that the second to use the unit meanwhile starts nothing. No recording of both factions at one is known. Where:
+    `BezgelorData.QuestHoldouts.twins/1`, `Scripts.QuestHoldouts.sides/1`.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
-  `Scripts.PathHoldout` (the run). Status: designed (what the last two points call designed), the rest from the client
+  `Scripts.PathHoldout` (the run). Status: designed (what the last three points call designed), the rest from the client
   and the recordings.
 - **Quest holdout "Breaking and Entering" (2026-12-27, #3743):** "Access the Data Terminal" of 5078 (Exile, Whitevale)
   starts step 7425, event 100, as the quest holdouts above. Before, standing in the house did it.
