@@ -3612,8 +3612,16 @@ Within each area the most gameplay-relevant entries come first.
   tooltips. The effects are for "damage that kills you", "upon dying", "upon death"; the saves are for damage that "would
   kill you", and "prevent death". The tables name no order: dataBits04 and dataBits05 read as a limit, so many times in so
   many ms (To the Pain 300000 and 1). No event of our WildStar Logs reports is one of these effects, so none shows both.
-  Not changed: a save put on while Cheat Death holds the death does not stop it, and of two on-death effects only the one
-  put on first goes off. Where: `zone/instance.ex` `save_or_hold/7`. Status: derived (tooltips), unconfirmed by a recording.
+  Not changed: a save put on while Cheat Death holds the death does not stop it. Where: `zone/instance.ex`
+  `save_or_hold/7`. Status: derived (tooltips), unconfirmed by a recording.
+- **Every on-death effect of a player goes off at the death** (2027-01-01). A player can hold several (the entry above lists
+  them): an Esper can take Cheat Death and From the Grave together, and a PvP chest rune goes with any AMP. Only the one put
+  on first went off. Now each casts its spell at the killing blow, once, and the player dies once, after the longest of the
+  holds (Cheat Death 6 s, From the Grave and Greater Good 250 ms, Self-Destruct 10 ms, Final Salvo none). Basis: each
+  tooltip gives its effect "upon death" or the like, and none excludes another; Cheat Death's spell (57234) does nothing but
+  root the Esper for its 6 s. Pets did so already (`hold_pet_death/3`). That the other effect goes off at the blow, and not
+  again as Cheat Death's 6 s end, is our choice: it is when each goes off alone. Where: `zone/instance.ex`
+  `on_death_effects/6`. Status: derived (each goes off), designed (when), unconfirmed by a recording.
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.

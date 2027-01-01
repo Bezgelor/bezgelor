@@ -10930,42 +10930,55 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp spent?(_info, _aura, _now), do: false
 
+  # A save goes before an on-death effect (mode 2), whichever was put on first: a death that is prevented is none
+  # ("Taking damage that kills you", "Upon dying"). The effects stay on for the death that does come.
   defp save_or_hold(state, guid, info, entity, now, attacker, source) do
     unit = spell_unit(state, entity, info)
 
-    info
-    |> Map.get(:auras, %{})
-    |> BezgelorWorld.Spell.Auras.delay_deaths()
-    # A save goes before an on-death effect (mode 2), whichever was put on first: a death that is prevented is none
-    # ("Taking damage that kills you", "Upon dying"). The effect stays on for the death that does come.
-    |> Enum.sort_by(&(&1.delay_death.mode == 2))
-    |> Enum.find(
-      &(not spent?(info, &1, now) and
-          BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
-    )
-    |> case do
-      nil ->
+    {effects, saves} =
+      info
+      |> Map.get(:auras, %{})
+      |> BezgelorWorld.Spell.Auras.delay_deaths()
+      |> Enum.filter(
+        &(not spent?(info, &1, now) and
+            BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+      )
+      |> Enum.split_with(&(&1.delay_death.mode == 2))
+
+    case saves do
+      [] ->
+        on_death_effects(state, guid, effects, now, attacker, source)
+
+      [%{delay_death: d} = aura | _] ->
+        state =
+          state
+          |> cast_delay_death(guid, aura, now)
+          |> update_player_info(guid, fn info ->
+            saves = Map.put(Map.get(info, :death_saves, %{}), aura.spell4_id, %{at: now, caster: aura.caster_guid})
+            Map.merge(info, %{death_held_until: now + d.hold_ms, death_saves: saves})
+          end)
+          |> use_up_save(guid, aura)
+
+        {state, 1}
+    end
+  end
+
+  # Every on-death effect of the player goes off at the blow that kills, once for each spell, and the player dies once,
+  # after the longest of their holds (an Esper with Cheat Death and From the Grave: the heal at the blow, the death 6 s
+  # later). As a pet's do (`hold_pet_death/3`).
+  defp on_death_effects(state, guid, effects, now, attacker, source) do
+    effects = Enum.uniq_by(effects, & &1.delay_death.spell4_id)
+    state = Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now))
+
+    case effects |> Enum.map(& &1.delay_death.hold_ms) |> Enum.max(fn -> 0 end) do
+      hold_ms when hold_ms > 0 ->
+        # (after the casts: `last_cast/4` takes the mark of a pending death away)
+        ref = make_ref()
+        Process.send_after(self(), {:delayed_death, guid, ref}, hold_ms)
+        {put_in(state.player_info[guid][:pending_death], {ref, attacker, source}), 1}
+
+      _ ->
         {state, 0}
-
-      %{delay_death: d} = aura ->
-        state = cast_delay_death(state, guid, aura, now)
-
-        cond do
-          d.mode == 2 and d.hold_ms <= 0 ->
-            {state, 0}
-
-          d.mode == 2 ->
-            ref = make_ref()
-            Process.send_after(self(), {:delayed_death, guid, ref}, d.hold_ms)
-            {put_in(state.player_info[guid][:pending_death], {ref, attacker, source}), 1}
-
-          true ->
-            {update_player_info(state, guid, fn info ->
-               saves = Map.put(Map.get(info, :death_saves, %{}), aura.spell4_id, %{at: now, caster: aura.caster_guid})
-               Map.merge(info, %{death_held_until: now + d.hold_ms, death_saves: saves})
-             end)
-             |> use_up_save(guid, aura), 1}
-        end
     end
   end
 
