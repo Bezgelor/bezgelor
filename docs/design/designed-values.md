@@ -25345,6 +25345,14 @@ rules**; everything below is ours.
   transaction ever, the account gets 1 OmniBit (reason `learning_to_shop`); never twice, never to
   an account that earned one. Where: `Storefront.LearningToShop`,
   `BezgelorDb.AccountCurrencies.add_first/5`. Status: designed (owner decision pending).
+- **A store step counts what the character already has, on accept and on entering a world** (GitHub #1263). An open step
+  that sends the player to the In-Game Store for an item its text names (`ObjectiveRules.store_stand_in?/1`; Learning to
+  Shop's 21267 is the one such row) is done when that item is in the bags, or when the title the item teaches is the
+  character's. Before, only the accept looked: a character who took the quest before the accept did so, or whose step
+  missed the redeem, had no way to finish it. Entering a world (login or teleport to another world) looks again; walking
+  from zone to zone does not. An item still in the Account Inventory does not count: the step's text asks for it to be
+  redeemed to the character. Bags that cannot be read say nothing about the step. Where: `Zone.PlayerQuests.entered/1`,
+  `store_items_owned/2`. Status: designed.
 - **Featured Items (category 76, the client's home page): one cheapest active offer of each
   of ten kinds** (mount, pet, dye bag, costume kit, toy, title, mount flair, boost, costume
   piece, dye, in that page order; the lowest premium price, then the lowest id). At most ten.
