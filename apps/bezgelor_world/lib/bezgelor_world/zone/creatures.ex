@@ -784,6 +784,24 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # What the zone marked a unit with after its spawn (`Zone.CreatureTalks`, `Zone.Sparring`).
+  @marks [:talk, :spar_partner]
+
+  @doc """
+  Put unit `guid` up again by `spawn_def`, as the unit it was: whole and at the place the definition has. Its viewers
+  forget it; the zone introduces it to them again.
+  """
+  @spec stand_anew(t(), non_neg_integer(), map()) :: t()
+  def stand_anew(%__MODULE__{} = cs, guid, spawn_def) do
+    with %{} = old <- Map.get(cs.creatures, guid),
+         {:ok, new} <- spawn_creature_from_def(Map.put(spawn_def, :guid, guid), cs.world_id) do
+      new = Map.update!(new, :spawn_def, &Map.delete(&1, :guid))
+      cs |> remove(guid) |> put(Map.merge(new, Map.take(old, @marks)))
+    else
+      _ -> cs
+    end
+  end
+
   # -- reads ----------------------------------------------------------------------
 
   @doc "A creature, at where it is now, or nil."

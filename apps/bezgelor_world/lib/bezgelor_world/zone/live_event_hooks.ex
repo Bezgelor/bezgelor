@@ -9,6 +9,9 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
   player with such a quest finished and not handed in sees or reaches them
   (`BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2`).
 
+  The world's own units on the ground of a plug (`world_units` of its row, `BezgelorWorld.LiveEvents.Plugs`) stand at
+  their place on it while the plug is there, and at their own before and after.
+
   A unit that takes in a quest comes back when it is killed (`@return_ms`), with the event on or off:
   some can be attacked by the other faction, and without them the quest has no hand-in. One that lies
   dead as the event ends is the same unit and comes back too.
@@ -17,6 +20,7 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
   require Logger
 
   alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.LiveEvents.Plugs
   alias BezgelorWorld.Quest.Relations
   alias BezgelorWorld.Zone.{Creatures, PublicEvents, ScriptHooks}
 
@@ -24,7 +28,7 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
   @return_ms 30_000
 
   @doc """
-  The zone as the events want it now, and the guids of the units put up.
+  The zone as the events want it now, and the guids of the units put up or moved.
   At startup `ScriptHooks.zone_loaded/2` loads all creature scripts together. A running
   zone passes its effect handler so only the units that come and go change scripts.
   """
@@ -92,10 +96,32 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
 
     added = Enum.reverse(added)
     state = if effect, do: ScriptHooks.attach_creatures(state, added, effect), else: state
-    {state, added}
+    {state, moved} = stand_world_units(state, active)
+    {state, added ++ moved}
   end
 
   defp sync_creatures(state, _active, _effect), do: {state, []}
+
+  # The same unit stays, with its id: the zone's indexes, its scripts and the players' quests go on knowing it.
+  defp stand_world_units(state, active) do
+    units = state.zone_id |> LiveEvents.world_units(active) |> Enum.group_by(& &1.creature_id)
+
+    moving =
+      for {guid, %{spawn_def: %{creature_id: id, position: _} = spawn_def}} <-
+            state.zone_creatures.creatures,
+          not is_map_key(spawn_def, :live_event),
+          is_map_key(units, id) or is_map_key(spawn_def, :own_place),
+          stands = Plugs.stand(spawn_def, Map.get(units, id, [])),
+          stands != spawn_def,
+          do: {guid, stands}
+
+    creatures =
+      Enum.reduce(moving, state.zone_creatures, fn {guid, spawn_def}, creatures ->
+        Creatures.stand_anew(creatures, guid, spawn_def)
+      end)
+
+    {%{state | zone_creatures: creatures}, for({guid, _} <- moving, do: guid)}
+  end
 
   @doc """
   The spawn definitions of the events that are off in `world_id` whose creature takes in a quest

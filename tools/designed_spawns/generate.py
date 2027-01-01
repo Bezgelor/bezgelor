@@ -398,6 +398,10 @@ CORRECTED_PLACES = {
     (51, 24363, 5576): ((3561.93, -938.05, -395.56),
                         'on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m '
                         'over the ground'),
+    # During Shade's Eve the row of the plug (designed_live_event_plugs.json, `world_units`) has it on the marker (#1333).
+    (51, 67356, 9744): ((3731.09, -838.97, -1740.255),
+                        "on the city's floor under the marker, which is on the props that Shade's Eve alone brings (World "
+                        "3114 on socket 1976); the plug's row has it on the marker during the event"),
     (990, 36240, 7539): ((-514.22, -905.34, -3312.32),
                          'on the platform Queen Myala stands on, 1 m from the marker, which is past its edge and 2.7 m '
                          'over the ground (#2274)'),

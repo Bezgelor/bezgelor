@@ -45,8 +45,9 @@ angel troupe, the dancers at the effigy) follows the same rule by the event's `c
 holders see them all year.
 
 Starfall, the zPrix and Residence Renovation are switches for their quests only and have no dates. Shade's Eve has dates (below) and
-switches its quests, its crowd in Thayd, its skies in Thayd and Illium, and the decor, FABkits and remodel options sold during it.
-None of the four has units, vendors or stages that come with it; what the captured Thayd holds of Shade's Eve besides the givers and
+switches its quests, its crowd in Thayd, its skies in Thayd and Illium, the client's decoration of Shindig Hollow ("The city plugs"),
+and the decor, FABkits and remodel options sold during it.
+None of the four has vendors or stages that come with it, and of units only Shade's Eve has two, the gates of that decoration; what the captured Thayd holds of Shade's Eve besides the givers and
 the crowd (Peddler Cal, Effigy Engineer Barney, the effigies, candles and other objects) stands all year.
 
 ## The calendar
@@ -243,7 +244,7 @@ again and the client restores the city.
 
 No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leaves the ground as it is.
 
-Four districts are decorated:
+Four districts are decorated for Winterfest (a fifth, for Shade's Eve, is below):
 
 | Socket | Flags | Why |
 |---|---|---|
@@ -273,12 +274,16 @@ server moves or reckons by itself does not know it:
 | How long | until the event ends or the player leaves the world: a player who walks off and back does not load them again |
 | Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which), `BezgelorWorld.LiveEvents.SafeSpots` |
 
-Two things belong to a plug's row and hold only while the plug is there:
+Three things belong to a plug's row and hold only while the plug is there:
 
 - **`units`**: units of the event's own rows that the plug's props get in the way of, each named by creature and place, with the
   place it has instead (`to`) or `gone` (`Plugs.place/2`). The rows of `designed_live_event_spawns.json` stay as they are, so a plug's
   row taken out of the list leaves every unit where it was. The plug of Papa Phineas's plaza in Illium (2293) takes the place of the
   twelve trial decorations round him.
+- **`world_units`**: units of the world itself, which stand there all year, each named by creature and place (after the moves of
+  `designed_spawn_moves.json`), with the place it has on the plug's ground (`to`) and, where it turns, its `rotation` (`Plugs.stand/2`).
+  The zone puts the same unit up again there, with its id, as the event begins, and at its own place as it ends
+  (`BezgelorWorld.Zone.LiveEventHooks`). The plug is sent before the units on it.
 - **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the places of the plain city where somebody can stand
   and that the plug fills, snow beds above all, covers with its ground or walls in, each with the nearest free place (within 60 m, else
   the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
@@ -366,8 +371,26 @@ Nine more have none yet because it would bury people who give a service or a que
 | 2302 (Illium) | 71196, event unit 72231 (twice) |
 | 2303 (Illium) | quest and mission units, inside snow rocks |
 
-Thayd's 1976 (Shindig Hollow) is not in yet either: its plug fits only with its own ground (63), which raises the floor under players
-and units.
+Thayd's 1976 (Shindig Hollow) has no Winterfest plug yet either: it fits only with its own ground (63), which raises the floor under
+players and units.
+
+**Shade's Eve** has the client's plug 3114 on that socket, Shindig Hollow, with flags 63: the boardwalk, the stalls, the plaza
+round the effigy and the wall with its two gates.
+
+- **The units.** The plaza's people were captured on that boardwalk. Outside the festival it is not there, so they stand on the city's floor
+  then, 0.7 to 8.1 m lower (`designed_spawn_moves.json`), and `world_units` has 18 units at their places on it during it. The
+  three who were turned round for the plain plaza face the stalls again. Those inside the hill of the plain city (the effigies and the
+  dancers' ring, the Maskmaker) stay where the capture has them.
+- **The gates.** The wall has two, and the client keeps the prop of a door shut until a unit bound to it says that it is open. Shut,
+  they cut the plaza off: 11,779 m2 of walkable floor with no way in on foot. The captures hold no such unit, so two doors of our own stand open
+  there (`events.shades_eve.spawns`). Open, all of it hangs together: 44,268 m2, against 42,664 m2 in the plain city.
+- **The two lists** were made by the steps below. Of 14,693 m2 of the plain main walk there, 3,513 are filled, covered or walled in; 180
+  of these are not listed, 20 of them more than 1.5 m from a free place. No festival floor is in a listed band. After the event the
+  places of the hollow's upper edge lead to the hill over it where the main walk is more than 30 m off; from there the way down is by steps and
+  drops of up to 6 m. Left out for want of a spot within 31.5 m are 17 m2 behind the hollow, near (3637, -831, -1685): `/c stuck`.
+- **Not done yet.** The other districts: the client has a Shade's Eve plug for each (3115 to 3124 for Thayd, 3136 to 3153 for Illium). Five
+  Winterfest units that stay after their event for a player with a finished quest (72264, 72335, 72417, 72518, 67507) are under the boardwalk
+  during Shade's Eve. Nobody has looked at the gates in a client yet.
 
 A plug lies on its socket by the two rows: city x = plug x + (socket `bounds0` - plug `chunkBounds00`) * 32, z alike with `bounds1`,
 and y = plug y + (socket `averageHeight` - plug `plugAverageHeight`) / 8. The capture of the Shade's Eve Effigy in Thayd (creature
