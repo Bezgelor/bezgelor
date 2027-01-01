@@ -81,6 +81,7 @@ are only listed).
 | The Malgrave Trail | [malgrave-trail.md](malgrave-trail.md) | 1181 | adventure 45 / vet 50 | **B** | archive wiki, Jabbithole destinations |
 | Bay of Betrayal | [bay-of-betrayal.md](bay-of-betrayal.md) | 3176 | adventure 50 (Veteran queue only) | **B**, built to Level 2 (2026-10-13) | official Deep Dive, QueueTimes PTR walkthrough |
 | The Gambler's Ruin (Exile arkship tutorial) | [exile-arkship.md](exile-arkship.md) | 1537 | tutorial 1-3, solo | **B** | wildstar.fandom.com quest pages, Reloaded dev blog; spawns on anchors (no capture) |
+| The Destiny (Dominion arkship tutorial) | [dominion-arkship.md](dominion-arkship.md) | 1634 | tutorial 1-3, solo | **B** | client tables; spawns on anchors (no capture) |
 
 Completeness: **A** client ids, objectives, abilities and a public-record
 walkthrough with numbers (HP, interrupt armor, thresholds) per boss; **B** client

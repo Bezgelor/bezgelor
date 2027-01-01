@@ -221,7 +221,7 @@ defmodule BezgelorWorld.Instances.DirectoryTest do
       assert Rules.kind(1462) == :raid
       assert Rules.kind(1323) == :adventure
       assert Rules.kind(426) == :open
-      assert Rules.kind(1634) == :open
+      assert Rules.kind(1634) == :tutorial
       refute Rules.instanced?(426)
       assert Rules.instanced?(3404)
       assert Rules.max_players(1462) == 20

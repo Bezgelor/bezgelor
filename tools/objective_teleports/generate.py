@@ -103,8 +103,9 @@ SKIPPED = [
     {'world': 1537, 'reason': "The Exile arkship tutorial (Gambler's Ruin): every Arkship CharacterCreation row is "
                               'disabled, players start in the New Player Experience (3460); its own table '
                               '(instances/exile-arkship.json) moves the four steps of its route.'},
-    {'world': 1634, 'reason': 'The Dominion arkship tutorial (Destiny): not offered at character creation (every '
-                              'Arkship CharacterCreation row is disabled); players start in the New Player Experience.'},
+    {'world': 1634, 'reason': 'The Dominion arkship tutorial (the Destiny): every Arkship CharacterCreation row is '
+                              'disabled, players start in the New Player Experience (3460); its own table '
+                              '(instances/dominion-arkship.json, `pads`) moves the steps of its route.'},
     {'quest': 9527, 'reason': "Pillar Hop: Grimvault (world 1061) content; the quest's conLevel 1 is a placeholder, "
                               'not a level-1 quest.'},
 ]
@@ -296,7 +297,8 @@ def main():
     portal_types = {r['ID']: r['instancePortalTypeEnum'] for r in load('InstancePortal.json')}
     prerequisites = {r['ID']: r for r in load('prerequisites.json')}
     eldan = load('eldan_teleporters.json')
-    arkship = json.load(open(DATA + 'instances/exile-arkship.json')).get('tutorial', {})
+    arkships = [json.load(open(DATA + f'instances/{side}-arkship.json')).get('tutorial', {})
+                for side in ('exile', 'dominion')]
     table = DATA + 'objective_teleports.json'
     current = json.load(open(table)) if os.path.exists(table) else {'teleports': []}
     hand = [e for e in current.get('teleports', []) if not e.get('generated')]
@@ -400,7 +402,8 @@ def main():
     # An exit unit has one entry per quest (BezgelorWorld.ObjectiveTeleports: the Psionic Portal 52961 returns the
     # players of 9063 and 9122 to different places); `quest` None serves anyone.
     hand_units = {(e['creature'], e.get('quest')) for e in hand if e.get('creature') and e.get('to')}
-    arkship_objectives = {t['objective'] for t in arkship.get('objective_teleports', [])}
+    arkship_objectives = {t['objective'] for a in arkships
+                          for t in a.get('objective_teleports', []) + [p for p in a.get('pads', []) if p.get('to')]}
 
     def lit_doors(quest_id, o):
         """The exit units for anyone by the step, with no activate spell, that the client draws lit once this

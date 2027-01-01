@@ -14210,8 +14210,8 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Only quests the coverage sweep covers are placed (their own zone, or a
   giver or receiver spawned in one of its zones); the old arkship and other
   worlds the release does not use get a spawn only through such a quest.
-  Instances with a spawn file of their own (`instances/*.json`: the Exile
-  arkship 1537, the New Player Experience 3460) get none: their file places
+  Instances with a spawn file of their own (`instances/*.json`: the
+  arkships 1537 and 1634, the New Player Experience 3460) get none: their file places
   those creatures, and their quests are not listed unplaced.
   Basis: the same pointers the client draws the quest and mission from; the
   capture never saw these creatures. Status: designed. The audit counts fell
@@ -25850,7 +25850,22 @@ Research: `docs/research/2026-10-11-npe.md`. Data: `apps/bezgelor_data/priv/data
 - **Green Thumb's escort: reaching a planter delivers every veggie rescued so
   far.** Escorts (followers) are not built. Where: `Tutorial.Arkship.escort/5`.
   Status: designed.
-- **The arkship is entered with `!instance enter 1537` (or the portal's
+- **The Dominion arkship (world 1634, the 2015 Reloaded Destiny) is a `tutorial` instanced map of 64 spawns** (GitHub
+  #118, 2027-01-01), placed as the Exile arkship's: no capture exists. Data: `instances/dominion-arkship.json`
+  (`tools/research/npe/gen_dominion_arkship.py`, each spawn labelled). Status: guess (docs/dungeons/dominion-arkship.md).
+  Its steps need three things the Exile arkship's do not (`Tutorial.Arkship.tick/5`):
+  - **Pads** do a step or move the player: 5 m round the tram's marker, 4 m round a teleporter's, 8 m round a doorway's. A
+    pad works from its step on and also after it, once each time it is stepped on. Basis: the steps' map markers; no
+    Spell4 Teleport effect points into the map. Status: designed (the radii; the arrival places are guesses).
+  - **Units of a step** (Pheydra at the tram; Jaillyn Sweetspur as boss, beaten, and as prisoner) stand there while the
+    quest log is at that step. A boss whose death did not count is back after 10 s. Basis: the client's descriptions of
+    the four Creature2 rows. Status: designed.
+  - **The prisoner follows** from 5 m on, to 3 m, at 9 m/s, and is put beside a player 40 m away. Status: designed.
+  - **The defence of the Chief Orderly** (7013, step 16104): three waves, 2 of Creature2 71168, 3 of 71169, and 1 of 71168
+    with the Ringleader 71206. The next comes when the last is dead. Basis: the step's TargetGroup 14042 and the
+    Ringleader's description ("Q7013"). Status: guess (the number and order). Standing at the step's marker does not do it.
+  - **The boss fights with her auto-attack only**, as the Exile arkship's Warbot. Status: designed.
+- **The arkship is entered with `!instance enter 1537` or `1634` (or the portal's
   instance tools); character creation offers no Arkship start**, as the final
   client's CharacterCreation table disables every Arkship row. Status:
   designed.

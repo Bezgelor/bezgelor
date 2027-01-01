@@ -9,7 +9,6 @@
   1061,
   1387,
   1421,
-  1634,
   2979
  ],
  "max_level": 50,
@@ -78877,131 +78876,6 @@
    "quest_id": 8794,
    "role": "giver",
    "basis": "quest 8794 giver at the first objective marker (WorldLocation2 37726); corrected by hand: 2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) (https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); the marker is the transport's place",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1634,
-   "creature_id": 33803,
-   "entity_type": 32,
-   "position": [
-    -699.541,
-    81.334,
-    701.549
-   ],
-   "rotation": [
-    0.785397,
-    0.0,
-    0.0
-   ],
-   "area_id": 1687,
-   "display_info": 26276,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7057,
-   "role": "activate",
-   "basis": "objective 19192 marker WorldLocation2 26122 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1634,
-   "creature_id": 51014,
-   "entity_type": 32,
-   "position": [
-    -699.176,
-    81.334,
-    687.691
-   ],
-   "rotation": [
-    2.356196,
-    0.0,
-    0.0
-   ],
-   "area_id": 1687,
-   "display_info": 26276,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 7057,
-   "role": "activate",
-   "basis": "objective 19192 marker WorldLocation2 26123 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1634,
-   "creature_id": 51117,
-   "entity_type": 0,
-   "position": [
-    -747.45,
-    81.913,
-    768.227
-   ],
-   "rotation": [
-    1.618323,
-    0.0,
-    0.0
-   ],
-   "area_id": 2995,
-   "display_info": 25236,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 7057,
-   "role": "talk",
-   "basis": "objective 16131 marker WorldLocation2 40658 (talk of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1634,
-   "creature_id": 52557,
-   "entity_type": 0,
-   "position": [
-    -1564.116,
-    242.701,
-    -1097.462
-   ],
-   "rotation": [
-    0.334355,
-    0.0,
-    0.0
-   ],
-   "area_id": 3022,
-   "display_info": 28019,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 7057,
-   "role": "giver",
-   "basis": "quest 7057 giver at the receiver location of the quest it follows, 7018 (WorldLocation2 41413)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1634,
-   "creature_id": 62234,
-   "entity_type": 10,
-   "position": [
-    -743.418,
-    81.39,
-    682.202
-   ],
-   "rotation": [
-    3.141593,
-    0.0,
-    0.0
-   ],
-   "area_id": 2996,
-   "display_info": 34802,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 7057,
-   "role": "talk",
-   "basis": "objective 19198 marker WorldLocation2 46190 (talk of 1)",
    "provenance": "derived"
   },
   {
