@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it; `back` where the press takes a player who already stands at the far end, for a unit that stands at both ends of its trip). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -1734,6 +1734,46 @@
    },
    "provenance": "derived",
    "derived": "The same prompt and the same arrival as Boyd 21688 of The Emissary (5263). The spell's own QuestAdvanceObjective does this quest's 'Speak to Special Agent Boyd' (7767), and the quest is handed in to Avra Darkos (21972) in the lair (Quest2 WorldLocation2IdReceiver 15204), which nothing else leads into."
+  },
+  {
+   "creature": 29951,
+   "quest": 6433,
+   "label": "Asteroid 3C48: Corporal Garen (Creature2 29951) at Touchdown Site Bravo takes a player on the quest to the asteroid, and from there back",
+   "to": {
+    "world_location": 20861
+   },
+   "back": {
+    "world_id": 1421,
+    "zone_id": 1491,
+    "position": [
+     4314.19,
+     -708.12,
+     -5647.32
+    ],
+    "yaw": 15.1
+   },
+   "provenance": "derived",
+   "derived": "The step 10204 reads 'Talk to Corporal Garen at Touchdown Site Bravo when the Arm A Geddon public event is active to go to Asteroid 3C48' and is done by entering the asteroid (WorldZone 1473). The unit's activate spell is 1817, Activate only, so the retail server made the trip. The arrival is WorldLocation2 20861, the place of the event (PublicEvent 185) on the asteroid, 30 m from where the same unit stands there. The way back is designed: no table names one. The unit stands on the asteroid too, so its press there leads back to Touchdown Site Bravo, 4 m in front of its marker 36132 on the client's floor."
+  },
+  {
+   "creature": 29953,
+   "quest": 6443,
+   "label": "Asteroid 3C48: Private Tafu (Creature2 29953) at Sovereign's Landing takes a player on the quest to the asteroid, and from there back",
+   "to": {
+    "world_location": 20861
+   },
+   "back": {
+    "world_id": 1421,
+    "zone_id": 1490,
+    "position": [
+     4050.86,
+     -722.75,
+     -5201.87
+    ],
+    "yaw": -44.6
+   },
+   "provenance": "derived",
+   "derived": "The step 10203 reads 'Talk to Private Tafu in Sovereign's Landing when the Arm A Geddon public event is active to go to Asteroid 3C48' and is done by entering the asteroid (WorldZone 1473). The unit's activate spell is 1817, Activate only, so the retail server made the trip. The arrival is WorldLocation2 20861, the place of the event (PublicEvent 185) on the asteroid, 30 m from where the same unit stands there. The way back is designed: no table names one. The unit stands on the asteroid too, so its press there leads back to Sovereign's Landing, 4 m in front of its marker 36133 on the client's floor."
   },
   {
    "creature": 21971,

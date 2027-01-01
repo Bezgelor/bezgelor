@@ -16981,6 +16981,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `apps/bezgelor_data/priv/data/objective_teleports.json`, `BezgelorWorld.ObjectiveTeleports`,
   `Zone.Instance` (`objective_teleports/4`, `exit_unit_activated/3`); logs `[Teleport]`. Status: derived
   (destinations from client data), designed (that these steps move the player, and when).
+- **Objective teleports: the way to Asteroid 3C48 and back** (2027-01-01, GitHub #4882). "Asteroid 3C48" (6433 Exile,
+  6443 Dominion, Farside) begins with "Talk to ... when the Arm A Geddon public event is active to go to Asteroid 3C48"
+  (10204, 10203): Corporal Garen (Creature2 29951) at Touchdown Site Bravo, Private Tafu (29953) at Sovereign's Landing.
+  Both have the activate spell 1817, Activate only, and no table names the trip. While the quest is open the client casts
+  that spell on a press; once the quest can be handed in, or can be taken, it opens the dialog. The press now takes a
+  player who has the quest to WorldLocation2 20861, the place of the event (PublicEvent 185) on the asteroid. Both
+  soldiers were sighted on the asteroid too. Designed: within 100 m of that arrival their press leads back to their
+  landing, 4 m in front of their marker (36132, 36133) on the client's floor; and the trip does not ask whether the event
+  is running. In the soldiers' own words players waited at the landing until the asteroid was in range; here an event of the
+  open world starts when a player is near its place, so a trip that waited for it would never come. Where: `objective_teleports.json` (`back`),
+  `ObjectiveTeleports.for_place/2`. Status: derived (the units, the arrival), designed (the way back, no wait for the
+  event); not yet tried in a client.
 - **Objective teleports: the Air Vent of the Cassian wreck** (2026-12-20, player report 3344; corrected 2026-12-25, reports
   3720 and 3932): the exit of the Explorer door at the Ancient Crash Site, Wilderrun (Creature2 49609, yes/no spell 52020
   "leave wreckage", Activate only), puts anyone at WorldLocation2 22616, on the ground outside, about 25 m lower than the

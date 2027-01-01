@@ -34,6 +34,10 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   An exit unit's entry can lead the players of a faction elsewhere (`to_faction`, by faction id, for a unit with an
   activate spell): the Dustrunner's Hull Door (29385) has a hold for each side.
 
+  An exit unit's entry can have a way back (`back`), for a unit that stands at both ends of its trip: a player who uses
+  it within 100 m of the entry's `to` is taken there instead (`for_place/2`). Corporal Garen and Private Tafu (29951,
+  29953) stand at their landing and on Asteroid 3C48.
+
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw; `"loading_screen": false` cuts to it without the client's loading screen, for a place near enough
   to be loaded already. The destination's zone is information (`world_zone`), not part of the
@@ -55,12 +59,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   @file_name "objective_teleports.json"
   # QuestState Completed (BezgelorWorld.Quest.QuestLog).
   @completed 3
+  # How near an entry's destination a player already is at the far end of its trip (designed).
+  @far_end_m 100.0
 
   @type entry :: %{
           optional(:objective) => non_neg_integer(),
           optional(:creature) => non_neg_integer(),
           quest: non_neg_integer() | nil,
           to: map(),
+          back: map() | nil,
           label: String.t() | nil,
           challenge: non_neg_integer() | nil,
           pressed: boolean(),
@@ -134,6 +141,14 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     do: %{entry | to: places[faction]}
 
   def for_faction(entry, _faction), do: entry
+
+  @doc "`entry` as it serves a player who stands at `position`: its way `back`, if it has one and they are at its far end."
+  @spec for_place(entry(), {number(), number(), number()}) :: entry()
+  def for_place(%{back: %{} = back, to: %{position: {tx, ty, tz}}} = entry, {x, y, z}) do
+    if (x - tx) ** 2 + (y - ty) ** 2 + (z - tz) ** 2 <= @far_end_m ** 2, do: %{entry | to: back}, else: entry
+  end
+
+  def for_place(entry, _position), do: entry
 
   # Spell4Effects effectType of Teleport (`dataBits00` the WorldLocation2).
   @teleport_effect 65
@@ -225,6 +240,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           creature: e["creature"],
           quest: e["quest"],
           to: to,
+          back: destination(e["back"]),
           label: e["label"],
           challenge: e["challenge"],
           pressed: e["pressed"] == true,
