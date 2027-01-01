@@ -9314,6 +9314,14 @@ first; everything after them is ours and gives way to any recording of the event
   (18876), three times, and the top-up to count stood two copies beside her. A hidden, optional step whose unit another
   step of the quest counts among others gets no top-up. Where: `tools/designed_spawns/generate.py` `place_top_ups`.
   Status: derived.
+- **The recruits of Unlikely Heroes (4944) leave Thayd once recruited** (2026-12-31, GitHub #3794). The hidden step 6989
+  "Recruit Maddie Cullen, Daniel Bronson, and Matthias Black" (count 3) names Maddie (18876) alone, and nothing counted it.
+  The visibility prerequisites of all three and of Cordelia Bronson (18933; 6083 and 6259) read the unit's bit in that step, and
+  4944 not completed. So the talk to each (7149) now counts the step in the unit's own bit: that recruit goes from the player's
+  view, and Cordelia, 1.7 m from Daniel, goes with him. Before, Matthias, Daniel and Cordelia stood there for good, and once
+  Last-Second Support (4759) was achieved a second Cordelia (20265, the giver of Next of Kin 5133) stood beside the first.
+  Where: `Quest.ObjectiveRules` `@extra_credit_units`, `Zone.VisibilityGates`. Basis: client (the prerequisites). Derived: that
+  the talk is what recruits them.
 - **Defense Breach (4753), the Groundswell Drills in Tempest Refuge.** Creature2 20414 names the
   quest and town. Its animation prerequisite 26533 reads the bit of the Chua Tunnel Entrance
   (17549, objective 6596). Both use visibility prerequisite 26535, which reads the same bit of

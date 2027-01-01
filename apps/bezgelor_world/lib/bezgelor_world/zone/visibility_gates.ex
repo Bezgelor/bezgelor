@@ -69,8 +69,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   #3959). The shacks' fires (17672 to 17674, 4743) need no bit: each gate reads its shack's hidden step.
 
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
-  counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
-  objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
+  counts; gates on an objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
   condition the server does not read; and a gate that shows a unit only once its bit is set (the
   Power Conduits of 8785, which the step itself uses).
 
