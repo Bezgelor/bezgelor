@@ -193,6 +193,8 @@ SPELL_TYPE_PATH_SOLDIER = 43
 # Screens and the sparks carry the tag and are not scanned.
 # "DREDplex Weapon Designs" (2132): the terminals. The DREDplex Cannon (37482) carries the tag and the index of a terminal;
 # the archive lists the terminals alone.
+# "ANALYSIS: Terminite Mutations" (1182, "Scan Eldan Information Construct"): the terminals. The Eldan Hologram (36849)
+# beside each carries the tag as the picture the terminal shows; the archive lists the terminals alone.
 #
 # Missions whose own units the capture lacks (tools/designed_spawns/scan_units.py places them), so that the rule took
 # another unit with a word of the title for the target, or none: the Hoogle Statues ("Scientist Scan - Hoogle Statue - Thayd") of
@@ -201,6 +203,7 @@ SPELL_TYPE_PATH_SOLDIER = 43
 # Exanite Eruptions (tag M3178) of both missions "Exanite Extraction" (3178, 3227). The archive lists each by name.
 SCAN_CLUES = [54491, 54492, 54494, 54495, 54497]
 SCAN_TARGETS = {
+    1182: [25040, 40876],
     2132: [37471, 37473],
     3156: [53027],
     3178: [53417],

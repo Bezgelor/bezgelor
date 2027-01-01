@@ -245,6 +245,32 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
     end
   end
 
+  # "Scan Eldan Information Construct": the hologram beside each construct is its picture and was marked as a target too.
+  test "Terminite Mutations (1182) is scanned on the five constructs of its markers, not on their holograms" do
+    row = Paths.mission(1182)
+    assert Enum.sort(Scientist.targets(row)) == [25_040, 40_876]
+    assert Scientist.scan_step(row, Missions.new(row), 36_849, 0) == nil
+
+    entries = Enum.map(Store.quest_direction_locations(row.questDirectionId), &location/1)
+    assert length(entries) == 5
+
+    constructs =
+      for entry <- entries do
+        assert [unit] = for(u <- units(row), flat(u.position, entry) < 3.0, do: u)
+        unit
+      end
+
+    done =
+      Enum.reduce(constructs, Missions.new(row), fn unit, progress ->
+        refute progress.completed
+        bit = unit.quest_checklist_idx
+        assert {:check, ^bit} = Scientist.scan_step(row, progress, unit.creature_id, bit)
+        Missions.advance(progress, row, {:check, bit})
+      end)
+
+    assert done.completed
+  end
+
   # The same for the missions whose units the capture lacks (tools/designed_spawns/scan_units.py). Each clue is on its
   # marker, but the Door Controls and the Cryo Pod stand a few metres from theirs.
   test "each Sparking Wire and each clue aboard the ships has the index of its marker" do
