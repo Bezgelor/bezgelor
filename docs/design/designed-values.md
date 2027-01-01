@@ -15603,7 +15603,11 @@ messages; everything below is ours.
     683, 1286, 3177 and 3224 (WorldLocation2 rows no table names, beside the beacon's; such rows lie beside other holdouts too,
     156 among them, and are not all read yet): there a wave has one of them, in the
     order of their ids: the points are derived, which wave has which is a guess. The people 683 and
-    1286 defend stand at such points too, and 1286 has a Freebot Miner at each of its three: a guess. In 1743 and 2079 each
+    1286 defend stand at such points too, and 1286 has a Freebot Miner at each of its three: a guess. So do those of the other
+    six holdouts that defend several (33, 1356, 1721, 1766, 2248, 2349; #4046), who stood on one spot, 4 m from the beacon, and
+    looked like one person with several health bars: each has one of the rows nearest to the beacon (2.8 to 14 m), in the order of their ids
+    (`PLACES` of the generator): the points are derived, that those people stand there and who stands at which is a guess. Somebody defended
+    alone stands 4 m from the beacon, as before: designed. In 1743 and 2079 each
     attacker comes in at one of the client's points, drawn for him, and in 1570 and 1572 they come out of burrows (below). In the
     other holdouts a wave comes in at a side of the beacon, 20 m off, three eighths of a turn on from the last: the first whose ground is at most 4 m higher or lower than the
     beacon and has ground within 10 m of its height under each attacker, else the first with such ground under each: designed. Attackers follow 143 m from where their fight began (80 m, the reach of the
