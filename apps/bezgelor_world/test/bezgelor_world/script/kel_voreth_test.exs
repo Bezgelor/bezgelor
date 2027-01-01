@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.KelVorethTest.Spawner
   alias BezgelorWorld.Scripts.RuinsOfKelVoreth, as: Dungeon
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @grond 32_534
   @grond_vet 32_535
@@ -1666,6 +1667,37 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert fissures.() == %{}, "an old wave broke open: #{inspect(fissures.())}"
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, 1}, {:trogun_pull, 1}])
       assert eventually(fn -> map_size(fissures.()) == 4 end, 2_000), inspect(fissures.())
+    end
+
+    # #3659: he did not go back to the forge, and the blades came all the same. The interrupt of a cast he had begun
+    # before he left ends the script's hold on him as well.
+    test "an interrupt on his way to the forge does not keep him from it: Exanite Weapon only when he is there" do
+      zone = dungeon_zone()
+      away = {11.38, -741.46, 954.16}
+      forge = {-16.28, -737.08, 998.57}
+      player = join(zone, position: {12.0, -741.46, 950.0})
+      Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, away, 25}})
+      trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, away, 3.0), do: c.entity.guid end, 3_000)
+      {:ok, :damaged, _} = damage(zone, trogun, player, 1)
+      # (the opening starts his fight; its own waves are not this test's)
+      Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
+      assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
+      flush()
+
+      Instance.scripts(zone, {:signal_maps, "trogun_forge", %{}})
+      assert_action(zone, {:timer, {:trogun_at_forge, ^trogun}, _, @pull}, 2_000)
+      Process.sleep(500)
+      {world, instance} = zone
+
+      :sys.replace_state(GenServer.whereis(Instance.via_tuple(world, instance)), fn state ->
+        now = System.monotonic_time(:millisecond)
+        update_in(state.zone_creatures, &Creatures.update(&1, trogun, fn c -> CreatureCombat.cast_interrupted(c, now) end))
+      end)
+
+      # (the fireballs fill the action log, so the cast is read off the wire)
+      await_spell_start(38_802)
+      at = Instance.get_creature(zone, trogun).entity.position
+      assert flat(at, forge) < 3.0, "he cast at #{inspect(at)}"
     end
 
     # (retail footage of a community tester: ten blades a wave, straight lanes from the forge, one wave every 0.45 s,
