@@ -25517,7 +25517,13 @@ rules**; everything below is ours.
 - **Challenge track points: 100 per medal tier of a completed challenge**, on the
   track the challenge names. Where: `Rewards.Tracks.points_per_tier/0`. Status:
   designed, to tune.
-- **Contract tracks (PvP, PvE) and the currency track (4) have no point source**;
+- **A PvE contract handed in gives 50, 150 or 450 points on the PvE contract track** (2027-01-01), for a Good,
+  Excellent or Superb one. Client values: the client's `Contract:GetRewardTrackValue` reads GameFormula 1193 (`dataint0`,
+  `dataint01`, `dataint02`) by the quality of the contract's PeriodicQuestGroup (52, 53, 54), and the track costs 1,000
+  to 5,000. Written with the turn-in, in one transaction. A full track stays full: retail's started again with other
+  rewards, and how points above the last cost and unclaimed rewards were treated is not known. Where:
+  `quest/contracts.ex` `track_points/1`, `rewards/tracks.ex` `contract_completed/2`. Status: amounts `reference`.
+- **The PvP contract track and the currency track (4) have no point source**;
   GMs can add points. **Reward rotations are always empty.** Status: designed (see
   the follow-up issues).
 - **`ChooseTrack` activates a non-Loyalty track exclusively within its type.**
