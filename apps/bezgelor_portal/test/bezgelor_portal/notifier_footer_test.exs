@@ -49,6 +49,12 @@ defmodule BezgelorPortal.NotifierFooterTest do
     assert_email_sent(&assert_footer/1)
   end
 
+  test "the suspension email signs off as Bezgelor", %{account: account} do
+    {:ok, suspension} = Accounts.create_suspension(account, "test", 3)
+    Notifier.deliver_account_suspended(account, suspension)
+    assert_email_sent(&assert_footer/1)
+  end
+
   test "the email change email signs off as Bezgelor", %{account: account} do
     Notifier.deliver_email_change_verification(
       account,

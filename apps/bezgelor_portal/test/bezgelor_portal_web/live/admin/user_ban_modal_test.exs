@@ -9,6 +9,7 @@ defmodule BezgelorPortalWeb.Admin.UserBanModalTest do
   @moduletag permissions: ["users.view", "users.ban"]
 
   alias BezgelorDb.Accounts
+  alias Swoosh.Adapters.Local.Storage.Memory, as: Mailbox
 
   defp account do
     {:ok, account} =
@@ -62,6 +63,42 @@ defmodule BezgelorPortalWeb.Admin.UserBanModalTest do
 
     assert Accounts.get_active_suspension(account)
     refute has_element?(view, "#ban-modal")
+  end
+
+  describe "the player is told by email" do
+    setup do
+      Mailbox.delete_all()
+      :ok
+    end
+
+    defp ban(conn, account, params) do
+      {:ok, view, _html} = live(conn, ~p"/admin/users/#{account.id}")
+      render_click(view, "show_ban_modal", %{})
+      render_submit(view, "ban_account", params)
+      assert [mail] = Enum.filter(Mailbox.all(), &(&1.to == [{"", account.email}]))
+      mail
+    end
+
+    test "a suspension says until when and where to write, and not what staff wrote", %{conn: conn} do
+      account = account()
+      mail = ban(conn, account, %{"reason" => "Spam in Thayd", "duration" => "7"})
+
+      until = Calendar.strftime(Accounts.get_active_suspension(account).end_time, "%Y-%m-%d %H:%M")
+      assert mail.subject == "Your Bezgelor account is suspended"
+
+      for body <- [mail.text_body, mail.html_body] do
+        assert body =~ "suspended until #{until} UTC"
+        assert body =~ BezgelorPortalWeb.Community.contact_email()
+        refute body =~ "Spam in Thayd"
+      end
+    end
+
+    test "a ban says it is permanent", %{conn: conn} do
+      mail = ban(conn, account(), %{"reason" => "Cheating", "permanent" => "on", "duration" => "7"})
+      assert mail.subject == "Your Bezgelor account is banned"
+      assert mail.text_body =~ "permanently banned"
+      refute mail.text_body =~ "until"
+    end
   end
 
   defp close_text("#ban-modal button"), do: "Cancel"

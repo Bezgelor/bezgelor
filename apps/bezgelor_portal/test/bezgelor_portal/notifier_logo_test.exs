@@ -49,6 +49,12 @@ defmodule BezgelorPortal.NotifierLogoTest do
     assert_email_sent(fn email -> assert header_image(email.html_body) =~ ~r{^https?://[^/]+#{@logo_path}$} end)
   end
 
+  test "the suspension email's header is the absolute logo URL", %{account: account} do
+    {:ok, suspension} = Accounts.create_suspension(account, "test", nil)
+    Notifier.deliver_account_suspended(account, suspension)
+    assert_email_sent(fn email -> assert header_image(email.html_body) =~ ~r{^https?://[^/]+#{@logo_path}$} end)
+  end
+
   test "the email change email's header is the absolute logo URL", %{account: account} do
     Notifier.deliver_email_change_verification(account, "new-#{System.unique_integer([:positive])}@example.invalid")
     assert_email_sent(fn email -> assert header_image(email.html_body) =~ ~r{^https?://[^/]+#{@logo_path}$} end)

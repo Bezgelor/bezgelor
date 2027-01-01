@@ -15,7 +15,8 @@ defmodule BezgelorPortal.Notifier do
 
   alias BezgelorPortal.Mailer
   alias BezgelorDb.Accounts
-  alias BezgelorDb.Schema.Account
+  alias BezgelorDb.Schema.{Account, AccountSuspension}
+  alias BezgelorPortalWeb.Community
 
   # Token validity: 24 hours for verification, 1 hour for password reset
   @verification_token_max_age 86_400
@@ -173,6 +174,29 @@ defmodule BezgelorPortal.Notifier do
     |> subject("You already have a Bezgelor account")
     |> html_body(html)
     |> text_body(text)
+    |> Mailer.deliver()
+  end
+
+  @doc """
+  Tell a player that staff suspended or banned their account: until when (UTC), or that it is for good, and where to
+  write. The reason staff entered is not in the message, as it is not on the sign-in page either.
+  """
+  @spec deliver_account_suspended(Account.t(), AccountSuspension.t()) :: {:ok, Swoosh.Email.t()} | {:error, any()}
+  def deliver_account_suspended(account, %AccountSuspension{end_time: end_time}) do
+    {subject, what} =
+      if end_time do
+        {"Your Bezgelor account is suspended",
+         "Your Bezgelor account is suspended until #{Calendar.strftime(end_time, "%Y-%m-%d %H:%M")} UTC."}
+      else
+        {"Your Bezgelor account is banned", "Your Bezgelor account has been permanently banned."}
+      end
+
+    new()
+    |> to(account.email)
+    |> from(@from_email)
+    |> subject(subject)
+    |> html_body(account_suspended_html(subject, what))
+    |> text_body(account_suspended_text(what))
     |> Mailer.deliver()
   end
 
@@ -369,6 +393,53 @@ defmodule BezgelorPortal.Notifier do
     This link works once and expires in 1 hour.
 
     If you didn't request a password reset, you can safely ignore this email.
+
+    --
+    Bezgelor
+    """
+  end
+
+  defp account_suspended_html(subject, what) do
+    """
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; padding: 20px 0; }
+        .content { background: #f9fafb; border-radius: 8px; padding: 30px; margin: 20px 0; }
+        .footer { text-align: center; color: #6b7280; font-size: 14px; padding: 20px 0; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <div class="header">
+          <img src="#{logo_url()}" alt="Bezgelor" width="200" style="display: block; margin: 0 auto; width: 200px; max-width: 100%; height: auto; border: 0;">
+        </div>
+        <div class="content">
+          <h2>#{subject}</h2>
+          <p>#{what}</p>
+          <p>You cannot sign in to the game or the website with it.</p>
+          <p>If you have a question, write to <a href="mailto:#{Community.contact_email()}">#{Community.contact_email()}</a>.</p>
+        </div>
+        <div class="footer">
+          <p>&copy; Bezgelor</p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+  end
+
+  defp account_suspended_text(what) do
+    """
+    #{what}
+
+    You cannot sign in to the game or the website with it.
+
+    If you have a question, write to #{Community.contact_email()}.
 
     --
     Bezgelor
