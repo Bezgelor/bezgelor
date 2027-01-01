@@ -2801,6 +2801,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       not BezgelorWorld.Scripts.StrangeIdol.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.HoldTheLine.handles?(Map.get(objective, :id)) and
+      not BezgelorWorld.Tutorial.Arkship.defence_objective?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))
   end
 

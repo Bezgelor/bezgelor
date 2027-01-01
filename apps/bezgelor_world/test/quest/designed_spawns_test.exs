@@ -531,7 +531,14 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert_in_delta z5, -3143.07, 0.01
 
     assert 52_611 in DesignedSpawns.creature_ids(51)
-    assert 33_803 in DesignedSpawns.creature_ids(1634)
+    # The Dominion arkship has an instance file of its own, which places the quest's terminals.
+    assert DesignedSpawns.for_world(1634) == []
+
+    assert 33_803 in Enum.map(
+             BezgelorData.Instances.for_world(1634)["spawns"],
+             & &1["creature_id"]["normal"]
+           )
+
     assert 32_560 in DesignedSpawns.creature_ids(22)
   end
 

@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   @moduledoc """
   The tutorial maps' script: the New Player Experience (world 3460; NF
   `TutorialMapScript`, which only queues the awakening cinematic) and the
-  Exile arkship (world 1537, `BezgelorWorld.Tutorial.Arkship`). It runs the tutorial chain from
+  arkships (worlds 1537 and 1634, `BezgelorWorld.Tutorial.Arkship`). It runs the tutorial chain from
   the world's instance data (`BezgelorWorld.Tutorial`, whose moduledoc lists
   what the server does): arrival, the quests nobody gives or receives, the
   projectors, the Primal Manifestations' buffs, the construct and the departure to
@@ -12,22 +12,34 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   construct was spawned), `pending` (guid => `{cinematic module, expires_at}`: a
   cinematic a teleport scheduled for the arrival; the teleport's own arrival plays
   it once and clears it, and it lapses after 30 s so a relog into
-  the instance does not replay it).
+  the instance does not replay it), `run` (an arkship's pads, stages and defences,
+  `Tutorial.Arkship.tick/5`), `follow_at` (when its follower was last told where to go).
 
   Logging `[Tutorial]`; telemetry `[:bezgelor, :tutorial, :arrival | :step |
   :departure]`.
   """
-  use BezgelorWorld.Script, map: [3460, 1537], kind: :instanced_map
+  use BezgelorWorld.Script, map: [3460, 1537, 1634], kind: :instanced_map
 
   require Logger
 
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Tutorial
+  alias BezgelorWorld.Tutorial.Arkship
 
   @impl true
   def on_load(ctx) do
     {world_id, _instance} = Context.zone(ctx)
-    {[], %{spec: Tutorial.spec(world_id), spawned?: false, construct?: false, pending: %{}, deficits: %{}}}
+
+    {[],
+     %{
+       spec: Tutorial.spec(world_id),
+       spawned?: false,
+       construct?: false,
+       pending: %{},
+       deficits: %{},
+       run: Arkship.new_run(),
+       follow_at: nil
+     }}
   end
 
   @impl true
@@ -117,12 +129,52 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
     {[], %{Context.state(ctx) | construct?: false}}
   end
 
+  def on_unit_death(%{type: :creature, creature_id: creature_id}, _killer, ctx) do
+    case Context.state(ctx) do
+      %{spec: %{variant: "arkship"} = spec} = s ->
+        {[], %{s | run: Arkship.died(spec, s.run, creature_id, Context.now(ctx))}}
+
+      _ ->
+        :ok
+    end
+  end
+
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
   @impl true
   def update(_elapsed_ms, ctx) do
-    s = Context.state(ctx)
+    case Context.state(ctx) do
+      %{spec: %{variant: "arkship"} = spec} = s -> arkship(spec, s, Context.players(ctx), ctx)
+      s -> experience(s, ctx)
+    end
+  end
 
+  @follow_every_ms 500
+
+  defp arkship(_spec, _s, [], _ctx), do: :ok
+
+  defp arkship(spec, s, players, ctx) do
+    now = Context.now(ctx)
+    {actions, run} = Arkship.tick(spec, players, &quests(ctx, &1), s.run, now)
+    due? = s.follow_at == nil or now - s.follow_at >= @follow_every_ms
+    moves = if due?, do: followers(spec, hd(players), ctx), else: []
+
+    cond do
+      actions == [] and moves == [] and run == s.run -> :ok
+      moves == [] -> {actions, %{s | run: run}}
+      true -> {actions ++ moves, %{s | run: run, follow_at: now}}
+    end
+  end
+
+  defp followers(spec, player, ctx) do
+    for %{follow: true, id: id} <- spec.stages,
+        guid <- Context.spawned(ctx, Arkship.stage_tag(id)),
+        %{position: at} <- [Context.creature(ctx, guid)],
+        action <- Arkship.follow(id, at, player.position),
+        do: action
+  end
+
+  defp experience(s, ctx) do
     with %{manifestations: %{}} = spec <- s.spec,
          players when players != [] <- Context.players(ctx) do
       guides = Enum.flat_map(players, &guide(spec, &1, quests(ctx, &1.guid), ctx))
@@ -211,7 +263,7 @@ defmodule BezgelorWorld.Scripts.TutorialMap do
   end
 
   # The New Player Experience's rules, or the arkships'.
-  defp engine(%{variant: "arkship"}), do: BezgelorWorld.Tutorial.Arkship
+  defp engine(%{variant: "arkship"}), do: Arkship
   defp engine(_spec), do: Tutorial
 
   defp quests(ctx, guid) do

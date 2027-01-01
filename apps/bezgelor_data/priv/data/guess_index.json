@@ -2062,6 +2062,7 @@
   "crimelords-of-whitevale": {"name":{"text_id":205684},"kind":"adventure","world_id":1323,"level":"2"},
   "datascape": {"name":{"text_id":221716},"kind":"raid","world_id":1333,"level":"2","creature_levels":{"abstract_augmentation_algorithm":"1","augmented_herald_of_avatus":"1","bio_enhanced_broodmother":"1","frost_boulder_avalanche":"1","frostbringer_warlock":"1","fully_optimized_canimid":"1","gloomclaw":"3","grand_warmonger_targresh":"1","hyper_accelerated_skeledroid":"1","logic_guided_rockslide":"1","maelstrom_authority":"3","optimized_memory_probes":"1","pair_alpha":"1+","pair_beta":"1+","pair_delta":"1+","warmonger_agratha":"1","warmonger_chuna":"1","warmonger_talarii":"1"}},
   "deep-space-exploration": {"name":{"text_id":442714},"kind":"expedition","world_id":2188,"level":"1"},
+  "dominion-arkship": {"name":{"text_id":290024,"note":"Dominion arkship tutorial"},"kind":"tutorial","world_id":1634},
   "drusera-micro-instance-1": {"name":"Drusera micro instance 1","kind":"micro","world_id":2173},
   "drusera-micro-instance-2": {"name":"Drusera micro instance 2","kind":"micro","world_id":2189},
   "drusera-micro-instance-3": {"name":"Drusera micro instance 3","kind":"micro","world_id":2352},

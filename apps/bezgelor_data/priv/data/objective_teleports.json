@@ -1765,7 +1765,7 @@
   },
   {
    "world": 1634,
-   "reason": "The Dominion arkship tutorial (Destiny): not offered at character creation (every Arkship CharacterCreation row is disabled); players start in the New Player Experience."
+   "reason": "The Dominion arkship tutorial (the Destiny): every Arkship CharacterCreation row is disabled, players start in the New Player Experience (3460); its own table (instances/dominion-arkship.json, `pads`) moves the steps of its route."
   },
   {
    "quest": 9527,
