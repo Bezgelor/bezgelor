@@ -7442,14 +7442,28 @@ first; everything after them is ours and gives way to any recording of the event
   Status: designed (to tune: whether retail made every trophy a guaranteed drop the first time). The item drops
   only for a character who can take the quest: its faction, race and class (a Dominion character gets no Exile
   trophy), so a trophy of a quest nobody of that character's kind can take never fills a bag slot for good (bez-f9c).
-  It also drops only when the quest's Prerequisite entry, if that asks for the state of other quests and nothing else,
-  was met before the kill (GitHub #2350, 2026-12-20). Some bounties are two quests with one name: 9041 from the
-  wanted board and 9042 from the Crazed Zubblehead's tooth. 9042 asks that 9041 is not Accepted; the kill made 9041
-  Achieved and the tooth dropped at once, so one kill paid both. Where: `starter_open?/2`. The entries allow the other
-  half with a new kill, 9042 as soon as 9041 is no longer Accepted and 5477, 5939 and 7026 after the bounty is handed in,
-  and that stays; 6510 asks that 6350 was never taken. Bounties in two halves whose quests have no such entry are not
-  covered, and one kill still counts for both: 7677/7678, 8133/8134, 8844/8845, 8021/9404, 8858/6642, 7390/9412 and
-  6362/6364. Basis: the quests' own entries; that the check belongs to the drop is ours. Status: designed.
+  It also drops only when what the quest asks of other quests was met before the kill, read from the same columns as the
+  accept: its previous quests are completed (Quest2 `preq_quest0`-`02`), no alternative shuts it out
+  (`questIdExclusionPreq0`-`2`), and its Prerequisite entry, if that asks for other quests and nothing else (types 6 and
+  68), holds. The client asks the same when the item is used (0x140552550) and refuses the item with "has not met the
+  prerequisites to receive this quest". 23 of the 87 quests with a drop ask for something of the kind:
+  - previous quests (GitHub #4491, 2027-01-01): 6364 and 6366 (6555), 7385 (6981), 7880 (7868 and 7870), 7881 (7869 and
+    7871). Basis: a recording of the live game, for 7880. Twelve elementals of the Crystalline Waste killed with 7868 and
+    7870 open, and one more with 7868 open, left no Emergency Jetpacks; a whirlwind killed after both were handed in did
+    (Kirsti, "Let's Play WildStar [Part 79]", 2015-02-08, https://www.youtube.com/watch?v=MZImxQcGYB4, 11:10 to 27:30).
+  - an alternative, mostly the bounty of the wanted board whose twin the trophy starts (#4491): 6642/8858, 7678/7677,
+    8088/7815, 8134/8133, 8845/8844, 9291/9290, 9293/9292, 9404/8021, 9412/7390, 10607/10608 and 10608/10607. The trophy
+    could never be used beside the twin. Basis: the client's check; no recording of such a kill was found.
+  - the Prerequisite entry: 5477, 5939, 6510, 7026, 7349 and 9042 (#2350, 2026-12-20), and 4793, whose entry asks that the
+    first step of 5167 is done (#4491). Read before the kill: 9041 from the wanted board and 9042 from the Crazed
+    Zubblehead's tooth are one bounty, 9042 asks that 9041 is not Accepted, and the kill made 9041 Achieved and the tooth
+    dropped at once, so one kill paid both. The entries allow the other half with a new kill, 9042 as soon as 9041 is no
+    longer Accepted and 5477, 5939 and 7026 after the bounty is handed in, and that stays. Basis: the quests' own entries.
+
+  The level is not asked: the item waits in the bags for it, and the client names the level as the reason. 6362 and 6364
+  name no condition on each other, so one kill still counts for both. Where: `starter_open?/2` and
+  `QuestLog.free_of_other_quests?/2`. Status: designed for the alternatives and the entries (that the check belongs to
+  the drop is ours), reference for the previous quests of 7880, derived from it for the other four.
 
 - **Abandoning a quest takes its quest items back, as completing it does.** The items a quest pushed on accept, the
   ones its CollectItem objectives gathered, its starter item and a supplied activation item leave the bags when the

@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Quest.BatteriesFoundNearMeTest do
   hand-in (GitHub #4491). Nobody gives them: a Darktide Ikthian drops the Ikthian Weapon Charging Cell, each side its own
   (`quest_starter_drops.json`), and using it starts the quest. No earlier quest is asked for. A recording of the live
   game shows the same: the cell from the first Ikthians of the ledge, the offer on its use, and the cell still in the bag
-  with the quest open (Kirsti, "Let's Play WildStar [Part 86]", 2015, 15:50 and 34:22).
+  with the quest open (Kirsti, "Let's Play WildStar [Part 86]", 2015, 15:50 and 34:27, and [Part 87], 27:47).
   """
   use BezgelorDb.DataCase
 

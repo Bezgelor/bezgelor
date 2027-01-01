@@ -766,6 +766,18 @@ defmodule BezgelorWorld.Quest.QuestLog do
       else: level_met?(info, ctx) and prerequisite_quests_met?(log, info)
   end
 
+  @doc """
+  Do the other quests in the log leave the way to `info` free: its previous quests are completed and no alternative shuts
+  it out (`shut_out_by/3`)? The part of an accept's conditions that a starter item's drop asks for too
+  (`Zone.PlayerQuests.quest_drops/3`). Previous quests the level can stand in for (`level_or_previous_quests?/1`) say
+  nothing here; an alternative whose save could not be read stands in the way.
+  """
+  @spec free_of_other_quests?(t(), Info.t()) :: boolean()
+  def free_of_other_quests?(log, info) do
+    (level_or_previous_quests?(info) or prerequisite_quests_met?(log, info)) and
+      exclusions_loaded?(log, info) and shut_out_by(log, info) == []
+  end
+
   defp prerequisite_quests_met?(_log, %Info{prerequisite_quests: []}), do: true
 
   defp prerequisite_quests_met?(log, info) do

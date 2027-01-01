@@ -91,6 +91,8 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
     case QuestLog.accept(log, quest, ctx) do
       {:ok, _log, _events} -> true
       {:error, :prerequisites} -> false
+      # The twin was the group's one quest of the day.
+      {:error, :periodic_limit} -> false
     end
   end
 
@@ -256,11 +258,14 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
 
         assert drops?(who, creature, item, [])
 
-        for state <- [1, 2, 3],
-            do: refute(drops?(who, creature, item, [entry(bounty, state)]), "#{state}")
+        for state <- [1, 2, 3] do
+          refute drops?(who, creature, item, [entry(bounty, state)]),
+                 "#{bounty} in state #{state}"
+        end
 
-        # An abandoned bounty shuts nothing out.
+        # An abandoned bounty shuts nothing out; one whose save could not be read may.
         assert drops?(who, creature, item, [entry(bounty, 6)])
+        refute drops?(who, creature, item, [%{id: bounty, unread: "a test"}])
       end
     end
 

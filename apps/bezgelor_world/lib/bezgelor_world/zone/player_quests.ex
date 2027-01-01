@@ -1308,8 +1308,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   docs/design/designed-values.md, "Quest starter drops"). It drops once, only
   while the player has neither the item in the bags nor the quest in the log
   (a Completed quest counts as in the log unless it is repeatable), and only
-  when the quest's own condition on other quests was met before this kill
-  (`starter_open?/2`, read in `before`, the log of that moment): the kill a
+  when what the quest asks of other quests was met before this kill
+  (`starter_open?/2`, read in `before`, the log of that moment): the item of a
+  quest that follows others waits until they are handed in, and the kill a
   bounty asks for does not also drop the trophy of the bounty's twin.
   """
   @spec quest_drops(map(), non_neg_integer(), QuestLog.t() | nil) :: [{non_neg_integer(), pos_integer()}]
@@ -1390,27 +1391,41 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # The quest's Prerequisite entry, when it asks only for the state of other quests, is met in `before`.
-  # "WANTED: The Crazed Zubblehead" is two quests: 9041 from the wanted board, and 9042 from the tooth the
-  # Zubblehead drops, whose entry asks that 9041 is not Accepted. Read after the kill, 9041 is Achieved, the
-  # tooth dropped, and the same bounty was handed in twice (GitHub #2350). 5477, 5939, 6510 and 7026 are the
-  # item's half of such a pair too; 7349 waits for an earlier quest. Any other kind of condition is left to
-  # the accept.
+  # What the quest asks of other quests holds in `before`: its previous quests are completed, no alternative shuts it out,
+  # and its Prerequisite entry, when it asks for nothing but other quests, is met. The client asks the same when the item
+  # is used (0x140552550) and refuses it with "has not met the prerequisites to receive this quest": the Emergency
+  # Jetpacks of 7880 in the bag, 7868 and 7870 still open (GitHub #4491).
+  #
+  # Read before the kill: "WANTED: The Crazed Zubblehead" is two quests, 9041 from the wanted board and 9042 from the
+  # tooth the Zubblehead drops, whose entry asks that 9041 is not Accepted. Read after the kill, 9041 is Achieved, the
+  # tooth dropped, and the same bounty was handed in twice (GitHub #2350). Any other kind of condition is left to the
+  # accept.
   defp starter_open?(quest_id, before) do
-    with {:ok, info_q} <- Info.get(quest_id),
-         id when is_integer(id) and id > 0 <- Info.field(info_q, :prerequisiteId),
+    case Info.get(quest_id) do
+      {:ok, info_q} ->
+        QuestLog.free_of_other_quests?(before, info_q) and
+          entry_open?(Info.field(info_q, :prerequisiteId), before)
+
+      :error ->
+        true
+    end
+  end
+
+  defp entry_open?(id, before) do
+    with true <- is_integer(id) and id > 0,
          {:ok, row} <- BezgelorData.Store.get_prerequisite(id),
-         true <- only_quest_states?(row) do
+         true <- only_other_quests?(row) do
       Prerequisite.met?(id, %{quests: before})
     else
       _ -> true
     end
   end
 
-  @prerequisite_quest_state 6
-  defp only_quest_states?(row) do
+  # PrerequisiteType 6 (the state of a quest) and 68 (a step of a quest is done).
+  @prerequisite_other_quests [6, 68]
+  defp only_other_quests?(row) do
     types = for key <- [:prerequisiteTypeId0, :prerequisiteTypeId1, :prerequisiteTypeId2], do: Map.get(row, key) || 0
-    Enum.any?(types, &(&1 != 0)) and Enum.all?(types, &(&1 in [0, @prerequisite_quest_state]))
+    Enum.any?(types, &(&1 != 0)) and Enum.all?(types, &(&1 in [0 | @prerequisite_other_quests]))
   end
 
   # The player can still take the quest: it is not in the log (nor saved and unread), or it is Completed and repeatable.
