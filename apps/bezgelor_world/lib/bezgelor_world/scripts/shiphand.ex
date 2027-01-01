@@ -56,6 +56,10 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       shows at a trigger-volume objective while the objective is active (the ring's Creature2 visibility prerequisite), raised
       `lift` metres, as its model reaches below its origin (Fragment Zero's "Objective Ring - Shiphand Level 6" units); `floor`, when
       given, is the ground's height measured in game, used instead of the anchor's;
+    * `collects` - `[%{id, start, difficulty, creature, at, yaw, activate}]`: a unit that is put up once, at a WorldLocation2,
+      when the objective of `start` has the status and the `count` it names, and the objectives it opens with itself
+      (`activate`); only at `difficulty` when that is given. The client's own use of the unit counts it and takes it
+      away; one that nobody picks up stays (Space Madness's escaped experiments, on veteran);
     * `beams` - `%{creature, spell, repeat_ms, radius, speed, step, points, sources, projector, start, stop}`: from `start` until `stop`
       a unit of `creature` stands at each of `points` and holds `spell` on itself (one cast held on, its last execution again
       every `repeat_ms`), and wanders slowly and at random (`speed` m/s): with `tracks` (one list of ground points per
@@ -380,7 +384,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
   def activated(_ctx, _world, _player, _unit, _kind), do: :ok
 
   @doc "An objective of an event changed: the block's waves start and stop, its escort starts."
-  def objective(ctx, world, event, objective, status, _count) do
+  def objective(ctx, world, event, objective, status, count) do
     cfg = config(world)
     s = Context.state(ctx) || %{}
 
@@ -449,6 +453,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     {projection_actions, standing} =
       projections(ctx, world, standing_units(cfg), event, objective, status, s[:projections])
 
+    {collect_actions, put_up} =
+      collects(ctx, cfg["collects"], {event, objective, status, count}, s[:collects])
+
     {beam_actions, beams} = beams(ctx, world, cfg["beams"], event, objective, status, s[:beams])
 
     activate_actions =
@@ -460,7 +467,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
     result =
       actions ++
         aura_actions ++
-        holdout_actions ++ escort_actions ++ guide_actions ++ projection_actions ++ beam_actions ++ activate_actions
+        holdout_actions ++
+        escort_actions ++
+        guide_actions ++ projection_actions ++ collect_actions ++ beam_actions ++ activate_actions
 
     if result == [] and waves == s[:waves] and escort == s[:escort] and guide == s[:guide],
       do: :ok,
@@ -473,6 +482,7 @@ defmodule BezgelorWorld.Scripts.Shiphand do
            escort: escort,
            guide: guide,
            projections: standing,
+           collects: put_up,
            beams: beams
          })}
   end
@@ -505,6 +515,31 @@ defmodule BezgelorWorld.Scripts.Shiphand do
 
         true ->
           {acc, standing}
+      end
+    end)
+  end
+
+  # A unit to pick up (`collects`): put up once, when its moment comes, with the objectives it opens. An objective reports
+  # `active` on every count it makes, so `count` tells the moments of one objective apart. `put_up`: the ids put up so far.
+  defp collects(ctx, list, {event, objective, status, count}, put_up) do
+    difficulty = to_string(difficulty(ctx))
+
+    Enum.reduce(list || [], {[], put_up || MapSet.new()}, fn c, {acc, put_up} ->
+      %{"id" => id, "start" => start} = c
+
+      if trigger?(start, event, objective, status) and Map.get(start, "count", count) == count and
+           Map.get(c, "difficulty", difficulty) == difficulty and not MapSet.member?(put_up, id) do
+        unit =
+          {:spawn, c["creature"], position(c["at"]),
+           %{tag: {:collect, id}, aggro: false, yaw: (c["yaw"] || 0.0) / 1}}
+
+        opened =
+          for o <- c["activate"] || [],
+              do: {:public_event, :activate, o["event"], o["objective"]}
+
+        {acc ++ [unit | opened], MapSet.put(put_up, id)}
+      else
+        {acc, put_up}
       end
     end)
   end

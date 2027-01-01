@@ -1584,7 +1584,8 @@ defmodule BezgelorWorld.PublicEvent do
   all of them (designed: the client's "dungeon medals" window lists the
   Optional and Challenge objectives as passed or failed; the tier itself is
   the server's). For a dungeon (`medal: :points`) the group's medal points
-  (`medal_points/1`) against the definition's thresholds.
+  (`medal_points/1`) against the definition's thresholds. An objective the
+  definition lists in `beside_medal` is no medal objective.
   """
   def medal_tier(%__MODULE__{} = e, contribution) do
     case Map.get(e.definition, :medal) do
@@ -1633,10 +1634,13 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   defp bonus_tier(e) do
+    beside = Map.get(e.definition, :beside_medal, [])
+
     bonus =
       Enum.filter(
         Map.values(e.objectives),
-        &(&1.def.category in [:optional, :challenge] and &1.status != :inactive)
+        &(&1.def.category in [:optional, :challenge] and &1.status != :inactive and
+            &1.id not in beside)
       )
 
     passed = Enum.count(bonus, &(&1.status == :succeeded))

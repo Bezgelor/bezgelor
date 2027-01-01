@@ -80,8 +80,9 @@ the broadcast transmitter (4691, a veteran boss), the infected Freebots' objecti
 Venture Labs' station has gone mad: the captain and the major, the airlock, the panicked workers, the lab, the hazmat suit, the lab's four waves of hallucinations (the last Exact Change 3.0, a vending
 machine), the livestock, the air scrubbers' six waves (a fire, electric or shadow theme drawn at random, its boss in the sixth), the engineering computer. The waves are the Level 2 part: one after
 the other, each counted when it is cleared (`holdouts` of the document's `shiphand` block), and the Hookfoot, Eye, Buzzbing, Frizlet, livestock and Fire Establisher kits. Not built: the sanity meter and
-the hazmat protection, the vents and showers, Rowsdower explosions, the veteran collect objectives; wave 1 of each theme and the lab's waves 1 and 2 are guesses. The station's doors work as
+the hazmat protection, the vents and showers, Rowsdower explosions; wave 1 of each theme and the lab's waves 1 and 2 are guesses. The station's doors work as
 recordings show them: some stand open, some open for who comes near, the airlock's inner one when the group is in the airlock (`doors` of the `shiphand` block, `Scripts.Shiphand.Doors`).
+On veteran an escaped experiment stands in the lab during each of its first three waves and is collected by using it (4709 to 4712, `collects` of the block); the medal does not ask for them.
 
 ### Deep Space Exploration (Level 1)
 

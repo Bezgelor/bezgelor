@@ -96,6 +96,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       against `thresholds` (a dungeon; see `PublicEvent.medal_tier/2`);
       `hold_unless_failed` - optional
       objectives that succeed at the end unless a script failed them;
+      `beside_medal` - optional objectives a `"bonus"` medal does not ask for (they are shown and can be done, and the
+      medal is the same with and without them);
       `hidden_challenges` - challenges the group never sees: they stay Inactive (the tracker draws only
       Active objectives) while a script may fail them, and succeed at the end unless failed (opt-in);
     * `resource_pool` - `[objective_id]`: objectives the client table types otherwise (a ScriptWithoutCount, or any
@@ -288,6 +290,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
       hidden_challenges: e["hidden_challenges"] || [],
+      beside_medal: e["beside_medal"] || [],
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],

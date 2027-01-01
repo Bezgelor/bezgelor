@@ -473,6 +473,19 @@
         1596,
         4705
       ],
+      "beside_medal": [
+        4709,
+        4710,
+        4711,
+        4712
+      ],
+      "advance_with": {
+        "4712": {
+          "4709": 1,
+          "4710": 1,
+          "4711": 1
+        }
+      },
       "hold_unless_failed": [],
       "enter": [],
       "counts": {
@@ -579,7 +592,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. The 26 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order (the captain, the major, the airlock, the observation deck and its workers, the lab, the hazmat suit, the waves of the lab, the livestock, the air scrubbers and their waves, the engineering computer) follows the objective texts and the station's geography (the anchors run from the shuttle at z 337 through the airlock at z 270, the deck at z 158, the lab at z 120 and the storage at z 72 to the livestock at z 232 and engineering at z 322) (guess). The four waves of 1662 are the lab's (three waves and the lab event boss) and the six of 2115 the air scrubbers' (a coloured theme with a boss in the sixth); each wave cleared counts one (the holdouts of the instance document's shiphand block). The veteran-only collect objectives (4709-4712: Creature2 69899-69901), the volatile Rowsdowers (4708) and the duplicate hazmat closet row (4736) are not built; the gold medal needs the helms, the datapads and the 35 minute timer 4705"
+      "basis": "designed. The 26 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order (the captain, the major, the airlock, the observation deck and its workers, the lab, the hazmat suit, the waves of the lab, the livestock, the air scrubbers and their waves, the engineering computer) follows the objective texts and the station's geography (the anchors run from the shuttle at z 337 through the airlock at z 270, the deck at z 158, the lab at z 120 and the storage at z 72 to the livestock at z 232 and engineering at z 322) (guess). The four waves of 1662 are the lab's (three waves and the lab event boss) and the six of 2115 the air scrubbers' (a coloured theme with a boss in the sixth); each wave cleared counts one (the holdouts of the instance document's shiphand block). The veteran-only collect objectives (4709-4711: Creature2 69899-69901, and 4712 that counts them) open with the lab's first three waves (the shiphand block's collects) and are beside the medal. The volatile Rowsdowers (4708) and the duplicate hazmat closet row (4736) are not built; the gold medal needs the helms, the datapads and the 35 minute timer 4705"
     },
     {
       "id": 446,

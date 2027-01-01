@@ -1369,7 +1369,7 @@
  "notes": [
   "Space Madness is a shiphand (renamed expedition by the 2015 Reloaded patch). Matching maps 76 (normal), 83 (veteran), 119 (Prime); entered through the group finder, or !instance enter 2149.",
   "The retail spawn list does not survive; creatures stand on and round the client's anchors of the Venture Labs station. The positions are guesses.",
-  "Level 1 with the lab's and the air scrubbers' waves one after the other (a Level 2 part); not built: the sanity meter and the hazmat suit's protection (Spell4 44759-44761, 45018), the skybox changes, the vents (Fire, Vomit, Magic Vent spells), the showers, Rowsdower explosions (4708), the cameras, the web cocoons and the other flavour, the veteran collect objectives (4709-4712)."
+  "Level 1 with the lab's and the air scrubbers' waves one after the other (a Level 2 part); not built: the sanity meter and the hazmat suit's protection (Spell4 44759-44761, 45018), the skybox changes, the vents (Fire, Vomit, Magic Vent spells), the showers, Rowsdower explosions (4708), the cameras, the web cocoons and the other flavour."
  ],
  "sources": [
   "http://web.archive.org/web/20140804040228/http://www.jabbithole.com/public-events/shiphand-space-madness-390 (event page: objectives and NPCs)",
@@ -2393,6 +2393,83 @@
     "basis": "Objective 2115 counts 6 (derived; at WorldLocation2 40117 r30) and the rows hold three themes of waves 2 to 6 with a \"BOSS\" in the sixth: Fire (Scorched Mauler / Struther, Burnt Affliction / Brute, Charred Firefang / Brigand, Blazing Succubus / Incubus, Inferno Intensity), Electric (Sparkriden, Shockwing, Sparkcharged, Voltmarked, Thunder Surger) and Shadow (Dark, Drifting and Stampeding Horror, Wretched, Smoldering, Decrepit Atrocity) (derived). One theme is drawn at random when the air scrubbers start (the retail rule is not known: the \"Some of them have random elements\" of the Shiphand Missions page, reference); wave 1 of a theme is not in the rows we can tell apart (Fire Establisher and Blazing Crewmen, Mr. Sparkles, the Websack: guesses); a wave cleared counts one (guess)"
    }
   ],
+  "collects": [
+   {
+    "id": "slank",
+    "start": {
+     "event": 390,
+     "objective": 1662,
+     "status": "active",
+     "count": 0
+    },
+    "difficulty": "veteran",
+    "creature": 69899,
+    "at": 49630,
+    "yaw": -0.827,
+    "activate": [
+     {
+      "event": 390,
+      "objective": 4712
+     },
+     {
+      "event": 390,
+      "objective": 4709
+     }
+    ],
+    "provenance": "guess",
+    "basis": "Objective 4709 (ActivateTargetGroup, TargetGroup of Creature2 69899, a part of 4712 \"Collect escaped Experiments from the stages of madness\", count 3) and the row's description \"Veteran Collect Phase 1\" (derived): veteran only. WorldLocation2 49630 is one of four places of 1 m in the middle of the lab (49630 to 49633) that no other row names (derived); that the experiments stood there is a guess, and so is that the first stage is the lab's first wave"
+   },
+   {
+    "id": "rockmite",
+    "start": {
+     "event": 390,
+     "objective": 1662,
+     "status": "active",
+     "count": 1
+    },
+    "difficulty": "veteran",
+    "creature": 69900,
+    "at": 49631,
+    "yaw": -0.843,
+    "activate": [
+     {
+      "event": 390,
+      "objective": 4712
+     },
+     {
+      "event": 390,
+      "objective": 4710
+     }
+    ],
+    "provenance": "guess",
+    "basis": "Objective 4710 (ActivateTargetGroup, TargetGroup of Creature2 69900, a part of 4712 \"Collect escaped Experiments from the stages of madness\", count 3) and the row's description \"Veteran Collect Phase 2\" (derived): veteran only. WorldLocation2 49631 is one of four places of 1 m in the middle of the lab (49630 to 49633) that no other row names (derived); that the experiments stood there is a guess, and so is that the second stage is the lab's second wave"
+   },
+   {
+    "id": "downgrazer",
+    "start": {
+     "event": 390,
+     "objective": 1662,
+     "status": "active",
+     "count": 2
+    },
+    "difficulty": "veteran",
+    "creature": 69901,
+    "at": 49632,
+    "yaw": -0.841,
+    "activate": [
+     {
+      "event": 390,
+      "objective": 4712
+     },
+     {
+      "event": 390,
+      "objective": 4711
+     }
+    ],
+    "provenance": "guess",
+    "basis": "Objective 4711 (ActivateTargetGroup, TargetGroup of Creature2 69901, a part of 4712 \"Collect escaped Experiments from the stages of madness\", count 3) and the row's description \"Veteran Collect Phase 3\" (derived): veteran only. WorldLocation2 49632 is one of four places of 1 m in the middle of the lab (49630 to 49633) that no other row names (derived); that the experiments stood there is a guess, and so is that the third stage is the lab's third wave"
+   }
+  ],
   "doors": [
    {
     "prop": 2801146,
@@ -2424,6 +2501,6 @@
    }
   ],
   "provenance": "guess",
-  "basis": "The lab's four waves and the air scrubbers' six, and the doors that open on the way; the rest of the mission is the event's own (the definition and the phases)"
+  "basis": "The lab's four waves and the air scrubbers' six, the doors that open on the way, and veteran's escaped experiments; the rest of the mission is the event's own (the definition and the phases)"
  }
 }
