@@ -46,8 +46,8 @@ defmodule BezgelorWorld.Zone.PassThrough do
   ## Units taken by touch
 
   A few units are not scenery the player passes through but things the player picks up by
-  touching them: the Algoroc Loftite Crystal (13120) and the Golden Plushie of the SuperMall's
-  Bargain Basement (68341). Such a unit is taken for everybody: the first player whose movement
+  touching them: the Algoroc Loftite Crystal (13120), the three purple ones high over Tremor Ridge (21265,
+  "Achievement Loftite Crystal") and the Golden Plushie of the SuperMall's Bargain Basement (68341). Such a unit is taken for everybody: the first player whose movement
   crosses it takes it, and it is despawned (`taken_by_touch?/1`). A unit that is `:gated` is taken
   only while an objective credits it (`BezgelorWorld.Zone.ActivityHooks.crediting/4`): a shopper
   who runs through the store before the count is open (or after it is done) takes nothing, and the
@@ -57,6 +57,10 @@ defmodule BezgelorWorld.Zone.PassThrough do
   floats in (about 1.0 m in the recordings) plus the player's own hit radius (1.0 m, the radius the
   zone gives a player), 2.0 m (designed, docs/design/designed-values.md). A unit taken by touch
   that is `gated?/1` has no key: a press of it (ClientActivateUnit) is ignored (`touch_only?/1`).
+
+  A Loftite Crystal gives its Pure Loftite Fragment to whoever takes it, with a quest that asks for it or
+  without (`gives/1`): the challenge Loftite Collector (40) is a collect challenge of that very item, and
+  after "Local Loftite Discoveries" (4523) the Town Mineralogist "will gladly accept any extra" ones.
 
   The Aquaplasm Sample (59003, "Aqua Hysteria" 9374) is the third: it hangs 23 m over an Ikthian Vent whose spell throws
   the player up past it, and a recording shows it burst as they reach it
@@ -75,13 +79,16 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @max_step 20.0
 
   # Units taken by touch, and whether an objective has to credit them for the touch to take them.
-  @taken_by_touch %{13_120 => :always, 68_341 => :gated, 59_003 => :gated}
+  @taken_by_touch %{13_120 => :always, 21_265 => :always, 68_341 => :gated, 59_003 => :gated}
   # Creatures whose trigger is a sphere of the unit's hit radius plus the player's own.
-  @touch_sphere [68_341]
+  @touch_sphere [68_341, 21_265]
   # Creatures whose trigger is a column of this radius, that far above and below them.
   @touch_column %{59_003 => {5.0, 2.0}}
+  # The Item2 a unit taken by touch gives whoever takes it.
+  @gives %{13_120 => 6998}
   # The ring a Golden Plushie floats in, measured in the recordings (about 1.0 m, +-0.4 m), and the
-  # player's own hit radius (1.0 m: the radius the zone gives a player): the touch sphere's radius.
+  # player's own hit radius (1.0 m: the radius the zone gives a player): the touch sphere's radius. (The purple
+  # crystal's model has a hit radius of 1.0 m too, Creature2ModelInfo 2531.)
   @touch_ring 1.0
   @player_radius 1.0
 
@@ -96,6 +103,10 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @doc "Is `creature_id` taken by touch and by nothing else (a press of it counts for nothing)?"
   @spec touch_only?(non_neg_integer()) :: boolean()
   def touch_only?(creature_id), do: gated?(creature_id)
+
+  @doc "The Item2 that creature `creature_id` gives whoever takes it by touch, quest or no quest, or nil."
+  @spec gives(non_neg_integer()) :: non_neg_integer() | nil
+  def gives(creature_id), do: Map.get(@gives, creature_id)
 
   @doc "The zone's pass-through units without the entry of unit `unit_id`: a plushie taken is not looked at again."
   @spec drop(map(), non_neg_integer()) :: map()

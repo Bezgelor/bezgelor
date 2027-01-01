@@ -988,6 +988,22 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The player took a unit of `creature_id` that gives item `item_id` to anybody
+  (`BezgelorWorld.Zone.PassThrough.gives/1`): one goes into the bags and flies there from `owner`, the
+  unit's guid. Nothing when a quest is short of the item: `activated/5` gives that one.
+  """
+  @spec found(map(), non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {map(), outbound()}
+  def found(info, creature_id, item_id, owner) do
+    if List.keymember?(quest_drops(info, creature_id), item_id, 0) do
+      {info, []}
+    else
+      {info, out} = perform(info, {:quest_drop, item_id, 1})
+      {info, out ++ collected_flight(info, owner, item_id, 1, out)}
+    end
+  end
+
+  @doc """
   The player's scanbot scanned a unit of `creature_id`: the steps done by scanning it count it
   (`BezgelorWorld.Quest.ScanSteps`), once per unit, as `activated/5` does a used one.
   """

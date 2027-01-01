@@ -9,6 +9,11 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalCreditTest do
   `BezgelorWorld.Zone.Instance.inert_units_credit/4` and despawns the spawn after it. A crossing
   credited again (while the spawn is still being removed) is a fragment too many.
 
+  A crystal gives its fragment without the quest too (GitHub #4093): the challenge Loftite Collector (40)
+  collects that item, and the Town Mineralogist takes "any extra" ones. The three purple crystals high over
+  the cliffs (Creature2 21265) are taken the same way, each a step of "This Crystal Better Be Worth It"
+  (achievement 857, GitHub #4095).
+
   A real character and inventory, so the fragment the crystal drops is counted where the player
   would hold it.
   """
@@ -16,6 +21,7 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalCreditTest do
 
   import BezgelorWorld.ScriptCase, only: [connection: 0, enter: 3, eventually: 2]
 
+  alias BezgelorWorld.Progress.ScriptedAwards
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -26,6 +32,8 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalCreditTest do
   @quest 3777
   @crystal 13_120
   @fragment 6998
+  @purple 21_265
+  @worth_it 857
   # Report 543's place among the cliffs' crystals.
   @reported {3587.0, -992.0, -4590.0}
 
@@ -105,6 +113,20 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalCreditTest do
     _ = Instance.info(zone)
   end
 
+  # A cast of the crystal's own still finishing holds its removal (`despawn_after_casts/4`
+  # waits up to @despawn_cast_wait_ms for it): the crossing is credited while the spawn is
+  # still in the world, which is the window a second packet can cross it in.
+  defp hold_removal(zone, crystal_guid) do
+    :sys.replace_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)), fn state ->
+      caster = %{
+        Caster.new()
+        | finishing: %{1 => %{due: false, held: false, children: 0, parent: nil}}
+      }
+
+      %{state | creature_casters: Map.put(state.creature_casters, crystal_guid, caster)}
+    end)
+  end
+
   defp join(zone, character, position) do
     {x, y, z} = position
 
@@ -166,21 +188,67 @@ defmodule BezgelorWorld.Zone.LoftiteCrystalCreditTest do
     assert eventually(fn -> gone?(zone, crystal_guid) end, 2_000)
   end
 
+  test "a crystal gives its fragment with no quest that asks for it", %{
+    zone: zone,
+    character: character
+  } do
+    MemoryStore.reset(character.id)
+    [%{entity: %{guid: crystal_guid}} | _] = crystals(zone)
+    position = spawn_position(zone, crystal_guid)
+    hold_removal(zone, crystal_guid)
+    guid = join(zone, character, position)
+
+    through(zone, guid, position)
+
+    assert eventually(fn -> fragments(character.id) == 1 end, 5_000),
+           "the crystal gave no fragment"
+
+    # And one only, while it is still being removed.
+    refute gone?(zone, crystal_guid), "the crystal went before the window could be crossed again"
+    away(zone, guid, position)
+    through(zone, guid, position)
+    assert fragments(character.id) == 1
+  end
+
+  test "a purple crystal is taken by jumping through it and counts for its achievement", %{
+    zone: zone,
+    character: character
+  } do
+    assert {:ok, %{achievementTypeId: 12, value: 3}} =
+             BezgelorData.Store.get_achievement(@worth_it)
+
+    assert ScriptedAwards.for_touch(@purple) == [@worth_it]
+
+    purple =
+      zone
+      |> Instance.creatures_in_range(@reported, 1_000.0)
+      |> Enum.filter(&(&1.entity.creature_id == @purple))
+
+    assert length(purple) == 3
+
+    Registry.register(BezgelorWorld.Progress.Registry, character.id, nil)
+    [%{entity: %{guid: crystal_guid}} | _] = purple
+    position = spawn_position(zone, crystal_guid)
+    guid = join(zone, character, position)
+    refute_received {:progress, {:scripted_step, @worth_it}}
+
+    through(zone, guid, position)
+
+    assert_receive {:progress, {:scripted_step, @worth_it}}, 5_000
+    assert eventually(fn -> gone?(zone, crystal_guid) end, 2_000)
+    assert fragments(character.id) == 0
+
+    # Gone: it does not count again.
+    away(zone, guid, position)
+    through(zone, guid, position)
+    refute_receive {:progress, {:scripted_step, @worth_it}}, 300
+  end
+
   test "a crystal still being removed is not credited again", %{zone: zone, character: character} do
     [%{entity: %{guid: crystal_guid}} | _] = crystals(zone)
     position = spawn_position(zone, crystal_guid)
 
-    # A cast of the crystal's own still finishing holds its removal (`despawn_after_casts/4`
-    # waits up to @despawn_cast_wait_ms for it): the crossing is credited while the spawn is
-    # still in the world, which is the window a second packet can cross it in.
-    :sys.replace_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)), fn state ->
-      caster = %{
-        Caster.new()
-        | finishing: %{1 => %{due: false, held: false, children: 0, parent: nil}}
-      }
-
-      %{state | creature_casters: Map.put(state.creature_casters, crystal_guid, caster)}
-    end)
+    hold_removal(zone, crystal_guid)
 
     guid = join(zone, character, position)
 
