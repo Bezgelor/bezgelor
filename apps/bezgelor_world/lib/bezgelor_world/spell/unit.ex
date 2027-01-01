@@ -351,6 +351,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
+      # A dummy, a hologram or a thing: no push or pull moves it (Spell.SupportEffects).
+      keeps_place?: BezgelorWorld.Zone.CreatureCombat.keeps_place?(creature_state),
       # The share of its time the next Taunt and Detaunt on it keep (`cc_next/1`).
       cc_next: cc_next(creature_state),
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).

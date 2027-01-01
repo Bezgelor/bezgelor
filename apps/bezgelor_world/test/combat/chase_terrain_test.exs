@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
 
   alias BezgelorCore.{AI, Entity}
   alias BezgelorData.Terrain
-  alias BezgelorWorld.Zone.{ChaseTerrain, CreatureCombat}
+  alias BezgelorWorld.Zone.{ChaseTerrain, CreatureCombat, Creatures}
 
   @tmp Path.join(System.tmp_dir!(), "bezgelor_chase_terrain_#{System.unique_integer([:positive])}")
   # World 51's map is "Eastern" (World.assetPath); the test writes its own Eastern.bzt.
@@ -117,6 +117,49 @@ defmodule BezgelorWorld.Combat.ChaseTerrainTest do
     {positions, _} = chase({100.0, -100.0, @z}, {126.0, ground(126.0), @z})
 
     assert depth(positions) < 0.7, "it went #{depth(positions)} m under the ground"
+  end
+
+  test "a creature that gives up walks home over the hill, not through it, to the very place it left" do
+    home = {100.0, -100.3, @z}
+    c = home |> creature() |> Map.put(:world_id, @world)
+    c = %{c | ai: AI.enter_combat(c.ai, @player)} |> CreatureCombat.entered_combat(home)
+    c = %{c | entity: %{c.entity | position: {140.0, -100.0, @z}}}
+
+    # Nobody is left to fight.
+    {positions, c} =
+      Enum.map_reduce(0..400, c, fn n, c ->
+        now = 1_000_000 + n * 50
+        c = if rem(n, 5) == 0, do: c |> CreatureCombat.tick(%{}, now) |> elem(0), else: c
+        {CreatureCombat.current_position(c, now), c}
+      end)
+
+    assert Enum.any?(positions, fn {x, _, _} -> abs(x - 120) < 2 end)
+    assert depth(positions) < 0.7, "it went #{depth(positions)} m under the ground"
+    assert c.ai.state == :idle
+    assert c.entity.position == home
+  end
+
+  test "a push into the hill ends on it; off the ground, over the ravine and without terrain it is as sent" do
+    into = {115.0, -100.0, @z}
+
+    push = fn world, from, to ->
+      {{:ok, guid}, cs} =
+        Creatures.spawn_dynamic(Creatures.new(world), %{
+          creature_id: 11_441,
+          position: Tuple.to_list(from)
+        })
+
+      cs = Creatures.pushed(cs, guid, to, 1_000_000)
+      cs.creatures[guid].entity.position
+    end
+
+    assert {115.0, y, @z} = push.(@world, {100.0, -100.0, @z}, into)
+    assert_in_delta y, ground(115.0), 0.3
+
+    over_ravine = {220.0, -100.0, @z}
+    assert push.(@world, {205.0, -100.0, @z}, over_ravine) == over_ravine
+    assert push.(@world, {100.0, -120.0, @z}, {115.0, -120.0, @z}) == {115.0, -120.0, @z}
+    assert push.(@no_file, {100.0, -100.0, @z}, into) == into
   end
 
   test "on a map with no terrain file the leg is the straight line" do
