@@ -143,6 +143,7 @@ defmodule BezgelorProtocol.RateLimit do
   @spec dispatch(map(), atom(), binary(), module()) :: term()
   def dispatch(state, opcode, payload, handler) do
     BezgelorProtocol.Inactivity.note(opcode)
+    BezgelorProtocol.SessionRecording.received(opcode, payload)
     state = if opcode == :client_entered_world, do: forget_decor(state), else: state
 
     cond do

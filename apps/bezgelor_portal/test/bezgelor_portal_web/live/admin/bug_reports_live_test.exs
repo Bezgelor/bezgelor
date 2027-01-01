@@ -39,7 +39,8 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLiveTest do
               "recent_casts" => [%{"ability" => "Rapid Strike", "ago_s" => 4, "target_guid" => 77}],
               "events" => [%{"at" => "2026-10-12T21:30:01Z", "type" => "combat.kill", "subject" => nil}],
               "log" => [%{"at" => "2026-10-12T21:30:02.123Z", "level" => "warning", "text" => "[Quest] something odd"}],
-              "unhandled" => []
+              "unhandled" => [],
+              "recording" => ["-4.0 s  the player casts spell 1 at unit 77", "-2.5 s  unit 77 dies"]
             }
           },
           overrides
@@ -115,6 +116,7 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLiveTest do
     assert has_element?(view, "#ctx-casts", "Rapid Strike")
     assert has_element?(view, "#ctx-events", "combat.kill")
     assert has_element?(view, "#ctx-log", "something odd")
+    assert has_element?(view, "#ctx-recording", "unit 77 dies")
 
     audit = Repo.one(from a in AdminAuditLog, where: a.action == "bugs.view_report" and a.target_id == ^r.id)
     assert audit.admin_account_id == admin.id

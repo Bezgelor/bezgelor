@@ -24491,6 +24491,11 @@ stored, the conversation, the tracker, the replies) is our design.
   to crafting, UI/Quest Tracker to quest, UI/Action Bar to combat, everything about art,
   audio, technical issues and the other UI panels to other). Why: so both doors give the
   same labels. Where: `Categories` (`@client`). Status: designed.
+- **The recording** (`/c bug record on`): the last 120 seconds, at most 1,500 messages of which the first 40 bytes are
+  kept (about 200 KB for a player who turned it on), one position a second, and the newest 1,000 lines in a report
+  (about 50 KB). Why: two minutes cover a fight or a quest step with what led to it; the row limit is for a crowded
+  fight, where the newest part says the most; 40 bytes hold the longest entry that is read. Off until the player turns
+  it on, and off again after a logout. Where: `BezgelorProtocol.SessionRecording`. Status: designed, to tune.
 - **A bare yes or no is not a description** (`!bug yes`, `ok`,
   `send`, `y`, `no`, `n` at the area, quest, problem, ability or description step): the
   words already kept stay, and the question is asked again with "Nothing is sent yet".

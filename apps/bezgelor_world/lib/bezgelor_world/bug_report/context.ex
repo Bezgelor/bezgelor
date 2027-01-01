@@ -18,6 +18,7 @@ defmodule BezgelorWorld.BugReport.Context do
   | `events` | game events of this character from the 60 seconds before (`Bezgelor.Events`) |
   | `log` | server log lines of this character, and server warnings, from the 60 seconds before |
   | `unhandled` | "Unhandled message" warnings and `packet.unhandled` events from the last 5 minutes |
+  | `recording` | the lines of the player's own recording (`/c bug record on`), nil without one |
 
   A target the instance knows only as a player is read from the entity lookup. Anything else
   (a creature, a pet, a prop) is read from the zone's creature state (`Instance.get_creature/2`):
@@ -74,7 +75,9 @@ defmodule BezgelorWorld.BugReport.Context do
 
   @doc """
   Capture the context of the player whose connection session is `session` (the connection's
-  `session_data`). `opts`: `:quest_id`, `:challenge_id`, `:ability_id`.
+  `session_data`). `opts`: `:quest_id`, `:challenge_id`, `:ability_id`, and `:recording`: `:now` takes the
+  player's recording as it is, `:held` as it was when the chat's questions began. Without it a recording is left
+  out: the player asked for it to go with their own reports, not with an error the add-on sends by itself.
   """
   @spec capture(map(), keyword()) :: map()
   def capture(session, opts \\ []) do
@@ -100,7 +103,8 @@ defmodule BezgelorWorld.BugReport.Context do
       "recent_casts" => casts(activity, now),
       "events" => events(character_id, now),
       "log" => log_lines(character_id, zone, now),
-      "unhandled" => unhandled(character_id, zone, now)
+      "unhandled" => unhandled(character_id, zone, now),
+      "recording" => recording(session, opts[:recording])
     }
     |> json_safe()
   end
@@ -133,6 +137,11 @@ defmodule BezgelorWorld.BugReport.Context do
   end
 
   # -- pieces -----------------------------------------------------------------------------
+
+  defp recording(_session, nil), do: nil
+
+  defp recording(session, which),
+    do: BezgelorProtocol.SessionRecording.lines(session[:entity_guid], held?: which == :held)
 
   defp character_info(session, character, player) do
     class = Map.get(character, :class)
