@@ -40,6 +40,8 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
   @blue_sparrow 1232
   @infestation_event 95
   @lashing_fiend 53_820
+  @scuttling_shredder 36_505
+  @lashing_horror 36_506
   @parasite 26_833
 
   setup_all do
@@ -317,9 +319,20 @@ defmodule BezgelorWorld.E2E.BossAbilities1520SessionTest do
     :ok = Instance.activity(zone, {:activate, @infestation_event, 4698})
     clients = Enum.map(clients, &GroupRun.move(&1, wl(16_400)))
 
-    # -- The Lashing Fiends (the Lashing Terror pack of the normal mode): Slashing Frenzy (5 s), Tainted Frenzy
-    # (9.5 s), Fetid Gnash (14 s), each a telegraph at the one it fights.
-    [fiend | _] = wait_alive(zone, [@lashing_fiend], 3)
+    # -- The Lashing Fiend (a Lashing Terror on normal), the last of the attack's three sets: the two before it go down
+    # first. Slashing Frenzy (5 s), Tainted Frenzy (9.5 s), Fetid Gnash (14 s), each a telegraph at the one it fights.
+    assert until(
+             fn ->
+               for c <- GroupRun.alive(zone, [@scuttling_shredder, @lashing_horror]),
+                   do: Instance.damage_creature(zone, c.entity.guid, killer, 100_000_000)
+
+               GroupRun.alive(zone, @lashing_fiend) != []
+             end,
+             "the attack's last set",
+             300
+           )
+
+    [fiend] = wait_alive(zone, [@lashing_fiend])
     f_guid = fiend.entity.guid
     kit = [39_866, 72_400, 72_401]
 

@@ -60,7 +60,7 @@ regeneration, absorption and critical buffs.
 Close three vents on the Blue Sparrow, board the X-82 cargo ship, seal six hull breaches (rescuing trapped shiphands), kill the Lumbering Parasites, find medical supplies, find and defend the medical bay,
 kill the Cyclopean Parasite. Optional: the rescue, healing four contaminated shiphands, six cargo containers, the 18 minute timer.
 
-Level 2: open vents contaminate (Bio Contamination) until closed; the medical bay is attacked in packs while its fiend lives; the Lumbering Parasite, Lashing Horror and Scuttling Shredder kits; the
+Level 2: open vents contaminate (Bio Contamination) until closed; the medical bay is attacked in three sets, one after the other, the fiend last; the Lumbering Parasite, Lashing Horror and Scuttling Shredder kits; the
 Cyclopean Parasite's abilities and health (32,993). The holdout's fiend is a veteran row; on normal a Lashing Terror stands in (designed). Not built: the Bartlett vignette, the explosive decompression,
 the corrupt vending machine (Creature2 36472, in no objective), the journals.
 
@@ -126,7 +126,7 @@ listed. Then, for each mission:
 
 1. Fragment Zero (`!instance enter 3180`, doors: Deradune, Algoroc, Ellevar, Celestion "Transport to Fragment Zero"): you feel light (low gravity); walk south to the first search; the ambush roots you
    for 6 s; follow the projections through the three wings; smash eggs (hatchlings come out); kill the five bosses (watch their telegraphs); talk to Hugo and run to the ship with him; the end window shows the medal.
-2. Infestation (`!instance enter 1232`; doors: Galeras and Auroria "Transport to Blue Sparrow"): the vents hurt until you close all three; breaches; parasites; the medical bay's waves; the Cyclopean Parasite.
+2. Infestation (`!instance enter 1232`; doors: Galeras and Auroria "Transport to Blue Sparrow"): the vents hurt until you close all three; breaches; parasites; the medical bay's three sets (veteran); the Cyclopean Parasite.
 3. Rage Logic (`!instance enter 1627`): board a speeder on the Positron and drive it through the lower hatch; you land on the asteroid with it; ragebots, thrusters, the factory, the relay, the teleporter, Axiom.
 4. Space Madness (`!instance enter 2149`): the airlock and the lab open as you come near; the lab's four waves follow one another; the livestock; the six waves of the air scrubbers (a theme and its boss); the engineering computer.
 5. Deep Space Exploration (`!instance enter 2188`): the doors open as you come near; gather and talk on the Starhelm; you are taken from place to place; the Steel Serpent; Riptide; the Starlab.

@@ -70,7 +70,7 @@ VENT_PLACES = [(1070943, (-5.154, -500.0, 30.836), 58.75, (-5.17, -498.87, 30.57
                (1070941, (-10.986, -500.0, 78.821), 121.62, (-11.09, -498.92, 78.27), [36505] * 4)]
 VENTS = [p for _, p, _, _, _ in VENT_PLACES]
 for k, (prop, p, yaw, measured, guards) in enumerate(VENT_PLACES):
-    v = b.add(7, 22493, p, yaw, basis='Objective 228 "Close the ship vents on the Blue Sparrow" (3, TargetGroup 2324 = Creature2 22493 "Vent") (derived); on area prop %d, the map\'s hinged vent of the same model (derived: the client\'s area files), where a community tester measured it in the client (reference); checklist entry %d (designed)' % (prop, k), prov='derived')
+    v = b.add(7, 22493, p, yaw, basis='Objective 228 (3, TargetGroup 2324 = Creature2 22493 "Vent") (derived); on area prop %d, the map\'s hinged vent of the same model (derived: the client\'s area files), where a community tester measured it in the client (reference); checklist entry %d (designed)' % (prop, k), prov='derived')
     v['quest_checklist_idx'] = k
     v['active_prop_id'] = prop
     # (created open: StandState 4, State1, as a door the client opens; the map's prop and a unit in StandState 3 are shut, a
@@ -79,7 +79,7 @@ for k, (prop, p, yaw, measured, guards) in enumerate(VENT_PLACES):
 # What comes in beside each vent is Scripts.InfestationShip's: a group mixed at random of Lashing Horrors and Scuttling
 # Shredders, never more than two shredders (a community tester on retail: https://youtu.be/TlsLQkC2tno?t=177).
 for p in JH_CONTAINERS:
-    b.add(0, 69877, p, 0.0, basis='Objective 4699 "Tag valuable cargo scattered around the ship" (6, TargetGroup 12593 = Creature2 69877 "Cargo Container") (derived); the place is a ' + JH_BASIS, prov='reference')
+    b.add(0, 69877, p, 0.0, basis='Objective 4699 (6, TargetGroup 12593 = Creature2 69877 "Cargo Container") (derived); the place is a ' + JH_BASIS, prov='reference')
 # The ship's three doors: Map/ShiphandInfestation places PRP_Shiphand_Door_000.m3 as area props 1070889 (the Blue Sparrow's
 # airlock to the cargo ship), 2209465 (Cargo Bay to the Medical Hallway) and 1070904 (the hallway to the Medical Bay) (derived:
 # the client's area files). Creature2 22494 "Shiphand Door - W1232 - Shiphand Infestation - Door" (CreationTypeEnum 4, display
@@ -150,27 +150,20 @@ pnl2['keep_height'] = True
 # Phase 3 (active:230): the medical supplies in the hallway, the contaminated shiphands.
 # Where a community tester measured it in the client (retail shows it there, 4 m from the archived Jabbithole sighting, on the
 # floor beside the map's own crate), kept at that height.
-sup = b.add(0, 22489, (-81.64, -525.28, 46.19), 183.2, basis='Objective 230 "Find Medical Supplies aboard the X-82 Cargo Ship" (TargetGroup 2323 = Creature2 22489 "Medical Supplies") (derived); there from the start (the client lets it be used only while 230 is active and 4698 is not: prerequisite 7404, derived); in the Medical Bay where a community tester measured it in the client (the archived Jabbithole sighting -78 -525 51 is 4 m off)', prov='reference')
+sup = b.add(0, 22489, (-81.64, -525.28, 46.19), 183.2, basis='Objective 230 (TargetGroup 2323 = Creature2 22489 "Medical Supplies") (derived); there from the start (the client lets it be used only while 230 is active and 4698 is not: prerequisite 7404, derived); in the Medical Bay where a community tester measured it in the client (the archived Jabbithole sighting -78 -525 51 is 4 m off)', prov='reference')
 sup['keep_height'] = True
 # The contaminated shiphands stand on the way back, in the Cargo Bay and the Cargo Dock: the five places of the archived
 # Jabbithole sightings (Contaminated Shiphand, level 19, faction 843); 231 counts four of them.
 JH_CONTAMINATED = [(-33.0, -515.0, 139.0), (-100.0, -512.0, 147.0), (-53.0, -514.0, 146.0), (-71.0, -497.0, 114.0), (3.0, -497.0, 111.0)]
 for p in JH_CONTAMINATED:
-    b.add(3, 23837, p, 0.0, basis='Objective 231 "Use medicine to heal Contaminated Shiphands" (derived; Exterminate, optional, 4); Creature2 23837 "Contaminated Shiphand" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a ' + JH_BASIS, prov='reference')
+    b.add(3, 23837, p, 0.0, basis='Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 "Contaminated Shiphand" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a ' + JH_BASIS, prov='reference')
 
 # The Medical Bay holds no pack (a community tester on retail).
 
-# Phase 5 (active:4698): the attack on the medical bay.
-b.add(5, 69871, off(HOLDOUT, 0.0, 8.0), facing(off(HOLDOUT, 0.0, 8.0), HOLDOUT), basis='Objective 4698 "Defeat the attack on medbay" (TargetGroup 12905 = Creature2 69871 "Lashing Fiend (Veteran) - Infestation Shiphand Holdout", at WorldLocation2 16400 r25) (derived); '
-      'the tables hold only the veteran fiend and veteran "Lashing Spawn" (69870): the normal version has none, so the normal mission uses three Lashing Terrors as the attack (designed, guess)',
-      prov='derived', role='boss', encounter='lashing_fiend', vet=69871)
-b.spawns[-1]['creature_id'] = {'normal': 53820, 'veteran': 69871}
-pack(5, HOLDOUT, [69870] * 5, 7.0, 'Creature2 69870 "Lashing Spawn (Veteran) - Infestation Shiphand Holdout" (faction 218, level 50: derived): the fiend\'s wave; the normal mission uses Lashing Terrors', prov='guess')
-for s in b.spawns[-5:]:
-    s['creature_id'] = {'normal': 53820, 'veteran': 69870}
+# The attack on the medical bay (active:4698) is the holdout of the shiphand block below.
 
 # Phase 6 (active:1500): the Cyclopean Parasite.
-b.add(6, 26833, BOSS_AT, 178.75, basis='Objective 1500 "Kill the Cyclopean Parasite aboard the X-82 Cargo Ship" (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); on the Blue Sparrow by the entrance, where a community tester placed it in the client (retail; the 166 Jabbithole sightings lie around it) and "grab the medical supplies and make your way back to the entrance" (reference: https://wildstar.fandom.com/wiki/Infestation)',
+b.add(6, 26833, BOSS_AT, 178.75, basis='Objective 1500 (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); on the Blue Sparrow by the entrance, where a community tester placed it in the client (retail; the 166 Jabbithole sightings lie around it) and "grab the medical supplies and make your way back to the entrance" (reference: https://wildstar.fandom.com/wiki/Infestation)',
       prov='derived', role='boss', encounter='cyclopean_parasite')
 
 # -- the event ----------------------------------------------------------------------------------------------------------------
@@ -187,7 +180,7 @@ CREDIT = {
     # 231 counts the shiphands healed with Administering Medicine (Spell4 29487): Scripts.InfestationShip advances it.
 }
 PHASE_ON = [{'phase': 7, 'on': 'active:228'}, {'phase': 3, 'on': 'active:231'},
-            {'phase': 5, 'on': 'active:4698'}, {'phase': 6, 'on': 'active:1500'}]
+            {'phase': 6, 'on': 'active:1500'}]
 b.definition = definition(
     EV, 'Infestation (shiphand, world 1232)',
     'designed. The 12 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); no objective carries the completes-the-event flag, so the event ends when every main objective has succeeded '
@@ -242,15 +235,15 @@ b.extra['shiphand'] = {
         'provenance': 'guess',
         'basis': ('Spell4 30461 "Toxic Fumes - Sky Change - W1232" (visual group 4662: the fumes seen) (derived) on whoever is aboard the Blue Sparrow (within 60 m of its vents) '
                   'while they are open (guess: no table says who casts it)')}],
-    'waves': [{
-        'id': 'medbay', 'creatures': [{'normal': 36506, 'veteran': 69870}, {'normal': 36505, 'veteran': 69870}], 'sites': [16400, 29168, 32901, 49452], 'pack': 3, 'cap': 9, 'radius': 6.0, 'every_ms': 14000, 'aggro': True,
-        'start': {'event': EV, 'objective': 4698, 'status': 'active'}, 'stop': {'event': EV, 'objective': 4698, 'status': 'succeeded'},
-        'provenance': 'guess',
-        'basis': ('Objective 4698 "Defeat the attack on medbay" (at WorldLocation2 16400 r25) is the veteran "Infestation Shiphand Holdout": Creature2 69870 "Lashing Spawn (Veteran)" are the fiend\'s waves and the 2015-09-29 notes say "(Veteran) The final boss of the medbay holdout will always properly spawn" (reference: '
-                  'https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded; derived: the rows); the normal mission has no rows of its own, so Lashing Horrors and Shredders attack in packs of three every 14 s while fewer than nine stand, '
-                  'until the fiend (a Lashing Terror on normal) is dead (guess)')}],
+    'holdouts': [{
+        'id': 'medbay', 'start': {'event': EV, 'objective': 4698, 'status': 'active'}, 'site': 16400, 'radius': 7.0, 'gap_ms': 3000, 'aggro': True, 'faction': 218,
+        'waves': [[{'creature': {'normal': 36506, 'veteran': 69873}, 'count': 2}, {'creature': {'normal': 36505, 'veteran': 69803}, 'count': 1}],
+                  [{'creature': {'normal': 36506, 'veteran': 69870}, 'count': 3}],
+                  [{'creature': {'normal': 53820, 'veteran': 69871}, 'count': 1}]],
+        'provenance': 'reference',
+        'basis': ('Objective 4698 (at WorldLocation2 16400 r25, TargetGroup 12905 = the Lashing Fiend 69871) is the veteran "Infestation Shiphand Holdout": the tables have the Deceased Guard 69873 and the Deceased Shiphand 69803 ("Holdout NPC", faction 843), the Lashing Spawn 69870 and the Lashing Fiend 69871 for it (derived). One set after the other, two guards and a shiphand, three spawns, the fiend: a player who knew retail (reference); the 2015-09-29 notes name the fiend as the last boss of this holdout (reference: https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded). The ring of 7 m, the 3 s between two sets and faction 218 for the dead crew, which attack, are ours (guess). The objective is the veteran mission\'s alone; the normal rows stand in where a test or a game master opens it on normal (designed)')}],
     'provenance': 'guess',
-    'basis': 'The vents\' fumes and the medical bay\'s waves; the rest of the mission is the event\'s own (the definition and the phases)',
+    'basis': 'The vents\' fumes and the medical bay\'s holdout; the rest of the mission is the event\'s own (the definition and the phases)',
 }
 
 b.trash = [

@@ -109,32 +109,47 @@ defmodule BezgelorWorld.Shiphand.InfestationTest do
 
 
   describe "Level 2: what else the mission does" do
-    test "the medical bay is attacked in waves until its fiend is dead" do
-      zone = zone()
+    # (veteran: Scripts.InfestationShip activates 4698 there after the supplies)
+    test "the medical bay is attacked by one set after the other: the dead crew, the spawns, the fiend" do
+      scripts = [{:map, :all, Infestation, nil}, {:public_event, [@event], Infestation.Event, nil}]
+      zone = start_zone(scripts: scripts, instance: %{kind: :expedition, owner: nil, difficulty: 1, defeated: []})
       player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_701)
       flush()
       assert eventually(fn -> event(zone, @event) end, 3_000)
       move(zone, player, wl(16_400))
-      for id <- [1005, 228, 1438, 230], do: :ok = activity(zone, {:advance, @event, id, 60})
-      # (on veteran Scripts.InfestationShip activates it after the supplies)
       :ok = activity(zone, {:activate, @event, 4698})
       await_status(zone, @event, 4698, :active)
 
-      # (the phases' own packs stand there too: the waves count only what they spawned)
-      standing = fn -> alive_of(zone, 36_506) + alive_of(zone, 36_505) end
-      before = standing.()
-      for _ <- 1..4, do: map_hook(zone, :on_timer, [{:wave, "medbay"}, nil])
-      assert eventually(fn -> standing.() == before + 9 end, 5_000)
-      map_hook(zone, :on_timer, [{:wave, "medbay"}, nil])
-      Process.sleep(200)
-      assert standing.() == before + 9, "the cap holds"
+      # {Deceased Guard, Deceased Shiphand, Lashing Spawn, Lashing Fiend} alive
+      standing = fn -> for id <- [69_873, 69_803, 69_870, 69_871], do: alive_of(zone, id) end
+      look = fn -> trigger(zone, "Infestation", :on_timer, [{:holdout, "medbay"}, nil]) end
 
-      kill_all(zone, [53_820])
+      comes = fn set ->
+        look.()
+        standing.() == set
+      end
+
+      assert eventually(fn -> comes.([2, 1, 0, 0]) end, 5_000), "the first set: #{inspect(standing.())}"
+
+      # one of the crew still stands: nobody else comes
+      kill_all(zone, [69_873])
+      assert eventually(fn -> standing.() == [0, 1, 0, 0] end, 3_000)
+      Process.sleep(3_500)
+      for _ <- 1..3, do: look.()
+      assert standing.() == [0, 1, 0, 0]
+
+      kill_all(zone, [69_803])
+      assert eventually(fn -> comes.([0, 0, 3, 0]) end, 10_000), "the second set: #{inspect(standing.())}"
+      assert %{status: :active} = objective(zone, @event, 4698)
+
+      kill_all(zone, [69_870])
+      assert eventually(fn -> comes.([0, 0, 0, 1]) end, 10_000), "the third set: #{inspect(standing.())}"
+      assert %{status: :active} = objective(zone, @event, 4698)
+
+      kill_all(zone, [69_871])
       await_status(zone, @event, 4698, :succeeded)
-      after_fiend = standing.()
-      map_hook(zone, :on_timer, [{:wave, "medbay"}, nil])
-      Process.sleep(200)
-      assert standing.() == after_fiend, "the fiend is dead: no more"
+      assert script_errors(zone) == []
+      assert_packets_accepted()
     end
   end
 
