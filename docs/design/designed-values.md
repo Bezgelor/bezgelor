@@ -32956,3 +32956,22 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Lancer Intercept (public event 287, Southern Auroria; GitHub #369)
+
+No capture or recording of the event is known. The client's rows name its steps and its parts, and captures of the zone have
+the stations, the ship's crew and the captain. Where: `BezgelorWorld.Scripts.LancerIntercept`,
+`public_event_definitions.json`. Test: `apps/bezgelor_world/test/bezgelor_world/scripts/lancer_intercept_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The start | Technician Bayliss's quest "What is going on here?" (7660) is handed in | `guess` | it has no steps, says "We need to intercept the Exile attack plans before it's too late!", and is refused to who is in this event (prerequisite 14685) |
+| The start for those who have handed it in | as they come into the Gold Legion Listening Post (WorldZone 2019), five minutes after the last run at the earliest | `guess` | the quest can be done once; the rest is the other open-world events' |
+| Who sees it, who takes part | everybody in the post (WorldZone 2019) or aboard; who does something for it takes part. After five minutes without such a player it ends without a result | `guess` | both lie in the event's own zone (848). Aboard it goes by the position: a capture has the crew on the bridge in zone 1547, which is not part of 848 |
+| Whom the stations and the teleporter serve | the Dominion | `guess` | the quest, the post and both calls are the Dominion's; an Exile sees the event |
+| What a message takes | one won window at a Decryption Station (37767, Spell4 40710), at any of the twelve, as often as one likes | `guess` | 24 messages and 12 stations; no row ties a message to a station |
+| The teleporter | Creature2 37793 at WorldLocation2 40213, for the time of the second step | `derived` | 40213 is that step's marker ("Make your way through the teleporter"); the creature's visibility asks for the step (prerequisite 14702) |
+| How near one has to come | 3 m from the effect, which hangs 1.9 m over the floor | `guess` | a step into it; the marker's own radius is 1 m and would not reach the floor |
+| Where it leads | WorldLocation2 29856, the ship's end 206 m from the bridge | `guess` | no row joins them; it is the one marker at that end, no other row uses it, and its facing looks along the ship |
+| Lancer Stonework | the captured one on the bridge; if he is dead as the step opens, another at WorldLocation2 29849 | `derived` / `guess` | the capture; 29849 is where the step's direction (706) leads, 1 m from him |
+| The way back | 15 s after the end, won or lost, everybody aboard is put on the floor where the teleporter stood (WorldLocation2 29888); who comes aboard or back into the game there later, at once | `guess` | the ship has no exit; the client has a spell named "TeleportFROMArkShip" (Spell4Base 24901) beside "TeleportToArkShip" (24900), neither with a Spell4; the time is for the captain's loot |
