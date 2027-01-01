@@ -16847,6 +16847,18 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   that it is free only as its field comes back (our choice). Each of the four is captured on a second platform too,
   empty and with no console; those are spawned shut and nothing lowers them. No recording of that quest was found.
   Where: `scripts/containment_fields.ex`. Status: derived (the pairing) / guess (the times, from 8600).
+- **The Eldan Primal Lock** (2026-12-31, issue 4111). High Henge's exo-lab in Galeras, after the Scientist mission
+  "ANALYSIS: Eldan Primal Lock" (709). From the client: the lock is "a pattern of primal energies" worked by the four
+  Eldan Buttons (Creature2 19627-19630) once the mission is done (text 182969, prerequisite 6210); four "Eldan Puzzle
+  Indicators" for fire, water, earth and air (19620, 19623-19625) and four world locations over the buttons
+  (14624-14627); the door (19618), and inside a Teleport Panel (19670), a Teleport Field (19671) and a Teleport Pad
+  (62739). No source shows the lock at work, so the rule is ours: the lock draws an order of the four buttons, the right
+  button lights its element, a wrong one puts all lights out, the fourth opens the door for 60 seconds, and then the lock
+  draws a new order. Lights nobody adds to go out after 2 minutes. Also ours: which light belongs to which button and
+  place (the order of their ids), that the lock is one for everybody there, and the way out: the panel lowers the field
+  for 30 seconds, and the pad in it leads back between the buttons (WorldLocation2 14584, the mission's place). Where:
+  `scripts/eldan_primal_lock.ex`. Status: derived (the pieces and what they belong to), designed (the rule, the times, the
+  pad's target).
 - **Exo-Lab 22's Dreg Room Door** (2026-12-13, issue 1550). Crimson Isle's Dreg Room Door (Creature2 33410,
   captured on map prop 1408750353303) is spawned shut. The keypad outside (33408, ClientSideInteraction 407,
   code 3734, the code in the journal "Dead Men Tell No Tales") opens it when the client answers the right code,
