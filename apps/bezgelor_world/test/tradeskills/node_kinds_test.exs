@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Tradeskills.NodeKindsTest do
   alias BezgelorWorld.Zone.{Creatures, Harvest}
 
   @moduletag :database
+  @moduletag :capture_log
   @moduletag timeout: 300_000
 
   @farside 1421
@@ -102,19 +103,21 @@ defmodule BezgelorWorld.Tradeskills.NodeKindsTest do
 
     pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone)
 
-    # The kinds were drawn when the zone loaded: on 87 places not always the likeliest one.
-    drawn =
+    # The kinds were drawn when the zone loaded: of 86 places some have the kind their row names and some another.
+    {:ok, data} = BezgelorData.Store.get_creature_spawns(@farside)
+
+    rows =
+      for %{kinds: _, position: p, creature_id: id} <- data.object_spawns, into: %{}, do: {p, id}
+
+    as_named =
       for c <- farming(zone, {3_000.0, -700.0, -4_000.0}, 20_000.0),
           is_map_key(c.spawn_def, :kinds),
-          do: c
+          do: c.entity.creature_id == Map.fetch!(rows, c.spawn_def.position)
 
-    assert length(drawn) > 80
+    assert length(as_named) == 86
 
-    likeliest =
-      for c <- drawn,
-          do: Enum.max_by(c.spawn_def.kinds, & &1.weight).creature_id == c.entity.creature_id
-
-    assert true in likeliest and false in likeliest
+    assert Enum.uniq(as_named) |> Enum.sort() == [false, true],
+           "no place has another kind than its row names"
 
     [finder, friend] =
       for name <- ["Finder", "Friend"] do

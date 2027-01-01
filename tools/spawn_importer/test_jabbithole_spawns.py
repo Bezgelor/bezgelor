@@ -579,6 +579,13 @@ class OneNode(unittest.TestCase):
         self.assertEqual(js.one_node(zone, self.tables()), {})
         self.assertEqual(self.stands(zone), before)
 
+    def test_a_kind_found_later_joins_the_others(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0))
+        js.one_node(zone, self.tables())
+        zone["object_spawns"] += self.zone((27959, 1, 5, 0))["object_spawns"]
+        js.one_node(zone, self.tables())
+        self.assertEqual(self.stands(zone), [(23293, 0, 5, 0, [23293, 23294, 27959])])
+
     def test_another_world_is_left_alone(self):
         zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), world_id=2997)
         self.assertEqual(js.one_node(zone, self.tables()), {})
