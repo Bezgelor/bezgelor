@@ -1394,7 +1394,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
         target: target,
         creature: creature_id,
         bit: checklist_bit(creature),
-        done_at: now + Scientist.scan_ms(bot.profile),
+        # (the scan's own time begins with the beam, `maybe_start_beam/5`; this is for a bot that never comes near)
+        done_at: now + Scientist.flight_ms() + Scientist.scan_ms(bot.profile),
         beam: nil
       }
 
@@ -1415,7 +1416,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   # The scan's look (#1297): once the bot is within the profile's scanAOERange of the unit, it casts
   # the scanbot scan visual on it (`Scientist.scan_visual_spell/0`), sent as a cast with no effect
   # (ServerSpellStart) to the players near the bot. `end_beam/4` ends it (ServerSpellGo with the unit
-  # as target, then ServerSpellFinish). Nothing of the scan's outcome depends on it.
+  # as target, then ServerSpellFinish). The scan's time runs from here on, so a unit far from the bot takes as long as a
+  # near one once the bot is there (#3521).
   defp maybe_start_beam(state, guid, %{scan: %{beam: nil} = scan} = bot, now, effect) do
     with %{entity: %{position: bot_pos}} <- Creatures.get(state.zone_creatures, bot.unit, now),
          %{entity: %{position: tpos}} <- Creatures.get(state.zone_creatures, scan.target, now),
@@ -1436,11 +1438,12 @@ defmodule BezgelorWorld.Zone.PathHooks do
       })
 
       h = hooks(state)
-      bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}}}
+      done_at = now + Scientist.scan_ms(bot.profile)
+      bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}, done_at: done_at}}
 
       state
       |> put(%{h | scanbots: Map.put(h.scanbots, guid, bot)})
-      |> open_bar(guid, bot, now, effect)
+      |> open_bar(guid, scan, effect)
     else
       _ -> state
     end
@@ -1450,18 +1453,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
   # A unit whose scan is a bar (`ScanSteps.bar/1`): the player casts the unit's own activate spell on it as the beam
   # starts, and the beam lasts the scan's whole time from then on, so that it does not end before the bar.
-  defp open_bar(state, guid, %{scan: scan} = bot, now, effect) do
+  defp open_bar(state, guid, scan, effect) do
     case ScanSteps.bar(scan.creature) do
       nil ->
         state
 
       spell ->
-        h = hooks(state)
-        bot = %{bot | scan: %{scan | done_at: now + Scientist.scan_ms(bot.profile)}}
-
-        state
-        |> put(%{h | scanbots: Map.put(h.scanbots, guid, bot)})
-        |> effect.(
+        effect.(
+          state,
           {:player_cast, guid, %{spell4_id: spell, target_id: scan.target, user_initiated: false}}
         )
     end

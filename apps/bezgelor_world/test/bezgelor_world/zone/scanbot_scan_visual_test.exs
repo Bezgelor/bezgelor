@@ -148,6 +148,26 @@ defmodule BezgelorWorld.Zone.ScanbotScanVisualTest do
            "the scanbot does not hover beside the fuel"
   end
 
+  # #3521: the scan's time began with the key, so the flight to a far unit used it up and the beam was soon over.
+  test "a far unit is scanned for the whole scan time once the scanbot is there" do
+    {x, y, z} = @fuel_place
+    {zone, guid} = scientist_at({x + 27.0, y, z}, 9_101_300)
+    {fuel, bot} = ready_to_scan(zone, guid)
+    start = spell_start(await_spell_start(@scan_visual, 8_000))
+    assert %{caster: ^bot, target: ^fuel} = start
+
+    began = System.monotonic_time(:millisecond)
+    await_go(start.cast, began + 8_000)
+    took = System.monotonic_time(:millisecond) - began
+    assert took >= Scientist.scan_ms(%{scanTimeMS: 3_200}) - 300, "the beam lasted #{took} ms"
+  end
+
+  # Waits for the ServerSpellGo of `cast`.
+  defp await_go(cast, deadline) do
+    left = max(deadline - System.monotonic_time(:millisecond), 1)
+    if cast_id(await_packet(:server_spell_go, left)) != cast, do: await_go(cast, deadline)
+  end
+
   test "a scanbot dismissed during a scan ends its visual without the cast going off" do
     {zone, guid} = scientist_at(@player_place, 9_101_298)
     {_fuel, _bot} = ready_to_scan(zone, guid)

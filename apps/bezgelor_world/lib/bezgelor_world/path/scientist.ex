@@ -51,6 +51,8 @@ defmodule BezgelorWorld.Path.Scientist do
   @default_profile 1
   # How far from the scanned unit the scanbot hovers (designed: inside every profile's scanAOERange).
   @scan_hover 3.0
+  # The longest a scan waits for the scanbot to come near its unit (designed).
+  @flight_ms 5_000
 
   @doc "Mission types a scan advances."
   def scan_types, do: [@scan, @scan_checklist, @field_study, @specimen_survey]
@@ -76,6 +78,12 @@ defmodule BezgelorWorld.Path.Scientist do
 
   @doc "Scan duration (ms) of a profile."
   def scan_ms(profile), do: max(Map.get(profile, :scanTimeMS, 3_200), 500)
+
+  @doc """
+  How long (ms) a scan waits for the scanbot to come within `scan_reach/1` of the unit. Its own time begins when the bot
+  is there. A bot that cannot get there (a unit far below its player) scans from where it is after this.
+  """
+  def flight_ms, do: @flight_ms
 
   @doc "Cooldown (ms) after a scan."
   def cooldown_ms(profile), do: max(Map.get(profile, :minCooldownTimeMs, 5_000), 0)
