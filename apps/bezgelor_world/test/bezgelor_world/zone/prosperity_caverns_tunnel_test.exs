@@ -5,9 +5,13 @@ defmodule BezgelorWorld.Zone.ProsperityCavernsTunnelTest do
   quest is inside Prosperity Caverns. It lands on the caverns' exit marker (WorldLocation2 37695); the caverns'
   'Tunnel' (45987) has no activate spell but a prompt, so the client presses it with ClientActivateUnit, and it
   lands on the tunnel's marker (47590). Exit units of `objective_teleports.json` (`BezgelorWorld.ObjectiveTeleports`).
+
+  Issue 4629: the Explorer's own way in, the Mining Drill (47856) of "Troubling Rumblings" (path mission 3044), led
+  nowhere, so its press completed the mission on the spot.
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.Path.MemoryStore, as: PathStore
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.Instance
 
@@ -50,6 +54,39 @@ defmodule BezgelorWorld.Zone.ProsperityCavernsTunnelTest do
     assert location.world_id == @world
     assert distance(location.position, {-2829.27, -1175.31, -2713.22}) < 0.5
   end
+
+  test "the Mining Drill takes an Explorer into Prosperity Caverns, where Troubling Rumblings is done",
+       %{id: id} do
+    PathStore.reset(id)
+    on_exit(fn -> PathStore.reset(id) end)
+    zone = start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
+    at = {-2050.7, -657.7, -2842.5}
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: at,
+        character: [level: 12, faction_id: 166, active_path: 3, world_zone_id: 37],
+        health: 10_000
+      )
+
+    collect_packets(200)
+
+    # The Explorer's click on a door without an activate spell: ClientActivateUnit.
+    Instance.activate_unit(zone, guid, unit(zone, 47_856, at), :plain, 0)
+
+    assert_receive {:teleport_to, location}, 8_000
+    assert location.world_id == @world
+    assert distance(location.position, {-2829.27, -1175.31, -2713.22}) < 0.5
+    refute rumblings_done?(id)
+
+    # The caverns (zone 2519), as the client reports them on arrival.
+    Instance.path(zone, guid, {:zone, 2519})
+    assert eventually(fn -> rumblings_done?(id) end, 3_000)
+  end
+
+  defp rumblings_done?(id),
+    do: match?(%{missions: %{3044 => %{completed: true}}}, PathStore.dump(id))
 
   test "the Prosperity Caverns 'Tunnel' (no activate spell, pressed with F) takes the player back out",
        %{id: id} do

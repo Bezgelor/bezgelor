@@ -15958,7 +15958,7 @@ messages; everything below is ours.
   the door, not at the press nor at the arrival, but 1.4 s after the first step off the arrival pad, 8 to 12 m from its middle.
   So 1304 alone waits for 8 m of walking (status: guess, one recording; the client reports the inside zone on the pad already, so the
   zone's border does not explain it); the other rooms were not measured and some may be smaller, so theirs are done at the arrival; every destination the server has for such an entrance lies in that zone (694, 788, 884, 1130,
-  1131, 1167, 1304, 1335, 1344), and doors with no entrance placed in the world (704, 1519, 1664, 1688, 2210, 2281, 2338, 2379, 3244) can be
+  1131, 1167, 1304, 1335, 1344, 3044), and doors with no entrance placed in the world (704, 1519, 1664, 1688, 2210, 2281, 2338, 2379, 3244) can be
   completed by it. Not for the three whose zone is the open country they stand in (1339, 1759, 2299): the row's surface marker
   lies in it and it has not the flag 0x8 of a cave or room. An entrance from which the server takes nobody anywhere still completes its mission (the Lost Caverns'
   floors, 897). Status: reference (1304), derived (the others). Where: `Path.Explorer.door_inside?/2`.
@@ -17431,6 +17431,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   activate spell only (a unit with one moves the player on its cast, never twice). No quest gate. Provenance
   derived. Where: `objective_teleports.json` (hand-written entries), `Zone.Instance` (`plain_exit_unit/3`),
   `Zone.ProsperityCavernsTunnelTest`. Status: designed.
+  The Explorer's own way in, the Mining Drill (47856) of "Troubling Rumblings" (path mission 3044), lands there too
+  (2027-01-01, #4629). PathExplorerDoorEntrance 132 pairs it with 45987, but the `explorer_door` rule leaves a pair out when
+  one of its units has a hand-written entry, so the drill led nowhere and its use completed the mission on the spot.
+  It has no activate spell and no prompt, so walking up to it takes a player in as well. Status: derived; not
+  checked in a client.
 - **Objective teleports: the Sylvan Glade Spider Burrow into Shadow Queen's Den** (2026-12-13). The same shape as
   the doors above (player report 2138: the burrow did nothing). The surface unit (Creature2 48214, "Spider Burrow -
   Surface Entrace - DJU", activate text "Entering") and the den's unit (48215, "Spider Burrow - Micro Exit - DJU",

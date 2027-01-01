@@ -877,6 +877,16 @@
    "derived": "WorldLocation2 37695, the client's exit marker of WorldZone 2519 (Prosperity Caverns), 517 m under the tunnel; the caverns' exit unit 'Tunnel' (Creature2 45987, the inside unit PathExplorerDoorEntrance 132 pairs with the Explorer's Mining Drill 47856) stands 3.9 m from it, and so does the quest's giver and receiver, Protostar Junior SRAC (45745). 8785's QuestDirections (2268 to 2271) point at the tunnel's marker (WorldLocation2 47590) from outside the caverns and at markers in zone 2519 inside. The tunnel's activate spell (Spell4 1817) is Activate only, and no PathExplorerDoorEntrance row names this alternate door, so neither the client data nor the explorer_door rule moves the player. No quest gate."
   },
   {
+   "creature": 47856,
+   "quest": null,
+   "label": "EXPLORATION: Troubling Rumblings (path mission 3044): the Explorer's Mining Drill in Ellevar into Prosperity Caverns",
+   "to": {
+    "world_location": 37695
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 37695, the client's exit marker of WorldZone 2519 (Prosperity Caverns), 3.9 m from the caverns' 'Tunnel' (Creature2 45987). PathExplorerDoorEntrance 132 pairs the drill with that unit and names 2519 as the door's inside zone. The explorer_door rule leaves the pair out because the Tunnel has its own entry here, for quest 8785. The drill has no activate spell, no prompt and no animation prerequisite, so walking up to it does the same as the Explorer's press. The way back lands 18 m from the drill. No quest gate."
+  },
+  {
    "creature": 45987,
    "quest": null,
    "label": "Prosperity Caverns, the way back: the 'Tunnel' (the Explorer door's inside unit)",
