@@ -66,7 +66,12 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
             (Map.get(row, :targetGroupIdRewardPane) || 0) != objective.target_group,
             do: {quest.id, objective.id}
 
-      assert Enum.sort(changed) == [{6499, 10_069}, {6499, 10_070}, {6499, 10_071}, {6499, 16_164}]
+      assert Enum.sort(changed) == [
+               {6499, 10_069},
+               {6499, 10_070},
+               {6499, 10_071},
+               {6499, 16_164}
+             ]
     end
   end
 
@@ -83,17 +88,21 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
       {:ok, zone: zone}
     end
 
-    test "one chest after the other stands at the one place of its camp, and each one solved does its step", %{zone: zone} do
+    test "one chest after the other stands at the one place of its camp, and each one solved does its step",
+         %{zone: zone} do
       for camp <- [@dominion, @exile] do
-        # (A chest stands there for who has not taken the quest. It does not open.)
+        # (A chest stands there for who has not taken the quest. It does not open. They go: they would hear the giver too.)
         passer_by = player(zone, camp, nil)
         assert in_view(passer_by) == [hd(camp.chests)]
         ClientGate.refute_offered(zone, passer_by.guid, chest(passer_by))
+        Instance.leave(zone, passer_by.guid)
 
         c = player(zone, camp, [0, 0, 0, 0])
 
         for {id, index} <- Enum.with_index(camp.chests) do
-          assert in_view(c) == [id], "step #{index} of #{camp.quest} shows #{inspect(in_view(c))}, not #{id}"
+          assert in_view(c) == [id],
+                 "step #{index} of #{camp.quest} shows #{inspect(in_view(c))}, not #{id}"
+
           stands_at_the_marker(c)
           solve(c, index, @solved)
           assert_steps(c, List.duplicate(1, index + 1) ++ List.duplicate(0, 3 - index))
@@ -109,7 +118,8 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
       assert script_errors(zone) == []
     end
 
-    test "a wrong color or a closed window counts nothing, and the same chest can be tried again", %{zone: zone} do
+    test "a wrong color or a closed window counts nothing, and the same chest can be tried again",
+         %{zone: zone} do
       c = player(zone, @dominion, [1, 0, 0, 0])
 
       for answer <- [@failed, @closed] do
@@ -124,7 +134,8 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
       assert_steps(c, [1, 1, 0, 0])
     end
 
-    test "a quest saved with a count for the last step goes through the first three, and is done", %{zone: zone} do
+    test "a quest saved with a count for the last step goes through the first three, and is done",
+         %{zone: zone} do
       c = player(zone, @dominion, [0, 0, 0, 1])
 
       for {id, index} <- @dominion.chests |> Enum.take(3) |> Enum.with_index() do
@@ -147,7 +158,9 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
       assert {in_view(first), in_view(third)} == {[51_395], [29_882]}
     end
 
-    test "no chest of the Exiles stands in the camp of the Dominion, nor the other way round", %{zone: zone} do
+    test "no chest of the Exiles stands in the camp of the Dominion, nor the other way round", %{
+      zone: zone
+    } do
       for {camp, other} <- [{@dominion, @exile}, {@exile, @dominion}] do
         assert standing(zone, camp, camp.chests) == Enum.sort(camp.chests)
         assert standing(zone, camp, other.chests) == []
@@ -175,9 +188,22 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
     on_exit(fn -> MemoryStore.reset(id) end)
 
     if objectives,
-      do: MemoryStore.save_quest(id, %{id: camp.quest, state: 1, flags: 2, objectives: objectives, reset: nil})
+      do:
+        MemoryStore.save_quest(id, %{
+          id: camp.quest,
+          state: 1,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
 
-    guid = enter(zone, connection(), id: id, position: beside(camp), character: [level: 34, faction_id: camp.faction])
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: beside(camp),
+        character: [level: 34, faction_id: camp.faction]
+      )
+
     c = %{zone: zone, id: id, guid: guid, camp: camp}
     packets_so_far(zone, guid)
     c

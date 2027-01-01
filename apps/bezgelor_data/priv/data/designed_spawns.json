@@ -76584,12 +76584,12 @@
    "creature_id": 28821,
    "entity_type": 10,
    "position": [
-    3455.639,
+    3457.852,
     -739.042,
-    -5521.079
+    -5523.106
    ],
    "rotation": [
-    0.0,
+    3.134995,
     0.0,
     0.0
    ],
@@ -76601,7 +76601,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 9488 marker WorldLocation2 22223 (activate of 1)",
+   "basis": "objective 9488 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -76609,12 +76609,12 @@
    "creature_id": 28822,
    "entity_type": 10,
    "position": [
-    3458.114,
+    3457.852,
     -739.042,
-    -5526.094
+    -5523.106
    ],
    "rotation": [
-    0.0,
+    3.134995,
     0.0,
     0.0
    ],
@@ -76626,7 +76626,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 16162 marker WorldLocation2 22223 (activate of 1)",
+   "basis": "objective 16162 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -76634,12 +76634,12 @@
    "creature_id": 51377,
    "entity_type": 10,
    "position": [
-    3460.852,
+    3457.852,
     -739.042,
     -5523.106
    ],
    "rotation": [
-    0.0,
+    3.134995,
     0.0,
     0.0
    ],
@@ -76651,7 +76651,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6167,
    "role": "activate",
-   "basis": "objective 9486 marker WorldLocation2 22223 (activate of 1)",
+   "basis": "objective 9486 marker WorldLocation2 22223 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 22223) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -77184,12 +77184,12 @@
    "creature_id": 29880,
    "entity_type": 10,
    "position": [
-    3580.748,
+    3577.748,
     -737.508,
     -5367.076
    ],
    "rotation": [
-    0.0,
+    -0.720066,
     0.0,
     0.0
    ],
@@ -77201,7 +77201,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10069 marker WorldLocation2 23104 (activate of 1)",
+   "basis": "objective 10069 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -77209,12 +77209,12 @@
    "creature_id": 29881,
    "entity_type": 10,
    "position": [
-    3575.536,
+    3577.748,
     -737.508,
-    -5365.05
+    -5367.076
    ],
    "rotation": [
-    0.0,
+    -0.720066,
     0.0,
     0.0
    ],
@@ -77226,7 +77226,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10070 marker WorldLocation2 23104 (activate of 1)",
+   "basis": "objective 10070 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -77234,12 +77234,12 @@
    "creature_id": 29882,
    "entity_type": 10,
    "position": [
-    3578.01,
+    3577.748,
     -737.508,
-    -5370.065
+    -5367.076
    ],
    "rotation": [
-    0.0,
+    -0.720066,
     0.0,
     0.0
    ],
@@ -77251,7 +77251,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1)",
+   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
@@ -77259,12 +77259,12 @@
    "creature_id": 51395,
    "entity_type": 10,
    "position": [
-    3579.573,
+    3577.748,
     -737.508,
-    -5364.695
+    -5367.076
    ],
    "rotation": [
-    0.0,
+    -0.720066,
     0.0,
     0.0
    ],
@@ -77276,7 +77276,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 16164 marker WorldLocation2 23104 (activate of 1)",
+   "basis": "objective 16164 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the marker itself (WorldLocation2 23104) and turned as it is, as all four of the camp: a recording of the Exiles' quest shows one chest at one place (https://www.youtube.com/watch?v=H-1zX9YuJsM&t=11), and Jabbithole's users saw one in each camp, within a metre of this (https://datacube.nexus/#/creatures/802; #4524)",
    "provenance": "derived"
   },
   {
