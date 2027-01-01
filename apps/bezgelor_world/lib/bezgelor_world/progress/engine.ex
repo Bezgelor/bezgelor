@@ -438,8 +438,10 @@ defmodule BezgelorWorld.Progress.Engine do
   @spec probes(tuple()) :: [Achievements.probe()]
   def probes({:kill, creature_id, faction, _place}), do: probes({:kill, creature_id, faction})
 
+  # (a creature's checklist row may name it twice, in objectId and in objectIdAlt: "I Like it Rare:
+  # Deradune", 3437, does for Arianna's Sentry and Arianna's Assassin)
   def probes({:kill, creature_id, _faction}) do
-    [{:kill_creature, creature_id, 0, 1}] ++
+    [{:kill_creature, creature_id, creature_id, 1}] ++
       for group <- Targets.groups(creature_id), do: {:kill_group, group, 0, 1}
   end
 
