@@ -1139,6 +1139,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@stand_in_reaches",
+     "ids": [
+      20258,
+      20293
+     ],
+     "issue": "#3182",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): how near the two units of Following the Elder Voices 5119 count, the voice 20258 and the sapling 20293. Neither has an activate spell, a prompt or an item used on it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "event_matches?(%{id: @horn_step}",
      "ids": [
       10304
