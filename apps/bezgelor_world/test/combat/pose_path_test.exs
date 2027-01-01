@@ -75,6 +75,19 @@ defmodule BezgelorWorld.Combat.PosePathTest do
     assert type != 24
   end
 
+  test "carried as it is turned, a unit keeps its rotation, the roll too; else it looks where its samples say" do
+    turned = {2.141833, -1.556611, 2.706461}
+    arrow = put_in(unit().entity.rotation, turned)
+    samples = [{0, {0.0, 0.0, 0.0}, {0.0, 6.0, 0.0}}, {2_500, {0.0, 6.0, 0.0}, {0.0, 6.0, 0.0}}]
+
+    c = CreatureCombat.script_pose(arrow, samples, 0, still: true, as_turned: true)
+    assert c.entity.rotation == turned
+    assert close?(CreatureCombat.current_position(c, 1_250), {0.0, 3.0, 0.0})
+
+    assert CreatureCombat.script_pose(arrow, Enum.take(samples, 1), 0, as_turned: true).entity.rotation == turned
+    assert {_, _, +0.0} = CreatureCombat.script_pose(arrow, samples, 0, still: true).entity.rotation
+  end
+
   # The first command sent to the unit's viewer: {type, the 32 bits after it}. 24 is SetState.
   defp first_command do
     assert_receive {:"$gen_cast", {:send_packet, :server_entity_command, data}}
