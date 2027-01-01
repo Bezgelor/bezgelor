@@ -1088,6 +1088,35 @@
    "derived": "The same recording, 2:07 to 2:10: the player presses the panel and stands on the ledge a few metres from the panel in (26475), in sight of it; WorldLocation2 19748 is the one marker there that is not the panel itself (3.9 m from it, zone 2878)."
   },
   {
+   "creature": 34620,
+   "quest": null,
+   "label": "STAKING CLAIM: Celestion (path mission 1872), Exo-Site N22: the Energy Switch on the upper ledge, across to the pillar of the claim",
+   "to": {
+    "world_location": 26901,
+    "loading_screen": false
+   },
+   "provenance": "guess",
+   "derived": "WorldLocation2 26901 is the claim's own place (PathExplorerNode 412), on top of a pillar 92 m above the floor; the smaller Energy Switch 35863 stands 9.6 m from it, this one on the ledge 86 m away. Both cast Spell4 38586, which shows something for 30 s (events 12505, 12165 and 12506) that no table names and the map has no prop for: most likely a bridge between the two."
+  },
+  {
+   "creature": 35863,
+   "quest": null,
+   "label": "STAKING CLAIM: Celestion (path mission 1872), Exo-Site N22: the small Energy Switch on the claim's pillar, back to the upper ledge",
+   "to": {
+    "world_id": 51,
+    "zone_id": 1776,
+    "position": [
+     3039.0,
+     -889.06,
+     -1599.2
+    ],
+    "yaw": 90.0,
+    "loading_screen": false
+   },
+   "provenance": "guess",
+   "derived": "beside the other Energy Switch (34620 at 3042.0, -888.9, -1599.2), 3 m from it on the same floor; see the entry of 34620."
+  },
+  {
    "creature": 40754,
    "quest": null,
    "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
