@@ -56,7 +56,8 @@ defmodule BezgelorWorld.Warmup do
     {:quest_salvage, &BezgelorWorld.Crafting.QuestSalvage.warm/0},
     {:combat_training_room, &BezgelorWorld.Scripts.CombatTrainingRoom.warm/0},
     {:instances, &BezgelorData.Instances.warm/0},
-    {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0}
+    {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0},
+    {:next_quests, &BezgelorWorld.NextQuests.warm/0}
   ]
 
   @doc false

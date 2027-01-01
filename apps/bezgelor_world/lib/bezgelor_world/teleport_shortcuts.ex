@@ -971,6 +971,18 @@ defmodule BezgelorWorld.TeleportShortcuts do
     |> Map.new(fn {id, worlds} -> {id, Enum.uniq(worlds)} end)
   end
 
+  @doc """
+  Every place the creatures of `ids` stand, captured and designed: `[%{creature_id, world_id, area_id,
+  position}]` (`area_id` 0 when the unit names no zone).
+  """
+  @spec places([non_neg_integer()]) :: [map()]
+  def places(ids) do
+    ids
+    |> MapSet.new()
+    |> spawns_of()
+    |> Enum.map(&Map.take(&1, [:creature_id, :world_id, :area_id, :position]))
+  end
+
   @doc "A world's name for players (`Celestion`), or `world <id>`."
   @spec world_name(non_neg_integer()) :: String.t()
   def world_name(world_id), do: world_label(world_id)

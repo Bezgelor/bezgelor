@@ -42,6 +42,7 @@ defmodule BezgelorWorld.CommandPermissions do
     {"where", :public, []},
     {"leave", :public, []},
     {"why", :public, []},
+    {"next", :public, []},
     {"known", :public, []},
     {"progress", :public, []},
     {"guess", :public, []},

@@ -15,6 +15,7 @@ for everyone").
 | `/c leave` | Out of the dungeon, adventure or expedition the player is in, at once, to where they entered | `BezgelorWorld.Instances.Leave` |
 | `!why [number \| words]` | Says in plain words why a quest, creature, object, ability or item does not work | `BezgelorWorld.Why.*` |
 | `!why quest [id] [step] [details]` | A quest step by step: what each step counts, what it waits for, where its units are, its known issues | `BezgelorWorld.Why.Objective` |
+| `/c next` | Where the next quests for the player's level are | `BezgelorWorld.NextQuests` |
 | `!known [id]` | The known issues of the player's quests (beads staff marked `known-issue`) | `BezgelorWorld.BugReport.KnownIssues` |
 | `!progress` | Says how far along the place is and what is a guess | `BezgelorWorld.Guess` |
 
@@ -227,6 +228,21 @@ the next `!bug` offers that quest first and files the step and answer with the r
 `Known issue:` and `Workaround:` text staff wrote on the bead, the `GM workaround:` only for
 accounts that may complete a quest by command: quests.modify, or the tester tools key (tester.tools),
 so testers see it too. See docs/design/bug-reports.md ("Known issues").
+
+## `/c next`: where the next quests are
+
+For a player who has done what there was and does not know where to go. The answer names, in this order:
+
+1. the finished quests to hand in, with who takes each;
+2. the quests open to the player in the region they are in, the nearest first, with the giver, the distance and
+   the direction;
+3. up to three other regions with quests for their level, with the number, the levels and one to start with.
+
+A quest is open when `QuestLog.accept/3` would give it to the player with a giver in view, so the answer follows
+every rule of the accept and adds none. The giver must stand in the open world and must not be hostile to the
+player. The regions are the top maps of the client (`BugReport.Context.world_name/2`). The level range and the
+lengths of the lists are ours (designed-values.md, "Player commands for everyone"). The command changes nothing
+and records nothing. A screen of the Field Kit for the same answer is open.
 
 ## `!progress`: how far along is this?
 
