@@ -18,9 +18,8 @@ defmodule BezgelorWorld.Spell.PlayerGoTimingTest do
   # 300 ms after the cast goes off; a stance change sets it off, nobody presses it.
   @remove_stance 50203
   @remove_stance_delay 300
-  # "Medic - Core Decay" (Spell4 42578): a VitalModifier row due 3 s after the cast goes off.
+  # "Medic - Core Decay" (Spell4 42578): one VitalModifier row, every 3 s and 3 s late.
   @core_decay 42578
-  @core_decay_delay 3000
 
   @unit %{
     guid: 0x2000_0001,
@@ -59,7 +58,10 @@ defmodule BezgelorWorld.Spell.PlayerGoTimingTest do
 
   test "a spell set off for the player waits for its delay, as before 1.1.1" do
     assert go_at(%{spell4_id: @remove_stance, user_initiated: false}) == @remove_stance_delay
-    assert go_at(%{spell4_id: @core_decay, user_initiated: false}) == @core_decay_delay
+  end
+
+  test "a row that ticks waits its delay by itself, not with its spell" do
+    assert go_at(%{spell4_id: @core_decay, user_initiated: false}) == 0
   end
 
   test "a creature's cast waits" do

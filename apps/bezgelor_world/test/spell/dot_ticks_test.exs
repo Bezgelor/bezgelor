@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
       seven ticks.
     * Esper Pyrokinetic Flame, Spell4Base 22282, Spell4 36821. Its Proxy row 171794 casts
       the field spell 43973 (6 s) at the foes, and 43973 has a Damage row 100978 (magic,
-      1000 ms, flag 0x2, no durationTime: six ticks) and a Heal Proxy row 171809 (950 ms)
+      1000 ms, flag 0x2, no durationTime: seven ticks, the first as it lands) and a Heal Proxy row 171809 (950 ms)
       casting 36822, which proxies the Heal 71014: the allies in its 10 m circle are healed
       every tick. Its game Tier 4 (tier index 5, Spell4 61122) proxies 61146, whose Damage
       row 148611 is the same 1 s DoT with the T4 amounts and whose row 213177 casts the Proc
@@ -92,9 +92,10 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
   defp player_health(ctx, player), do: player(ctx.zone, player).health
   defp now_ms, do: System.monotonic_time(:millisecond)
 
-  # The creature's health each time it changed (oldest first), once it changed `ticks` times.
-  defp damage_ticks(ctx, mob, ticks) do
-    collect(now_ms() + ticks * 1_000 + 3_000, [creature_health(ctx, mob)], fn seen ->
+  # The creature's health each time it changed (oldest first), once it changed `ticks` times. A field hits as it lands,
+  # maybe before the first look here: its test gives the health `from` before the cast.
+  defp damage_ticks(ctx, mob, ticks, from \\ nil) do
+    collect(now_ms() + ticks * 1_000 + 3_000, [from || creature_health(ctx, mob)], fn seen ->
       seen = Enum.dedup(seen ++ [creature_health(ctx, mob)])
 
       if length(seen) > ticks,
@@ -164,9 +165,12 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
 
   test "Atomic Surge damages every second for its 4 s", ctx do
     {player, mob} = fight(ctx, 1, 1)
+    before = creature_health(ctx, mob)
     cast_spell(ctx, player, @atomic_surge, mob)
 
+    # The burn is on the foe with the ability's own hit, and ticks a second later for the first time.
     assert [{@atomic_surge_dot, 1_000}] = wait_dot(ctx, mob, [@atomic_surge_dot])
+    eventually(fn -> creature_health(ctx, mob) < before end, 900, "Atomic Surge itself did not hit")
     healths = damage_ticks(ctx, mob, 4)
     assert healths == Enum.sort(healths, :desc)
     no_more_ticks(ctx, mob, healths)
@@ -178,7 +182,7 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
     cast_spell(ctx, player, @unsteady_miasma, mob, ground: ahead(@pos, 0.0, 4.0))
 
     assert [{@unsteady_miasma_field, 1_000}] = wait_dot(ctx, mob, [@unsteady_miasma_field])
-    healths = damage_ticks(ctx, mob, 3)
+    healths = damage_ticks(ctx, mob, 3, 1_000_000)
     assert healths == Enum.sort(healths, :desc)
     no_more_ticks(ctx, mob, healths)
     assert_consistent(ctx.zone)
@@ -203,22 +207,23 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
     ally = enter_player(ctx.zone, 5, position: ahead(@pos, 0.0, 5.0), class: 1, level: 20)
     for vital <- 0..30, do: Instance.change_vital(ctx.zone, ally, vital, 1_000)
     set_player_health(ctx.zone, ally, div(player(ctx.zone, ally).max_health, 2))
+    before = {creature_health(ctx, mob), player_health(ctx, ally)}
     cast_spell(ctx, player, @pyrokinetic_flame, mob, ground: ahead(@pos, 0.0, 4.0))
 
     assert [{@pyrokinetic_flame_damage, 1_000}] = wait_dot(ctx, mob, [@pyrokinetic_flame_damage])
 
-    # Six ticks of the damage and, every 950 ms over the same 6 s, a heal on the ally (each
-    # far larger than its own health regeneration between two samples): six heals, both
-    # watched in one pass so neither is missed.
-    {healths, heals} = damage_and_heals(ctx, mob, ally, 6)
+    # Seven ticks of the damage, the first as the field lands, and, every 950 ms from the same
+    # moment, a heal on the ally (each far larger than its own health regeneration between two
+    # samples): seven heals, both watched in one pass so neither is missed.
+    {healths, heals} = damage_and_heals(ctx, mob, ally, 7, before)
 
-    assert length(healths) == 7,
+    assert length(healths) == 8,
            "the field damaged #{length(healths) - 1} times: #{inspect(healths)}"
 
     assert healths == Enum.sort(healths, :desc)
 
-    assert heals == 6,
-           "the Heal Proxy 171809 (950 ms over the 6 s field) healed the ally #{heals} times, not 6"
+    assert heals == 7,
+           "the Heal Proxy 171809 (950 ms over the 6 s field) healed the ally #{heals} times, not 7"
 
     no_more_ticks(ctx, mob, healths)
     assert_consistent(ctx.zone)
@@ -227,10 +232,10 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
   # The creature's health samples until they changed `ticks` times and the ally's health
   # samples for one second past the last of them, as a `{healths, heals}` pair (`heals`: the
   # rises of more than 50 health, each heal far larger than the regeneration between samples).
-  defp damage_and_heals(ctx, mob, ally, ticks) do
+  defp damage_and_heals(ctx, mob, ally, ticks, {health, ally_health}) do
     deadline = now_ms() + ticks * 1_000 + 8_000
-    seen = [creature_health(ctx, mob)]
-    healed = [player_health(ctx, ally)]
+    seen = [health]
+    healed = [ally_health]
 
     {seen, healed} =
       collect(
@@ -268,7 +273,7 @@ defmodule BezgelorWorld.Spell.DotTicksTest do
     assert [{@pyrokinetic_flame_t4_damage, 1_000}] =
              wait_dot(ctx, mob, [@pyrokinetic_flame_t4_damage])
 
-    healths = damage_ticks(ctx, mob, 6)
+    healths = damage_ticks(ctx, mob, 7, 1_000_000)
     assert healths == Enum.sort(healths, :desc)
 
     # The T4 Proc 80480 on the foe casts its 4 s Empower on the ally that damages the foe.

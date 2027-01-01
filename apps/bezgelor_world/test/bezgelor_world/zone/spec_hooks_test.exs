@@ -1000,7 +1000,8 @@ defmodule BezgelorWorld.Zone.SpecHooksTest do
                  periodic: %{tick_ms: 5_000}
                } = periodic_aura.()
 
-        assert next_tick_at == applied_at + 5_000
+        # Its row has no delay: it ticks as it lands (maybe before this look), then every 5 s.
+        assert next_tick_at in [applied_at, applied_at + 5_000]
 
         # Make the real stance aura due, then let the zone run its normal
         # periodic dispatch and cast the buff instead of waiting on wall time.

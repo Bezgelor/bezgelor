@@ -112,12 +112,22 @@ defmodule BezgelorWorld.Combat.LifestealTest do
     assert {:dealt_crit, @player, @creature, %{spell4_id: 100, root_spell4_id: 0}} in actions
   end
 
-  test "a deflected tick emits an avoidance action without damage or absorb spend" do
-    caster = attacker(:player, nil)
+  test "a tick of a player's or a pet's is never deflected: that was rolled as its aura was put on" do
+    for caster <- [attacker(:player, nil), Map.put(attacker(:creature, nil), :owner_guid, 77)] do
+      target = %{victim() | properties: %{33 => 50_000.0, 101 => 1.0}}
+      actions = Caster.periodic_tick(dot(caster), target, random: fn low, _high -> low end)
+
+      assert dealt(actions) > 0, inspect(caster)
+      refute Enum.any?(actions, &match?({:avoided, _, _, _}, &1))
+    end
+  end
+
+  test "a deflected tick of a creature's emits an avoidance action without damage or absorb spend" do
+    caster = attacker(:creature, nil)
     target = %{victim(absorb: 1_000) | properties: %{33 => 50_000.0, 101 => 1.0}}
     actions = Caster.periodic_tick(dot(caster), target, random: fn low, _high -> low end)
 
-    assert {:avoided, @creature, @player, %{spell4_id: 100, root_spell4_id: 0}} in actions
+    assert Enum.any?(actions, &match?({:avoided, @creature, _, %{spell4_id: 100, root_spell4_id: 0}}, &1))
     refute Enum.any?(actions, &match?({:damage, _, _, _}, &1))
     refute Enum.any?(actions, &match?({:consume_absorb, _, _}, &1))
   end
