@@ -5,6 +5,7 @@ defmodule BezgelorPortalWeb.SiteComponents do
   the draft banner of the legal pages.
   """
   use Phoenix.Component
+  use Gettext, backend: BezgelorPortalWeb.Gettext
 
   alias BezgelorPortalWeb.{Community, News, ServerStatus}
   alias BezgelorPortalWeb.CommunityDocs.Markdown
@@ -24,18 +25,44 @@ defmodule BezgelorPortalWeb.SiteComponents do
     <p id="server-status" class="site-status">
       <%= case @status do %>
         <% {:ok, %{online_players: players}} -> %>
-          <span><span class="live-dot" aria-hidden="true"></span><b>Server online</b></span>
+          <span><span class="live-dot" aria-hidden="true"></span><b>{gettext("Server online")}</b></span>
           <span class="sep" aria-hidden="true">·</span>
-          <span><span class="num">{players}</span> {if players == 1, do: "player", else: "players"}</span>
+          <span><span class="num">{players}</span> {ngettext("player", "players", players)}</span>
         <% _ -> %>
-          <span><span class="live-dot off" aria-hidden="true"></span>Server status unavailable</span>
+          <span><span class="live-dot off" aria-hidden="true"></span>{gettext("Server status unavailable")}</span>
       <% end %>
       <%= if @release do %>
         <span class="sep sep-release" aria-hidden="true">·</span>
-        <a id="current-release" href={@release.href}>Release {@release.version}, {@release.date_label}</a>
+        <a id="current-release" href={@release.href}>{gettext("Release %{version}, %{date}",
+          version: @release.version,
+          date: frame_date(@release.date)
+        )}</a>
       <% end %>
     </p>
     """
+  end
+
+  # The months as `frame_date/1` shows them, January first.
+  @months [
+    gettext_noop("January"),
+    gettext_noop("February"),
+    gettext_noop("March"),
+    gettext_noop("April"),
+    gettext_noop("May"),
+    gettext_noop("June"),
+    gettext_noop("July"),
+    gettext_noop("August"),
+    gettext_noop("September"),
+    gettext_noop("October"),
+    gettext_noop("November"),
+    gettext_noop("December")
+  ]
+
+  # A release date in the language of the header. `release_date/1` is for the pages, which are in English.
+  defp frame_date(date) do
+    %Date{year: year, month: month, day: day} = Date.from_iso8601!(date)
+    name = Gettext.gettext(BezgelorPortalWeb.Gettext, Enum.at(@months, month - 1))
+    gettext("%{day} %{month} %{year}", day: day, month: name, year: year)
   end
 
   @doc """
@@ -47,9 +74,9 @@ defmodule BezgelorPortalWeb.SiteComponents do
   def unofficial_notice(assigns) do
     ~H"""
     <p id="unofficial" class={@class}>
-      Bezgelor is an unofficial fan project, not associated with, endorsed by or sponsored by NCSOFT or
-      Carbine Studios. WildStar and its artwork, trademarks and copyrights are the property of NCSOFT
-      Corporation and their respective owners.
+      {gettext(
+        "Bezgelor is an unofficial fan project, not associated with, endorsed by or sponsored by NCSOFT or Carbine Studios. WildStar and its artwork, trademarks and copyrights are the property of NCSOFT Corporation and their respective owners."
+      )}
     </p>
     """
   end

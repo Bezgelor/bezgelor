@@ -9,13 +9,15 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
   # To publish a page: write the Markdown file and add an entry here. `nav`
   # puts it in the Community menu of the site's top navigation; pages of a
   # `series` get "previous / next" links in the order they are listed.
+  # `gettext_noop` marks a label of the menu for translation (docs/design/site-languages.md).
+  use Gettext, backend: BezgelorPortalWeb.Gettext
 
   @groups [
-    {:community, "Community"},
-    {:testing, "How we test"},
-    {:built, "How Bezgelor works"},
-    {:fidelity, "How close to WildStar"},
-    {:hosting, "Run your own"}
+    {:community, gettext_noop("Community")},
+    {:testing, gettext_noop("How we test")},
+    {:built, gettext_noop("How Bezgelor works")},
+    {:fidelity, gettext_noop("How close to WildStar")},
+    {:hosting, gettext_noop("Run your own")}
   ]
 
   @pages [
@@ -23,7 +25,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "testing-status",
       file: "testing-status.md",
       group: :testing,
-      nav: "Testing status",
+      nav: gettext_noop("Testing status"),
       summary:
         "What has and has not been tested for release 1.0: the levelling evidence and the confirming runs against the release bar, with the bug budget, the open known issues, the status of each platform, and how to help test."
     },
@@ -31,7 +33,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "roadmap",
       file: "roadmap.md",
       group: :community,
-      nav: "Roadmap",
+      nav: gettext_noop("Roadmap"),
       summary:
         "What has been validated, what is being tested now and what comes next: the milestones of levels 1 to 30 and beyond, PvP in parallel, and how the states are derived from the test reports."
     },
@@ -39,7 +41,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "coverage-matrix",
       file: "coverage-matrix.md",
       group: :testing,
-      nav: "Coverage matrix",
+      nav: gettext_noop("Coverage matrix"),
       summary:
         "Every quest on the 1 to 15 path against every class and faction: which test runs have completed it, which found a blocker, and which have not reached it. Detailed evidence, not the release bar; it lists the known broken quests (bug budget)."
     },
@@ -48,7 +50,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       file: "architecture/README.md",
       group: :built,
       series: :architecture,
-      nav: "Architecture walkthrough",
+      nav: gettext_noop("Architecture walkthrough"),
       summary:
         "A tour of the server, following a player from launching the client to fighting in a zone: the parts, how they talk, and where each one lives in the code."
     },
@@ -94,7 +96,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "why-elixir",
       file: "why-elixir.md",
       group: :built,
-      nav: "Why Elixir & OTP",
+      nav: gettext_noop("Why Elixir & OTP"),
       summary:
         "Why the server is written in Elixir: processes, message passing, supervision, binary pattern matching and in-memory tables, and how each shows up in Bezgelor."
     },
@@ -102,7 +104,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "how-we-work",
       file: "how-we-work.md",
       group: :built,
-      nav: "How we work",
+      nav: gettext_noop("How we work"),
       summary:
         "How a change travels from a player's report to a published test result: written specs, isolated branches, independent review, seven layers of testing and honest labels."
     },
@@ -110,7 +112,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "glossary",
       file: "glossary.md",
       group: :built,
-      nav: "Glossary",
+      nav: gettext_noop("Glossary"),
       summary:
         "The words used on these pages, from Elixir and OTP (process, GenServer, supervisor, ETS) to WildStar and Bezgelor (realm, zone instance, opcode, telegraph)."
     },
@@ -118,7 +120,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "fidelity-map",
       file: "fidelity-map.md",
       group: :fidelity,
-      nav: "Fidelity map",
+      nav: gettext_noop("Fidelity map"),
       summary:
         "Every game system and zone rated on one scale (Unbuilt, Working, Complete, Checked), with the evidence and what it takes to go further."
     },
@@ -126,7 +128,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "wildstar-delta",
       file: "wildstar-delta.md",
       group: :fidelity,
-      nav: "Where we differ",
+      nav: gettext_noop("Where we differ"),
       summary:
         "Where Bezgelor differs from retail WildStar, and how sure we are of each piece of data."
     },
@@ -134,7 +136,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "ground-truth",
       file: "ground-truth.md",
       group: :fidelity,
-      nav: "Ground truth",
+      nav: gettext_noop("Ground truth"),
       summary:
         "What still exists of how retail WildStar behaved, what each source can settle, and how to help with footage, memory or a citation."
     },
@@ -142,7 +144,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "ground-truth-reconciliation",
       file: "ground-truth-reconciliation.md",
       group: :fidelity,
-      nav: "Our data against retail",
+      nav: gettext_noop("Our data against retail"),
       summary:
         "Our creature, vendor, drop and quest data compared with the facts harvested from archived retail sources: confirmed, contradicted, filled."
     },
@@ -150,7 +152,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "semantic-registry",
       file: "semantic-registry.md",
       group: :fidelity,
-      nav: "Semantic registry",
+      nav: gettext_noop("Semantic registry"),
       summary:
         "What each quest objective type and prerequisite field means, how sure we are, and how much of the real data our code handles without special cases."
     },
@@ -158,7 +160,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "on-fidelity",
       file: "on-fidelity.md",
       group: :fidelity,
-      nav: "On fidelity",
+      nav: gettext_noop("On fidelity"),
       summary:
         "Our view of a community essay on AI and MMO emulation, where it applies to us, and what we are doing about fidelity."
     },
@@ -166,7 +168,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "status",
       file: "status.md",
       group: :testing,
-      nav: "Where we stand",
+      nav: gettext_noop("Where we stand"),
       summary:
         "How much of levels 1 to 15, the end-to-end tested part of release 1.0, worked in the published quest tests, zone by zone, with their dates: what is ready, what stopped, and what is not done yet."
     },
@@ -174,7 +176,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "engineering-notes",
       file: "engineering-notes.md",
       group: :testing,
-      nav: "Engineering notes",
+      nav: gettext_noop("Engineering notes"),
       summary:
         "Short, dated results from the project's engineering, testing and research work: what was tried, what was found, what it costs and what was decided."
     },
@@ -182,7 +184,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "instance-testing",
       file: "instance-testing.md",
       group: :testing,
-      nav: "Instances and bosses",
+      nav: gettext_noop("Instances and bosses"),
       summary:
         "How instances and bosses are built, tested headless, tuned and compared with retail, and the results for every boss."
     },
@@ -190,7 +192,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       slug: "levelling",
       file: "levelling.md",
       group: :testing,
-      nav: "Levelling tests",
+      nav: gettext_noop("Levelling tests"),
       summary:
         "How we test levelling: the headless day-one runs, their leaderboards, records and fun facts, rebuilt from the published reports."
     },
@@ -247,7 +249,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       file: "self-hosting/README.md",
       group: :hosting,
       series: :self_hosting,
-      nav: "Running a server",
+      nav: gettext_noop("Running a server"),
       summary:
         "How to run a Bezgelor server of your own: what you need, the game data from your own client, configuration, the database, connecting a client and making yourself an administrator."
     },
@@ -256,7 +258,7 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
       file: "self-hosting/admin-commands.md",
       group: :hosting,
       series: :self_hosting,
-      nav: "Admin commands",
+      nav: gettext_noop("Admin commands"),
       summary:
         "Every in-game admin (GM) command, by area, with who may use them and how to give an account the rights."
     },

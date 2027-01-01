@@ -16,7 +16,9 @@ defmodule BezgelorPortal.MixProject do
       deps: deps(),
       # community_docs renders docs/community into priv/community_docs (after the Elixir compiler)
       compilers: [:phoenix_live_view] ++ Mix.compilers() ++ [:community_docs],
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      # Without line numbers and in the order of the texts, the template changes only when a text does.
+      gettext: [write_reference_line_numbers: false, sort_by_msgid: :case_sensitive]
     ]
   end
 

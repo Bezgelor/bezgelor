@@ -1,0 +1,440 @@
+# This file is a PO Template file.
+#
+# "msgid"s here are often extracted from source code.
+# Add new messages manually only if they're dynamic
+# messages that can't be statically extracted.
+#
+# Run "mix gettext.extract" to bring this file up to
+# date. Leave "msgstr"s empty as changing them here has no
+# effect: edit them in PO (.po) files instead.
+msgid ""
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "%{day} %{month} %{year}"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "A fan-made WildStar server. Free to play, and open source under the AGPL-3.0:"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "About"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "About Bezgelor"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Actions"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Admin commands"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "April"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Architecture walkthrough"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Attempting to reconnect"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "August"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Back to top"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Bezgelor home"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "Bezgelor is an unofficial fan project, not associated with, endorsed by or sponsored by NCSOFT or Carbine Studios. WildStar and its artwork, trademarks and copyrights are the property of NCSOFT Corporation and their respective owners."
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Bug Reports"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Close menu"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs.ex
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Community"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs.ex
+#, elixir-autogen, elixir-format
+msgid "Community home"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Contact"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Cookie Policy"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Coverage matrix"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Credits"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "DMCA"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Dashboard"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "December"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Discord chat"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Download"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Engineering notes"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "FAQ"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Features"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "February"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Fidelity map"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Footer"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Glossary"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Ground truth"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Help"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs.ex
+#, elixir-autogen, elixir-format
+msgid "Help for players"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "How Bezgelor works"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "How close to WildStar"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "How we test"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "How we work"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "In the game, type %{command}"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Instances and bosses"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "January"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "July"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "June"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Legal"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Levelling tests"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Login"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Main"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "March"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "May"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Mobile"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "News"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "November"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "October"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "On fidelity"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Open Source"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Open menu"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Our data against retail"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Play Now"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Privacy Policy"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "Release %{version}, %{date}"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs.ex
+#, elixir-autogen, elixir-format
+msgid "Release notes"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Roadmap"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Run your own"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Running a server"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Semantic registry"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "September"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "Server online"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "Server status unavailable"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Setup Guide"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Something went wrong!"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Support"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "Terms of Service"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs.ex
+#, elixir-autogen, elixir-format
+msgid "Test reports"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Testing status"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "The Team"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "We can't find the internet"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Where we differ"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Where we stand"
+msgstr ""
+
+#: lib/bezgelor_portal_web/community_docs/pages.ex
+#, elixir-autogen, elixir-format
+msgid "Why Elixir & OTP"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "close"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "licence"
+msgstr ""
+
+#: lib/bezgelor_portal_web/components/site_components.ex
+#, elixir-autogen, elixir-format
+msgid "player"
+msgid_plural "players"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/bezgelor_portal_web/components/layouts.ex
+#, elixir-autogen, elixir-format
+msgid "repository"
+msgstr ""
