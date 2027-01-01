@@ -125,6 +125,81 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     end
   end
 
+  # "Deadly Samples" (5640, GitHub #3181): a Slank Trap "in the basement" of each of four buildings. The traps stood at the
+  # doors outside, and the doors led nowhere. {building, objective index, trap, door outside, where a player stands at it,
+  # door inside, the place inside it, the place outside (the objective's marker)}
+  @basements [
+    {"the barracks", 0, 33_934, 24_470, {-2366.1, -867.8, -2001.5}, 24_480,
+     {-2373.36, -899.51, -1965.5}, {-2365.1, -867.84, -2001.69}},
+    {"the church", 1, 33_935, 24_467, {-2271.0, -871.8, -1905.9}, 24_477,
+     {-2281.32, -898.79, -1877.12}, {-2270.08, -871.85, -1906.06}},
+    {"the town hall", 2, 33_937, 24_468, {-2512.8, -886.5, -1800.6}, 24_478,
+     {-2505.56, -923.14, -1782.5}, {-2513.72, -886.46, -1799.73}},
+    {"the Governor's Residence", 3, 33_938, 24_469, {-2596.5, -866.2, -1934.5}, 24_479,
+     {-2593.82, -894.5, -1901.17}, {-2595.72, -866.21, -1935.09}}
+  ]
+
+  for {building, index, trap, outside, at, inside, landing, back} <- @basements do
+    test "the basement of #{building}: the door leads in, the trap is there, and the door leads out",
+         %{id: id} do
+      index = unquote(index)
+
+      MemoryStore.save_quest(id, %{
+        id: 5640,
+        state: 1,
+        flags: 2,
+        objectives: for(n <- 0..3, do: if(n < index, do: 1, else: 0)),
+        reset: nil
+      })
+
+      zone =
+        start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
+
+      at = unquote(Macro.escape(at))
+      landing = unquote(Macro.escape(landing))
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: at,
+          character: [level: 18, faction_id: 166],
+          health: 10_000
+        )
+
+      collect_packets(200)
+
+      press(zone, guid, unit(zone, unquote(outside), at))
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == @world
+      assert distance(location.position, landing) < 0.5
+
+      # The trap is in the room under the stairs, not at the door outside.
+      trap = unit(zone, unquote(trap), landing)
+
+      assert [%{entity: %{position: {x, y, z}}}] =
+               creatures_of(zone, unquote(trap), landing, 30.0)
+
+      assert creatures_of(zone, unquote(trap), at, 5.0) == []
+      Instance.player_moved(zone, guid, {x + 1.5, y, z}, {0.0, 0.0, 0.0})
+      collect_packets(200)
+      press(zone, guid, trap)
+
+      assert eventually(
+               fn ->
+                 %{quests: %{5640 => quest}} = MemoryStore.dump(id)
+                 Enum.at(quest.objectives, index) == 1 or quest.state != 1
+               end,
+               8_000
+             )
+
+      Instance.player_moved(zone, guid, landing, {0.0, 0.0, 0.0})
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(inside), landing))
+      assert_receive {:teleport_to, location}, 8_000
+      assert distance(location.position, unquote(Macro.escape(back))) < 0.5
+    end
+  end
+
   # Five more doors whose activate spells are Activate only, each with its way back: the units, the
   # places they lead to and the client's own pairings (designed-values.md, "Objective teleports: five
   # more doors"). {name, world, creature, where the player stands, where it lands (the WorldLocation2)}

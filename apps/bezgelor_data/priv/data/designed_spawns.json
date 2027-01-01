@@ -6449,12 +6449,39 @@
   },
   {
    "world_id": 22,
+   "creature_id": 24477,
+   "entity_type": 32,
+   "position": [
+    -2281.376,
+    -898.569,
+    -1875.976
+   ],
+   "rotation": [
+    -3.1416,
+    0.0,
+    0.0
+   ],
+   "area_id": 38,
+   "display_info": 25248,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 5640,
+   "role": "exit",
+   "basis": "the door prop of the basement under the Hycrest Church in the client's map: the other three doors of quest 5640's basements were captured on theirs",
+   "provenance": "derived",
+   "keep_height": true,
+   "active_prop_id": 5136781976566
+  },
+  {
+   "world_id": 22,
    "creature_id": 33934,
    "entity_type": 0,
    "position": [
-    -2365.096,
-    -867.839,
-    -2001.693
+    -2372.813,
+    -904.581,
+    -1977.954
    ],
    "rotation": [
     0.0,
@@ -6469,17 +6496,18 @@
    "respawn_time_ms": 60000,
    "quest_id": 5640,
    "role": "activate",
-   "basis": "objective 8748 marker WorldLocation2 18005 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 8748 marker WorldLocation2 18005 (activate of 1); corrected by hand: on the floor of the basement behind the door its marker is at, at the foot of the stairs: the text has the trap \"in the basement\"; the spot is ours",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 33935,
    "entity_type": 0,
    "position": [
-    -2270.082,
-    -871.847,
-    -1906.062
+    -2280.776,
+    -903.859,
+    -1889.576
    ],
    "rotation": [
     0.0,
@@ -6494,17 +6522,18 @@
    "respawn_time_ms": 60000,
    "quest_id": 5640,
    "role": "activate",
-   "basis": "objective 12968 marker WorldLocation2 18003 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 12968 marker WorldLocation2 18003 (activate of 1); corrected by hand: on the floor of the basement behind the door its marker is at, at the foot of the stairs: the text has the trap \"in the basement\"; the spot is ours",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 33937,
    "entity_type": 0,
    "position": [
-    -2513.715,
-    -886.46,
-    -1799.726
+    -2505.016,
+    -928.206,
+    -1794.959
    ],
    "rotation": [
     0.0,
@@ -6519,17 +6548,18 @@
    "respawn_time_ms": 60000,
    "quest_id": 5640,
    "role": "activate",
-   "basis": "objective 12969 marker WorldLocation2 18002 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 12969 marker WorldLocation2 18002 (activate of 1); corrected by hand: on the floor of the basement behind the door its marker is at, at the foot of the stairs: the text has the trap \"in the basement\"; the spot is ours",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 33938,
    "entity_type": 0,
    "position": [
-    -2595.721,
-    -866.214,
-    -1935.089
+    -2593.275,
+    -899.572,
+    -1913.625
    ],
    "rotation": [
     0.0,
@@ -6544,8 +6574,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 5640,
    "role": "activate",
-   "basis": "objective 12970 marker WorldLocation2 18004 (activate of 1)",
-   "provenance": "derived"
+   "basis": "objective 12970 marker WorldLocation2 18004 (activate of 1); corrected by hand: on the floor of the basement behind the door its marker is at, at the foot of the stairs: the text has the trap \"in the basement\"; the spot is ours",
+   "provenance": "guess",
+   "keep_height": true
   },
   {
    "world_id": 22,
