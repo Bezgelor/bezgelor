@@ -48,6 +48,11 @@ defmodule BezgelorWorld.Quest.PlaceholderDataTest do
           {51, 1922, "a pile of mill parts in the Whistlewind Caverns (4985)"},
           {51, 2363, "Alyosh in Deadrock Prison (5386)"},
           {51, 4024, "a citizen of Gallow at the Grimhold Quarantine Zone (6901)"},
+          {51, 2366, "a world event's quest giver on the clue tour of Whitevale (5079)"},
+          {51, 2367, "a cauterizer on the clue tour of Whitevale (5079)"},
+          {51, 2368, "a Skywatch Battlebot of Galeras on the clue tour of Whitevale (5079)"},
+          {51, 36_553, "the Savage Coast Radar Dish in the Verdant Sanctuary (6963)"},
+          {1061, 54_749, "Agent Lex, who gives no quest, beside the Explosives (9185)"},
           {1061, 1, "the test unit in the Gilded Fields (8993)"},
           {1061, 7933, "an undertaker of Malgrave in the Nursery (9014)"}
         ],
@@ -107,6 +112,45 @@ defmodule BezgelorWorld.Quest.PlaceholderDataTest do
 
   test "Due Process (5386): six Exile Captives in Deadrock Prison" do
     assert length(near(@exile_captives, 51, 16_494, 20.0)) == objective(5386, 7942).count
+  end
+
+  test "the unit each step's group names stands on the step's marker, alone, and using it counts" do
+    for {world, quest, objective, unit, marker} <- [
+          {51, 5079, 7217, 22_098, 15_108},
+          {51, 5079, 7423, 22_116, 15_109},
+          {51, 5079, 7424, 22_117, 15_110},
+          {1061, 9185, 17_873, 57_124, 44_054}
+        ] do
+      step = objective(quest, objective)
+      assert counts?(step, unit), "#{quest}: #{unit} does not count"
+
+      # A step of one unit: it used to stand to the side, the stranger on the other.
+      assert [spawn] = near([unit], world, marker, 1.0), "#{quest}: #{unit} is not on its marker"
+
+      assert [^spawn] =
+               Enum.filter(
+                 DesignedSpawns.for_world(world),
+                 &(&1.quest_id == quest and &1.label == spawn.label)
+               )
+    end
+  end
+
+  # The units that are the `data` of their step, not of its group, and that the step does speak of: the Loving Mutation
+  # (8806, 8818) and Emcee Devin (9110).
+  @outside_their_group [46_525, 53_682]
+
+  test "a unit placed for the number in a step's data is one of the step's group" do
+    strangers =
+      for world <- [22, 51, 426, 870, 990, 1061, 1387, 1421, 1634, 2979],
+          s <- DesignedSpawns.for_world(world),
+          s.quest_id != nil and s.creature_id not in @outside_their_group,
+          {:ok, info} <- [Info.get(s.quest_id)],
+          o <- info.objectives,
+          o.type == 5 and o.data == s.creature_id and o.target_group not in [0, nil],
+          o.target_group not in Relations.target_groups(s.creature_id),
+          do: {world, s.quest_id, o.id, s.creature_id}
+
+    assert strangers == []
   end
 
   test "The Reaper's Harvest (6901): escaping the blast is still done by being there" do

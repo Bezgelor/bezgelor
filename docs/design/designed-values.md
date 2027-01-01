@@ -13078,6 +13078,13 @@ first; everything after them is ours and gives way to any recording of the event
   `Quest.ObjectiveRules` (`@designed_credit_units`). Status: derived (the units, the panel's place); the
   captives stand where Jabbithole's users saw them (`jabbithole_quest_places.json`), the jabbits on their captured stations
   (below, 2026-12-27), to be checked in the client.
+  Five more strangers left on 2027-01-01 (GitHub #1644): 2366, 2367 and 2368 beside the Suspicious Snow Lopps of "Hot on the
+  Icy Trail" (5079: 7217, 7423, 7424), Agent Lex 54749 beside the Explosives of "The Game's Afoot" (9185: 17873), and the
+  Savage Coast Radar Dish 36553 in the Verdant Sanctuary ("Indigenous Mapping" 6963: 12893; 36553 is the spell that
+  releases a mapjabbit). The lopps and the Explosives now stand on the markers themselves, not 6 or 3 m beside them. With
+  this each of the 404 pairs of an activation step and a unit designed for it was read: the others are units their step's
+  group, text or quest names. 92 of them have no activate spell and need none: they are boarded, followed, watched or
+  freed, or a tool, a place or a fight does the step. Status: derived.
 - **Poxbrew Enclave prisoners** (The New Plague, 5618): the three captured Black Hoods Cages
   (Creature2 13276) already take the cure, but the capture has no occupants. Creature2 13284 is
   the Enclave Prisoner for this quest and shares animation prerequisite 8402 with its cage.

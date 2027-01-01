@@ -31399,86 +31399,11 @@
   },
   {
    "world_id": 51,
-   "creature_id": 2366,
-   "entity_type": 0,
-   "position": [
-    4770.8,
-    -939.999,
-    -651.87
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 240,
-   "display_info": 21355,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5079,
-   "role": "activate",
-   "basis": "objective 7217 marker WorldLocation2 15108 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 2367,
-   "entity_type": 0,
-   "position": [
-    4812.12,
-    -944.359,
-    -532.86
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 138,
-   "display_info": 21528,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5079,
-   "role": "activate",
-   "basis": "objective 7423 marker WorldLocation2 15109 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 2368,
-   "entity_type": 0,
-   "position": [
-    4963.93,
-    -925.114,
-    -593.73
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1141,
-   "display_info": 25001,
-   "faction1": 0,
-   "faction2": 0,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5079,
-   "role": "activate",
-   "basis": "objective 7424 marker WorldLocation2 15110 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 22098,
    "entity_type": 10,
    "position": [
-    4746.8,
-    -941.792,
+    4758.8,
+    -941.77,
     -651.87
    ],
    "rotation": [
@@ -31494,7 +31419,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "activate",
-   "basis": "objective 7217 marker WorldLocation2 15108 (activate of 2)",
+   "basis": "objective 7217 marker WorldLocation2 15108 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -31502,8 +31427,8 @@
    "creature_id": 22116,
    "entity_type": 10,
    "position": [
-    4788.12,
-    -940.189,
+    4800.12,
+    -940.49,
     -532.86
    ],
    "rotation": [
@@ -31519,7 +31444,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "activate",
-   "basis": "objective 7423 marker WorldLocation2 15109 (activate of 2)",
+   "basis": "objective 7423 marker WorldLocation2 15109 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -31527,8 +31452,8 @@
    "creature_id": 22117,
    "entity_type": 10,
    "position": [
-    4939.93,
-    -931.249,
+    4951.93,
+    -931.54,
     -593.73
    ],
    "rotation": [
@@ -31544,7 +31469,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5079,
    "role": "activate",
-   "basis": "objective 7424 marker WorldLocation2 15110 (activate of 2)",
+   "basis": "objective 7424 marker WorldLocation2 15110 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -37839,31 +37764,6 @@
    "quest_id": 6961,
    "role": "talk",
    "basis": "objective 12889 marker WorldLocation2 44189 (talk of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 36553,
-   "entity_type": 10,
-   "position": [
-    2216.388,
-    -937.493,
-    -2483.267
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2940,
-   "display_info": 27239,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 6963,
-   "role": "activate",
-   "basis": "objective 12893 marker WorldLocation2 25705 (activate of 1)",
    "provenance": "derived"
   },
   {
@@ -72284,36 +72184,11 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 54749,
-   "entity_type": 0,
-   "position": [
-    4034.508,
-    -993.125,
-    -4794.5
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 3017,
-   "display_info": 26446,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 60000,
-   "quest_id": 9185,
-   "role": "activate",
-   "basis": "objective 17873 marker WorldLocation2 44054 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 57124,
    "entity_type": 10,
    "position": [
-    4028.508,
-    -992.377,
+    4031.508,
+    -992.389,
     -4794.5
    ],
    "rotation": [
@@ -72329,7 +72204,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9185,
    "role": "activate",
-   "basis": "objective 17873 marker WorldLocation2 44054 (activate of 2)",
+   "basis": "objective 17873 marker WorldLocation2 44054 (activate of 1)",
    "provenance": "derived"
   },
   {
