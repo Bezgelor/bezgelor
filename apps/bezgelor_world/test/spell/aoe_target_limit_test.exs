@@ -323,6 +323,24 @@ defmodule BezgelorWorld.Spell.AoeTargetLimitTest do
     assert dealt == [burrow.health]
   end
 
+  # Blow Snow (77846, "Making It Snow") takes three friends: the two snowfalls that lie with the ball and the snow
+  # blower before it stand nearer.
+  test "a player's area for allies passes over a unit a script made untargetable" do
+    spell4 = %{id: 77_846, base_spell_id: 53_746}
+    assert %{targetCount: 3} = Store.spell4_aoe_target_constraints(77_846)
+    assert AoeTargets.disposition(spell4) == :allies
+
+    esper = player(0x2000_0001, 3, @pos)
+    ball = creature(0x4000_0020, at(5.0), 219)
+    near = for n <- 1..3, do: creature(0x4000_0010 + n, at(4.0), 219)
+    take = &AoeTargets.limit(%{spell4: spell4}, esper, &1, fn _, _ -> false end)
+
+    refute ball.guid in Enum.map(take.(near ++ [ball]), & &1.guid)
+
+    untargetable = Enum.map(near, &Map.put(&1, :untargetable?, true))
+    assert Enum.map(take.(untargetable ++ [ball]), & &1.guid) == [ball.guid]
+  end
+
   test "a spell without constraints (Nullifier 70757) still takes every unit in its shape" do
     medic = player(0x2000_0001, 4, @pos)
     # Its square is 14 m wide, 8 m ahead of the caster.

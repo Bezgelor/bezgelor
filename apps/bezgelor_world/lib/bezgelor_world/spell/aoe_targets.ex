@@ -331,6 +331,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   defp for?(:threat_givers, unit, caster, _can_hurt),
     do: Map.get(unit, :type) == :player and SupportEffects.healable?(unit, caster)
 
+  # Not a unit a script made untargetable, for a player's area: the snow that fell on the Protostar Snowfield lies
+  # where the next ball does, and Blow Snow (77846, three units at most) went into it instead (GitHub #4480).
+  defp for?(:allies, %{untargetable?: true}, %{type: :player}, _can_hurt), do: false
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
 
   defp for?({:group, factions, creatures}, unit, _caster, _can_hurt),

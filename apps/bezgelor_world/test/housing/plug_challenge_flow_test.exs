@@ -3178,6 +3178,27 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
              MakingItSnow.ball_ms() + 3_000
            )
 
+    # The next ball takes the snow blown at it, and the snow that fell on the same spot takes none (GitHub #4480).
+    [next] = guids(units(key, MakingItSnow.ball()))
+    [fallen] = guids(units(key, MakingItSnow.snowfall()))
+    face(key, guid, {(hx + bx) / 2, hy, hz}, 4.0)
+    press(key, guid, set, 0)
+
+    assert again_until(
+             fn -> stacks(key, guid, MakingItSnow.storage()) >= 1 end,
+             fn -> press(key, guid, set, 0) end
+           )
+
+    face(key, guid, ball_at, 4.0)
+    press(key, guid, set, 1)
+
+    assert again_until(
+             fn -> stacks(key, next, MakingItSnow.inflate()) >= 1 end,
+             fn -> press(key, guid, set, 1) end
+           )
+
+    assert stacks(key, fallen, MakingItSnow.inflate()) == 0
+
     # A pile half vacuumed up is as small for a client that is sent it now.
     [half | _] = guids(piles.())
     casts.(half, MakingItSnow.vacuumed(), 2)
