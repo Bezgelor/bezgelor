@@ -2265,6 +2265,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:cast_spell, guid, request}, state) do
     now = System.monotonic_time(:millisecond)
+    request = aim_at_rider(state, request)
     state = hold_wander(state, Map.get(request, :target_id), now)
     # A cast can move its caster (a leap): no fall costs anything for a while.
     state = BezgelorWorld.Zone.FallDamage.exempt(state, guid, now)
@@ -6708,6 +6709,7 @@ defmodule BezgelorWorld.Zone.Instance do
           else:
             state
             |> track_closing_row(target_guid, aura)
+            |> daze_dismounts(target_guid, aura)
             |> psi_charge_landed(guid, target_guid, aura)
             |> buff_procs(guid, target_guid, aura)
             |> aura_gained_procs(guid, target_guid, aura, :aura_gained)
@@ -6716,8 +6718,9 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # CC state 0, a stun (`Spell.InterruptArmor`).
+  # CC states 0, a stun (`Spell.InterruptArmor`), and 23, a Daze.
   @cc_stun 0
+  @cc_daze 23
 
   # A player's Tether on a creature: its anchor is placed first, and shown once the Tether took.
   defp apply_state_action(state, guid, {:apply_aura, target_guid, %{tether: %{place: _}} = aura})
@@ -10211,6 +10214,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state
     |> change_player_resources(target, &PlayerResources.consume_shield(&1, target, amount, at))
     |> absorbed_pvp_hit(target, guid, spent)
+    |> strike_mount(target, guid, amount)
     |> shield_procs(target)
     |> shield_depleted_procs(target, guid, before)
   end
@@ -10691,12 +10695,64 @@ defmodule BezgelorWorld.Zone.Instance do
       state
     else
       # (a drain, the source :vital_drain, is no hit: the pilot pays their own)
-      case source != :vital_drain && Mounts.hit(get_in(state.player_info, [guid, :mount]), amount) do
+      case source != :vital_drain && hit_vehicle(get_in(state.player_info, [guid, :mount]), amount) do
         {:ok, mount} -> damage_vehicle(state, guid, mount, attacker)
         _ -> apply_player_damage(state, guid, amount, attacker, mask, source)
       end
     end
   end
+
+  # Only a vehicle that fights as a unit of its own is hit in its pilot's place.
+  defp hit_vehicle(mount, amount), do: if(Mounts.fights?(mount), do: Mounts.hit(mount, amount), else: :other)
+
+  # Another unit's hit on the rider of an ordinary mount (`Mounts.takes_hits?/1`), or a fall, costs the mount what it
+  # costs the rider, health and shield alike. With no health left the mount goes, and the rider stands where it was.
+  # Drowning and what riders do to themselves cost the mount nothing.
+  defp strike_mount(state, guid, attacker, lost)
+       when (is_integer(attacker) or attacker == :falling) and attacker != guid and lost > 0 do
+    mount = get_in(state.player_info, [guid, :mount])
+
+    if Mounts.takes_hits?(mount) and not BezgelorWorld.GodMode.on?(guid) do
+      {:ok, hit} = Mounts.hit(mount, lost)
+      state = put_in(state.player_info[guid].mount, hit)
+
+      send_mount_outbound(state, guid, [
+        {:all, %ServerEntityHealthUpdate{unit_id: hit.guid, health: hit.health, unknown0: hit.health == 0}}
+      ])
+
+      if hit.health == 0, do: dismount_player(state, guid, dismounted_by_damage: true), else: state
+    else
+      state
+    end
+  end
+
+  defp strike_mount(state, _guid, _attacker, _lost), do: state
+
+  # A Daze that took hold of the rider takes them off an ordinary mount.
+  defp daze_dismounts(state, guid, %{cc_state: @cc_daze}) do
+    info = state.player_info[guid]
+
+    if Mounts.takes_hits?(info[:mount]) and @cc_daze in Auras.cc_states(Map.get(info, :auras, %{}), now()),
+      do: dismount_player(state, guid, dismounted_by_damage: true),
+      else: state
+  end
+
+  defp daze_dismounts(state, _guid, _aura), do: state
+
+  # An attack aimed at a mount is one at its rider, whose hits the mount shares (`strike_mount/4`).
+  defp aim_at_rider(state, %{target_id: target} = request) when is_integer(target) do
+    with :vehicle <- BezgelorCore.EntityId.type(target),
+         {rider, _info} <-
+           Enum.find(state.player_info, fn {_guid, info} ->
+             match?(%{guid: ^target}, info[:mount]) and Mounts.takes_hits?(info.mount)
+           end) do
+      %{request | target_id: rider}
+    else
+      _ -> request
+    end
+  end
+
+  defp aim_at_rider(_state, request), do: request
 
   # A hit on the pilot of a vehicle that fights as a unit of its own (`Mounts.fights?/1`): `mount` is the vehicle after
   # it. The pilot is not hurt. With no health left the vehicle goes (`Mounts.wreck?/1`) and the pilot stands where it was; the hit
@@ -10756,12 +10812,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 do: {state, health},
                 else: delay_death(state, guid, health, attacker, source)
 
-            # A hit takes an ordinary rider off its mount, not the pilot of a vehicle whose bar is
-            # how it acts (Mounts.damage_dismounts?/1, the rocket bike).
-            state =
-              if hit? and Mounts.damage_dismounts?(get_in(state.player_info, [guid, :mount])),
-                do: dismount_player(state, guid, dismounted_by_damage: true),
-                else: state
+            state = if hit?, do: strike_mount(state, guid, attacker, amount), else: state
 
             state = put_in(state.entities[guid], %{entity | health: health})
 
@@ -16791,7 +16842,8 @@ defmodule BezgelorWorld.Zone.Instance do
         position: entity.position,
         rotation: entity.rotation,
         faction: Map.get(character, :faction_id) || 166,
-        character_id: Map.get(character, :id)
+        character_id: Map.get(character, :id),
+        max_health: entity.max_health
       }
 
       {mount, outbound} = Mounts.summon(player, effect, WorldManager.generate_guid(:vehicle))

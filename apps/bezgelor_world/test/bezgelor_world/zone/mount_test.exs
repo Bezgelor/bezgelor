@@ -602,7 +602,7 @@ defmodule BezgelorWorld.Zone.MountTest do
     assert mount in for({:server_entity_destroy, _} = p <- seen, do: unit_of(p))
   end
 
-  test "a hit from a creature knocks the pilot off", %{zone: zone, world_id: world_id} do
+  test "a creature's hits knock the pilot off once the mount has no health left", %{zone: zone, world_id: world_id} do
     rider = connection(:rider)
     enter(zone, rider, @rider, 81)
     {mount, _} = mount_up(zone)
@@ -622,23 +622,17 @@ defmodule BezgelorWorld.Zone.MountTest do
       end)
 
     CreatureViewers.add(guid, rider)
-    sent = collect_until(:rider, :server_vehicle_passenger_remove, 10_000)
+
+    # The combat log says so (CombatLogMount, type 25 in the low 6 bits, dismounted), then the mount goes.
+    sent = collect_until(:rider, &match?({:server_entity_destroy, <<^mount::little-32, _::binary>>}, &1), 50_000)
     assert mount_of(zone, @rider) == nil
 
-    # The mount goes and the combat log says so (CombatLogMount, type 25 in
-    # the low 6 bits, dismounted).
-    rest =
-      collect_until(:rider, fn
-        {:server_combat_log, <<type, _::binary>>} -> Bitwise.band(type, 0x3F) == 25
-        _ -> false
-      end)
+    assert Enum.any?(sent, fn
+             {:server_combat_log, <<type, _::binary>>} -> Bitwise.band(type, 0x3F) == 25
+             _ -> false
+           end)
 
-    assert Enum.any?(
-             rest,
-             &match?({:server_entity_destroy, <<^mount::little-32, _::binary>>}, &1)
-           )
-
-    assert_off_mount_first(sent ++ rest, mount)
+    assert_off_mount_first(sent, mount)
 
     CreatureViewers.remove(guid, rider)
   end
