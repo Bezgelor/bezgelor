@@ -395,6 +395,11 @@ CORRECTED_PLACES = {
     (51, 41814, 8168): ((3273.64, -927.632, 3114.148), 'on the floor under the marker, which is 2.8 m over it'),
     (51, 23523, 5359): ((2264.325, -995.059, -322.152),
                         'on the floor of the house it stands in, 0.73 m over the terrain, on which its five companions stand'),
+    # "Strained Eggs" (path mission 3245, The Defile, #3908): two of its areas are centred on top of a buzzbing hive.
+    (1061, 56613, 0, (4522.5, -4061.7)): ((4536.0, -978.125, -4040.0),
+        'on the ground beside the hive: the marker, an area of 150 m, has its middle on top of it, 42 m over the ground'),
+    (1061, 56613, 0, (4918.3, -4321.1)): ((4912.0, -983.0, -4302.0),
+        'on the ground beside the hive: the marker, an area of 150 m, has its middle on top of it, 16 m over the ground'),
     (51, 24363, 5576): ((3561.93, -938.05, -395.56),
                         'on the ledge 1 m from the marker, beside the captured Young Migisi 24177; the marker is 2.4 m '
                         'over the ground'),
