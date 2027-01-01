@@ -356,6 +356,125 @@
    "basis": "designed: the capture's facing (-2.846428) is that of the Shindig Hollow festival group on its deck, whose props the client's world lacks, and the owner's test of 1.2.7 saw Maestro Mundus facing away from the plaza. Turned half a turn, in place (the same turn as Doctor Pryzraka and Lyratha Pricklethorn above). The place is the capture's."
   },
   {
+   "world_id": 51,
+   "creature_id": 63745,
+   "from": [
+    3712.481,
+    -838.4792,
+    -1725.711
+   ],
+   "to": [
+    3712.481,
+    -842.34,
+    -1725.711
+   ],
+   "label": "Succulent Spiderling - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 3.9 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 63745,
+   "from": [
+    3673.432,
+    -837.0616,
+    -1749.896
+   ],
+   "to": [
+    3673.432,
+    -840.46,
+    -1749.896
+   ],
+   "label": "Succulent Spiderling - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 3.4 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 65935,
+   "from": [
+    3710.518,
+    -831.7817,
+    -1731.586
+   ],
+   "to": [
+    3710.518,
+    -839.9,
+    -1731.586
+   ],
+   "label": "Will o' Whim Sample - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 8.1 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 68360,
+   "from": [
+    3728.122,
+    -838.6354,
+    -1643.65
+   ],
+   "to": [
+    3728.122,
+    -839.32,
+    -1643.65
+   ],
+   "label": "My Favorite Fears by the Maestro of Fright - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 0.7 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 68364,
+   "from": [
+    3724.446,
+    -838.2689,
+    -1655.402
+   ],
+   "to": [
+    3724.446,
+    -839.77,
+    -1655.402
+   ],
+   "label": "Walk of Angels - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 1.5 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 68366,
+   "from": [
+    3750.269,
+    -834.9494,
+    -1637.437
+   ],
+   "to": [
+    3750.269,
+    -838.22,
+    -1637.437
+   ],
+   "label": "Shade's Eve Treats - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 3.3 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 63144,
+   "from": [
+    3759.473,
+    -836.4857,
+    -1652.028
+   ],
+   "to": [
+    3759.473,
+    -837.83,
+    -1652.028
+   ],
+   "label": "Shade Brewer Druga - Shindig Hollow, Thayd (Shade's Eve; GitHub #1333)",
+   "basis": "designed: captured 1.3 m over the city's floor, on the festival's own ground or props (World 3114 on socket 1976). Outside Shade's Eve those are not there, so the unit stands on the floor under its place; during it the plug's row (designed_live_event_plugs.json, `world_units`) has it back at the captured place.",
+   "one_unit": true
+  },
+  {
    "world_id": 22,
    "creature_id": 16585,
    "from": [

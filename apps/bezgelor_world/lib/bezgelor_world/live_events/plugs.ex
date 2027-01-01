@@ -25,6 +25,10 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
   place it has while the plug is there (`to`) or `gone`. They belong to the plug: without its row the
   units stand where their own rows say (`place/2`).
 
+  It may carry `world_units` too: units of the world itself, which stand there all year, each with the place it has in the
+  world's data (`at`) and the one it has while the plug is there (`to`, with a `rotation` if it faces another way then).
+  The city's floor and the plug's are not the same one (`stand/2`, `BezgelorWorld.Zone.LiveEventHooks`).
+
   A row that misses a value is an error, never a default: `parse/1` leaves it out and says so, and
   the data test refuses the file.
 
@@ -50,9 +54,16 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
           plug_id: pos_integer(),
           flags: 1..63,
           area: {number(), number(), number(), number()},
-          units: [unit()]
+          units: [unit()],
+          world_units: [world_unit()]
         }
   @type unit :: %{creature_id: pos_integer(), at: [number()], to: [number()] | :gone}
+  @type world_unit :: %{
+          creature_id: pos_integer(),
+          at: [number()],
+          to: [float()],
+          rotation: [float()] | nil
+        }
   @type packet :: {atom(), binary()}
 
   # -- the data -------------------------------------------------------------------------
@@ -93,7 +104,8 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
          {:ok, plug_id} <- number(entry, "plug_id", 0x7FFF),
          {:ok, flags} <- number(entry, "flags", 63),
          {:ok, area} <- area(entry["area"]),
-         {:ok, units} <- units(entry["units"] || []) do
+         {:ok, units} <- units(entry["units"] || [], &unit/1),
+         {:ok, world_units} <- units(entry["world_units"] || [], &world_unit/1) do
       {:ok,
        %{
          world_id: world_id,
@@ -101,7 +113,8 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
          plug_id: plug_id,
          flags: flags,
          area: area,
-         units: units
+         units: units,
+         world_units: world_units
        }}
     end
   end
@@ -120,8 +133,8 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
 
   defp area(other), do: {:error, "area is #{inspect(other)}, not [x0, z0, x1, z1]"}
 
-  defp units(entries) do
-    units = Enum.map(entries, &unit/1)
+  defp units(entries, read) do
+    units = Enum.map(entries, read)
 
     case Enum.find(units, &is_binary/1) do
       nil -> {:ok, units}
@@ -143,6 +156,21 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
   end
 
   defp unit(entry), do: "unit #{inspect(entry)} needs a creature_id and its place, `at`"
+
+  defp world_unit(%{"creature_id" => id, "at" => at, "to" => to} = entry) when is_integer(id) do
+    rotation = entry["rotation"]
+
+    if three?(at) and three?(to) and (rotation == nil or three?(rotation)),
+      do: %{creature_id: id, at: at, to: floats(to), rotation: rotation && floats(rotation)},
+      else: "world unit #{inspect(entry)} needs three numbers for each of its places"
+  end
+
+  defp world_unit(entry), do: "world unit #{inspect(entry)} needs a creature_id, `at` and `to`"
+
+  defp three?([x, y, z]), do: is_number(x) and is_number(y) and is_number(z)
+  defp three?(_), do: false
+
+  defp floats(numbers), do: Enum.map(numbers, &(&1 * 1.0))
 
   # -- the units in the way ---------------------------------------------------------------
 
@@ -169,6 +197,24 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
   end
 
   def unit?(_unit, _def), do: false
+
+  @doc """
+  The spawn definition of a unit of the world as it stands with the `world_units` there: at its `to`, and with none that
+  names it at its own place again, which it keeps as `:own_place` meanwhile.
+  """
+  @spec stand(map(), [world_unit()]) :: map()
+  def stand(spawn_def, units) do
+    own = spawn_def[:own_place] || Map.take(spawn_def, [:position, :rotation])
+    bare = spawn_def |> Map.drop([:own_place, :rotation]) |> Map.merge(own)
+
+    case Enum.find(units, &unit?(&1, bare)) do
+      nil -> bare
+      unit -> bare |> Map.merge(%{position: unit.to, own_place: own}) |> turn(unit.rotation)
+    end
+  end
+
+  defp turn(spawn_def, nil), do: spawn_def
+  defp turn(spawn_def, rotation), do: Map.put(spawn_def, :rotation, rotation)
 
   # -- who gets them --------------------------------------------------------------------
 

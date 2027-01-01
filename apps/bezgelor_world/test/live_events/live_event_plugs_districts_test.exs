@@ -126,6 +126,23 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   # Nobody gets to this one while the plug is there; it has no text, quest, goods or service.
   @out_of_reach [{53_871, {-3509.2, -885.0, -1005.1}}]
 
+  # Units of Shade's Eve in Thayd on a place that only its plug (1976) makes, all year: in the plain city's hill and
+  # rubble, or of the crowd that shows during the festival alone. Nobody gets to them outside it.
+  @of_the_festival [
+    {63_745, {3676.2, -840.2, -1739.3}},
+    {65_958, {3673.3, -841.7, -1704.4}},
+    {65_980, {3660.6, -841.7, -1706.7}},
+    {66_028, {3673.1, -841.7, -1692.8}},
+    {66_029, {3653.2, -841.7, -1721.4}},
+    {66_030, {3653.6, -841.6, -1693.2}},
+    {66_031, {3673.8, -841.7, -1720.7}},
+    {66_036, {3706.9, -838.6, -1683.9}},
+    {66_082, {3673.2, -841.6, -1710.1}},
+    {67_980, {3725.0, -838.0, -1727.9}},
+    {67_981, {3744.8, -840.1, -1723.8}},
+    {67_983, {3745.6, -838.1, -1722.4}}
+  ]
+
   setup do
     quiet_events()
     :ok
@@ -142,6 +159,13 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   defp rows do
     {by_event, []} = Plugs.parse(read("designed_live_event_plugs.json"))
     for {@event, worlds} <- by_event, {_world, rows} <- worlds, row <- rows, do: row
+  end
+
+  # The sockets of the other events' rows (Shade's Eve: `shades_eve_plaza_test.exs`).
+  defp other_events do
+    {by_event, []} = Plugs.parse(read("designed_live_event_plugs.json"))
+    others = Map.delete(by_event, @event)
+    for {_event, worlds} <- others, {_world, rows} <- worlds, row <- rows, do: row.socket_id
   end
 
   defp raised?(%{flags: flags}), do: rem(flags, 2) == 1
@@ -227,12 +251,12 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
       units = city(world)
       assert length(units) > 500
 
-      for {creature, place} <- units,
-          do:
-            assert(
-              SafeSpots.after_plugs(down, place) == nil,
-              "#{world}: by unit #{creature} at #{inspect(place)}"
-            )
+      moved =
+        for {creature, place} <- units,
+            SafeSpots.after_plugs(down, place) != nil,
+            do: {creature, to_10cm(place)}
+
+      assert Enum.sort(moved) == if(world == 51, do: @of_the_festival, else: []), "#{world}"
     end
 
     for {socket, place, _why} <- lost(),
@@ -529,7 +553,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     lists = read("designed_live_event_safe_spots.json")
 
     assert Enum.sort(for {socket, _} <- lists["sockets"], do: String.to_integer(socket)) ==
-             decorated
+             Enum.sort(decorated ++ other_events())
 
     :ok = LiveEvents.override(@event, :on)
     shown = for world <- [22, 51], %{socket_id: socket} <- LiveEvents.plugs(world), do: socket

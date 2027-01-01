@@ -248,6 +248,14 @@ defmodule BezgelorWorld.LiveEvents do
     Enum.uniq_by(rows, & &1.socket_id)
   end
 
+  @doc """
+  The units of the world itself that the plugs of the events `ids` move in `world_id` (`world_units` of their rows,
+  `Plugs.stand/2`).
+  """
+  @spec world_units(non_neg_integer(), [id()]) :: [Plugs.world_unit()]
+  def world_units(world_id, ids),
+    do: for(row <- plugs(world_id, ids), unit <- Map.get(row, :world_units, []), do: unit)
+
   @doc "The plugs any event has for `world_id` that are not there now: those of the sockets that `plugs/1` leaves bare."
   @spec plugs_down(non_neg_integer()) :: [Plugs.row()]
   def plugs_down(world_id) do

@@ -11789,6 +11789,62 @@
      "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800), place and facing. Its height is not the marker's -834.297 but the city's ground there, -839.71 (the server's terrain reads -839.705): the marker stands on the holiday ground of Shindig Hollow, which the city does not show, and the teleporter hung 5.4 m in the air. Back to -834.297 when that ground is shown."
     }
    ]
+  },
+  "shades_eve": {
+   "spawns": [
+    {
+     "world_id": 51,
+     "creature_id": 6541,
+     "entity_type": 4,
+     "position": [
+      3685.768,
+      -841.264,
+      -1746.797
+     ],
+     "rotation": [
+      -2.8636,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "display_info": 22107,
+     "faction1": 219,
+     "faction2": 219,
+     "level": 1,
+     "respawn_time_ms": 0,
+     "active_prop_id": 6181402,
+     "keep_height": true,
+     "open": true,
+     "provenance": "guess",
+     "basis": "A gate of the festival's wall (prop 6181402, prp_shadeseve_gate_000, of World 3114 on socket 1976; place and facing: the prop's). The client shuts a door prop until a door unit bound to it says open, and shut the two gates cut the plaza off from the city. The captures have neither unit, so the creature is ours: a nameless door without a use."
+    },
+    {
+     "world_id": 51,
+     "creature_id": 6541,
+     "entity_type": 4,
+     "position": [
+      3772.664,
+      -842.719,
+      -1686.125
+     ],
+     "rotation": [
+      1.4095,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "display_info": 22107,
+     "faction1": 219,
+     "faction2": 219,
+     "level": 1,
+     "respawn_time_ms": 0,
+     "active_prop_id": 6168924,
+     "keep_height": true,
+     "open": true,
+     "provenance": "guess",
+     "basis": "A gate of the festival's wall (prop 6168924, prp_shadeseve_gate_000, of World 3114 on socket 1976; place and facing: the prop's). The client shuts a door prop until a door unit bound to it says open, and shut the two gates cut the plaza off from the city. The captures have neither unit, so the creature is ours: a nameless door without a use."
+    }
+   ]
   }
  }
 }

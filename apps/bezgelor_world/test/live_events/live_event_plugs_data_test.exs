@@ -361,6 +361,44 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
     end
   end
 
+  test "a unit of the world on the plug's ground: at its place there, turned or not, and at its own without the plug" do
+    at = [3700.0, -842.0, -1650.0]
+    def = %{creature_id: 1, position: at, rotation: [1.0, 0.0, 0.0], level: 3}
+    other = %{creature_id: 1, position: [3700.2, -842.0, -1650.0], rotation: [1.0, 0.0, 0.0]}
+
+    row = fn unit ->
+      unit = Map.merge(%{"creature_id" => 1, "at" => at}, unit)
+      parse([Map.put(@good, "world_units", [unit])])
+    end
+
+    for {turn, faces} <- [{%{}, [1.0, 0.0, 0.0]}, {%{"rotation" => [2, 0, 0]}, [2.0, 0.0, 0.0]}] do
+      {%{"winterfest" => %{51 => [%{world_units: units}]}}, []} =
+        row.(Map.put(turn, "to", [3700, -839, -1650]))
+
+      stands = Plugs.stand(def, units)
+      assert %{position: [3700.0, -839.0, -1650.0], rotation: ^faces, level: 3} = stands
+      assert Plugs.stand(stands, units) == stands
+      assert Plugs.stand(stands, []) == def
+      assert Plugs.stand(other, units) == other
+    end
+
+    assert {%{"winterfest" => %{51 => [%{world_units: []}]}}, []} = parse([@good])
+
+    for bad <- [
+          %{},
+          %{"gone" => true},
+          %{"to" => [1, 2]},
+          %{"to" => "up"},
+          %{"to" => at, "rotation" => 2.0},
+          %{"to" => at, "at" => nil},
+          %{"to" => at, "creature_id" => nil}
+        ] do
+      assert {rows, [error]} = row.(bad), "#{inspect(bad)} passes"
+      assert rows == %{}
+      assert error =~ "world unit"
+    end
+  end
+
   test "a row that misses a value, or has one out of range, is refused: no default stands in" do
     assert {%{"winterfest" => %{51 => [%{flags: 63, socket_id: 1976}]}}, []} = parse([@good])
 

@@ -147,6 +147,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     |> put_keep_height(e["role"], e["keep_height"])
     |> put_free_mode()
     |> put_mode(e["mode"])
+    |> put_open(e["open"])
     |> put_switch(e["switch"])
     |> put_unpaid(e["role"], e["respawn_time_ms"] || 0)
   end
@@ -194,6 +195,10 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_mode(spawn_def, mode) when is_integer(mode), do: Map.put(spawn_def, :mode, mode)
   defp put_mode(spawn_def, _mode), do: spawn_def
 
+  # A door (`entity_type` 4) that stands open: the client lets nobody through one that is shut.
+  defp put_open(spawn_def, true), do: Map.put(spawn_def, :door_open, true)
+  defp put_open(spawn_def, _open), do: spawn_def
+
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do
       {:ok, switch} ->
@@ -234,12 +239,17 @@ defmodule BezgelorWorld.DesignedSpawns do
   # An InstancePortal (14) is one other kind: the way into an instanced map, as the captured
   # object spawns of a portal carry it (a training room's entrance teleporter, `role` "entrance"). And a Platform (11):
   # the Utility Platforms (39989) inside the crashed ships of Western Grimvault, which the client lets a player fall
-  # through when they are spawned as another type, and the power pipes of that type there.
+  # through when they are spawned as another type, and the power pipes of that type there. And a Door (4): the gates of a
+  # live event's plug.
   @instance_portal 14
 
   defp entity_type(type) do
     if type in ServerEntityCreate.unit_model_types() or
-         type in [@instance_portal, ServerEntityCreate.platform_type()],
+         type in [
+           @instance_portal,
+           ServerEntityCreate.platform_type(),
+           ServerEntityCreate.door_type()
+         ],
        do: type,
        else: 0
   end

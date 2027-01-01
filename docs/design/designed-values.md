@@ -13395,8 +13395,9 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   menu, Doctor Pryzraka and the object beside him "float about a meter"). The capture stands Doctor Pryzraka (62909),
   Lyratha Pricklethorn (63140), the Festive Drinks Menu (68354), the Holotable (63321), Eroad (68032) and the Jack Shade
   Hat (68033) at y -835.35 (hat -834.59), 2.4 to 3.1 m over the heightmap (-837.8 to -838.7); every other captured
-  ground unit of area 4408 is within 0.3 m of it. The group stood on a festival deck that retail's world had and the
-  client's world has not: the reporting player of 1307 stood at -838.4 beside the drink marker, and the testers see the
+  ground unit of area 4408 is within 0.3 m of it. The group stood on the festival's boardwalk, which the client holds in
+  a plug (World 3114) and the city lacks outside Shade's Eve (during it they stand there again, "Shindig Hollow during
+  Shade's Eve"): the reporting player of 1307 stood at -838.4 beside the drink marker, and the testers see the
   group in the air. Six designed moves (`designed_spawn_moves.json`) put them on the terrain, same x and z. Derived from
   the heightmap; the testers' "a meter" against the 3 m measured is not reconciled, and a deck of the client's own
   that is lower than the capture's would put the group under it: only a client visit confirms the height. Charlie
@@ -18651,10 +18652,24 @@ stated.
   `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
   not shown while the plug of his plaza (2293) is, since the plug's own props stand there. Status: designed.
   Where: `units` of the rows in `designed_live_event_plugs.json`.
+- **Shindig Hollow during Shade's Eve** (#1333; live-events.md, "The city plugs"). Four choices. (1) Plug 3114 on socket 1976 with flags
+  63. The pair is derived (a captured unit is bound to a prop of it, at its place); that retail's flags had 1 and 16 is derived too, from the
+  captured units on its ground and props; the rest is a guess. (2) 18 units that stand there all year have two places: on the plug's ground, as
+  captured, during the event, and on the city's floor outside it. Sweet Tooth Sinsira (67865) stands at y -836.23, the boards under her, 0.55 m below the
+  capture; the Festive Mystery Drink (63439) on the crate at its marker, -834.43; one Succulent Spiderling (63745), captured on the city's ground at
+  -821.77, on the festival's, -836.44. Seven more captured units that hung in the air outside the event stand on the floor under them
+  (63745 twice, 65935, 68360, 68364, 68366, 63144), and so does the receiver of quest 9744 (67356). Status: derived (the floors of the client's
+  maps). (3) Two door units (Creature2 6541, "[PH] Buried Halls Central Door Panel", a nameless door that nothing else uses) are bound to the gate
+  props 6181402 and 6168924 and stand open for the whole event. Status: guess; retail's units and when its gates were shut are not known. (4) The safe
+  spots and the places after the plug follow the rules of the two entries above, with two additions: a band of heights ends 0.4 m short of a
+  floor of the festival (half the gap where that is less), and a place more than 30 m from the main walk leads to the hill over it. Status: derived, the rule is ours. Where:
+  `designed_live_event_plugs.json` (`world_units`), `designed_live_event_spawns.json`, `designed_spawn_moves.json`,
+  `tools/designed_spawns/generate.py` (`CORRECTED_PLACES`), `BezgelorWorld.LiveEvents.Plugs.stand/2`.
 - **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
   Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
   -pi..pi (Mundus -2.846428 to 0.295165, Pryzraka 1.174914 to -1.966679, Pricklethorn 1.553278 to
-  -1.588315). The capture faced the festival deck's props, which the client's world lacks. A move in
+  -1.588315). The capture faced the festival deck's props, which the city lacks outside Shade's Eve; during it they face as
+  captured. A move in
   `designed_spawn_moves.json` may carry an optional `rotation` (`[yaw, pitch, roll]`) that replaces the
   capture's; a move without one leaves the facing as captured. Mundus's place is the capture's. Where:
   `designed_spawn_moves.json`. Status: guess that the plaza is the side the group should face.

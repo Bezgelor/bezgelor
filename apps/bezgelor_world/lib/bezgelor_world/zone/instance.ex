@@ -2057,8 +2057,9 @@ defmodule BezgelorWorld.Zone.Instance do
     {state, added} = LiveEventHooks.sync(state, &script_effect/2)
     # The units it leaves for a hand-in go from the view of everyone else, before any is sent.
     state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
-    Enum.each(added, &introduce_creature(state, &1))
+    # The plugs first: a unit bound to one of their props (a gate) needs the prop there.
     state = LiveEventPlugs.sync(state)
+    Enum.each(added, &introduce_creature(state, &1))
 
     # Everyone here: the calls that come and go with an event, the givers of its quests that stand all
     # year (`VisibilityGates`; a giver that goes takes its offer mark with it), and the event's world
