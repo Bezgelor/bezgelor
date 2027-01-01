@@ -6396,6 +6396,13 @@ table or NF data has drop rates) and **to tune**.
 - **Group loot:** credits are free for all and split evenly between members
   within 100 units of the pinata (remainder to the looter); a party is the
   group's members alive, in the instance and within 100 units of the corpse.
+  In a dungeon or other instanced run its dead members count too, wherever they
+  are, and so does a member who hit the creature, or healed somebody it fought,
+  and is further off when it dies: who falls to a boss rolls on its loot, can be
+  given it by the master, and picks up their own once alive again (GitHub #4003,
+  #4084). The credits are still split between the living near the pinata. Basis:
+  a kill's quest credit and personal loot go to the same players; how retail
+  chose them is in no source we have. Where: `Zone.Loot` `shares_kill?/5`.
   Round robin: one member per drop in turn (counter per group), exclusive for
   60 s then free for all. Need before greed: 60 s to roll; need beats greed,
   then the higher 1-100 roll, ties by a draw; a missed roll or a leaver is a

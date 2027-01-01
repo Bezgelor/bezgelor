@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Loot.PersonalLootTest do
   @moduledoc """
   Personal loot through a real zone instance and the database: a kill gives each player of the looting party items of
   their own (`Loot.Config`, `personal`), which the whole party sees and only their owner can take. No creature has any
-  by default.
+  by default. Also who of a group shares the loot of a kill in an instance (GitHub #4003, #4084).
   """
   use ExUnit.Case, async: false
 
@@ -389,8 +389,8 @@ defmodule BezgelorWorld.Loot.PersonalLootTest do
     assert has(dead, item) == 1
     assert has(far, item) == 1
     assert has(a, item) == 0
-    # The shared loot is still for the living near the corpse.
-    assert Enum.all?(shared(ds), &(&1.members == [a.guid]))
+    # The shared loot is for the dead member too, not for one who was nowhere near the fight.
+    assert Enum.all?(shared(ds), &(&1.members == Enum.sort([a.guid, dead.guid])))
   end
 
   test "outside an instance a dead member and one far off get none", %{item: item} do
@@ -404,6 +404,71 @@ defmodule BezgelorWorld.Loot.PersonalLootTest do
     assert mine.members == [a.guid]
     assert has(dead, item) == 0
     assert has(far, item) == 0
+  end
+
+  # -- the shared loot of a fight a member fell in (GitHub #4003, #4084) ---------------
+
+  test "a member who died in the fight rolls on its loot and wins it" do
+    loot_config(nil)
+    zone = zone()
+    [a, dead] = [join(zone, :a), join(zone, :dead)]
+    group_up([a, dead], @need_before_greed)
+    foe = creature(zone, @snowstalker)
+    {:ok, :damaged, _} = CreatureManager.damage_creature(zone.world_id, foe, a.guid, 1)
+    change(zone, dead, health: 0)
+    {:ok, :killed, _} = CreatureManager.damage_creature(zone.world_id, foe, a.guid, 100)
+
+    assert [piece] = Enum.filter(drops(zone), &(&1.drop.source == :gear))
+    assert piece.state == :rolling
+    # The client shows the roll for a loot notify of a unit it has.
+    packet(dead, :server_entity_create, piece.id)
+
+    Instance.loot(zone.key, a.guid, {:roll, piece.id, :pass})
+    Instance.loot(zone.key, dead.guid, {:roll, piece.id, :greed})
+    refute there?(zone, piece)
+    assert has(dead, piece.drop.item_id) == 1
+    assert has(a, piece.drop.item_id) == 0
+  end
+
+  test "a member who fell, and stands again when it is over, picks up the loot" do
+    loot_config(nil)
+    zone = zone()
+    [a, fallen] = [join(zone, :a), join(zone, :fallen)]
+    group_up([a, fallen], @free_for_all)
+    foe = creature(zone, @snowstalker)
+    {:ok, :damaged, _} = CreatureManager.damage_creature(zone.world_id, foe, fallen.guid, 1)
+    # (woken at the holocrypt, out of the range a group shares a kill from)
+    change(zone, fallen, position: away(150))
+    {:ok, :killed, _} = CreatureManager.damage_creature(zone.world_id, foe, a.guid, 100)
+
+    assert [piece] = Enum.filter(drops(zone), &(&1.drop.source == :gear))
+    assert piece.members == Enum.sort([a.guid, fallen.guid])
+    change(zone, fallen, position: @position)
+    take(zone, fallen, piece)
+    assert has(fallen, piece.drop.item_id) == 1
+  end
+
+  test "the leader can give a dead member a piece under master loot" do
+    loot_config(nil)
+    zone = zone()
+    [a, dead] = [join(zone, :a), join(zone, :dead)]
+    group_up([a, dead], @master)
+    change(zone, dead, health: 0)
+    assert [piece] = Enum.filter(kill(zone, a), &(&1.drop.source == :gear))
+    Instance.loot(zone.key, a.guid, {:assign, piece.id, dead.cid})
+    refute there?(zone, piece)
+    assert has(dead, piece.drop.item_id) == 1
+  end
+
+  test "outside an instance the shared loot stays with the living near the corpse" do
+    loot_config(nil)
+    zone = zone(%{})
+    [a, dead] = [join(zone, :a), join(zone, :dead)]
+    group_up([a, dead], @free_for_all)
+    change(zone, dead, health: 0)
+    ds = kill(zone, a)
+    assert ds != []
+    assert Enum.all?(ds, &(&1.members == [a.guid]))
   end
 
   # -- it stays its owner's ----------------------------------------------------------
