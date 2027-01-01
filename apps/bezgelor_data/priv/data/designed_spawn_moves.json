@@ -1210,6 +1210,1110 @@
    "stand_state": 9,
    "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
    "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1550.258,
+    -716.1377,
+    -3680.271
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1569.209,
+    -718.9297,
+    -3738.815
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1643.534,
+    -717.595,
+    -3726.421
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1737.598,
+    -714.7836,
+    -3702.899
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1744.564,
+    -717.3784,
+    -3747.648
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1688.584,
+    -716.6533,
+    -3734.85
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1575.113,
+    -717.6555,
+    -3709.8
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1603.224,
+    -705.7983,
+    -3644.337
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1670.269,
+    -717.1511,
+    -3752.232
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1679.7,
+    -708.3818,
+    -3663.466
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1628.234,
+    -720.3455,
+    -3757.522
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1585.775,
+    -715.5014,
+    -3701.974
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1713.962,
+    -712.7034,
+    -3696.007
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1620.622,
+    -710.6627,
+    -3674.358
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1574.186,
+    -705.8938,
+    -3794.377
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1654.288,
+    -711.8037,
+    -3667.773
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1593.903,
+    -716.5055,
+    -3709.096
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1705.627,
+    -713.186,
+    -3706.592
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1610.678,
+    -708.6252,
+    -3656.465
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1670.818,
+    -712.7795,
+    -3709.665
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1657.347,
+    -702.7428,
+    -3663.952
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1745.315,
+    -715.1525,
+    -3699.941
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1705.219,
+    -707.0745,
+    -3655.678
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1641.254,
+    -717.0032,
+    -3708.404
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1698.648,
+    -711.0052,
+    -3686.196
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1736.435,
+    -712.5464,
+    -3668.322
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1666.251,
+    -710.7181,
+    -3664.027
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1687.966,
+    -716.0204,
+    -3729.715
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1705.612,
+    -706.4951,
+    -3637.691
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1635.08,
+    -717.6685,
+    -3741.107
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1538.166,
+    -719.4008,
+    -3738.547
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1745.253,
+    -714.7405,
+    -3694.636
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1653.117,
+    -716.8518,
+    -3746.656
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1588.815,
+    -716.5526,
+    -3707.88
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1640.153,
+    -717.4166,
+    -3721.724
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1618.333,
+    -720.9629,
+    -3746.927
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1664.301,
+    -716.8505,
+    -3697.673
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1680.38,
+    -711.7059,
+    -3674.59
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1678.893,
+    -716.1202,
+    -3726.18
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1597.144,
+    -714.5183,
+    -3698.148
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1571.772,
+    -718.6884,
+    -3743.388
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1693.789,
+    -711.3557,
+    -3683.435
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1593.817,
+    -707.6602,
+    -3653.822
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1611.962,
+    -711.085,
+    -3673.769
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1653.785,
+    -716.8506,
+    -3701.43
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1705.401,
+    -710.6984,
+    -3685.015
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1569.385,
+    -718.6678,
+    -3741.984
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1534.024,
+    -719.4473,
+    -3739.204
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1696.757,
+    -715.66,
+    -3729.76
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1635.194,
+    -717.6288,
+    -3741.669
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1601.534,
+    -706.9637,
+    -3648.309
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1745.948,
+    -715.0367,
+    -3697.781
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1580.412,
+    -716.1378,
+    -3703.472
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1658.656,
+    -712.462,
+    -3670.251
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1537.786,
+    -718.6612,
+    -3688.367
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1727.951,
+    -710.7899,
+    -3666.141
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1691.238,
+    -710.0922,
+    -3673.983
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1693.509,
+    -706.376,
+    -3654.977
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1659.119,
+    -711.0146,
+    -3662.906
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1742.119,
+    -714.803,
+    -3698.676
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1680.44,
+    -714.9888,
+    -3716.21
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1668.599,
+    -713.1559,
+    -3702.286
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1685.777,
+    -705.9697,
+    -3652.129
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1642.864,
+    -717.4425,
+    -3729.68
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1670.81,
+    -716.5696,
+    -3700.944
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1673.421,
+    -716.0547,
+    -3738.58
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1734.051,
+    -711.7813,
+    -3667.637
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1739.128,
+    -715.2601,
+    -3707.709
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31216,
+   "from": [
+    -1666.841,
+    -709.5812,
+    -3661.479
+   ],
+   "label": "Ikthian Abductor Ship with nobody under it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1635.08,
+    -732.6685,
+    -3741.107
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1538.166,
+    -734.4008,
+    -3738.547
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1653.117,
+    -731.8519,
+    -3746.656
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1588.815,
+    -731.5526,
+    -3707.88
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1640.153,
+    -732.4165,
+    -3721.724
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1618.333,
+    -735.9629,
+    -3746.927
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1664.301,
+    -731.8505,
+    -3697.673
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1680.38,
+    -726.7059,
+    -3674.59
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1678.893,
+    -731.1202,
+    -3726.18
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1597.144,
+    -729.5183,
+    -3698.148
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1693.789,
+    -726.3558,
+    -3683.435
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1611.962,
+    -726.085,
+    -3673.769
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1653.785,
+    -731.8506,
+    -3701.43
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1705.401,
+    -725.6984,
+    -3685.015
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1569.385,
+    -733.6678,
+    -3741.984
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1601.534,
+    -721.9637,
+    -3648.309
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1580.412,
+    -731.1375,
+    -3703.472
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1658.656,
+    -727.462,
+    -3670.251
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1537.786,
+    -733.6613,
+    -3688.367
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1745.948,
+    -730.0367,
+    -3697.781
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1727.951,
+    -725.7899,
+    -3666.141
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1691.238,
+    -725.0923,
+    -3673.983
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31192,
+   "from": [
+    -1693.509,
+    -721.376,
+    -3654.977
+   ],
+   "label": "Ikthian Abduction Beam with nobody in it (retired)",
+   "basis": "designed: see designed-values.md, 'The abductor ships of Sterling Shore' (#1366)",
+   "retire": true
   }
  ]
 }

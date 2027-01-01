@@ -14783,6 +14783,16 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   apart. The Jabbithole archive (retail 2014-2016) saw Avalanche 68 times, all along the rolling slope between
   (3950, -664, -5674) and (4020, -724, -5546). The nine without a spline are retired (`designed_spawn_moves.json`); the
   three rolling ones stay. Status: designed (the owner's statement), consistent with the archive's sightings.
+- **The abductor ships of Sterling Shore** (2027-01-01, #1366: far too many Ikthian Abductor ships). The soldier mission
+  "RESCUE OP: Alien Abduction!" (1731, Ellevar) has a ship (Creature2 31216) 15 m over a villager (31193, 31197, 31211)
+  held in an abduction beam (31192). The capture holds 106 ships, 55 beams and 56 villagers at 40 places, in 220 by 157 m.
+  Standing ships come as near as 0.6 m to each other, so the capture holds what was seen at different moments. Kept: the
+  36 ships that hang exactly over a captured villager (within 5 cm, 14.0 to 15.0 m up), the 32 beams with one in them, and
+  the one ship with a captured path (spawn 1894, Spline2 16274, 9 m/s over the pasture), which holds nobody because it
+  flies. Retired (`designed_spawn_moves.json`): the 69 standing ships and 23 beams with nobody. All villagers stay, so the
+  15 rescues of the mission are untouched. Status: derived (which ships belong to a villager), designed (that the others
+  go). Unsure: each of the 23 retired beams has a ship exactly above it, perhaps pairs whose villager had just been
+  rescued; how many stood there at once no source settles.
 - **The Camp Icefury ship controls take the player to Tremor Ridge** (2026-11-30, bez-ujtb). The controls' activate
   spell (32386, "Depart Northern Wilds - Yes/No CSI") has an Activate effect only, as the Celestion portal's, so using
   them completed 3963 and left the player in the Northern Wilds: no step teleport covered objective 5201 ("This also
