@@ -627,7 +627,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           {:push, player, spot},
           {:spawn, @enslave_ids[difficulty(state)], unit,
            %{tag: :enslave_units, faction: @hostile, level: if(difficulty(state) == 1, do: 50, else: 25),
-             experience: false, script_data: %{holds: player}}}
+             experience: false, loot: false, script_data: %{holds: player}}}
         ]
       end)
 
@@ -935,7 +935,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
         level = if difficulty(state) == 1, do: 50, else: 25
 
         [
-          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, experience: @constructs}},
+          {:spawn, @construct_ids[difficulty(state)], @drokk_gate, %{tag: tag, faction: @hostile, level: level, aggro: true, loot: false, experience: @constructs}},
           {:timer, {:drokk_construct_go, tag, target.guid}, 100}
         ]
 
@@ -1648,7 +1648,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     level = if difficulty(state) == 1, do: 50, else: 25
 
     {:spawn, @bomb_ids[difficulty(state)], @drokk_gate,
-     %{tag: :drokk_bombs, faction: @hostile, level: level, experience: experience, script_data: %{to: to, speed: @bomb_fly}}}
+     %{tag: :drokk_bombs, faction: @hostile, level: level, loot: false, experience: experience, script_data: %{to: to, speed: @bomb_fly}}}
   end
 
   # The warning in the middle of the screen as a construct is called on a player (retail screenshot, a community

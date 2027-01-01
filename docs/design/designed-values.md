@@ -6156,7 +6156,10 @@ table or NF data has drop rates) and **to tune**.
   spawn's `add_of` (not `summon`, which also changes how a unit fights in `Zone.CreatureCombat`). A spawn that says
   `loot: true` (`{"spawn": id, "loot": true}` in an encounter) is not an add, and neither is a creature the
   instance names as a boss (a boss an encounter brings out). A map script's spawns (world bosses, event waves) drop
-  as before. Basis: an add is part of its summoner's fight, and a group could farm the adds of a boss and wipe.
+  as before, unless the spawn says `loot: false`: Slavemaster Drokk's Destructo and Bombshell Constructs and his
+  Enslavement Units, which Kel Voreth's map script brings out (reference: the archived pages of both constructs list
+  no drop, on either difficulty, where the Voreth Battlesworn's lists 250; the Enslavement Units: designed, alike).
+  Basis: an add is part of its summoner's fight, and a group could farm the adds of a boss and wipe.
   Special cases that dropped on retail are to be added back with `loot: true`: the Phageborn Convergence's council
   (Genetic Archives), whose god unit 53608 spawns the four bosses that are the encounter's real kills (they cannot
   be `defeated_by`, since one of them dying would defeat the encounter). Where: `Zone.Loot`
