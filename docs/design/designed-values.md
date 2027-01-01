@@ -12294,6 +12294,15 @@ first; everything after them is ours and gives way to any recording of the event
   the effect of his Creature2ActionSet 1641 as the gate opens (`VisibilityGates.appearing/1`). Where:
   `BezgelorWorld.Scripts.AllBrokeUp`. Basis: reference (the recording, the client's tables). Status: reference, but for
   the part's way back, Kaffee's 15 m and the parts' respawn time (designed).
+- **Anchors Away's ship** (2026-12-22, GitHub #1338). "Take out its ground anchors. Then watch it fly" (PathMission 679,
+  Exile Soldiers, Algoroc) had no flight: the Chua Transport Ship (Creature2 13094, captured) stayed. Basis (client):
+  Spline2 3264 (world 51), which nothing else uses, starts 6 m beside the ship at the ship's own height and goes 38 m
+  straight up. Ours: with the mission's last anchor a ship of the player's own takes the captured one's place in their
+  view, climbs 38 m from where that one stands at 4 m/s (9.5 s; the nodes' times are only the path's length) with its nose
+  a little up, and is gone; nobody else sees it, and the captured ship is there again on the player's next visit (its row
+  has no condition; the anchors' rows hide them once the mission is done). The path's last node carries an event for
+  retail's script, unknown: an explosion or a flight onward would be a guess. Where: `scripts/anchors_away.ex`. Status:
+  the way up derived, the rest designed, not checked in a client.
 - **Overnight Delivery's signal flare** (2026-12-19, GitHub #923, report 2805). "Set off a signal flare to guide
   Captain Deena's client at the landing site" (Quest2 6431, QuestObjective 9882: type 11, no `data`, no TargetGroup) names
   a flare no table grants: Spell4 33669 "Signal Flare - Farside - T2E1.1 - Q6431" (a Fluff and a RavelSignal for
