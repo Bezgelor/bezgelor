@@ -3895,7 +3895,8 @@ def main():
 
     # An activation objective whose count is what is done with one unit. On Record (7419, objective 13589, count 4): one
     # Protostar Formbot (35876) asks four questions; a recording of the retail quest shows it alone (GitHub #3419).
-    ONE_UNIT_COUNTS = {13589}
+    # Trial of Knowledge (6344, 9817, count 4): four questions to the same three scribes, each once in a recording (#1285).
+    ONE_UNIT_COUNTS = {9817, 13589}
 
     # An activation objective whose QuestDirection lists point locations (radius at most DIRECTION_SPOT_RADIUS), one
     # of which a captured unit of its targets stands on (within DIRECTION_SPOT_MATCH), names its units' own places:
