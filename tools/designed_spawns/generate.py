@@ -4567,10 +4567,11 @@ def main():
     # a protect escort's walker and the units its walker digs up: they appear only while the escort runs,
     # so a standing copy of one on the objective's marker would be a unit that "simply lies there"
     # (Truffle Sniffer 5064, report 2869: the six Tundra Truffles 20356 and the walker 20357 stood on
-    # WorldLocation2 40901 while nothing dug anything up).
+    # WorldLocation2 40901 while nothing dug anything up). Nor does one who dies where his walk ends stand there alive
+    # (the Exile Field Agent 52088 of 4945, GitHub #4820): designed_scenery.json has him lying at the door afterwards.
     scenery.update((r['world_id'], r['creature_id'], r['quest_id']) for r in escort_routes
                    if (r['kind'] == 'watch' and (r.get('spline_ids') or r.get('points')))
-                   or r.get('attackers') or r.get('truffles'))
+                   or r.get('attackers') or r.get('truffles') or r.get('falls'))
     scenery.update((r['world_id'], r['truffles']['creature_id'], r['quest_id']) for r in escort_routes
                    if (r.get('truffles') or {}).get('creature_id'))
     # The groomsmen of Where Have All the Groomsmen Gone? (5539, GitHub #2905) and the snoglug on the first of them are

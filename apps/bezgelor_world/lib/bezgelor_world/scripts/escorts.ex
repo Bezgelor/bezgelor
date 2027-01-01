@@ -451,6 +451,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
       greetings ++ walk_on ++ [{:timer, {:park, key}, @linger_ms}]
   end
 
+  # One the quest's story has killed there falls, and lies until the world's own body takes its place (`designed_scenery.json`).
+  defp arrive(%{route: %{falls: true}} = run),
+    do: [{:kill, {:spawned, run.tag}}, {:timer, {:park, run.key}, Escorts.park_ms()}]
+
   defp arrive(run), do: [{:timer, {:park, run.key}, Escorts.park_ms()}]
 
   # -- a scene's ambushes ----------------------------------------------------------------------------

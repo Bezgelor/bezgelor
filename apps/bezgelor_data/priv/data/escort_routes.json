@@ -171,6 +171,14 @@
    "copies": [
     18888
    ],
+   "lines": {
+    "call": 168184,
+    "start": 168191,
+    "far": 168209,
+    "provenance": "guess",
+    "basis": "No client table names the speaker. The words fit the Field Agent, the back way in and the forest he walks through. When each is said is a choice."
+   },
+   "falls": true,
    "spline_ids": [
     4821
    ],

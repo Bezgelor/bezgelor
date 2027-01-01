@@ -63,6 +63,7 @@ defmodule BezgelorWorld.Escorts do
           lines: %{optional(atom()) => pos_integer() | String.t()},
           challenge_id: pos_integer() | nil,
           starts_on_use: boolean(),
+          falls: boolean(),
           scene: map() | nil,
           provenance: String.t()
         }
@@ -282,6 +283,8 @@ defmodule BezgelorWorld.Escorts do
          # The challenge whose goal the walk's end is (1054, "Carry the Cassian Urn to the graveyard before time runs out").
          challenge_id: record[:challenge_id],
          starts_on_use: record[:starts_on_use] == true,
+         # Does its unit die where its way ends (the Exile Field Agent of 4945)?
+         falls: record[:falls] == true,
          scene: record[:scene],
          provenance: record[:provenance]
        }}
