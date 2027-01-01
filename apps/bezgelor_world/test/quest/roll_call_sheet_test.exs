@@ -71,6 +71,28 @@ defmodule BezgelorWorld.Quest.RollCallSheetTest do
     muster_all(second, recruits, index)
   end
 
+  test "the sergeant calls each recruit, who answers with a name (GitHub #1285)", %{
+    zone: zone,
+    index: index
+  } do
+    muster_all(add_player(zone), recruits(zone), index)
+
+    said =
+      for %{action: {:say, {:creature_id, who}, {:text_id, line}}} <-
+            Enum.reverse(Instance.scripts(zone, :log)),
+          line in 167_372..167_377,
+          do: {who, line}
+
+    assert said == [
+             {18_651, 167_373},
+             {19_197, 167_375},
+             {18_651, 167_374},
+             {19_199, 167_376},
+             {18_651, 167_372},
+             {19_201, 167_377}
+           ]
+  end
+
   # `{creature_id, guid, QuestChecklistIdx}` of the three recruits the zone spawned at East Gate.
   defp recruits(zone) do
     for creature_id <- @recruits do
