@@ -361,7 +361,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @is_creature 38
   @equal 1
 
-  defp named_creatures(prerequisite_id) do
+  @doc "The Creature2 ids a prerequisite names: those of its IsCreature (38, Equal) conditions, [] when it has any other."
+  @spec named_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def named_creatures(prerequisite_id) do
     case Store.get_prerequisite(prerequisite_id) do
       {:ok, row} ->
         conditions =

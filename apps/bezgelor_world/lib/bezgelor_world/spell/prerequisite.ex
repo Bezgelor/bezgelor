@@ -498,6 +498,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #       twin 38371 has the same row; nothing casts it yet.
   #     No other row names them. In the world the creatures these rows are for are friends of who casts them, so the
   #     server spares them, as before.
+  #   * 19616 (47180 or 47234, the tainted spirits of Soul Sanctification, challenge 977): the Purifier's Proxy row, 69764,
+  #     which takes the spirit away. Unchecked, a purified one went as well (#3988). No other row names it.
   # A player's damage row that takes a share of its target's maximum health is held to its creatures without an entry here
   # (`names_creatures?/1`, `met_by_creature?/3`; `Spell.Caster`).
   @type_is_creature 38
@@ -528,7 +530,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     14_046,
     17_795,
     17_796,
-    30_332
+    30_332,
+    19_616
   ]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
