@@ -96,6 +96,10 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
       is_nil(aura(zone, guid, @marker)) and System.monotonic_time(:millisecond) >= held_until
     end)
 
+    # (a save does not go off again in the second after its hold, when its marker may still be on its way:
+    # `Zone.Instance` `spent?/3`; a real marker lasts two minutes)
+    Process.sleep(1_100)
+
     lethal_hit(zone, guid)
     assert player(zone, guid).health == 1
     assert info(zone, guid).death_held_until > held_until
