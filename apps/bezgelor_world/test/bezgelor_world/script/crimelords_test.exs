@@ -210,6 +210,8 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
     end
   end
 
+  defp walked_out(id), do: for(v <- adv()["events"][to_string(id)]["variants"], o <- (v["escort"] || %{})["objectives"] || [], do: o)
+
   # credit one objective through the engine the way the zone would
   defp satisfy(e, id, _vi, o, defn) do
     if e.status != :active or e.objectives[o].status == :succeeded do
@@ -220,6 +222,10 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
       c = defn.credit[o]
 
       cond do
+        # (a walk out of a hideout: the event's script counts it at the pad, `CrimelordsOfWhitevale.Escort`)
+        o in walked_out(id) ->
+          elem(PublicEvent.advance(e, o, 1, 30, nil), 0)
+
         o in defn.enter ->
           elem(PublicEvent.tick(e, 20, %{o => 1}), 0)
 

@@ -19,6 +19,7 @@ from crimelords_common import *  # noqa: F401,F403,E402
 from crimelords_common import (DOC_PATH, DATA, canonicalise, N, V, nv, A, off, ring, ids, vet_of, faction_of, cname, ab, ph, hazard, tuning, WOA, JH, JHP)  # noqa: E402
 import crimelords_events as CE  # noqa: E402
 import crimelords_bosses as CB  # noqa: E402
+import crimelords_hideouts as CH  # noqa: E402
 from crimelords_kits import kit  # noqa: E402
 
 PHASE_MULT = 1000
@@ -90,6 +91,11 @@ def spawn_entry(sid, cid_ids, name, pos, yaw, basis, source='guess', **extra):
     return s
 
 
+def replaced(cid):
+    """The creature that leaves, by difficulty where it has a veteran row."""
+    return ids(cid) if vet_of(cid) else cid
+
+
 def event_spawns():
     out = []
     for eid, e in sorted(CE.EVENTS.items()):
@@ -104,7 +110,7 @@ def event_spawns():
                              % (u['note'] or nm, eid, e['name'], label, u['stage'], cid, 'and its veteran row %s' % vet_of(cid) if vet_of(cid) else '(no veteran row)',
                                 'the objective\'s WorldLocation2 anchor or a point on a ring around one (guess)'))
                     out.append(spawn_entry('cw-%d-%d-%d-%d' % (eid, vi + 1, ui, k), ids(cid), nm, p, 0, basis, role=u['role'], phase=phase_of(eid, vi, u['stage']),
-                                           event=eid, variant=vi + 1, **({'replaces': u['replaces']} if u['replaces'] else {})))
+                                           event=eid, variant=vi + 1, **({'replaces': replaced(u['replaces'])} if u['replaces'] else {})))
     return out
 
 
@@ -123,6 +129,25 @@ def base_population():
     for i, cid in enumerate((23891, 23892, 23893, 23894, 23895, 23899, 23900, 23901)):
         out.append(spawn_entry('cw-citizen-%d' % i, {N: cid}, 'Thermock Citizen', off(NULL_POS, 12 * (i - 4), 25 + (i % 3) * 8), 0,
                                'Thermock Citizen (Creature2 %d): flavor around the Null Point (guess)' % cid, role='npc', phase=0))
+    return out + hideouts()
+
+
+def hideouts():
+    """The pads of the four hideouts and the doors inside them, each on its prop of the client's map."""
+    out = []
+    for key, h in CH.HIDEOUTS.items():
+        for side in ('out', 'in'):
+            wl, cid, prop, at, yaw = h[side]
+            out.append(spawn_entry('cw-pad-%s-%s' % (key, side), {N: cid}, cname(cid), at, yaw,
+                                   'The pad %s %s: prop %d, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 %d; Creature2 %d has the same model '
+                                   '(derived). It carries who steps onto it by eldan_teleporters.json' % ('outside' if side == 'out' else 'inside', h['name'], prop, wl, cid),
+                                   source='derived', role='object', phase=0, active_prop_id=prop))
+    for i, (key, prop, at, yaw, where) in enumerate(CH.DOORS):
+        out.append(spawn_entry('cw-door-%s-%d' % (key, i), {N: CH.DOOR_UNIT}, 'Door', at, yaw,
+                               'The door %s in %s: prop %d, PRP_Shiphand_Door_000 (place and rotation: derived), bound by ActivePropId, since the client keeps an unbound door prop shut. Creature2 %d '
+                               '"Shiphand Door - Can Open - Whitevale Adventure" (derived). Open from the start: designed, so that no door can lock a part of the group out'
+                               % (where, CH.HIDEOUTS[key]['name'], prop, CH.DOOR_UNIT),
+                               source='derived', role='door', phase=0, entity_type=4, display_info=CH.DOOR_DISPLAY, active_prop_id=prop, open=True))
     return out
 
 
@@ -174,6 +199,10 @@ def event_definition(e):
         d['counts'] = {str(k): v for k, v in sorted(e['counts'].items())}
     if e['enter']:
         d['enter'] = sorted(e['enter'])
+    areas = CE.AREAS.get(e['id'])
+    if areas:
+        d['centers'] = {str(o): at for o, (at, _) in sorted(areas.items())}
+        d['radii'] = {str(o): r for o, (_, r) in sorted(areas.items())}
     nc = no_complete(e)
     if nc:
         d['no_complete'] = nc
@@ -221,6 +250,8 @@ def adventure():
             v = {'label': label, 'chain': chain, 'phases': {str(s): phase_of(eid, vi, s) for s in stages if any(u['stage'] == s for u in units)}}
             if e['cat'] == 'war':
                 v['gang'] = variant_gang(label)
+            if eid in CE.ESCORTS:
+                v['escort'] = CE.ESCORTS[eid][vi]
             vs.append(v)
         evs[str(eid)] = {'name': e['name'], 'category': e['cat'], 'gang': e['gang'], 'variants': vs,
                          'deadline_ms': {str(k): v for k, v in e['deadline'].items()}, 'notes': e['notes'],
