@@ -17,7 +17,7 @@ defmodule Bezgelor.Hooks.XpAward do
   | `:other` | everything else, such as a challenge or a path mission |
 
   `level` is the character's own level; `level_adjusted` is true where an instance plays them at another one. `place`
-  is `:open`, `:instance` or `:pvp`. `near/1` lists the characters within 100 m in the same place; it is worked out
+  is `:open`, `:instance` or `:pvp`. `near/1` lists the living characters within 100 m in the same place; it is worked out
   only when a module calls it.
 
   `rested` is true. A filter that sets it to false leaves the rested bonus out of this award and the pool as it is.
@@ -66,7 +66,7 @@ defmodule Bezgelor.Hooks.XpAward do
     struct!(__MODULE__, [amount: amount, base: amount, reason: reason] ++ opts)
   end
 
-  @doc "The ids of the other characters within 100 m in the same place, worked out now (none where core cannot say)."
+  @doc "The ids of the other living characters within 100 m in the same place, worked out now (none where core cannot say)."
   @spec near(t()) :: [integer()]
   def near(%__MODULE__{near: fun}) when is_function(fun, 0), do: fun.()
   def near(%__MODULE__{}), do: []

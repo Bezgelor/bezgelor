@@ -54,10 +54,34 @@ defmodule BezgelorMod.Rulesets.RulesTest do
       for source <- [:quest, :event, :other], do: assert(%{amount: 101} = trial.(source: source))
     end
 
+    test "Together Forever pays for kills and matches only when nobody is missing" do
+      pay = fn together, opts ->
+        award = XpAward.new(101, 2, [source: :kill, place: :open] ++ opts)
+        asked = %{hunted?: fn _ -> false end, together?: fn -> together end}
+        Rules.xp(award, [:together_forever], @settings, asked).amount
+      end
+
+      for source <- [:kill, :match] do
+        assert pay.(true, source: source) == 101
+        assert pay.(false, source: source) == 0
+        assert pay.(false, source: source, place: :instance) == 0
+        assert pay.(false, source: source, place: :pvp) == 101
+      end
+
+      for source <- [:quest, :event, :explore, :other, :gm],
+          do: assert(pay.(false, source: source) == 101)
+
+      assert Rules.together?([2, 3], [3, 9, 2])
+      refute Rules.together?([2, 3], [3, 9])
+      assert Rules.together?([], [])
+      refute Rules.together?(nil, [3])
+    end
+
     test "a Boaring Adventure pays for its beasts alone, from level 6" do
       hunt = fn active, opts ->
         award = XpAward.new(101, 2, [source: :kill, creature_id: 7, level: 6] ++ opts)
-        Rules.xp(award, active, @settings, &(&1 == 7)).amount
+        asked = %{hunted?: &(&1 == 7), together?: fn -> true end}
+        Rules.xp(award, active, @settings, asked).amount
       end
 
       boaring = [:boaring_adventure]

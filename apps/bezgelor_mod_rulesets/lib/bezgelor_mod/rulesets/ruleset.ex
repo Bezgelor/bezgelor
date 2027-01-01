@@ -29,6 +29,7 @@ defmodule BezgelorMod.Rulesets.Ruleset do
           | :lunatic
           | :trial_of_heroism
           | :boaring_adventure
+          | :together_forever
   @type t :: %__MODULE__{
           id: id(),
           name: String.t(),
@@ -48,7 +49,8 @@ defmodule BezgelorMod.Rulesets.Ruleset do
     :vagrant,
     :lunatic,
     :trial_of_heroism,
-    :boaring_adventure
+    :boaring_adventure,
+    :together_forever
   ]
 
   @doc "Every ruleset, in the order they are listed."
@@ -67,6 +69,7 @@ defmodule BezgelorMod.Rulesets.Ruleset do
   def offer_key(:lunatic), do: :offer_lunatic
   def offer_key(:trial_of_heroism), do: :offer_trial_of_heroism
   def offer_key(:boaring_adventure), do: :offer_boaring_adventure
+  def offer_key(:together_forever), do: :offer_together_forever
 
   @doc "The setting with a ruleset's rewards; only for one that has a list."
   @spec rewards_key(id()) :: atom()
@@ -76,15 +79,22 @@ defmodule BezgelorMod.Rulesets.Ruleset do
   def rewards_key(:lunatic), do: :rewards_lunatic
   def rewards_key(:trial_of_heroism), do: :rewards_trial_of_heroism
   def rewards_key(:boaring_adventure), do: :rewards_boaring_adventure
+  def rewards_key(:together_forever), do: :rewards_together_forever
 
   @doc "The setting with the rewards for having the rulesets in `with` as well."
   @spec combined_key(id()) :: atom()
   def combined_key(:trial_of_heroism), do: :rewards_trial_combined
   def combined_key(:boaring_adventure), do: :rewards_boaring_combined
 
-  @doc "The names of rulesets in a sentence: `Exhaustion and Slow & Steady`."
+  @doc "The names of rulesets in a sentence: `Together Forever, Exhaustion and Slow & Steady`."
   @spec names([id()]) :: String.t()
-  def names(ids), do: Enum.map_join(ids, " and ", &get(&1).name)
+  def names([]), do: ""
+  def names([id]), do: get(id).name
+
+  def names(ids) do
+    {first, [last]} = Enum.split(ids, -1)
+    Enum.map_join(first, ", ", &get(&1).name) <> " and " <> get(last).name
+  end
 
   @spec get(id()) :: t()
   def get(:hardcore) do
@@ -189,6 +199,22 @@ defmodule BezgelorMod.Rulesets.Ruleset do
       rewards: "50=item:22123",
       with: [:slow_and_steady, :exhaustion],
       combined_rewards: "50=item:73764"
+    }
+  end
+
+  def get(:together_forever) do
+    %__MODULE__{
+      id: :together_forever,
+      name: "Together Forever",
+      summary: "A fellowship that levels side by side.",
+      rules: [
+        "A kill gives experience only when every member of the fellowship is near, in the same place and alive.",
+        "Quests and everything else give theirs to each. Battlegrounds and arenas are not asked about.",
+        "A fellowship is formed while its members are new, is of one faction, and can always group.",
+        "Whoever leaves the fellowship leaves the ruleset. The others carry on."
+      ],
+      finish_level: 50,
+      rewards: "10=item:31645;30=item:49503;50=item:77693"
     }
   end
 

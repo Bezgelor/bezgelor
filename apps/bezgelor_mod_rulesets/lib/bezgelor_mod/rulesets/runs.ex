@@ -50,6 +50,18 @@ defmodule BezgelorMod.Rulesets.Runs do
     end
   end
 
+  @doc "Do all of `fun` or nothing: `{:ok, result}`, or `{:error, reason}` when it throws `{:undo, reason}`."
+  @spec together((-> result)) :: {:ok, result} | {:error, term()} when result: term()
+  def together(fun) do
+    Repo.transaction(fn ->
+      try do
+        fun.()
+      catch
+        {:undo, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
   @doc "End an active run in `state`; `{:error, :not_active}` when it has ended already."
   @spec finish(Run.t(), String.t(), pos_integer() | nil, map()) ::
           {:ok, Run.t()} | {:error, :not_active}

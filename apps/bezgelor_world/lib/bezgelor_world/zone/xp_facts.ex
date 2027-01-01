@@ -46,14 +46,17 @@ defmodule BezgelorWorld.Zone.XpFacts do
     fn -> ids end
   end
 
-  @doc "The characters within 100 m of player `guid` in this zone instance, without the player."
+  @doc "The living characters within 100 m of player `guid` in this zone instance, without the player."
   @spec near(map(), non_neg_integer()) :: [integer()]
   def near(state, guid) do
     case state.entities[guid] do
       %Entity{position: {_, _, _} = from} ->
-        for {other, %{character: %{id: id}}} <- state.player_info,
-            other != guid and is_integer(id),
-            %Entity{position: {_, _, _} = to} <- [state.entities[other]],
+        # Who has died is a ghost after release, with health again.
+        for {other, %{character: %{id: id}} = info} <- state.player_info,
+            other != guid and is_integer(id) and info[:ghost] == nil,
+            %Entity{position: {_, _, _} = to, health: health} when health > 0 <- [
+              state.entities[other]
+            ],
             distance(from, to) <= @near,
             do: id
 

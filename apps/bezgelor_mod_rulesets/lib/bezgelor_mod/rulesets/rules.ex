@@ -19,41 +19,72 @@ defmodule BezgelorMod.Rulesets.Rules do
   # Boaring Adventure: the level at which the hunt begins.
   @hunt_from 6
 
-  @about_experience [:slow_and_steady, :exhaustion, :trial_of_heroism, :boaring_adventure]
+  @about_experience [
+    :slow_and_steady,
+    :exhaustion,
+    :trial_of_heroism,
+    :boaring_adventure,
+    :together_forever
+  ]
 
   @type active :: [Ruleset.id()]
+  @type asked :: %{hunted?: (integer() | nil -> boolean()), together?: (-> boolean())}
 
   @doc """
-  The experience a character with these rulesets gets. `hunted?` says of a creature id whether it is among the beasts of a
-  Boaring Adventure, and is asked only for one.
+  The experience a character with these rulesets gets. What a rule has to ask is in `asked`, and is asked only by that
+  rule: `hunted?` says of a creature id whether it is among the beasts of a Boaring Adventure, `together?` whether the
+  whole fellowship is near.
   """
-  @spec xp(XpAward.t(), active(), map(), (integer() | nil -> boolean())) :: XpAward.t()
-  def xp(award, active, settings, hunted? \\ fn _creature_id -> false end)
-  def xp(%XpAward{} = award, [], _settings, _hunted?), do: award
-  def xp(%XpAward{source: :gm} = award, _active, _settings, _hunted?), do: award
+  @spec xp(XpAward.t(), active(), map(), asked()) :: XpAward.t()
+  def xp(
+        award,
+        active,
+        settings,
+        asked \\ %{hunted?: &__MODULE__.never/1, together?: &__MODULE__.never/0}
+      )
 
-  def xp(%XpAward{} = award, active, settings, hunted?),
-    do: Enum.reduce(active, award, &xp_rule(&1, &2, settings, hunted?))
+  def xp(%XpAward{} = award, [], _settings, _asked), do: award
+  def xp(%XpAward{source: :gm} = award, _active, _settings, _asked), do: award
 
-  defp xp_rule(:lunatic, award, _settings, _hunted?), do: none(award)
-  defp xp_rule(:exhaustion, award, _settings, _hunted?), do: %{award | rested: false}
+  def xp(%XpAward{} = award, active, settings, asked),
+    do: Enum.reduce(active, award, &xp_rule(&1, &2, settings, asked))
 
-  defp xp_rule(:slow_and_steady, %{source: :kill} = award, settings, _hunted?),
+  @doc false
+  def never, do: false
+  @doc false
+  def never(_creature_id), do: false
+
+  defp xp_rule(:lunatic, award, _settings, _asked), do: none(award)
+  defp xp_rule(:exhaustion, award, _settings, _asked), do: %{award | rested: false}
+
+  defp xp_rule(:slow_and_steady, %{source: :kill} = award, settings, _asked),
     do: scale(award, settings.slow_kill_share)
 
-  defp xp_rule(:trial_of_heroism, %{source: source} = award, _settings, _hunted?)
+  defp xp_rule(:trial_of_heroism, %{source: source} = award, _settings, _asked)
        when source in [:explore, :match],
        do: none(award)
 
-  defp xp_rule(:trial_of_heroism, %{source: :kill} = award, _settings, _hunted?),
+  defp xp_rule(:trial_of_heroism, %{source: :kill} = award, _settings, _asked),
     do: if(heroic?(award), do: award, else: none(award))
 
-  defp xp_rule(:boaring_adventure, %{level: level} = award, _settings, hunted?)
+  defp xp_rule(:boaring_adventure, %{level: level} = award, _settings, asked)
        when is_integer(level) and level >= @hunt_from do
-    if award.source == :kill and hunted?.(award.creature_id), do: award, else: none(award)
+    if award.source == :kill and asked.hunted?.(award.creature_id), do: award, else: none(award)
   end
 
-  defp xp_rule(_ruleset, award, _settings, _hunted?), do: award
+  defp xp_rule(:together_forever, %{source: source, place: place} = award, _settings, asked)
+       when source in [:kill, :match] and place != :pvp,
+       do: if(asked.together?.(), do: award, else: none(award))
+
+  defp xp_rule(_ruleset, award, _settings, _asked), do: award
+
+  @doc """
+  Are all the others of a fellowship (`mates`) among the characters near? Without a fellowship (nil) nobody is together;
+  the last one of a fellowship has nobody to wait for.
+  """
+  @spec together?([integer()] | nil, [integer()]) :: boolean()
+  def together?(nil, _near), do: false
+  def together?(mates, near), do: mates -- near == []
 
   # Where an instance plays the character at another level, "above" has no meaning.
   defp heroic?(%{level_adjusted: true}), do: false

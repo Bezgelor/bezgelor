@@ -102,6 +102,21 @@ defmodule BezgelorWorld.Modules.RulesetsTest do
     assert kill(ctx, 6) > 0
   end
 
+  test "a fellowship's kill pays only with the other member near and alive", ctx do
+    offer("together_forever")
+    {_account, friend} = account_with_character()
+    on_exit(fn -> MemoryStore.reset(friend.id) end)
+    type("ruleset together confirm", ctx)
+    type("fellowship invite #{friend.name}", ctx)
+    assert {:ok, [_]} = Store.accept(friend.id, 1, %{together_forever: %{}})
+
+    assert kill(ctx) == 0
+    guid = enter_player(ctx.zone, friend.id, position: ahead(@pos, 0.0, 20.0), health: 1_000)
+    assert kill(ctx) > 0
+    assert {:ok, :killed} = Instance.death_admin(ctx.zone, guid, :kill)
+    assert kill(ctx) == 0
+  end
+
   test "a Hardcore character killed by a creature has fallen, and plays on", ctx do
     offer("hardcore")
     type("ruleset hardcore confirm", ctx)

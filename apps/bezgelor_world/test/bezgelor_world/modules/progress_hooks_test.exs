@@ -144,11 +144,14 @@ defmodule BezgelorWorld.Modules.ProgressHooksTest do
       me = %Entity{guid: 1, position: {0.0, 0.0, 0.0}}
       near = %Entity{guid: 2, position: {60.0, 0.0, 80.0}}
       far = %Entity{guid: 3, position: {60.0, 1.0, 80.1}}
+      dead = %Entity{near | guid: 4, health: 0}
+      ghost = %Entity{near | guid: 5}
+      players = Map.new(1..5, &{&1, %{character: %{id: &1 * 10}, ghost: nil}})
 
       state = %{
         zone_id: 426,
-        entities: %{1 => me, 2 => near, 3 => far},
-        player_info: Map.new(1..3, &{&1, %{character: %{id: &1 * 10}}})
+        entities: %{1 => me, 2 => near, 3 => far, 4 => dead, 5 => ghost},
+        player_info: put_in(players[5].ghost, %{})
       }
 
       assert XpFacts.put(info(), state, 1, :now) == info()
