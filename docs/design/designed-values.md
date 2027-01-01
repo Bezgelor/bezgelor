@@ -18810,6 +18810,10 @@ stated.
   stored charge count has its full `MaxCharges`; `MaxCharges` 0xFFFFFFFF counts as none. Where:
   `handler/item_use_handler.ex`, `Zone.Instance.use_item/4`, `Inventory.use_item/2`. Status: NF
   deviation (consume after the cast starts), guess (charge defaults).
+- **An item whose prerequisite is not met says why in the chat:** the failure text of the
+  ItemSpecial's Prerequisite row ("This item can only be used once."; 722 items have one), in the
+  System channel, beside the refused cast. Where: `handler/item_use_handler.ex`, `failure_text/1`.
+  Status: words reference (the client's table), the chat line designed.
 
 ## Bank, durability, repair, bind points and recall
 

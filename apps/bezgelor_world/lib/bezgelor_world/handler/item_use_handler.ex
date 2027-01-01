@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
        CastingId so it drops the cast it made);
     2. the special's prerequisite (`BezgelorWorld.Spell.Prerequisite`), checked in
        the player's zone; not met is NexusForever's GenericError UnlockItemFailed
-       plus the refused cast;
+       plus the refused cast, and a chat line with the prerequisite's own failure text
+       ("This item can only be used once."), as the cast's answer only says "spell unknown";
     3. the Spell4IdOnActivate is cast through the zone's normal cast path
        (`Zone.Instance.use_item/5`) at the packet's target. A cast the caster refuses
        (still on cooldown, global cooldown, costs) is answered by the caster with
@@ -37,6 +38,7 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
   alias BezgelorData.{AchievementTypes, Store}
   alias BezgelorDb.Achievements
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{ClientItemUse, ServerGenericError, ServerSpellCastResult}
   alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Handler.InventoryHandler
@@ -157,6 +159,7 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
          [
            %ServerGenericError{error: @unlock_item_failed},
            cast_result(use, special.spell4IdOnActivate, :spell_unknown)
+           | failure_text(prerequisite)
          ]}
 
       # A cast of this item is going on: the same answer as a spell still on cooldown.
@@ -169,6 +172,16 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
 
       :not_found ->
         {:error, cast_result(use, special.spell4IdOnActivate, :spell_unknown)}
+    end
+  end
+
+  # What the client's table says to a player who does not meet the prerequisite, if it says anything.
+  defp failure_text(prerequisite_id) do
+    with {:ok, %{localizedTextIdFailure: text_id}} <- Store.get_prerequisite(prerequisite_id),
+         {:ok, text} when is_binary(text) and text != "" <- BezgelorData.get_text(text_id) do
+      [ServerChat.system(text)]
+    else
+      _ -> []
     end
   end
 
