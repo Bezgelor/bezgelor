@@ -17014,6 +17014,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   units of the same name (the ladder as an Explorer door of Whitevale, which would have led there); they have their own
   Creature2 now, by the client's marker at each (`NAMED_DOORS` in `tools/spawn_importer/jabbithole_spawns.py`). Where:
   `objective_teleports.json` (hand-written entries), `Zone.UndergroundDoorsTest`. Status: derived, client check pending.
+- **Objective teleports: the tower of Hycrest** (2026-12-31, issue 922). The doors at its foot and its top (Creature2 13290 and
+  13298, "Hycrest Tower Door (Bottom)" and "(Top)") have an activate spell that only says Activate. Each leads to the
+  client's marker in front of the other, WorldLocation2 9383 and 9389. Where: `objective_teleports.json` (hand-written
+  entries), `Zone.HycrestTowerDoorsTest`. Status: derived, client check pending.
 - **Objective teleports: the move waits for the client** (2026-12-03, retest r11 F9 and the test server's log): a
   teleport that lands inside a walk-in step's area completes the step on arrival; the step's move followed 30 ms
   later, while the client was still behind the first teleport's loading screen, and its position came back from the

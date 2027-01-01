@@ -1756,6 +1756,26 @@
    "provenance": "guess",
    "derived": "The same prompt as Special Agent Boyd inside the lair (21971), for a player who has completed Escape from Junction Snowshadow (5112; the unit's own gate, prerequisite 12212), which is handed in to Avra in the lair. Its text 'Returning to Whitevale' (296115) does not say where.",
    "basis": "that the Exit Guide leads out is the client's (the prompt, see derived); that it leads to Thermock Hold is our choice, as for Boyd: 5112's player comes in from there"
+  },
+  {
+   "creature": 13290,
+   "quest": null,
+   "label": "Hycrest Tower (Auroria): the 'Hycrest Tower Door' at its foot, up to the top",
+   "to": {
+    "world_location": 9383
+   },
+   "provenance": "derived",
+   "derived": "Creature2 13290 is 'Hycrest Tower Door (Bottom)' and 13298 'Hycrest Tower Door (Top)', one captured spawn each, 63 m one above the other. The activate spell of both (Spell4 1817) is Activate only, so nothing moved the player. WorldLocation2 9383 is the client's marker in front of the top door, 1.5 m from it. No quest gate."
+  },
+  {
+   "creature": 13298,
+   "quest": null,
+   "label": "Hycrest Tower (Auroria): the 'Hycrest Tower Door' at the top, back down",
+   "to": {
+    "world_location": 9389
+   },
+   "provenance": "derived",
+   "derived": "The way back of Creature2 13290: WorldLocation2 9389 is the client's marker in front of the bottom door, 2.4 m from it. No quest gate, so nobody is kept at the top."
   }
  ],
  "skipped": [
