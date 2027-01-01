@@ -14972,10 +14972,17 @@ is the instance (kind micro), `BezgelorWorld.Scripts.DustStalker` its script.
 - **Arriving counts as entering WorldZone 950.** Basis: the map has no zone file
   the server could work the zone out from, as with the Combat Training Room.
   Status: designed.
-- **Boss Xagg (16707) stands at marker 17584, the bridge controls (16733) at
-  17585, the exit panel 2.5 units beside the arrival.** Basis: the objectives'
-  own markers; the exit panel's offset is a guess. No respawn inside the
-  instance. Status: derived (Xagg, controls) / guess (exit panel).
+- **Boss Xagg (16707) stands at marker 17584, the bridge controls (16733) under
+  17585.** Basis: the objectives' own markers. 17585 lies on a ledge, 2.2 units
+  over the bow step of the deck in the client's map: the console stands on the
+  step, and has the marker's own facing (identity), toward the way in. No respawn
+  inside the instance. Status: derived.
+- **The exit panel (23758) hangs on the hull rib beside the arrival**, 2.1 units
+  over the floor. Basis: its model is a wall monitor; the two captured units with
+  that model (16670, 71283) hang 2.1 and 2.2 units over their floor. The rib is
+  the nearest wall to the entry marker 12400 and level with it, and its face leans
+  back 24 degrees, as the panel does. Which wall it hung on in retail is not known.
+  Status: guess (the place), derived (the height).
 - **Not modelled:** the ship's self-destruct countdown after the controls are
   used. Nothing in the client tables gives its length or its effect; the quest
   is completed by the three objectives alone. Status: not done.

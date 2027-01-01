@@ -53,6 +53,34 @@ defmodule BezgelorWorld.DustStalkerTest do
     assert by_id[16_733].entity_type == 32
   end
 
+  # The bridge console hung at its marker, on a ledge over the deck, with its back to the player; the exit panel, a wall
+  # monitor, lay on the floor in the middle of the room.
+  test "the bridge console stands on the deck facing the way in, the exit panel hangs on the hull" do
+    doc = Data.for_world(1138)
+    by_id = Map.new(InstanceHooks.spawn_defs(doc, :normal), &{&1.creature_id, &1})
+    [_, deck, _] = by_id[16_707].position
+
+    console = by_id[16_733]
+    [_, y, z] = console.position
+    # (the bow step is 0.22 over the deck)
+    assert_in_delta y, deck, 0.25
+    # (yaw 0 looks toward smaller z, where the entry is)
+    assert hd(console.rotation) == 0
+
+    %{position: {_, floor, entry_z}} = Data.start(doc)
+    assert entry_z < z
+
+    panel = by_id[23_758]
+    [x, y, _] = panel.position
+    assert_in_delta y - floor, 2.1, 0.2
+    # (the rib's face; a quarter turn looks toward smaller x, into the room, and leans back as the rib does)
+    assert_in_delta x, 6.72, 0.05
+    [yaw, pitch, _] = panel.rotation
+    assert_in_delta yaw, :math.pi() / 2, 0.001
+    assert pitch < 0
+    assert panel.keep_height
+  end
+
   describe "in the zone" do
     setup do
       MemoryStore.reset(7701)
