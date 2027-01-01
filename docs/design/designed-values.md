@@ -24754,6 +24754,17 @@ recalls to the bind point). Everything here is our design, for players and for t
   trap (an expedition whose steps cannot be done) had no way out; 15 units is about the size of an
   arrival platform. Where: `BezgelorWorld.Stuck.destination/1`, `instance_exit_radius/0`,
   `Zone.CommandHooks`. Status: designed, to tune.
+- **The border of a starting zone** (2027-01-01, GitHub #1676). Each starting zone is a world of its own on a whole
+  continent's map, so the ground beyond its mountains is there and empty: Algoroc's round Northern Wilds (world 426),
+  Olyssia's round Levian Bay (1387), and the same round Everstar Grove (990) and Crimson Isle (870). A player whose WorldZone
+  is not the starting zone or a part of it, and who is more than **150 m** from every WorldLocation2 of that world that lies
+  in the starting zone, is told so. After **30 s** outside they are taken to the zone's nearest Holo-Crypt, as `/c stuck` does.
+  Who fights, is dead, or rides a taxi or a vehicle is looked at again every **5 s**. Basis: the player reports say that retail
+  blocked the way or returned the player; no recording shows which, nor a time. The client's zone map and its places fix
+  the border: all captured and designed units of the four worlds are in the zone or within 54 m of one of its places
+  (Security Hub Sigma and Engineering Sublevel Theta lie under Olyssia's ground, hence the 150 m). Where:
+  `BezgelorWorld.ZoneBorder`, `Zone.BorderHooks`, `config :bezgelor_world, :zone_border, wait_ms:, again_ms:`. Status: derived
+  (the border) / designed (the 150 m, the two times, the place, the message).
 - **`/c leave` leaves the instance at once**, for everyone: to the return location, refused only
   outside an instance, while dead (the death window's "exit instance" applies), in battlegrounds and
   warplots (a match has its own leave) and in the tutorials. Not refused in combat: leaving ends the

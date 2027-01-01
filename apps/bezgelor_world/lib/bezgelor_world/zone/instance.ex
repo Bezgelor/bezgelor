@@ -120,6 +120,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Stored
   alias BezgelorWorld.Zone.ScriptHooks
   alias BezgelorWorld.Zone.ActivityHooks
+  alias BezgelorWorld.Zone.BorderHooks
   alias BezgelorWorld.Zone.CommandHooks
   alias BezgelorWorld.Zone.UnstuckHooks
   alias BezgelorWorld.Zone.ServiceHooks
@@ -5136,6 +5137,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_info({:stuck_fire, guid, token}, state),
     do: {:noreply, CommandHooks.stuck_fire(state, guid, token)}
+
+  def handle_info({:border_due, guid, token}, state),
+    do: {:noreply, BorderHooks.due(state, guid, token)}
 
   def handle_info({:housing_plant_grown, key}, state),
     do: {:noreply, BezgelorWorld.Zone.HousingPlugs.grown(state, key)}
@@ -13346,6 +13350,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state
     |> BezgelorWorld.Zone.FallDamage.zone_entered(guid, world_zone_id)
     |> DuelHooks.zone_entered(guid, world_zone_id)
+    |> BorderHooks.zone_entered(guid, world_zone_id)
     |> ScriptHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> ActivityHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> PathHooks.zone_entered(guid)
