@@ -17113,31 +17113,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 71762,
-   "entity_type": 0,
-   "position": [
-    -5656.83,
-    -976.758,
-    -852.734
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 32807,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 6,
-   "respawn_time_ms": 0,
-   "quest_id": 9837,
-   "role": "receiver",
-   "basis": "beside the quest giver 68637 (no receiver location in Quest2): guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 22,
    "creature_id": 69954,
    "entity_type": 10,
    "position": [
@@ -50552,31 +50527,6 @@
    "role": "giver",
    "basis": "quest 9798 giver at the receiver location of the quest it follows, 9763 (WorldLocation2 48518)",
    "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 71762,
-   "entity_type": 0,
-   "position": [
-    3690.456,
-    -1024.256,
-    -4608.917
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 32807,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 6,
-   "respawn_time_ms": 0,
-   "quest_id": 9838,
-   "role": "receiver",
-   "basis": "beside the quest giver 68637 (no receiver location in Quest2): guess",
-   "provenance": "guess"
   },
   {
    "world_id": 51,

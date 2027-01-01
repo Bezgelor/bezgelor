@@ -30,6 +30,24 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert :math.sqrt(:math.pow(x - -22_446.363, 2) + :math.pow(z - -28_440.229, 2)) < 12.0
   end
 
+  test "one Freight Supervisor Lola stands at each freight post (#3795)" do
+    # The giver of "Expedition: Lost in the Ring". Her instance version, who takes it in, is on Fragment Zero, where all
+    # four quests have their receiver location; a guess had put a copy of her 5 m from the giver.
+    lolas = [68_637, 71_762]
+
+    for world <- [22, 51] do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+      assert [68_637, 68_637] = for(d <- defs, d.creature_id in lolas, do: d.creature_id)
+    end
+
+    assert [3180] =
+             for(
+               instance <- BezgelorData.Instances.all(),
+               %{"creature_id" => 71_762} <- Map.get(instance, "spawns") || [],
+               do: instance["world_id"]
+             )
+  end
+
   test "Freedom at Snowshadow's energy cages stand where the cages are (#2597)" do
     # The capture has one cage unit (20427) at (5886.0, -163.3); the other two stood 3 m round a direction marker, away
     # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175), where
