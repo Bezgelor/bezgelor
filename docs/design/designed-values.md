@@ -9309,6 +9309,13 @@ first; everything after them is ours and gives way to any recording of the event
   27 and 28) are numbered too, by their TargetGroup: of those, only the four designed Cage Panels 35249 of Caged
   Science (5261, report 1791) change. Where: `quest/checklist_index.ex`, `zone/creatures.ex` `world_spawn_defs/1`;
   checked for levels 1-15 by `test/quest/checklist_indices_data_test.exs`. Status: derived.
+- **The squad of "Unlikely Heroes" (4944) stays until it is sent off** (2027-01-01, GitHub #4059). A recruit mustered with the
+  Roll Call Sheet (19197, 19199, 19201) was out of the player's view at once and back a minute later, and the squad stood at
+  the East Gate for good. The recruits now stay (`PlayerQuests.kept_when_used?/1`) and leave with Sergeant Renzig (18651)
+  once the player has signaled Kriton's Command Post: gate `{:not, 26190}` (4944 achieved or completed) of
+  `Zone.VisibilityGates`. Basis: the next quest, "Crash Site Chaos" (4947), has the sergeant killed and the recruits at the
+  crash site. They vanish; that they fly off in a ship is the report's word and is not built, as no table names a ship or
+  a flight for them. Status: derived (that they are gone), guess (the moment).
 - **No copies for a hidden step another step counts** (report 3965): Unlikely Heroes (4944) counts three different
   recruits (7149, all captured). Its step 6989, hidden and optional (flags 0x08 and 0x20), counts one of them, Kit Brinny
   (18876), three times, and the top-up to count stood two copies beside her. A hidden, optional step whose unit another

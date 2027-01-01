@@ -159,6 +159,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
       datachron 47594): objective 0 of 6227 not complete.
 
+  Sergeant Renzig (18651) and the three recruits mustered before him (19197, 19199, 19201) at Thayd's East Gate leave once
+  the player has signaled Kriton's Command Post, the last step of "Unlikely Heroes" (4944): the next quest finds the
+  sergeant dead and the recruits under fire at the crash site. Their gate is `{:not, 26190}`, 26190 being 4944 achieved
+  or completed; no client table names it for them, so that they use it is our reading (GitHub #4059).
+
   The XAS Forward Camp (Galeras) changes for a player who has "Taken Away" (4508) achieved: a captive has been
   taken. The empty cage (16853, "Cage - Q4510 - Empty") goes, the lit one that gives "Pell Interrogation" (5500;
   16838, "Holds Captive Pell") stands in its place with the captive in it (16600), and Lead Scientist Armin is his
@@ -348,6 +353,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     56_732 => 26_367,
     # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
     34_967 => {:not, 13_631},
+    # Sergeant Renzig and his recruits at the East Gate: gone once Unlikely Heroes is achieved.
+    18_651 => {:not, 26_190},
+    19_197 => {:not, 26_190},
+    19_199 => {:not, 26_190},
+    19_201 => {:not, 26_190},
     # The XAS Forward Camp once Taken Away is achieved (6956): the filled cage, its captive and the later Armin.
     16_838 => 6956,
     16_600 => 6956,
