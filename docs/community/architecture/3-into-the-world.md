@@ -102,7 +102,9 @@ which group owns which instance, lockouts and resets.
 
 Each world's `Zone.WorldSupervisor` is the [failure domain](../why-elixir.md#supervision-and-let-it-crash) for that
 world: a zone instance that crashes is restarted with nobody in it (its players are disconnected and log in
-again), and one that keeps crashing takes down only its own world's supervisor, never another world.
+again), and one that keeps crashing takes down only its own world's supervisor, never another world. A raid's
+instance is not restarted at once: `Instances.Manager` starts it when the first player comes back, without the
+bosses already killed in it.
 
 ## Entities and GUIDs
 

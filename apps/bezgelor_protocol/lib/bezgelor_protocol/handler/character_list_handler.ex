@@ -30,7 +30,12 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
   @behaviour BezgelorProtocol.Handler
 
-  @compile {:no_warn_undefined, [BezgelorWorld.Account.Currencies, BezgelorWorld.Account.Unlocks]}
+  @compile {:no_warn_undefined,
+            [
+              BezgelorWorld.Account.Currencies,
+              BezgelorWorld.Account.GiveBack,
+              BezgelorWorld.Account.Unlocks
+            ]}
 
   alias BezgelorProtocol.Packets.World.{
     ClientCharacterList,
@@ -188,6 +193,9 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
       # Determine account tier based on signature permission
       has_signature = Authorization.has_permission?(account_id, "account.signature")
       account_tier = if has_signature, do: 1, else: 0
+
+      # Once per account: the Multi-Claim account items an older version deleted.
+      BezgelorWorld.Account.GiveBack.once(account_id)
 
       # Build all the pre-character-list packets
       # The account layer (BezgelorWorld.Account): currency balances and the

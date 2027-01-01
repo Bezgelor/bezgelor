@@ -154,6 +154,54 @@
    "basis": "Creature2 36660 (named 'Return to Nexus' in the client, text 335030; entity type 14, InstancePortal 16 = exit, activate spell 39942 'Returning to Nexus', display group 25578 = PRP_Tools_Ladder_Tan_000) (derived): retail has a ladder at Milo's shuttle that takes the group out, the Jabbithole archive's 'Return to Nexus' (4439, a ladder) seen once at -404 -487 115; the place measured in the client by a community tester, then turned round and moved 1 m north-north-east in the client test. It stands from 'Head to Captain Milo's shuttle' on (phase 6, guess)"
   }
  ],
+ "routes": {
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "the Steady Traveler",
+     "position": [
+      9782.39,
+      -932.67,
+      5269.56
+     ],
+     "yaw": 0.0,
+     "until": 262
+    },
+    {
+     "name": "the landing place on the asteroid",
+     "position": [
+      -121.55,
+      -520.33,
+      -158.35
+     ],
+     "yaw": 1.9609,
+     "after": 262
+    },
+    {
+     "name": "Foreman Krause's outpost",
+     "position": [
+      -237.32,
+      -497.93,
+      22.18
+     ],
+     "yaw": 3.1416,
+     "after": 1440
+    },
+    {
+     "name": "the Abandoned Space Mine",
+     "position": [
+      -367.09,
+      -534.4,
+      321.73
+     ],
+     "yaw": 3.1416,
+     "after": 1439
+    }
+   ],
+   "basis": "Where a player who dies wakes: the nearest of the places the group has reached (`after`: the objective that reaches it). The Steady Traveler counts until the group has left it (262): no way leads from the ship to the asteroid but the Exit Panel's one move of the group. The places are the group's own landing place (measured in the client), a spot beside Foreman Krause (WorldLocation2 33042, objective 1440) and the place that completes 'Search the Mine' (WorldLocation2 17282, objective 1439: beyond the barracks gate, so it counts only once somebody has gone through it) (derived); that a player wakes there is our choice, as no source shows a death in this expedition. No Holo-Crypt unit stands there.",
+   "provenance": "guess"
+  }
+ },
  "objectives": [],
  "spawns": [
   {
@@ -2171,7 +2219,7 @@
    "phase": 8,
    "faction1": 219,
    "faction2": 219,
-   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in and 'search the mine' (1439) is open (a community tester): it appears with phase 8 ('active:1439') and opens the barracks gate (41224, Scripts.OutpostM13)",
+   "basis": "Creature2 41221 'W1319 - Door Controls (Barracks Exit)' (CreationTypeEnum 10, activate spell 42455 of the same name) (derived); the place and facing measured in the client by a community tester (-335.29 -503.54 152.06, yaw -47.69; seen in the client: 2 m higher and half a metre further south-west, kept at that height on the wall), the Jabbithole archive's retail sighting agrees (creature 4454, -336 -501 152). Retail: usable once the ten datachrons are in (a community tester; on normal 'search the mine' (1439) opens in that moment). On veteran the gathering (4701) and the raiders' camp (4697, 4700) come between the two and lie beyond the gate, so it appears with phase 8 ('succeeded:656') and opens the barracks gate (41224, Scripts.OutpostM13)",
    "provenance": "reference",
    "keep_height": true
   }

@@ -484,12 +484,15 @@ def table(header, rows, align=None):
 # What is different on purpose: the short table at the top of the page. Written by hand, so check a row when the module
 # named beside it changes, and raise DIFFERENT_AS_OF when the whole table was checked again.
 # "Not known" in the second column means that no source we have tells how the original did it.
-DIFFERENT_AS_OF = 'release 1.2.11 (27 December 2026)'
+DIFFERENT_AS_OF = 'release 1.2.12 (29 December 2026)'
 DIFFERENT = [
     # BezgelorProtocol.Handler.CharacterListHandler (max_level), BezgelorProtocol.CreationStart (the token)
     ('Starts at character creation',
      'The start at level 3 and the start at level 50 opened once a character of the account had reached that level',
      'Both are open from the first character. A start at level 50 still costs a Character Boost Token'),
+    # BezgelorData.AddedCreations and the DRED add-on; release 1.2.12
+    ('Race and class pairs', 'No Chua Stalkers and no Draken Engineers',
+     'With the DRED add-on you can create both. Without it, nothing changes'),
     # BezgelorWorld.Storefront.Mode
     ('Store', 'Sold for real money and for OmniBits',
      'Nothing is sold for real money. You pay with OmniBits, which you earn by playing'),
@@ -522,11 +525,26 @@ DIFFERENT = [
     ('Reputation from kills', 'In the Nemesis Regions marked on the world map',
      'In the whole zone, 5 for each kill, until 4,000. Some areas, such as the capitals, give none'),
     # Housing.DecorVendor, designed-values.md "Housing decor sources"; release 1.2.11
-    ('Housing decor', 'About 400 pieces came only from paid packs or promotions',
-     'Pieces with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours'),
+    ('Housing decor and plugs', 'About 400 pieces of decor came only from paid packs or promotions',
+     'Decor, plugs, and remodel options with no recorded source are sold for renown, most of them by Vendor Deckard at your home. The prices are ours'),
     # BezgelorWorld.Loot.Settings
     ('Loot amounts', 'Set by the live servers',
      'The administrator of a server can raise or lower how much money, gear, junk, and materials drop. The default is 1'),
+    # Crafting.LootBags (@rolled_bags), designed-values.md "Tradeskills, gathering and crafting"; release 1.2.13
+    ('Bags with unknown contents',
+     'The Fruit Basket, the Prestigious Bag of Signs, and the Prestigious Bag of Fragments. What was in them is not known',
+     'The contents are our own guess. Fruit Basket: 3 to 5 crafting materials and a Superb Runecrafting Bag. Signs: 24 to '
+     '30 signs, Fusion among them. Fragments: 10 to 12 Pure Rune Fragments'),
+    # REMOVED_ITEMS in tools/vendor_inventory_generator.py; release 1.2.13
+    ('Two bags off sale', 'Vendors sold the Bag of Infinite Frustration and the Corrupted Primal Pattern',
+     'No vendor sells them for now, because we do not know what was in them and they cannot be opened yet'),
+    # public_event_definitions.json, public_event_open_world.json (events 699 to 704); release 1.2.13
+    ('The six wards of the Lightspire', 'How long they rested between two attacks is not known',
+     'A ward rests for 30 minutes after a run, won or not, and for 5 minutes when nobody did anything in it'),
+    # KillExperience (@designed_weights), designed-values.md "The Bug Bomb and the Dreadwatcher"; release 1.2.13
+    ('The Dreadwatcher in The Defile', 'The last boss of a large event, the Siege of the Lightspire',
+     'The event does not run yet. The Dreadwatcher stands there without it, returns every hour, and gives about a tenth '
+     'of the experience and guild influence of a world boss'),
     # docs/design/player-commands.md, docs/design/field-kit.md
     ('Commands', 'No commands of this kind',
      '`/c` commands, and an optional add-on, to [report a problem](../players/reporting-bugs.md) or to '

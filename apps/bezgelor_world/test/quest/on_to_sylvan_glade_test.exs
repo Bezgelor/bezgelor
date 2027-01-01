@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Quest.OnToSylvanGladeTest do
   @quest 7006
   @dealer 35_625
   @ridden_kurg 34_531
+  # The way back from Ravenok Racer (`BezgelorWorld.Scripts.RavenokRacer`).
+  @rios_ravenok 33_559
   @kurg 34_038
   @question 56_766
   @dealer_at {2172.544, -922.212, -1988.121}
@@ -242,9 +244,9 @@ defmodule BezgelorWorld.Quest.OnToSylvanGladeTest do
     flight = %{splines: [], vehicle: %{}}
     assert VehicleRoutes.as_recorded(flight, wigwalli) == flight
 
-    assert for(%{from_start: true, creature_id: c} <- Store.list(:vehicle_routes), do: c) == [
-             @ridden_kurg
-           ]
+    # (18515: the Stinger of "Getting Out Alive", GettingOutAliveTest)
+    as_recorded = for %{from_start: true, creature_id: c} <- Store.list(:vehicle_routes), do: c
+    assert Enum.sort(as_recorded) == Enum.sort([18_515, @rios_ravenok, @ridden_kurg])
   end
 
   defp stand_by(%{zone: zone}, id, objectives) do

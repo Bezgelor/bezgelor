@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Zone.BlindingLightTest do
       # The panel stays where it is, as in the recording, and using it again plays nothing.
       refute MapSet.member?(Instance.hidden_units(zone, guid), unit(zone, @panel, @panel_at))
       use_panel(zone, guid)
-      refute_packet(:server_cinematic_notify, 3_000)
+      refute Enum.any?(collect_packets_for(3_000), &match?({:server_cinematic_notify, _}, &1))
       assert script_errors(zone) == []
     end
 

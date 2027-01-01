@@ -103,8 +103,7 @@ defmodule BezgelorWorld.Script.StormtalonRetailTest do
     ctx = pull()
     {setup, _} = Stormtalon.on_load(ctx)
 
-    assert {:set_flags, :self,
-            %{delay_proxies: [39_681, 39_641, 77_340], scripted_proxies: [39_796]}} in setup
+    assert {:set_flags, :self, %{scripted_proxies: [39_796]}} in setup
 
     {actions, s} = Stormtalon.on_signal("eye_of_the_storm", nil, ctx)
     assert {:cast, :self, 39_793, 11} in actions
@@ -130,24 +129,28 @@ defmodule BezgelorWorld.Script.StormtalonRetailTest do
     assert {:cast, :self, 39_793, 11} in actions
   end
 
-  test "Normal Charge adds to client damage and ignores stale simulator tuning" do
-    ctx = pull()
+  test "Normal Charge multiplies the encounter's damage and restores it after Storm or evade" do
+    for base <- [0.08, 1.0] do
+      check_charge(put_in(pull().args.tuning["normal"].damage_scale, base), base)
+    end
+  end
 
+  defp check_charge(ctx, base) do
     ctx =
       Enum.reduce(1..5, ctx, fn n, ctx ->
         {[{:set_damage_scale, :self, scale} | casts], s} =
           Stormtalon.on_spell_hit(39_613, [37], ctx)
 
-        assert_in_delta scale, 1 + 0.05 * n, 1.0e-9
+        assert_in_delta scale, base * (1 + 0.05 * n), 1.0e-9
         assert casts == if(n == 5, do: [{:cast, :self, 39_825, 11}], else: [])
         %{ctx | state: s}
       end)
 
-    assert {[{:set_damage_scale, :self, 1.0}], %{stacks: 0}} =
+    assert {[{:set_damage_scale, :self, ^base}], %{stacks: 0}} =
              Stormtalon.on_cast_completed(39_825, [], ctx)
 
     {actions, s} = Stormtalon.on_evade(ctx)
-    assert {:set_damage_scale, :self, 1.0} in actions
+    assert {:set_damage_scale, :self, base} in actions
     assert s.stacks == 0
   end
 
@@ -165,11 +168,15 @@ defmodule BezgelorWorld.Script.StormtalonRetailTest do
     end
   end
 
-  test "Veteran retains the earlier armor window and delayed disorienting Rod" do
+  test "Veteran opens the armor window when Wave starts and delays the disorienting Rod" do
     ctx = pull(1)
     {actions, s} = Stormtalon.on_signal("static_wave", nil, ctx)
     assert {:timer, :wave_start, 2_600} in actions
-    {actions, _} = Stormtalon.on_spell_hit(39_633, [11], %{ctx | state: s})
+
+    assert [{:cancel_timer, :wave_start}, {:timer, :wave_window, 1_500}] =
+             Stormtalon.on_spell_hit(39_633, [11], %{ctx | state: s})
+
+    {actions, %{wave: true}} = Stormtalon.on_timer(:wave_window, nil, %{ctx | state: s})
     assert {:set_interrupt_armor, :self, 4} in actions
     assert {:timer, :wave_end, 10_300} in actions
     {actions, s} = Stormtalon.on_signal("eye_of_the_storm", nil, ctx)

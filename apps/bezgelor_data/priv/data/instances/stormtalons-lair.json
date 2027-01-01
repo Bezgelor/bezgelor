@@ -3972,7 +3972,6 @@
      "to_pct": 60,
      "rotation": [
       "Arcane Bolt (38818) auto-attack",
-      "Veteran: Lightning Strike (38751) on a random player",
       "Thunder Cross (38786 N / 63231 V), interruptible (MoO)"
      ],
      "notes": "4 Thundercall Channelers are invulnerable and channel into him (Sonic Barrier 26613 on them).",
@@ -5556,7 +5555,8 @@
      "interrupt_armor": 2,
      "tuning": {
       "normal": {
-       "health": 117590
+       "health": 117590,
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -5564,30 +5564,15 @@
        "name": "Lightning Strike",
        "spell4_id": 38751,
        "target": "random_player",
-       "first_ms": {
-        "normal": 9000,
-        "veteran": 6000
-       },
-       "every_ms": {
-        "normal": 4000,
-        "veteran": 8000
-       },
-       "jitter_ms": {
-        "normal": 0,
-        "veteran": 1000
-       },
-       "phases": {
-        "normal": [
-         2
-        ],
-        "veteran": [
-         1,
-         2,
-         3
-        ]
-       },
-       "basis": "Normal: R3rKJMzam4cp7dwT fight 3, hits at 40.23/44.25/48.29 s during Shock. First cast estimated after transfer. Veteran: [WF], estimated cadence.",
-       "provenance": "guess"
+       "first_ms": 9000,
+       "every_ms": 4000,
+       "jitter_ms": 0,
+       "phases": [
+        2
+       ],
+       "basis": "Normal: R3rKJMzam4cp7dwT fight 3, hits at 40.23/44.25/48.29 s during Shock. First cast estimated after transfer.",
+       "provenance": "guess",
+       "difficulty": "normal"
       },
       {
        "name": "Thunder Cross",
@@ -5600,7 +5585,7 @@
        },
        "every_ms": {
         "normal": 12000,
-        "veteran": 30000
+        "veteran": 11500
        },
        "jitter_ms": {
         "normal": 0,
@@ -5615,7 +5600,7 @@
          2
         ]
        },
-       "basis": "Normal: 7Fbvt6f3QpJBAxkR fight 3, hits at 8.2 and 32.7 s with interrupt at 19.6 s. Veteran: [BW] rotation estimate.",
+       "basis": "Normal: 7Fbvt6f3QpJBAxkR fight 3, hits at 8.2 and 32.7 s with interrupt at 19.6 s. Veteran: Thunder Cross ends at 5:11, 5:23, 5:37, 5:48.7, 6:00.3, 6:11.8 and 6:23.3, about 11.5 s apart once nothing delays it (an interrupt's Moment of Opportunity does), read from the boss's cast bar, frame by frame, in a veteran guide video (https://www.youtube.com/watch?v=T2OJbSH7aD8; the in-game clock shows no cut). A second veteran run agrees: Thunder Cross starts 0:26.9, 0:38.7, 0:50.8, 1:02.8, 1:14.8 above 60% (12 s apart, no Lightning Strike between), then 1:33.2, 1:44.7, 1:56.2, 2:07.8, 2:19.2, 2:30.8, 2:42.3, 2:53.8, 3:05.3, 3:16.8 (11.5 s) in a second veteran run, read from the cast bar (https://www.youtube.com/watch?v=e04cy4zopvE, Alexyn Nerion, 2015).",
        "provenance": "guess"
       },
       {
@@ -5628,7 +5613,7 @@
        },
        "every_ms": {
         "normal": 18000,
-        "veteran": 25000
+        "veteran": 8500
        },
        "jitter_ms": {
         "normal": 0,
@@ -5637,7 +5622,7 @@
        "phases": [
         3
        ],
-       "basis": "Normal: KxFvVqThg61zN8n7 fight 4, hit 10.4 s after last death less 2.5 s cast; 7Fbvt6f3QpJBAxkR fight 3, hits 133.7/151.9. Veteran: [BW]: the first cast 6 s into phase 3 is a guess (the log does not show when phase 3 began). Replaces Thunder Cross after the last Channeler. Cadence: retail combat logs (wildstarlogs.com reports FNjgpCqrVL47RzX9 fight 20: hits at 165, 191, 217, 241 s, so about every 25 s)",
+       "basis": "Normal: KxFvVqThg61zN8n7 fight 4, hit 10.4 s after last death less 2.5 s cast; 7Fbvt6f3QpJBAxkR fight 3, hits 133.7/151.9. Veteran: starts 3:26.4, 3:31.6, 3:35.2, 3:50.7, 4:00.0, 4:03.6, 4:15.7, 4:24.6, 4:28.3, 4:44.0, 4:52.9, 4:56.6, 5:12.4 (13 in 106 s, about every 8.5 s, mixed with the Lightning Strikes) in a second veteran run, read from the cast bar (https://www.youtube.com/watch?v=e04cy4zopvE, Alexyn Nerion, 2015); the guide's phase 3 agrees (https://www.youtube.com/watch?v=T2OJbSH7aD8: 6:31.7, 6:38.1, 6:43.1, with interrupts).",
        "provenance": "guess"
       },
       {
@@ -5653,6 +5638,34 @@
        "basis": "3mN8LRwDbf9qtgYn fight 61: Strike continues in phase 3, impacts at 71.2/79.2 s. First delay estimated.",
        "provenance": "guess",
        "difficulty": "normal"
+      },
+      {
+       "name": "Lightning Strike",
+       "spell4_id": 38751,
+       "target": "random_player",
+       "first_ms": 6000,
+       "every_ms": 5800,
+       "jitter_ms": 1000,
+       "phases": [
+        2
+       ],
+       "basis": "[WF]: the circle follows a player about 2 s; cadence guess. Veteran, phase 2: two Lightning Strikes between each pair of Thunder Crosses, about 3.5 s after the Cross and 4 s apart, so two every 11.5 s; every 5.8 s stands for that, the busy retry keeps them off the Cross. Starts 1:29.0, 1:36.7, 1:40.7, 1:48.2, 1:52.3, 1:59.7, 2:03.7, 2:11.2, 2:15.3, 2:22.7, 2:26.7, 2:34.4, 2:38.3 in a second veteran run, read from the cast bar (https://www.youtube.com/watch?v=e04cy4zopvE, Alexyn Nerion, 2015); the same in a guide (https://www.youtube.com/watch?v=T2OJbSH7aD8: ends 5:41.2 ... 6:29.7). Neither run shows one above 60% (veteran phase 1: Thunder Cross only).",
+       "provenance": "guess",
+       "difficulty": "veteran"
+      },
+      {
+       "name": "Lightning Strike",
+       "spell4_id": 38751,
+       "target": "random_player",
+       "first_ms": 3000,
+       "every_ms": 10000,
+       "jitter_ms": 1000,
+       "phases": [
+        3
+       ],
+       "basis": "[WF]: the circle follows a player about 2 s; cadence guess. Veteran, phase 3 (with Electrostatic Pulse): starts 3:22.4, 3:38.8, 3:46.8, 3:54.8, 4:07.3, 4:19.3, 4:31.8, 4:39.8, 4:47.8, 5:00.2, 5:08.2 (8 or 12 s apart, about every 10 s) in a second veteran run, read from the cast bar (https://www.youtube.com/watch?v=e04cy4zopvE, Alexyn Nerion, 2015); the first 3 s into the phase.",
+       "provenance": "guess",
+       "difficulty": "veteran"
       }
      ],
      "phases": [
@@ -6333,7 +6346,8 @@
      "interrupt_armor": -1,
      "tuning": {
       "normal": {
-       "health": 137250
+       "health": 137250,
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -6359,7 +6373,10 @@
         "normal": 13000,
         "veteran": 9000
        },
-       "every_ms": 16000,
+       "every_ms": {
+        "normal": 16000,
+        "veteran": 10000
+       },
        "jitter_ms": {
         "normal": 0,
         "veteran": 2000
@@ -6369,7 +6386,7 @@
         3,
         5
        ],
-       "basis": "Normal: 7Fbvt6f3QpJBAxkR fight 10 Torrent hits at 14.971 s and 7 s after each interrupt. Cast start inferred from Spell4 36042. [DU]: a 6.5 m circle under every player, one dodge clears it",
+       "basis": "Normal: 7Fbvt6f3QpJBAxkR fight 10 Torrent hits at 14.971 s and 7 s after each interrupt. Cast start inferred from Spell4 36042. [DU]: a 6.5 m circle under every player, one dodge clears it. Veteran: starts 0:43.7, 0:51.2, then after the first Tempest 1:28.8, 1:38.9, 1:48.2, 1:58.6 and after the second 2:50.9, 3:00.8, 3:10.3, 3:20.7 (about 10 s apart), read from the cast bar of a veteran run (https://www.youtube.com/watch?v=uKKHIr6FICM, Alexyn Nerion, 2015).",
        "provenance": "guess",
        "resume_ms": {
         "normal": 5000,
@@ -7317,7 +7334,8 @@
      "interrupt_armor": -1,
      "tuning": {
       "normal": {
-       "health": 225000
+       "health": 225000,
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -7346,13 +7364,16 @@
        "veteran_spell4_id": 63127,
        "target": "self",
        "first_ms": 10000,
-       "every_ms": 12000,
+       "every_ms": {
+        "normal": 12000,
+        "veteran": 32500
+       },
        "jitter_ms": 1000,
        "phases": [
         1,
         2
        ],
-       "basis": "[ST]: stacks to 5, then Lightning Storm",
+       "basis": "[ST]: stacks to 5, then Lightning Storm. Veteran: starts 0:24.6, 0:56.6, 1:29.1, 2:01.7 (32-32.6 s apart) in a veteran run (https://www.youtube.com/watch?v=H9xWqiYgnzg, Alexyn Nerion, 2015), and two 32.7 s apart in a guide (https://www.youtube.com/watch?v=T2OJbSH7aD8: ends 21:28.9, 22:01.6), read from the cast bar. Normal keeps the guess.",
        "provenance": "guess"
       },
       {
@@ -7723,7 +7744,8 @@
      "interrupt_armor": 1,
      "tuning": {
       "normal": {
-       "health": 260000
+       "health": 260000,
+       "damage_scale": 1.0
       }
      },
      "abilities": [
@@ -7992,7 +8014,8 @@
      "interrupt_armor": 1,
      "tuning": {
       "normal": {
-       "health": 260000
+       "health": 260000,
+       "damage_scale": 1.0
       }
      },
      "abilities": [

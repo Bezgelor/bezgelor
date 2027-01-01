@@ -63,6 +63,10 @@ defmodule BezgelorWorld.Script.Registry do
   @spec owned_objective?(term()) :: boolean()
   def owned_objective?(objective_id), do: MapSet.member?(index().owned_objectives, objective_id)
 
+  @doc "Every objective a script does itself (`owned_objective?/1`)."
+  @spec owned_objectives() :: MapSet.t(non_neg_integer())
+  def owned_objectives, do: index().owned_objectives
+
   @doc """
   Is Creature2 `creature_id` a quest foe a script turns hostile itself (its `use` option `turns:`)? The general
   rule then leaves it as it is (`BezgelorWorld.Quest.Foes`).
@@ -232,6 +236,19 @@ defmodule BezgelorWorld.Script.Registry do
             kind: :map
           }
 
+    # The Explorer's TRACKING missions of a world (path_tracking.json, BezgelorWorld.Path.Tracking).
+    tracking_bindings =
+      for world_id <- BezgelorWorld.Path.Tracking.worlds(),
+          do: %{
+            type: :map,
+            id: world_id,
+            module: BezgelorWorld.Scripts.PathTracking,
+            args: %{slug: {:path_tracking, world_id}, world_id: world_id},
+            source: "path_tracking.json",
+            name: "PathTracking(#{world_id})",
+            kind: :map
+          }
+
     # The objects that show a story panel when used (designed_object_panels.json, BezgelorWorld.ObjectPanels).
     panel_bindings =
       for %{creature_id: creature_id} = panel <- BezgelorWorld.ObjectPanels.all(),
@@ -247,7 +264,8 @@ defmodule BezgelorWorld.Script.Registry do
 
     {boss_bindings ++
        encounter_bindings ++
-       talking_head_bindings ++ escort_bindings ++ chase_bindings ++ panel_bindings, world_bosses}
+       talking_head_bindings ++
+       escort_bindings ++ chase_bindings ++ tracking_bindings ++ panel_bindings, world_bosses}
   end
 
   defp boss_binding(slug, boss) do
@@ -293,6 +311,7 @@ defmodule BezgelorWorld.Script.Registry do
 
     BezgelorWorld.TalkingHeads.reset()
     BezgelorWorld.AnomalyChases.reset()
+    BezgelorWorld.Path.Tracking.reset()
     index = rebuild()
 
     zones =
@@ -313,7 +332,14 @@ defmodule BezgelorWorld.Script.Registry do
   # Script modules and the scripting layer's own pure modules.
   defp script_code_modules do
     script_modules() ++
-      [BezgelorWorld.Script.Encounter, BezgelorWorld.Script.EncounterSpec, BezgelorWorld.Script.Actions] ++
+      # (`HeldHazards` before `EncounterSpec`, which asks it)
+      [
+        BezgelorWorld.Script.HeldHazards.Index,
+        BezgelorWorld.Script.HeldHazards,
+        BezgelorWorld.Script.Encounter,
+        BezgelorWorld.Script.EncounterSpec,
+        BezgelorWorld.Script.Actions
+      ] ++
       cinematic_modules()
   end
 

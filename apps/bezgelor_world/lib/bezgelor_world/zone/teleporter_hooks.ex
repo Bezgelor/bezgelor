@@ -32,8 +32,9 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.{OpeningDoors, UltimateProtogames, WaterTempleDoor}
+  alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.{Stuck, Teleporters}
-  alias BezgelorWorld.Zone.{ScriptHooks, Scripts}
+  alias BezgelorWorld.Zone.{PlayerQuests, ScriptHooks, Scripts}
 
   require Logger
 
@@ -80,9 +81,20 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
       state = put_in(state.player_info[guid], info)
 
-      if fired && available?(state, guid, fired),
-        do: use_pad(state, guid, info, fired, cast),
-        else: state
+      cond do
+        fired == nil ->
+          state
+
+        available?(state, guid, fired) ->
+          use_pad(state, guid, info, fired, cast)
+
+        true ->
+          # (Only for a pad the client draws switched off: the Water Temple's shut door is asked again at every step.)
+          if Map.get(fired, :closed_by),
+            do: Logger.info("[Teleporter] #{player_name(info, guid)} steps onto #{fired.id} (#{fired.name}), which is off for them")
+
+          state
+      end
     else
       _ -> state
     end
@@ -182,6 +194,12 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   # The portal behind the Water Temple's door on the lake bed.
   defp available?(state, _guid, %{id: @water_temple_in}), do: WaterTempleDoor.open?(state)
 
+  # A pad the client draws switched off for this player (`closed_by`, the prerequisite of that look) carries nobody.
+  defp available?(state, guid, %{closed_by: prerequisite}) when is_integer(prerequisite) do
+    player = PlayerQuests.prerequisite_unit(state.player_info[guid], %{})
+    not Prerequisite.met?(prerequisite, player)
+  end
+
   defp available?(_state, _guid, _pad), do: true
 
   # A player who waited at the shut door, or logged in at it (`prior` nil), goes through with a move once it is open, without
@@ -261,14 +279,15 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
     cast.(state, Teleporters.depart_spell())
   end
 
+  defp player_name(info, guid), do: Map.get(info.character || %{}, :name) || guid
+
   defp use_pad(state, guid, info, pad, cast) do
     case info do
       %{connection: connection} when is_pid(connection) ->
-        name = Map.get(info.character || %{}, :name) || guid
-        Logger.metadata(teleporter: pad.id)
-
         Logger.info(
-          "[Teleporter] #{name} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}"
+          "[Teleporter] #{player_name(info, guid)} steps onto #{pad.id} (#{pad.name}) in world #{state.zone_id}",
+          teleporter: pad.id,
+          character_id: Map.get(info.character || %{}, :id)
         )
 
         :telemetry.execute(
@@ -284,7 +303,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
         message =
           if Teleporters.instance_exit?(pad),
             do: {:run, self(), make_ref(), &BezgelorWorld.Instances.exit_instance(&1, :exit_pad)},
-            else: {:teleport_to, Map.put(Teleporters.destination(pad), :source, :teleporter)}
+            else: {:teleport_to, pad_trip(pad, info)}
 
         Process.send_after(connection, message, Teleporters.carry_delay_ms())
 
@@ -293,5 +312,14 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
       _ ->
         state
     end
+  end
+
+  # A rider on its own mount rides on where the pad leads (`Teleport.in_world?/2`).
+  defp pad_trip(pad, info) do
+    location = Map.put(Teleporters.destination(pad), :source, :teleporter)
+
+    if BezgelorWorld.Zone.Mounts.own?(info[:mount]),
+      do: Map.put(location, :keep_mount, true),
+      else: location
   end
 end

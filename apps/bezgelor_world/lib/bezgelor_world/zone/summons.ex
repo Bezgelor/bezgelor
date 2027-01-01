@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Zone.Summons do
 
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Spell.Summons, as: SpellSummons
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+  alias BezgelorWorld.Zone.Creatures
 
   @doc "The zone's summoned creatures (`%{guid => summon}`)."
   @spec summons(map()) :: %{non_neg_integer() => map()}
@@ -77,7 +77,9 @@ defmodule BezgelorWorld.Zone.Summons do
         entity_type: entity_type(summon.creature_id),
         stat_overrides: [%{stat_id: 10, value: (Keyword.get(opts, :level) || 1) / 1}],
         respawn_time_ms: 0,
-        summon: owner
+        summon: owner,
+        # One that hangs in the air stays there (`Spell.Summons`), not set down on the terrain.
+        keep_height: Map.get(summon, :keep_height, false)
       }
       |> then(&if(faction, do: Map.merge(&1, %{faction1: faction, faction2: faction}), else: &1))
 
@@ -116,38 +118,6 @@ defmodule BezgelorWorld.Zone.Summons do
 
         {state, nil}
     end
-  end
-
-  @doc """
-  Send summoned creatures `guids` of `summon` off to its goal (`Spell.Summons.goal_creature_id/1`):
-  each runs in a straight line, at its run speed, to the nearest live unit of that creature in the
-  zone. Call it once the creatures were introduced to their viewers, so they see the move. A summon
-  with no goal, or a goal with no unit in the zone, stays where it was put. Designed
-  (docs/design/designed-values.md, "Spells: auras and effects").
-  """
-  @spec send_off(map(), [non_neg_integer()], SpellSummons.t(), integer()) :: map()
-  def send_off(state, guids, summon, now) do
-    with goal when is_integer(goal) <- Map.get(summon, :goal_creature_id),
-         {_, _, _} = to <- nearest(state.zone_creatures, goal, summon.position, now) do
-      zone_creatures =
-        Enum.reduce(guids, state.zone_creatures, fn guid, zc ->
-          Creatures.update(zc, guid, &CreatureCombat.script_move(&1, to, nil, now))
-        end)
-
-      %{state | zone_creatures: zone_creatures}
-    else
-      _ -> state
-    end
-  end
-
-  defp nearest(zone_creatures, creature_id, {x, _, z}, now) do
-    zone_creatures
-    |> Creatures.list()
-    |> Enum.filter(fn c ->
-      c.entity.creature_id == creature_id and Creatures.refusal(c) != :creature_dead
-    end)
-    |> Enum.map(&CreatureCombat.current_position(&1, now))
-    |> Enum.min_by(fn {ux, _, uz} -> (ux - x) * (ux - x) + (uz - z) * (uz - z) end, fn -> nil end)
   end
 
   @doc """

@@ -2968,11 +2968,11 @@
      "tuning": {
       "normal": {
        "health": 2400000,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 2400000,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 140.0,
@@ -3180,11 +3180,11 @@
      "tuning": {
       "normal": {
        "health": 681658,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 681658,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3250,11 +3250,11 @@
      "tuning": {
       "normal": {
        "health": 1363314,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 1363314,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3316,10 +3316,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3373,10 +3373,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3430,10 +3430,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3487,10 +3487,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3544,10 +3544,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -3601,10 +3601,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 60.0,
@@ -4441,11 +4441,11 @@
      "tuning": {
       "normal": {
        "health": 48119,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 48119,
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 140.0,

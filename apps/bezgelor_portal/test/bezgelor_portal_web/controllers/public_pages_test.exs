@@ -18,11 +18,11 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       end
     end
 
-    test "links to no Reddit, Twitter or YouTube, and to the repository on the maintainer's own account", %{conn: conn} do
+    test "links to no Reddit, Twitter or YouTube, and not to the repository's old address", %{conn: conn} do
       for path <- @pages do
         html = conn |> get(path) |> html_response(200)
         refute html =~ ~r/reddit\.com\/r\/bezgelor|twitter\.com|youtube\.com\/@bezgelor/i, path
-        refute html =~ ~r/github\.com\/bezgelor/i, path
+        refute html =~ ~r/github\.com\/jrimmer\/bezgelor(?![\w-])/i, path
       end
     end
 
@@ -202,6 +202,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert by_name["Human"] == ["Warrior", "Engineer", "Esper", "Medic", "Stalker", "Spellslinger"]
       assert by_name["Cassian"] == by_name["Human"]
     end
+
+    test "the pairs that need the add-on (BezgelorData.AddedCreations) are not on the page" do
+      by_name = Map.new(Races.all(), &{&1.name, &1.classes})
+      assert by_name["Chua"] == ["Warrior", "Engineer", "Esper", "Medic", "Spellslinger"]
+      assert by_name["Draken"] == ["Warrior", "Stalker", "Spellslinger"]
+    end
   end
 
   describe "dungeons page" do
@@ -343,7 +349,7 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
     test "community offers Discord and GitHub, not forums or other networks", %{conn: conn} do
       html = conn |> get("/community") |> html_response(200)
       assert html =~ "https://discord.gg/test-invite"
-      assert html =~ "https://github.com/jrimmer/bezgelor"
+      assert html =~ "https://github.com/Bezgelor/bezgelor"
       assert html =~ ~s(id="chat")
       assert html =~ "help us get it right"
     end
@@ -369,7 +375,8 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 26, 2026."
+      # the day of the page's last change, set by the release that carries it
+      assert text =~ ~r/Draft of [A-Z][a-z]+ \d{1,2}, 20\d\d\./
 
       # what bezgelor.com keeps of the chat: 30 days in the game, and an archive with no end date
       assert text =~ "chat lines 30 days in the game. A copy of each day's lines, whispers included, also goes to an archive"
@@ -403,6 +410,20 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
 
       assert text =~ "salted hashes, bug reports, ideas, memories, sanctions and the audit log: no fixed limit."
       assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
+    end
+
+    test "the older bug reports that may hold email addresses keep their own date", %{conn: conn} do
+      {_html, text} = page_text(conn, "/privacy")
+      assert text =~ "some reports filed before December 26, 2026 may still hold email addresses in their log lines."
+      refute text =~ "before this date"
+    end
+
+    test "the privacy policy says that a withdrawn bug report is kept", %{conn: conn} do
+      {html, _text} = page_text(conn, "/privacy")
+      [_, reports] = String.split(html, ~s(id="bug-reports"), parts: 2)
+      [reports, _] = String.split(reports, "<h3", parts: 2)
+
+      assert String.replace(reports, ~r/\s+/, " ") =~ "Withdrawing a report hides it from your list; we keep it."
     end
 
     test "the privacy policy says what DRED gets when you sign in there", %{conn: conn} do
@@ -607,7 +628,16 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       refute text =~ "only data that is anonymised first is shared"
       refute text =~ "agree to these terms and to the"
       assert html =~ ~s(href="/privacy#object")
-      assert text =~ "Draft of December 5, 2026."
+      assert text =~ "Draft of December 31, 2026."
+      # playing here is a privilege; exploiting bugs, decisions, and changes
+      assert text =~ "Playing here is a privilege, not a right."
+      assert text =~ "using a bug, a wrong price, or an oversight for gain, or showing others how, is not allowed"
+      assert text =~ "We may take back anything gained through a bug, whether or not it was done on purpose."
+      assert text =~ "Our decisions are final, and there is no appeal."
+      assert text =~ "A change takes effect as soon as it is published."
+      assert text =~ "All of these terms apply as far as the law where you live allows."
+      # an exploit is reported privately, not in public
+      refute text =~ "open a GitHub issue"
       assert html =~ "at least 13 years old, or the age of digital consent"
       refute html =~ "December 2024"
     end

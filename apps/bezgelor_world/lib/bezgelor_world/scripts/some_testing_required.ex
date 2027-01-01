@@ -181,7 +181,7 @@ defmodule BezgelorWorld.Scripts.SomeTestingRequired do
   # -- who has the scene ----------------------------------------------------------------------------
 
   @impl true
-  def on_signal(:near, player, ctx), do: set_up(ctx, player)
+  def on_signal(:near, player, ctx) when is_integer(player), do: set_up(ctx, player)
 
   # (Who dies in the camp is out of his range as well, and is still there.)
   def on_signal(:left, player, ctx) do

@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   import BezgelorWorld.CombatCase, only: [cast: 4]
   import Bitwise
 
-  alias BezgelorWorld.Script.{Context, Encounter, Registry}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Scripts.StormtalonsLair
   alias BezgelorWorld.Scripts.StormtalonsLair.{Aethros, BladeWind}
 
@@ -135,7 +135,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   test "Normal: all four Channelers take damage after transfer without Strike, then wisps, phase 3 and the door" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
@@ -178,7 +178,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   test "Veteran still needs a Strike for each opening and restores the barrier on expiry" do
     zone = start_lair(difficulty: 1)
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, 33_405).entity.guid
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
     health_to(zone, bw, player, 59)
@@ -226,7 +226,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   test "the Stone Walls stand on the map's boss walls; a one-hit kill of Blade-Wind opens his" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
 
     for {door, {prop, {x, y, z}}} <- @walls do
       assert [unit] = alive(zone, door)
@@ -255,7 +255,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   # their posts, all behind their barrier, and Blade-Wind's count of dead Channelers at 0.
   test "a wipe in phase 2 resets the Channelers, even one that dies after the reset" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
@@ -300,7 +300,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   test "Blade-Wind: the four Channelers of the room give experience, those that fill their posts after a wipe give none" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
     fight = fn how_many ->
@@ -332,7 +332,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   # the opening (63171) and no Sonic Barrier (26613) for the rest of its 8.5 s.
   test "a wipe puts a struck Channeler's barrier aura back and takes its opening away" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
 
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
@@ -355,7 +355,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
   test "Normal bosses and minibosses retain client damage-dealt multipliers" do
     for id <- [@blade_wind, @aethros, @stormtalon, 24_474, 33_361] do
       [{_, spec}] = Registry.lookup(:creature, id)
-      assert is_nil(get_in(spec, [:tuning, "normal", :damage_scale])), "damage override on #{id}"
+      assert HeldHazards.adds(id) == 1.0
+      assert get_in(spec, [:tuning, "normal", :damage_scale]) == 1.0, "damage override on #{id}"
     end
 
     zone = start_lair()
@@ -368,7 +369,7 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
 
   test "a strike that misses the Channelers in phase 2 loses Stormchaser" do
     zone = start_lair()
-    player = warrior(zone, 1, {-80.0, -11.5, 123.0})
+    player = observer(zone, 1, {-80.0, -11.5, 123.0})
     bw = one!(zone, @blade_wind).entity.guid
     {:ok, :damaged, _} = damage(zone, bw, player, 1)
     health_to(zone, bw, player, 59)
@@ -598,7 +599,8 @@ defmodule BezgelorWorld.Script.StormtalonsLairTest do
     thunder_call(zone, st, :timer)
     assert state_of(zone, st).wave
     assert_action(zone, {:cast, :self, 39_633, _})
-    # Thunder Call proxies Static Wave: its window opens when it executes.
+    # Thunder Call proxies Static Wave 1.5 s after it goes off: its window opens then.
+    assert_action(zone, {:timer, :wave_start, 1_500}, 2_000)
     assert eventually(fn -> state_of(zone, st).wave == true end, 5_000)
 
     # Three Kicks against interrupt armor 2 (a fourth to spare).

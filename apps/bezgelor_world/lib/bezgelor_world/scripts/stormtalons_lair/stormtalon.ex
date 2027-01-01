@@ -49,17 +49,13 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     {_, s} = clear(ctx)
 
     scale =
-      if s.normal and Map.get(state(ctx), :stacks, 0) > 0, do: charge_bonus(0), else: []
+      if s.normal and Map.get(state(ctx), :stacks, 0) > 0, do: charge_bonus(ctx, 0), else: []
 
-    # Creature proxies normally execute immediately. Keep the delays of
-    # 87440, 87234/40/41 and 202103. Place the moving annulus explicitly
-    # below so only that spell follows its target between phases.
+    # Caster waits for the delays of 87440, 87234/40/41 and 202103.
+    # Place the moving annulus explicitly so only it follows its target.
     flags =
       if s.normal,
-        do: [
-          {:set_flags, :self,
-           %{delay_proxies: [39_681, 39_641, 77_340], scripted_proxies: [39_796]}}
-        ],
+        do: [{:set_flags, :self, %{scripted_proxies: [39_796]}}],
         else: []
 
     {[{:set_interrupt_armor, :self, -1} | scale] ++ flags, s}
@@ -203,7 +199,7 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
           do: [{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}],
           else: []
 
-      {charge_bonus(stacks) ++ storm, %{s | stacks: stacks}}
+      {charge_bonus(ctx, stacks) ++ storm, %{s | stacks: stacks}}
     else
       :ok
     end
@@ -213,13 +209,16 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
 
   # Reloaded: +5% per stack. Normal 39613 lacks 63127's property rows
   # 158126-8. Leave Veteran's persistent aura to the spell engine.
-  defp charge_bonus(stacks), do: [{:set_damage_scale, :self, 1 + stacks * 0.05}]
+  defp charge_bonus(ctx, stacks) do
+    base = get_in(args(ctx), [:tuning, "normal", :damage_scale]) || 1.0
+    [{:set_damage_scale, :self, base * (1 + stacks * 0.05)}]
+  end
 
   @impl true
   def on_cast_completed(_, _, %{state: %{normal: false}}), do: :ok
 
   def on_cast_completed(@lightning_storm, _, %{state: %{stacks: 5}} = ctx),
-    do: {charge_bonus(0), %{state(ctx) | stacks: 0}}
+    do: {charge_bonus(ctx, 0), %{state(ctx) | stacks: 0}}
 
   # A completed Wave can be survived (x4C #43, KxF #13). Only the actual
   # last phase can trigger 40014, even when the ring hit nobody.
@@ -291,8 +290,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
       true ->
         Logger.info("[Script] Stormtalon: Static Wave", zone_id: ctx.world_id)
         # Thunder Call proxies Static Wave itself (Spell4 39633 -> 39681, derived):
-        # the window opens when it executes (on_spell_hit), or after
-        # @thunder_call_ms if it didn't (then the wave is cast directly).
+        # the window opens @wave_delay_ms after it goes off (on_spell_hit), as the
+        # wave starts, or after @thunder_call_ms if it didn't (then the wave is cast directly).
         {[{:cast, :self, @thunder_call, :self}, {:timer, :wave_start, @thunder_call_ms}],
          %{s | wave: :calling}}
     end
@@ -321,6 +320,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
     if state(ctx).wave == :calling,
       do: {[{:cast, :self, @static_wave, :self} | wave_window(ctx)], %{state(ctx) | wave: true}},
       else: :ok
+  end
+
+  defp veteran_timer(:wave_window, _data, ctx) do
+    if state(ctx).wave == :calling, do: {wave_window(ctx), %{state(ctx) | wave: true}}, else: :ok
   end
 
   defp veteran_timer(:wave_end, _data, ctx) do
@@ -388,14 +391,14 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Stormtalon do
   defp wave_window(_ctx),
     do: [{:set_interrupt_armor, :self, 4}, {:timer, :wave_end, @static_wave_ms + 300}]
 
-  # Thunder Call executed (its Static Wave starts); Static Charge stacks;
+  # Thunder Call went off (its Static Wave is on its way); Static Charge stacks;
   # Lightning Rod's target (for the group to stack on).
   defp veteran_hit(spell4_id, hit, ctx) do
     s = state(ctx)
 
     cond do
       spell4_id == @thunder_call and s.wave == :calling ->
-        {[{:cancel_timer, :wave_start} | wave_window(ctx)], %{s | wave: true}}
+        [{:cancel_timer, :wave_start}, {:timer, :wave_window, @wave_delay_ms}]
 
       spell4_id in @static_charge and s.stacks + 1 >= @stacks_for_storm ->
         {[{:cast, :self, @lightning_storm, Encounter.resolve_target(:random_player, ctx)}],

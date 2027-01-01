@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Housing.RulesTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Housing, as: Data
-  alias BezgelorWorld.Housing.{Names, Residence, Rules}
+  alias BezgelorWorld.Housing.{Exterior, Names, Residence, Rules}
 
   # A residence as the zone holds it: 7 plots, no decor.
   defp residence(opts \\ []) do
@@ -408,12 +408,17 @@ defmodule BezgelorWorld.Housing.RulesTest do
     end
 
     test "a plug that is unlocked asks for its achievement; what the server cannot decide does not refuse" do
-      # The Haunted House (its unlock item's achievement), the Osun House (its prerequisite's tooltip says so).
-      for {id, achievement} <- [{524, 6894}, {543, 6752}] do
-        plug = Data.plug(id)
-        assert {:error, 32} = Rules.plug_allowed?(plug, player(50, 166))
-        assert :ok = Rules.plug_allowed?(plug, player(50, 166, [achievement]))
-      end
+      # The Haunted House: its unlock item's achievement.
+      haunted = Data.plug(524)
+      assert {:error, 32} = Rules.plug_allowed?(haunted, player(50, 166))
+      assert :ok = Rules.plug_allowed?(haunted, player(50, 166, [6894]))
+
+      # The Osun House, the last reward of the sixth tier of the Cosmic Rewards: its achievement and that tier's points.
+      osun = Data.plug(543)
+      points = &Map.merge(&1, %{type: :player, cosmic_points: &2})
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166), 300_000))
+      assert {:error, 32} = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 299_999))
+      assert :ok = Rules.plug_allowed?(osun, points.(player(50, 166, [6752]), 300_000))
 
       # A warplot plug asks for a rating of the warparty, which the server does not keep.
       assert :ok = Rules.plug_allowed?(Data.plug(450), player(50, 166))
@@ -584,6 +589,21 @@ defmodule BezgelorWorld.Housing.RulesTest do
       assert {:ok, _, [1], %{zone_id: 412}, _} = Residence.set_wallpaper(old, 412, 2, 4)
       assert {:error, 24} = Residence.set_wallpaper(old, 0, 2, 4)
       assert {:ok, _, [1], nil, nil} = Residence.set_wallpaper(old, 0, 2, 5)
+
+      # So does one kept under the sky plot's zone, which is no room either.
+      old = residence(decor: %{1 => option.(1, 1136), 2 => option.(2, 434)})
+      assert {:ok, _, [1], %{zone_id: 412}, _} = Residence.set_wallpaper(old, 412, 2, 4)
+
+      # A place under a plot (the Underground Casino 6015) is not one of the house's rooms, but keeps its own.
+      casino = residence(decor: %{1 => option.(1, 6015), 2 => option.(2, 434)})
+      assert {:ok, _, [], %{zone_id: 412}, _} = Residence.set_wallpaper(casino, 412, 2, 4)
+    end
+
+    test "the room behind a house's door" do
+      room = fn plug -> Exterior.entrance_room(%{residence() | plots: %{0 => %{plug_item_id: plug}}}) end
+      assert Enum.map([412, 434, 441, 0, 1136, 1630, 1799], &Exterior.room?/1) == [true, true, true, false, false, false, false]
+      # The Spaceship, a house whose row has its room under Inside, one that has it under Outside, no house.
+      assert Enum.map([367, 38, 296, 0], room) == [412, 434, 412, 412]
     end
   end
 end

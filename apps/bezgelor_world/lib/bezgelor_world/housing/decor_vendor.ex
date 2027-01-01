@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Housing.DecorVendor do
   @moduledoc """
-  Vendor Deckard on a residence's arrival platform: the housing decor no source tells of, for renown. Pure.
+  Vendor Deckard on a residence's arrival platform: the housing decor, the FABkits and the items that unlock a plug or
+  a remodel option that no source tells of, for renown. Pure.
 
   ## The client
 
@@ -11,7 +12,7 @@ defmodule BezgelorWorld.Housing.DecorVendor do
   ## Ours
 
   That it stands at home, what it sells and the prices (`BezgelorData.DecorSources`, `decor_vendors.json`;
-  docs/design/designed-values.md, "Housing decor sources"), and the spot: on the platform's floor, 3.7 m beside the
+  docs/design/designed-values.md, "Housing decor sources" and "Housing plug and remodel sources"), and the spot: on the platform's floor, 3.7 m beside the
   renown vendor's stand (`BezgelorWorld.Housing.RenownVendor`) and facing as it does, 5 m from the arrival point and
   out of reach of the exit teleporter and the holiday microphone. It is shown to both factions.
   """

@@ -136,10 +136,12 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (14634, 15120: the crashed ships of Western Grimvault, #3267.)
       # (12591: the Webwood Queen's marker of Better, Faster, Stronger, d87daa83f.)
       # (17909, 17910: the hidden alcoves of Light at the End, #2548.)
+      # (18471: the pad back to the Water Temple's main room, The Sunken Temple.)
       # (18397, 18401: the mouth of Doctor Rose's cave, A Rose Forgotten, #3574.)
       # (11479, 11518: the arrival in the Water Temple and its transporter, #3715.)
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
+      # (13669, 13896: the arch of Exo-Lab XC42, #2598.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -153,7 +155,9 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  13147,
                  13_414,
                  13_421,
+                 13_669,
                  13714,
+                 13_896,
                  14634,
                  14979,
                  15016,
@@ -172,6 +176,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  17910,
                  18397,
                  18401,
+                 18471,
                  18773,
                  18799,
                  18801,

@@ -50,6 +50,23 @@ defmodule BezgelorWorld.Housing do
   def residence_of(character_id), do: safe(fn -> Db.get_by_owner(character_id) end)
 
   @doc """
+  What a character's home counts for already, told to its progression as its tracker starts: the plugs and houses it has
+  placed and its neighbours, for one who had them before achievements counted them. Retail checked its achievements at
+  login too (patch notes of 2015-02-03). Counting them again changes nothing.
+  """
+  @spec count_home(integer()) :: :ok
+  def count_home(character_id) do
+    with %{id: rid, placed_plugs: plugs} <- residence_of(character_id) do
+      if plugs != [], do: BezgelorWorld.Progress.publish(character_id, {:housing_plugs, plugs, length(plugs)})
+
+      if (safe(fn -> Db.neighbour_count(rid) end) || 0) > 0,
+        do: BezgelorWorld.Progress.publish(character_id, {:housing_neighbour})
+    end
+
+    :ok
+  end
+
+  @doc """
   A character's residence, created if it has none (NexusForever
   `GlobalResidenceManager.CreateResidence`): `{:ok, residence}` or
   `{:error, reason}`. `character` needs `id` and `name`. At any level: for a GM,
@@ -590,27 +607,35 @@ defmodule BezgelorWorld.Housing do
           {:ok, packets}
 
         error ->
-          # Give the item back.
-          model = BezgelorWorld.Inventory.load(character.id)
-
-          case BezgelorWorld.Inventory.add(model, item.item_id, 1, :housing) do
-            {:ok, model} ->
-              case BezgelorWorld.Inventory.commit(model) do
-                {:ok, refund} ->
-                  {:error, error_reason(error), packets ++ refund}
-
-                _ ->
-                  {:error, error_reason(error), packets}
-              end
-
-            refund ->
-              Logger.error(
-                "[Housing] could not give #{character.name} item #{item.item_id} back: #{inspect(refund)}"
-              )
-
-              {:error, error_reason(error), packets}
-          end
+          {:error, error_reason(error), packets ++ give_back(character, item.item_id)}
       end
+    end
+  end
+
+  # The item goes back to the bags, or by mail when they have filled up since.
+  defp give_back(character, item_id) do
+    model = BezgelorWorld.Inventory.load(character.id)
+
+    with {:ok, model} <- BezgelorWorld.Inventory.add(model, item_id, 1, :housing),
+         {:ok, packets} <- BezgelorWorld.Inventory.commit(model) do
+      packets
+    else
+      {:error, refused} ->
+        with {:error, reason} <-
+               BezgelorWorld.Mail.send_system(character.id,
+                 sender: {:name, "Housing"},
+                 subject: "Your decor item",
+                 message: "It could not be put in the crate, and your bags were full.",
+                 items: [{item_id, 1}],
+                 source: "housing"
+               ) do
+          Logger.error(
+            "[Housing] could not give #{character.name} item #{item_id} back: " <>
+              "#{inspect(refused)}, #{inspect(reason)}"
+          )
+        end
+
+        []
     end
   end
 

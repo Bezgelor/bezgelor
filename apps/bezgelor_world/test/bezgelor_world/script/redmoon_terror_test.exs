@@ -158,7 +158,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       for {id, health} <- @simulated do
         boss = Enum.find(doc()["encounters"], &(&1["id"] == id))
         assert boss["script"]["encounter"]["tuning"]["normal"]["health"] == health, id
-        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 0.1, id
+        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 1.0, id
       end
 
       miniboss = Enum.find(doc()["encounters"], &(&1["id"] == "tiny"))
@@ -630,7 +630,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
 
       fire(zone, Engineers, orv, :on_signal, ["partner_down", %{}])
       assert 84_153 in casts(zone), "Supercharger"
-      assert_action(zone, {:set_damage_scale, :self, 0.2})
+      assert_action(zone, {:set_damage_scale, :self, 2.0})
 
       fire(zone, Engineers, wil, :on_timer, [:heat, %{heat: 599.9}])
       assert sstate(zone, Engineers, wil).melted

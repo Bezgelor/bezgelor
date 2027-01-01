@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Script.HeldHazards
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, DiminishingReturns, ForcedAction, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Zone.CreatureShield
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -213,23 +215,35 @@ defmodule BezgelorWorld.Spell.Unit do
   # (Zone.TetherAnchors): between players the anchor is its caster's, so only their foes can break it.
   defp owner_guid(spawn_def), do: get_in(spawn_def, [:pet, :owner]) || spawn_def[:tether_owner]
 
+  # Does no hit kill a creature of this spawn: one that gives up instead (`yields_at:`) or keeps its last point of health
+  # (`undying:`)?
+  defp outlives_hits?(spawn_def), do: is_number(spawn_def[:yields_at]) or spawn_def[:undying] == true
+
   @doc "A creature's current state needed to settle an already-rolled damage hit."
   @spec damage_impact_fields(map()) :: map()
   def damage_impact_fields(%{entity: entity} = creature_state) do
     auras = Map.get(creature_state, :auras, %{})
+    {shield, _max} = CreatureShield.values(creature_state)
 
     %{
       guid: entity.guid,
       type: :creature,
       creature_id: entity.creature_id,
-      yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
+      yields?: outlives_hits?(Map.get(creature_state, :spawn_def) || %{}),
       health: entity.health || 0,
-      shield: 0,
+      shield: shield,
       cc_states: Auras.cc_states(auras),
       personal_mods: Auras.personal_mods(auras),
       personal_damage_modifiers: Auras.personal_damage_modifiers(auras)
     }
+    |> Map.merge(shield_fields(creature_state, shield, auras))
   end
+
+  # The share of a hit the shield takes (ShieldMitigationMax, DamageCalculator.apply_shield/2) is a property.
+  defp shield_fields(_creature_state, 0, _auras), do: %{}
+
+  defp shield_fields(creature_state, _shield, auras),
+    do: %{shield_overloaded?: shield_overloaded?(auras), properties: effective_properties(creature_state)}
 
   @doc "A creature's unit from its CreatureManager state."
   @spec from_creature(map()) :: map()
@@ -239,6 +253,8 @@ defmodule BezgelorWorld.Spell.Unit do
     ai = Map.get(creature_state, :ai)
 
     caster_stacks = Auras.caster_stacks(Map.get(creature_state, :auras, %{}))
+    properties = effective_properties(creature_state)
+    {shield, max_shield} = CreatureShield.values(creature_state)
 
     %{
       guid: entity.guid,
@@ -248,8 +264,8 @@ defmodule BezgelorWorld.Spell.Unit do
       rotation: entity.rotation,
       hit_radius: spawn_def[:hit_radius] || hit_radius(entity.creature_id),
       creature_id: entity.creature_id,
-      # Keep the part CreatureView.shown_to?/2 reads, separate from a pet's owner_guid.
-      spawn_def: Map.take(spawn_def, [:only_for]),
+      # Keep the parts CreatureView.shown_to?/2 and Sight.reaches/4 read, separate from a pet's owner_guid.
+      spawn_def: Map.take(spawn_def, [:only_for, :far_view]),
       # The Creature2DisplayInfo it shows: its model times its swings (Spell.HitTiming).
       display_info: Map.get(entity, :display_info),
       # A vendor spawn (the designed service-NPC protection, Faction.units_hostile?/2).
@@ -264,22 +280,16 @@ defmodule BezgelorWorld.Spell.Unit do
       field_unit?: spawn_def[:field_unit] != nil,
       # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
       scurried?: Map.get(creature_state, :scurried) == true,
-      # One that gives up instead of dying (a script's `yields_at:`): no hit kills it.
-      yields?: is_number(spawn_def[:yields_at]),
+      # One that gives up instead of dying (a script's `yields_at:`), or never dies (`undying:`): no hit kills it.
+      yields?: outlives_hits?(spawn_def),
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,
       max_health: entity.max_health || entity.health || 0,
-      shield: 0,
-      max_shield: 0,
-      properties:
-        entity
-        |> creature_properties()
-        |> BezgelorWorld.Spell.PropertyModifiers.apply(
-          creature_state |> Map.get(:auras, %{}) |> Map.values(),
-          entity.level || 1,
-          &Store.unit_property_default/1
-        ),
+      shield: shield,
+      max_shield: max_shield,
+      shield_overloaded?: shield_overloaded?(Map.get(creature_state, :auras, %{})),
+      properties: properties,
       creature_difficulty: creature_field(entity.creature_id, :difficulty_id),
       # Its UnitRace (Creature2 unitRaceId; prerequisite 196).
       unit_race: creature_field(entity.creature_id, :race_id),
@@ -300,19 +310,6 @@ defmodule BezgelorWorld.Spell.Unit do
       # PersonalDmgHealMod auras: damage and healing between it and their casters (DamageCalculator).
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
       aura_caster_stacks: caster_stacks,
-      # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
-      # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
-      # So does an ore wurm (Zone.OreWurms): Spew Ore's points fall one after another, over 4.5 s.
-      # So does a pet with a rotation (Zone.Pets.pet_rotation/1): the clone's three slashes, 300 ms apart.
-      delay_proxies:
-        (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
-           [_ | _] = ids ->
-             ids
-
-           flag ->
-             flag == true or Map.has_key?(creature_state, :pet_rotation) or
-               Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
-         end),
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
       # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
       # Wrathbone's shard circles).
@@ -329,9 +326,9 @@ defmodule BezgelorWorld.Spell.Unit do
       follows_target: Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm),
       # The difficulty of the encounter it belongs to (0 normal, 1 veteran; nil outside one): Prerequisite type 143.
       # A unit a script spawned carries its spawner's (`Zone.ScriptHooks`).
-      difficulty:
-        get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]) ||
-          get_in(creature_state, [Access.key(:spawn_def, %{}), :difficulty]),
+      difficulty: difficulty(creature_state),
+      # Spell4 id of the damage row => the damage scale it is held at, or nil (`Script.HeldHazards`).
+      held_attacks: HeldHazards.attacks(entity.creature_id, difficulty(creature_state)),
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
       # read by Prerequisite type 76.
       script_counters: get_in(creature_state, [Access.key(:script_flags, %{}), :counters]) || %{},
@@ -354,6 +351,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
+      # The share of its time the next Taunt and Detaunt on it keep (`cc_next/1`).
+      cc_next: cc_next(creature_state),
       # A script's `teleport_to` (Spell4 id => :location or position): the Teleports that move it (Spell.Caster).
       teleport_to: get_in(creature_state, [Access.key(:script_flags, %{}), :teleport_to]),
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
@@ -376,10 +375,23 @@ defmodule BezgelorWorld.Spell.Unit do
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
       # Base interrupt armor (spawn stat 21, see Zone.Creatures) plus auras'.
       interrupt_armor:
-        (Map.get(creature_state, :interrupt_armor) || spawn_stat(spawn_def, 21)) +
-          BezgelorWorld.Spell.Auras.interrupt_armor(Map.get(creature_state, :auras, %{})),
+        BezgelorWorld.Spell.InterruptArmor.with_auras(
+          Map.get(creature_state, :interrupt_armor) || spawn_stat(spawn_def, 21),
+          Map.get(creature_state, :auras, %{})
+        ),
       class: nil
     }
+  end
+
+  # As `Zone.Creatures.apply_aura/5` will treat them: a script's `taunt_immune` creature refuses every Taunt.
+  @cc_taunt 13
+  defp cc_next(creature_state) do
+    next =
+      DiminishingReturns.next(Map.get(creature_state, :cc_dr, %{}), System.monotonic_time(:millisecond))
+
+    if get_in(creature_state, [Access.key(:script_flags, %{}), :taunt_immune]) == true,
+      do: Map.put(next, @cc_taunt, :refused),
+      else: next
   end
 
   defp spawn_stat(spawn_def, stat) do
@@ -445,6 +457,13 @@ defmodule BezgelorWorld.Spell.Unit do
   @spec storable(map()) :: map()
   def storable(unit), do: Map.delete(unit, :creature_near?)
 
+  @doc "The difficulty of the encounter a creature's state belongs to: 0 normal, 1 veteran, nil outside one."
+  @spec difficulty(map()) :: integer() | nil
+  def difficulty(creature_state) do
+    get_in(creature_state, [Access.key(:script_flags, %{}), :difficulty]) ||
+      get_in(creature_state, [Access.key(:spawn_def, %{}), :difficulty])
+  end
+
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """
   The few fields of `from_creature/1` a hit test reads (`guid`, `position`, `hit_radius`,
@@ -480,6 +499,20 @@ defmodule BezgelorWorld.Spell.Unit do
   def light_from_player(entity) do
     %{guid: entity.guid, position: entity.position, hit_radius: @default_hit_radius}
   end
+
+  # A creature's properties with its auras' modifiers.
+  defp effective_properties(%{entity: entity} = creature_state) do
+    entity
+    |> creature_properties()
+    |> BezgelorWorld.Spell.PropertyModifiers.apply(
+      creature_state |> Map.get(:auras, %{}) |> Map.values(),
+      entity.level || 1,
+      &Store.unit_property_default/1
+    )
+  end
+
+  # A shield disabled for a time (effect 0x40) takes no part of a hit, as a player's.
+  defp shield_overloaded?(auras), do: Enum.any?(auras, &match?({_id, %{type: 0x40}}, &1))
 
   defp creature_properties(%{creature_id: id, level: level} = entity) when is_integer(id) do
     id

@@ -68,6 +68,12 @@ class CloseUnits(unittest.TestCase):
         js.add_close_units(zone, self.CLOSE)
         self.assertEqual(js.add_close_units(zone, self.CLOSE), [])
 
+    def test_a_place_far_over_another_is_a_place_of_its_own(self):
+        close = {(1421, 500): [(10.0, 48.0, 11.0), (10.0, 5.0, 11.0)]}
+        zone = self.zone()
+        self.assertEqual(js.add_close_units(zone, close), [(500, 1)])
+        self.assertEqual(zone["creature_spawns"][-1]["position"], [10.0, 48.0, 11.0])
+
     def test_another_world_is_left_alone(self):
         self.assertEqual(js.add_close_units(self.zone(world=2979), self.CLOSE), [])
 
@@ -86,7 +92,8 @@ class CloseUnits(unittest.TestCase):
         for (world, unit), spots in js.CLOSE_UNITS.items():
             for i, p in enumerate(spots):
                 for q in spots[:i]:
-                    self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
+                    if abs(p[1] - q[1]) <= js.LEVEL_APART:
+                        self.assertGreater(js.d2(p, q), js.SAME_PLACE ** 2, (world, unit, p, q))
 
     def test_the_committed_file_has_every_place(self):
         doc = js.json.loads(js.OUT.read_text())
@@ -96,7 +103,8 @@ class CloseUnits(unittest.TestCase):
                 have.setdefault((zone["world_id"], s["creature_id"]), []).append(s["position"])
         for key, spots in js.CLOSE_UNITS.items():
             for p in spots:
-                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE for q in have.get(key, [])),
+                self.assertTrue(any(js.math.hypot(p[0] - q[0], p[2] - q[2]) <= js.SAME_PLACE
+                                    and abs(p[1] - q[1]) <= js.LEVEL_APART for q in have.get(key, [])),
                                 (key, p))
 
 
@@ -130,6 +138,16 @@ class RightRows(unittest.TestCase):
         zone = self.zone()
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, None, None, "")]), [(500, None, 2)])
         self.assertEqual(zone["creature_spawns"], [])
+
+    def test_the_committed_file_has_none_of_what_is_left_out(self):
+        left_out = {(world, unit, part) for world, unit, right, part, _why in js.WRONG_ROWS if right is None}
+        self.assertIn((2979, 59013, None), left_out)  # what an Ikthian Vent lets out does not stand there for good
+        for zone in js.json.loads(js.OUT.read_text())["zone_spawns"]:
+            stand = [(s["creature_id"], s["position"][2]) for s in zone["creature_spawns"] + zone["object_spawns"]]
+            for world, unit, part in left_out:  # (with a part, only the sightings between these two z are out)
+                if world == zone["world_id"]:
+                    there = [z for c, z in stand if c == unit and (part is None or part[0] <= z <= part[1])]
+                    self.assertEqual(there, [], (world, unit))
 
     def test_the_right_units_are_step_7s_to_place(self):
         wrong = [(1421, 500, 600, (0.0, 50.0), ""), (1421, 500, None, None, ""), (22, 500, 700, None, ""),
@@ -207,6 +225,105 @@ class ClearPlaces(unittest.TestCase):
     def test_another_world_is_left_alone(self):
         zone = {"world_id": 8, "creature_spawns": [{"creature_id": 6, "position": [1.0, 3.0, 0.0]}]}
         self.assertEqual(js.clear_places(zone, self.PLACES), 0)
+
+
+class PluralNames(unittest.TestCase):
+    """A unit whose client name carries its plural has no row in the extract (step 10, #3892)."""
+    PLURAL = {(9, 600): ((40, 41), [(10.0, -1.0, 10.0), (50.0, -2.0, 10.0)])}
+    CRATES = {(9, 602): ((43,), [(10.0, -1.0, 10.0), (26.0, -2.0, 10.0)])}
+    TABLES = {"creatures": {600: {"factionId": 310}, 602: {"CreationTypeEnum": 8, "factionId": 219}},
+              "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
+
+    def zone(self, world=9):
+        return {"world_id": world, "object_spawns": [], "creature_spawns": [
+            {"id": 4, "creature_id": 600, "position": [10.0, -1.5, 11.0]},
+            {"id": 7, "creature_id": 601, "position": [50.0, -2.0, 10.0]}]}
+
+    def test_each_place_without_the_unit_gets_one(self):
+        zone = self.zone()
+        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.PLURAL), [(600, 1)])
+        [new] = zone["creature_spawns"][2:]
+        self.assertEqual(new, {
+            "id": 8, "entity_type": 0, "creature_id": 600, "quest_checklist_idx": 0, "position": [50.0, -2.0, 10.0],
+            "rotation": [0.0, 0.0, 0.0], "area_id": 0, "display_info": 6, "outfit_info": 0, "faction1": 310,
+            "faction2": 310, "respawn_time_ms": js.RESPAWN_MS, "patrol_path_id": None})
+
+    def test_an_object_goes_to_the_objects(self):
+        # As the Stolen Munitions of 7463: the client's table says CreationTypeEnum 8, a collectable.
+        zone = self.zone()
+        self.assertEqual(js.add_plural_names(zone, self.TABLES, self.CRATES), [(602, 2)])
+        self.assertEqual(len(zone["creature_spawns"]), 2)
+        self.assertEqual(zone["object_spawns"], [
+            {"creature_id": 602, "position": [x, y, 10.0], "rotation": [0.0, 0.0, 0.0], "display_info": 6,
+             "entity_type": 8} for x, y in ((10.0, -1.0), (26.0, -2.0))])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone()
+        for plural in (self.PLURAL, self.CRATES):
+            js.add_plural_names(zone, self.TABLES, plural)
+            self.assertEqual(js.add_plural_names(zone, self.TABLES, plural), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.add_plural_names(self.zone(world=8), self.TABLES, self.PLURAL), [])
+
+    def test_its_archive_rows_are_no_longer_left_out_in_that_world(self):
+        rows = [{"jh_id": 40, "world_id": 9}, {"jh_id": 41, "world_id": 9}, {"jh_id": 42, "world_id": 9},
+                {"jh_id": 40, "world_id": 8}, {"jh_id": 40}, {"creature_id": 58829, "world_id": 9}]
+        self.assertEqual(js.still_left_out(rows, self.PLURAL), rows[2:])
+
+    def test_the_places_keep_the_spacing_of_their_kind(self):
+        # Creatures step 2's; objects that stand still may be nearer (step 6), but two sightings of one are one.
+        objects = {(2997, 36211): 2.5}
+        for key, (_archive, spots) in js.PLURAL_NAMES.items():
+            for i, p in enumerate(spots):
+                for q in spots[:i]:
+                    self.assertGreater(js.d2(p, q), objects.get(key, js.SPACING) ** 2, (key, p, q))
+
+    def test_the_committed_file_has_every_place_and_leaves_none_of_them_out(self):
+        doc = js.json.loads(js.OUT.read_text())
+        self.assertEqual(js.still_left_out(doc["skipped"]), doc["skipped"])
+        zones = {z["world_id"]: z["creature_spawns"] + z["object_spawns"] for z in doc["zone_spawns"]}
+        for (world, unit), (_archive, spots) in js.PLURAL_NAMES.items():
+            have = sorted(tuple(s["position"]) for s in zones[world] if s["creature_id"] == unit)
+            self.assertEqual(have, sorted(spots), (world, unit))
+
+
+class SharedPlaces(unittest.TestCase):
+    """Units that stood at the same places one at a time, each imported for itself (step 11)."""
+    SHARED = {(9, (5, 6)): [(5, 0.0, 0.0), (6, 40.0, 0.0)]}
+
+    def zone(self, world=9):
+        return {"world_id": world, "creature_spawns": [
+            {"creature_id": c, "position": [x, 3.0, 0.0]}
+            for c, x in ((5, 0.0), (5, 2.0), (6, 0.0), (6, 40.0), (5, 40.0), (7, 0.0))]}
+
+    def test_only_the_unit_named_for_a_place_stays(self):
+        zone = self.zone()
+        self.assertEqual(js.share_places(zone, self.SHARED), [((5, 6), 3, 0)])
+        self.assertEqual([(s["creature_id"], s["position"][0]) for s in zone["creature_spawns"]],
+                         [(5, 0.0), (6, 40.0), (7, 0.0)])
+        self.assertEqual(js.share_places(zone, self.SHARED), [])
+
+    def test_another_world_is_left_alone(self):
+        self.assertEqual(js.share_places(self.zone(world=8), self.SHARED), [])
+
+    def test_a_unit_beside_its_spot_is_put_on_it(self):
+        zone, shared = self.zone(), {(9, (5, 6)): [(5, 0.0, 0.0), (5, 3.0, 1.0, 2.5), (6, 40.0, 0.0)]}
+        self.assertEqual(js.share_places(zone, shared), [((5, 6), 2, 1)])
+        self.assertEqual([(s["creature_id"], s["position"]) for s in zone["creature_spawns"]],
+                         [(5, [0.0, 3.0, 0.0]), (5, [3.0, 2.5, 1.0]), (6, [40.0, 3.0, 0.0]), (7, [0.0, 3.0, 0.0])])
+        self.assertEqual(js.share_places(zone, shared), [])
+
+    def test_a_spot_without_a_unit_near_it_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "5 .*100"):
+            js.share_places(self.zone(), {(9, (5, 6)): [(5, 100.0, 0.0)]})
+
+    def test_the_committed_file_has_every_place_and_no_other(self):
+        zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
+        for (world, units), stay in js.SHARED_PLACES.items():
+            have = sorted((s["creature_id"], s["position"][0], s["position"][2])
+                          for s in zones[world] if s["creature_id"] in units)
+            self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
 
 
 class Share(unittest.TestCase):
@@ -304,6 +421,50 @@ class Share(unittest.TestCase):
             self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
             self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
             self.assertEqual(js.share_sightings(zone, tables), [])
+
+
+class Transients(unittest.TestCase):
+    """Units an ability makes for a while (step 10)."""
+
+    def tables(self, objectives=(), **descriptions):
+        return {"creatures": {int(c[1:]): {"description": d} for c, d in descriptions.items()},
+                "objectives": {o["ID"]: o for o in objectives}, "groups": {}, "name": lambda c: "Unit %d" % c}
+
+    def zone(self, *units, world_id=2997):
+        return {"world_id": world_id, "object_spawns": [],
+                "creature_spawns": [{"id": i + 1, "creature_id": c} for i, c in enumerate(units)]}
+
+    def test_an_ability_s_unit_is_left_out_and_recorded_once(self):
+        zone = self.zone(1, 2, 1, 3)
+        tables = self.tables(c1="[SPELL](ct) Warbot - Anchor", c2="Warbot [CB-CBC]", c3="(ct) Shock Wave - Orbitog")
+        skipped = js.leave_out_transients(zone, tables)
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [2])
+        self.assertEqual([(e["creature_id"], e["world_id"]) for e in skipped], [(1, 2997), (3, 2997)])
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+
+    def test_a_creature_from_a_combat_template_stays(self):
+        zone = self.zone(1)
+        self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
+
+    def test_what_players_set_up_for_others_stays(self):
+        zone = self.zone(28142, 25857, 59334, 70317)
+        tables = self.tables(c28142="Settler's Campfire - Tier 1", c59334="LB0004 - Soldier - Path Ability - Supply Drop",
+                             c25857="Settler Template - Improvement - Activate - Move Speed", c70317="Toy - Boom-box")
+        self.assertEqual(js.leave_out_transients(zone, tables), [])
+        self.assertEqual(len(zone["creature_spawns"]), 4)
+
+    def test_a_named_unit_is_left_out(self):
+        zone = self.zone(33916)
+        [entry] = js.leave_out_transients(zone, self.tables(c33916="Tether Anchor"))
+        self.assertEqual(zone["creature_spawns"], [])
+        self.assertIn("Tether", entry["reason"])
+
+    def test_a_unit_a_quest_step_counts_stays(self):
+        zone = self.zone(1)
+        step = {"ID": 5, "type": 2, "data": 1}
+        self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
+        self.assertEqual(len(zone["creature_spawns"]), 1)
 
 
 if __name__ == "__main__":

@@ -243,6 +243,33 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       refute Map.has_key?(BezgelorWorld.Zone.InstanceHooks.spawn_def(%{forge | scale: nil}, 25), :scale)
     end
 
+    # A sighting of the Jabbithole archive is a cell of one metre (x and z cut toward zero). These units stood on their
+    # cell's corner, there inside the walkway, wall, crate or tower they belong on, or under the ground
+    # (tools/placement_check), or on such a prop without `keep_height`: the client lowers a unit without it by up to 2 m
+    # toward the terrain, and so into the prop.
+    test "the journals, the datacubes, the announcer, three data storages and three war supplies stand on the floor of their sighting" do
+      spawns = Map.new(Instances.spawns(doc(), :normal), &{&1.id, &1})
+
+      for {id, {x, y, z}, own_height} <- [
+            {"kv-journal-exanite", {-21.5, -737.02, 1029.5}, true},
+            {"kv-journal-explorer", {508.5, -871.14, 829.5}, true},
+            {"kv-blood-pit-announcer", {298.5, -881.12, 225.5}, true},
+            {"kv-obj-data-4", {721.5, -859.58, 667.0}, true},
+            {"kv-obj-data-7", {713.5, -859.58, 777.5}, true},
+            {"kv-obj-data-8", {713.5, -859.58, 782.5}, true},
+            {"kv-obj-supplies-19", {-35.5, -738.5, 910.5}, true},
+            {"kv-datacube-games", {128.5, -880.95, 152.5}, true},
+            {"kv-datacube-knowledge", {615.5, -881.03, 976.5}, true},
+            {"kv-datacube-advancement", {-33.5, -732.91, 1009.5}, true},
+            {"kv-obj-supplies-18", {112.5, -757.38, 868.5}, false},
+            {"kv-obj-supplies-23", {140.5, -772.12, 968.5}, false}
+          ] do
+        assert spawns[id].position == {x, y, z}, id
+        sent = BezgelorWorld.Zone.InstanceHooks.spawn_def(spawns[id], 25)
+        assert Map.get(sent, :keep_height, false) == own_height, id
+      end
+    end
+
     test "Level 1: entrance portal, exit portal, start, no lockout, bosses and loot tier" do
       kinds = Enum.map(doc()["entrances"], & &1["kind"])
       assert "start" in kinds and "open_world_portal" in kinds and "exit_portal" in kinds
@@ -1528,6 +1555,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       spots = fn -> fissures.() |> Map.values() |> Enum.map(fn %{at: {x, _, z}} -> {x, z} end) |> Enum.sort() end
       standing = fn id -> length(creatures_of(zone, id, {12.0, -741.5, 960.0}, 200.0)) end
 
+      # (the script's own waves and strike are held: this test fires them by hand, and on a slow machine a real one came
+      # after the forge stage had cleared the floor)
+      hold_timers(zone, script(zone, "RuinsOfKelVoreth").id, 1_500)
+
       # the opening: the waves break open 3.0, 7.4 and 11.5 s in, each Fissure's Inferno 1.5 s long
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
       assert_action(zone, {:timer, {:trogun_wave, 1}, 1_500, _}, 2_000)
@@ -1542,6 +1573,7 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> standing.(52_572) == 2 end, 2_000), "the serpent heads"
 
       for w <- 1..3, do: trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_wave, w}, @pull])
+      assert_action(zone, {:timer, {:fissure_burn, _}, 1_700})
 
       all = [{-1.0, 921.0}, {-13.0, 972.0}, {49.0, 973.0}, {4.0, 990.0}, {-22.0, 925.0}, {32.0, 1004.0}, {-6.0, 946.0},
              {28.0, 981.0}, {21.0, 953.0}, {33.0, 940.0}]
@@ -1549,6 +1581,10 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert eventually(fn -> spots.() == Enum.sort(all) end, 2_000), inspect(spots.())
       assert eventually(fn -> standing.(51_431) == 10 end, 2_000), "ten Fissures"
       assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 51_991, :self, [skip_proxies: [52_014]]}, 1_000)
+      # (a wave's Fissure burns on as a field once its eruption's cast is done, 1.7 s after it spawns; held, so fired here)
+      {burning, _} = Enum.find(fissures.(), fn {_, %{at: {x, _, z}}} -> {x, z} == hd(all) end)
+      trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:fissure_burn, burning}, nil])
+      assert_action(zone, {:cast, {:spawned, {:fissure, ^burning}}, 52_014, :self, [field: true]}, 1_000)
 
       # the opening is over: the inner four go, and so do the heads
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [:trogun_weapon_done, @pull])
@@ -1563,8 +1599,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert_in_delta flat(at, forge), 7.0, 0.01
       trigger(zone, "RuinsOfKelVoreth", :on_timer, [{:trogun_volcanic, trogun, at}, @pull])
       assert eventually(fn -> map_size(fissures.()) == 7 end, 2_000)
-      # (its Inferno channel lies as a field once the eruption's cast is done, some 1.7 s after it spawns)
-      assert_action(zone, {:cast, {:spawned, {:fissure, _}}, 52_014, :self, [field: true]}, 3_000)
+      # (it burns as a field from the start: the strike was the eruption)
+      struck = fissures.() |> Map.keys() |> Enum.max()
+      assert_action(zone, {:cast, {:spawned, {:fissure, ^struck}}, 52_014, :self, [field: true]}, 3_000)
 
       # Forgemaster's Call: seven spheres at their places and three out of the Fissures farthest from him
       laid = Enum.map(fissures.(), fn {_, %{at: p}} -> p end)
@@ -1603,6 +1640,8 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, :spawn, {@trogun, away, 25}})
       trogun = eventually(fn -> with [c | _] <- creatures_of(zone, @trogun, away, 1.0), do: c.entity.guid end, 3_000)
       fissures = fn -> Map.get(script_state(zone, "RuinsOfKelVoreth"), :fissures, %{}) end
+      # (held, as above: the new pull's own waves would come between the old one's, fired by hand, and the look)
+      hold_timers(zone, script(zone, "RuinsOfKelVoreth").id, 1_500)
       Instance.scripts(zone, {:signal_maps, "trogun_opening", %{}})
       assert eventually(fn -> script_state(zone, "RuinsOfKelVoreth")[:trogun_on] end, 2_000)
 

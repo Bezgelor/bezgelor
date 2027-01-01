@@ -20,6 +20,7 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityCreate,
     ServerEntityDestroy,
     ServerEntityStandState,
+    ServerEntityStatUpdateInteger,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
@@ -112,7 +113,7 @@ defmodule BezgelorProtocol.CreatureView do
 
   def shown_to?(_creature_state, _player_guid), do: true
 
-  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path."
+  @doc "ServerEntityCreate, plus the current movement if the creature is mid-path (a patrol's, a script's, a chase's) and the casts it holds on."
   @spec packets_for(map()) :: [{atom(), binary()}]
   def packets_for(creature_state) do
     create = ServerEntityCreate.from_creature(creature_state)
@@ -165,7 +166,7 @@ defmodule BezgelorProtocol.CreatureView do
         # (a unit a script holds where it put it, `:still`: a viewer who comes later is told so too, or the client
         # would stand the unit on the ground under it)
         Map.get(creature_state, :still) == true -> [held(creature_state.entity)]
-        true -> []
+        true -> move_packets(creature_state)
       end
 
     effects = lasting_effects_packets(creature_state)
@@ -176,6 +177,10 @@ defmodule BezgelorProtocol.CreatureView do
         {stand_state, emote_id} when ai.state != :dead -> [pose_packet(create.guid, stand_state, emote_id)]
         _ -> []
       end
+
+    # One in a staged fight has its weapons out (BezgelorWorld.Zone.Sparring, told once a bout): the create carries the
+    # spawn's own stats, and many of them are put away.
+    weapons_out = if Map.get(creature_state, :spar_stance) == true and ai.state == :idle, do: weapons_out(create.guid), else: []
 
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
@@ -192,10 +197,20 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
+    # The casts it holds on (`BezgelorWorld.Spell.Caster.held_view/1`): a beam's circle, for who comes later.
+    held_casts =
+      for {opcode, %module{} = packet} <- Map.get(creature_state, :held_casts, []), ai.state != :dead do
+        {:ok, writer} = module.write(packet, PacketWriter.new())
+        {opcode, PacketWriter.to_binary(writer)}
+      end
+
     [
       create_packet
       | mimic_packets(creature_state) ++
-          flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand ++ standing_aura_packets(creature_state)
+          flags ++
+            effects ++
+            rest_pose ++
+            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
     ]
   end
 
@@ -385,6 +400,17 @@ defmodule BezgelorProtocol.CreatureView do
     {:server_entity_stand_state, PacketWriter.to_binary(writer)}
   end
 
+  # As `BezgelorWorld.Zone.CreatureCombat.combat_stance/2` tells those who are there when it begins.
+  defp weapons_out(guid) do
+    sheathed = %ServerEntityStatUpdateInteger{unit_id: guid, stat: ServerEntityStatUpdateInteger.stat_sheathed(), value: 0}
+    {:ok, writer} = ServerEntityStatUpdateInteger.write(sheathed, PacketWriter.new())
+
+    [
+      pose_packet(guid, ServerEntityStandState.stand(), 0),
+      {ServerEntityStatUpdateInteger.opcode(), PacketWriter.to_binary(writer)}
+    ]
+  end
+
   defp node_pose_packet(%ServerEntityCreate{entity_type: 5, guid: guid, creature_id: creature_id}) do
     case BezgelorData.BurrowedNodes.pose(creature_id) do
       {state, emote} ->
@@ -485,11 +511,12 @@ defmodule BezgelorProtocol.CreatureView do
 
   # A creature following a client table spline: send the spline from where it is
   # now; the client carries on from that time parameter.
-  defp spline_movement(%{ai: ai, entity: entity}) do
+  defp spline_movement(%{ai: ai, entity: entity} = creature_state) do
     case BezgelorCore.AI.spline_progress(ai, now()) do
       {_elapsed, t} ->
-        {:server_entity_command,
-         CreatureMovement.encode(entity.guid, CreatureMovement.spline_commands(ai.patrol_spline, t))}
+        mode = ServerEntityCreate.route_mode(creature_state)
+        commands = CreatureMovement.spline_commands(ai.patrol_spline, t, mode)
+        {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
 
       nil ->
         nil
@@ -608,8 +635,18 @@ defmodule BezgelorProtocol.CreatureView do
 
       # Only send if we have a valid path
       if length(adjusted_path) >= 2 do
-        # Same commands as CreatureManager.broadcast_creature_movement
-        data = CreatureMovement.encode(guid, CreatureMovement.path_commands(adjusted_path, speed))
+        # Same commands as CreatureManager.broadcast_creature_movement, and the mode the others were told as it set out: that
+        # of the way's first point, not of where it is by now.
+        mode =
+          if ai.state == :wandering,
+            do: ServerEntityCreate.idle_mode(creature_state, hd(path)),
+            else: ServerEntityCreate.route_mode(creature_state)
+
+        data =
+          CreatureMovement.encode(
+            guid,
+            CreatureMovement.path_commands(adjusted_path, speed, mode)
+          )
 
         [{:server_entity_command, data}]
       else
@@ -617,6 +654,33 @@ defmodule BezgelorProtocol.CreatureView do
       end
     end
   end
+
+  # The rest of a way its script, a chase or an evade sent it on (`:move`, `Zone.CreatureCombat`), from where it is now
+  # at its pace and in the mode it was sent in. The way was sent once, to those who had the creature then: without this it stood still for who came
+  # into view later, and jumped as its next move began. Not a scene's motion (`posed`: its rotation goes with it).
+  defp move_packets(%{ai: %{state: :dead}}), do: []
+
+  defp move_packets(%{
+         entity: %{guid: guid},
+         move: %{started_at: started, arrives_at: arrives, mode: mode} = move
+       })
+       when not is_map_key(move, :posed) do
+    now = System.monotonic_time(:millisecond)
+    path = Map.get(move, :points) || [move.from, move.to]
+    length = BezgelorCore.Movement.path_length(path)
+
+    with true <- now < arrives and arrives > started and length > 0,
+         [_, _ | _] = ahead <-
+           BezgelorCore.Movement.remaining_path(path, (now - started) / (arrives - started)) do
+      speed = length * 1000 / (arrives - started)
+      commands = CreatureMovement.path_commands(ahead, speed, mode)
+      [{:server_entity_command, CreatureMovement.encode(guid, commands)}]
+    else
+      _ -> []
+    end
+  end
+
+  defp move_packets(_creature_state), do: []
 
   @doc """
   A creature's lasting visual effects (BezgelorData.CreatureVisualEffects) as a ServerSpellVisualListAdd, `[]` when it has none:

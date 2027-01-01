@@ -1,5 +1,1126 @@
 [
   {
+    "version": "1.2.13",
+    "date": "2026-12-31",
+    "title": "One Small Step: Farside's teleporters and moon ships run, Drusera's story goes on, and townsfolk greet you",
+    "new": [
+      {
+        "text": "Friendly people in towns now notice you: they turn to you as you walk up and wave or nod. Vendors and quest givers greet you without turning.",
+        "group": "World"
+      },
+      {
+        "text": "Fish and other creatures in deep water now swim with moving fins. Before, many hung in one place, and the others glided along stiffly.",
+        "group": "World"
+      },
+      {
+        "text": "In Woodhaven, Bloodfire Village, and Elderoot Refuge, one villager each now walks the whole street from end to end.",
+        "group": "World"
+      },
+      {
+        "text": "Straining to be Heard: Drusera now leads you through Exo-Lab X39, its specimen rooms, and its datacubes to the Strain Ravager, and the teleporter you arrived on takes you out again.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Explorers can chase the Shiny-Fevered Lopp through Lightreach Mission in Ellevar, and the people there have something to say about it. Trivvi sells consumables there.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Ten more TRACKING missions for Explorers now have their trails, in Auroria, Ellevar, Whitevale, Wilderrun, Malgrave, and Grimvault.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Path Hoard-O-Tron 4000 in Thayd and Illium is open again. Each item asks for the path level or achievement it belongs to. The four Front Flairs are on sale to everyone, and you keep everything you already bought.",
+        "group": "Paths"
+      },
+      {
+        "text": "You can withdraw a bug report you no longer need, in the Field Kit, on the website, or with /c bug withdraw and its number. The privacy page now says that a withdrawn bug report is hidden from your list but kept.",
+        "group": "Everyone"
+      },
+      {
+        "text": "A character with no input for 30 minutes is logged out. A chat line warns you 5 minutes before. Waiting in the dungeon or PvP queue protects you for as long as the queue lasts.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Killing several creatures in quick succession is a Double Kill, a Triple Kill, and so on, with the floating text and the voice. The multi-kill achievements, for players and guilds, count them.",
+        "group": "Everyone",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Holo-Crypt now speaks when you wake there, and so does Transmat Recall when it takes you to another world. You can turn the Holo-Crypt's voice off in the sound options.",
+        "group": "Everyone"
+      },
+      {
+        "text": "The Renown vendors in Thayd and Illium now sell five runecrafting bags, from Lesser to High, for 200 to 1,000 Renown.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Runecrafter Darkbrand in Thayd and Runecrafter Alta in Illium now trade rune fragments up: 2 to 12 of one level for one of the next.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Supplier Krystof in Thayd and Supplier Exina in Illium now sell the Pure and Divine Runecrafting Bags for 300 and 500 Glory. A Divine bag can hold a Set Focus.",
+        "group": "Items"
+      }
+    ],
+    "improved": [
+      {
+        "text": "On many of the teleporter pads in the open world you now stay on your mount.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Thayd and other places, people who stand there only until a quest is done now talk, nod, and point too, instead of standing frozen.",
+        "group": "World"
+      },
+      {
+        "text": "Two people who face each other in the open world now take turns: one gestures, and the other answers.",
+        "group": "World"
+      },
+      {
+        "text": "Creatures now turn around to face you instead of flipping in an instant.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Dreadwatcher in The Defile now returns one hour after it is defeated.",
+        "group": "World"
+      },
+      {
+        "text": "The Dreadwatcher in The Defile now gives about a tenth of its former experience and guild influence, because it returns every hour.",
+        "group": "World"
+      },
+      {
+        "text": "The six wards of the Lightspire in The Defile now rest for 30 minutes after they have been defended, instead of 5.",
+        "group": "World"
+      },
+      {
+        "text": "Rotating daily and weekly quests change at 10:00 UTC without a relog, and weekly quests reset on Wednesday. One Weekly Elder Gem bonus can be taken each week.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "In \"Thawing Out the Wildlife\", a thawed animal can now die or attack as well as run, and a line on the screen says which.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Exo-Lab XC42 the scene in which the Elder Cube takes hold of Artemis Zin and Kevo now plays before the fight with Kevo, in \"A Race Against Time\" and \"No Time to Lose\".",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Three Soldier holdouts have their own rules back: thieves carry off what you guard in Suspect Security Scheme and Honey Hunters, and the Squirg of Burrowed Menace come out of burrows you can destroy first.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Out in the world, you now wake beside the nearest Holo-Crypt of your zone that your faction can use, if the zone has one.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Finishing a Veteran expedition gives you one of that expedition's own items for your class, at item level 65, whatever your medal.",
+        "group": "Instances",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Infestation on veteran: cargo you tag can be infested. The game then says so, and a Lashing Terror and a Lashing Horror come out of the container.",
+        "group": "Instances",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Bag of Infinite Frustration and the Corrupted Primal Pattern are off sale until they can be opened.",
+        "group": "Items"
+      }
+    ],
+    "fixed": [
+      {
+        "text": "The teleporter pads of Farside now join the bio-domes, the Alpha Complex, and the landings, and ships fly between the landings and the moon, for \"Touchdown Site Bravo\" and \"Sovereign's Landing\".",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "You can now bind at Farside's Transmat Terminals: Touchdown Site Bravo and Walker's Landing for the Exiles, Sovereign's Landing and Virtue's Landing for the Dominion.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The ship that brings you to Everstar Grove can be seen again where it has landed, instead of being an invisible obstacle. It still does not stand there before the arrival cutscene has landed it.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The sentry lights on Crimson Isle work again: a Dominion player caught in one is spotted, and an Exile mortar shells the spot a few seconds later. Leave the circle in time, or survive the hit for the achievement \"Incoming!\".",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Many creatures and characters that hung in the air stand on the ground, among them the Darkspur bullies in Gallow, the Colossal Gronyx near Doontide Village, and the fallen of Elderoot Refuge.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Caretaker in Wilderrun's Strange Glade and in the Luminai Hybridization Complex no longer keeps vanishing and coming back.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In the Kinetic Enhancement Lab of the Northern Wastes, the Augmented stand alone or in pairs instead of in crowds, the robots no longer stand in each other, and there is one Augmentor KEL.",
+        "group": "World",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "A creature or boss that gives up a fight and goes home now starts the next fight with all its abilities ready, instead of standing idle until they come back.",
+        "group": "World"
+      },
+      {
+        "text": "A control panel or other object under water can be used while the current carries the player. Swimming away by hand still stops the use.",
+        "group": "World"
+      },
+      {
+        "text": "The Yeti Snowstalker at the Landing Site no longer uses a breath that does nothing in fights with players. Its Ice Breath still shows its cone on the ground.",
+        "group": "World"
+      },
+      {
+        "text": "Some creatures no longer knock players down with an ability that is meant for the creature itself.",
+        "group": "World"
+      },
+      {
+        "text": "Whitevale: a girrok's Frigid Slam now hits you once if you stand still, and only where it is painted. It could hit you two or three times at once before.",
+        "credit": "Reported by players",
+        "group": "World"
+      },
+      {
+        "text": "Settler resources no longer hang in the air around some depots.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In Farside, the Northern Wastes, and the Crimson Badlands, mines, vortexes, eyestalks, and other leftovers of abilities no longer stand around when nobody is fighting.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The size a Harehollow mushroom gives you, small or large, ends a few steps outside the cavern, and after a Recall. Before, it stayed until you logged out.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Creatures that are already walking when they come into view now keep walking. Before, they could stand still and then jump to another place, for example the Strain in Guardians of the Grove.",
+        "group": "World"
+      },
+      {
+        "text": "Changing the music, floor, walls, ceiling, trim, or lighting inside your house is no longer refused with \"Housing Error\" when you stand on a spot the game does not count as part of a room.",
+        "group": "Housing",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The teleporter to the Custodian under Farside's Bio-Dome 3 now carries players in and out, for Defeat the Custodian and Face the Custodian.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Charge Retractor of The Observation Platform and The Observer's Terrace now works, and both walls in Farside's Bio-Dome 3 can be climbed to the top.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The teleporter to Derelict Silo E23 in Farside, where six quests lead, carries you into the silo and back out.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Light the Sky: taking the quest at a Farside Starship puts you in its seat, and you chase Vicious Vlogg over Farside and shoot his ship down with rockets.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Bringing Back the Bounty in Farside: Vicious Vlogg walks to Spigo and goes on each time you smack him, past the traps and friends he leads you to, and the Darkspur Destroyerbot comes at the end.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Black Hoods' raid on Junction Snowshadow: the chopper flies you in for the jump, the Info Column can be used, and the escape has its scene and its flight home.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Malevolent Marbles: the marbles by the Terrorformers now count when you collect them. Incongruous Implications: an Incongruous Plushie is now taken with its key, no longer by running into it.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Raving Ravenok: ravenok are led back to Dio on a rope and stay in the camp, and Goldy has to be lured out with bait and beaten until she gives up.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Ravenok Racer: climb onto Runt beside Dio and race Goldy, Coco, and Fluffy, with speed boosts on the way and a ride back to the camp from Rio.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Sylvan Test of Spirit: as a vind you now have the vind's own action bar, a scent trail leads along the road from one digging spot to the next, and a dig that finds nothing says so.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Strange Skeech and The Prime Skeech in Farside, the Operating Table works once all five Skeech Remains are shielded. A quest that was stuck there goes on where it stopped.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Eldan Teleporter in Exo-Lab 729 (Northern Wastes) works and leads into the Kinetic Enhancement Lab and back, so Timely Observations, Eldan Eradication, They'll Thank You Later, and Extra Investigations can be reached.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Tents, shacks, and bodies that a quest has you burn now stay in place and burn, in Fire and Brimstone, Fiery Vengeance, Painfully Predictable, and Ashes to Ashes.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Show and Tell: the captured airman now sits in the cage until you talk to Mesmer Radu, walks out for the interrogation, and is locked up again at its end.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Deliver the Supplies: the kurg waits until you inspect its load, then walks at its proper pace with two farmhands, and is ambushed three times on the way.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "If It Ain't Broke, Break It (Galeras) can be handed in to Belle Walker once every Primal Air Anomaly is dispersed. A quest that was stuck there is ready to hand in at the next login.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Bug Zapper in Ellevar: the operation manual shows the order of the stations, and each station says whether it was the right one. A wrong one gives a shock and starts the order again.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "A Sister Signal (Wilderrun) can be finished by both factions: Researcher Babbit and Sera Melfield stand in Wilderrun Chase, and speaking to them counts.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "For \"Down into the Phagelabs\" in Western Grimvault, the pads of Bio-Mech Facility Alpha and the Divergence now lead into the Phagelab and back, the Caretaker waits there, and the enemies of \"Shadows Over Eldan\" stand in the lab.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Eldan Decryption: the A37 Augmentor you activate now goes to the bones, raises a skeleton, and breaks down, and the step no longer asks for a kill.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Truth Comes Out: one Prisoner Rodaeus lies on the interrogation table, and he can be interrogated until the step is done. A failed interrogation counts a little too.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In \"Tresayne's Late Arrival\", the Eldan Energy Shards hang in the air over the pond of the Strange Glade, where they can be seen, and each one bursts as you jump through it.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In \"Getting Out Alive\" (Galeras) the Stinger flies you from Stormwing Fortress to Skywatch, and the step counts when you arrive.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Aqua Hysteria in Star-Comm Basin, an Ikthian Vent throws you up past its Aquaplasm Sample and lets out Monstrosities, a Water Elemental, a Lopp Treasure Hunter, or nothing. The Water Elementals no longer stand around the vents.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "In \"Journey to Woodhaven\" the Greenbough Guardian now comes when you call it, sets off as you climb on, and shows the quest's scene on the way. You can call another one until you hand the quest in.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In \"If You Can't Beat Them, Blow Them Up\" in Whitevale, the munitions you place in the Squirg Cave now lie there, blow up after six seconds, and leave the cave burning. The step is done with the explosion.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Scientist Lusk of \"Indigenous Intelligence\" in the Northern Wilds sits in the Skeech's cauldron instead of on top of it. He says his line when you find him and then goes under.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Freedom at Snowshadow in Whitevale: all three cages in the cave now hold a prisoner and can be hacked. A freed prisoner thanks you and runs for the exit. Before, two cages were empty and did not react.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In \"The Black Hoods\" in Whitevale, only the two agents count when you look for them among the bar patrons. Characters that had no step left in the quest can finish it: find the agents in the bar, then meet Agent Lazilo by the docks.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Calming the Storm (Wilderrun): the Freebot Miners are rescued by walking up to them. The cyclone throws them clear, they thank you and run off, and they can no longer be attacked.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In \"Firefighting\" you now put the fires out yourself: the Fire Suppressor sprays water, has its Spray Water and Repair buttons, overheats on the way, and sets you down on the ground. The quest no longer completes as you climb in.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Moodie Mash: Risen Aurin now stand in the Ghostpyre Plains beside the Risen Granok, and a Risen that falls leaves its freed ghost for a few seconds.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Station Optimization, the Scientist's daily in Star-Comm Basin, can be done: the Eldan Maintenance Construct Bays stand in the basin, and scanning one opens its bar and brings an Eldan Support Construct.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Boulders to Pebbles in the Crimson Badlands: the Shards of Aggregor now stand in Aggregor's Gulch. The challenge Living Stone counts them too.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Settler quest Guarding the Front in the Crimson Badlands: the Stolen Munitions now stand throughout both Dreg camps, and each crate holds two to four of them.",
+        "group": "Quests",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Augmented Aurin stand in the Kinetic Enhancement Lab of the Northern Wastes again and count for Timely Observations.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Unstable Ground in Malgrave now leads into Exo-Lab XC42, the place of \"A Great Discovery\", \"A Race Against Time\", \"No Time to Lose\", and \"Defenders of the Cube\".",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Secret of Kel can be started and finished. Its eight Ancient Exanite chest pieces drop from enemies around level 19, and its altars and its chest are in place.",
+        "group": "Quests"
+      },
+      {
+        "text": "I Shall Call Her...: once the \"Big Mama\" Blaster is built, its button is on the quest tracker for the last step. Before, the weapon never appeared.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "I Shall Call Her...: the weapon's handle, barrel, and trigger can now be found in several places. Before, there was one of each, and one was buried under an object.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The quest Spurious Logic now gives its CSP Disruptor, so the staff can be questioned for the key, and the challenge Expert Investigator can be completed with it.",
+        "group": "Quests"
+      },
+      {
+        "text": "In Ashes to Ashes the dead plague victims now lie on the ground.",
+        "group": "Quests"
+      },
+      {
+        "text": "In Nobody Left Behind the fallen crewmen lie on the ground until you revive them.",
+        "group": "Quests"
+      },
+      {
+        "text": "Dark Mysteries: the control panel in Exo-Lab A37 brings its lifts and platforms, and the panel on the ledge leads into the secret room. Some Explorer missions behind a door are now completed inside.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Soldier mission \"Terrible Tremors\" in Blighthaven can be won: its waves end when every enemy is dead, and more holdouts have their right attackers and people to defend.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Service tokens unlock another path and skip the wait between path changes. The path you change away from stays unlocked.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Five TRACKING missions for Explorers now have their trails, among them The Flow of Primal Air in Deradune: press Start at the mission's place, follow the trail, and catch up with it at the end.",
+        "group": "Paths",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Eight more Explorer scavenger hunts can be finished, among them \"Delaying DRED Disaster!\" in Illium. A dig now counts anywhere in the hunt's circle on the map. Before, only its middle counted.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Scanning a Hoogle Totem in Celestion no longer makes the whole screen flash.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The timer of a crowd control effect now shows how long it really lasts when it is shortened or lengthened.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Stacking effects from creatures and bots now show their number of stacks.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Abilities such as Decimate, Rive, and Analyze Weakness no longer look ready while they are still on cooldown, and using Neutralize twice no longer makes Punish's recharge look shorter than it is.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The group window shows the shields of group members who are out of sight.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Level 50 characters no longer build up rested experience while logged out. It had no use at that level, and what had built up is removed at the next login.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Absorbs, such as the one from the Stalker's Frenzy, now show on your health bar.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Abilities that heal you for the damage they deal, such as Nano Virus and Nano Dart, now show the right damage number.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The group window shows the current health of a group member who has traveled to another world or woken at a Holo-Crypt.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "A Scientist's scanbot now flies to what it scans from 6 to 8 m away too, and its beam is seen there. It used to stay at the Scientist's side.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The icons of roots, stuns, and other effects from area abilities such as Restraint and Tether Mine now stay until the effect ends.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Abilities that strike several times, such as the Stalker's Decimate, Concussive Kicks, and Razor Storm, now show their damage numbers as the hits land, including those creatures land on you.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The debuff of abilities that strike in several phases, such as Stagger, now stays visible for as long as it lasts.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In the open world, stepping out of a creature's lasting ground field now stops its damage at once, and walking into one starts it. Standing in it the whole time does the same damage as before.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Running your own server with our Docker file? Its database was open to your network with a public default password. After updating, run \"docker compose down\", then \"docker compose up -d\". Your data stays.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Captain Onghr, Cap'n Barugh, and Tragg in Crimelords of Whitevale can be fought once the adventure asks for them. In the Malgrave Trail, the raiders, the warmongers, and the chompacabras can be fought as well.",
+        "group": "Instances",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The doors in the expedition Deep Space Exploration open, on the Galactic Observer in all its positions and on the Steel Serpent, and the Airlock Hatch can be opened from the Starlab.",
+        "group": "Instances",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Evil from the Ether: the step to enter the Crew Quarters now completes at the door. Defeating the organism from a distance first no longer stops the expedition.",
+        "credit": "Reported by players",
+        "group": "Instances"
+      },
+      {
+        "text": "Evil from the Ether: Security Chief Kondovich's Security Sweep now hits only players who stand in the circle, including those who walk in late. He stands still during it, and interrupting him ends it.",
+        "credit": "Reported by players",
+        "group": "Instances"
+      },
+      {
+        "text": "A raid that has to restart after a server error keeps your progress: bosses you have already defeated stay defeated.",
+        "group": "Instances",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The group finder no longer sends Dominion characters to The Hycrest Insurrection, which is made for Exiles.",
+        "group": "Instances"
+      },
+      {
+        "text": "Protogames Academy: the veteran Bomb-O-Tron burns down slowly and explodes when destroyed, instead of right after it appears, and the challenge Bomb-O-Tron Blitz can be completed.",
+        "group": "Instances"
+      },
+      {
+        "text": "Ultimate Protogames: the challenge Redemption Value can be completed. It counts when all three tanks are at half health or less at the same time and none has been destroyed.",
+        "group": "Instances"
+      },
+      {
+        "text": "In Ultimate Protogames, Mondo's Crate in the Lost and Found room has far less health, so a group can break it and finish the room.",
+        "group": "Instances"
+      },
+      {
+        "text": "Multi-Claim items, such as login rewards, stay in your Account Inventory for all your characters, and those you lost return at your next login. Vendors and salvage refuse them, and new pets and mounts show as unlocked on every action set.",
+        "group": "Items",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Copies of Multi-Claim items that you claim are now bound to your character.",
+        "group": "Items",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Crafted and engraved items keep their stats, runes, rune slots, and imbuement when they are mailed, stored in the guild bank, or sold on the auction house. A listing shows a crafted item's stats and rune slots.",
+        "group": "Items",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Quest rewards, looted money, and the price of Wake Here are saved more safely.",
+        "group": "Items",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "An item taken from the account inventory is no longer lost when it can't be delivered at that moment. It stays in the account inventory and can be taken again.",
+        "group": "Items",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Daily login rewards are no longer lost when they can't be delivered at the moment you claim them. The days stay waiting and can be claimed again.",
+        "group": "Items",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Ore, crafted gear, decor, and other ordinary goods that a quest also collects can now be traded between players.",
+        "group": "Items"
+      },
+      {
+        "text": "Claiming several login rewards at once now works when two of them hold the same item.",
+        "group": "Items"
+      },
+      {
+        "text": "When a Provisionary mount license runs out, the next one can be used right away. Before, the game said the mount was already unlocked.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Experience flasks from the store no longer end when you die.",
+        "credit": "Reported by players",
+        "group": "Items"
+      },
+      {
+        "text": "The Fruit Basket from Guardians of the Grove can now be opened. It holds crafting materials and a Superb Runecrafting Bag.",
+        "group": "Items"
+      },
+      {
+        "text": "The Prestigious Bag of Signs and the Prestigious Bag of Fragments can now be opened.",
+        "group": "Items"
+      },
+      {
+        "text": "Every talent of the Weaponsmith, Armorer, Outfitter, and Tailor talent trees can be picked in its own tier, and a talent picked in several tiers counts each time.",
+        "group": "Tradeskills",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The combat log now shows the health To the Pain restores when it saves you.",
+        "group": "Warrior",
+        "credit": "Reported by players, community contribution"
+      }
+    ],
+    "field_kit": {
+      "version": "1.1.15",
+      "new": [
+        "My reports, under Report a bug, has a Delete button for each report that is still open. The first press asks, the second takes the report off your list. Download the Field Kit again to get it."
+      ]
+    }
+  },
+  {
+    "version": "1.2.12",
+    "date": "2026-12-29",
+    "title": "Mobs Strike Back! Creatures wander, fight each other, use hundreds more abilities, and hit harder",
+    "new": [
+      {
+        "text": "Many animals, monsters, people, guards, and soldiers across the open world now take short walks near a player instead of standing still. Vendors and quest givers stay where they are.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Small animals that quests ask you to catch, such as jabbits and Outbreak Squirgs, now move about. The flitterflies of the Flitterfly Chaser challenge fly low enough to catch from the ground.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Many creatures that live in the water now swim about near a player instead of floating in one place.",
+        "group": "World"
+      },
+      {
+        "text": "Many people who stand around in the open world now talk, laugh, nod, point, or wave from time to time.",
+        "group": "World"
+      },
+      {
+        "text": "Staged fights play out in the world. For example, yetis attack the survivors at the Landing Site in Northern Wilds, and the prison riot in Whitevale is a riot. A fight pauses when you attack one of its fighters.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Assault on Kel Voreth, a public event in Auroria, now starts when you agree to Toric Antevian's offer and leads to the Warherald within 45 minutes.",
+        "group": "World"
+      },
+      {
+        "text": "In Thayd, the Shade's Eve crowd now comes only for the event, every year from October 19th to November 2nd. A few ordinary citizens stroll there all year. If you still have one of its quests, you see the people you need.",
+        "group": "World"
+      },
+      {
+        "text": "Chua Stalkers and Draken Engineers: with the DRED add-on, you can create these two pairs the game never had, with a Novice or Veteran start. Without the add-on, nothing changes.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Guilds earn influence when members of the same guild gain experience in a group together.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "With guild taxes on, 5% of the money that members loot goes to the guild bank. The guild leader can turn this off.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Killing creatures in a group now pays Renown to each member whose level isn't too high for the kill, if at least two of you hit, heal, or shield. After 5,000 Renown in a day from open-world group kills, further ones pay a quarter.",
+        "group": "Everyone",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Guardians of the Grove in Blighthaven now begins with a yes at the Tree of Life: plant the seeds, then defend the tree for three rounds. The waves grow with the number of players.",
+        "group": "Quests"
+      },
+      {
+        "text": "Arcterra has five more daily quests, among them Dead Snow, Savory Shore, and Pride of the North, and three more challenges, such as Poaching Pumera. Clues in the Ice can be finished.",
+        "group": "Quests"
+      }
+    ],
+    "improved": [
+      {
+        "text": "About 850 more kinds of creatures in the open world now use abilities in a fight, not only their basic attack.",
+        "group": "World"
+      },
+      {
+        "text": "Almost 200 kinds of creatures now also use abilities they had in the original game, such as quick series of hits.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "About 80 open-world bosses made for groups only used their basic attack and now have abilities. Expect harder fights.",
+        "group": "World"
+      },
+      {
+        "text": "A creature above level 6 that fights you alone now uses its first ability after 2 to 4 seconds. It used to take 4 to 8 seconds.",
+        "group": "World"
+      },
+      {
+        "text": "When a creature's attack has several parts, such as a leap and its landing, each part now lands at its own time.",
+        "group": "World"
+      },
+      {
+        "text": "In the open world, 42 kinds of creatures now also use abilities with a telegraph, such as the Ice Breath of the Yeti Snowstalkers in Northern Wilds.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In the open world, creatures above level 6 can now use the same ability again after 8 to 11 seconds instead of 10 to 13. Creatures made for groups keep their pace.",
+        "group": "World"
+      },
+      {
+        "text": "Enemies that had a shield in the original game now have it. For most of them, the shield takes half of each hit, damage over time included, and comes back when the enemy is left alone for 10 seconds.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Mob damage tuning: ordinary creatures in the open world hit harder from level 6 on, with the full change from level 10. Up to level 5 nothing changes.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Enemies now have their own interrupt armor from the original game. Many raid and world bosses can no longer be interrupted outside their interrupt windows, and other enemies need fewer or more interrupts.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Enemies that have no armor in the original game no longer have any here, so they take more damage than before.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Enemies outside adventures now give the experience they have in the original game. Many named quest bosses give less than before, and a few enemies give more.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Many creatures, such as Stumpkins, Walatusks, and carrion birds, now strike with their own attack and show its swing. Their hits used to land with nothing to see.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The lever in Thayd that leads to the Secret Ops Center sets the player down on its platform, facing the room, instead of at the lever that leads out.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The Rage Logic expedition has been rebuilt to play like the original: ride and fire your speeder, fight through the asteroid and the factory in the original order, and watch all three cinematics.",
+        "group": "Instances",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Stormtalon's Lair, veteran: Blade-Wind, Aethros, and Stormtalon now use their special attacks at the pace they had in the original game.",
+        "group": "Instances",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Veteran Outpost M-13: the mine door opens, and nobody is left behind. On veteran, some hazards hit harder in Fragment Zero and Evil from the Ether, and Infestation's Spawnlings are stronger.",
+        "group": "Instances"
+      },
+      {
+        "text": "Many more plugs and remodel options for your home can now be obtained. FABkits now drop and are sold by reputation vendors, and Vendor Deckard and Far-Trader Nanami sell most of the others for Renown.",
+        "group": "Housing",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "If you own a home, you receive a Boom-Box once a day. It can hold an Elite FABkit.",
+        "group": "Housing",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Some housing plugs and houses ask you to use their unlock item once before you can place them. One that already stands in your home counts as unlocked, except the Osun House.",
+        "group": "Housing"
+      },
+      {
+        "text": "If you remove or replace an Osun House, placing it again asks for its unlock item and 300,000 Cosmic Reward Points. One that already stands in your home stays.",
+        "group": "Housing"
+      },
+      {
+        "text": "Later hits and heals of your abilities now land at the right moment, for example the heal of Extricate and the hit of Grapple. The amounts are unchanged.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Large groups of geared players no longer stall the server when they meet, and movement in busy zones and the character list now need less work from the server.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "You can now use names from 3 to 29 characters long when creating or renaming a character.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "More quests that cannot be finished yet are no longer offered. If you already have one, you keep it.",
+        "group": "Quests"
+      },
+      {
+        "text": "Get Along Little Dawngrazer: a tazed grazer runs home to Rishka's camp, where the herd gathers; now and then the tazer kills one. Nanite Negation: a convert attacks as you use the nanites. Both uses count when the cast ends.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Before you accept Basic Rune Crafting, you are now warned once if another rune would use up the materials it needs.",
+        "group": "Quests"
+      },
+      {
+        "text": "Merchant Joka in Thayd and Merchant Zaraak in Illium now ask for one matching imprint for each raid set piece instead of gold, as in the original game, and no longer sell imprints. Raid bosses don't drop imprints yet.",
+        "group": "Items"
+      },
+      {
+        "text": "If you still have imprints or raid set pieces bought with gold, imprints are refunded in full, and each piece is swapped for a matching item level 90 one plus the price difference. It happens while you're offline, and a mail tells you more.",
+        "group": "Items"
+      }
+    ],
+    "fixed": [
+      {
+        "text": "Hovering creatures keep their height when they walk or chase, and fall to the ground when they die. They used to sink into the ground by up to a meter.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Creeping Spawners in Southern Grimvault now send out a Creeping Crawler when you come near, one at a time per spawner, so a single player can destroy the spawner.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In Farside, the Northern Wastes, and the Crimson Badlands, creatures that stood slightly above or below the ground are now firmly on it.",
+        "group": "World"
+      },
+      {
+        "text": "The ships over Thermock Hold, Thayd, Illium, Whitevale, Deradune, and Galeras fly their rounds at full speed and can be seen from afar. They used to crawl along or hang still.",
+        "group": "World",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Exiles leaving the Mind of the Globellum, and anyone leaving Deadrock Prison, now land on open ground instead of a spot with no way out on foot.",
+        "group": "World"
+      },
+      {
+        "text": "The banner of a finished or failed challenge now closes after 15 seconds, unless another challenge is still running.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Leaving a challenge's area after reaching a medal now completes the challenge with that medal and its reward.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The banner of a finished challenge keeps its medal and points after a teleport.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The housing achievements count: plugs and houses placed, decor bought, neighbors, and visitors. The plugs, the house, and the neighbors you already have count at your next login.",
+        "group": "Housing",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Cooldown reduction now shortens only Assault, Support, and Utility abilities, as in the original game. Gadgets, potions, innate abilities, and path abilities keep their full cooldown.",
+        "group": "Everyone"
+      },
+      {
+        "text": "Some abilities that strike a target and the area around it, such as Flash Bang, no longer apply the same effect to the main target twice. Flash Bang now removes one Interrupt Armor, as its tooltip says.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Two-factor sign-in now holds its limit of wrong codes more strictly.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Charged Shot, Vitality Burst, Sustain, and Soothe fire when you release the key or tap it again, with any casting option. Canceling the charge yourself no longer starts the cooldown; an interrupt by an enemy does.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "With continuous casting on, a tap during the global cooldown no longer leaves a charged ability charging.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Flasks, store boosts, and most Settler depot buffs now stay with you when you log out, with the time they had left. A rented mount's time now stands still while you are logged out, too.",
+        "group": "Everyone",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Removing an AMP, or switching to an action set without it, now also ends the lasting buff it gave you. When you remove the top rank of an AMP series, the highest rank you still have takes effect again.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Other players' movement now reaches you with the right timing, so their leaps and dashes should no longer end at once.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The character select screen now shows the chest armor your character has equipped instead of a default chest.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Sanctuary of the Swordmaiden: \"[Dungeon] Scour the Sanctuary\" now counts the step with Spiritmother Selene's Echo when her ritual is done, and its Prime daily quest is offered again.",
+        "group": "Instances"
+      },
+      {
+        "text": "Defense of the Lightspire in The Defile: each of the six wards can now be defended and its rift sealed.",
+        "group": "Quests"
+      },
+      {
+        "text": "In Whitevale, the animals of Finding Frozen Fuzzies and Thawing Out the Wildlife now stand frozen in ice, and the tool of each quest works on all of them. A freed animal runs off.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Everstar Grove: the Portal to Celestion now also takes players who have beaten the Firestorm Tank but don't have the quest The Path to Celestion.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Sunken Temple in Ellevar: you now guide the Maintenance Probe through the circuit room, repair nine pieces within two minutes, and avoid the hazards. If the quest fails, Artemis Zin offers it again.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Boon of Hydris: the door on the bed of Lake Larallen opens as you swim up to it with the quest, and arriving in the Water Temple completes the step.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The door on the bed of Lake Larallen is no longer open to everyone: it stays shut unless you have, or have finished, one of the two Dominion quests that lead inside, Boon of Hydris or The Sunken Temple.",
+        "group": "Quests"
+      },
+      {
+        "text": "The Sunken Temple: Enter the Transporter now counts on the transporter itself.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Breaking and Entering: the Data Terminal in the informant's house now brings three waves of ICI saboteurs, and you must defeat them to finish the quest.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Freedom at Snowshadow is now offered by a call when you enter the Junction Snowshadow Cave, not by Avra Darkos in Thermock Hold.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Caretaker Showdown plays out in full on Annihilator Silo N22: each player meets one Caretaker, fights off his clones and turrets, watches the end of the Augmentation Avatar, and can take a taxi back.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Smuggler Shakedown: the skyboat to the smuggler's ship flies bow first, waits at both ends and carries you while you stand; the strongbox tells you what is inside.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Zesty Seasoning of A Farmer's Secret... is now spread over the farm instead of standing in a circle, and the objects of some forty more quests stand where they stood in the original game.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "What Goes Up... (Malgrave): Whirlygig now leaps from Scourwind Peak, and leaping after him completes the step and carries you down to Area 77 unharmed.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Squirg and I and The Enemy of My Enemy: the squirg follows you, sits on the soldier's head while you fight him, and comes back. In The Squirg and I you now hand the quest in to it where you are.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Last-Second Support, a mortar strike hits Daniel Bronson as you reach him. In Anti-Air Support, the cannon you arm fires at the Dominion attackships.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Side Effects (Wilderrun): a single Researcher Anton stands in the abandoned camp. He gives up when beaten, two Containment Specialists come to take him away, and each journal page shows its text.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Extra Crispy: a corpse counts when it has burned, and Corporal Maxog tells you about his flamethrower. Some other objects, such as the control points in the War of the Wilds, also count only when you finish using them.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Firebomb the Forges: you now plant the explosives on the red target signs on the forges' hoods, and each forge blows up three seconds later. The quest is done with the fourth explosion.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Garbage Collection: a Corrupted Cankertail you kill is now the body to rig, a rigged one blows up and hurts players nearby, and ten more bodies lie on the battlefields. Set Them Free: the captives' chains count, not their slavers' deaths.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Some Testing Required: the test animals stand beside Alchemist Vikmos instead of in a tree, Avra Darkos comes to watch, and you see what the bait does to each animal.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Bug Sweep and Spy Hunter in Thermock Hold are played with the Covert-A-Tron: it destroys hidden listening devices, each once, and brings out the cloaked saboteurs, whom only those on the quest can see until then.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "In Small But Effective the retrorockets now work in the air, the cannon counts down before it fires you, and you land on the pond instead of under the grate that leads back to camp.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Road Kill and Road Rage (Whitevale): you now drive a hoverbike of your own with Turbocharge and an exit, and the squirg zombies you run over count.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "On to Sylvan Glade (Celestion): the Kurg Caravan Dealer now offers you the ride: say yes, and a Kurg of your own carries you to Sylvan Glade, past the cheering villagers.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Burned Journal: a singed page is now collected with its button and no longer vanishes as you walk up to it.",
+        "group": "Quests",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "Buried Shinies! Exploding Mines!: a land mine that went off beside a creature no longer stays visible for a few seconds.",
+        "group": "Quests"
+      },
+      {
+        "text": "Tasks that nobody takes back, such as Jingle Sells, Limited Time Only, and Many Happy Returns, are no longer given out, and the game says why. If you already have one, you keep it and can abandon it.",
+        "group": "Quests"
+      },
+      {
+        "text": "Walking on Eggshells: the Squirg Eggs now break when you step on them.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Explorer cartography missions complete when the zone's map is fully revealed, the moment the mission tracker shows 100%. A map you revealed earlier counts the next time you enter the zone.",
+        "group": "Paths",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Armor and weapons now show their own model and default colors on your character, as in the preview.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Opening the sell list of the commodity exchange with many items no longer disconnects you, and every item shows its price.",
+        "group": "Items"
+      },
+      {
+        "text": "The Path Hoard-O-Tron 4000 in Thayd and Illium is temporarily closed. You can still sell, buy back, and repair items there.",
+        "group": "Items",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Unsteady Miasma now lands on your target and hits the enemies around it instead of those around you, and the Artillerybot's Barrage stays where it was aimed instead of following a target that moves away.",
+        "group": "Engineer",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "A bot on Assist or Stay waits until its owner's target is in the fight. It no longer attacks a creature that is only selected.",
+        "group": "Engineer",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Changing the tier of a bot's summon while the bot is out dismisses that bot, so its button works again and summons the new tier.",
+        "group": "Engineer",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The ExoSuit is shown while Mode: Eradicate or Mode: Provoke lasts.",
+        "group": "Engineer",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Field Probes now gives Wound to enemies who walk into the field, and stops renewing it on enemies who leave.",
+        "group": "Medic",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "The website now tells you when a new password is longer than 16 characters, and accepts a longer saved password whose first 16 characters are right.",
+        "group": "Website"
+      }
+    ]
+  },
+  {
     "version": "1.2.11",
     "date": "2026-12-27",
     "title": "Back to the Furniture: housing comes alive with 700 decorations and mannequins, plus the Fist of Azrion, the Widowmaker, and Elyona the Mad",
@@ -1134,6 +2255,25 @@
         "text": "Creatures of a seasonal event work as they should when the event begins while the server is running.",
         "group": "World"
       }
+    ],
+    "point_releases": [
+      {
+        "version": "1.2.11.2",
+        "date": "2026-12-27",
+        "fixed": [
+          {
+            "text": "The door from Illium to the Enigma Chamber and the elevator behind it now set you down inside the rooms instead of outside them. Dominion players can reach Chancellor Juro and hand in Straining to be Heard.",
+            "credit": "Reported by players"
+          }
+        ]
+      },
+      {
+        "version": "1.2.11.1",
+        "date": "2026-12-27",
+        "fixed": [
+          "The release notes page fits on a phone: long lines no longer run off the screen."
+        ]
+      }
     ]
   },
   {
@@ -1826,7 +2966,7 @@
     "point_releases": [
       {
         "version": "1.2.10.2",
-        "date": "2026-12-24",
+        "date": "2026-12-25",
         "fixed": [
           "Correcting a mistake on the sign-up page no longer uses up your sign-up attempts, and more people can sign up from a shared connection.",
           "Entering a house with a lot of decor no longer disconnects you or leaves you stuck on a loading screen."

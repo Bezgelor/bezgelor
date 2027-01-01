@@ -57,8 +57,9 @@ defmodule BezgelorWorld.Scripts.Mechathorn do
   @explosion_ms 3_300
 
   @boss_faction 239
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  # (lower while the boss is held: `Script.HeldHazards`)
+  @add_scale BezgelorWorld.Script.HeldHazards.adds(44_195)
 
   @boss_name "Mechathorn"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").

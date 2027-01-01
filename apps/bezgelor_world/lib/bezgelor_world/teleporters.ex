@@ -30,6 +30,10 @@ defmodule BezgelorWorld.Teleporters do
   again when the player has left the sphere by `rearm_margin/0` more. That per-player
   state is `t:state/0`; `step/3` is a pure function of the data, the position and the state.
 
+  A record can name the prerequisite under which the client draws its pad switched off (`closed_by`): the pad then
+  carries nobody who meets it. The pads into the Primary Security Matrix rooms of Farside's Bio-Dome 3 are lit for
+  one faction each; the pads out of the rooms carry anyone.
+
   Designed values (docs/design/designed-values.md, "Teleporters"): the radius, the margin,
   and the use of the pairs themselves; the pairs say how they were found (`provenance`,
   `basis`).
@@ -392,7 +396,7 @@ defmodule BezgelorWorld.Teleporters do
       provenance: e["provenance"],
       world_id: from["world_id"],
       position: to_position(from["position"]),
-      to: designed_arrival(location(to), e["designed_arrival"]),
+      to: to |> location() |> designed_arrival(e["designed_arrival"]) |> cut(e["cut"]),
       to_pad: to_position(to["position"]),
       exit: nil,
       reverse: e["reverse"],
@@ -407,10 +411,16 @@ defmodule BezgelorWorld.Teleporters do
       band: e["band"],
       # No effects of the Eldan Teleporter on the player, on leaving or on arriving (the Water Temple's lake door).
       plain: e["plain"] == true,
+      # The prerequisite under which the client draws the pad unit switched off (`Zone.TeleporterHooks`).
+      closed_by: e["closed_by"],
       # A hand-written pad held off until the operator names it (`held_off?/1`).
       default_off: e["default_off"] == true
     }
   end
+
+  # A pad whose way is a cut from one place to the other (`"cut": true`, from a recording): no loading picture.
+  defp cut(location, true), do: Map.merge(location, %{loading_screen: false, turn_camera: true})
+  defp cut(location, _), do: location
 
   # The teleport lands on the destination pad's top (`arrival`), not at its trigger: a captured pad unit
   # stands at the foot of its pad, and landing there put the player under the pad (report 45).

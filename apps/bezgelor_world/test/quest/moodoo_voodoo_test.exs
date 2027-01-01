@@ -99,11 +99,11 @@ defmodule BezgelorWorld.Quest.MoodooVoodooTest do
   end
 
   test "no orb from a unit that is not a CollectableUnit, nor for a hidden step" do
-    # Ikthian Vent (CreationTypeEnum 10), step 17881 of quest 9374.
+    # Aquaplasm Sample (CreationTypeEnum 0), step 17881 of quest 9374.
     {:ok, vents} = Info.get(9374)
     index = Enum.find_index(vents.objectives, &(&1.id == 17_881))
     zeros = Enum.map(vents.objectives, fn _ -> 0 end)
-    assert {counts, false} = use_unit(9374, zeros, 59_001)
+    assert {counts, false} = use_unit(9374, zeros, 59_003)
     assert Enum.at(counts, index) > 0
 
     # Ravenok Egg (a CollectableUnit), the hidden step 7081 of quest 4975.
