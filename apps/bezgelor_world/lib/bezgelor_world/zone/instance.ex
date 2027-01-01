@@ -2689,6 +2689,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
         before = state
         state = BezgelorWorld.Zone.Platforms.rider_moved(state, guid, position, now())
+        # (where it stands on a flying platform: for its own step, and for players who come later, `introduce_player_to/3`)
+        state = BezgelorWorld.Zone.Platforms.note_rider(state, guid, position, now())
 
         {step_from, step_to} =
           BezgelorWorld.Zone.Platforms.own_step(before, state, guid, entity.position, position)
@@ -2708,9 +2710,6 @@ defmodule BezgelorWorld.Zone.Instance do
           if position != entity.position,
             do: TeleporterHooks.fall_exempt(state, guid, position),
             else: state
-
-        # (where it stands on a flying platform, for players who come later: `introduce_player_to/3`)
-        state = BezgelorWorld.Zone.Platforms.note_rider(state, guid, position, now())
 
         state =
           BezgelorWorld.Zone.FallDamage.moved(

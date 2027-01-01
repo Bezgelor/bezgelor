@@ -309,6 +309,62 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert Context.distance(carried, Platforms.to_world(platform, System.monotonic_time(:millisecond), relative)) < 1.0
     end
 
+    # Teleport to House (38408) is a cast of 10 s that a step breaks. The client sends its player's place aboard, which
+    # the server turns into the zone's: the ship's way is in it (issue 4873).
+    @teleport_to_house 38_408
+
+    defp cast_aboard(zone, player) do
+      request = %{spell4_id: @teleport_to_house, tier: 1, target_id: 0, client_cast_id: 1}
+      Instance.cast_spell(zone, player, request)
+      assert eventually(fn -> casting?(zone, player) end, 2_000), "the cast did not start"
+    end
+
+    defp casting?(zone, player) do
+      pending = zone_state(zone).player_info[player].caster.pending
+      Enum.any?(pending, fn {_id, cast} -> cast.spell4.id == @teleport_to_house end)
+    end
+
+    # The player's movement packets for `ticks` x 100 ms; `place` gives the place aboard at each.
+    defp stand_aboard(zone, player, ship, ticks, place) do
+      for tick <- 1..ticks do
+        platform = Platforms.get(zone_state(zone), ship)
+        at = Platforms.to_world(platform, System.monotonic_time(:millisecond), place.(tick))
+        Instance.player_moved(zone, player, at, nil)
+        Process.sleep(100)
+      end
+    end
+
+    defp take_off(zone) do
+      [ship] = creatures_of(zone, @ship, vec(ship_spawn()["position"]), 5.0)
+      %{position: at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      # (the server holds an arriving player in the hold from 0.3 s on, for 2 s: nobody casts in that time)
+      Process.sleep(2_600)
+      Instance.player_platform(zone, player, ship.entity.guid)
+      aboard = Platforms.relative(Platforms.get(zone_state(zone), ship.entity.guid), at)
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "takeoff"}, nil])
+      flying? = fn -> Platforms.moving?(zone_state(zone), ship.entity.guid) end
+      assert eventually(flying?, 3_000), "the ship did not set off"
+      {player, ship.entity.guid, aboard}
+    end
+
+    test "a player who stands on the flying ship can cast: the flight is no movement of theirs", %{zone: zone} do
+      {player, ship, aboard} = take_off(zone)
+      # (no step since the ship set off: the first one comes in the middle of the cast)
+      cast_aboard(zone, player)
+      Process.sleep(2_500)
+      stand_aboard(zone, player, ship, 30, fn _tick -> aboard end)
+      assert casting?(zone, player), "the flight broke the cast"
+    end
+
+    test "a player who walks about on the flying ship breaks their cast", %{zone: zone} do
+      {player, ship, {x, y, z} = aboard} = take_off(zone)
+      stand_aboard(zone, player, ship, 2, fn _tick -> aboard end)
+      cast_aboard(zone, player)
+      stand_aboard(zone, player, ship, 30, fn tick -> {x + tick * 0.1, y, z} end)
+      assert eventually(fn -> not casting?(zone, player) end, 1_000), "a walk of 3 m did not break the cast"
+    end
+
     test "a player who fell through the ship on arrival is put back in the hold", %{zone: zone} do
       %{position: {x, y, z} = at} = start()
       player = enter(zone, connection(), position: at, character: %{level: 15})
