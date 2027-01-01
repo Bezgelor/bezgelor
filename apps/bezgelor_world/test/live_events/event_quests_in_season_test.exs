@@ -104,7 +104,7 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     9772 => 67_865
   }
   # Those a Dominion player can take in Illium. Each giver takes its quest in.
-  @dominion_givers %{9587 => 63_141, 9687 => 65_409}
+  @dominion_givers %{9587 => 63_141, 9687 => 65_409, 9732 => 67_864}
   # The Winterfest quests somebody gives here, and who.
   @winterfest_givers %{
     @exile => %{
@@ -726,7 +726,29 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     end
   end
 
-  test "in Illium the two Dominion quests are finished out of season as well" do
+  # Connoisseur Nibbles (67864) stood nowhere, and the quest was refused because nobody could take it back.
+  test "in Illium a Dominion player takes each quest from its giver while the event is on" do
+    LiveEvents.override("shades_eve", :on)
+    zone = start_zone(world_id: @illium, load_timeout: 120_000)
+
+    for {quest, giver} <- @dominion_givers do
+      assert [%{entity: %{position: {x, y, z}}}] = units(zone, giver), "#{quest}: no #{giver}"
+      id = character()
+      guid = come_in(zone, id, {x + 1.5, y, z}, faction_id: @dominion)
+      assert sees?(zone, guid, giver), "#{quest}: #{giver} is out of view"
+
+      Instance.quest_accept(zone, guid, quest)
+
+      assert eventually(fn -> state(id, quest) == @accepted end, 5_000),
+             "#{giver} did not give #{quest}"
+
+      Instance.leave(zone, guid)
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "in Illium the Dominion quests are finished out of season as well" do
     zone = start_zone(world_id: @illium, load_timeout: 120_000)
 
     for {quest, giver} <- @dominion_givers,

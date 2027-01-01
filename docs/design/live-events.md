@@ -32,6 +32,9 @@ the event's (`quest_category_ids`), or when a step needs a decoration that only 
 | `supermall` | 9829, 9830 | none |
 | `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stands, or the client's own prerequisite holds them back |
 
+The Dominion's "Trick or Treat" (9732) had no giver before; Connoisseur Nibbles (67864) stands in Illium now and is held back the
+same way.
+
 While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
 the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
 who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
