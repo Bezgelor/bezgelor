@@ -124,6 +124,14 @@ class RightRows(unittest.TestCase):
                          [(600, 6, 219), (500, 5, 7)])
         self.assertEqual(js.right_rows(zone, self.TABLES, [(1421, 500, 600, (0.0, 50.0), "")]), [])
 
+    def test_the_right_row_has_the_entity_type_of_its_own_creation_type(self):
+        # As the consoles of Alpha Complex: 38552 is of type 10, 38219 of type 20.
+        zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219, "CreationTypeEnum": 20}})
+        for s in zone["creature_spawns"]:
+            s["entity_type"] = 10
+        js.right_rows(zone, tables, [(1421, 500, 600, (0.0, 50.0), "")])
+        self.assertEqual([s["entity_type"] for s in zone["creature_spawns"]], [32, 10])
+
     def test_a_name_of_several_units_puts_each_on_its_place(self):
         zone, tables = self.zone(), dict(self.TABLES, creatures={600: {"factionId": 219}, 601: {"factionId": 166}})
         for i, s in enumerate(zone["creature_spawns"]):
@@ -327,7 +335,7 @@ class SharedPlaces(unittest.TestCase):
             self.assertEqual(have, sorted(spot[:3] for spot in stay), (world, units))
 
 
-class Share(unittest.TestCase):
+class OfOneName(unittest.TestCase):
     """Two units of one name: the first has every sighting (step 5)."""
 
     def tables(self, quests, objectives, **creatures):
@@ -355,6 +363,8 @@ class Share(unittest.TestCase):
     STEPS = [{"ID": 30, "type": 23, "data": 7, "targetGroupIdRewardPane": 8, "worldLocationsIdIndicator00": 5},
              {"ID": 31, "type": 23, "data": 8, "worldLocationsIdIndicator00": 6}]
 
+
+class Share(OfOneName):
     def test_a_step_s_unit_gets_the_sightings_in_its_marker(self):
         # As 7103: the reward pane names the other side's unit; the step's own group decides.
         zone = self.zone((1, 10.0, 219), (1, 510.0, 219), (1, 200.0, 219))
@@ -422,6 +432,76 @@ class Share(unittest.TestCase):
             self.assertEqual(js.share_sightings(zone, tables), [(1, 1, "e, left out", 2)])
             self.assertEqual(self.units(zone), [(1, 4.0), (10, 90.0)])
             self.assertEqual(js.share_sightings(zone, tables), [])
+
+
+class Twins(OfOneName):
+    """Two units of one name in a world of two halves, one for each side (rule f of step 5): the Dominion's (2) is counted in
+    the circle round 0, the Exiles' (1) in the one round 500."""
+    GATES = {"prerequisites": {8: {"prerequisiteTypeId0": 250, "prerequisiteComparisonId0": 1, "value0": 166},
+                               9: {"prerequisiteTypeId1": 6, "objectId1": 21},
+                               10: {"prerequisiteTypeId0": 11, "objectId0": 8}}}
+    OWN = {"c1": {"prerequisiteIdActivate00": 9}, "c2": {"prerequisiteIdActivate00": 10}}
+
+    def setUp(self):
+        patch = unittest.mock.patch.object(js, "TWIN_WORLDS", (9,))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def tables(self, quests, objectives, **creatures):
+        return dict(super().tables(quests, objectives, **creatures), **self.GATES)
+
+    def twins(self, *spawns, steps=None, **creatures):
+        zone = self.zone(*spawns)
+        return zone, self.tables(self.QUESTS, steps or self.STEPS, **(creatures or self.OWN))
+
+    def test_a_sighting_is_the_unit_s_whose_places_are_nearer(self):
+        # In the circle, 70 m from its edge, in the other's circle, and nearer to the other's edge.
+        zone, tables = self.twins((1, 10.0, 219), (1, 120.0, 219), (1, 510.0, 219), (1, 390.0, 219))
+        self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 2)])
+        self.assertEqual(self.units(zone), [(2, 10.0), (2, 120.0), (1, 510.0), (1, 390.0)])
+        self.assertEqual(zone["creature_spawns"][0]["display_info"], 200)
+        self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_a_sighting_far_from_both_stays(self):
+        zone, tables = self.twins((1, -151.0, 219), (1, -150.0, 219))
+        js.share_twins(zone, tables)
+        self.assertEqual(self.units(zone), [(1, -151.0), (2, -150.0)])
+
+    def test_a_step_that_names_both_units_is_a_place_of_its_own_side_s(self):
+        # As "Flamewalker Relics": the Exiles' group names the Dominion's unit too.
+        zone, tables = self.twins((1, 510.0, 219), (2, 520.0, 219))
+        tables["groups"][8]["data1"] = 2
+        self.assertEqual(js.share_twins(zone, tables), [(1, 2, "f", 1)])
+        self.assertEqual(self.units(zone), [(1, 510.0), (1, 520.0)])
+
+    def test_who_takes_a_quest_in_stands_at_the_quest_s_place(self):
+        steps = [dict(o, type=2, data=0) for o in self.STEPS]
+        zone, tables = self.twins((1, 10.0, 466), (1, 510.0, 466), steps=steps,
+                                  c1={"questIdReceive00": 21}, c2={"questIdReceive00": 20})
+        tables["quests"] = {20: dict(self.QUESTS[0], WorldLocation2IdReceiver=5),
+                            21: dict(self.QUESTS[1], worldLocation2IdAltReceiver01=6)}
+        self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
+        self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
+
+    def test_two_units_of_one_side_are_not_told_apart(self):
+        zone, tables = self.twins((1, 10.0, 219))
+        tables["creatures"][3] = dict(tables["creatures"][2])
+        tables["groups"][7]["data1"] = 3
+        self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_a_name_left_alone_and_another_world(self):
+        zone, tables = self.twins((1, 10.0, 219))
+        with unittest.mock.patch.dict(js.TWINS_LEFT, {"Explorer": ""}):
+            self.assertEqual(js.share_twins(zone, tables), [])
+        with unittest.mock.patch.object(js, "TWIN_WORLDS", (1421,)):
+            self.assertEqual(js.share_twins(zone, tables), [])
+
+    def test_whose_a_unit_is(self):
+        _, tables = self.twins(c1={"prerequisiteIdActivate00": 9, "factionId": js.DOMINION}, c2={"factionId": js.DOMINION},
+                               c10={"questIdGiven00": 21}, c11={"prerequisiteIdActivate00": 8, "prerequisiteIdVisibility": 9})
+        sides = js.Sides(tables)
+        # A quest's state before its faction; its faction; the quests it gives before its faction; both sides: nobody's.
+        self.assertEqual([sides.unit(c) for c in (1, 2, 10, 11)], [js.EXILE, js.DOMINION, js.EXILE, None])
 
 
 class Transients(unittest.TestCase):

@@ -36,8 +36,10 @@ file and `build_spawns.py` are not involved. One run places one world (`--world`
 `--zone-name`; Farside by default) and keeps the file's other worlds.
 
 The archive keys a creature by name, so one of two units with the same name had the sightings of both. Step 5 gives
-a quest's unit that stood nowhere its own back (`share_sightings`). Step 6 puts back places of objects a quest,
-path mission or challenge uses that step 2 had merged with a neighbour (`add_close_units`, from a list of 438 places of 50 objects;
+a quest's unit that stood nowhere its own back (`share_sightings`). Farside has one half for each side and many units twice, once
+for each: there the client's tables say whose a unit is and where its places are, and each has the sightings nearest to its own
+(`share_twins`). Step 6 puts back places of objects a quest,
+path mission or challenge uses that step 2 had merged with a neighbour (`add_close_units`, from a list of 440 places of 52 objects;
 the docstring names those looked at and left out). Step 7 corrects names that several units share (`right_rows`).
 Step 8 leaves out the creatures at places where recordings show nobody (`clear_places`). Step 10 places units the extract
 has no Creature2 row for because the client's name carries its plural (`add_plural_names`, `PLURAL_NAMES`).

@@ -9835,8 +9835,8 @@ first; everything after them is ours and gives way to any recording of the event
   it. A spell that asks for a dead target is left out here too. It links Freebot Refuel 8166 (14953, Spell4 42691), Due
   Process 5386 (7942, 30042), Researcher Rescue 7881 and Rocket Rescue 7880 (14502 and 14283, 43968), Overgrowth 7858 and Taming The Forest 7859 (14227 and 14383, 43886), Last
   Man Standing 5026 (7180, 29093), Survival of the Fittest 3295 (4282, 8298), and finds the designed links of 9447 and
-  13944 by itself, with the same reach. The units of all ten are placed: those of 7858, 7859 and 7880 from the Jabbithole
-  archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 34 of 38850), the seven of 7881 by the marker rule.
+  13944 by itself, with the same reach. The units of all ten are placed: those of 7858, 7859, 7880 and 7881 from the Jabbithole
+  archive's sightings (`creature_spawns_jabbithole.json`: 24 of 44283, 16 of the Exiles' 38850, 18 of the Dominion's 40049).
   7880 and 7881 have no giver: creatures of the area drop the item that starts them (`quest_starter_drops.json`).
   **Ours**: the reach is the spell's targetMaxRange but at least 5 m (30042 has 1 m, 8298 3 m, 29093 1 m; the client measures between hit circles,
   the server between centres); the unit a cast used goes from the player's view, as for the other abilities (not 13944's, who is still to be killed), and 7081's and

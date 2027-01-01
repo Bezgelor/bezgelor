@@ -6,7 +6,7 @@ defmodule BezgelorWorld.FarsideTwinsTest do
   side's half stood a unit that side can neither use nor count.
 
   Nothing here lists units: whose unit it is and where its own places are is read from the client's tables, for every name.
-  The tool that shares the sightings out is `tools/spawn_importer/jabbithole_spawns.py` (step 14).
+  The tool that shares the sightings out is `tools/spawn_importer/jabbithole_spawns.py` (step 5 f).
   """
   use ExUnit.Case, async: true
 
