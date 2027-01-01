@@ -1,3 +1,13 @@
+defmodule BezgelorWorld.Challenges.HearYeHearYeTest.Commoner do
+  @moduledoc false
+  use BezgelorWorld.Script
+
+  # A Lightreach Commoner, 4 m from where the player enters.
+  @impl true
+  def on_add_to_map(%{type: :player}, _ctx), do: [{:spawn, 31_431, {4.0, 0.0, 0.0}}]
+  def on_add_to_map(_entity, _ctx), do: :ok
+end
+
 defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
   @moduledoc """
   GitHub #2367: "Hear Ye, Hear Ye" (challenge 457, Ellevar, the Dominion start) is an Ability
@@ -133,9 +143,10 @@ defmodule BezgelorWorld.Challenges.HearYeHearYeTest do
     assert Challenge.ability_spell(18) == nil
   end
 
-  test "casting the Vigilant Bell as a challenge ability counts, and ends with the challenge",
-       %{zone: zone} do
+  test "casting the Vigilant Bell beside a commoner counts, and ends with the challenge" do
+    zone = start_zone(scripts: [{:map, :all, __MODULE__.Commoner, nil}])
     guid = join(zone)
+    assert eventually(fn -> creatures_of(zone, 31_431, {0.0, 0.0, 0.0}) != [] end, 3_000)
     _ = Instance.info(zone)
     assert activity(zone, {:challenge, guid, :activate, @hear_ye, 1}) == :ok
     collect_packets(300)

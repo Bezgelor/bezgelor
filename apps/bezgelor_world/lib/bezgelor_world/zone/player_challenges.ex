@@ -383,13 +383,31 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     if Map.has_key?(players(state), guid) and map_size(players(state)[guid].challenges.active) > 0 do
       update(state, guid, effect, fn p, now ->
         ctx = state |> ctx(guid, p) |> Map.put(:hit, Creatures.creature_ids(state.zone_creatures, hit_guids))
-        {s, out} = Challenge.event(p.challenges, {:cast, spell4_id}, now, ctx, ctx.elsewhere)
+        {s, spent} = Challenge.tell(p.challenges, spell4_id, fn -> in_spell_range(state, ctx.position, spell4_id) end)
+        {s, out} = Challenge.event(s, {:cast, spell4_id}, now, ctx, ctx.elsewhere ++ spent)
         {%{p | challenges: s}, out}
       end)
     else
       state
     end
   end
+
+  # The living units within the spell's range of `position`, nearest first, as `{guid, creature_id}`.
+  defp in_spell_range(state, {_, _, _} = position, spell4_id) do
+    case BezgelorData.Store.get(:spells, spell4_id) do
+      {:ok, %{max_range: range}} when is_number(range) and range > 0 ->
+        # (the creatures' movement runs on the monotonic clock)
+        state.zone_creatures
+        |> Creatures.in_range(position, range, false, System.monotonic_time(:millisecond))
+        |> Enum.sort_by(&distance(&1.entity.position, position))
+        |> Enum.map(&{&1.entity.guid, &1.entity.creature_id})
+
+      _ ->
+        []
+    end
+  end
+
+  defp in_spell_range(_state, _position, _spell4_id), do: []
 
   @doc "A player lost health from falling."
   def fall_damaged(state, guid, effect) do

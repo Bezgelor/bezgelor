@@ -108,6 +108,12 @@ defmodule BezgelorWorld.Challenge do
   # its reward pane does not name: Vulcarrion Vaccination and That's the Spirit! have no pane, the panes of Sticks and
   # Moonstones and Perpetual Emotion name others, and 545's leaves one out.
   @cast_units %{466 => [30_482, 30_649], 545 => [61_944], 636 => [37_810], 1057 => [26_374], 1059 => [26_374]}
+  # An Ability challenge with no reward pane whose text names the units its spell is for ("Tell Illium Citizens about
+  # Dominion Science"): their Creature2 name.
+  @listener_names %{709 => "Illium Citizen"}
+  # Spell4Effects type 81 (RavelSignal), and Prerequisite type 149 ("State requirement not met").
+  @effect_signal 81
+  @prerequisite_state 149
   # Whipthorn Sampler: the client's spell names no units.
   @any_unit [844]
   @type_general 2
@@ -1592,6 +1598,75 @@ defmodule BezgelorWorld.Challenge do
   @spec ability_cast?(t(), non_neg_integer()) :: boolean()
   def ability_cast?(%__MODULE__{} = s, spell4_id),
     do: Enum.any?(Map.keys(s.active), &(ability_spell(&1) == spell4_id))
+
+  @doc """
+  The player uses the ability `spell4_id`. Where a running challenge of that spell counts a unit once (`once_per_unit?/1`),
+  the nearest of its units that has not heard it in this run is noted as told. `near` gives the units in the spell's
+  range, `{guid, creature_id}`, nearest first; it is asked only when such a challenge runs. Returns the state and the ids
+  of the challenges that have no such unit left in range: the cast does not count for them.
+  """
+  @spec tell(t(), non_neg_integer(), (-> [{non_neg_integer(), non_neg_integer() | nil}])) ::
+          {t(), [non_neg_integer()]}
+  def tell(%__MODULE__{} = s, spell4_id, near) do
+    for id <- Map.keys(s.active), ability_spell(id) == spell4_id, once_per_unit?(id), reduce: {s, []} do
+      {s, spent} ->
+        run = s.active[id]
+        told = Map.get(run, :told, MapSet.new())
+        fresh = Enum.find(near.(), fn {guid, creature} -> guid not in told and listener?(id, creature) end)
+
+        case fresh do
+          {guid, _creature} ->
+            {%{s | active: Map.put(s.active, id, Map.put(run, :told, MapSet.put(told, guid)))}, spent}
+
+          nil ->
+            {s, [id | spent]}
+        end
+    end
+  end
+
+  @doc """
+  Does the ability of challenge `id` count a unit once? Its spell signals its target only while the target's state is 0
+  (the signal's `prerequisiteIdTargetApply` 9670, type 149): a unit that has been served is in another state. Hear Ye,
+  Hear Ye (457) and Spread the Word (709) are so. That a served unit stays so for the rest of the run is ours
+  (docs/design/designed-values.md, Challenges; GitHub #4151).
+  """
+  @spec once_per_unit?(non_neg_integer()) :: boolean()
+  def once_per_unit?(id) do
+    case ability_spell(id) do
+      nil -> false
+      spell -> spell |> Store.get_spell4_effects() |> Enum.any?(&signal_to_unserved?/1)
+    end
+  end
+
+  defp signal_to_unserved?(effect) do
+    with @effect_signal <- Map.get(effect, :effectType),
+         gate when is_integer(gate) and gate > 0 <- Map.get(effect, :prerequisiteIdTargetApply),
+         {:ok, row} <- Store.get_prerequisite(gate) do
+      # (comparison 1: equal)
+      Map.get(row, :prerequisiteTypeId0) == @prerequisite_state and
+        Map.get(row, :prerequisiteComparisonId0) == 1 and Map.get(row, :value0, 0) == 0 and
+        Map.get(row, :prerequisiteTypeId1, 0) == 0 and Map.get(row, :prerequisiteTypeId2, 0) == 0
+    else
+      _ -> false
+    end
+  end
+
+  # The units such an ability is for: those of the reward pane, or those with the name the challenge's text has.
+  defp listener?(id, creature_id) when is_integer(creature_id) do
+    case Map.get(@listener_names, id) do
+      nil -> info(id).reward_pane in creature_groups(creature_id)
+      name -> creature_name(creature_id) == name
+    end
+  end
+
+  defp listener?(_id, _creature_id), do: false
+
+  defp creature_name(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, row} -> plain_name(Map.get(row, :localizedTextIdName))
+      _ -> nil
+    end
+  end
 
   @doc """
   May the ability of a running challenge be cast at a unit of `creature_id` (nil for no unit, and for one that is no
