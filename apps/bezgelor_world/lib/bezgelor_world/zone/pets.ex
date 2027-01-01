@@ -348,7 +348,7 @@ defmodule BezgelorWorld.Zone.Pets do
 
   # The pets that are copies of their owner (GitHub #1258): the Stalker's Clone (Spell4Base 23337:
   # Creature2 35141, tiers 54277-54283 and 54285), its Milestone Clone (39016) and the Esper's Fade
-  # Out decoy (52897). Each one's only model is Art\\NPC\\InvisibleMan (Creature2DisplayInfo 21780),
+  # Out decoy (52897); and a summon, the hologram of Holographic Distraction (61414). Each one's only model is Art\\NPC\\InvisibleMan (Creature2DisplayInfo 21780),
   # so its look is its owner's. The client has the spells that copied it, MimicDisguise (effect 100)
   # rows: "Stalker - Clone - Mimic" (38974) and "Esper - Fade Out - Decoy Mimic" (39043). No row
   # casts them, and MimicDisguise has no handler here, so the copy is made at the summon (designed):
@@ -365,10 +365,11 @@ defmodule BezgelorWorld.Zone.Pets do
     54_283,
     54_285,
     39_016,
-    52_897
+    52_897,
+    61_414
   ]
 
-  @doc "The look a pet of Creature2 `creature_id` copies from its owner's player info, or nil."
+  @doc "The look a pet or summon of Creature2 `creature_id` copies from its owner's player info, or nil."
   @spec mimic(non_neg_integer(), map()) :: map() | nil
   def mimic(creature_id, %{character: %{} = character}) when creature_id in @mimic_creatures do
     %{

@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.Summons do
       (`BezgelorWorld.Scripts.FightStep`), do not count: they place nothing.
 
   Kept in the zone's state under `:summons` (`%{guid => %{owner, creature_id, spell4_id,
-  expires_at}}`). Designed where the data is silent (docs/design/designed-values.md, "Spells:
+  expires_at}}`, with `distracts` for a hologram of `BezgelorWorld.Spell.Distraction`). Designed where the data is silent (docs/design/designed-values.md, "Spells:
   auras and effects").
   """
 
@@ -34,8 +34,8 @@ defmodule BezgelorWorld.Zone.Summons do
   @doc """
   Put `summon` (`Spell.Summons.summon/4`) for `owner`. Options: `now` (required), `faction`,
   `level`, `target` (the unit a creature summoner fights: its creatures join that fight),
-  `passive` (a player's: they start no fight) and `random` (picks the distances,
-  `Spell.Summons.positions/2`). Returns the state and the new creatures' guids.
+  `passive` (a player's: they start no fight), `look` (its summoner's, `Zone.Pets.mimic/2`) and `random` (picks the
+  distances, `Spell.Summons.positions/2`). Returns the state and the new creatures' guids.
   """
   @spec summon(map(), non_neg_integer(), SpellSummons.t(), keyword()) ::
           {map(), [non_neg_integer()]}
@@ -59,6 +59,8 @@ defmodule BezgelorWorld.Zone.Summons do
             # Put into its summoner's fight: it goes when that fight ends.
             fight: Keyword.get(opts, :target) != nil
           }
+
+          record = Map.merge(record, Map.take(summon, [:distracts]))
 
           {Map.put(state, :summons, Map.put(summons(state), guid, record)), guids ++ [guid]}
       end
@@ -85,6 +87,11 @@ defmodule BezgelorWorld.Zone.Summons do
 
     case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       {{:ok, guid}, zone_creatures} ->
+        zone_creatures =
+          if look = Keyword.get(opts, :look),
+            do: Creatures.update(zone_creatures, guid, &Map.put(&1, :mimic, look)),
+            else: zone_creatures
+
         zone_creatures =
           cond do
             target ->

@@ -16097,6 +16097,19 @@ messages; everything below is ours.
 - `The tokens and the path are saved in one transaction, or neither is; a failure is answered with
   InsufficientFunds` — the client has no text for another failure — `Zone.PlayerPaths` — designed
 
+### Scientist: Holographic Distraction (#4504)
+
+- **A creature near the hologram notices at half its range** (`Spell.Distraction`, `awareness/1`): 6 m instead of 12 m
+  for most, after the share its level leaves it; a unit that touches the player is noticed as before. Basis: the
+  ability's text, "reducing enemy awareness", and the debuff 69674, "Reduces the target's awareness of enemies.",
+  name no amount, and its row is a Fluff. Status: guess.
+- **The debuff goes on once a second** (`Zone.Distraction`) on the foes within 5, 10 or 15 m of the hologram by tier
+  that are alive and not in a fight, and lasts its own 30 s, also when the hologram goes first. Basis: the aura 47891
+  (its telegraphs, 30 s, prerequisite 30697). How often it looked is ours. Status: derived, the second a guess.
+- **Two units stand at the point for the 30 s**: the projector 61413 and the hologram 61414 with the Scientist's
+  look. Basis: their Creature2 names and the spell 71074 that gives 61414 the caster's look; no row puts them.
+  Status: derived.
+
 ### Explorer Hidden Paths (2026-12-05)
 
 - **The Northern Wilds' Hidden Paths** (`Scripts.ExplorerHiddenPaths`): an
