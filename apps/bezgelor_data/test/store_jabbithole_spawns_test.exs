@@ -51,6 +51,36 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  test "the scanbots round each side's lab are those of its own quest" do
+    # "Field Repairs" (7926, Exiles) and "Scuttled Scanbots" (8001, Dominion): the giver, the bots to repair, the
+    # marker of the step (GitHub #4912). Each side's names are alike, so the archive has one creature for both.
+    {:ok, zone} = Store.get_creature_spawns(@farside)
+
+    for {giver, bot, faction, location} <- [
+          {38_220, 38_555, 171, 31_142},
+          {38_221, 39_961, 170, 32_097}
+        ] do
+      assert {:ok, at} = Store.get(:world_locations, location)
+
+      away = fn %{position: [x, _y, z]} ->
+        :math.sqrt(:math.pow(x - at.position0, 2) + :math.pow(z - at.position2, 2))
+      end
+
+      bots = Enum.filter(zone.creature_spawns, &(&1.creature_id == bot))
+      assert Enum.count(bots, &(away.(&1) <= at.radius)) >= 10, "#{bot}: the step asks for ten"
+      assert Enum.all?(bots, &(away.(&1) < 200.0)), "#{bot} stands round the other side's lab"
+      assert Enum.all?(bots, &(&1.faction1 == faction and &1.faction2 == faction))
+
+      # Not one ring at one height: they lie about on the slopes.
+      assert bots |> Enum.uniq_by(fn %{position: [_x, y, _z]} -> y end) |> length() >= 10
+
+      assert [%{faction1: ^faction} = one] =
+               Enum.filter(zone.creature_spawns ++ zone.object_spawns, &(&1.creature_id == giver))
+
+      assert away.(one) <= at.radius
+    end
+  end
+
   test "the Northern Wastes' and the Crimson Badlands' quest givers stand there" do
     # Varynn Longstar 33952 gives They'll Thank You Later (7076); Zami Tel 35872 gives Slash And Burn (7456).
     for {world, giver} <- [{@northern_wastes, 33_952}, {@crimson_badlands, 35_872}] do

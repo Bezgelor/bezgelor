@@ -32237,7 +32237,7 @@
     {
      "id": 1404,
      "entity_type": 10,
-     "creature_id": 38220,
+     "creature_id": 38221,
      "quest_checklist_idx": 0,
      "position": [
       1397.0,
@@ -32252,8 +32252,8 @@
      "area_id": 0,
      "display_info": 24323,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -44772,7 +44772,7 @@
     {
      "id": 1949,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1221.0,
@@ -44787,15 +44787,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1950,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1225.0,
@@ -44810,8 +44810,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -44864,7 +44864,7 @@
     {
      "id": 1953,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1244.0,
@@ -44879,15 +44879,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1954,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1252.0,
@@ -44902,15 +44902,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1955,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1256.0,
@@ -44925,8 +44925,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -44979,7 +44979,7 @@
     {
      "id": 1958,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1262.0,
@@ -44994,15 +44994,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1959,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1265.0,
@@ -45017,15 +45017,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1960,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1268.0,
@@ -45040,15 +45040,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1961,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1269.0,
@@ -45063,15 +45063,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1962,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1283.0,
@@ -45086,8 +45086,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45117,7 +45117,7 @@
     {
      "id": 1964,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1295.0,
@@ -45132,15 +45132,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1965,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1299.0,
@@ -45155,15 +45155,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1966,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1301.0,
@@ -45178,8 +45178,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45278,7 +45278,7 @@
     {
      "id": 1971,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1322.0,
@@ -45293,15 +45293,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1972,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1326.0,
@@ -45316,15 +45316,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1973,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1330.0,
@@ -45339,15 +45339,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1974,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1334.0,
@@ -45362,8 +45362,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45393,7 +45393,7 @@
     {
      "id": 1976,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1339.0,
@@ -45408,8 +45408,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45439,7 +45439,7 @@
     {
      "id": 1978,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1348.0,
@@ -45454,15 +45454,15 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
     {
      "id": 1979,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1348.0,
@@ -45477,8 +45477,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45508,7 +45508,7 @@
     {
      "id": 1981,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1364.0,
@@ -45523,8 +45523,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45577,7 +45577,7 @@
     {
      "id": 1984,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1382.0,
@@ -45592,8 +45592,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },
@@ -45623,7 +45623,7 @@
     {
      "id": 1986,
      "entity_type": 0,
-     "creature_id": 38555,
+     "creature_id": 39961,
      "quest_checklist_idx": 0,
      "position": [
       1398.0,
@@ -45638,8 +45638,8 @@
      "area_id": 0,
      "display_info": 23012,
      "outfit_info": 0,
-     "faction1": 171,
-     "faction2": 171,
+     "faction1": 170,
+     "faction2": 170,
      "respawn_time_ms": 300000,
      "patrol_path_id": null
     },

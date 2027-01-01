@@ -14040,6 +14040,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   unlocked and not running. Entering a challenge's lab unlocks it, so there the client offers none until the challenge
   is started. The world had 39638 in both labs; the 28 in and around the Primal Energy Lab are 39656 now
   (`WRONG_ROWS`). Status: derived.
+- **The Damaged Scanbots round the Primal Energy Lab are the Dominion's** (2027-01-01, #4912). "Field Repairs" (7926,
+  Exiles) counts 38555 round the Adaptation Research Annex, "Scuttled Scanbots" (8001, Dominion) 39961 round the Primal
+  Energy Lab, 800 m off. Both are named "Damaged Scanbot", so the import gave every place to 38555, which a Dominion player
+  does not see, and `tools/designed_spawns` laid ten 39961 in a ring of 12 m round the step's marker, all at the marker's
+  height: eight of them were under the slope. The 23 round the lab are 39961 now, and the Destroyed Scanbot there is
+  38221, who gives 8001, not 38220 (`WRONG_ROWS`); the ring and the giver on the marker are gone. Each of the 24 was checked
+  against the floors of the client's map and stands on one. Status: reference (the places), derived (which unit).
 - **The Bounty Boards of Farside's first tract stand in their camps** (2026-12-26). Six units of Farside that
   offer jobs are named "Bounty Board", so the import gave the places of all of them to 28961, the Exiles' board of the second tract. In the four
   camps where "WANTED: Big Graw" (7734, 7735) and "WANTED: Gritmaw" (7948, 8014) are handed in, it stood in place of
