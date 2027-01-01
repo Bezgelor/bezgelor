@@ -10938,7 +10938,7 @@
    ],
    "sources": [],
    "script": {
-    "basis": "derived (spells, telegraphs, absorb shield, fumble, endzone and lineman units) / reference (health, ability names, the football rule) / guess (cadence, phases, the football is simplified); Spell4 \"e2675 - Hut-Hut -...\" rows are his kit (derived). Jabbithole lists Swipe, Tackle, Going All The Way and Celebration Dance (reference, https://web.archive.org/web/20160409144059/http://www.jabbithole.com/npcs/hut-hut-204-veteran). The client objectives name the rules: force a fumble within 30 s (2878), score without fumbling the Protostar Intern (2879), score an extra point (4541, 2880), do not let him score (2882), beat him in five minutes (2884). Going All The Way is a line charge with a 35 s absorb shield (72695); breaking it makes him Fumble (Butterfingers 72698); if it holds he scores (the Boss Touchdown, 72061) and dances (Celebration Dance 71709, 5 s, Lowered Morale 71710). (https://wildstar.fandom.com/wiki/Patch_03/03/2015). Team Evil linemen (61691) and special teams (63032, 65694) come with him. Carrying the Intern to the Player Endzone (61608) is not built: the group scores by breaking the shield. health 2400000 (reference, archived Jabbithole creature page https://web.archive.org/web/20160409144059/http://www.jabbithole.com/npcs/hut-hut-204-veteran, level 50, Group); damage scale 1.0, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169); soft enrage after 10 minutes (guess: no source gives an enrage for this dungeon; the longest optional time in the client table is Chronophobia, 10 minutes for a whole room)",
+    "basis": "derived (spells, telegraphs, absorb shield, fumble, endzone and lineman units) / reference (health, ability names, the football rule) / guess (cadence, phases, how the football is played); Spell4 \"e2675 - Hut-Hut -...\" rows are his kit (derived). Jabbithole lists Swipe, Tackle, Going All The Way and Celebration Dance (reference, https://web.archive.org/web/20160409144059/http://www.jabbithole.com/npcs/hut-hut-204-veteran). The client objectives name the rules: force a fumble within 30 s (2878), score without fumbling the Protostar Intern (2879), score an extra point (4541, 2880), do not let him score (2882), beat him in five minutes (2884). Going All The Way is a line charge with a 35 s absorb shield (72695); breaking it makes him Fumble (Butterfingers 72698); if it holds he scores (the Boss Touchdown, 72061) and dances (Celebration Dance 71709, 5 s, Lowered Morale 71710). (https://wildstar.fandom.com/wiki/Patch_03/03/2015). Team Evil linemen (61691) and special teams (63032, 65694) come with him. The fumbled Protostar Intern (61714) is passed (71373, 71353) into the end zone of the Player Endzone unit (61608, its 35 m x 100 m square 71962). health 2400000 (reference, archived Jabbithole creature page https://web.archive.org/web/20160409144059/http://www.jabbithole.com/npcs/hut-hut-204-veteran, level 50, Group); damage scale 1.0, the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169); soft enrage after 10 minutes (guess: no source gives an enrage for this dungeon; the longest optional time in the client table is Chronophobia, 10 minutes for a whole room)",
     "encounter": {
      "auto_attack": [
       71107,
@@ -11082,7 +11082,27 @@
        "fumble_stun_ms": 8000,
        "dance_ms": 5000
       },
-      "basis": "Going All The Way: the absorb shield is 3.5% of his health (guess) and has to be broken in 35 s (derived: the shield channel); broken it is a Fumble (stun 8 s, guess) and the 15 s Touchdown Vulnerability (71612); unbroken he scores, dances 5 s and the group is Lowered Morale (71710); charges every 45 s, 32 s in the last phase (guess)"
+      "basis": "Going All The Way: the absorb shield is 3.5% of his health (guess) and has to be broken in 35 s (derived: the shield channel); broken it is a Fumble (stun 8 s, guess) and the 15 s Touchdown Vulnerability (71612); unbroken he scores, dances 5 s and the group is Lowered Morale (71710); charges every 45 s, 32 s in the last phase (guess)",
+      "football": {
+       "middle": [
+        -12503.82,
+        -788.21,
+        -6876.03
+       ],
+       "end_zone": [
+        -12585.1,
+        -788.2,
+        -6887.2
+       ],
+       "extra_at": -36.5,
+       "fumble_metres": [
+        15.0,
+        20.0
+       ],
+       "extra_after_ms": 3000,
+       "extra_ms": 45000,
+       "basis": "the middle of the field WorldLocation2 45855 and the players' end zone 45856 (derived; 82 m ahead, the far end from where the group arrives); a fumble flies 15 to 20 m (derived, 72746); the extra point begins 36.5 m behind the middle (derived point, WorldLocation2 46003; that it is the extra point's is a guess) 3 s after the touchdown (guess) and lasts 45 s (derived, objective 4541)"
+      }
      },
      "tuning": {
       "normal": {
@@ -23489,7 +23509,10 @@
        "spell": 72781,
        "after_ms": 24000,
        "gone_ms": 1800,
-       "notify": []
+       "notify": [],
+       "tells": [
+        61417
+       ]
       },
       "basis": "it casts Spell4 72781 on itself 24 s after it appears and is gone 1.8 s later unless it is killed first (guess: the retail fuse is the spell's own cast; the delay is ours)"
      },
@@ -25507,30 +25530,36 @@
      {
       "id": 2879,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "event",
       "text": "Teamwork: score without fumbling the Protostar Intern",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 2879: Teamwork: score without fumbling the Protostar Intern. Not built: carrying the Protostar Intern to the endzone is not built. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective) / guess (how it is counted); client objective 2879: Teamwork: score without fumbling the Protostar Intern. A touchdown with an Intern that no pass and no holder let fall to the ground (Hut-Hut's own fumble does not count)",
+      "name": "teamwork",
+      "n": 1,
       "timed": false,
       "provenance": "guess"
      },
      {
       "id": 2880,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "event",
       "text": "Slick Moves: score an extra point without fumbling once",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 2880: Slick Moves: score an extra point without fumbling once. Not built: the football is not built. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective) / guess (how it is counted); client objective 2880: Slick Moves: score an extra point without fumbling once. An extra point with an Intern that no pass and no holder let fall to the ground",
+      "name": "slick_moves",
+      "n": 1,
       "timed": false,
       "provenance": "guess"
      },
      {
       "id": 4541,
       "category": "optional",
-      "kind": "unbuilt",
+      "kind": "event",
       "text": "Extra Point: score an extra point within 45 s",
       "points": 500,
-      "basis": "derived (objective) / guess (not built); client objective 4541: Extra Point: score an extra point within 45 s. Not built: the football is not built. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective) / guess (how it is counted); client objective 4541: Extra Point: score an extra point within 45 s. After a touchdown another Intern lies in the group's half for 45 s; each touchdown gives one more try (guess)",
+      "name": "extra_point",
+      "n": 1,
       "timed": true,
       "provenance": "guess"
      }
