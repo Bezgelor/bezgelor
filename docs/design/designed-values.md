@@ -14528,6 +14528,10 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   settlement). Jabbithole saw Boss Xagg only in world 1138 (87 sightings). An objective marker in the open world
   still places such a unit; only the guess is refused. Those three were the only guessed spawns it removes. Test:
   `test/bezgelor_world/misplaced_enemies_test.exs`.
+  Since 2026-12-31 the same goes for the giver of an expedition's quest who stands in the expedition (`EXPEDITION_NPCS`):
+  the Pilot Taboro of the Gauntlet's shuttle (48580, quest 10132) had a copy at the quest's first objective marker in
+  Farshade Vale, 7 m from the Pilot Taboro who stands there (49812, quest 8924). Basis: derived (his row is described as
+  "Shuttle Start" and shown by the expedition's own objectives 1818 and 1819, Prerequisite 19898). Status: derived.
 - **Creatures with no location of their own are listed unplaced, not guessed**
   (`unplaced` in `designed_spawns.json`, each entry one creature in one role
   with its reason; 25202, 56166 and 75865 appear in two roles, and 24982,

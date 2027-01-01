@@ -1555,7 +1555,10 @@ TRAINING_ROOM = {70966, 70967, 70968, 70975, 71382, 71386}
 # "Expedition: Infestation" (10127) at its start and is the receiver the client names for the open world's calls to it
 # (5346, 7583). No receiver location in Quest2, so he was guessed beside the callers' givers in worlds 51 and 22, where
 # retail has nobody (a community tester on retail). The instance spawns him (instances/infestation.json).
-EXPEDITION_NPCS = {71764}
+# So does the Pilot Taboro of the Gauntlet's shuttle (48580, "Shuttle Start"), who gives "Expedition: The Gauntlet" (10132):
+# the client shows him by the expedition's own objectives (Prerequisite 19898: 1818 and 1819). Out in Malgrave stands the
+# other one (49812), who gives "Expedition: The Nightflare" (8924), the quest to come aboard.
+EXPEDITION_NPCS = {71764, 48580}
 # A dungeon's quest NPCs: the Toric Antevian hologram (47082) takes in "[Dungeon] Into the Flames" (9446) inside the
 # Ruins of Kel Voreth (WorldLocation2 45073, world 1336), where the dungeon's script spawns him. The quest's alternate
 # receiver location, WorldLocation2 45075 in Auroria, 26 m from the dungeon's portal, is the client's marker for a
