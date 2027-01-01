@@ -1020,6 +1020,25 @@ Within each area the most gameplay-relevant entries come first.
   Where: `Scripts.CraftyCritter`, `Zone.PlayerQuests` (`ride_kept?/4`), `designed_scenery.json`. Status: reference
   (lines, times, places), designed (as listed).
 
+- **Crowning Ceremony** (2027-01-01, 8759, GitHub #4913), after a recording of the quest on the retail servers (2015,
+  youtube 3DfuGzYL_cc, 0:05 to 0:44; read at five frames a second).
+  From the recording: who says the seven lines and when (LocalizedText 416729 as step 0 is done, then 417341, 417338,
+  417342, 417339, 417343 and 417340, one about every 4 s); that Yaenna turns to the player with the last, and the confetti and
+  lanterns follow; that "Attend the Crowning Ceremony" (15675) is done about 30.5 s after step 0; that the Consort then goes,
+  the Matria and the flowers come, and Queen Myala still stands there; the places of 34 citizens and nine flowers. The
+  places were read from one picture, whose camera was found from the outlines of six stones of the client's map (Yaenna's and Myala's
+  markers then fall within 8 pixels of their feet); they are good to about half a metre, less for the two citizens
+  whose feet are hidden. The three markers 37226 to 37228, 6 m from Yaenna, are not where the flowers grew.
+  From the client's tables: the places of Myala and Yaenna (WorldLocation2 37128 and 37131); who sees the citizens, the
+  Matria, the light, the fireworks and the flowers (their prerequisites on the quest); the effects with which they appear.
+  Our choice: that the two stand there from the quest's acceptance, and go when it is handed in, dropped or failed; that they and
+  the confetti are the player's own; that the ceremony goes on if the player walks away, and starts again for one who left
+  the world in the middle of it; the looks of the citizens, their race where the picture is unclear, and that they face the middle;
+  that the light and the fireworks are at Yaenna's place. Not built: the citizens' cheering and dancing; 45270, 53244 and
+  53245, of which no recording shows what they do.
+  Where: `Scripts.CrowningCeremony`, `designed_scenery.json`, `VisibilityGates` (`@appear_with_effect`). Status: reference
+  (lines, times), derived (places), designed (as listed).
+
 - **Observe the Test** (2026-12-25, 7754 and its Exile twin 8077, GitHub #3344), after a recording of each quest on the
   retail servers (7754: FlamingGnats, "Playthrough 38", 2018, youtube MjqQkQkxHg0, 38:35 to 39:40; 8077: Kirsti, "Let's
   Play WildStar [Part 100]", 2015, youtube y8lFgsju0HY, 15:42 to 17:35; times read at half a second).
