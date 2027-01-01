@@ -74030,31 +74030,6 @@
    "provenance": "derived"
   },
   {
-   "world_id": 1061,
-   "creature_id": 48580,
-   "entity_type": 0,
-   "position": [
-    3262.283,
-    -856.356,
-    4301.964
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1860,
-   "display_info": 21338,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 10132,
-   "role": "giver",
-   "basis": "quest 10132 giver at the first objective marker (WorldLocation2 39638)",
-   "provenance": "derived"
-  },
-  {
    "world_id": 1387,
    "creature_id": 26695,
    "entity_type": 10,

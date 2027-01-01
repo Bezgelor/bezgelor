@@ -11,10 +11,12 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
       the town's road, 40 m from the quest giver. He now stands where the quest's own Skull's Eye link
       (WorldLocation2 9377, objective 7792) puts the ship, beside the Skull's Eye Access Panel Jabbithole
       saw (3348, -1044, -4297), in the Crystal Shards among the Deadstar packs.
+    * Farshade Vale, Malgrave (issue 3416): the Pilot Taboro who gives "Expedition: The Gauntlet" (10132) stands in
+      the expedition's shuttle. A copy of him stood 7 m from the Pilot Taboro of the open world.
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorData.Instances
+  alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.DesignedSpawns
 
   @alizar 51
@@ -30,6 +32,11 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
   @tremor_ridge [3833.9, -1016.7, -4615.4]
   # WorldLocation2 9377: the Skull's Eye in Algoroc, linked by objective 7792.
   @skulls_eye [3343.728, -1045.069, -4294.48]
+
+  @isigrol 1061
+  @gauntlet 2183
+  @taboro_of_malgrave 49_812
+  @taboro_of_the_shuttle 48_580
 
   defp dist([ax, ay, az], [bx, by, bz]),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
@@ -81,6 +88,32 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
           # is another rule's business.
           String.contains?(s.label || "", "has no marker"),
           String.ends_with?(s.label || "", ": guess"),
+          do: {world_id, s.creature_id, s.label}
+
+    assert strays == []
+  end
+
+  test "one Pilot Taboro stands in Farshade Vale: the one of the Gauntlet's shuttle stands in the shuttle alone" do
+    assert designed(@isigrol, @taboro_of_the_shuttle) == []
+    assert Enum.uniq(instance_units()[@taboro_of_the_shuttle]) == [@gauntlet]
+
+    # Both offer a quest: the one in Malgrave the quest to come aboard, the other the expedition's.
+    assert {:ok, %{questIdGiven00: 8924}} = Store.get_creature_full(@taboro_of_malgrave)
+    assert {:ok, %{questIdGiven00: 10_132}} = Store.get_creature_full(@taboro_of_the_shuttle)
+
+    assert {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(@isigrol)
+    assert Enum.count(captured, &(&1.creature_id == @taboro_of_malgrave)) == 1
+  end
+
+  test "no quest giver an instance spawns is guessed at his quest's first marker outside it" do
+    units = instance_units()
+
+    strays =
+      for {world_id, spawns} <- DesignedSpawns.all(),
+          s <- spawns,
+          homes = Map.get(units, s.creature_id),
+          homes != nil and world_id not in homes,
+          String.contains?(s.label || "", "giver at the first objective marker"),
           do: {world_id, s.creature_id, s.label}
 
     assert strays == []
