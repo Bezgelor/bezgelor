@@ -14312,8 +14312,9 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     and 47688 in abduction beams, a rider on a swing), and units with a surface less than 1.5 m over them (a Wounded
     Soldier 31807, Unafflicted Prisoners 30826 and 30827, Squirg Ripfangs 45799): they are sunk into a floor, not in
     the air. A Darkfang Prowler (30266) has a captured place 0.7 m over water that is 1.4 m deep; the client shows it
-    in the water, its back over the surface, so it is left as captured. Not known where they belong: Doctor Ziggle
-    22859, 19.8 m up, and the Mindbreaks of Murkmire (42440, 41486), whose marker has no floor.
+    in the water, its back over the surface, so it is left as captured. Doctor Ziggle 22859, 19.8 m up, is at his
+    marker and stays there: the captured "Ziggles Boat" (23830) is under him, and the zone places it now. Not known
+    where they belong: the Mindbreaks of Murkmire (42440, 41486), whose marker has no floor.
   Basis: derived (the client's map). The rule for what is lowered is ours. Status: designed, checked in the client: a
   character dropped at each of the 68 places comes to rest within 0.1 m of the unit's height at 66. At the other two
   something beside the spot catches the character 0.3 to 0.4 m up (the branches of the platform at the Vengeful Mender
