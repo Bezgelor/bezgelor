@@ -29841,6 +29841,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `tools/designed_spawns/generate.py`; test `bezgelor_world/test/quest/primal_air_draft_test.exs`. Status: reference (the
   Draft comes up with the converter; the last anomaly ends the steps), derived (its place), designed (6913 counts with
   7140, the saved quest). Checked in the client from the converter to the hand-in, and with a saved quest.
+- **The Primal Air Anomalies hang 10 m over the Skywind Ruins** (If It Ain't Broke, Break It 4908; GitHub #4415). "Jump
+  through Primal Air Anomalies" (6911, ten of Creature2 18481) comes after the jump boost of an Eldan Power Converter, and
+  in a recording of the live game (https://www.youtube.com/watch?v=PUws8iJ3Smk) they hang high in the air. The archive's
+  places have no height, so they stood on the surface and a walk under one counted. Now each hangs 10 m over the surface
+  (`HANGS` of `tools/designed_spawns/generate.py`) and counts within 4.5 m above or below it, so neither a walk nor a plain jump
+  reaches it. The boost multiplies the jump height by seven and halves the gravity for 15 s. Once it has counted it goes
+  from that player's view until its respawn time (60 s) has passed. Where: `ObjectiveRules.high_unit?/1`, `zone/instance.ex`
+  `inert_unit_trigger/1`; test `bezgelor_world/test/quest/primal_air_draft_test.exs`. Status: designed (the 10 m and the 4.5 m;
+  the height of the boosted jump was not measured in a client).
 - **A swarm of Fireflies is collected by jumping through it** (Nature's Nightlight 6680, Celestion; 2026-12-22, report
   1275, #1451). QuestObjective 10491, "Collect Fireflies by jumping through them" (count 6), names no unit: no `data`,
   no TargetGroup, three markers of 80 to 160 m. It was read as a place, so the first movement inside a marker filled the

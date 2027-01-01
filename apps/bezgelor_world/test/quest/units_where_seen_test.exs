@@ -94,7 +94,7 @@ defmodule BezgelorWorld.Quest.UnitsWhereSeenTest do
   end
 
   test "a unit the player uses on a rock or a beam is sent at its own height", %{spawns: spawns} do
-    # an Explosive Barrel of 5837 and a Primal Air Anomaly of 4908, 1.2 m over the ground
+    # an Explosive Barrel of 5837 and a Primal Air Anomaly of 4908, high over the ground
     for {creature, x, z} <- [{26_429, 2990.5, 750.7}, {18_481, 5465.5, -2985.5}] do
       found =
         Enum.filter(spawns, fn s ->

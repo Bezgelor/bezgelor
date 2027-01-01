@@ -27608,7 +27608,7 @@
    "entity_type": 0,
    "position": [
     5465.5,
-    -1009.27,
+    -999.27,
     -2985.5
    ],
    "rotation": [
@@ -27624,7 +27624,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
    "provenance": "reference",
    "keep_height": true
   },
@@ -27634,7 +27634,7 @@
    "entity_type": 0,
    "position": [
     5498.5,
-    -1009.12,
+    -999.12,
     -2977.5
    ],
    "rotation": [
@@ -27650,8 +27650,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27659,7 +27660,7 @@
    "entity_type": 0,
    "position": [
     5532.5,
-    -999.95,
+    -989.95,
     -2967.5
    ],
    "rotation": [
@@ -27675,7 +27676,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
    "provenance": "reference",
    "keep_height": true
   },
@@ -27685,7 +27686,7 @@
    "entity_type": 0,
    "position": [
     5594.5,
-    -996.81,
+    -986.81,
     -3123.5
    ],
    "rotation": [
@@ -27701,8 +27702,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27710,7 +27712,7 @@
    "entity_type": 0,
    "position": [
     5639.5,
-    -998.28,
+    -988.28,
     -3054.5
    ],
    "rotation": [
@@ -27726,8 +27728,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27735,7 +27738,7 @@
    "entity_type": 0,
    "position": [
     5648.5,
-    -1005.53,
+    -995.53,
     -2949.5
    ],
    "rotation": [
@@ -27751,8 +27754,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27760,7 +27764,7 @@
    "entity_type": 0,
    "position": [
     5652.5,
-    -996.34,
+    -986.34,
     -3092.5
    ],
    "rotation": [
@@ -27776,8 +27780,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27785,7 +27790,7 @@
    "entity_type": 0,
    "position": [
     5670.5,
-    -1003.19,
+    -993.19,
     -3139.5
    ],
    "rotation": [
@@ -27801,8 +27806,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27810,7 +27816,7 @@
    "entity_type": 0,
    "position": [
     5687.5,
-    -996.78,
+    -986.78,
     -3097.5
    ],
    "rotation": [
@@ -27826,8 +27832,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,
@@ -27835,7 +27842,7 @@
    "entity_type": 0,
    "position": [
     5710.5,
-    -996.38,
+    -986.38,
     -3111.5
    ],
    "rotation": [
@@ -27851,8 +27858,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 4908,
    "role": "activate",
-   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; the height is the client's surface there",
-   "provenance": "reference"
+   "basis": "Jabbithole's database (Datacube creature 27498): one of 17 places where its users saw this unit; it hangs 10 m over the client's surface there, for the quest's boosted jump (the height is a guess)",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 51,

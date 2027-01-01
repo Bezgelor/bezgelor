@@ -2501,6 +2501,17 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec jump_crystal?(non_neg_integer()) :: boolean()
   def jump_crystal?(creature_id), do: creature_id in @jump_crystals
 
+  # The Primal Air Anomalies of "If It Ain't Broke, Break It" (4908, 6911; GitHub #4415) hang over the ruins, and the
+  # boosted jump of an Eldan Power Converter leads up to them.
+  @high_units [18_481]
+
+  @doc """
+  Whether the creature hangs so high that only a boosted jump reaches it. It does not count for who walks or jumps under
+  it, and it goes from the player's view once it has counted.
+  """
+  @spec high_unit?(non_neg_integer()) :: boolean()
+  def high_unit?(creature_id), do: creature_id in @high_units
+
   # Units that die as they are passed through. The Eldan Energy Shard of "Tresayne's Late Arrival" (7759, 18016): the one
   # row of its own Creature2ActionSet (3914) is "SFX on Death" (event 1, VisualEffect 43699), nothing can fight it, and in a
   # recording of the live game each shard bursts into light cubes as it counts
