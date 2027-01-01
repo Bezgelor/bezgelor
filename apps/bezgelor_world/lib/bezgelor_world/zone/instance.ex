@@ -13547,14 +13547,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # A cast on a unit that stays in view once used (`PlayerQuests.kept_when_used?/1`) is refused while the unit is spent for
   # the player (`PlayerQuests.unit_spent?/3`): a further cast on Corporal Maxog (5530) would show his panel again. A unit
   # that an unfinished step can still use is not spent: the Eldan Power Controller of "Terminated!" (5696) starts its fight
-  # again after a lost one.
+  # again after a lost one. So is a cast on a unit that stays only because it stands for a map prop (`done_on_prop?/4`).
   defp spent_in_view?(state, guid, unit_id) do
     with %{} = info <- Map.get(state.player_info, guid),
          %{entity: %{creature_id: creature_id}} when is_integer(creature_id) <-
-           Creatures.get(state.zone_creatures, unit_id, now()),
-         true <- PlayerQuests.kept_when_used?(creature_id) do
-      PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id)) or
-        burned?(info, creature_id, checklist_bit(state, unit_id))
+           Creatures.get(state.zone_creatures, unit_id, now()) do
+      if PlayerQuests.kept_when_used?(creature_id) do
+        PlayerQuests.unit_spent?(info, creature_id, unit_key(state, unit_id, creature_id)) or
+          burned?(info, creature_id, checklist_bit(state, unit_id))
+      else
+        done_on_prop?(state, info, unit_id, creature_id) and used_up?(state, guid, unit_id, creature_id)
+      end
     else
       _ -> false
     end
@@ -16061,7 +16064,31 @@ defmodule BezgelorWorld.Zone.Instance do
       match?(%{taxi: %{boarded_unit: ^unit_id}}, state.player_info[guid]) or
         uncovered?(state, guid, unit_id) or used_unit_done?(state, guid, unit_id, creature_id)
 
-  defp used_unit_done?(state, guid, unit_id, creature_id) do
+  # A used-up unit that the client draws done on a prop of its map stays (`done_on_prop?/4`).
+  defp used_unit_done?(state, guid, unit_id, creature_id),
+    do:
+      used_up?(state, guid, unit_id, creature_id) and
+        not done_on_prop?(state, state.player_info[guid], unit_id, creature_id)
+
+  # Does the unit stand for a prop of the client's map (its ActivePropId), and does the client draw it done by its own
+  # checklist bit? Without the unit the client draws the bare prop, so the spot is never empty: a Bio-Mech Power Pylon of
+  # "Power It Up" (33051, 6917) rose from its pieces as it was used and lay in pieces again when its unit was taken away
+  # (#4827). With the unit it stays as the quest left it.
+  defp done_on_prop?(state, info, unit_id, creature_id) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{spawn_def: %{active_prop_id: prop}} when is_integer(prop) and prop > 0 ->
+        bit = checklist_bit(state, unit_id)
+
+        PlayerQuests.checklist_shown?(info, creature_id, bit) and
+          PlayerQuests.drawn_done_by_bit?(info, creature_id, bit)
+
+      _ ->
+        false
+    end
+  end
+
+  # Has the player used the unit, with nothing left in it for them and nothing else that keeps it in their view?
+  defp used_up?(state, guid, unit_id, creature_id) do
     with %{} = info <- Map.get(state.player_info, guid),
          # An animal that thawed for everybody fights: it is in view of who used it too (`thaw_for_all/2`).
          false <- Creatures.thawed?(state.zone_creatures, unit_id),
