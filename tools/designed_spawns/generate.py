@@ -885,6 +885,12 @@ PLACED_ELSEWHERE |= {(1061, creature, quest) for quest, creatures in {
 }.items() for creature in creatures}
 # Ashella Sunfell "COMM ONLY" calls to offer Cryoship Down (8094; CommunicatorMessages 5017 delivers it): nobody stands there.
 PLACED_ELSEWHERE |= {(1061, 59879, 8094)}
+# Two more faces of a call, each of which stood beside the NPC it stands for. Sergeant Kara 18743 ("Comm.Call Only (No Spawn)")
+# offers "Getting Out Alive" (4930; CommunicatorMessages 1846 and 2093), whose first step names the Kara who takes in "Secure
+# Landing" (17063, target group 7635): two Karas 1 m apart (GitHub #4943, report 5124). Miner Ganther 37212 ("Comm Giver") offers
+# "Trapped" (3792; CommunicatorMessages 2078), 3 m from the Ganther of the mine (13657, seen from the accept on).
+# `drop_call_faces` takes out neither: their doubles are placed by these rules, not captured.
+PLACED_ELSEWHERE |= {(51, 18743, 4930), (51, 37212, 3792)}
 # The hoverbikes of "Road Kill" (5535 Exile, 5722 Dominion; #3729) stand in designed_scenery.json, one on each quest's marker: the
 # rule stood both on the Exiles', where Jabbithole's users saw only the Exiles' (Datacube creatures/519, creatures/4599).
 PLACED_ELSEWHERE |= {(51, 24340, 5535), (51, 46129, 5535)}

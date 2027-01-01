@@ -17,10 +17,12 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
     * 2320, Deradune's Owanee Basin: Subject A43K (26211) of "Lost Mammodin" (5911) stood 0.9 m from
       the map's own corpse prop of its model, which blocked the use; the unit is bound to the prop
       and moved onto it (`prop_bindings.json`).
+    * 5124 (issue #4943), Galeras' Stormwing Fortress: Sergeant Kara 18743, the face of the calls that offer "Getting Out
+      Alive" (4930), stood 1 m from the Kara who takes in "Secure Landing" (17063).
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.Quest.{Communicator, QuestLog}
   alias BezgelorWorld.Zone.{Creatures, SpawnOverlap, VisibilityGates}
 
   defp defs(world_id) do
@@ -82,6 +84,24 @@ defmodule BezgelorWorld.Zone.DuplicateSpawnsTest do
     world = defs(22)
     assert [] = Enum.filter(world, &(&1.creature_id == 26_779))
     assert [_vectra] = near(world, 26_654, {-1841.9, -866.2, -2260.5}, 5.0)
+  end
+
+  describe "report 5124: the face of a call beside a designed copy of its NPC" do
+    for {name, face, quest, npc, at} <- [
+          {"Sergeant Kara", 18_743, 4930, 17_063, {6525.0, -786.4, -2615.7}},
+          {"Miner Ganther", 37_212, 3792, 13_657, {3212.1, -985.6, -4191.6}}
+        ] do
+      test "one #{name} stands there, and a call still offers #{quest}" do
+        world = defs(51)
+        assert Enum.filter(world, &(&1.creature_id == unquote(face))) == []
+        assert [_one] = near(world, unquote(npc), unquote(Macro.escape(at)), 5.0)
+
+        assert Enum.any?(
+                 Communicator.delivering(unquote(quest)),
+                 &(&1.creatureId == unquote(face))
+               )
+      end
+    end
   end
 
   describe "report 2003: the soldiers of Surfskitter Cave" do

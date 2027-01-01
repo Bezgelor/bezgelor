@@ -14581,7 +14581,10 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   takes none in, is dropped from `designed_spawns.json` when a rule placed it within 5 m of a captured unit
   of the same name (`generate.py`, `drop_call_faces`); the call offers the quest. Eight such givers, among
   them Explorer Vectra 26779 of 6005 (1 m from the captured Vectra 26654), Overseer Tongo 11285 of 3506 and
-  Director Kalea 25088 of 5548. Status: designed.
+  Director Kalea 25088 of 5548. Two whose double is a designed
+  spawn itself are left out by hand (`PLACED_ELSEWHERE`; 2027-01-01, report 5124, #4943): Sergeant Kara 18743 of 4930
+  ("Comm.Call Only (No Spawn)" in the client's tables, 1 m from Kara 17063 in Stormwing Fortress) and Miner Ganther 37212
+  of 3792 ("Comm Giver", 3 m from Ganther 13657 in Ganther's Claim). Status: designed.
 - **`place()` keeps a designed unit a metre from any other unit, of whatever
   creature, a mission's second beacon excepted** (2026-10-17): the generator's 1 m rule used to see only the same
   creature, so units of different creatures could share a spot (69 designed
