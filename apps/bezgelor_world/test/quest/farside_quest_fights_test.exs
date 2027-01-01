@@ -1,10 +1,10 @@
 defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   @moduledoc """
-  The defence fights of eight quests of Farside (world 1421), four for each side: "To the Dishonor" (6164, 6496),
-  "Staying Hydrated" (7744) and "Surveyor Support" (7745), "No More Pellementals" (7940) and "Summoning Shutdown" (8006),
-  "Showdown With Harlock" (6159) and "Showdown With Paxton" (6463). Each has a step of type 25 whose `data` is a
-  PathSoldierEvent: without a record (`BezgelorData.QuestHoldouts`) the step was done by walking to its marker, and nobody
-  came. The recordings show what starts each and who comes.
+  The defence fights of ten quests of Farside (world 1421), five for each side: "To the Dishonor" (6164, 6496),
+  "Element of Surprise" (6179, 6471), "Staying Hydrated" (7744) and "Surveyor Support" (7745), "No More Pellementals"
+  (7940) and "Summoning Shutdown" (8006), "Showdown With Harlock" (6159) and "Showdown With Paxton" (6463). Each has a
+  step of type 25 whose `data` is a PathSoldierEvent: without a record (`BezgelorData.QuestHoldouts`) the step was done
+  by walking to its marker, and nobody came. The recordings show what starts each and who comes.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -25,6 +25,12 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
   # "To the Dishonor": Darktide Swarmers, Bodyguards, and a Dragoon at the end
   @duel_waves [[{28_505, 5}], [{28_508, 3}], [{28_505, 5}], [{44_459, 1}]]
+  # "Element of Surprise": a Darkspur Swindler with two Chompers, or with a Mugger; the Safecrackers come 10 s after them
+  @theft_waves [
+    [{28_120, 1}, {29_710, 2}, {28_950, 1}],
+    [{28_120, 1}, {28_948, 1}, {28_950, 2}],
+    [{28_120, 1}, {29_710, 2}, {28_950, 2}]
+  ]
   # The pioneers of the Crystalline Waste: Snapperlings, Sandhooves, and a Spinedragon at the end
   @waste_waves [[{38_712, 2}], [{38_713, 1}], [{38_713, 2}], [{38_714, 1}]]
   # The Flamewalkers' pits: Scorch-Foots, Embers among them, and Acolyte Smoke-Seeker at the end
@@ -57,6 +63,28 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       waves: @duel_waves,
       first: 10_000,
       vigor: false,
+      side: @dominion
+    },
+    %{
+      quest: 6179,
+      step: 9513,
+      event: 228,
+      kind: 8,
+      start: {:use, 27_979},
+      waves: @theft_waves,
+      first: 6_000,
+      vigor: true,
+      side: @exile
+    },
+    %{
+      quest: 6471,
+      step: 9988,
+      event: 270,
+      kind: 8,
+      start: {:use, 27_979},
+      waves: @theft_waves,
+      first: 6_000,
+      vigor: true,
       side: @dominion
     },
     %{
@@ -185,7 +213,8 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
     test "who stands at the place on the step has to use what starts it: standing there does nothing",
          %{id: id, zone: zone} do
-      for {%{start: {:use, _}} = f, i} <- Enum.with_index(@fights) do
+      # (the chest in the hold is a step of its own, the one before: the test of its fight looks at that)
+      for {%{start: {:use, _}} = f, i} <- Enum.with_index(@fights), f.kind != 8 do
         on_step(id + i, f)
         on_exit(fn -> MemoryStore.reset(id + i) end)
         enter(zone, connection(), id: id + i, position: place(f), character: character(f))
@@ -204,7 +233,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
   describe "the fight" do
     setup :zone
 
-    for %{quest: quest} = fight <- @fights do
+    for %{quest: quest} = fight <- @fights, fight.kind != 8 do
       @fight fight
       test "#{quest}: every wave comes as recorded, and the last death does the step", %{
         id: id,
@@ -225,6 +254,47 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
         end
 
         assert ending() == {f.event, @success}
+        assert eventually(fn -> done?(id, f) end, @patience)
+        assert script_errors(zone) == []
+      end
+    end
+
+    for %{quest: quest} = fight <- @fights, fight.kind == 8 do
+      @fight fight
+      test "#{quest}: three waves come again and again, the thieves after the others, until the time is over",
+           %{id: id, zone: zone} do
+        scale_time(0.2)
+        f = with_camp(zone, @fight)
+        guid = fighter(zone, id, f)
+        # (beside the chest, still shut)
+        %{id: watch} = script(zone, "QuestHoldouts")
+        for _ <- 1..3, do: Instance.scripts(zone, {:trigger, watch, :on_timer, [:check, nil]})
+        assert script(zone, "PathHoldout") == nil
+        begin(zone, guid, f)
+
+        for i <- 0..3 do
+          wave = Enum.at(f.waves, rem(i, 3))
+          # (the window's number is the row's, and after the third they begin anew)
+          assert next_wave() == {f.event, rem(i, 3)}
+          others = Enum.reject(wave, &match?({28_950, _}, &1))
+
+          assert kinds(wave_units(zone, f, others)) == Map.new(others),
+                 "wave #{i + 1}: who comes first"
+
+          assert kinds(wave_units(zone, f, wave)) == Map.new(wave), "wave #{i + 1}"
+
+          # (the first thief's line, in the chat, 2 s after he has come)
+          if i == 0,
+            do:
+              assert_action(zone, {:say, {:creature_id, 28_950}, {:text_id, 517_485}}, @patience)
+
+          kill(zone, guid, attackers(zone, f))
+        end
+
+        killer = spawn_link(fn -> kill_on(zone, guid, f) end)
+        assert ending(60_000) == {f.event, @success}
+        Process.unlink(killer)
+        Process.exit(killer, :kill)
         assert eventually(fn -> done?(id, f) end, @patience)
         assert script_errors(zone) == []
       end
@@ -432,7 +502,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
     Enum.find(info.objectives, &(&1.id == f.step))
   end
 
-  # The step's marker.
+  # The step's marker. (The fight in the hold is round its chest, 43 m from it.)
   defp place(f) do
     case QuestHoldouts.get(f.step) do
       %{position: position} ->
@@ -450,7 +520,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
     progress =
       for {o, i} <- Enum.with_index(info.objectives),
-          do: if(i < at, do: Info.max_progress(o), else: 0)
+          do: if(i < at and not used_later?(o, f), do: Info.max_progress(o), else: 0)
 
     MemoryStore.save_quest(id, %{
       id: f.quest,
@@ -461,6 +531,10 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       reset: nil
     })
   end
+
+  # The step of using what starts the fight, where it is one of its own (ActivateEntity, 12).
+  defp used_later?(%{type: 12, data: unit}, %{start: {:use, unit}}), do: true
+  defp used_later?(_objective, _fight), do: false
 
   defp done?(id, f) do
     {:ok, info} = Info.get(f.quest)
@@ -511,7 +585,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
     on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
   end
 
-  # (who stood there before the fight is not of it: the archive of sightings has some there)
+  # (who stood there before the fight is not of it: the Darkspur of the hold, and who the archive of sightings has there)
   defp attackers(zone, f) do
     for creature <- Enum.uniq(for w <- f.waves, {c, _} <- w, do: c),
         c <- creatures_of(zone, creature, place(f), 70.0),
@@ -539,6 +613,12 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
 
   defp kill(zone, guid, units),
     do: for(c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000))
+
+  defp kill_on(zone, guid, f) do
+    kill(zone, guid, attackers(zone, f))
+    Process.sleep(100)
+    kill_on(zone, guid, f)
+  end
 
   defp kill_player(zone, guid), do: Instance.update_entity(zone, guid, &%{&1 | health: 1})
 
