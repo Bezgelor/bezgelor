@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.SuperInvulnotron do
       he is taken past while unshielded with a lower one also reached gives no shield of its own, but its pillar
       still comes with the next: from 75% to under 25% at once, one shield and two pillars, a quadrant and the
       middle, either of which breaks it; only that one goes (a tester's reference video, 2026-12-10);
-    * two Botherbots (`extra.bots`, `first_count`) arrive `bots.first_ms` (10 s) into the fight, and three more
+    * two Botherbots (`extra.bots`, `first_count`) arrive `bots.first_ms` (10 s, veteran 2 s) into the fight, and three more
       (`count`) as each Moment of Opportunity ends, at the room's walls; they stay (a tester on retail footage, 2026-12-12: two at the start, three with
       each later wave). The first wave shows "DANGER! Botherbot defensive measures enabled!" (635016,
       `extra.texts.first_bots`) in the client's urgent story panel, and Phineas (`extra.lines.speaker`) says

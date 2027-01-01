@@ -4931,11 +4931,14 @@
         "normal": 76262,
         "veteran": 81647
        },
-       "first_ms": 15000,
+       "first_ms": {
+        "normal": 15000,
+        "veteran": 7000
+       },
        "every_ms": null,
        "jitter_ms": 0,
        "target": "target",
-       "basis": "derived (spell 76262: 8 s cast; veteran 81647 Shredding Barrage: a 4 m x 30 m line, 4.5 s channel) / reference (interrupt armor 2, aimed at the tank; cadence: the tester's reference videos, 2026-12-09, the first 15 s into the fight, the next 25 s after the cast finishes or from the moment his Moment of Opportunity starts); Spell4 76262 / 81647 \"e4497 - Seek-N-Slaughter - Barrage\"; the module opens 2 interrupt armor for the cast only and schedules the next one (extra.barrage_every_ms)",
+       "basis": "derived (spell 76262: 8 s cast; veteran 81647 Shredding Barrage: a 4 m x 30 m line, 4.5 s channel) / reference (interrupt armor 2, aimed at the tank; cadence: the tester's reference videos, 2026-12-09, the first 15 s into the fight (veteran 7 s: four recordings of veteran runs have it 6 to 8 s after the pull, GitHub #224), the next 25 s after the cast finishes or from the moment his Moment of Opportunity starts); Spell4 76262 / 81647 \"e4497 - Seek-N-Slaughter - Barrage\"; the module opens 2 interrupt armor for the cast only and schedules the next one (extra.barrage_every_ms)",
        "provenance": "reference"
       },
       {
@@ -5662,7 +5665,10 @@
         "normal": 67738,
         "veteran": 71207
        },
-       "first_ms": 18000,
+       "first_ms": {
+        "normal": 18000,
+        "veteran": 10000
+       },
        "at": [
         -19777.14,
         -946.84,
@@ -5684,7 +5690,10 @@
         14207
        ],
        "damage_spell": 77408,
-       "gap_ms": 0,
+       "gap_ms": {
+        "normal": 0,
+        "veteran": 15000
+       },
        "safe_yaw_degrees": [
         45,
         135,
@@ -5706,15 +5715,21 @@
          "normal": 68242,
          "veteran": 71208
         },
-        "count": 3,
+        "count": {
+         "normal": 3,
+         "veteran": 4
+        },
         "radius": 4.0,
         "faction": 233,
-        "from_cast": 2,
+        "from_cast": {
+         "normal": 2,
+         "veteran": 1
+        },
         "chat": 635004,
         "chances": 3
        }
       },
-      "basis": "one Frost Machine (Creature2 67738 / 71207) stands in the arena from when he appears and casts Frost Blast from 18 s after the pull (first_ms) until he dies; each cast leaves one quadrant safe and hits the other three; the next cast starts as the aura of the last one ends (gap_ms 0: 10 s cast, 10 s aura, a 20 s cycle), toward a quadrant chosen at random but never the last one (a tester's review of reference videos, 2026-12-05, 2026-12-08 and 2026-12-09, of the fight as it was after an update: the older footage had a 10 s pause). mechs: three Melee Mechs (Creature2 68242 / 71208) come out of the machine as each cast begins, from the second cast on (from_cast); a wave is skipped while a mech of an earlier wave lives, and after 3 skipped waves in the fight (chances) every wave comes, alive or not, until a wipe or his death (tester, 2026-12-09). alert_text: \"Beware! The Frost Machine has activated!\" (text 635000, derived: the client's text) as each cast begins, in the client's warning panel, a themed frame with a warning symbol (tester, 2026-12-09; sent as ServerStoryPanelCustomShow of the urgent type, 5 s: designed, no table we have names the panel for this text). lines: Phineas A. Rotostar (Creature2 68342) says 642039 \"The contestants are up against another dangerous area!\" at the first cast, and from the second cast 642041 (\"These new challengers are extra deadly...\") and 642040 (\"Additional enemies can target anyone...\") in turn every 7 casts: casts 2, 9, 16... (tester, 2026-12-09; the texts are the client's, derived). The machine appears with him (the map script's phase 5 spawn) and first casts 18 s after the pull (tester, 2026-12-09; it was at 90% of his health before). Frost Blast is the client's normal row 79253 (derived: \"Frost Blast - Base - Normal\", a 10 s cast; veteran 79254, 5 s) whose telegraph TelegraphDamage 14208 is a Pie (shape 5, 90 m, 90 degrees), which takes everything within 90 m but the 90 degree wedge the caster faces (NexusForever's hit test for the shape, ours too): a 270 degree attack whose safe quadrant is the way the machine faces; as the cast ends it proxies the Frost Blast Aura 76576 (aura_ms: its 10 s duration, with its own cast bar; aura_telegraphs: its Pie 14164 and 8 m circle 14207; tick_ms: its tickTime, 1 s). The frost is a field: every second of the aura, whoever stands in its telegraphs then takes damage_spell, 77408 \"Frost Machine - Damage\" (derived: an instant hit at the primary target, physical 2.0; the aura's own row is magic 2.0), cast by the machine, the first as the cast ends (designed: the script's, because the spell pipeline makes the aura's periodic row a damage over time on whoever stood in it as it began; Scripts.ProtogamesAcademy.Icebox). The Frost Blast cast spares every player and keeps its aura open for its 10 s (keep_aura_open), so the aura shows, telegraphs and all, and hurts nobody. The rows 79255 / 79256 (\"Frost Blast - 180 / 270\", proxies 76593 / 76594, damage 77408) are marked [UNUSED] and their telegraphs are rings (65-90 m, 21.5-35 m, 36.5-50 m), not wedges, so they are not used (derived). at: the middle of the arena, WorldLocation2 50174 (r 48.7) of objective 4498, where he also appears (guess: the tester did not give its place, and found ours right on the client, 2026-12-09; the four quadrants then split the arena; place it with /c script mark). safe_yaw_degrees: the machine faces between the world axes, yaw 45 / 135 / 225 / 315 degrees (yaw 0 faces -Z) (a tester on the client, 2026-12-09: the world's axes were 45 degrees off; nothing in the data orients the room's quadrants). The machine cannot be attacked and attacks nobody (guess: it casts until he dies). The mechs stand 4 m from it (guess)."
+      "basis": "one Frost Machine (Creature2 67738 / 71207) stands in the arena from when he appears and casts Frost Blast from 18 s after the pull (first_ms) until he dies; each cast leaves one quadrant safe and hits the other three; the next cast starts as the aura of the last one ends (gap_ms 0: 10 s cast, 10 s aura, a 20 s cycle), toward a quadrant chosen at random but never the last one (a tester's review of reference videos, 2026-12-05, 2026-12-08 and 2026-12-09, of the fight as it was after an update: the older footage had a 10 s pause). Veteran: the first cast 10 s after the pull and one every 30 s (gap_ms 15000 after its 5 s cast and 10 s aura), four mechs from the first cast on (recordings of veteran runs, 2015 to 2018, GitHub #224). mechs: three Melee Mechs (Creature2 68242 / 71208) come out of the machine as each cast begins, from the second cast on (from_cast); a wave is skipped while a mech of an earlier wave lives, and after 3 skipped waves in the fight (chances) every wave comes, alive or not, until a wipe or his death (tester, 2026-12-09). alert_text: \"Beware! The Frost Machine has activated!\" (text 635000, derived: the client's text) as each cast begins, in the client's warning panel, a themed frame with a warning symbol (tester, 2026-12-09; sent as ServerStoryPanelCustomShow of the urgent type, 5 s: designed, no table we have names the panel for this text). lines: Phineas A. Rotostar (Creature2 68342) says 642039 \"The contestants are up against another dangerous area!\" at the first cast, and from the second cast 642041 (\"These new challengers are extra deadly...\") and 642040 (\"Additional enemies can target anyone...\") in turn every 7 casts: casts 2, 9, 16... (tester, 2026-12-09; the texts are the client's, derived). The machine appears with him (the map script's phase 5 spawn) and first casts 18 s after the pull (tester, 2026-12-09; it was at 90% of his health before). Frost Blast is the client's normal row 79253 (derived: \"Frost Blast - Base - Normal\", a 10 s cast; veteran 79254, 5 s) whose telegraph TelegraphDamage 14208 is a Pie (shape 5, 90 m, 90 degrees), which takes everything within 90 m but the 90 degree wedge the caster faces (NexusForever's hit test for the shape, ours too): a 270 degree attack whose safe quadrant is the way the machine faces; as the cast ends it proxies the Frost Blast Aura 76576 (aura_ms: its 10 s duration, with its own cast bar; aura_telegraphs: its Pie 14164 and 8 m circle 14207; tick_ms: its tickTime, 1 s). The frost is a field: every second of the aura, whoever stands in its telegraphs then takes damage_spell, 77408 \"Frost Machine - Damage\" (derived: an instant hit at the primary target, physical 2.0; the aura's own row is magic 2.0), cast by the machine, the first as the cast ends (designed: the script's, because the spell pipeline makes the aura's periodic row a damage over time on whoever stood in it as it began; Scripts.ProtogamesAcademy.Icebox). The Frost Blast cast spares every player and keeps its aura open for its 10 s (keep_aura_open), so the aura shows, telegraphs and all, and hurts nobody. The rows 79255 / 79256 (\"Frost Blast - 180 / 270\", proxies 76593 / 76594, damage 77408) are marked [UNUSED] and their telegraphs are rings (65-90 m, 21.5-35 m, 36.5-50 m), not wedges, so they are not used (derived). at: the middle of the arena, WorldLocation2 50174 (r 48.7) of objective 4498, where he also appears (guess: the tester did not give its place, and found ours right on the client, 2026-12-09; the four quadrants then split the arena; place it with /c script mark). safe_yaw_degrees: the machine faces between the world axes, yaw 45 / 135 / 225 / 315 degrees (yaw 0 faces -Z) (a tester on the client, 2026-12-09: the world's axes were 45 degrees off; nothing in the data orients the room's quadrants). The machine cannot be attacked and attacks nobody (guess: it casts until he dies). The mechs stand 4 m from it (guess)."
      },
      "helpers_inherit": true
     },
@@ -6311,7 +6326,10 @@
        "faction": 1322,
        "speed": 10.0,
        "edge_m": 2.5,
-       "first_ms": 10000,
+       "first_ms": {
+        "normal": 10000,
+        "veteran": 2000
+       },
        "first_count": 2
       },
       "texts": {
@@ -6359,7 +6377,7 @@
        ],
        "y": -946.84
       },
-      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); two Botherbots (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms) and three more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10, and of retail footage, 2026-12-12: two at the start, three with each later wave); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
+      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); two Botherbots (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms; veteran 2 s: recordings of veteran runs, GitHub #224) and three more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10, and of retail footage, 2026-12-12: two at the start, three with each later wave); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
      },
      "helpers_inherit": true
     },

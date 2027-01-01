@@ -27462,6 +27462,13 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   25 s after the cast finishes or, when it is interrupted, 25 s from the moment his Moment of Opportunity starts.**
   Basis: reference (a tester's timing of reference videos, 2026-12-09). Where: the abilities' `first_ms` / `every_ms`,
   `extra.barrage_every_ms`, `Scripts.ProtogamesAcademy.SeekNSlaughter` (`next_barrage/1`). Status: designed.
+- **Protogames Academy on veteran starts faster than on normal: Seek-N-Slaughter's first Barrage 7 s after the pull; the
+  Frost Machine's first cast 10 s after it, then one every 30 s (5 s cast, 10 s aura, 15 s pause), four Melee Mechs from
+  the first cast on; Super-Invulnotron's first two Botherbots 2 s after it.** Basis: reference (four recordings of
+  veteran runs, 2015 to 2018, timed by a player, GitHub #224: Barrage at 6 to 8 s, the machine at about 10 s and then at
+  30 s steps, "at least four" mechs with its first cast, the Botherbots at about 2 s), designed (7 s, the middle of 6 to 8;
+  four mechs, the least seen). Normal keeps its own times. Where: `first_ms`, `gap_ms`, `count` and `from_cast` per
+  difficulty in `protogames-academy.json`. Status: reference.
 - **Icebox Mk. 2: melee swings and Blast (76460, a 25 m line, cast at his target) every 8 s, the first 5 s after the
   pull; interrupt armor that cannot be broken (-1) for the whole fight.** Basis: guess (a tester's review of reference
   videos, 2026-12-05 and 2026-12-08: melee, a line on its own short cooldown, nothing to interrupt); derived (76460's
