@@ -17022,6 +17022,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   designed: the client's ServerLoadingScreen handler (0x14043e580) appears to start a 1000 ms task (not confirmed),
   and no client message says the in-world loading screen is gone. Where: `BezgelorProtocol.Teleport.wait_ms/1`,
   `relocate_settle_ms/0` (`config :bezgelor_world, :relocate_settle_ms`). Status: designed, not yet seen in a client.
+- **Objective teleports: the Energy Switches of Exo-Site N22 in Celestion, "STAKING CLAIM: Celestion" (path mission 1872)**
+  (2027-01-01, GitHub #4077): the switch on the upper ledge (34620) carries the player who uses it to the claim's pillar
+  (WorldLocation2 26901, PathExplorerNode 412), the small one on the pillar (35863) back to the ledge. The two stand 87 m
+  apart and 92 m above the floor, with nothing between them. Their spell 38586 shows something for 30 s (events 12505,
+  12165 and 12506), most likely a bridge; no table says what, and the map has no prop for it. Status: guess (a ride in place of what the
+  switches power), reference (the claim's place).
 - **Objective teleports: the whirlwind of Secrets of the Falkrin (5515)** (2026-11-30, production report 199): "Use the
   whirlwind to get to Mother Falkrin's nest" (8197) is credited at the tower marker (the whirlwind unit 25652 stands
   there and has no activate spell), and carries the player to the next step's marker, the nest (WorldLocation2
