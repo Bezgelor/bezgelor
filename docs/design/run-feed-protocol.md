@@ -108,9 +108,9 @@ Introduce a player, guild, unit, or ability before you use it.
 
 | Kind | Fields | When |
 |---|---|---|
-| `run` | `place` {`world`, `name`}, `started`, `version`, `difficulty`, `sends`, and optionally `kind` | First event |
+| `run` | `place` {`world`, `name`}, `started`, `version`, `difficulty`, `sends`, and optionally `kind` and `replay` | First event |
 | `guild` | `id`, `who`, `name` | Before the first player who belongs to it. Optional |
-| `player` | `id`, `class`, and optionally `role`, `level`, `leader`, `who`, `name`, `guild` | A player joins. Send it again if something changes |
+| `player` | `id`, `class`, and optionally `role`, `level`, `leader`, `who`, `name`, `guild` | A player joins or returns, changes role, or gets their first identification |
 | `unit` | `id`, `name`, and optionally `creature`, `boss` | Before its first use |
 | `pull` | `fight`, `name`, `units` | A boss fight starts |
 | `over` | `fight`, `result` (`won`, `wiped`, or `reset`), `left` | It ends. `left` is the percent of health the bosses had left |
@@ -172,7 +172,9 @@ Introduce a player, guild, unit, or ability before you use it.
   knows the id can open the page. That way your own site can link to a page without asking the client.
 - If you replace a `who`, it's somebody new to clients: later runs are collected under the new one, and older runs stay with the old one.
 - **To show runs in public without asking anybody,** offer a copy: a run of its own with a new run id, made-up names, a new `who` for each player and guild that you
-  use only once, and the day in `started` without the time. Then add its line `"public": true`. A client can play it when nobody is playing.
+  use only once, and the day in `started` without the time. Mark the copy with `"replay": true` on the opening `run` event.
+  Publish it with a separate `"public": true` line after the last batch. Only a completed, public copy is eligible
+  for automatic replay. A public listing alone says nothing about whether names were replaced.
 - Tell your players what you send. They should find it before their first run is in the feed.
 
 ## Keeping it compatible

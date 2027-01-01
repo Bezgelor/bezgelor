@@ -379,6 +379,9 @@
             }
           }
         },
+        "replay": {
+          "type": "boolean"
+        },
         "started": {
           "type": "string",
           "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(\\.\\d{1,6})?Z$"

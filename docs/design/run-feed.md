@@ -128,7 +128,7 @@ If all characters on an account are anonymous, a new one starts that way too.
 
 A client may want something to show when nobody plays in public. Four times a day `Bezgelor.Runs.Copies` picks one
 of the runs that ended a day or two ago and had a boss fight, and puts it into the feed again as a public run of its own
-(`Bezgelor.Runs.Copy`): names from the army's old alphabet, ids that are used once, the players in another order, no
+(`Bezgelor.Runs.Copy`). The opening event marks the copy with `replay: true`. It uses names from the army's old alphabet, ids that are used once, the players in another order, no
 levels, no leader, and only the day it began. The fights are what they were. To a client it is a run like any other.
 
 ## The website

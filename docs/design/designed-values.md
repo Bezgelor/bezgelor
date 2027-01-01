@@ -24385,6 +24385,7 @@ Nothing of this existed in the original game, so all of it is ours. "Protocol" i
 - **How long the feed keeps batches:** 3 days, and at most 4 GB before PostgreSQL packs them, the oldest first. The
   most recent public listing decision stays available so a reader can catch up after months away.
   Where: config `:bezgelor_runs, :keep_days, :most_bytes`. Status: designed.
+- **Replay copies** carry `replay: true` on the opening event so readers can distinguish them from original public runs. Where: `Bezgelor.Runs.Copy`. Status: designed.
 - **Names and guilds** are set at the first successful lookup per character in each run. Later changes apply to
   future runs. Where: `Runs.Run`, `BezgelorDb.RunFeed.people/1`. Status: designed.
 - **An anonymous name** is "Anonymous" and a random number from 100,000 to 999,999, made once for a character. Basis:

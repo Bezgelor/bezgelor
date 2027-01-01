@@ -48,7 +48,10 @@ defmodule Bezgelor.Runs.Copy do
   defp in_order(events), do: events
 
   defp event(%{"e" => "run"} = event, copy),
-    do: {Map.update!(event, "started", &(String.slice(&1, 0, 10) <> "T00:00:00Z")), copy}
+    do:
+      {event
+       |> Map.put("replay", true)
+       |> Map.update!("started", &(String.slice(&1, 0, 10) <> "T00:00:00Z")), copy}
 
   defp event(%{"e" => "player", "id" => ref} = event, copy) do
     {%{who: who, name: name}, copy} = player(copy, ref)

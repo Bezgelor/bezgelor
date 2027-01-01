@@ -379,6 +379,7 @@ defmodule Bezgelor.Runs.FeedTest do
       for event <- events, do: assert(Bezgelor.Runs.FeedSchema.complaints(event) == [])
       text = Jason.encode!(events)
       refute text =~ ~r/who-of|Ann|Bob|Cat|Dan|Sample|leader|level|public|20:12/
+      assert hd(events)["replay"] == true
       assert hd(events)["started"] == "2026-12-28T00:00:00Z"
       players = Enum.filter(events, &(&1["e"] == "player"))
       assert Enum.map(players, & &1["id"]) |> Enum.take(4) == ~w(p1 p2 p3 p4)
