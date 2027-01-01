@@ -1250,6 +1250,18 @@ defmodule BezgelorData.Store do
     end
   end
 
+  @doc """
+  Whether units were captured side by side on client spline `spline_id` in world `world_id`: at least one of them goes
+  beside it (the capture's fx, fy, fz), a hound ahead of its handler.
+  """
+  @spec walked_in_formation?(non_neg_integer(), non_neg_integer()) :: boolean()
+  def walked_in_formation?(world_id, spline_id) do
+    case :ets.lookup(table_name(:entity_splines), {:in_formation, world_id}) do
+      [{_key, splines}] -> MapSet.member?(splines, spline_id)
+      [] -> false
+    end
+  end
+
   # Check if two positions are within distance of each other
   defp position_match?({x1, y1, z1}, {x2, y2, z2}, max_dist) do
     dx = x2 - x1
@@ -5288,6 +5300,16 @@ defmodule BezgelorData.Store do
             end
 
           :ets.insert(table_name, {world_id, entities})
+
+          in_formation =
+            for entity <- entities,
+                %{fx: x, fy: y, fz: z, spline_id: id} =
+                  normalize_spline_config(entity[:spline] || entity["spline"]),
+                x != 0 or y != 0 or z != 0,
+                into: MapSet.new(),
+                do: id
+
+          :ets.insert(table_name, {{:in_formation, world_id}, in_formation})
         end
 
         total = Map.get(data, :total_count, 0)

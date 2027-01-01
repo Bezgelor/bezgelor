@@ -121,7 +121,7 @@ defmodule BezgelorProtocol.CreatureMovement do
       %{type: :set_state, state: moving_state(mode)},
       %{type: :set_move_defaults, blend: false},
       %{type: :set_rotation_defaults, blend: false},
-      %{
+      beside_route(spline.formation, %{
         type: :set_position_spline,
         spline_id: spline.spline_id,
         speed: spline.speed,
@@ -131,9 +131,13 @@ defmodule BezgelorProtocol.CreatureMovement do
         blend: false,
         is_continuing: false,
         adjust_speed_to_length: true
-      }
+      })
     ]
   end
+
+  # A unit that goes beside the route: the client places it from the command's formation vector.
+  defp beside_route(nil, command), do: command
+  defp beside_route(formation, command), do: Map.put(command, :formation, formation)
 
   # The state the client itself derives for a moving unit in each mode (0x140783231). Only Walk has the
   # ground bit 0x100: with it the client would lower a unit in hover mode to `groundOffsetHover` above the

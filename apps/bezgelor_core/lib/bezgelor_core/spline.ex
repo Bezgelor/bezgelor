@@ -22,12 +22,18 @@ defmodule BezgelorCore.Spline do
   Positions are interpolated with the same Hermite curve as the client for
   Catmull-Rom splines and linearly for linear splines; segment lengths are
   sampled, so timing matches the client to within a fraction of a percent.
+
+  A unit can go beside its route (`formation`, the command's formation vector): x metres to the
+  right of it, y up and z behind, seen along the route towards its last node. The client (0x1407a5460)
+  takes the direction of the nodes, so on the way back of an out-and-back the unit keeps its side of
+  the route and the one behind is ahead.
   """
 
   @type position :: {float(), float(), float()}
 
   @type t :: %__MODULE__{
           spline_id: non_neg_integer(),
+          formation: position() | nil,
           type: 0 | 1,
           mode: non_neg_integer(),
           speed: float(),
@@ -43,6 +49,7 @@ defmodule BezgelorCore.Spline do
         }
 
   defstruct spline_id: 0,
+            formation: nil,
             type: 1,
             mode: 0,
             speed: 0.0,
@@ -167,6 +174,13 @@ defmodule BezgelorCore.Spline do
     {normalize.(arrive), normalize.(depart)}
   end
 
+  @doc "The same route for a unit that goes `{x, y, z}` beside it (right, up, behind); `nil` or no distance at all: on it."
+  @spec in_formation(t(), {number(), number(), number()} | nil) :: t()
+  def in_formation(%__MODULE__{} = spline, {x, y, z}) when x != 0 or y != 0 or z != 0,
+    do: %{spline | formation: {x / 1, y / 1, z / 1}}
+
+  def in_formation(%__MODULE__{} = spline, _on_it), do: %{spline | formation: nil}
+
   @doc "Does the client stop following this spline once `t` reaches 1?"
   @spec terminates?(t()) :: boolean()
   def terminates?(%__MODULE__{mode: mode}), do: mode in @terminating_modes
@@ -247,9 +261,52 @@ defmodule BezgelorCore.Spline do
 
   defp clamp(t), do: t |> max(0.0) |> min(1.0)
 
-  @doc "Position at an offset along the travelled section (0.0 .. 1.0)."
+  @doc "Position at an offset along the travelled section (0.0 .. 1.0), beside the route for a unit in formation."
   @spec position_at_offset(t(), float()) :: position()
-  def position_at_offset(%__MODULE__{points: points, arrive: arrive, depart: depart} = spline, u) do
+  def position_at_offset(%__MODULE__{formation: nil} = spline, u), do: route_position(spline, u)
+
+  def position_at_offset(%__MODULE__{formation: {right, up, behind}} = spline, u) do
+    {x, y, z} = at = route_position(spline, u)
+
+    case heading(spline, u) do
+      {dx, dz} -> {x - right * dz - behind * dx, y + up, z + right * dx - behind * dz}
+      nil -> at
+    end
+  end
+
+  # Which way the route runs over the ground at offset `u`, towards its last point (length 1); nil where it has no direction.
+  defp heading(%__MODULE__{points: points, arrive: arrive, depart: depart} = spline, u) do
+    {index, s} =
+      case Enum.find_index(tl(arrive), &(u < &1)) do
+        nil ->
+          {length(points) - 2, 1.0}
+
+        index ->
+          from = Enum.at(depart, index)
+          to = Enum.at(arrive, index + 1)
+          {index, if(to > from, do: clamp((u - from) / (to - from)), else: 1.0)}
+      end
+
+    {x, _y, z} = slope(spline, index, s)
+    run = :math.sqrt(x * x + z * z)
+    if run > 0.01, do: {x / run, z / run}
+  end
+
+  defp slope(%__MODULE__{type: @linear, points: points}, i, _s),
+    do: sub(Enum.at(points, i + 1), Enum.at(points, i))
+
+  # (the derivative of `hermite/5`)
+  defp slope(%__MODULE__{points: points, tangents: tangents}, i, s) do
+    {_left, leaving} = Enum.at(tangents, i)
+    {reaching, _right} = Enum.at(tangents, i + 1)
+    s2 = s * s
+
+    scale(sub(Enum.at(points, i + 1), Enum.at(points, i)), 6.0 * s - 6.0 * s2)
+    |> add(scale(leaving, 3.0 * s2 - 4.0 * s + 1.0))
+    |> add(scale(reaching, 3.0 * s2 - 2.0 * s))
+  end
+
+  defp route_position(%__MODULE__{points: points, arrive: arrive, depart: depart} = spline, u) do
     last = length(points) - 1
 
     # Find the segment [i, i+1] whose departure..arrival window contains u.
@@ -275,7 +332,9 @@ defmodule BezgelorCore.Spline do
   The elapsed time at which a spline started at `t = 0` is nearest to `position`
   on its first pass, so a creature spawned part-way along its patrol carries on
   from there instead of jumping back to the first node. Terminating (one-shot)
-  splines always start from the beginning, as NexusForever does.
+  splines always start from the beginning, as NexusForever does. A unit in
+  formation is captured at the place on the route it goes beside, so it keeps
+  step with the others captured there.
   """
   @spec elapsed_nearest(t(), position()) :: float()
   def elapsed_nearest(%__MODULE__{} = spline, position) do
@@ -299,7 +358,7 @@ defmodule BezgelorCore.Spline do
   defp nearest_t(spline, position, from, step, steps) do
     0..steps
     |> Enum.map(&(from + &1 * step))
-    |> Enum.min_by(&distance_sq(position_at_offset(spline, offset_for_t(spline, &1)), position))
+    |> Enum.min_by(&distance_sq(route_position(spline, offset_for_t(spline, &1)), position))
   end
 
   # Range of t covering one traversal of the path in the mode's starting direction.
