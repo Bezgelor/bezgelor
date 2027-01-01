@@ -266,9 +266,8 @@ defmodule BezgelorWorld.Quest.FadeFromBlackTest do
     assert eventually(fn -> match?(%{objectives: [1, @inspected, 1, 0]}, quest(id)) end, 3_000)
 
     # A used unit goes at once, or 2 s later when the client has a look for it as done.
-    refute_receive {:connection_message, {tag, ^monitor}}
-                   when tag in [:hide_creature, :hide_creature_later],
-                   2_500
+    refute_receive {:connection_message, {:hide_creature, ^monitor}}, 2_500
+    refute_received {:connection_message, {:hide_creature_later, ^monitor}}
 
     refute monitor in Instance.hidden_units(zone, player)
 
