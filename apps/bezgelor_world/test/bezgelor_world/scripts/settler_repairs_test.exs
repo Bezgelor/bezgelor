@@ -66,6 +66,35 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
     assert at_banner(zone, @repaired) == []
   end
 
+  # Issue 4240: the Broken Fence (Rowsdower) at Nibben's Ranch was used up to the end and nothing changed.
+  @tag skip: @needs_client_data
+  test "a Settler repairs the Broken Fence of a rowsdower pen in Galeras", %{id: id} do
+    fence = {5026.67, -906.53, -1976.49}
+
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, SettlerRepairs, nil}]
+      )
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {5025.9, -906.5, -1975.4},
+        character: [active_path: @settler],
+        health: 10_000
+      )
+
+    collect_packets(200)
+    assert [%{entity: %{guid: heap}}] = creatures_of(zone, 27_372, fence, 1.0)
+
+    Instance.activate_unit(zone, guid, heap)
+
+    assert eventually(fn -> creatures_of(zone, 26_639, fence, 1.0) != [] end, 3_000)
+    assert creatures_of(zone, 27_372, fence, 1.0) == []
+  end
+
   @tag skip: @needs_client_data
   test "a player of another path does not repair it", %{id: id, zone: zone} do
     guid =

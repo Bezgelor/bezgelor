@@ -16198,9 +16198,11 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   option A). The broken objects ("Generic Minfrastructure - Settler": Broken Banner Exile 26306 and Dominion 26293,
   Broken Science Bot 26320, unbuilt street lamps, wayfinder pylons and others) cast only Activate (Spell4 1817), and
   no client table, spell effect or path mission names what each becomes. A Settler's use swaps the object for its
-  repaired form for 10 minutes, then the broken object comes back, as with the fire pits. The 42 pairs come from the
+  repaired form for 10 minutes, then the broken object comes back, as with the fire pits. The pairs come from the
   Creature2 descriptions alone ("Broken Science Bot" and "Repaired Science Bot"); an object with no single named
-  counterpart (some fences, the Draken shrine, the dining sets, the sofa) is left out. The spawned form's entity type
+  counterpart (the Draken shrine, the dining sets, the sofa) is left out. The broken fences of the rowsdower and kurg
+  pens (27372, 30180) name the animals, not a fence: they become a Marauder fence (26639), the only fence captured
+  round such a heap (four of 33716 at the kurg pen of Celestion). The spawned form's entity type
   follows its CreationTypeEnum as the captures show it (20 as SimpleCollidable 32, else Simple 10). The Eldan Fuel
   Rod (51324) and the Minebots (37515 and others) are not broken objects (a quest door and a scan target) and are not
   covered. Where: `Scripts.SettlerRepairs` (`pairs/0`, `repaired_ms/0`); logs `[Repair]`. Status: guess (the

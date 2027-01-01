@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
   issue, option A, 2026-12-14): the pairs come from the Creature2 descriptions alone ("Broken
   Banner Exile" and "Exile Banner", "Broken Science Bot" and "Repaired Science Bot", "Unbuilt
   Street Lamp DOM" and "Street Lamp - DOM"). A broken object with no single named counterpart (a
-  fence with no matching fence, a shrine with two parts, a dining set) is left out. Only a Settler
+  shrine with two parts, a dining set) is left out. Only a Settler
   repairs; the repaired form keeps the broken one's position and facing. Its entity type follows
   its Creature2 CreationTypeEnum as the captures show it (20 is captured as SimpleCollidable 32,
   as the Exile Banner and the Protostar Generator are; any other as Simple 10). Logs `[Repair]`.
@@ -42,6 +42,12 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
     # Broken Fence (Rowsdower/Draken), (Rowsdower/Chua) => Fence (Draken), Fence (Chua)
     27_380 => 27_381,
     27_383 => 27_382,
+    # Broken Fence (Warpig/Draken) => Fence (Draken)
+    38_997 => 27_381,
+    # Broken Fence (Rowsdower), (Kurg): their names tell a pen, not a fence. The one fence captured
+    # round such a heap is a Marauder one (Kurg pen in Celestion) => Fence (Marauder)
+    27_372 => 26_639,
+    30_180 => 26_639,
     # Broken Vigilant Church Statue => Vigilant Church Statue
     27_406 => 27_405,
     # Sleeping Bag (Closed) => Sleeping Bag (Open)
