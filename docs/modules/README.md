@@ -22,6 +22,8 @@ Hooks in 1.0.0:
 |---|---|---|
 | `xp_award` | filter, warm | `PlayerQuests.grant_xp/3`, before the entitlement and rested bonuses; GM grants are never offered |
 | `progress_loaded` | filter, cold | `BezgelorWorld.Progress.Tracker`, once per login, after the character's progression is read. A filter may add `grants`: achievements the character is given as completed (`Bezgelor.Hooks.ProgressLoaded`) |
+| `instance_created` | filter, cold | `BezgelorWorld.Instances.Manager`, when an instanced map is created, before anyone is in it. A filter may set the capacity, a health and damage scale and the level scaling flag (`Bezgelor.Hooks.InstanceCreated`); core never asks again for that instance |
+| `creature_spawn_stats` | filter, warm | `BezgelorWorld.Zone.Creatures`, as a creature is created from a spawn definition; a filter multiplies its health and damage (`Bezgelor.Hooks.SpawnStats`). `instance` says which instanced map and its scale; creatures a script spawns after the map has loaded carry none |
 | `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
@@ -125,3 +127,13 @@ shared: `realm_first`, `class`, `path`, `pvp`; all four by default), `share_titl
 (on: the completions already on the realm are read once, the first time the module is enabled). A character that is
 online when another completes something has it at its next login. The shared rows are stored with the source
 `account`, so a realm-first check does not count them.
+
+## Dungeon and raid scaling
+
+`bezgelor_mod_dungeon_scaling`: an instance's creatures follow the size of the group that creates it. The scale is
+fixed when the instance is created, from the group's size (every member, in or out of the instance), and the
+instance admits that many: a player who joins the group later cannot enter, and nothing rescales mid-run. Settings:
+`kinds` (`dungeon`, `adventure`, `expedition`, `raid`; all four by default), `worlds` (empty: every world of those
+kinds), `health_curve` and `damage_curve` (group size to multiplier, written for five players; a larger map counts a
+group as its share of the map's size, out of five), `scale_players_level` (off). A script's own health or damage
+tuning of a scaled creature is multiplied by the scale. Rewards are not scaled.

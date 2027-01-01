@@ -199,6 +199,7 @@ defmodule BezgelorWorld.Instances do
       prime_level: Map.get(opts, :prime_level, 0),
       rally: Map.get(opts, :rally, false) or LevelScaling.expedition_rally?(kind, difficulty, world_id),
       max_players: Rules.max_players(world_id),
+      group_size: group_size(cid),
       lockout: Rules.lockout_period(world_id),
       instance_id: Map.get(opts, :instance_id),
       bypass_limit: Map.get(opts, :bypass_limit, false),
@@ -218,6 +219,13 @@ defmodule BezgelorWorld.Instances do
         error
     end
   end
+
+  @doc """
+  The number of members of the character's group, itself included (every member, in the instance or not), or 1.
+  What hook `instance_created` is told as `group_size`.
+  """
+  @spec group_size(non_neg_integer()) :: pos_integer()
+  def group_size(cid), do: max(length(BezgelorWorld.Group.Manager.members(cid)), 1)
 
   defp saved(cid, world_id, difficulty) do
     case safe_db(fn -> BezgelorDb.Instances.lockout(cid, world_id, difficulty) end) do

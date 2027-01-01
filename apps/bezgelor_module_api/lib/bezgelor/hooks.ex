@@ -127,7 +127,7 @@ defmodule Bezgelor.Hooks do
       try do
         case module.filter(hook, payload, ctx) do
           %{__struct__: struct} = result when struct == payload.__struct__ ->
-            {sanitize(result), true}
+            {sanitize(result, payload), true}
 
           other ->
             raise ArgumentError,
@@ -152,8 +152,13 @@ defmodule Bezgelor.Hooks do
     result
   end
 
-  defp sanitize(%{__struct__: struct} = payload) do
-    if function_exported?(struct, :sanitize, 1), do: struct.sanitize(payload), else: payload
+  # `sanitize/2` also gets the payload from before the filter, to fall back on what core had.
+  defp sanitize(%{__struct__: struct} = result, before) do
+    cond do
+      function_exported?(struct, :sanitize, 2) -> struct.sanitize(result, before)
+      function_exported?(struct, :sanitize, 1) -> struct.sanitize(result)
+      true -> result
+    end
   end
 
   defp failed(id, hook, kind, reason, stacktrace) do

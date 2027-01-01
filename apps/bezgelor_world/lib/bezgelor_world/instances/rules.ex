@@ -207,7 +207,10 @@ defmodule BezgelorWorld.Instances.Rules do
 
   def settings(instance) do
     difficulty = Map.get(instance, :difficulty, @normal)
-    scales? = difficulty == @veteran or Map.get(instance, :rally, false)
+    # (`forces_level_scaling`: a module's instance_created hook asked for it)
+    scales? =
+      difficulty == @veteran or Map.get(instance, :rally, false) or
+        Map.get(instance, :forces_level_scaling, false)
 
     %{
       difficulty: difficulty,

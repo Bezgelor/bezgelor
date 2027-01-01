@@ -73,6 +73,9 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         opts = Keyword.put(opts, :entity_types, entity_types(state.zone_id))
 
+        opts =
+          Keyword.put(opts, :instance, %{world_id: state.zone_id, kind: instance[:kind], scale: instance[:scale]})
+
         {count, creatures} = Creatures.load_spawns(state.zone_creatures, opts)
 
         Logger.info(

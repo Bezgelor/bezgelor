@@ -35,6 +35,7 @@ under `apps/`. They are built and started together.
 | `bezgelor_modules` | The registry that starts the modules compiled into a build, enables them per realm, builds the hook table, and runs a module's migrations and event process | `apps/bezgelor_modules/lib/bezgelor/modules.ex` |
 | `bezgelor_mod_xp_rates` | A server module: a realm-wide experience multiplier | `apps/bezgelor_mod_xp_rates/lib/bezgelor_mod/xp_rates.ex` |
 | `bezgelor_mod_account_achievements` | A server module: an achievement one character completes counts for the account's other characters | `apps/bezgelor_mod_account_achievements/lib/bezgelor_mod/account_achievements.ex` |
+| `bezgelor_mod_dungeon_scaling` | A server module: a dungeon or raid made for a small group admits that many players and scales its creatures' health and damage to match | `apps/bezgelor_mod_dungeon_scaling/lib/bezgelor_mod/dungeon_scaling.ex` |
 
 ## One server, one program
 
