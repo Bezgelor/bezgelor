@@ -28,6 +28,7 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Quest
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.CombatTrainingRoomTest.Spawner
   alias BezgelorWorld.Scripts.CombatTrainingRoom
   alias BezgelorWorld.Scripts.CombatTrainingRoom.{Healing, Tanking}
@@ -181,6 +182,22 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
   end
 
   describe "objectives the script credits" do
+    test "the script owns the credit of its dummies: a use or a talk does none of their objectives" do
+      for id <- CombatTrainingRoom.dummies(), do: assert(Registry.credited_unit?(id), "#{id}")
+      refute Registry.credited_unit?(71_123)
+
+      for quest_id <- CombatTrainingRoom.quests(),
+          {:ok, info} <- [Quest.Info.get(quest_id)],
+          o <- info.objectives,
+          o.type == 5 and o.target_group != 0,
+          id <- CombatTrainingRoom.dummies(),
+          groups = Quest.Relations.target_groups(id),
+          o.target_group in groups,
+          kind <- [:activate, :interact] do
+        refute Quest.ObjectiveRules.matches?(o, {kind, id}, groups), "#{kind} #{id} did objective #{o.id}"
+      end
+    end
+
     test "the quests' objectives about each training target" do
       assert CombatTrainingRoom.objective_ids(70_967) |> Enum.sort() == [19_143, 19_174]
       assert CombatTrainingRoom.objective_ids(70_975) |> Enum.sort() == [19_170, 19_172]

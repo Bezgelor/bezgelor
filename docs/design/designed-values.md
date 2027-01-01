@@ -12185,7 +12185,7 @@ first; everything after them is ours and gives way to any recording of the event
   `quest/db_store.ex` `safely/2`. Status: designed (reliability).
 - **Quest Training dummies are credited by their room's script only.** Pressing
   F on or talking to M.A.C. or a Holo-Assailant doesn't heal or taunt it. Where:
-  `quest/objective_rules.ex` `@scripted_dummies`. Status: designed.
+  `scripts/combat_training_room.ex` (`credits:`), `Script.Registry.credited_unit?/1`. Status: designed.
 - **A heal reaches a living creature the caster cannot attack** (M.A.C. in the
   Combat Training Room); before, heals landed on players only. Where:
   `spell/support_effects.ex` `healable?/2`. Status: designed (#103). Its heals over

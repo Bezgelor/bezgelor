@@ -47,6 +47,10 @@ defmodule BezgelorWorld.Script do
   `BezgelorWorld.Quest.Foes` then does not turn them as the kill step opens (`Registry.scripted_turn?/1`): the script's
   `{:turn_foes, ...}` does.
 
+  A script that decides itself when a step about a unit counts (the unit is healed, or taunted) names the creatures:
+  `credits: [70_966, 70_968]`. Using one or talking to it then does no objective (`Registry.credited_unit?/1`); the
+  script's `{:advance_objective, ...}` does, and a kill of one still counts.
+
   Scripts are found at boot among the world app's modules
   (`BezgelorWorld.Script.Registry`); data-driven encounters come from the
   instance JSON (`BezgelorWorld.Script.Encounter`).
@@ -326,7 +330,7 @@ defmodule BezgelorWorld.Script do
 
   @doc false
   # The binding from `use` options:
-  # %{type, ids, kind, range, range_height, sweep, name, objectives, turns}.
+  # %{type, ids, kind, range, range_height, sweep, name, objectives, turns, credits}.
   def binding!(opts, module) do
     {type, ids} =
       case Enum.filter(opts, fn {k, _} -> k in @types end) do
@@ -352,7 +356,8 @@ defmodule BezgelorWorld.Script do
       sweep: Keyword.get(opts, :sweep, false) == true,
       name: Keyword.get(opts, :name, module |> Module.split() |> List.last()),
       objectives: List.wrap(Keyword.get(opts, :objectives, [])),
-      turns: List.wrap(Keyword.get(opts, :turns, []))
+      turns: List.wrap(Keyword.get(opts, :turns, [])),
+      credits: List.wrap(Keyword.get(opts, :credits, []))
     }
   end
 end

@@ -74,6 +74,13 @@ defmodule BezgelorWorld.Script.Registry do
   @spec scripted_turn?(term()) :: boolean()
   def scripted_turn?(creature_id), do: MapSet.member?(index().scripted_turns, creature_id)
 
+  @doc """
+  Is Creature2 `creature_id` a unit whose objectives a script credits itself (its `use` option `credits:`)? Using it or
+  talking to it then does no objective (`BezgelorWorld.Quest.ObjectiveRules`).
+  """
+  @spec credited_unit?(term()) :: boolean()
+  def credited_unit?(creature_id), do: MapSet.member?(index().credited_units, creature_id)
+
   @doc "Every binding, for the portal."
   @spec all() :: [binding()]
   def all, do: index().all
@@ -126,6 +133,12 @@ defmodule BezgelorWorld.Script.Registry do
           into: MapSet.new(),
           do: id
 
+    credited_units =
+      for module <- script_modules(),
+          id <- Map.get(module.__script__(), :credits, []),
+          into: MapSet.new(),
+          do: id
+
     %{
       all: all,
       by_key: Enum.group_by(all, &{&1.type, &1.id}),
@@ -133,7 +146,8 @@ defmodule BezgelorWorld.Script.Registry do
       ids: all |> Enum.group_by(& &1.type, & &1.id) |> Map.new(fn {t, ids} -> {t, MapSet.new(ids)} end),
       world_bosses: world_bosses,
       owned_objectives: owned_objectives,
-      scripted_turns: scripted_turns
+      scripted_turns: scripted_turns,
+      credited_units: credited_units
     }
   end
 

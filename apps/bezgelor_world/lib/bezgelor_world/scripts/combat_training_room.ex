@@ -21,7 +21,13 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
   The objectives credited are those of the Support Training quests whose
   TargetGroup holds the creature (`objective_ids/1`).
   """
-  use BezgelorWorld.Script, map: 3406, kind: :instanced_map
+  # M.A.C. (healing) and the Holo-Assailants (tanking), one creature row per
+  # faction and colour: the Exile rooms' 70967, 70975 and 71386, the Dominion
+  # rooms' 70966, 70968 and 71382.
+  @healers [70_966, 70_967]
+  @tankers [70_968, 70_975, 71_382, 71_386]
+
+  use BezgelorWorld.Script, map: 3406, kind: :instanced_map, credits: @healers ++ @tankers
 
   require Logger
 
@@ -45,12 +51,6 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
     :worldLocationsIdIndicator02,
     :worldLocationsIdIndicator03
   ]
-
-  # M.A.C. (healing) and the Holo-Assailants (tanking), one creature row per
-  # faction and colour: the Exile rooms' 70967, 70975 and 71386, the Dominion
-  # rooms' 70966, 70968 and 71382.
-  @healers [70_966, 70_967]
-  @tankers [70_968, 70_975, 71_382, 71_386]
 
   @doc """
   The training dummies (M.A.C. of the healing rooms, the Holo-Assailants of the

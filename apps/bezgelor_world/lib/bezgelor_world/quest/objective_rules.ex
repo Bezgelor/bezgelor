@@ -88,10 +88,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @virtual_collect 32
   @kill_creature2 46
 
-  # The Combat Training Room's dummies are credited by the room's script, not by
-  # pressing F on or talking to them (BezgelorWorld.Scripts.CombatTrainingRoom.dummies/0).
-  @scripted_dummies [70_966, 70_967, 70_968, 70_975, 71_382, 71_386]
-
   # VirtualCollect objectives whose unit drops the virtual item for the player to loot, rather than
   # counting the use itself (from recordings of the retail quest; docs/design/designed-values.md,
   # Quests, "Marauder pieces dropped as loot"): the Pantaloons from the Clothesline, the Gloves from the
@@ -321,20 +317,24 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here, nor is one that is a
   holdout (`BezgelorData.QuestHoldouts`): using a stone of "Sanctuary Enshrined" starts its defence, which does the step.
   The same goes for the step the player sees while hidden ones are the holdouts ("Light the Rations Flare", "Supply Drop").
+  Using or talking to a unit whose objectives a script credits (`BezgelorWorld.Script.Registry.credited_unit?/1`: the
+  dummies of the Combat Training Room) advances nothing either.
   """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
   def matches?(objective, event, groups) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
+      not script_credits?(event) and
       event_matches?(objective, event, groups) and
       not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id)) and
       not BezgelorData.QuestHoldouts.shown?(Map.get(objective, :id))
   end
 
-  defp event_matches?(_objective, {kind, creature_id}, _groups)
-       when kind in [:activate, :interact] and creature_id in @scripted_dummies,
-       do: false
+  defp script_credits?({kind, creature_id}) when kind in [:activate, :interact],
+    do: BezgelorWorld.Script.Registry.credited_unit?(creature_id)
+
+  defp script_credits?(_event), do: false
 
   defp event_matches?(%{id: id}, _event, _groups) when id in @mapjabbit_steps, do: false
 
@@ -1492,7 +1492,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   defp nothing_to_use?(creature_id, creature) do
     inert?(creature) and (Map.get(creature, :gossipSetId) || 0) == 0 and
-      not serves?(creature) and creature_id not in @scripted_dummies
+      not serves?(creature) and not BezgelorWorld.Script.Registry.credited_unit?(creature_id)
   end
 
   # A thing a gather step has the player pick up: Friendly To All, with nothing to use. `fightable?/3` holds
