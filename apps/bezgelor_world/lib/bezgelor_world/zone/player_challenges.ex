@@ -294,13 +294,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc """
   A player activated (used) a creature: ChecklistActivate, General, and Item/Collect challenge
   objects. The challenges in `except` are not advanced: the unit already counted for them for
-  this player (`Zone.Instance`, one count per unit).
+  this player (`Zone.Instance`, one count per unit). `unit_bit` is the unit's QuestChecklistIdx, when it has one.
   """
-  def activated(state, guid, creature_id, effect, except \\ [])
+  def activated(state, guid, creature_id, effect, except \\ [], unit_bit \\ nil)
 
-  def activated(state, guid, creature_id, effect, except) when is_integer(creature_id) do
+  def activated(state, guid, creature_id, effect, except, unit_bit)
+      when is_integer(creature_id) do
     update(state, guid, effect, fn p, now ->
-      ctx = ctx(state, guid, p)
+      ctx = state |> ctx(guid, p) |> Map.put(:unit_bit, unit_bit)
       except = ctx.elsewhere ++ except
       {s, out} = Challenge.event(p.challenges, activation(creature_id), now, ctx, except)
 
@@ -308,7 +309,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end)
   end
 
-  def activated(state, _guid, _creature_id, _effect, _except), do: state
+  def activated(state, _guid, _creature_id, _effect, _except, _unit_bit), do: state
 
   @doc """
   A player used a unit that gives a challenge (`Challenge.given_by/1`): it unlocks and starts. The caller

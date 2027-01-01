@@ -72,7 +72,8 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
         objectives = for id <- except, is_integer(id), do: id
         challenges = for {:challenge, id} <- except, do: id
         # A unit given its own checklist entry (an instance document's `quest_checklist_idx`, 0 to 31) marks that
-        # entry of the checklist objectives it counts for (`PublicEvent.credit/6`).
+        # entry of the checklist objectives it counts for (`PublicEvent.credit/6`), and of a ChecklistActivate
+        # challenge (`Challenge.event/5`).
         entry =
           case get_in(creature, [:spawn_def, :quest_checklist_idx]) do
             bit when is_integer(bit) and bit in 0..31 -> bit
@@ -82,7 +83,7 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
         state = PublicEvents.creature_used(state, guid, kind, cid, effect, objectives, entry)
 
         if kind == :activate,
-          do: PlayerChallenges.activated(state, guid, cid, effect, challenges),
+          do: PlayerChallenges.activated(state, guid, cid, effect, challenges, entry),
           else: state
 
       _ ->
