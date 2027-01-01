@@ -1386,8 +1386,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (`designed_credit_objective?/1`), which would switch the approach rule off for the step.
   @tower_loftite_crystal 11_205
   @crystallized_water 26_215
-  # Crystals a collection step is also done with, by jumping into them, though no column of the step names them.
-  @jump_crystals [@tower_loftite_crystal, @crystallized_water]
+  # "Collect spilled Loftite" (Denser than Diamonds, 6184 Exile and 6545 Dominion; 9562, 10160; GitHub #4527): a
+  # VirtualCollect whose reward pane (TargetGroup 8172) is the two crystals of Farside's crash site. They have nothing
+  # to press, and wear the models of the two above; the step's text does not say how they are collected.
+  @farside_loftite [28_229, 28_233]
+  # Crystals a collection step is done with by jumping into them, though its text does not say so.
+  @jump_crystals [@tower_loftite_crystal, @crystallized_water | @farside_loftite]
   @extra_credit_units %{
     12_905 => [{[:activate], 33_624}],
     # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
@@ -2494,9 +2498,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   def defeat_step?(_objective_id), do: false
 
   @doc """
-  Whether the creature is a crystal that a collection step is done with by jumping into it, though no column of the
-  step names it: the Loftite Crystals outside Exo-Lab 729 (4485) and the Crystallized Water of Silverscale Station
-  (8858, 8859).
+  Whether the creature is a crystal that a collection step is done with by jumping into it, though the step's text does
+  not say so: the Loftite Crystals outside Exo-Lab 729 (4485), the Crystallized Water of Silverscale Station
+  (8858, 8859) and the spilled Loftite of Farside (9562, 10160).
   """
   @spec jump_crystal?(non_neg_integer()) :: boolean()
   def jump_crystal?(creature_id), do: creature_id in @jump_crystals

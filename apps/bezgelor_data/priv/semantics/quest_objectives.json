@@ -2536,6 +2536,16 @@
      ],
      "issue": "#3428",
      "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@farside_loftite",
+     "ids": [
+      28229,
+      28233
+     ],
+     "issue": "4527",
+     "reason": "The two crystals of TargetGroup 8172, collected by jumping into them (Denser than Diamonds, 9562 and 10160): they have nothing to press and the step's text does not say how."
     }
    ],
    "next_experiment": "",

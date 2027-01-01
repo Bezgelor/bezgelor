@@ -7988,6 +7988,14 @@ first; everything after them is ours and gives way to any recording of the event
   the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
   found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
   `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
+- **The spilled Loftite of Farside is collected when jumped into** (2027-01-01, GitHub #4527). "Collect spilled Loftite
+  around the Dustrunner crash site" (Denser than Diamonds, 6184 Exile and 6545 Dominion, VirtualCollect 9562 / 10160, count
+  14) names the two crystals 28229 and 28233 in its reward pane (TargetGroup 8172). They have no activate spell or prompt,
+  and wear the models (display groups 24862 and 25769) of the crystals above and of the "Jump Collect" ones 11205; the step's
+  text does not say how they are collected, so nothing counted them. Passing through one counts one and it leaves that
+  player's view, on the terms above. Twenty of 28229 are sighted at the crash site, none of 28233. The sightings give
+  whole metres, so how far each hangs over the ground is not known. Where: `quest/objective_rules.ex` `@farside_loftite`.
+  Status: designed.
 - **A quest collectable with a prompt of its own is pressed** (issue #3753): a CollectableUnit (Creature2 CreationTypeEnum
   8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
   pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the
