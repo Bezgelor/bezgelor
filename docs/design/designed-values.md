@@ -9361,11 +9361,20 @@ first; everything after them is ours and gives way to any recording of the event
   one (they stand 0.2 to 5.9 m away; the 8 m are ours), or none follows: the fires of 6673 stand
   16 to 240 m from the fires the step counts and stay. Left out as well: three NPCs of 4944 44 to
   80 m from the recruits, gates on an objective that names no unit (4947, 5917, 6620) or is no
-  checklist (5627), a gate with a condition the server does not read, and the Power Conduits
-  45720 and 52383 of 8785, shown only once their bit is set although the step uses them. Where:
+  checklist (5627), and a gate with a condition the server does not read. Where:
   `zone/visibility_gates.ex` `checklist_gate/1`, `follower_gate/1`, `checklist_hidden/3`;
   `spell/prerequisite.ex` (type 94). Status: derived (the gates and the indices); designed (the
   8 m).
+- **"Undermining Operation" (8785): the right pattern of a Station Control Panel shuts down its three conduits** (#4197).
+  Basis: the client heads the window of the panels 45732 and 45733 "Shut Down Power Conduits" (421197), their spells end in
+  a server script of their own (Spell4Effects 103179, 129267: type 81, scripts 18218 and 18219) that no table holds, and
+  the steps are kills of three conduits (52373, 52384) whose gate 22777 is the quest accepted or achieved. The captured
+  conduits 45720 and 52383 have gates 22776 and 22782 (the quest not taken or completed, or their bit set), now read per
+  unit (`@whole_gates`), so they make way for the player's own. Ours: that one pattern does the whole step, also when
+  another player has just shut the conduits down; that a conduit can be destroyed as well; that the player's conduits
+  stand 1.1 m before the captured ones, toward the panel. Not built: the look of a conduit that is shut down. Where:
+  `Scripts.UnderminingOperation`, `tools/designed_spawns/generate.py` `CORRECTED_PLACES`, `zone/visibility_gates.ex`.
+  Status: derived (what the pattern does, the gates); designed (the rest).
 - **A unit's activation counts when its activate spell succeeds** (not when
   ClientActivateUnitCast arrives): the Activate effect (0x07) of a player's
   spell on a creature credits it, whichever way the spell was cast (the

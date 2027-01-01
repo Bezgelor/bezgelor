@@ -15135,16 +15135,16 @@
    "creature_id": 52373,
    "entity_type": 0,
    "position": [
-    -2058.163,
-    -658.761,
-    -2822.154
+    -2993.095,
+    -1171.424,
+    -2864.031
    ],
    "rotation": [
-    0.0,
+    -1.818921,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 389,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15152,24 +15152,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 45720 of Station Alpha, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 52373,
    "entity_type": 0,
    "position": [
-    -2058.163,
-    -658.352,
-    -2827.35
+    -2984.583,
+    -1171.479,
+    -2864.652
    ],
    "rotation": [
-    0.0,
+    0.554935,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 389,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15177,24 +15178,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 45720 of Station Alpha, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 52373,
    "entity_type": 0,
    "position": [
-    -2053.663,
-    -657.786,
-    -2824.752
+    -2991.027,
+    -1171.424,
+    -2857.023
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 389,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15202,24 +15204,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15744 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 45720 of Station Alpha, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 52384,
    "entity_type": 0,
    "position": [
-    -2059.383,
-    -658.878,
-    -2823.485
+    -2765.804,
+    -1154.624,
+    -2466.956
    ],
    "rotation": [
-    0.0,
+    -2.968955,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 410,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15227,24 +15230,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 52383 of Station Beta, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 52384,
    "entity_type": 0,
    "position": [
-    -2056.401,
-    -658.083,
-    -2827.74
+    -2766.892,
+    -1154.624,
+    -2469.789
    ],
    "rotation": [
-    0.0,
+    0.458189,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 410,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15252,24 +15256,25 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 52383 of Station Beta, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
    "creature_id": 52384,
    "entity_type": 0,
    "position": [
-    -2054.206,
-    -658.022,
-    -2823.03
+    -2762.681,
+    -1154.624,
+    -2468.373
    ],
    "rotation": [
-    0.0,
+    -1.63368,
     0.0,
     0.0
    ],
-   "area_id": 37,
+   "area_id": 410,
    "display_info": 22855,
    "faction1": 234,
    "faction2": 234,
@@ -15277,8 +15282,9 @@
    "respawn_time_ms": 60000,
    "quest_id": 8785,
    "role": "kill",
-   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3)",
-   "provenance": "derived"
+   "basis": "objective 15761 marker WorldLocation2 47590 (kill of 3); corrected by hand: 1.1 m in front of the captured Power Conduit 52383 of Station Beta, which the client shows once this one is shut down (#4197)",
+   "provenance": "derived",
+   "keep_height": true
   },
   {
    "world_id": 22,
