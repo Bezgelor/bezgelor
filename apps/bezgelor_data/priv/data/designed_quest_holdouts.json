@@ -4159,6 +4159,34 @@
    },
    "provenance": "derived",
    "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 85] (2015), https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1726 (28:46 to 31:10; lost once and won), and Kaos Sverige (2015), https://www.youtube.com/watch?v=RNgAII7nko8&t=1006 (16:46). Using Harlock's gun (43720, a cast of 2 s) starts it, and Corporal Harlock (27395, \"BOSS!\" in the window) comes at once, the event's time being 0; he speaks about 1 s later (text 404653, \"You don't... remember me?\"). His death is the victory. The gun stays where it is, during and after it, and after a lost fight is used again. He comes from WorldLocation2 35753, 23 m off: a row beside the place that no table of the client names, on the side the recording shows him come from. Specialist Smallgrove, who walks with the player in the recording, is not here: she stands in the camp."
+  },
+  {
+   "objective_id": 9972,
+   "quest_id": 6463,
+   "name": "Showdown With Paxton",
+   "start": {
+    "on": "use",
+    "creature_id": 43729
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "points": {
+    "35772": [3945.073, -666.685, -6548.333]
+   },
+   "waves": [{"boss": 29321, "spawns": [[29321, 1, "35772"]]}],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 29321, "text_id": 404666, "at_ms": 1000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=6450 (1:47:30 to 1:47:42): the Dominion's twin of \"Showdown With Harlock\" (6159). Using Paxton's flamethrower (43729, a cast of 2 s) starts it and Private Paxton (29321, \"BOSS!\") comes at once, from WorldLocation2 35772, as at the Exiles' place. That he speaks (text 404666) about 1 s later is taken from Harlock."
   }
  ]
 }

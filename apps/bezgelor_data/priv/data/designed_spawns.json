@@ -76756,6 +76756,31 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 43729,
+   "entity_type": 10,
+   "position": [
+    3935.78,
+    -666.958,
+    -6528.213
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1423,
+   "display_info": 23882,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 6463,
+   "role": "activate",
+   "basis": "WorldLocation2 35768, the marker of the step this flamethrower begins (\"Q6463 Holdout Flag\"); the archive saw it there under the name it shares with the Exiles' (43720)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 29360,
    "entity_type": 0,
    "position": [

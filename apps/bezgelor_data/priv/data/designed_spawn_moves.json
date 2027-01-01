@@ -1225,6 +1225,18 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 43720,
+   "from": [
+    3935.0,
+    -666.5,
+    -6528.0
+   ],
+   "retire": true,
+   "label": "Flamethrower (quest 6463, Showdown With Paxton), the Exiles' at the Dominion's place",
+   "basis": "derived: the archive keys a unit by its name, and the two quests' flamethrowers share one; the Dominion's, 43729, stands here (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
    "creature_id": 38704,
    "from": [
     4270.0,
@@ -1258,6 +1270,18 @@
    "retire": true,
    "label": "Corporal Harlock (quest 6159, Showdown With Harlock), the archive's sight of the one who is fought",
    "basis": "derived: the archive keys a unit by its name; the Harlock of the fight is 27395, and comes when the gun is used. A recording shows the gun with nobody beside it (https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1725). The quest Meet the Team (6149) speaks with 27369 at Arcanus Base, where it stays."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 29320,
+   "from": [
+    3937.0,
+    -667.0,
+    -6529.0
+   ],
+   "retire": true,
+   "label": "Private Paxton (quest 6463, Showdown With Paxton), the archive's sight of the one who is fought",
+   "basis": "derived: the archive keys a unit by its name; the Paxton of the fight is 29321, and comes when the flamethrower is used. A recording shows it with nobody beside it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=6451). The quest Meet the Team (6453) speaks with 29320 at Arcanus Base, where it stays."
   }
  ]
 }
