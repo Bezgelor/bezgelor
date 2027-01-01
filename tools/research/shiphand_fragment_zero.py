@@ -150,7 +150,7 @@ for key, cid, a, obj, nm in protos:
 b.add(4, 67931, wl(48726), 0.0, basis='Objective 4432 "Search Crewmate Syrus\' corpse" (TargetGroup 12264 = Creature2 67931) at WorldLocation2 48726 (derived)', prov='derived')
 # The panels: objective 4635's QuestDirection 2346 points at exactly three places (and the wing's door 49230 from outside).
 PANELS = [49354, 49355, 49356]
-PANEL_MEASURED = {49354: [10245.36, -824.38, -6270.26], 49356: [10437.25, -839.6, -6220.31]}  # the anchor lies in the wall: measured in game in front of it
+PANEL_MEASURED = {49354: [10245.36, -823.91, -6270.26], 49356: [10437.25, -839.6, -6220.31]}  # the anchor lies in the wall: measured in game in front of it (the height of the first is its anchor's: the panel reaches 1.38 m below its origin and the floor is at -825.39)
 for a in PANELS:
     p = PANEL_MEASURED.get(a, wl(a))
     b.add(4, 68856, p, facing(wl(a), wl(48726)), basis='Objective 4635 "Deactivate all of the Facility Defense Control Panels inside the Biomatics Chamber" (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); '
