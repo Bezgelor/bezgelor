@@ -28,7 +28,8 @@ Dated 2026-11-10. The instance runs this builds on: [instances-15-20.md](instanc
      only Drokk uses the form.
 * **One open finding, not fixed:** Security Chief Kondovich's cry when pulled (the yell action of his `on_aggro`) ran in the zone
   (the script log has it) but no ServerChat reached any of the five clients in two runs. The same yell in a zone test sends the
-  packet. The cause was not found within the time box; the test does not assert it.
+  packet. The cause was not found within the time box; the test does not assert it. The yell is gone since: the client says
+  his lines itself ([creature-lines.md](creature-lines.md)).
 * **What stays simulator-only or zone-only and why:** the interrupts (the clients cast no abilities), kill times, the veteran mode,
   the abilities that need a long fight (Stormtalon's Lightning Storm at five Static Charge stacks, Aethros's second cycle), the
   other 22 Siege bosses and the War of the Wilds Chieftain. See the per-instance sections and "Still not over the wire".
@@ -109,7 +110,7 @@ Sources: NexusForever's captured spawns (reference for the rooms); the PE781 Spe
 
 | Boss | Abilities in the data | Cast over the wire | Zone test | Gap |
 |---|---|---|---|---|
-| Security Chief Kondovich (71287) | Security Sweep 87229; a cry when pulled and at death (Creature2ActionText 1099) | Security Sweep with damage | yes | **open**: the cry did not reach the clients (see the summary) |
+| Security Chief Kondovich (71287) | Security Sweep 87229 (his cries, Creature2ActionText 1099, are the client's) | Security Sweep with damage | yes | none found |
 | Insane Crew Chief (71467) | none (no Spell4 row names the Zarkhov crew; the data says so); cries only | not run: nothing to cast | yes | none to test; inventing a kit is out of scope |
 | Katja Zarkhov (71037) | Etheric Burst 81986 (a portal, 71132, on a player); at 50% the transformation 81706 and Ravenous Burst 82855 | Etheric Burst from the portal, the portal shown; the transformation and Ravenous Burst, which has no damage of its own (knockback and crowd control): a group member is knocked down (ServerEntityCCStateSet) | yes | the threshold (half health) is a guess |
 

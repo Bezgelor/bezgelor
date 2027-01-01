@@ -7837,14 +7837,6 @@
        }
       },
       {
-       "yell": [
-        441334,
-        562505,
-        562506,
-        562507
-       ]
-      },
-      {
        "despawn": "bombs_1"
       },
       {
@@ -8388,7 +8380,7 @@
        "provenance": "guess"
       }
      ],
-     "text_basis": "Creature2ActionText 736 (derived): the death lines; the table says 100%"
+     "text_basis": "Creature2ActionText 736 (derived): the client says his death and kill lines itself (100% chance), so no yell here"
     },
     "provenance": "guess"
    },
@@ -9824,14 +9816,6 @@
        "data": {
         "boss": "trogun"
        }
-      },
-      {
-       "yell": [
-        441396,
-        441397,
-        441398,
-        441399
-       ]
       }
      ],
      "on_reset": [
@@ -9853,14 +9837,6 @@
        "data": {
         "boss": "trogun"
        }
-      },
-      {
-       "yell": [
-        441340,
-        441400,
-        441401,
-        441402
-       ]
       },
       {
        "despawn": "spheres"
@@ -10056,7 +10032,7 @@
        "provenance": "guess"
       }
      ],
-     "text_basis": "Creature2ActionText 737 (derived); the opening line is client text 470862 \"The air becomes charged with exanite!\" (derived)"
+     "text_basis": "Creature2ActionText 737 (derived): the client says his pull, death (100%) and kill lines (70%) itself, so no yell here; the opening line is client text 470862 \"The air becomes charged with exanite!\" (derived)"
     },
     "provenance": "guess"
    },

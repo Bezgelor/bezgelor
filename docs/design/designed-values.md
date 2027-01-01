@@ -8440,7 +8440,7 @@ first; everything after them is ours and gives way to any recording of the event
     cocoon was 0.8 to 1.0 s after it opens, while it bursts (sent as the cocoon opens, they are seen
     0.8 s later in the client, so nothing is waited for); at the hand-in he fades out, and not half a second later his
     parting line stands over the same place; about 4 s after the hand-in he runs past the player towards the way out; Syra, Queen of the Direweb (54977), speaks as
-    the fight starts (615344) and as she dies (615349).
+    the fight starts (615344) and as she dies (615349), which the client does itself ([creature-lines.md](creature-lines.md)).
   - Derived: the way up: the ball's spell (62633) counts the use and signals the server's script, and moves
     nobody; Web Slinging (61382, "Q9191") has the
     thread, a cast of 500 ms and a ForcedMove of 2000 ms to a unit of target group 8438, the ball 54984, of which four
@@ -10998,7 +10998,7 @@ first; everything after them is ours and gives way to any recording of the event
     for her and 3 to 9 m for the attackers, seen on their way: derived.
   - Designed: that the attackers of a wave stand 3 m apart (3.4 m in the first); that Polovic stands up at the end and,
     unless another run has begun, goes back to her place 2 s after it, lost or won, and turns as she stood there; that
-    she runs the 6 m to where she kneels at 8 m/s; that Demetra speaks 0.75 s after her wave comes; that a lost one
+    she runs the 6 m to where she kneels at 8 m/s; that a lost one
     starts again when a player whose "Speak with Alchemist Polovic" (12902) is done stands at the root, as for the charge
     of "Ravenous Dusk"; that her copy appears turned to the root, as she knelt; that the attackers turn back 125 m
     from where their fight began (80 m and the 45 m from the root to the farthest point they come from), not at 80 m.
@@ -11006,7 +11006,8 @@ first; everything after them is ours and gives way to any recording of the event
     the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
     yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,
     is left out: its row (53030, "Personal") is an object, and the client did not move it.
-  - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
+  - Swordmaiden Demetra's two lines (306326 as she attacks, 306327 as she falls) are said by the client itself, by her
+    Creature2ActionText row 237 ([creature-lines.md](creature-lines.md)), so the record has neither: reference.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
 - **Quest holdout "Striking Morale" (2026-12-17, #1741):** the defence at the top of the Focus of Air Control Site (4805,
@@ -11252,7 +11253,7 @@ first; everything after them is ours and gives way to any recording of the event
     8 m/s; that he calls 15 m beyond the range he spoke at, and follows again at 60 m; that he reminds after 30 s; that
     after a lost holdout, or once his player is let go from one (80 m), he cloaks and follows again unless he had gone to
     work; that he cries for help as well for a player who comes into a holdout that runs; that the assassin (57049)
-    comes 2.5 s after the crystals' wave is announced, 0.1 s before its line.
+    comes 2.5 s after the crystals' wave is announced (the client says its line as its fight starts).
   - He follows by the vanity pets' rule ("Vanity pet follow" below), but looks at his player every 0.5 s and takes 0.6 s
     for a leg, so that he stays nearer to a player who runs than a pet does: designed.
   - The Exiles' quest (9176, steps 16595 and 18186, events 596 and 597) is his mirrored: Specialist Trinette (54690), the
@@ -12828,9 +12829,9 @@ first; everything after them is ours and gives way to any recording of the event
   otherwise. The client's Creature2 table has no column for an aggro range. Trilius and Moris are held from the start of
   Divide and Conquer (57345) to its last phase, **13.5 s** (the sum of its SpellPhase delays; the hold is set to **14 s**
   and ends with the cast); its rows on them (136954, 136955) last 10 s from the end of the 2 s cast bar. In the recording he
-  is still under when he dies 5.7 s after going down. The lines of Trilius, Furlo and Lucy are the client's
-  (Creature2ActionText 470, 978 and 977, 100 %). Where: `ObjectiveRules.fight_steps/0`, `BezgelorWorld.Scripts.FightStep`.
-  Status: reference (the reach for the step of Trilius, Moris and Lucy, the lines), derived (the rule of the step, the 13.5
+  is still under when he dies 5.7 s after going down. The client says the lines of Trilius, Furlo and
+  Lucy itself ([creature-lines.md](creature-lines.md)). Where: `ObjectiveRules.fight_steps/0`, `BezgelorWorld.Scripts.FightStep`.
+  Status: reference (the reach for the step of Trilius, Moris and Lucy), derived (the rule of the step, the 13.5
   s), designed (the rest, among it the 10 m at which a unit goes for a player).
 - **The hidden alcoves of "Light at the End"** (2026-12-23, GitHub #2548; 17909 and 17910). Their marker is the cave's
   mouth, the catch-all entry of their QuestDirection; they are done at the direction's first location, on the edge of the
@@ -16837,9 +16838,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   fight, nor while a player, alive or dead, is within 9 m of its middle (our choice, just over the 8.6 m above; it
   looks again every 5 s). While a field stands its creature cannot be targeted, hurt or pulled and notices nobody (our
   choice, from the quest's text, "so you can penetrate their force fields"; no recording shows an attack through a
-  standing field). The two speak the lines of their Creature2ActionText rows (960, 961) as a fight starts and as they
-  die, in a bubble and not in the chat (reference: the rows and the 2017 recording). Where:
-  `scripts/containment_fields.ex`. Status: reference (the times seen, the lines) / designed (75 s, 9 m, the immunity).
+  standing field). The client says what they have for the start of a fight and for their death itself, in a bubble and
+  not in the chat, as the 2017 recording shows ([creature-lines.md](creature-lines.md)). Where:
+  `scripts/containment_fields.ex`. Status: reference (the times seen) / designed (75 s, 9 m, the immunity).
 - **Cages of Big Game Hunters** (2026-12-23, issue 3228). The four fields of "Big Game Hunters" (8583; 51713, 51827,
   51828, 51829 round 51818, 43075, 51819, 51823) follow the rule of the containment fields above: each stands 21 to 24
   m from its Cage Override Console (51715, 51824, 51825, 51826), whose spells (53045 to 53048) signal the units within
@@ -26334,10 +26335,11 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
 - **No expedition boss has an enrage.** Basis: no source gives a time limit
   (the 20 minute medal is the clock). The format supports one (`enrage`). Where:
   `EncounterSpec`. Status: designed.
-- **Bosses always speak the lines of their Creature2ActionText (one of the
-  four at random on the pull and on death), where the table gives a 40% or 50%
-  chance (Rorgh: 100%); kill lines are not said.** Where: the `on_aggro` and
-  `on_death` of the scripts; `Script.Actions` (text lists). Status: designed.
+- **Bosses' scripts do not say the lines of their Creature2ActionText (pull,
+  death, kill).** Basis: the client says them itself, by the table's chance
+  ([creature-lines.md](creature-lines.md)); until 2026-12-23 five bosses' scripts
+  said them as well, always. Where: no `yell` of them in `on_aggro` and
+  `on_death`. Status: from the client.
 - **The veteran creature rows (Kondovich 71288, Katja 71039, Crew Chief 71472,
   Hive Queen 69078) are bound to the same script; the veteran Etheric Burst
   (Spell4 82773) is not swapped in.** Basis: the Prime expeditions are not
@@ -28748,7 +28750,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   Basis: derived (29487 "Administering Medicine - W1232 Shiphand infestation - Quest Spell": 2 s, 3 m, a heal, cast group = 231's target group 2333, target prerequisite 7406 = has aura 29516; the shortcut's reason 3 from the client, PublicEventObjective:GetSpell 0x14068dc10), reference (the button on the tracker and the yellow haze: retail screenshots), guess (that every player of the group gets it, not only the one who took the supplies). Status: designed.
 - **Infestation's Lumbering Parasites (229) come seven seconds after the medical supplies, at six places measured on retail (four walking back and forth at 2 m/s); each healed contaminated shiphand bursts and lets out a Lashing Horror and two Scuttling Shredders (shredders only swing: retail footage shows them with no telegraph); the Cargo Dock's vent lets out a Lashing Horror when a player passes and closes again a minute later for the next (`Scripts.InfestationShip`). The bosses (Cyclopean Parasite, Lashing Fiend) and their ground hazards deal retail damage (scale 1.0, not the dungeons' 0.08), and the guessed free horror and shredder packs of the way back are gone.**
   Basis: reference (the time, the places, the adds and their delay, the vent's minute, the too soft boss damage: a community tester on retail), guess (the walking speed). Status: designed.
-- **Infestation after the medical supplies (`Scripts.InfestationShip`, retail timings from a video): Tolben's "we have meds" at once, a camera shake (Spell4 33672) at +6.0 s, the parasites at +7.4 s, the lights down (FullScreenEffect 19, designed) from +8.7 s for 6 s, Tolben's "something's moving behind the bulkheads" at +11.7 s; a healed shiphand bursts into flesh 1.4 s after the heal (Administering Medicine's own Damage row, physical, 1.5 s after the cast, lands on the friendly shiphand: `Spell.Caster` @friendly_damage_spells; the client shows the killing blow as giblets, FinishingMoveDeathVisual), its adds stand 0.3 s later. Ensign Bardlet (22686) speaks to the first player within 10 m (guess) and is killed by the parasite by the medbay door when the parasites come.** Basis: reference (order and times), designed (the dark, the 10 m). Status: designed.
+- **Infestation after the medical supplies (`Scripts.InfestationShip`, retail timings from a video): Tolben's "we have meds" at once, a camera shake (Spell4 33672) at +6.0 s, the parasites at +7.4 s, the lights down (FullScreenEffect 19, designed) from +8.7 s for 6 s, Tolben's "something's moving behind the bulkheads" at +11.7 s; a healed shiphand bursts into flesh 1.4 s after the heal (Administering Medicine's own Damage row, physical, 1.5 s after the cast, lands on the friendly shiphand: `Spell.Caster` @friendly_damage_spells; the client shows the killing blow as giblets, FinishingMoveDeathVisual), its adds stand 0.3 s later. Ensign Bardlet (22686) speaks to the first player within 10 m (guess) and is killed by the parasite by the medbay door 1.5 s after the parasites come (a guess); his last words are the death lines of his Creature2ActionText row 377, which the client says itself.** Basis: reference (order and times), designed (the dark, the 10 m). Status: designed.
 - **Infestation's vents: beside each a group of three (guess) Lashing Horrors and Scuttling Shredders at random, at most two shredders (retail); the contamination is the client's hazard 51 (meter 100, +2.5 every 0.5 s within 12 m of an open vent, -10 away, at 100 Bio Contamination 42376, and once a run per player three more of the vents' kind at them).** Basis: reference (the table, the rise and fall timed on retail), guess (12 m, three a group, the three at 100: a community tester's impression, no table names it). Status: designed.
 - **Infestation's Cyclopean Parasite (`Scripts.InfestationCyclopean`): Divide and Conquer (57345), cast once at 25 % health (retail), brings its three Spawnlings (53325) at its three telegraphs (8362-8364) 0.8, 1.05 and 1.3 s after the cast, and the boss stays in the ground, unhurt, casting nothing, until they are dead (retail); it is cast once (casting it again to keep the boss down showed its telegraphs again: a client test). Splattering Slime (57008, multiphase, phases 1, 4 and 7 at 2000, 3125 and 4250 ms): half a turn while the circle charges, then 2.75, 2.75 and 3.5 turns (retail video), an invisible unit (56572) casts 57129 where the boss stands at each, and after the first two the boss steps 7 m towards its target in 450 ms; the spell's own Proxy and ForcedMove rows do nothing for this creature (`scripted_proxies`, `scripted_moves`: the ForcedMove rows took it 15 m back and turned it half a turn); the encounter's leash 200 m. Burrowing Assault (38501) is cast by the boss itself at a random player, which it is put beside at 2000 ms (`scripted_moves`: the server's blended move slid it under its circle).** Basis: derived (SpellPhase times, the telegraphs), reference (three circles in a line, the turns, the Spawnlings and the boss staying down: retail screenshot, retail video and a community tester), designed (the 7 m steps and their time, the 200 m leash). Status: designed.
 - **Infestation's infested cargo (veteran, `Scripts.InfestationShip`): each of the six Cargo Containers (Creature2 69877, objective 4699) is infested with a chance of one in two, drawn when it is tagged. At the end of the two seconds of the cast a story panel (Default, 5 s) says "Cargo successfully tagged for pickup." (LocalizedText 655891) or "The cargo was infested by a creature!" (655892); out of an infested one come a Lashing Terror (69023), at the container, and a Lashing Horror (69021), about 4 m to the side of it, which attack. An infested container counts for 4699 like any other, and each answers once. Everyone in the mission sees the panel.**

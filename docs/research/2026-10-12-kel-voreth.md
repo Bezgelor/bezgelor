@@ -31,9 +31,9 @@ used. Casts, cooldowns, telegraphs, coefficients, the interrupt armor spell of
 Drokk (39292) and the Moment of Opportunity spells of Drokk (39290, 7 s
 Vulnerability) and Trogun (51596, 3.5 s) are the spells' own. The guides give
 the phases and the rotation; the cadence, first casts and geometry are ours.
-Creature2ActionText 736 (Drokk's death lines) and 737 (Trogun's pull, kill and
-death lines), and the client texts "Grond has a nasty itch!", "Grond goes into
-a murderous frenzy!" and "The air becomes charged with exanite!" are used.
+The client texts "Grond has a nasty itch!", "Grond goes into a murderous frenzy!"
+and "The air becomes charged with exanite!" are used. The lines of Creature2ActionText
+736 (Drokk) and 737 (Trogun) are the client's to say ([creature-lines.md](../design/creature-lines.md)).
 
 ## Engine additions (small, additive)
 

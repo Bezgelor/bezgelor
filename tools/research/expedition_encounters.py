@@ -75,8 +75,6 @@ KONDOVICH = {
         'encounter': {
             'leash_range': 60.0,
             'auto_attack': True,
-            'on_aggro': [{'yell': [706591, 706592, 706593, 706599]}],
-            'on_death': [{'yell': [706594, 706595, 706596, 706598]}],
             'phases': [
                 {'id': 1, 'health_below': 100, 'label': 'derived',
                  'basis': 'one phase: the tables have no health thresholds for Kondovich'},
@@ -86,7 +84,7 @@ KONDOVICH = {
                         label='derived (spell, telegraph) / guess (first cast, repeat)',
                         basis='Spell4 87229 cooldown 10000 ms plus the 9000 ms whirlwind of 87230 = a whirlwind every 19 s at best, rounded to 20 s; the first at 9 s after the pull (the length of one whirlwind) is a guess. Cast on himself: the telegraph circle[10] is placed on the caster'),
             ],
-            'text_basis': 'Creature2ActionText 1099 "Ravenous Mordesh" (derived): the table says 40% chance per line; the boss always speaks (designed, designed-values.md)',
+            'text_basis': 'Creature2ActionText 1099 "Ravenous Mordesh" (derived): the client says his pull, death and kill lines itself (40% chance), so no yell here (designed-values.md)',
         },
     },
 }
@@ -105,14 +103,12 @@ CREW_CHIEF = {
         'encounter': {
             'leash_range': 50.0,
             'auto_attack': True,
-            'on_aggro': [{'yell': [719005, 719006, 719007, 719013]}],
-            'on_death': [{'yell': [719030, 719031, 719033, 719037]}],
             'phases': [
                 {'id': 1, 'health_below': 100, 'label': 'derived',
                  'basis': 'one phase: no thresholds in the tables'},
             ],
             'abilities': [],
-            'text_basis': 'Creature2ActionText 1103 (derived), shared by the Zarkhov Medic, Engineer and Crew Chief',
+            'text_basis': 'Creature2ActionText 1103 (derived), shared by the Zarkhov Medic, Engineer and Crew Chief: the client says the lines itself (50% chance), so no yell here',
         },
     },
 }
@@ -205,8 +201,6 @@ RORGH = {
         'encounter': {
             'leash_range': 50.0,
             'auto_attack': [32867, 32868],
-            'on_aggro': [{'yell': [253288, 253289, 253290, 253291]}],
-            'on_death': [{'yell': [253292, 253293, 253294, 253295]}],
             'phases': [
                 {'id': 1, 'health_below': 100, 'label': 'guess',
                  'basis': 'the captures show no phase change; all abilities from the pull'},
@@ -222,7 +216,7 @@ RORGH = {
                 ability('Overpower', 49410, 15000, 20000, 'target', jitter_ms=2000,
                         label='reference (spell) / guess (cadence)', basis='Spell4 49410 has no cooldown; 20 s is a guess'),
             ],
-            'text_basis': 'Creature2ActionText 44 (derived): 100% chance per line in the table, so he always speaks',
+            'text_basis': 'Creature2ActionText 44 (derived): 100% chance in the table; the client says the lines itself, so no yell here',
         },
     },
 }

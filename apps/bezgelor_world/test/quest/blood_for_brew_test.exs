@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.SecretRock
   alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat, VisibilityGates}
 
@@ -36,13 +37,18 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
   @upper {1287.9, -919.3, 4266.7}
   @lower {1261.6, -946.5, 4303.3}
 
+  # Mek's Creature2ActionText row, 532: as a fight starts, as he dies, over a player he killed. The client says them
+  # itself (docs/design/creature-lines.md).
+  @his [385_664, 385_665, 385_666, 385_667, 385_668, 385_669]
+
+  defp his(texts), do: Enum.filter(texts, &(&1 in @his))
+
   defp start do
     start_zone(
       world_id: 1061,
       instance_id: 873_642_000 + System.unique_integer([:positive]),
       scripts: [
         {:map, :all, SecretRock, nil},
-        {:map, :all, SecretRock.Victim, nil},
         {:creature, [@mek], SecretRock.Mek, nil}
       ],
       load_timeout: 240_000
@@ -78,18 +84,11 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
 
   defp objectives(id, quest), do: Enum.find(MemoryStore.load(id), &(&1.id == quest)).objectives
 
-  # The next line spoken in a bubble.
-  defp await_line do
-    receive do
-      {:sent, :server_story_text_unit, data, :ok} ->
-        {:ok, text_id, _} = PacketReader.read_uint32(PacketReader.new(data))
-        text_id
-
-      {:sent, _opcode, _data, verdict} ->
-        assert verdict == :ok
-        await_line()
-    after
-      15_000 -> flunk("no line was spoken")
+  # What the server had somebody say in a bubble within a second: the text ids.
+  defp bubbles do
+    for {:server_story_text_unit, data} <- collect_packets_for(1_000) do
+      {:ok, text_id, _} = PacketReader.read_uint32(PacketReader.new(data))
+      text_id
     end
   end
 
@@ -148,7 +147,7 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
     assert script_errors(zone) == []
   end
 
-  test "Mek walks about his lab, and shouts as a fight starts and as he dies" do
+  test "Mek walks about his lab, and is given none of the lines the client says for him" do
     zone = start()
     {id, player} = visit(zone, 7176, 166, {1246.0, -945.3, 4362.0})
 
@@ -158,7 +157,7 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
     assert length(ai.patrol_waypoints) == length(SecretRock.Mek.round())
 
     assert {:ok, :damaged, _} = damage(zone, mek, player, 10)
-    assert await_line() in SecretRock.Mek.lines().fight
+    assert his(bubbles()) == []
 
     # His fight as it first reaches the player: Bad Weather is up before all else, at a time chance never gives.
     fresh = [:ability_ready, :ability_last_at, :next_attack_at, :casting_until, :move]
@@ -182,16 +181,17 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
     assert Enum.all?(c.ability_ready, fn {id, at} -> id == 55_371 or at >= t + low end)
 
     assert {:ok, :killed, _} = damage(zone, mek, player, 100_000_000)
-    assert await_line() in SecretRock.Mek.lines().death
+    assert his(bubbles()) == []
     # (the rock is optional: the kill alone does the quest)
     assert eventually(fn -> Enum.at(objectives(id, 7176), 1) == 1 end, 3_000)
   end
 
-  test "Mek speaks over a player he killed, and another killer does not" do
+  test "Mek is given no line over a player he killed, as another killer is not" do
+    map = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
+
     # (34875: a Gargleblast Shooter)
-    for {unit, lines} <- [{@mek, [385_668, 385_669]}, {34_875, []}] do
-      zone =
-        start_zone(scripts: [{:map, :all, Killer, unit}, {:map, :all, SecretRock.Victim, nil}])
+    for unit <- [@mek, 34_875] do
+      zone = start_zone(scripts: [{:map, :all, Killer, unit} | map])
 
       assert [%{entity: %{guid: guid}}] = creatures_of(zone, unit, {0.0, 0.0, 0.0})
 
@@ -203,13 +203,7 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
 
       assert_action(zone, {:hurt, ^victim, _, ^guid}, 3_000)
       Process.sleep(300)
-      said = for {_, {:say, ^guid, {:line, id}}} <- actions(zone), do: id
-
-      if lines == [],
-        do: assert(said == []),
-        else: assert(match?([id] when id in [385_668, 385_669], said))
-
-      assert script_errors(zone) == []
+      assert for({_, {:say, ^guid, _} = said} <- actions(zone), do: said) == []
     end
   end
 
@@ -235,24 +229,11 @@ defmodule BezgelorWorld.Quest.BloodForBrewTest do
   end
 
   test "the scripts are bound to the world and to Mek" do
-    for module <- [SecretRock, SecretRock.Victim],
-        do: assert(List.keymember?(BezgelorWorld.Script.Registry.lookup(:map, 1061), module, 0))
-
-    assert List.keymember?(
-             BezgelorWorld.Script.Registry.lookup(:creature, @mek),
-             SecretRock.Mek,
-             0
-           )
+    assert List.keymember?(Registry.lookup(:map, 1061), SecretRock, 0)
+    assert List.keymember?(Registry.lookup(:creature, @mek), SecretRock.Mek, 0)
   end
 
-  test "his lines are texts of the client, and his spells are his own" do
-    assert %{death: [385_667], victim: [385_668, 385_669]} = SecretRock.Mek.lines()
-
-    for text <- SecretRock.Mek.lines() |> Map.values() |> List.flatten() do
-      assert {:ok, line} = BezgelorData.get_text(text)
-      assert byte_size(line) > 0
-    end
-
+  test "his spells are his own" do
     # Bad Weather comes first, as in both recordings, and waits as long as a first ability does.
     assert BezgelorData.CreatureAbilities.opens(@mek) == 55_371
     abilities = CreatureAbilityRotation.for_creature(@mek, CreatureCombat.auto_attacks(@mek))

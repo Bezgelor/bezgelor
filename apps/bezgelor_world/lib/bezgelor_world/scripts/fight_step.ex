@@ -24,8 +24,8 @@ defmodule BezgelorWorld.Scripts.FightStep do
   would act again 5 s after the start. In ruuZRgLYlWQ Trilius goes under at 15:38 and is still there when he dies, at
   15:43.7: he can be hurt meanwhile.
 
-  The lines are the client's (Creature2ActionText of the creature's row: 470 for Trilius, 978 for Furlo, 977 for Lucy,
-  each with a chance of 100 %), Furlo's and Lucy's over a player they killed too (`FightStep.Victim`); Moris has none.
+  What they say as a fight starts, as they die and over a player they killed the client says itself
+  (Creature2ActionText, docs/design/creature-lines.md).
   """
   use BezgelorWorld.Script, creature: [39_407, 49_825, 54_406, 53_200], range: 10.0
 
@@ -41,11 +41,6 @@ defmodule BezgelorWorld.Scripts.FightStep do
   @divide 57_345
   @under_ms 14_000
   @reach %{39_407 => 10.0, 49_825 => 10.0, 54_406 => 8.0, 53_200 => 8.0}
-  @lines %{
-    39_407 => %{fight: 368_838, death: 368_842},
-    54_406 => %{fight: 582_488, death: 582_487},
-    53_200 => %{fight: 582_479, death: 582_480}
-  }
 
   @impl true
   def on_enter_combat(_target, _ctx), do: [{:timer, :aware, @aware_ms}]
@@ -79,14 +74,7 @@ defmodule BezgelorWorld.Scripts.FightStep do
   end
 
   @impl true
-  def on_timer(:aware, _data, ctx) do
-    case Context.owner(ctx) do
-      %{in_combat?: true} = owner -> line(owner, :fight) ++ look(owner, ctx)
-      _ -> :ok
-    end
-  end
-
-  def on_timer(:look, _data, ctx) do
+  def on_timer(name, _data, ctx) when name in [:aware, :look] do
     case Context.owner(ctx) do
       %{in_combat?: true} = owner -> look(owner, ctx)
       _ -> :ok
@@ -120,9 +108,7 @@ defmodule BezgelorWorld.Scripts.FightStep do
   def on_reset(_ctx), do: {[{:cancel_timer, :up}], %{under?: false}}
 
   @impl true
-  def on_death(_killer, ctx) do
-    {[{:cancel_timers} | ctx |> Context.owner() |> line(:death)], %{under?: false}}
-  end
+  def on_death(_killer, _ctx), do: {[{:cancel_timers}], %{under?: false}}
 
   # Whoever is near and has the step open; looked at again while the fight lasts.
   defp look(%{creature_id: unit, position: at}, ctx) do
@@ -151,35 +137,4 @@ defmodule BezgelorWorld.Scripts.FightStep do
   end
 
   defp open?(_log, _quest_id, _step), do: false
-
-  defp line(%{creature_id: unit}, moment) do
-    case @lines do
-      %{^unit => %{^moment => text_id}} -> [{:say, :self, {:text_id, text_id}}]
-      _ -> []
-    end
-  end
-
-  defp line(_owner, _moment), do: []
-end
-
-defmodule BezgelorWorld.Scripts.FightStep.Victim do
-  @moduledoc """
-  What a unit of `BezgelorWorld.Scripts.FightStep` says over a player it killed (Creature2ActionText, `OnKill`; the text of
-  Trilius' row is empty).
-  """
-  use BezgelorWorld.Script, map: 1061
-
-  alias BezgelorWorld.Script.Context
-
-  @lines %{54_406 => 585_141, 53_200 => 585_140}
-
-  @impl true
-  def on_unit_death(%{type: :player}, killer, ctx) when is_integer(killer) do
-    case Context.creature(ctx, killer) do
-      %{creature_id: id} when is_map_key(@lines, id) -> [{:say, killer, {:text_id, @lines[id]}}]
-      _ -> :ok
-    end
-  end
-
-  def on_unit_death(_unit, _killer, _ctx), do: :ok
 end

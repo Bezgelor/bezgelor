@@ -214,44 +214,4 @@ defmodule BezgelorWorld.Scripts.ContainmentFields do
         Context.distance(position, at) <= CreatureView.forget_range(),
         do: {:packet, player, %ServerUnitInUse{unit_id: guid, in_use: not offered?}}
   end
-
-  defmodule Lines do
-    @moduledoc """
-    What the held creatures say as a fight starts and as they die: the texts of their Creature2ActionText rows (960
-    to 965; the Clone of the Darkspeaker's has none for the start), each with a chance of 100 %; the Clone of the
-    Invoker's row names two for the start with no chance, and it stays silent then. A speech bubble only: the
-    2017 recording's chat log shows an "[NPC Say]" line of the Caretaker's (16:24) and none of theirs during and after
-    both fights (17:44 to 17:53, 18:43 to 18:52).
-    """
-    use BezgelorWorld.Script, creature: [51_559, 51_771, 51_818, 43_075, 51_819, 51_823]
-
-    alias BezgelorWorld.Script.Context
-
-    @lines %{
-      51_559 => %{fight: [558_918, 558_919], death: [558_920]},
-      51_771 => %{fight: [558_922, 558_923, 558_925], death: [558_924]},
-      51_818 => %{fight: [], death: [559_031, 559_032]},
-      43_075 => %{fight: [559_063], death: [559_064]},
-      51_819 => %{fight: [559_070, 559_071, 559_072], death: [559_073, 559_074]},
-      51_823 => %{fight: [], death: [559_082, 559_083, 559_084]}
-    }
-
-    @doc "The lines by Creature2 id: `%{fight: [text ids], death: [text ids]}`, one of each said."
-    def lines, do: @lines
-
-    @impl true
-    def on_enter_combat(_target, ctx), do: say(ctx, :fight)
-
-    @impl true
-    def on_death(_killer, ctx), do: say(ctx, :death)
-
-    defp say(ctx, when_) do
-      with %{creature_id: id} <- Context.owner(ctx),
-           [_ | _] = lines <- @lines[id][when_] do
-        [{:say, :self, {:line, Enum.random(lines)}}]
-      else
-        _ -> :ok
-      end
-    end
-  end
 end

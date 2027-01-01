@@ -260,7 +260,7 @@ def drokk_script():
             'moo_spell': 39290,
             'on_aggro': [SIGNAL_MAP('boss_engaged', 'drokk')],
             'on_reset': [SIGNAL_MAP('boss_reset', 'drokk')] + despawn_all,
-            'on_death': [SIGNAL_MAP('boss_down', 'drokk'), {'yell': [441334, 562505, 562506, 562507]}] + despawn_all,
+            'on_death': [SIGNAL_MAP('boss_down', 'drokk')] + despawn_all,
             'phases': [
                 ph('1', 100, 'reference', 'Deplete Silo: small circle on a player, then the missile (' + KVW + ')', difficulty=N),
                 # ---- normal: 5 phases
@@ -314,7 +314,7 @@ def drokk_script():
                 ab('Lockdown', 63143, 9000, 22000, 'random_player', 'derived (spell: tether 15 s, damage over time) / reference (veteran Lockdown tethers) / guess (cadence)',
                    'Spell4 63143 via 70858 "Find Random Target"; ' + DU, phases=['v5', 'v6'], jitter=2000, difficulty=V),
             ],
-            'text_basis': 'Creature2ActionText 736 (derived): the death lines; the table says 100%',
+            'text_basis': 'Creature2ActionText 736 (derived): the client says his death and kill lines itself (100% chance), so no yell here',
         },
     }
 
@@ -331,9 +331,9 @@ def trogun_script():
             'auto_attack': [38793, 38794],
             'interrupt_armor': nv(2, 4),
             'moo_spell': 51596,
-            'on_aggro': [SIGNAL_MAP('boss_engaged', 'trogun'), {'yell': [441396, 441397, 441398, 441399]}],
+            'on_aggro': [SIGNAL_MAP('boss_engaged', 'trogun')],
             'on_reset': [SIGNAL_MAP('boss_reset', 'trogun'), {'despawn': 'spheres'}],
-            'on_death': [SIGNAL_MAP('boss_down', 'trogun'), {'yell': [441340, 441400, 441401, 441402]}, {'despawn': 'spheres'}],
+            'on_death': [SIGNAL_MAP('boss_down', 'trogun'), {'despawn': 'spheres'}],
             'phases': [
                 ph(1, 100, 'reference', 'The opening: invulnerable at the forge for about 17 s channeling Exanite Weapon (' + KVW + ', ' + DU + ')',
                    on_enter=[{'flags': {'invulnerable': True, 'stationary': True}}, {'yell': 470862}, {'cast': 38802, 'target': 'self'},
@@ -357,7 +357,7 @@ def trogun_script():
                 ab('Molten Breath', 53077, 3000, 40000, 'self', 'derived (spell: 24 m cone of 30 degrees, 2 s cast + 17.6 s channel) / reference (blades down the stairs at the forge) / guess (cadence)',
                    'Spell4 53077 "Rock Show - Molten Breath"; ' + KVW, phases=[3], jitter=0),
             ],
-            'text_basis': 'Creature2ActionText 737 (derived); the opening line is client text 470862 "The air becomes charged with exanite!" (derived)',
+            'text_basis': 'Creature2ActionText 737 (derived): the client says his pull, death (100%) and kill lines (70%) itself, so no yell here; the opening line is client text 470862 "The air becomes charged with exanite!" (derived)',
         },
     }
 

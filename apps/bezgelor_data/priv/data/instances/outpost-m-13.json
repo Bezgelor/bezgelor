@@ -2280,26 +2280,6 @@
       32867,
       32868
      ],
-     "on_aggro": [
-      {
-       "yell": [
-        253288,
-        253289,
-        253290,
-        253291
-       ]
-      }
-     ],
-     "on_death": [
-      {
-       "yell": [
-        253292,
-        253293,
-        253294,
-        253295
-       ]
-      }
-     ],
      "phases": [
       {
        "id": 1,
@@ -2350,7 +2330,7 @@
        "provenance": "guess"
       }
      ],
-     "text_basis": "Creature2ActionText 44 (derived): 100% chance per line in the table, so he always speaks"
+     "text_basis": "Creature2ActionText 44 (derived): 100% chance in the table; the client says the lines itself, so no yell here"
     },
     "provenance": "guess"
    },

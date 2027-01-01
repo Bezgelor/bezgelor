@@ -51,6 +51,7 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
   end
 
   alias BezgelorWorld.Quest.{MemoryStore, ObjectiveRules, QuestLog}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.FightStep
   alias BezgelorWorld.Zone.PlayerQuests
 
@@ -154,15 +155,17 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
       {:ok, id: id, zone: zone}
     end
 
-    test "does the first step at once for whoever hits him, from afar too, with his line", %{
-      id: id,
-      zone: zone
-    } do
+    test "does the first step at once for whoever hits him, from afar too, and he says no line",
+         %{
+           id: id,
+           zone: zone
+         } do
       guid = holder(zone, id, {25.0, 0.0, 0.0})
       damage(zone, unit(zone, @trilius), guid, 1)
 
       assert eventually(fn -> objectives(id) == [1, 1, 0] end, 400), inspect(objectives(id))
-      assert_action(zone, {:say, :self, {:text_id, 368_838}})
+      Process.sleep(900)
+      assert said(zone) == []
       assert script_errors(zone) == []
     end
 
@@ -181,8 +184,7 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
       guid = holder(zone, id, {30.0, 0.0, 0.0})
 
       damage(zone, unit(zone, @trilius), fighter, 1)
-      assert_action(zone, {:say, :self, {:text_id, 368_838}})
-      Process.sleep(600)
+      Process.sleep(1_200)
       assert objectives(id) == [1, 0, 0]
 
       Instance.player_moved(zone, guid, {6.0, 0.0, 0.0}, nil)
@@ -227,7 +229,7 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
       assert script_errors(zone) == []
     end
 
-    test "his death does the second, with his last line", %{id: id, zone: zone} do
+    test "his death does the second, and he says no line", %{id: id, zone: zone} do
       guid = holder(zone, id, {5.0, 0.0, 0.0})
       trilius = unit(zone, @trilius)
 
@@ -235,7 +237,8 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
       assert eventually(fn -> objectives(id) == [1, 1, 0] end, 3_000), inspect(objectives(id))
       damage(zone, trilius, guid, 10_000_000)
       assert eventually(fn -> objectives(id) == [1, 1, 1] end, 3_000), inspect(objectives(id))
-      assert_action(zone, {:say, :self, {:text_id, 368_842}})
+      Process.sleep(300)
+      assert said(zone) == []
       assert script_errors(zone) == []
     end
 
@@ -305,10 +308,12 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
     assert %{under?: false} = script_state(zone, "FightStep")
   end
 
-  test "Furlo and Lucy speak over a player they killed, and nobody else does" do
-    for {unit, line} <- [{@furlo, 585_141}, {@lucy, 585_140}, {@trilius, nil}] do
-      zone =
-        start_zone(scripts: [{:map, :all, Killer, unit}, {:map, :all, FightStep.Victim, nil}])
+  test "none of them is given a line over a player they killed: the client says it" do
+    for unit <- [@furlo, @lucy, @trilius] do
+      map =
+        for {module, args} <- Registry.lookup(:map, @grimvault), do: {:map, :all, module, args}
+
+      zone = start_zone(scripts: [{:map, :all, Killer, unit} | map])
 
       guid = unit(zone, unit)
 
@@ -321,26 +326,17 @@ defmodule BezgelorWorld.Quest.LightAtTheEndTest do
       assert_action(zone, {:hurt, ^victim, _, ^guid}, 3_000)
       Process.sleep(300)
 
-      said = for {_, {:say, ^guid, {:text_id, id}}} <- actions(zone), do: id
-      assert said == List.wrap(line), "#{unit}"
-      assert script_errors(zone) == []
+      assert for({_, {:say, ^guid, _} = said} <- actions(zone), do: said) == [], "#{unit}"
     end
   end
 
   test "the script is bound to the units of the steps" do
-    assert List.keymember?(
-             BezgelorWorld.Script.Registry.lookup(:map, @grimvault),
-             FightStep.Victim,
-             0
-           )
-
     for unit <- Map.keys(ObjectiveRules.fight_steps()),
-        do:
-          assert(
-            List.keymember?(BezgelorWorld.Script.Registry.lookup(:creature, unit), FightStep, 0),
-            "#{unit}"
-          )
+        do: assert(List.keymember?(Registry.lookup(:creature, unit), FightStep, 0), "#{unit}")
   end
+
+  # What the scripts had somebody say. (The client says a creature's own lines: docs/design/creature-lines.md.)
+  defp said(zone), do: for({_, {:say, _, line}} <- actions(zone), do: line)
 
   defp holder(zone, id, position, character \\ []) do
     MemoryStore.save_quest(id, %{id: 7674, state: 1, flags: 2, objectives: [1, 0, 0], reset: nil})

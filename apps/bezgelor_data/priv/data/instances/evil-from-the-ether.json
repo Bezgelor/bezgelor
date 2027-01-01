@@ -4924,26 +4924,6 @@
      "leash_range": 60.0,
      "auto_attack": true,
      "moo_spell": 88376,
-     "on_aggro": [
-      {
-       "yell": [
-        706591,
-        706592,
-        706593,
-        706599
-       ]
-      }
-     ],
-     "on_death": [
-      {
-       "yell": [
-        706594,
-        706595,
-        706596,
-        706598
-       ]
-      }
-     ],
      "phases": [
       {
        "id": 1,
@@ -4965,7 +4945,7 @@
        "provenance": "guess"
       }
      ],
-     "text_basis": "Creature2ActionText 1099 \"Ravenous Mordesh\" (derived): the table says 40% chance per line; the boss always speaks (designed, designed-values.md)"
+     "text_basis": "Creature2ActionText 1099 \"Ravenous Mordesh\" (derived): the client says his pull, death and kill lines itself (40% chance), so no yell here (designed-values.md)"
     },
     "module": "EvilFromTheEther.Kondovich",
     "provenance": "guess"
@@ -4987,26 +4967,6 @@
     "encounter": {
      "leash_range": 50.0,
      "auto_attack": true,
-     "on_aggro": [
-      {
-       "yell": [
-        719005,
-        719006,
-        719007,
-        719013
-       ]
-      }
-     ],
-     "on_death": [
-      {
-       "yell": [
-        719030,
-        719031,
-        719033,
-        719037
-       ]
-      }
-     ],
      "phases": [
       {
        "id": 1,
@@ -5016,7 +4976,7 @@
       }
      ],
      "abilities": [],
-     "text_basis": "Creature2ActionText 1103 (derived), shared by the Zarkhov Medic, Engineer and Crew Chief"
+     "text_basis": "Creature2ActionText 1103 (derived), shared by the Zarkhov Medic, Engineer and Crew Chief: the client says the lines itself (50% chance), so no yell here"
     },
     "provenance": "guess"
    },
