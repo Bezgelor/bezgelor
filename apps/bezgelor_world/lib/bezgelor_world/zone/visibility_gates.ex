@@ -254,6 +254,11 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
       (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
 
+    * 51395, 29880, 29881 and 29882, the four chests of "Best Safecracker This Side of Nearside" (Dominion 6499), and 51377,
+      28802, 28821 and 28822 of its Exile twin (6167): one stands at the marker at a time, the one of the player's step.
+      Their own gates (10561, 10562, 22146, 10564 and 10004, 10005, 22142, 10007) say so, with a condition on the player's
+      faction beside it that is not read here; each quest is one faction's (GitHub #4524).
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -423,7 +428,16 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     47_371 => {:objective_active, 8833, 4},
     47_374 => {:objective_active, 8833, 4},
     53_464 => {:objective_active, 8834, 4},
-    53_465 => {:objective_active, 8834, 4}
+    53_465 => {:objective_active, 8834, 4},
+    # The chests of Best Safecracker This Side of Nearside: the first also without the quest, the last also after it.
+    51_395 => 10_560,
+    29_880 => {:objective_active, 6499, 1},
+    29_881 => {:objective_active, 6499, 2},
+    29_882 => 10_563,
+    51_377 => 10_003,
+    28_802 => {:objective_active, 6167, 1},
+    28_821 => {:objective_active, 6167, 2},
+    28_822 => 10_006
   }
   # Designed gates whose unit is a prop's open look (the Levian Bay gate).
   @shut_props [26_859]

@@ -12662,6 +12662,15 @@ first; everything after them is ours and gives way to any recording of the event
   Velio, which the client does not send while the step is active. Where: `quest/objective_rules.ex`
   `approach_radius/1`, `zone/instance.ex` `index_inert_units/1`. Status: designed, not yet checked in the
   client.
+- **Best Safecracker This Side of Nearside: each step has the chest whose puzzle it asks for** (2027-01-01, GitHub #4524;
+  quest 6499, Farside). "Solve three", "six", "nine" and "twelve colors" (10069, 10070, 10071, 16164) are done with the chests
+  51395, 29880, 29881 and 29882. Basis: derived. The memory puzzle of each chest's spell (ClientSideInteraction 949, 289, 290,
+  291) has that many colors (rounds times colors a round: 3 x 1, 3 x 2, 3 x 3, 4 x 3), and the chest's Creature2 row names that
+  step (`questAnimObjectiveIndex` 0 to 3). The reward panes name the chest of the step after it; those of the
+  Exile twin (6167) name the right ones. One chest is in view at a time, in both quests, by the conditions of the chests' own gates
+  (10561, 10562, 22146, 10564; Exile 10004, 10005, 22142, 10007) without the one on the faction: the first also for who has not taken
+  the quest, the last also once it is done. Where: `ObjectiveRules` (designed credit units), `Zone.VisibilityGates`
+  (`@step_gates`). Status: derived, not checked in a client.
 - **The Amenities of Lightreach counts the real amenities** (2026-12-02, reports 219, 423, 616; quest 9165). The
   `data` of "Find the Lightreach Mailbox / Taxi Kiosk / the Transmat Terminal" (16585-16587: 7029, 7030, 7031)
   names no unit of Lightreach Mission, so the steps could not be done. Using the unit each marker stands on counts:

@@ -1185,7 +1185,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # `prerequisiteIdPriority00` 11375 of 31416 and 31558: QuestChecklistBit, quest 6794, objective 4), and the Circuit
     # Energizer 31518 can be used at a progress of 4 (prerequisite 19530) and is lit from 5 (19537): four repairs, the
     # energizer, four repairs. Derived (docs/design/designed-values.md, "The Water Temple's circuits").
-    11_509 => [{[:activate], 31_416}, {[:activate], 31_518}, {[:activate], 31_558}]
+    11_509 => [{[:activate], 31_416}, {[:activate], 31_518}, {[:activate], 31_558}],
+    # "Best Safecracker This Side of Nearside" (6499): "Solve three", "six", "nine" and "twelve colors". The puzzles say
+    # which chest is which (ClientSideInteraction, rounds times colors a round): D 51395 has 3 x 1, C 29880 3 x 2, B 29881
+    # 3 x 3, A 29882 4 x 3, and each chest's own row ties it to that step (`questAnimObjectiveIndex` 0 to 3). The reward
+    # panes of the Exile twin (6167) name D, C, B and A in this order; those of 6499 name the next chest each time, so the
+    # three colors of D counted for nothing. Derived.
+    10_069 => [{[:activate], 51_395}],
+    10_070 => [{[:activate], 29_880}],
+    10_071 => [{[:activate], 29_881}],
+    16_164 => [{[:activate], 29_882}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
