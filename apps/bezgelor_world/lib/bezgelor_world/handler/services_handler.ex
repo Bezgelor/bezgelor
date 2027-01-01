@@ -129,8 +129,14 @@ end
 
 defmodule BezgelorWorld.Handler.BindHandler do
   @moduledoc """
-  ClientCastBindPointSpell (0x0098): the player confirmed binding to a Transmat
-  Terminal (`BezgelorWorld.Recall.bind/3`). On success (`success_packets/1`):
+  ClientCastBindPointSpell (0x0098): the player right-clicked a Transmat Terminal.
+  The client sends it before it asks anything, so nothing is bound yet: a press
+  that may bind (`BezgelorWorld.Recall.bindable/2`) has the zone cast the bind spell,
+  which opens the client's Yes/No window (`BezgelorWorld.Zone.BindPrompt`).
+
+  On Yes the zone runs `confirmed/2` in the player's connection. It checks the
+  terminal again and binds (`BezgelorWorld.Recall.bind/3`). No, closing the window or
+  leaving it open binds nothing. On success (`success_packets/1`):
 
     * ServerBindPoint, which makes `GameLib.HasBindPoint()` true. Its handler
       (`0x1403cbb10`) stores the id and fires only a tutorial trigger; nothing
@@ -149,8 +155,8 @@ defmodule BezgelorWorld.Handler.BindHandler do
   (`BezgelorWorld.Zone.Instance.credit_activation/3`): an objective whose units
   include the terminal advances, as an activation would advance it.
 
-  A refusal (too far, wrong faction, not a terminal) is a System chat line and
-  changes nothing.
+  A refusal (too far, wrong faction, not a terminal), at the press or after the
+  Yes, is a System chat line and changes nothing.
   """
   @behaviour BezgelorProtocol.Handler
 
@@ -165,6 +171,7 @@ defmodule BezgelorWorld.Handler.BindHandler do
   }
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.Durability.Service
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.{BindPoint, Recall}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
@@ -174,16 +181,35 @@ defmodule BezgelorWorld.Handler.BindHandler do
   @impl true
   def handle(payload, state) do
     case ClientCastBindPointSpell.read(PacketReader.new(payload)) do
-      {:ok, request, _} -> bind(request, state)
+      {:ok, request, _} -> ask(request, state)
       {:error, reason} -> {:error, reason}
     end
   end
 
-  defp bind(request, state) do
+  defp ask(request, state) do
     session = state.session_data
 
     with character_id when not is_nil(character_id) <- session[:character_id],
-         {:ok, bind_point} <- Recall.bind(session, character_id, request.unit_id) do
+         {:ok, _bind_point} <- Recall.bindable(session, request.unit_id) do
+      in_zone(session, &ZoneInstance.ask_bind(&1, &2, request.unit_id, request.cast_id))
+      {:ok, state}
+    else
+      nil -> {:ok, state}
+      {:error, reason} -> InventoryHandler.reply(refused(session, request.unit_id, reason), state)
+    end
+  end
+
+  @doc """
+  The player answered Yes for the terminal `unit_id`: bind. Runs in the player's
+  connection (its `{:run, ...}` message); returns `{result, packets, state}`.
+  """
+  @spec confirmed(map(), non_neg_integer()) ::
+          {:ok | {:error, atom()}, [{atom(), binary()}], map()}
+  def confirmed(state, unit_id) do
+    session = state.session_data
+
+    with character_id when not is_nil(character_id) <- session[:character_id],
+         {:ok, bind_point} <- Recall.bind(session, character_id, unit_id) do
       Logger.info(
         "[Recall] #{session[:character_name]} bound to #{bind_point.name} " <>
           "(bind point #{bind_point.id}, world #{bind_point.world_id})"
@@ -195,20 +221,29 @@ defmodule BezgelorWorld.Handler.BindHandler do
       })
 
       state = update_character(state, bind_point.id)
-      credit_quests(session, request.unit_id, bind_point.id)
+      # The bind is the terminal's use: a quest objective that asks for it ("Bind at the Transmat
+      # Terminal", quest 9875's objective 18910: ActivateEntity, TargetGroup 8393 = the Bloodfire
+      # Village terminal 10817) counts it as an activation. The client sends no activation for a
+      # terminal, only this message. The zone also learns the new bind point: a step still waiting on
+      # the ones before it counts once they are done (`PlayerQuests.bound/2`).
+      in_zone(session, &ZoneInstance.bound(&1, &2, unit_id, bind_point.id))
 
-      InventoryHandler.reply(success_packets(bind_point.id), state)
+      {:ok, Service.encode(success_packets(bind_point.id)), state}
     else
       nil ->
-        {:ok, state}
+        {{:error, :no_character}, [], state}
 
       {:error, reason} ->
-        Logger.warning(
-          "[Recall] #{session[:character_name]} could not bind to unit #{request.unit_id}: #{reason}"
-        )
-
-        InventoryHandler.reply([ServerChat.system(refusal(reason))], state)
+        {{:error, reason}, Service.encode(refused(session, unit_id, reason)), state}
     end
+  end
+
+  defp refused(session, unit_id, reason) do
+    Logger.warning(
+      "[Recall] #{session[:character_name]} could not bind to unit #{unit_id}: #{reason}"
+    )
+
+    [ServerChat.system(refusal(reason))]
   end
 
   @doc "The packets that answer a successful bind to `bind_point_id`."
@@ -231,15 +266,11 @@ defmodule BezgelorWorld.Handler.BindHandler do
     end
   end
 
-  # The bind is the terminal's use: a quest objective that asks for it ("Bind at the Transmat
-  # Terminal", quest 9875's objective 18910: ActivateEntity, TargetGroup 8393 = the Bloodfire
-  # Village terminal 10817) counts it as an activation. The client sends no activation for a
-  # terminal, only this message. The zone also learns the new bind point: a step still waiting on
-  # the ones before it counts once they are done (`PlayerQuests.bound/2`).
-  defp credit_quests(session, unit_id, bind_point_id) do
+  # Call `fun` with the zone's key and the player's guid, for a player in the world.
+  defp in_zone(session, fun) do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
-      ZoneInstance.bound({world_id, session[:instance_id] || 1}, guid, unit_id, bind_point_id)
+      fun.({world_id, session[:instance_id] || 1}, guid)
     end
   end
 

@@ -1,6 +1,6 @@
 defmodule BezgelorProtocol.Packets.World.ClientCastBindPointSpell do
   @moduledoc """
-  ClientCastBindPointSpell (0x0098): the player confirmed binding to a
+  ClientCastBindPointSpell (0x0098): the player right-clicked a
   Transmat Terminal. NexusForever defines the message, without a handler.
 
   Layout from the client's pack function (WildStar64 0x14007ec70): two
@@ -8,10 +8,11 @@ defmodule BezgelorProtocol.Packets.World.ClientCastBindPointSpell do
   `UnitId` (NexusForever: "Bind point units"; the terminal, an entity of type
   BindPoint 19 whose Creature2 has a `bindPointId`).
 
-  The prompt is client side: right-clicking the terminal casts the spell
-  "Bind to Transmat Terminal" (Spell4 8566, range 10), whose
-  ClientSideInteraction 175 is a Yes/No with the text "Are you sure you want to
-  bind your recall point to this Transmat Terminal?".
+  The client sends it at the press (WildStar64 0x14039c1e0), before it asks
+  anything. Its Yes/No window (ClientSideInteraction 175, "Are you sure you want to
+  bind your recall point to this Transmat Terminal?") opens on the ServerSpellStart
+  of the spell it names, "Bind to Transmatter Terminal" (Spell4 8566, GameFormula 472,
+  range 10); the answer is a ClientSpellClientSideInteraction.
   """
   @behaviour BezgelorProtocol.Packet.Readable
 

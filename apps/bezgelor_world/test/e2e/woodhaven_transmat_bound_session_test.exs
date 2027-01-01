@@ -138,13 +138,7 @@ defmodule BezgelorWorld.E2E.WoodhavenTransmatBoundSessionTest do
     end
   end
 
-  defp bind(client) do
-    TestClient.send_packet(
-      client,
-      :client_cast_bind_point_spell,
-      <<7::little-32, terminal()::little-32>>
-    )
-  end
+  defp bind(client), do: BezgelorWorld.BindWindow.bind(client, terminal())
 
   defp guid(p), do: BezgelorCore.EntityId.player(p.character.id)
 

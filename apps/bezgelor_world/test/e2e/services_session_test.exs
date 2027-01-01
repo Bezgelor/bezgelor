@@ -10,7 +10,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     * dying in Northern Wilds costs durability (item updates and the combat
       log line); repairing at Gallow's armorer, one item and all;
     * binding to Gallow's Transmat Terminal and recalling to it (the 10 second
-      cast), with the cooldown surviving a relog.
+      cast), with the cooldown surviving a relog;
+    * the terminal's Yes/No window: only a Yes binds.
   """
   use ExUnit.Case, async: false
 
@@ -18,6 +19,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.BindWindow
+  alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -617,14 +620,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     client = stuck(client, 1, 7)
     {client, _} = TestClient.expect(client, :server_chat)
 
-    # Right-click the terminal: the client casts "Bind to Transmat Terminal" and,
-    # on Yes, sends ClientCastBindPointSpell (cast id, unit).
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<1::little-32, terminal::little-32>>
-      )
+    # Right-click the terminal and answer its window with Yes.
+    client = BindWindow.bind(client, terminal, 1)
 
     {client, bind} = TestClient.expect(client, :server_bind_point)
     assert <<6::little-16>> = bind
@@ -695,12 +692,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
       assert item in entry
     end
 
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<1::little-32, terminal::little-32>>
-      )
+    client = BindWindow.bind(client, terminal, 1)
 
     # The bind point, the spell update that redraws the Recall button, and the
     # "Recall point set" floater (a Medium realm broadcast), each checked by the client's parser.
@@ -836,12 +828,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     terminal = unit(22, @bloodfire_terminal, 10_817)
     assert bind_progress(p) == 0
 
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<5::little-32, terminal::little-32>>
-      )
+    client = BindWindow.bind(client, terminal, 5)
 
     {client, bind} = TestClient.expect(client, :server_bind_point)
     assert <<8::little-16>> = bind
@@ -858,12 +845,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     client = enter(ctx.port, p)
     terminal = unit(22, @bloodfire_terminal, 10_817)
 
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<6::little-32, terminal::little-32>>
-      )
+    client = BindWindow.press(client, terminal, 6)
 
     {client, _} = TestClient.expect(client, :server_chat)
     {client, packets} = TestClient.collect(client, 1_500)
@@ -872,9 +854,103 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
              op in [:server_bind_point, :server_quest_objective_update]
            end)
 
+    # Refused at the press: there is nothing to ask.
+    refute BindWindow.asked?(packets)
+
     assert CharacterServices.get(p.character.id).bind_point_id in [nil, 0]
     assert bind_progress(p) == 0
     TestClient.close(client)
+  end
+
+  # -- the terminal's Yes/No window (issues 78 and 365) ----------------------------------------
+
+  # The client sends its bind message at the press, before it asks: a press alone binds nothing.
+  @tag timeout: 600_000
+  test "pressing a terminal asks first: No and closing bind nothing, and it can be pressed again",
+       ctx do
+    p = player(@bloodfire_terminal, area: {22, 1215}, faction_id: 166) |> with_bind_quest()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @bloodfire_terminal, 10_817)
+
+    # The press opens the window and does nothing else.
+    {client, asked} = client |> BindWindow.press(terminal, 1) |> BindWindow.window(terminal)
+    client = unbound(client, p)
+
+    # No: the window starts, then fails.
+    client = client |> BindWindow.answer(asked, 3) |> BindWindow.answer(asked, 0)
+    client = client |> BindWindow.ended(asked) |> unbound(p)
+
+    # The answer is given: a Yes after it finds no question.
+    client = client |> BindWindow.answer(asked, 1) |> unbound(p)
+
+    # Pressed again, and the window goes away before it started.
+    {client, asked} = client |> BindWindow.press(terminal, 2) |> BindWindow.window(terminal)
+    client = client |> BindWindow.answer(asked, 2) |> BindWindow.ended(asked) |> unbound(p)
+
+    # Pressed again, and Yes: bound, and the quest step counts once.
+    client = BindWindow.bind(client, terminal, 3)
+    {client, bind} = TestClient.expect(client, :server_bind_point)
+    assert <<8::little-16>> = bind
+    {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)
+    assert CharacterServices.get(p.character.id).bind_point_id == 8
+    assert bind_progress(p) == 1
+    TestClient.close(client)
+  end
+
+  @tag timeout: 600_000
+  test "a second press while the window is open closes the first question", ctx do
+    p = player(@bloodfire_terminal, area: {22, 1215}, faction_id: 166) |> with_bind_quest()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @bloodfire_terminal, 10_817)
+
+    {client, first} = client |> BindWindow.press(terminal, 1) |> BindWindow.window(terminal)
+    {client, second} = client |> BindWindow.press(terminal, 2) |> BindWindow.window(terminal)
+    assert second != first
+    client = BindWindow.ended(client, first)
+
+    client = client |> BindWindow.answer(first, 1) |> unbound(p)
+    client = client |> BindWindow.answer(second, 3) |> BindWindow.answer(second, 1)
+    {client, bind} = TestClient.expect(client, :server_bind_point)
+    assert <<8::little-16>> = bind
+
+    # A repeated Yes binds no second time.
+    client = client |> TestClient.clear() |> BindWindow.answer(second, 1)
+    {client, packets} = TestClient.collect(client, 1_500)
+    refute Enum.any?(packets, fn {op, _} -> op == :server_bind_point end)
+    TestClient.close(client)
+  end
+
+  @tag timeout: 600_000
+  test "a Yes is checked again: out of reach by then, it binds nothing", ctx do
+    p = player(@bloodfire_terminal, area: {22, 1215}, faction_id: 166) |> with_bind_quest()
+    client = enter(ctx.port, p)
+    terminal = unit(22, @bloodfire_terminal, 10_817)
+    {client, asked} = client |> BindWindow.press(terminal, 1) |> BindWindow.window(terminal)
+
+    # The player is moved away while the window stands.
+    client =
+      client
+      |> TestClient.send_packet(:client_entity_command, Wire.move(0, @bloodfire_far))
+      |> TestClient.clear()
+      |> BindWindow.answer(asked, 3)
+      |> BindWindow.answer(asked, 1)
+
+    {client, _} = TestClient.expect(client, :server_chat)
+    client = unbound(client, p)
+    TestClient.close(client)
+  end
+
+  # Nothing bound, nothing credited; clears the inbox.
+  defp unbound(client, p) do
+    {client, packets} = TestClient.collect(client, 1_500)
+
+    refute Enum.any?(packets, fn {op, _} ->
+             op in [:server_bind_point, :server_quest_objective_update]
+           end)
+
+    assert CharacterServices.get(p.character.id).bind_point_id in [nil, 0]
+    assert bind_progress(p) == 0
+    TestClient.clear(client)
   end
 
   # -- The Amenities of Lightreach (quest 9165; player reports 219, 423, 616) ------------------
@@ -945,12 +1021,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     client = enter(ctx.port, p)
     terminal = unit(22, @lightreach_terminal, 34_955)
 
-    client =
-      TestClient.send_packet(
-        client,
-        :client_cast_bind_point_spell,
-        <<7::little-32, terminal::little-32>>
-      )
+    client = BindWindow.bind(client, terminal, 7)
 
     {client, _} = TestClient.expect(client, :server_bind_point)
     {client, _} = TestClient.expect(client, :server_quest_objective_update, 5_000)

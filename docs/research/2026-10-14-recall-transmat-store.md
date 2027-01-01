@@ -66,6 +66,11 @@ broadcast as large text over the player (`FloatText:OnRealmBroadcastTierMedium`)
 chat line (handler `0x1403ec722`). The wording is ours. An admin's bind (portal, `!bindpoint set`)
 sends the bind point and the spell update, without the floater.
 
+**Since 2026-12-23** the server casts Spell4 8566 on ClientCastBindPointSpell, without its two effect
+rows. The client sends that message at the right-click, before it asks anything, and opens its Yes/No
+window on the cast's ServerSpellStart; without the cast there was no question, and a press bound at
+once (`BezgelorWorld.Zone.BindPrompt`). The paragraph below is the state of 2026-10-14.
+
 Open: retail probably also cast Spell4 8566 "Bind to Transmatter Terminal" on the server (a 2.6 s
 MoveSpeedMultiplier modifier on the player and an Activate effect on the terminal; the message is
 called *Cast*BindPointSpell and carries a cast id). We don't cast it: the speed modifier could

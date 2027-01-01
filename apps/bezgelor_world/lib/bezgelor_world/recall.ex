@@ -5,15 +5,16 @@ defmodule BezgelorWorld.Recall do
 
   ## Binding
 
-  Right-clicking a Transmat Terminal (an entity of type BindPoint, 19) casts
-  "Bind to Transmat Terminal" (Spell4 8566, range 10) in the client, whose
+  Right-clicking a Transmat Terminal (an entity of type BindPoint, 19) sends
+  ClientCastBindPointSpell (cast id, unit id) at once. The server checks the unit
+  is a terminal in the player's zone within reach (`BezgelorWorld.Interaction`)
+  and that the player's faction fits the bind point (`BezgelorWorld.BindPoint`),
+  then casts "Bind to Transmatter Terminal" (Spell4 8566, range 10), whose
   ClientSideInteraction 175 asks "Are you sure you want to bind your recall point
-  to this Transmat Terminal?". On Yes the client sends ClientCastBindPointSpell
-  (cast id, unit id). The server checks the unit is a terminal in the player's
-  zone within reach (`BezgelorWorld.Interaction`), that the player's faction
-  fits the bind point (`BezgelorWorld.BindPoint`), stores the bind point and
-  answers ServerBindPoint (which is what makes `GameLib.HasBindPoint()` true:
-  the Recall button and the Stuck window's Bind button appear).
+  to this Transmat Terminal?" (`BezgelorWorld.Zone.BindPrompt`). On Yes the server
+  checks again, stores the bind point and answers ServerBindPoint (which is what
+  makes `GameLib.HasBindPoint()` true: the Recall button and the Stuck window's
+  Bind button appear).
 
   ## Recalling
 
@@ -78,13 +79,26 @@ defmodule BezgelorWorld.Recall do
   # -- binding ----------------------------------------------------------------------
 
   @doc """
-  Bind a character to the terminal `unit_id`. `{:ok, bind_point}` or
-  `{:error, reason}`: `:no_unit` (not in the zone), `:not_a_terminal`,
-  `:too_far`, `:unknown_bind_point` (no known place), `:wrong_faction`.
+  Bind a character to the terminal `unit_id`: `bindable/2`, then the bind point is
+  stored.
   """
   @spec bind(map(), non_neg_integer(), non_neg_integer()) ::
           {:ok, BindPoint.t()} | {:error, atom()}
   def bind(session, character_id, unit_id) do
+    with {:ok, bind_point} <- bindable(session, unit_id),
+         :ok <- CharacterServices.set_bind_point(character_id, bind_point.id) do
+      {:ok, bind_point}
+    end
+  end
+
+  @doc """
+  May the session's player bind to the terminal `unit_id`? Changes nothing.
+  `{:ok, bind_point}` or `{:error, reason}`: `:no_unit` (not in the zone),
+  `:not_a_terminal`, `:too_far`, `:unknown_bind_point` (no known place),
+  `:wrong_faction`.
+  """
+  @spec bindable(map(), non_neg_integer()) :: {:ok, BindPoint.t()} | {:error, atom()}
+  def bindable(session, unit_id) do
     with {:ok, unit} <- Interaction.unit(session, unit_id) |> or_else(:no_unit),
          id when is_integer(id) <-
            BindPoint.for_creature(unit.creature_id) || {:error, :not_a_terminal},
@@ -92,8 +106,7 @@ defmodule BezgelorWorld.Recall do
          true <- Interaction.in_range?(session, unit.position) || {:error, :too_far},
          %{} = bind_point <- BindPoint.get(id) || {:error, :unknown_bind_point},
          true <-
-           BindPoint.faction_allowed?(bind_point, faction(session)) || {:error, :wrong_faction},
-         :ok <- CharacterServices.set_bind_point(character_id, id) do
+           BindPoint.faction_allowed?(bind_point, faction(session)) || {:error, :wrong_faction} do
       {:ok, bind_point}
     else
       {:error, _} = error -> error

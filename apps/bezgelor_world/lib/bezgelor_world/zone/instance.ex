@@ -136,6 +136,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.SubdueHooks
   alias BezgelorWorld.Zone.{TetherAnchors, Thaw}
   alias BezgelorWorld.Zone.Lifts
+  alias BezgelorWorld.Zone.BindPrompt
   alias BezgelorWorld.Zone.ClientSideInteractions
   alias BezgelorWorld.Zone.ZoneAuras
 
@@ -1349,6 +1350,22 @@ defmodule BezgelorWorld.Zone.Instance do
           :ok
   def credit_activation({zone_id, instance_id}, guid, unit_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:credit_activation, guid, unit_id})
+
+  @doc """
+  The player pressed the Transmat Terminal `unit_id` (ClientCastBindPointSpell, whose own cast id
+  is `client_cast_id`): cast the bind spell on it, which opens the client's Yes/No window
+  (`BezgelorWorld.Zone.BindPrompt`). A Yes runs `BezgelorWorld.Handler.BindHandler.confirmed/2` in
+  the player's connection.
+  """
+  @spec ask_bind(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def ask_bind({zone_id, instance_id}, guid, unit_id, client_cast_id),
+    do:
+      GenServer.cast(via_tuple(zone_id, instance_id), {:ask_bind, guid, unit_id, client_cast_id})
 
   @doc """
   The player bound their recall point to bind point `bind_point_id` at the terminal `unit_id`
@@ -3292,6 +3309,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:credit_activation, guid, unit_id}, state),
     do: {:noreply, use_unit(state, guid, unit_id)}
 
+  def handle_cast({:ask_bind, guid, unit_id, client_cast_id}, state),
+    do:
+      {:noreply,
+       update_caster(state, guid, &BindPrompt.ask(&1, &2, unit_id, client_cast_id, now()))}
+
   def handle_cast({:bound, guid, unit_id, bind_point_id}, state) do
     state = use_unit(state, guid, unit_id)
     {:noreply, update_quests(state, guid, &PlayerQuests.bound(&1, bind_point_id))}
@@ -3303,6 +3325,7 @@ defmodule BezgelorWorld.Zone.Instance do
     # the pending table when it executes).
     failed = if answer == :failed, do: pending_interaction(state, guid, cast_id)
     asked = if answer != :started, do: waiting_interaction(state, guid, cast_id)
+    terminal = if answer == :succeeded, do: asked_terminal(state, guid, cast_id)
 
     # The player can enter combat while the Housing Model's question is open.
     # Cancel that cast before its teleport runs. The exhibit already credited the step.
@@ -3366,6 +3389,8 @@ defmodule BezgelorWorld.Zone.Instance do
         do: ScriptHooks.interaction_answered(state, guid, asked, answer, &script_effect/2),
         else: state
 
+    if terminal, do: confirm_bind(state, guid, terminal)
+
     {:noreply, state}
   end
 
@@ -3398,6 +3423,24 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp follow_up_spell_for(_, _), do: nil
+
+  # The Transmat Terminal the open window of cast `cast_id` asks about, or nil.
+  defp asked_terminal(state, guid, cast_id) do
+    case Map.get(state.player_info, guid) do
+      %{caster: caster} -> BindPrompt.terminal(caster, cast_id)
+      _ -> nil
+    end
+  end
+
+  # Yes to a terminal's question: the player's connection binds, so the zone waits for no write.
+  defp confirm_bind(state, guid, terminal) do
+    %{connection: connection} = state.player_info[guid]
+
+    send(
+      connection,
+      {:run, self(), make_ref(), &BezgelorWorld.Handler.BindHandler.confirmed(&1, terminal)}
+    )
+  end
 
   # The Spell4 id of the cast whose window waits for this answer, or nil (a late or repeated answer).
   defp waiting_interaction(state, guid, cast_id) do
