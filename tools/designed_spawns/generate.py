@@ -57,6 +57,8 @@ where the quest says they are, from the client's own tables:
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
   * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
     units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
+  * units that go along a spline of the client's on which the archive saw them (SIGHTED_ROUNDS: the yetis of Icemaw
+    Cavern, 4536);
   * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
     the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
@@ -1219,6 +1221,12 @@ SIGHTED_HIDDEN_UNITS = [
 # Units of a quest inside buildings, where the terrain is no floor: quest -> (world, [(creature, role, area id, how the archive is
 # cited, places)]), each with the height of the client's floor there (its collision geometry, tools/placement_check).
 SIGHTED_ROOM_UNITS = {
+    # Yeti Extermination (4536, GitHub #1068): one Icemaw Mauler at each of the three places the archive's users saw them,
+    # most of them in the first two. No capture has one.
+    4536: (51, [
+        (16631, 'kill', 1689, 'Datacube creatures 3337 and 28600', [(2777.5, -853.95, -4971.5)]),
+        (16631, 'kill', 1688, 'Datacube creatures 3337 and 28600', [(2559.5, -871.47, -4752.5), (2628.5, -851.84, -4799.5)]),
+    ]),
     # Misery Loves Company (9015): the corrupted Pell of the Nursery. The captures have them in the Checkpoint, some of the
     # Observation Rooms and a few chambers, and none in the Transfusion Chamber and nine of the twelve rooms at the ends of the
     # element chambers, where the archive's users saw them about 600 times. The same recording's minimap shows three to six in
@@ -1383,6 +1391,15 @@ SIGHTED_ROOM_UNITS = {
             (2814.5, -1258.76, -6946.5),
         ]),
     ]),
+}
+# Units that go along a spline of the client's (Spline2) on which the archive's users saw them: quest -> (world, creature,
+# role, area id, how the archive is cited, client spline mode, pace in m/s, splines). One unit for each spline.
+SIGHTED_ROUNDS = {
+    # Yeti Extermination (4536, GitHub #1068): the client has thirteen splines in Icemaw Cavern. The captures have a
+    # Frostclaw on four, all in the front (4040, 4041, 4052 and 4063), and nobody on the others. Seven of those lie under
+    # the archive's sightings of Frostclaws in the back. Left out: 4048, where it has one Frostclaw and four Alphas, and
+    # 4049, the Alpha's. Mode 1 (there and back) and 3 m/s are those of the captured Frostclaws on open splines.
+    4536: (51, 16632, 'kill', 1688, 'Datacube creatures 3272 and 28466', 1, 3.0, [4042, 4043, 4044, 4045, 4046, 4047, 4053]),
 }
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
 # Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
@@ -1805,6 +1822,11 @@ def main():
     directions = {d['ID']: d for d in load('QuestDirection.json')}
     direction_entries = {e['ID']: e for e in load('QuestDirectionEntry.json')}
     datacubes = {d['ID']: d for d in load('Datacube.json')}
+    rounds = {spline for units in SIGHTED_ROUNDS.values() for spline in units[-1]}
+    spline_nodes = collections.defaultdict(list)   # of those splines -> [(x, y, z)], in order
+    for node in sorted((n for part in range(1, 5) for n in load('Spline2Node_part%d.json' % part) if n['splineId'] in rounds),
+                       key=lambda n: (n['splineId'], n['ordinal'])):
+        spline_nodes[node['splineId']].append(tuple(node['position%d' % axis] for axis in range(3)))
 
     # Spawns the server makes: creatures, and the object kinds Zone.Creatures
     # spawns (8, 12, 19, 14, and HarvestUnits quests are about, which count as
@@ -3020,6 +3042,15 @@ def main():
                     # Only their number is a guess: they stand on their own ground and attack on sight like the others
                     # (a guessed kill target holds its fire: `stand_in` of designed_spawns.ex).
                     out[-1]['stand_in'] = False
+    for qid, (world, cid, role, area, cited, mode, pace, splines) in sorted(SIGHTED_ROUNDS.items()):
+        for spline in splines:
+            # (a spline's first and last nodes only bend it: the way begins at the second)
+            start = spline_nodes[spline][1]
+            if not place(world, cid, start, area, qid, role,
+                         "goes along Spline2 %d of the client, on which Jabbithole's users saw this unit (%s); its mode and pace "
+                         "are those of the captured ones" % (spline, cited), RESPAWN_MS, repeat=True):
+                sys.exit('SIGHTED_ROUNDS: creature %d on spline %d stands on another unit' % (cid, spline))
+            out[-1].update(patrol_path_id=spline, patrol_mode=mode, patrol_speed=pace)
     place_stations()
     place_quest_places()
     for qid, cid, role, area, mark in OWN_POINTS:
