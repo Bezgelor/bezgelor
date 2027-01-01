@@ -986,6 +986,30 @@
    "basis": "derived: the event's WorldLocation2 34183; objective 1461 KillEventObjectiveUnit: the name \"vorion the corruptor\" matches Creature2 42874; 0 captured in the area, the event spawns 1 more (Creature2 42874, Vorion the Corruptor); objective 1462 ActivateTargetGroupChecklist: target group 5570; 12 captured in the area. Guesses: proximity start, area radius, where and how many of the spawned units, the order of the steps (docs/design/designed-values.md, Public events)"
   },
   {
+   "id": 533,
+   "name": "Corrupted Cavern (Grimvault)",
+   "start": {
+    "kind": "proximity"
+   },
+   "anchor": [
+    2763.0,
+    -1158.0,
+    406.5
+   ],
+   "radius": 100,
+   "cooldown_ms": 300000,
+   "units": [
+    {
+     "objective": 2437,
+     "creature_ids": [
+      56801
+     ]
+    }
+   ],
+   "provenance": "guess",
+   "basis": "derived: the centre of objective 2437's 4 static spawns; objective 2437 Exterminate: the objective text names Creature2 56801; 1 captured in the area are its units. Guesses: proximity start, area radius (docs/design/designed-values.md, Public events)"
+  },
+  {
    "id": 534,
    "name": "Overrun Exo-Lab (Grimvault)",
    "start": {

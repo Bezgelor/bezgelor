@@ -321,10 +321,17 @@ def find_anchor(ctx, ev):
             ev.zone_start = wz
             return (cx, cy, cz), max(DEFAULT_RADIUS, spread + 40), 'the %d WorldLocation2 rows of WorldZone %d (%s)' % (
                 len(zone_wls), wz, ctx.ours.text(ctx.ours.zones[wz]['name_text_id']) if wz in ctx.ours.zones else '?'), None
-    # the static spawns of an objective's target group, when they lie together
+    # the static spawns of an objective's target group, or of the creature its text names (Corrupted Cavern, 533: "Clear
+    # the cave of $m(creature=56801)"), when they lie together
     for o in ev.objectives:
         if o['oid'] and o['type'] in KILL_GROUP | ACT_GROUP | TALK_GROUP:
-            ps = [p for cid in ctx.members(o['oid']) for p in ctx.spawn_by_cid[world].get(cid, ())]
+            kinds = ctx.members(o['oid'])
+        elif o['type'] in EVENT_UNITS:
+            kinds = text_creatures(ctx, o['text'])
+        else:
+            kinds = ()
+        if kinds:
+            ps = [p for cid in kinds for p in ctx.spawn_by_cid[world].get(cid, ())]
             if ps:
                 cx = sum(p[0] for p in ps) / len(ps)
                 cy = sum(p[1] for p in ps) / len(ps)
