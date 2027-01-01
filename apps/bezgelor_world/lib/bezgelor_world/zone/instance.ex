@@ -14186,6 +14186,7 @@ defmodule BezgelorWorld.Zone.Instance do
       state =
         state
         |> used_look(guid, unit_id, burst_ms(creature_id))
+        |> touch_gift(guid, unit_id, creature_id)
         |> update_quests(
           guid,
           &PlayerQuests.activated(
@@ -14206,6 +14207,7 @@ defmodule BezgelorWorld.Zone.Instance do
           )
         )
         |> touched(guid, unit_id, creature_id)
+        |> touch_steps(guid, creature_id)
         |> pass_through_activity(guid, unit_id)
 
       cond do
@@ -14213,7 +14215,8 @@ defmodule BezgelorWorld.Zone.Instance do
         # crystal grants its boost before this step. Consume the spawn after quest and
         # challenge credit so another movement packet cannot collect the same fragment.
         PassThrough.taken_by_touch?(creature_id) ->
-          state = apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
+          state =
+            state |> taken_now(unit_id) |> apply_state_action(guid, {:despawn_unit, unit_id, 0})
 
           # A plushie is taken for good (an instance's unit does not come back): no later step looks at it.
           if PassThrough.gated?(creature_id), do: PassThrough.drop(state, unit_id), else: state
@@ -14245,6 +14248,29 @@ defmodule BezgelorWorld.Zone.Instance do
       else: state
   end
 
+  # What a unit taken by touch gives with no quest short of it (`PassThrough.gives/1`). Before the quests count the
+  # touch: one that is short of the item gets it from them.
+  defp touch_gift(state, guid, unit_id, creature_id) do
+    case PassThrough.gives(creature_id) do
+      nil ->
+        state
+
+      item_id ->
+        update_quests(state, guid, &PlayerQuests.found(&1, creature_id, item_id, unit_id))
+    end
+  end
+
+  # The scripted counters a unit taken by touch steps (`Progress.ScriptedAwards.for_touch/1`): the purple crystals
+  # over Tremor Ridge.
+  defp touch_steps(state, guid, creature_id) do
+    if PassThrough.taken_by_touch?(creature_id) do
+      for id <- BezgelorWorld.Progress.ScriptedAwards.for_touch(creature_id),
+          do: publish_progress(state, guid, {:scripted_step, id})
+    end
+
+    state
+  end
+
   # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective
   # or a challenge credits it for the player (the Golden Plushies of the Bargain Basement, while
   # their count is open), or an open step of their quests (the Aquaplasm Sample of "Aqua Hysteria"); every other
@@ -14273,11 +14299,20 @@ defmodule BezgelorWorld.Zone.Instance do
   defp inert_unit_spent?(state, guid, unit_id, creature_id) do
     unit_done?(state, guid, unit_id, creature_id) or
       case Creatures.get(state.zone_creatures, unit_id, now()) do
-        %{} = creature -> Map.get(creature, :despawned, false)
+        %{} = creature -> Map.get(creature, :despawned, false) or taken?(creature)
         # Gone from the zone (a despawn with no respawn): nothing left to credit.
         nil -> true
       end
   end
+
+  # Somebody has taken the unit by touch in this life of it: until its removal is done it gives nothing more, also to a
+  # player without a quest, whose log records no use of it.
+  defp taken_now(state, unit_id) do
+    mark = &Map.put(&1, :taken_in, Map.get(&1, :incarnation, 0))
+    %{state | zone_creatures: Creatures.update(state.zone_creatures, unit_id, mark)}
+  end
+
+  defp taken?(creature), do: Map.get(creature, :taken_in) == Map.get(creature, :incarnation, 0)
 
   # Sylvan Test of Heart (7025, `Quest.PrimalLifeEnergy`; invented, needs confirmation): moving through a
   # Primal Life Anomaly puts the energy (Spell4 36774) on the player and does the collection step, every

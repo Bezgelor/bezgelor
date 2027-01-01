@@ -42,6 +42,11 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   type 12, `value` 6, zone 1414), with or without the challenge running
   (`for_touch/1`, `BezgelorWorld.Scripts.EverstarFlitterfly`).
 
+  Algoroc, Tremor Ridge: "This Crystal Better Be Worth It" (857, type 12, `value` 3, "Collect three of the pure
+  purple Loftite Crystals floating above Tremor Ridge") is stepped by each "Achievement Loftite Crystal"
+  (Creature2 21265) a player jumps through: three are placed, high over the Loftite Cliffs, in the model
+  PRP_Floating_LoftitePureCrystal_000 (`BezgelorWorld.Zone.PassThrough`).
+
   Outpost M-13 (the expedition, world 1319): achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien
   parasites", type 12, zone 1582, the title "The Bug Hunter") is awarded when the Hive Queen (Creature2 23513,
   69078 on veteran), the run's last boss, dies: the hive is what the achievement's "alien parasites" are.
@@ -87,6 +92,8 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
   # creature id => scripted counters (type 12 with a `value`) one step of which a player's touch of that unit is
   @touch_steps %{
     28_977 => [3505],
+    # The pure purple Loftite Crystals over Tremor Ridge
+    21_265 => [857],
     # The Containment Unit's four captured spirits: each shows once its own has been stored
     # (`Scripts.Housing.ContainmentUnit`); the four are Geist Muster (5585)
     66_145 => [5579],

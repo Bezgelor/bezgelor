@@ -141,6 +141,19 @@ defmodule BezgelorWorld.Zone.PassThroughTest do
       assert PassThrough.gated?(68_341)
     end
 
+    test "the purple crystals over Tremor Ridge are taken by touch, within 2 m" do
+      assert PassThrough.taken_by_touch?(21_265)
+      refute PassThrough.gated?(21_265)
+      assert {:sphere, 2.0} = PassThrough.touch_trigger(21_265)
+    end
+
+    test "a Loftite Crystal gives its fragment, the other units nothing of their own" do
+      assert PassThrough.gives(13_120) == 6998
+
+      for creature_id <- [21_265, 68_341, 59_003, 47_687],
+          do: assert(PassThrough.gives(creature_id) == nil)
+    end
+
     test "the plushie's trigger is a sphere of its ring (1.0 m) and the player's own hit radius (1.0 m)" do
       assert {:sphere, 2.0} = PassThrough.touch_trigger(68_341)
       assert PassThrough.touch_only?(68_341)

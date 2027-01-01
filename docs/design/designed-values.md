@@ -7772,6 +7772,21 @@ first; everything after them is ours and gives way to any recording of the event
   "By Leaps and Bounds", faction 219, collected "by jumping through" them;
   activation added after the day-one run). Where: `zone/player_quests.ex`
   `quest_drops/2`, `activated/2`. Status: designed.
+- **A Loftite Crystal gives its fragment to whoever takes it, quest or no quest** (GitHub #4093). A touch of a
+  Loftite Crystal of Algoroc (13120) gives one Pure Loftite Fragment (Item2 6998) also to a player whom "By Leaps
+  and Bounds" does not ask for one, and only one for each life of the crystal. Basis (derived): the challenge Loftite
+  Collector (40) is of the collect type with that item as its target; the text of "Local Loftite Discoveries" (4523)
+  says the Town Mineralogist "will gladly accept any extra pure loftite fragments that you might be carrying"; and
+  three achievements (855, 856, 963) count 10, 50 and 100 of them, where the quest takes 8. One per crystal is ours,
+  the quest's own number. Where: `zone/pass_through.ex` `gives/1`, `zone/player_quests.ex` `found/4`. Status: derived.
+- **The purple crystals over Tremor Ridge are taken by touch** (GitHub #4095). "This Crystal Better Be Worth It" (857,
+  type 12, value 3): "Collect three of the pure purple Loftite Crystals floating above Tremor Ridge". Three units of
+  Creature2 21265, "Achievement Loftite Crystal - Tremor Ridge Camp", are captured there, with the model
+  PRP_Floating_LoftitePureCrystal_000 and, as the other crystals, no activate spell. Jumping through one takes it
+  for everybody until its respawn (300 s in the capture) and is one step of 857. Ours: the sphere of 2 m (that of
+  the other crystals), and that the same crystal counts again once it is back, as the counter holds a number only.
+  Where: `zone/pass_through.ex`, `progress/scripted_awards.ex` `for_touch/1`. Status: derived (which units),
+  designed (the sphere, the second count).
 - **Collect item drops: a CollectItem objective's quest item also drops from the creatures an archived page
   saw dropping it** (2026-10-24, bez-0pdf). The TargetGroup is not the whole story: the Pure Loftite Fragment
   (6998) of "By Leaps and Bounds" (3777, objective 4859, TargetGroup 7534 = the Loftite Crystal 13120) is 5674
@@ -29790,8 +29805,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   The buff's row (effect 53368) has no duration and flags 0x2, which would last until removed, and nothing
   removes it; 10000 ms is the other Algoroc Loftite jump boost's (27641, effect 47929), set in
   `spell_effect_overrides.json`. The trigger is 2 m round the spawn point, twice the crystal model's hitRadius
-  (1265, 1.0), since the player's position is the feet. Not built: the crystal breaking and disappearing, and the
-  quest item of 3777 (6998) a crossing should give. Where: `speed_pads.json`, `SpeedPads.moved/5`. Status:
+  (1265, 1.0), since the player's position is the feet. Where: `speed_pads.json`, `SpeedPads.moved/5`. Status:
   guess, to check in a client.
 - **The Pure Loftite Crystals of Shardspire Canyon are taken by touch** (A Purer Form 7434, Upstairs Management 7432,
   Malgrave; #3435, #2947). Creature2 35884 (42 captured spawns) and Spell4 39926 share the tag "Q7434 ... Malgrave
