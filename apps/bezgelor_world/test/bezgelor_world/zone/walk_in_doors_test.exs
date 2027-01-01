@@ -120,7 +120,8 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     {"the Abandoned Cache by its door", 21_165, 15_674, 22_186, 32_138},
     {"the Abandoned Cache by its hatch", 21_912, 20_729, 21_201, 32_139},
     {"Cragshank Passage", 23_183, 20_734, 58_899, 16_773},
-    {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768}
+    {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768},
+    {"Prosperity Caverns by the Mining Drill", 47_856, 37_695, 45_987, 47_590}
   ]
 
   for {name, entrance, inside, way_out, outside} <- @explorer_doors do
@@ -148,6 +149,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
   @door_missions [
     {1335, 166, 22, 36, 26_599, {-1823.964, -889.121, -2156.129}, 1374},
     {884, 166, 51, 137, 23_183, {1311.156, -990.099, -41.255}, 1188},
+    {3044, 166, 22, 37, 47_856, {-2050.7, -657.7, -2842.5}, 2519},
     {789, 167, 51, 29, 57_037, {5087.67, -902.94, -2418.98}, nil}
   ]
   # (last: the zone inside. A door with no target of its own is done there, not at the entrance; 789 names one, nil: the
@@ -227,8 +229,11 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
 
     for id <- [26_655, 26_672, 19_149, 21_134, 35_319], do: assert(id in doors)
     # The Explorer doors with neither an activate spell nor a prompt (issues 1090 and 2711): the Chua tunnels of
-    # Galeras, the Abandoned Cache's door, ladder and hatches, Deadrock Prison's hatch, the Cubig barn's cellar.
-    for id <- [57_037, 57_048, 21_165, 22_186, 21_912, 21_201, 23_183, 26_599], do: assert(id in doors)
+    # Galeras, the Abandoned Cache's door, ladder and hatches, Deadrock Prison's hatch, the Cubig barn's cellar, the Mining Drill of Ellevar
+    # (issue 4629).
+    for id <- [57_037, 57_048, 21_165, 22_186, 21_912, 21_201, 23_183, 26_599, 47_856],
+        do: assert(id in doors)
+
     # A press works: an activation prompt with its prerequisite, an activate spell.
     for id <- [45_987, 24_827, 24_834, 21_149, 21_150, 58_899, 38_678], do: refute(id in doors)
     # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).

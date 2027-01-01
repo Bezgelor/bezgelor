@@ -369,7 +369,8 @@ defmodule BezgelorWorld.Scripts.DarkMysteriesTest do
                1167,
                1304,
                1335,
-               1344
+               1344,
+               3044
              ]
     end
 
