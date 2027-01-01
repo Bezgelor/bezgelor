@@ -3693,8 +3693,8 @@ Within each area the most gameplay-relevant entries come first.
   5722) and Road Rage (263)"). Designed: a pane the target does not name holds the objects the
   challenge is about, as Frantic Field Medicine's pane does (client data: the pane's units and the
   progress text). Where: `challenge.ex` `pane_counts?/1`, `general_use?/2`, `spell_target`. Status:
-  designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 is reachable
-  in the captured data today.
+  designed. The pane units of 674, 742 and 138 have no captured spawns, so only 708 was reachable
+  in the captured data. Since 2026-12-23 a script counts 708's glasses ("The bar of Legion's Way").
 - **Pounce with no foe in reach leaps forward** (2026-12-08, player
   reports 596, 599, 1143, 1428; issue 1001 expects the leap). Pounce (Spell4Base 26865) takes the nearest foe within 25 m
   (Spell4AoeTarget 42676: constraints 404) and its only Proxy row casts "Pounce - Blink to Target"
@@ -30079,6 +30079,20 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
     The race Diabolic Drift Dash (1134) keeps the 5-minute default: a recording shows 3:00 and speed rings along
     the way, which we do not place yet, and without them gold and silver of a 3:00 race are out of reach on foot.
   - Status: reference and derived per entry, designed (the choices under "Ours").
+
+## The bar of Legion's Way
+
+- **Help Wanted (challenge 708, Illium, GitHub #3207, 2026-12-23): a glass counts when Sommelier Imbiron gets it.**
+  Where: `Scripts.HelpWanted`; test `help_wanted_test.exs`. Not checked in a client.
+  - **How it goes.** A retail recording (Lactres, 2015-01-29, https://www.youtube.com/watch?v=QXt_ymQ6bls&t=28): "Collect"
+    at a glass (2 s) leaves the count as it is, "Assist" at Sommelier Imbiron (40533, 1 s) adds one: 11% (1 of 9) at 2:32 on the
+    clock, the eighteenth at 0:37. Every one of the 18 trips takes one glass. The client offers him for use while the challenge runs
+    (prerequisite 30140) and the glasses only then (30134). Status: reference.
+  - **A glass is back after 20 s** for the player who picked it up; others see it all the time. Five units stand on the
+    tables (41039 four times, 41043 once) and the recorded run takes a glass every 6 to 9 s, so one was back within 28 s
+    at the most. Status: designed (the time, and that it is gone for one player alone).
+  - **A second glass on the same trip** stays on its table: nothing happens. The recorded player never tries. Status:
+    designed.
 
 ## Quest steps a challenge does
 
