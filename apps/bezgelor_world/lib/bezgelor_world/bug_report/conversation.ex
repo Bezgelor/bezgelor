@@ -25,7 +25,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
   sent and its summary shown with the thanks.
   A player answers with `/c bug 2` (a number from the list shown) or `/c bug <text>`. Text at a
   numbered step is kept as the description (and the options are shown again), so
-  `/c bug the quest ate my herbs` at any point is never lost. A bare yes or no is never taken as
+  `/c bug the quest ate my herbs` at any point is never lost; later text replaces it, except for its links. A bare yes or no is never taken as
   a description (it would replace the kept words, or send a report that says only "yes"); the
   question is asked again. `/c bug cancel` stops. A conversation
   nobody touches for #{div(600_000, 60_000)} minutes expires (`ttl_ms/0`).
@@ -46,6 +46,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
   # How long an unfinished conversation stays open (designed value, docs/design/designed-values.md).
   @ttl_ms 600_000
   @max_description 500
+  @link ~r{(?:https?://|www\.)\S+}i
 
   @issues [
     {:didnt_count, "An objective didn't count"},
@@ -143,7 +144,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
     do: {nil, ["Okay, I stopped. Nothing was sent. Type /c bug whenever you want to report something."], [{:cancelled, :cancelled, step}]}
 
   defp start(now, text) do
-    conv = %__MODULE__{step: :area, at: now, description: if(text, do: truncate(text))}
+    conv = %__MODULE__{step: :area, at: now, description: if(text, do: words(text, nil))}
 
     intro =
       if text,
@@ -210,7 +211,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
       {touch(conv, now), ["Nothing is sent yet: first tell me what happened."] ++ prompt(conv),
        []}
     else
-      submit(%{touch(conv, now) | description: truncate(input)})
+      submit(%{touch(conv, now) | description: words(input, conv.description)})
     end
   end
 
@@ -296,7 +297,7 @@ defmodule BezgelorWorld.BugReport.Conversation do
       {touch(conv, now),
        ["Nothing is sent yet: first answer with a number from the list."] ++ prompt(conv), []}
     else
-      conv = %{touch(conv, now) | description: truncate(input)}
+      conv = %{touch(conv, now) | description: words(input, conv.description)}
       {conv, ["I kept your words."] ++ prompt(conv), []}
     end
   end
@@ -429,7 +430,22 @@ defmodule BezgelorWorld.BugReport.Conversation do
 
   defp touch(conv, now), do: %{conv | at: now}
 
-  defp truncate(text), do: text |> String.slice(0, @max_description)
+  # The new words take the place of the kept ones, but a link in either stays: it is often a recording of the problem,
+  # and nobody types it twice. In a text that is too long the links go to the end, and the words before them are cut.
+  defp words(text, kept) do
+    links = Enum.uniq(links(text) ++ links(kept))
+    whole = Enum.join([text | links -- links(text)], " ")
+    tail = Enum.join(links, " ")
+    room = @max_description - String.length(tail) - 1
+
+    cond do
+      String.length(whole) <= @max_description -> whole
+      links == [] or room < 0 -> String.slice(whole, 0, @max_description)
+      true -> String.trim((text |> String.replace(@link, "") |> String.slice(0, room)) <> " " <> tail)
+    end
+  end
+
+  defp links(text), do: @link |> Regex.scan(to_string(text)) |> List.flatten()
 
   # Control characters and runs of blanks out; chat already stripped the "/c bug".
   defp clean(input) do
