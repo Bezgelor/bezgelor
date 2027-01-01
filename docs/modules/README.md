@@ -22,7 +22,7 @@ what happened:
 
 | Hook | Kind | Called from |
 |---|---|---|
-| `xp_award` | filter, warm | `PlayerQuests.grant_xp/4`, before the entitlement and rested bonuses; GM grants are never offered. The award says its `source`, the creature of a kill, the kind of place and who is near (`Bezgelor.Hooks.XpAward`); `rested: false` leaves the rested bonus out |
+| `xp_award` | filter, warm | `PlayerQuests.grant_xp/4`, before the entitlement and rested bonuses; GM grants are never offered. The award says its `source`, the creature of a kill, the kind of place and which living characters are near (`Bezgelor.Hooks.XpAward`); `rested: false` leaves the rested bonus out |
 | `progress_loaded` | filter, cold | `BezgelorWorld.Progress.Tracker`, once per login, after the character's progression is read. A filter may add `grants`: achievements the character is given as completed (`Bezgelor.Hooks.ProgressLoaded`) |
 | `instance_created` | filter, cold | `BezgelorWorld.Instances.Manager`, when an instanced map is created, before anyone is in it. A filter may set the capacity, a health and damage scale and the level scaling flag (`Bezgelor.Hooks.InstanceCreated`); core never asks again for that instance |
 | `creature_spawn_stats` | filter, warm | `BezgelorWorld.Zone.Creatures`, as a creature is created from a spawn definition; a filter multiplies its health and damage (`Bezgelor.Hooks.SpawnStats`). `instance` says which instanced map and its scale; creatures a script spawns after the map has loaded carry none |
@@ -217,6 +217,7 @@ module offers none until its owner turns one on, each with a setting of its own.
 | Lunatic | `offer_lunatic` | No experience; milestones for `lunatic_quests` (100) quests, `lunatic_zones` (11) explored zones and the highest standing with a faction | never |
 | Trial of Heroism | `offer_trial_of_heroism` | A kill gives experience only when the enemy is 3 or more levels above; quests give theirs, places found and matches none | at level 48 |
 | Boaring Adventure | `offer_boaring_adventure` | From level 6, experience only from kills of boar-adjacent wildlife: for Exiles buzzbings, canimids, chompacabras and pumeras, for the Dominion cuboars, warpigs, razortails and pumeras | at level 50 |
+| Together Forever | `offer_together_forever` | In a fellowship, a kill or a match gives experience only when every member is near (100 m, in the same place) and alive. Battlegrounds and arenas are not asked about | at level 50 |
 
 To start:
 
@@ -235,9 +236,13 @@ What a player types:
 | `/c ruleset hardcore top` | the leaderboard, with the characters whose players said yes |
 | `/c ruleset public on`, `off` | may this character be on the leaderboards? No, until its player says so |
 | `/c ruleset restore NAME` | for staff with `characters.revive`: give back a Hardcore run that a fault of the server ended |
+| `/c fellowship` | the members of the character's fellowship (Together Forever) |
+| `/c fellowship invite NAME`, `accept` | ask somebody, and join under the rulesets the invitation names |
+| `/c fellowship remove NAME` | the founder takes out a member who has been away for `fellowship_absent_days` (14); any member a founder who has |
+| `/c fellowship leave confirm` | leave the fellowship, and Together Forever with it |
 
 * Rulesets combine, and every rule applies. Only Lunatic excludes those about experience (Slow & Steady,
-  Exhaustion, Trial of Heroism, Boaring Adventure). Each can be had once by a character.
+  Exhaustion, Trial of Heroism, Boaring Adventure, Together Forever). Each can be had once by a character.
 * A death to another player, in a battleground or an arena, by Stuck or by a Game Master counts for no ruleset.
 * However a run ends, the character keeps its levels, its items and the rewards it has, and plays on.
 * Rewards are settings (`rewards_hardcore` and so on): `10=item:29208;50=title:78,item:77729x2`. Items come by mail. Each
@@ -247,7 +252,13 @@ What a player types:
   Adventure with Slow & Steady and Exhaustion (`rewards_boaring_combined`).
 * Taking a ruleset off offer stops new characters only. Disabling the module suspends every rule, and enabling it again
   brings the runs back; what happens in between is not seen.
-* The runs are in the schema `mod_rulesets`: `runs`, `rewards`, `steps` (toward milestones) and `listed`.
+* A fellowship has room for `fellowship_size` (5) characters of one faction, and is formed up to level `join_level`. Who
+  accepts takes on Together Forever and those of Slow & Steady, Exhaustion, Trial of Heroism and Boaring Adventure that
+  the one who asked has. Without a fellowship a character of Together Forever gets no experience from kills. Its members
+  can always group, whatever Hardcore says; who has completed the ruleset is not waited for. When the founder leaves, the
+  member who joined first after them takes the place.
+* The runs are in the schema `mod_rulesets`: `runs`, `rewards`, `steps` (toward milestones) and `listed`; the fellowships
+  are in `fellowships` and `members`.
 
 ## What a module may do: `Bezgelor.Module.Api`
 

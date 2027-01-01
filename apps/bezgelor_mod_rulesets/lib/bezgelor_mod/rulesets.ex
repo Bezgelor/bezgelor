@@ -13,6 +13,7 @@ defmodule BezgelorMod.Rulesets do
   | Lunatic | No experience at all; milestones instead | never |
   | Trial of Heroism | Experience only from kills three levels above, and from quests | at level 48 |
   | Boaring Adventure | From level 6, experience only from boar-adjacent wildlife | at level 50 |
+  | Together Forever | In a fellowship, experience from kills only with every member near | at level 50 |
 
   How it is put together:
 
@@ -20,7 +21,7 @@ defmodule BezgelorMod.Rulesets do
     * `Store`: the module's own process. Every change of a run goes through it, and it keeps the active runs in a table
       in memory, which is all the filters and checks read.
     * `Runs`: the database (schema `mod_rulesets`); `Rewards` and `Milestones`: what is given, and for what.
-    * `Command`: `/c ruleset`.
+    * `Command`: `/c ruleset`; `FellowshipCommand`: `/c fellowship`, with `Fellowships` in the database.
 
   Whatever happens to a run, the character keeps its levels, its items and the rewards it has. Turning the module off
   suspends every rule; taking a ruleset off offer stops new characters only.
@@ -29,7 +30,7 @@ defmodule BezgelorMod.Rulesets do
   use Bezgelor.Module,
     id: :rulesets,
     name: "Rulesets",
-    version: "1.1.0",
+    version: "1.2.0",
     hook_api: "~> 1.2",
     summary:
       "Opt-in rulesets for new characters: Hardcore, Slow & Steady, Vagrant, Lunatic and more."
@@ -51,7 +52,16 @@ defmodule BezgelorMod.Rulesets do
     ZoneExplored
   }
 
-  alias BezgelorMod.Rulesets.{Beasts, Command, Milestones, Rewards, Rules, Ruleset, Store}
+  alias BezgelorMod.Rulesets.{
+    Beasts,
+    Command,
+    FellowshipCommand,
+    Milestones,
+    Rewards,
+    Rules,
+    Ruleset,
+    Store
+  }
 
   @doc "The module's id."
   def id, do: :rulesets
@@ -163,15 +173,35 @@ defmodule BezgelorMod.Rulesets do
           min: 1,
           max: 14,
           doc: "Lunatic: how many open-world zones make the exploration milestone"
+        ],
+        fellowship_size: [
+          type: :integer,
+          default: 5,
+          min: 2,
+          max: 20,
+          doc: "Together Forever: how many characters a fellowship has room for"
+        ],
+        fellowship_absent_days: [
+          type: :integer,
+          default: 14,
+          min: 1,
+          max: 365,
+          doc: "Together Forever: days away after which the founder can remove a member"
         ]
       ] ++ rewards ++ combined
   end
 
   @impl true
-  def commands, do: [{"ruleset", "Rules you can take on for a new character"}]
+  def commands do
+    [
+      {"ruleset", "Rules you can take on for a new character"},
+      {"fellowship", "Your companions of the ruleset Together Forever"}
+    ]
+  end
 
   @impl true
   def command("ruleset", args, caller), do: Command.run(args, caller)
+  def command("fellowship", args, caller), do: FellowshipCommand.run(args, caller)
 
   @impl true
   def migrations_path, do: Application.app_dir(:bezgelor_mod_rulesets, "priv/migrations")
@@ -182,8 +212,14 @@ defmodule BezgelorMod.Rulesets do
 
   @impl true
   def filter(:xp_award, %XpAward{} = award, ctx) do
-    hunted? = &Beasts.hunted?(&1, Store.side(award.character_id))
-    Rules.xp(award, Store.active(award.character_id), settings(ctx), hunted?)
+    id = award.character_id
+
+    asked = %{
+      hunted?: &Beasts.hunted?(&1, Store.side(id)),
+      together?: fn -> Rules.together?(Store.awaited(id), XpAward.near(award)) end
+    }
+
+    Rules.xp(award, Store.active(id), settings(ctx), asked)
   end
 
   def filter(:player_death, %PlayerDeath{} = death, ctx),
@@ -201,13 +237,18 @@ defmodule BezgelorMod.Rulesets do
   def check(:may_install_rune, %MayInstallRune{} = item, _ctx),
     do: Rules.install_rune(Store.active(item.character_id))
 
+  # A fellowship can always group, whatever Hardcore says: its members stay together when one of them falls.
   def check(:may_interact, %MayInteract{} = deal, ctx) do
-    Rules.interact(
-      deal,
-      Store.active(deal.character_id),
-      Store.active(deal.other_character_id),
-      settings(ctx)
-    )
+    if deal.kind == :group and Store.mates?(deal.character_id, deal.other_character_id) do
+      :ok
+    else
+      Rules.interact(
+        deal,
+        Store.active(deal.character_id),
+        Store.active(deal.other_character_id),
+        settings(ctx)
+      )
+    end
   end
 
   # -- Events: what is written down, in the module's own process ----------------------------------------
@@ -253,7 +294,7 @@ defmodule BezgelorMod.Rulesets do
   defp settings(%{settings: %{hardcore_level_range: _} = settings}), do: settings
   defp settings(_ctx), do: settings_now()
 
-  defp with_defaults(%{hardcore_level_range: _, rewards_boaring_adventure: _} = settings),
+  defp with_defaults(%{hardcore_level_range: _, rewards_together_forever: _} = settings),
     do: settings
 
   defp with_defaults(settings),

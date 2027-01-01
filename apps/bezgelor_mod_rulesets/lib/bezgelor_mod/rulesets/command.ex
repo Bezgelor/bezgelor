@@ -204,6 +204,15 @@ defmodule BezgelorMod.Rulesets.Command do
     ["Milestones: " <> Enum.join(goals, ", ") <> "."]
   end
 
+  defp numbers(:together_forever, _run) do
+    settings = Rulesets.settings_now()
+
+    [
+      "A fellowship has room for #{settings.fellowship_size}. The founder can remove a member who has been away for " <>
+        "#{settings.fellowship_absent_days} days."
+    ]
+  end
+
   defp numbers(_id, _run), do: []
 
   defp rewards(ruleset) do
@@ -239,7 +248,9 @@ defmodule BezgelorMod.Rulesets.Command do
 
   # -- Taking one on ---------------------------------------------------------------------------------------
 
-  defp refusal(ruleset, caller) do
+  @doc "Why the caller cannot take on the ruleset now, or nil."
+  @spec refusal(Ruleset.t(), Caller.t()) :: String.t() | nil
+  def refusal(ruleset, caller) do
     active = Store.active(caller.character_id)
     conflict = Rules.conflict(ruleset.id, active)
 
@@ -265,7 +276,7 @@ defmodule BezgelorMod.Rulesets.Command do
   end
 
   defp refusal_of(:hardcore, caller) do
-    others = Enum.reject(caller.group, &(&1 == caller.character_id))
+    others = caller.group -- [caller.character_id | Store.mates(caller.character_id) || []]
 
     if Enum.any?(others, &(:hardcore not in Store.active(&1))),
       do: "Hardcore characters group only with each other: leave your group first."
@@ -315,7 +326,7 @@ defmodule BezgelorMod.Rulesets.Command do
         )
 
         ["You have taken on #{ruleset.name}. Its rules apply from now on."] ++
-          may_be_listed(caller)
+          next(ruleset.id) ++ may_be_listed(caller)
 
       {:error, :had_it} ->
         [had_it(ruleset)]
@@ -324,19 +335,28 @@ defmodule BezgelorMod.Rulesets.Command do
         [excludes(ruleset, other)]
 
       {:error, _} ->
-        ["That did not work, and nothing has changed. Please try again later."]
+        [sorry()]
     end
   end
 
-  # A Boaring Adventure hunts the beasts of its side, which is kept with the run: a filter may not look it up.
-  defp data(:boaring_adventure, caller) do
+  defp next(:together_forever),
+    do: ["No kill gives experience until you have a fellowship: /c fellowship invite NAME"]
+
+  defp next(_id), do: []
+
+  @doc """
+  What is kept with a run from its start. A Boaring Adventure hunts the beasts of the character's side, which a filter
+  may not look up.
+  """
+  @spec data(Ruleset.id(), Caller.t()) :: map()
+  def data(:boaring_adventure, caller) do
     case Characters.get_character(caller.character_id) do
       %{faction_id: faction} -> %{"side" => Beasts.side(faction)}
       nil -> %{}
     end
   end
 
-  defp data(_id, _caller), do: %{}
+  def data(_id, _caller), do: %{}
 
   # Only players who say yes are listed, and this is where they are asked.
   defp may_be_listed(caller) do
@@ -358,6 +378,10 @@ defmodule BezgelorMod.Rulesets.Command do
 
   defp until(:lunatic), do: "of level 1"
   defp until(_id), do: "up to level #{join_level()}"
+
+  @doc "What is said when something failed on the server."
+  @spec sorry() :: String.t()
+  def sorry, do: "That did not work, and nothing has changed. Please try again later."
 
   defp had_it(ruleset),
     do: "This character has taken on #{ruleset.name} already, and it can be had once."
@@ -382,7 +406,7 @@ defmodule BezgelorMod.Rulesets.Command do
         [not_active(ruleset)]
 
       {:error, _} ->
-        ["That did not work, and nothing has changed. Please try again later."]
+        [sorry()]
     end
   end
 

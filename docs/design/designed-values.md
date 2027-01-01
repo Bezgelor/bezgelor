@@ -32851,6 +32851,7 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   | Trial of Heroism with Hardcore | level 10, 20, 30, 40, 48 | Skeech Banner, Falkrin Banner, Gear Trophy, Draken Skull and Shields Trophy, Well-Stocked Trophy Cabinet |
   | Boaring Adventure | level 50 | Warpig |
   | Boaring Adventure with Slow & Steady and Exhaustion | level 50 | Warpiglet |
+  | Together Forever | level 10, 30, 50 | Campfire, Couch (Leather), Friendly Furrelope |
 
 - **Trial of Heroism: an enemy 3 levels above pays, one below that pays nothing, until level 48.** Kills for a quest follow
   the same rule, and a kill where an instance changes the character's level pays nothing. Basis: the specification of the
@@ -32861,6 +32862,13 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   16 to 18 and from 45 on; with these kinds each side has a beast within 3 levels at every level from 6 to 50, in its own
   zones and the shared ones. From 31 to 33 there are few, all in Whitevale. Where: `BezgelorMod.Rulesets.Beasts`.
   Status: designed (#2311).
+- **Together Forever: a kill or a match pays only with the whole fellowship within 100 m, in the same place and alive.** A
+  fellowship has room for 5 of one faction, and an invitation can be answered for 5 minutes. A member can be removed after
+  14 days away: by the founder, and the founder by anybody. Who has reached level 50 is not waited for. A character without
+  a fellowship gets nothing for a kill, the last one left in a fellowship does. Battlegrounds and arenas are left out.
+  Basis: the specification of the rulesets (#2308); the 5 minutes, the removal of a founder and the last three rules are
+  chosen here. Where: `BezgelorMod.Rulesets.Rules`, `BezgelorMod.Rulesets.Store`, `BezgelorWorld.Zone.XpFacts`
+  (`fellowship_size`, `fellowship_absent_days`). Status: designed (#2313).
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

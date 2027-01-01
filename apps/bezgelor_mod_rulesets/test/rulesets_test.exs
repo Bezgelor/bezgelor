@@ -65,7 +65,7 @@ defmodule BezgelorMod.RulesetsTest do
     end)
 
     offer(
-      ~w(hardcore slow_and_steady exhaustion vagrant lunatic trial_of_heroism boaring_adventure)
+      ~w(hardcore slow_and_steady exhaustion vagrant lunatic trial_of_heroism boaring_adventure together_forever)
     )
 
     start_supervised!(Store)
@@ -480,6 +480,221 @@ defmodule BezgelorMod.RulesetsTest do
         start_supervised!(Store)
         assert {hunt(me, @cuboar), hunt(me, @chompacabra)} == {cuboar, chompacabra}
       end
+    end
+  end
+
+  describe "a fellowship" do
+    defp fellowship(me, line),
+      do: "fellowship" |> Mod.command(String.split(line), me) |> Enum.join("\n")
+
+    # The experience of a kill with these characters near.
+    defp kill_near(me, near) do
+      ids = Enum.map(near, & &1.character_id)
+
+      award =
+        XpAward.new(100, 2,
+          source: :kill,
+          place: :open,
+          character_id: me.character_id,
+          near: fn -> ids end
+        )
+
+      Mod.filter(:xp_award, award, ctx()).amount
+    end
+
+    defp with_mates(me, mates) do
+      join(me, "together")
+
+      for mate <- mates do
+        assert fellowship(me, "invite #{mate.name}") =~ "is asked to join"
+        assert fellowship(mate, "accept") =~ "You have joined"
+      end
+    end
+
+    defp away(who, days) do
+      at = DateTime.add(DateTime.utc_now(:second), -days, :day)
+      id = who.character_id
+      Repo.update_all(from(c in Character, where: c.id == ^id), set: [last_online: at])
+    end
+
+    test "gives experience for a kill only with every member near, also after a restart", %{
+      me: me
+    } do
+      {ann, ben, other} = {another(), another(), another()}
+      join(me, "together")
+      assert fellowship(me, "") =~ "no fellowship yet"
+      assert kill_near(me, [ann, ben]) == 0
+
+      assert fellowship(me, "invite #{ann.name}") =~ "5 minutes"
+      id = ann.character_id
+      assert_received {:told, ^id, text, _}
+      assert text =~ "#{me.name} asks you to join a fellowship for life"
+      # Nothing has changed for who has not answered.
+      assert Store.active(id) == []
+
+      assert fellowship(ann, "accept") =~ "under the rules of Together Forever."
+      mine = me.character_id
+      joined = "#{ann.name} has joined your fellowship."
+      assert_received {:told, ^mine, ^joined, _}
+      # Any member may ask while the time to form it lasts.
+      fellowship(ann, "invite #{ben.name}")
+      fellowship(ben, "accept")
+
+      check = fn ->
+        for {who, mates} <- [{me, [ann, ben]}, {ann, [me, ben]}, {ben, [me, ann]}] do
+          assert kill_near(who, [other | mates]) == 100
+          assert kill_near(who, [other | tl(mates)]) == 0
+        end
+      end
+
+      check.()
+      :ok = stop_supervised(Store)
+      start_supervised!(Store)
+      check.()
+
+      assert fellowship(ben, "") ==
+               "Your fellowship:\n#{me.name}, level 1, founder\n#{ann.name}, level 1\n#{ben.name}, level 1"
+    end
+
+    test "shares the rulesets about experience, which the invitation names", %{me: me} do
+      friend = another()
+      me |> join("slow") |> join("hardcore") |> join("together")
+      fellowship(me, "invite #{friend.name}")
+      id = friend.character_id
+      assert_received {:told, ^id, text, _}
+      assert text =~ "the rules of Together Forever and Slow & Steady. "
+
+      fellowship(friend, "accept")
+      assert Store.active(id) == [:slow_and_steady, :together_forever]
+      assert kill_near(friend, [me]) == 50
+    end
+
+    test "is not for everybody, and says why", %{me: me} do
+      friend = another()
+      ask = fn who -> fellowship(me, "invite #{who.name}") end
+
+      assert ask.(friend) =~ "take on Together Forever"
+      assert fellowship(friend, "") =~ "is for characters with the ruleset"
+      assert fellowship(friend, "accept") =~ "Nobody has asked you"
+      join(me, "together")
+
+      assert fellowship(%{me | level: 4}, "invite #{friend.name}") =~ "up to level 3"
+      assert fellowship(me, "invite Nobody Atall") =~ "no character of that name"
+      assert ask.(me) =~ "your own fellowship"
+
+      {_account, enemy} = account_with_character(%{race: 1, faction_id: 166})
+      assert ask.(caller(enemy)) =~ "of one faction"
+
+      lunatic = join(another(), "lunatic")
+      assert ask.(lunatic) =~ "cannot be combined"
+
+      quitter = join(another(), "together")
+      type(quitter, "together leave confirm")
+      assert ask.(quitter) =~ "can be had once"
+
+      assert ask.(friend) =~ "is asked to join"
+      assert ask.(friend) =~ "an invitation to answer first"
+      # What holds for everybody who takes on a ruleset holds for who accepts.
+      assert fellowship(%{friend | dead?: true}, "accept") =~ "alive and in the world"
+      assert fellowship(%{friend | level: 4}, "accept") =~ "up to level 3"
+      assert fellowship(friend, "accept") =~ "You have joined"
+      assert ask.(friend) =~ "in a fellowship already"
+
+      names = ~w(hardcore slow_and_steady exhaustion trial_of_heroism together_forever)
+      offer(names, %{fellowship_size: 2})
+      assert ask.(another()) =~ "has room for 2"
+    end
+
+    test "is joined as a whole or not at all", %{me: me} do
+      {friend, third} = {another(), another()}
+      join(me, "slow")
+      with_mates(me, [friend])
+      fellowship(me, "invite #{third.name}")
+      type(me, "together leave confirm")
+      assert fellowship(third, "accept") =~ "has no fellowship any more"
+      assert {Store.active(third.character_id), Runs.of(third.character_id)} == {[], []}
+      # The invitation is used up.
+      assert fellowship(third, "accept") =~ "Nobody has asked you"
+
+      # Two who ask each other have one fellowship.
+      {ann, ben} = {join(another(), "together"), join(another(), "together")}
+      fellowship(ann, "invite #{ben.name}")
+      fellowship(ben, "invite #{ann.name}")
+      assert fellowship(ann, "accept") =~ "You have joined"
+      assert fellowship(ben, "accept") =~ "in a fellowship already"
+      assert Store.mates(ann.character_id) == [ben.character_id]
+    end
+
+    test "goes on without who leaves or is deleted, and has a founder while it has members", %{
+      me: me
+    } do
+      {ann, ben} = {another(), another()}
+      with_mates(me, [ann, ben])
+      assert fellowship(me, "leave") =~ "is for good"
+      assert Store.mates(me.character_id) != nil
+      fellowship(me, "leave confirm")
+      assert state(me, :together_forever) == "left"
+      id = ben.character_id
+      gone = "#{me.name} is no longer in your fellowship."
+      assert_received {:told, ^id, ^gone, _}
+
+      assert kill_near(me, []) == 100
+      assert kill_near(ann, [ben]) == 100
+      assert fellowship(ben, "") =~ "#{ann.name}, level 1, founder"
+
+      event = %CharacterDeleted{character_id: ann.character_id, level: 1}
+      {:ok, %{}} = Mod.handle_event(:character_deleted, event, %{})
+      assert fellowship(ben, "") =~ "#{ben.name}, level 1, founder"
+      # The last one has nobody to wait for.
+      assert kill_near(ben, []) == 100
+    end
+
+    test "does not wait for a member who stopped playing", %{me: me} do
+      {ann, ben} = {another(), another()}
+      with_mates(me, [ann, ben])
+      away(ann, 13)
+      assert fellowship(me, "remove #{ann.name}") =~ "after 14 days away"
+      away(ann, 14)
+      assert fellowship(ben, "remove #{ann.name}") =~ "Only the founder"
+      assert fellowship(another(), "remove #{ann.name}") =~ "no other member"
+      assert fellowship(me, "remove #{ann.name}") =~ "is no longer in your fellowship"
+      assert state(ann, :together_forever) == "left"
+      assert kill_near(me, [ben]) == 100
+
+      # A founder who stays away is removed by any member.
+      assert fellowship(ben, "remove #{me.name}") =~ "after 14 days away"
+      away(me, 20)
+      assert fellowship(ben, "remove #{me.name}") =~ "is no longer in your fellowship"
+      assert fellowship(ben, "") =~ "#{ben.name}, level 1, founder"
+    end
+
+    test "does not wait for a member who has completed the ruleset", %{me: me} do
+      friend = another()
+      with_mates(me, [friend])
+      assert kill_near(me, []) == 0
+      level_up(friend, 50)
+      assert state(friend, :together_forever) == "finished"
+      id = friend.character_id
+      assert_received {:mail, ^id, "together_forever:50", [{77_693, 1}]}
+      assert kill_near(me, []) == 100
+      assert fellowship(me, "remove #{friend.name}") =~ "days away"
+      assert fellowship(friend, "") =~ "#{me.name}, level 1, founder"
+    end
+
+    test "can group when one of them has fallen in Hardcore", %{me: me} do
+      {friend, other} = {another(), another()}
+      for who <- [me, friend, other], do: join(who, "hardcore")
+      with_mates(me, [friend])
+      die(friend)
+      die(other)
+      assert {:deny, _} = deal(me, :group, other)
+      assert deal(me, :group, friend) == :ok
+      assert deal(friend, :group, me) == :ok
+      assert {:deny, _} = deal(me, :trade, friend)
+      # Also when nothing but the fellowship is left of one of them.
+      level_up(friend, 50)
+      assert deal(friend, :group, me) == :ok
+      assert deal(me, :group, friend) == :ok
     end
   end
 
