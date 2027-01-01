@@ -12294,13 +12294,13 @@ first; everything after them is ours and gives way to any recording of the event
   the effect of his Creature2ActionSet 1641 as the gate opens (`VisibilityGates.appearing/1`). Where:
   `BezgelorWorld.Scripts.AllBrokeUp`. Basis: reference (the recording, the client's tables). Status: reference, but for
   the part's way back, Kaffee's 15 m and the parts' respawn time (designed).
-- **Overnight Delivery's signal flare** (2026-12-19, GitHub #923, report 2805). "Set off a signal flare to guide
+- **Overnight Delivery's signal flare** (2026-12-19, GitHub #923). "Set off a signal flare to guide
   Captain Deena's client at the landing site" (Quest2 6431, QuestObjective 9882: type 11, no `data`, no TargetGroup) names
   a flare no table grants: Spell4 33669 "Signal Flare - Farside - T2E1.1 - Q6431" (a Fluff and a RavelSignal for
   retail's script). Ours: the flare is the step's quest ability (`Quest.Abilities`, `@designed_casts`), and its
-  cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for report 2805's spot)
-  while the quest is accepted does the step (`scripts/overnight_delivery.ex`). Status: designed, not checked in a
-  client.
+  cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for a reported spot)
+  while the quest is accepted does the step; farther away the player is told "Set off the signal flare at the landing
+  site in Fatalis Fields.", our words (`scripts/overnight_delivery.ex`). Status: designed, not checked in a client.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature

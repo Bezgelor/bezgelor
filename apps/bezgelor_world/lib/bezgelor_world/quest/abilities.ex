@@ -97,7 +97,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   # prototype's quest ability, and its cast does the step (`BezgelorWorld.Scripts.NoRefunds`). Designed,
   # docs/design/designed-values.md, "Quest abilities".
   #
-  # Overnight Delivery (6431, Farside, Fatalis Fields; GitHub #923, report 2805): "Set off a signal flare
+  # Overnight Delivery (6431, Farside, Fatalis Fields; GitHub #923): "Set off a signal flare
   # to guide Captain Deena's client at the landing site" (QuestObjective 9882: type 11 with no `data` and no
   # TargetGroup, marker 22509 at the landing site). The flare is Spell4 33669 "Signal Flare - Farside -
   # T2E1.1 - Q6431" (a Fluff and a RavelSignal to retail's script), granted by no table. It is the step's
