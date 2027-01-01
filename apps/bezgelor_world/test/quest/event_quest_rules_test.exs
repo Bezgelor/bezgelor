@@ -43,8 +43,9 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
     end
 
     # The numbers are holdouts' and only happen to be open-world events of other worlds too.
-    test "an open-world event of another world: Here They Come, Bubble Blockade, Overlord - Delta" do
-      for {quest, event} <- [{5655, 163}, {8889, 548}, {9487, 593}] do
+    # (185 is Farside's Arm a Geddon; The Fall of the Ascendancy, 5826, is a quest of Whitevale.)
+    test "an open-world event of another world: Here They Come, Bubble Blockade, Overlord - Delta, The Fall of the Ascendancy" do
+      for {quest, event} <- [{5655, 163}, {8889, 548}, {9487, 593}, {5826, 185}] do
         assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
         o = event_objective(quest, event)
         assert ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
