@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
   @moduletag :no_client_data
   @needs_client_data not BezgelorData.DataDir.available?() && "needs the extracted client data"
 
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.SettlerRepairs
   alias BezgelorWorld.Zone.Instance
@@ -84,6 +85,50 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
 
     assert [_] = at_banner(zone, @broken)
     assert at_banner(zone, @repaired) == []
+  end
+
+  # The captured Occult Items of Tremor Ridge, which offer "Summon".
+  @occult {3773.423, -1020.113, -4599.528}
+
+  @tag skip: @needs_client_data
+  @tag timeout: 300_000
+  test "Shade's Eve: a Settler's use of the Occult Items summons the shrine and its two Shadelings, for ten minutes",
+       %{id: id} do
+    LiveEvents.override("shades_eve", :on)
+    on_exit(fn -> LiveEvents.override("shades_eve", :auto) end)
+
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, SettlerRepairs, nil}],
+        load_timeout: 120_000
+      )
+
+    {x, y, z} = @occult
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {x + 1.5, y, z},
+        character: [active_path: @settler, level: 7],
+        health: 10_000
+      )
+
+    at = fn creature -> length(creatures_of(zone, creature, @occult, 6.0)) end
+    collect_packets(200)
+    assert [%{entity: %{guid: unit}}] = creatures_of(zone, 65_342, @occult, 2.0)
+    assert {at.(65_346), at.(65_326)} == {0, 0}
+
+    Instance.activate_unit(zone, guid, unit)
+    assert eventually(fn -> at.(65_342) == 0 and at.(65_346) == 1 and at.(65_326) == 2 end, 3_000)
+
+    trigger(zone, "SettlerRepairs", :on_timer, [
+      {:back, 1},
+      %{creature_id: 65_342, position: @occult, yaw: -3.141593}
+    ])
+
+    assert eventually(fn -> at.(65_342) == 1 and at.(65_346) == 0 and at.(65_326) == 0 end, 3_000)
   end
 
   # The zone stops another path's use before the script hears it; the script's own rule is checked here.
