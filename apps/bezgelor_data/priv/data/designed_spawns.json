@@ -2291,19 +2291,47 @@
   },
   {
    "world_id": 22,
-   "creature_id": 31173,
+   "creature_id": 31172,
    "entity_type": 0,
    "position": [
-    -788.892,
-    -641.167,
-    -3460.717
+    -630.5,
+    -641.09,
+    -3449.5
    ],
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 2919,
+   "area_id": 37,
+   "display_info": 24399,
+   "faction1": 1084,
+   "faction2": 1084,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 11725 and 29377): where its users saw this unit; the height is the floor's of the client's map; goes along Spline2 9134 of the cave behind its master, on which Jabbithole's users saw both; its pace, 3 m/s, is that of the captured probes of the cave, a guess",
+   "provenance": "reference",
+   "patrol_path_id": 9134,
+   "patrol_mode": 8,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31173,
+   "entity_type": 0,
+   "position": [
+    -636.5,
+    -640.98,
+    -3451.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3030,
    "display_info": 28386,
    "faction1": 1084,
    "faction2": 1084,
@@ -2311,8 +2339,11 @@
    "respawn_time_ms": 60000,
    "quest_id": 0,
    "role": "kill",
-   "basis": "path mission 1732 location WorldLocation2 28327 (1 of 1)",
-   "provenance": "derived"
+   "basis": "path mission 1732 location WorldLocation2 28327 (1 of 1); corrected by hand: where Jabbithole's users saw him (Datacube creatures 11862 and 29355, 116 sightings), in the circle of the mission's second location (WorldLocation2 24279) and nowhere near the first; the height is the client's floor; goes along Spline2 9134 of the cave, on which Jabbithole's users saw him and his machine; his pace, 3 m/s, is that of the captured probes of the cave, a guess",
+   "provenance": "reference",
+   "patrol_path_id": 9134,
+   "patrol_mode": 8,
+   "patrol_speed": 3.0
   },
   {
    "world_id": 22,
@@ -11061,6 +11092,708 @@
   },
   {
    "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -752.5,
+    -640.76,
+    -3432.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -751.5,
+    -640.57,
+    -3391.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -707.5,
+    -640.71,
+    -3492.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -669.5,
+    -640.79,
+    -3398.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -661.5,
+    -640.7,
+    -3491.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -583.5,
+    -639.43,
+    -3513.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -556.5,
+    -640.05,
+    -3505.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -518.5,
+    -659.53,
+    -3622.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30538,
+   "entity_type": 0,
+   "position": [
+    -483.5,
+    -660.09,
+    -3588.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28387,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29286): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -755.5,
+    -640.81,
+    -3430.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -733.5,
+    -639.4,
+    -3515.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -667.5,
+    -640.84,
+    -3402.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -642.5,
+    -640.91,
+    -3418.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -615.5,
+    -641.31,
+    -3453.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -553.5,
+    -640.44,
+    -3512.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 30553,
+   "entity_type": 0,
+   "position": [
+    -532.5,
+    -640.7,
+    -3531.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25556,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29315): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32096,
+   "entity_type": 0,
+   "position": [
+    -753.5,
+    -640.77,
+    -3436.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25362,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29376): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32096,
+   "entity_type": 0,
+   "position": [
+    -749.5,
+    -640.87,
+    -3397.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25362,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29376): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32096,
+   "entity_type": 0,
+   "position": [
+    -566.5,
+    -639.34,
+    -3497.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25362,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29376): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32096,
+   "entity_type": 0,
+   "position": [
+    -517.5,
+    -659.54,
+    -3618.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25362,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29376): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32096,
+   "entity_type": 0,
+   "position": [
+    -497.5,
+    -660.0,
+    -3596.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 25362,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creature 29376): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -764.5,
+    -640.78,
+    -3438.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -751.5,
+    -640.92,
+    -3393.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -711.5,
+    -640.48,
+    -3486.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -665.5,
+    -640.81,
+    -3399.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -662.5,
+    -640.62,
+    -3496.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
+   "creature_id": 34952,
+   "entity_type": 0,
+   "position": [
+    -555.5,
+    -640.16,
+    -3509.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 28390,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6638,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 6190 and 29342): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 22,
    "creature_id": 30899,
    "entity_type": 10,
    "position": [
@@ -11458,6 +12191,190 @@
    "role": "cast",
    "basis": "objective 11555 counts 4 units and fewer are captured: one more at node 10 of spline 9638, the patrol path of a captured one: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -724.5,
+    -659.76,
+    -3577.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -692.5,
+    -659.98,
+    -3596.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -691.5,
+    -640.52,
+    -3393.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it; goes along Spline2 9639 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of the captured probes of the cave, a guess",
+   "provenance": "guess",
+   "patrol_path_id": 9639,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -660.5,
+    -660.05,
+    -3615.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -617.5,
+    -659.99,
+    -3586.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it; goes along Spline2 14191 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of the captured probes of the cave, a guess",
+   "provenance": "guess",
+   "patrol_path_id": 14191,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -566.5,
+    -659.71,
+    -3604.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -512.5,
+    -644.75,
+    -3534.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "Jabbithole's database (Datacube creatures 6248 and 29277): where its users saw this unit; the height is the floor's of the client's map; how many stand in this room is our count (one of each kind on every spot its sightings gather round, 25 m and more apart): a recording of its minimap would settle it; goes along Spline2 14192 of the cave, on which Jabbithole's users saw the probes; its pace, 3 m/s, is that of the captured probes of the cave, a guess",
+   "provenance": "guess",
+   "patrol_path_id": 14192,
+   "patrol_mode": 8,
+   "patrol_speed": 3.0
   },
   {
    "world_id": 22,
