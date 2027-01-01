@@ -17186,6 +17186,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   units at the landing are all accepted by the client's parser (client oracle). The cause is not proven: the
   entries of 67490 and of its way back (46185, 46182 before 2026-12-06) carry `world_change: true`, so the move takes the full world
   change as the other ships do. Remove the flag if a client test shows the crash with it.
+  **The ships to Grimvault after "Endemic Eradication" (2026-12-23, derived, not client-tested).** Each capital has two
+  ships to Grimvault. The client shows Thayd's 67488 and Illium's 67493 until the quest (8052 Exile, 7662 Dominion) is
+  achieved (visibility prerequisites 33397 and 33399), and "Ship to Grimvault After Q8052 / Q7662" (70078, 70079) from
+  then on (33396, 33398). The capture has only the first two, so a player past the quest saw no ship to Grimvault in the
+  capital. The later ships stand where the earlier ones do, with their rotation and display (`designed_scenery.json`): no
+  table places them, and only one of the two shows. They land where 67488 and 67493 do, on WorldLocation2 44999 and
+  44957, which the client's older spells 74836 and 74835 call the first hub, and where the quest is handed in. Two more
+  older spells, 74834 and 42159, call 27994 and 27995 (the crash sites) the start, so retail's earlier ships may have gone
+  there; they are left as they are. Of all units that move a player and show by a quest's state, these two are the only
+  replacements that were missing.
 - **Where the portals of the housing Biome plugs land** (2026-12-24). The portals (24 Creature2, `biome_portals` of
   `transport_ships.json`) are InstancePortal units like the capitals' ships: their rows name no map and their spells
   move nobody. **One rule for all:** a portal lands where the game already sends a player of that faction on the trip
