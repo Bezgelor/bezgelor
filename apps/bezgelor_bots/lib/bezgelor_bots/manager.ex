@@ -11,6 +11,7 @@ defmodule BezgelorBots.Manager do
 
   alias BezgelorBots.{Body, Config, Roster}
   alias BezgelorDb.Bots
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Telemetry.Store
 
   require Logger
@@ -229,7 +230,9 @@ defmodule BezgelorBots.Manager do
   end
 
   def handle_info({:DOWN, _ref, :process, pid, _reason}, state) do
-    {:noreply, %{state | online: Map.reject(state.online, fn {_, bot} -> bot.pid == pid end)}}
+    {gone, online} = Map.split_with(state.online, fn {_, bot} -> bot.pid == pid end)
+    for {id, _bot} <- gone, do: BotDice.stop(id)
+    {:noreply, %{state | online: online}}
   end
 
   def handle_info(_message, state), do: {:noreply, state}
@@ -238,7 +241,7 @@ defmodule BezgelorBots.Manager do
 
   defp admit(owner, entry, ref, session, state) do
     with :ok <- if(state.on, do: :ok, else: {:error, :bots_off, %{}}),
-         :ok <- no_seed(entry),
+         {:ok, seed} <- seed(entry),
          {:ok, profile} <- find(owner, entry),
          {:offline, _} <- {here(state, profile.character_id), profile},
          :ok <- room(owner, state),
@@ -251,20 +254,33 @@ defmodule BezgelorBots.Manager do
         ref: ref,
         session: session,
         owner: owner.id,
-        token: owner.token
+        token: owner.token,
+        seed: seed
       }
 
       {:ok, %{state | queue: :queue.in(id, state.queue), queued: Map.put(state.queued, id, wait)}}
     else
-      {{:online, bot}, profile} -> take_over(owner, bot, profile, ref, session, state)
-      {:queued, _} -> {:error, :already_attached, %{}}
-      error -> error
+      {{:online, bot}, profile} ->
+        take_over(owner, bot, profile, entry, {ref, session}, state)
+
+      {:queued, _} ->
+        {:error, :already_attached, %{}}
+
+      error ->
+        error
     end
   end
 
-  # Not built yet: said, not passed over in silence.
-  defp no_seed(%{"seed" => seed}) when seed != nil, do: {:error, :seed_not_allowed, %{}}
-  defp no_seed(_entry), do: :ok
+  # What a server does not allow is said, not passed over in silence.
+  defp seed(%{"seed" => seed}) when seed != nil do
+    cond do
+      not Config.seeds?() -> {:error, :seed_not_allowed, %{}}
+      is_integer(seed) and seed in 0..0xFFFF_FFFF -> {:ok, seed}
+      true -> {:error, :invalid, %{field: "seed"}}
+    end
+  end
+
+  defp seed(_entry), do: {:ok, nil}
 
   defp find(owner, %{"character" => name}) when is_binary(name) do
     case Bots.get_owned(owner.id, Config.realm_id(), name) do
@@ -284,10 +300,13 @@ defmodule BezgelorBots.Manager do
     end
   end
 
-  # After a drop the bot still stands there.
-  defp take_over(owner, bot, profile, ref, session, state) do
+  # After a drop the bot still stands there. Its dice go on, but for another seed.
+  defp take_over(owner, bot, profile, entry, {ref, session}, state) do
     case Body.attach(bot.pid, session, %{ref: ref}) do
       :ok ->
+        id = profile.character_id
+        seed = entry["seed"]
+        if seed != nil and seed != BotDice.seed(id), do: BotDice.start(id, seed)
         send(session, {:body, profile.character_id, bot.pid})
         {:ok, put_in(state.online[profile.character_id], %{bot | token: owner.token})}
 
@@ -343,6 +362,7 @@ defmodule BezgelorBots.Manager do
 
   defp log_in(wait, id, state) do
     with true <- Process.alive?(wait.session),
+         :ok <- dice(id, wait.seed),
          {:ok, pid} <-
            DynamicSupervisor.start_child(BezgelorBots.BodySupervisor, {Body, wait.profile}),
          :ok <- Body.attach(pid, wait.session, %{ref: wait.ref}) do
@@ -379,6 +399,9 @@ defmodule BezgelorBots.Manager do
       send(wait.session, {:not_attached, wait.ref, wait.name, :login_failed})
       state
   end
+
+  defp dice(id, nil), do: BotDice.stop(id)
+  defp dice(id, seed), do: BotDice.start(id, seed)
 
   defp schedule_login(state) do
     Process.send_after(self(), :login, round(login_ms()))

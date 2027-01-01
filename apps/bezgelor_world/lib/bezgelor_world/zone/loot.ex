@@ -633,7 +633,8 @@ defmodule BezgelorWorld.Zone.Loot do
   defp drop_for_party(state, party, profile, creature, config) do
     classes = for g <- party.members, c = looter(state, g), do: c
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
-    drops = Roller.roll(profile, config: config, classes: classes, rand: Seed.rand({:kill, creature.creature_id}))
+    rand = own_dice(party) || Seed.rand({:kill, creature.creature_id})
+    drops = Roller.roll(profile, config: config, classes: classes, rand: rand)
     state = place_drops(state, party, drops, creature, config, profile)
 
     case Roller.personal(profile, config) do
@@ -641,6 +642,10 @@ defmodule BezgelorWorld.Zone.Loot do
       own -> drop_personal(state, personal_party(state, party), own, profile, creature, config)
     end
   end
+
+  # A seeded bot with no group rolls its own loot (`BezgelorWorld.BotDice`).
+  defp own_dice(%{key: {:solo, guid}}), do: BezgelorWorld.BotDice.uniform(guid, :loot)
+  defp own_dice(_party), do: nil
 
   # Each member's own drops, on the ground for the whole party. A member who cannot get to them where they lie
   # (`can_fetch?/5`, as for a quest's items) has them at once.

@@ -151,6 +151,7 @@ defmodule BezgelorWorld.Spell.Procs do
   carry on triggers 12 and 145 name spells that leave their own damage out.
   """
 
+  alias BezgelorWorld.BotDice
   alias BezgelorWorld.Spell.{Auras, CooldownModifier}
 
   @death 0
@@ -945,7 +946,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @spec fire(Auras.t(), atom(), non_neg_integer(), non_neg_integer() | nil, integer(), keyword()) ::
           {Auras.t(), [Auras.event()], [{non_neg_integer(), map()}]}
   def fire(auras, trigger, holder, other, now, opts \\ []) do
-    random = Keyword.get(opts, :random, &:rand.uniform/0)
+    random = Keyword.get(opts, :random)
     source = Keyword.get(opts, :source)
     met? = Keyword.get(opts, :met?, fn _prerequisite, _unit, _other -> true end)
     id = Map.fetch!(triggers(), trigger)
@@ -969,7 +970,7 @@ defmodule BezgelorWorld.Spell.Procs do
     |> Enum.reduce({auras, [], []}, fn aura, {auras, events, casts} ->
       %{proc: proc} = aura
 
-      if proc.spell4_id > 0 and random.() <= proc.chance do
+      if proc.spell4_id > 0 and chance_roll(random, aura, holder) <= proc.chance do
         aura = remember_refund(aura, source)
         {auras, fired_events} = Auras.proc_fired(auras, aura, now)
         target = proc_target(aura, holder, other)
@@ -1187,6 +1188,16 @@ defmodule BezgelorWorld.Spell.Procs do
   end
 
   # The unit that casts a proc's spell: the aura's caster, or the holder for Affinity's targets 17 and 18.
+  # A test's number, one of the seeded bot that casts the proc (`BezgelorWorld.BotDice`), or the zone's.
+  defp chance_roll(nil, aura, holder) do
+    case BotDice.uniform(proc_caster(aura, holder), :procs) do
+      nil -> :rand.uniform()
+      own -> own.()
+    end
+  end
+
+  defp chance_roll(random, _aura, _holder), do: random.()
+
   defp proc_caster(%{spell4_id: spell, proc: %{target: t}}, holder)
        when spell in @affinity_spells and t in @holder_casts,
        do: holder

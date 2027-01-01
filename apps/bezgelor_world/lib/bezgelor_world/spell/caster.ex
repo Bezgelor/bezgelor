@@ -8879,7 +8879,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # checked with the caster as the other unit (all 257 non-zero values are
   # Prerequisite ids): Fissure's 180568 proxies the Devastator Probes detonation
   # only onto a target carrying a probe of this Medic (29942).
-  # dataBits03 is the chance of a cast that modifies a cooldown (`proxy_chance_met?/2`), rolled once
+  # dataBits03 is the chance of a cast that modifies a cooldown (`proxy_chance_met?/3`), rolled once
   # everything else allows it.
   defp apply_effect(@effect_proxy, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
@@ -8921,7 +8921,7 @@ defmodule BezgelorWorld.Spell.Caster do
              Map.get(effect, :dataBits07, 0),
              with_own_stack(Map.get(effect, :dataBits07, 0), t.unit, spell4, caster_unit),
              caster_unit
-           ) and proxy_chance_met?(effect, opts) do
+           ) and proxy_chance_met?(effect, caster_unit, opts) do
         proxies ++
           [
             effect
@@ -9708,11 +9708,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # $(eff=143767.data03pct) chance that the cooldown of all Support Abilities are reduced" (Reaver, 0.3),
   # "$(eff=177412.data03pct) chance to have no cooldown" (Breaching Strikes, 0.25). Kept to those rows:
   # what the column means in the others is open (604 hold 100.0 and 53 hold 1000.0; GitHub #236).
-  defp proxy_chance_met?(effect, opts) do
+  defp proxy_chance_met?(effect, caster_unit, opts) do
     chance = SupportEffects.bits_to_float(Map.get(effect, :dataBits03))
 
     if chance > 0 and chance < 1 and proxies_cooldown_modifier?(effect) do
-      random = Keyword.get(opts, :random, fn low, high -> low + :rand.uniform(high - low) - 1 end)
+      random =
+        Keyword.get(opts, :random) || BezgelorWorld.BotDice.between(caster_unit[:guid], :hits) ||
+          fn low, high -> low + :rand.uniform(high - low) - 1 end
+
       random.(0, 10_000) < round(chance * 10_000)
     else
       true
