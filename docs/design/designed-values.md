@@ -16651,6 +16651,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is our choice, as for the other pads. Where: `tools/teleporters/generate.py`, `eldan_teleporters.json`
   (`wl21036-wl21001:in`, `:out`), `test/bezgelor_world/zone/derelict_silo_pads_test.exs`. Status: reference (the trips) /
   derived (the pair) / designed (no quest needed).
+- **The pad in the shaft of Dead Man's Gulch (Malgrave) leads into Exo-Lab X1BB and out again** (2026-12-31, issue 4161;
+  "Eldan Deconstruction", 7156). The same rule `map_pads`: QuestDirection 276 lists the lab's hall (WorldZone 1920) and then
+  WorldLocation2 28045 for a player anywhere else, and the hall's exit marker is 28059. The client's map has a teleport pad
+  (prp_floor_pod_teleport_002) at both: prop 1702519 on the floor of the shaft, and prop 744 of the lab's own layout
+  (STR_Exolab_009.2.dgn, placed by the map as 1704152), the only pad of that layout. The rooms of the lab lie on one floor
+  and are walked. No recording of the trip is known. That the pads ask for no quest is a choice, as for the other pads.
+  Where: `tools/teleporters/generate.py` (`MAP_PADS`), `eldan_teleporters.json` (`wl28045-wl28059:in`, `:out`),
+  `test/bezgelor_world/zone/exo_lab_x1bb_pads_test.exs`. Status: derived (the pair) / designed (no quest needed).
 - **The Squirg Cave pit in Outbreak Fen (Whitevale) leads into the Squirg Cave; its landing leads out to the rim**
   (2026-12-08, production reports 476, 663, 1850 on "If You Can't Beat Them, Blow Them Up" 5719 and 1853 on "Walking
   on Eggshells" 5723; 5532 and 5536 are the Exile twins). The cave (WorldZone 1283) is a pocket of world 51 600 m from
