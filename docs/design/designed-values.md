@@ -9309,6 +9309,13 @@ first; everything after them is ours and gives way to any recording of the event
   27 and 28) are numbered too, by their TargetGroup: of those, only the four designed Cage Panels 35249 of Caged
   Science (5261, report 1791) change. Where: `quest/checklist_index.ex`, `zone/creatures.ex` `world_spawn_defs/1`;
   checked for levels 1-15 by `test/quest/checklist_indices_data_test.exs`. Status: derived.
+- **A ChecklistActivate challenge (type 7) reads its units the same way**: the client takes ServerChallengeUpdate's
+  ObjectiveCompletion as the mask of the units used (WildStar64.exe 1.7.8.16042: prerequisite type 176, 0x14049fc70 ->
+  0x14048d610, tests `ObjectiveCompletion & (1 << idx)` while the challenge is activated) and draws CurrentCount in the
+  tracker (0x140685290). The server sent the percentage there, 25 for one of four consoles, which has bit 0 set. It sends
+  the mask, and where every unit of the challenge's TargetGroup in a world reads 0 they are numbered as above (world 22:
+  challenges 276, 309, 532 and 1061). Where: `challenge.ex` `objective_completion/2`, `quest/checklist_index.ex`. Status:
+  reference (client) for the mask; derived for the numbers.
 - **No copies for a hidden step another step counts** (report 3965): Unlikely Heroes (4944) counts three different
   recruits (7149, all captured). Its step 6989, hidden and optional (flags 0x08 and 0x20), counts one of them, Kit Brinny
   (18876), three times, and the top-up to count stood two copies beside her. A hidden, optional step whose unit another

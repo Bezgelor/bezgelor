@@ -986,7 +986,13 @@ defmodule BezgelorWorld.Challenge do
   # reports 10 and 15, bez-gdfd). Time-tiered challenges keep sending the count: their tier goals
   # after the first are times, and what the client draws for the few time-tiered Combat ones is
   # unverified.
+  #
+  # For a ChecklistActivate challenge it is a bitmask: the client asks it for a unit by the unit's
+  # QuestChecklistIdx (prerequisite type 176, 0x14049fc70 -> 0x14048d610), and draws the unit done and
+  # offers it no more when its bit is set. The percentage of one console of Temple Consolation Prize's four,
+  # 25, has bit 0 set, which all five consoles had. The tracker draws CurrentCount.
   defp objective_completion(_info, nil), do: 0
+  defp objective_completion(%{type: @type_checklist}, run), do: Map.get(run, :units, 0)
   defp objective_completion(%{time_tiered: true}, run), do: trunc(run.count)
 
   # A Combat challenge counts weighted kills (`step/4`), so the count may have a fraction; the
@@ -1298,6 +1304,7 @@ defmodule BezgelorWorld.Challenge do
   `ctx.hit` the creature ids a cast hit (`aimed_past_pane?/3`);
   `step/4` says what a Combat challenge counts for it. The running
   challenges in `except` are left alone (a unit that already counted for them).
+  `ctx.unit_bit` is the QuestChecklistIdx of the unit used (`objective_completion/2`).
   """
   def event(%__MODULE__{} = s, what, now, ctx \\ %{}, except \\ []) do
     {s, out} = maybe_auto_start(s, what, now, ctx)
@@ -1307,6 +1314,7 @@ defmodule BezgelorWorld.Challenge do
         info = info(run.id)
 
         if run.id not in except and counts?(info, what) and not aimed_past_pane?(info, what, ctx) do
+          s = mark_unit(s, run, info, Map.get(ctx, :unit_bit))
           {s, more} = advance(s, run.id, step(info, run, what, ctx), now, medals(info, what))
           {s, out ++ more, [run.id | counted]}
         else
@@ -1316,6 +1324,12 @@ defmodule BezgelorWorld.Challenge do
 
     {s, out ++ use_log(s, what, Enum.sort(counted))}
   end
+
+  # The units a ChecklistActivate challenge has counted, one bit each.
+  defp mark_unit(s, run, %{type: @type_checklist}, bit) when bit in 0..31,
+    do: put_in(s.active[run.id], Map.update(run, :units, 1 <<< bit, &(&1 ||| 1 <<< bit)))
+
+  defp mark_unit(s, _run, _info, _bit), do: s
 
   # A kill advances a Combat challenge that is not time-tiered by the creature's XpMultiplier
   # (`ctx.kill_weight`, from `Zone.PlayerChallenges.kill_weight/2`) over the challenge's own

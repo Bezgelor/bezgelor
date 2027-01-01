@@ -25,6 +25,10 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
   (0x140573dc0). In worlds 22 and 1421 every unit reads 0, so the first scan of "Feralplain Security
   Checkpoints" (1153: 21 units, fifteen needed) would leave none to scan.
 
+  So does a ChecklistActivate challenge (`{:challenge, challenge_id}`), whose units are its TargetGroup's
+  (`BezgelorWorld.Challenge`): the five consoles (34191) of Temple Consolation Prize (532) all read 0, so one
+  debugged showed all five debugged.
+
   `assign/1` gives such spawns distinct indices. For each checklist objective whose target
   units in the world number two or more:
 
@@ -285,6 +289,7 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end)
     |> add_path_missions()
     |> add_event_objectives()
+    |> add_challenges()
   rescue
     _ -> %{}
   end
@@ -332,6 +337,25 @@ defmodule BezgelorWorld.Quest.ChecklistIndex do
     end)
   rescue
     # event data that fails to read leaves the quest checklists numbered as before
+    _ -> keys
+  end
+
+  # ChallengeType ChecklistActivate.
+  @challenge_checklist 7
+
+  defp add_challenges(keys) do
+    :challenges
+    |> Store.list()
+    |> Enum.reduce(keys, fn row, acc ->
+      group = Map.get(row, :target, 0)
+
+      if Map.get(row, :challengeTypeEnum) == @challenge_checklist and group > 0,
+        do:
+          Map.update(acc, {:group, group}, [{:challenge, row.id}], &[{:challenge, row.id} | &1]),
+        else: acc
+    end)
+  rescue
+    # challenge data that fails to read leaves the quest checklists numbered as before
     _ -> keys
   end
 
