@@ -160,7 +160,7 @@ defmodule BezgelorProtocol.MapEntry do
         # settings, IgnoreDuelRequests (GameLib.IsIgnoringDuelRequests).
         {:server_character_flags_updated,
          encode(%ServerCharacterFlagsUpdated{flags: Map.get(character, :flags) || 0})},
-        {:server_entity_create, encode(ServerEntityCreate.from_character(character, entity_spawn))},
+        {:server_entity_create, encode(ServerEntityCreate.from_character(character, Map.put(entity_spawn, :cluster_id, cluster_id(character))))},
         {:server_set_unit_path_type,
          encode(%ServerSetUnitPathType{unit_id: player_guid, path: character.active_path || 0})},
         {:server_player_changed, encode(%ServerPlayerChanged{guid: player_guid, unknown1: 1})},
@@ -299,6 +299,16 @@ defmodule BezgelorProtocol.MapEntry do
         })
     end
   end
+
+  @doc """
+  The cluster of the player's own unit on their own client: its guid for the classes whose pets have a frame, the
+  Engineer (2) and the Esper (3), which `BezgelorWorld.Zone.Pets` creates in the same cluster; else 0, none. A unit
+  frame can then draw the player's pets (Lua Unit:GetClusterUnits). The client chooses the death animation of a unit by its
+  having a cluster, so the other classes are left out.
+  """
+  @spec cluster_id(map()) :: non_neg_integer()
+  def cluster_id(%{class: class, id: id}) when class in [2, 3], do: BezgelorCore.EntityId.player(id)
+  def cluster_id(_character), do: 0
 
   defp properties(character, equipped) do
     BezgelorWorld.Spell.PlayerProperties.for_character(character, equipped)

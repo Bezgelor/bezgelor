@@ -83,6 +83,38 @@ defmodule BezgelorWorld.Travel.WorldEntryTest do
     assert {0, _, ^expected} = List.keyfind(unknown.stats, 0, 0)
   end
 
+  # A unit frame draws the player's bots and Geist as members of the player's cluster (Zone.Pets).
+  test "the map entry puts an Engineer in a cluster of its own, and a Warrior in none", %{character: warrior, state: state} do
+    {:ok, engineer} =
+      Characters.create_character(state.session_data.account_id, %{
+        realm_id: warrior.realm_id,
+        name: "Entryengineer#{System.unique_integer([:positive])}",
+        sex: 0,
+        race: 1,
+        class: 2,
+        faction_id: 167,
+        level: 12,
+        world_id: @world,
+        world_zone_id: 0,
+        location_x: 1.0,
+        location_y: 2.0,
+        location_z: 3.0
+      })
+
+    clustered? = fn character ->
+      guid = EntityId.player(character.id)
+      {:reply_multi_world_encrypted, packets, _} = CharacterSelectHandler.handle(<<character.id::little-64>>, state)
+      [create] = for {:server_entity_create, <<^guid::little-32, _::bitstring>> = bin} <- packets, do: bin
+      bits = for <<byte <- create>>, i <- 0..7, into: "", do: "#{Bitwise.band(Bitwise.bsr(byte, i), 1)}"
+      id = for i <- 0..31, into: "", do: "#{Bitwise.band(Bitwise.bsr(guid, i), 1)}"
+      # Type 1, the cluster id, then the name id, the marker and the looks (18, 14, 17 and 15 bits), and the padding.
+      bits =~ Regex.compile!("10#{id}0{64,71}$")
+    end
+
+    assert clustered?.(engineer)
+    refute clustered?.(warrior)
+  end
+
   test "entering twice, and teleporting within the world, leaves one registration", %{character: character, state: state} do
     {:reply_multi_world_encrypted, map_packets, state} = CharacterSelectHandler.handle(<<character.id::little-64>>, state)
     ref = state.session_data.map_entry_ref

@@ -6,6 +6,8 @@ defmodule BezgelorWorld.Zone.PetsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorCore.Entity
+  alias BezgelorProtocol.MapEntry
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Zone.{Creatures, Pets}
 
   @owner 0x2000_0001
@@ -18,6 +20,9 @@ defmodule BezgelorWorld.Zone.PetsTest do
   # Bruiser Bot (Exile), the second bot.
   @bruiser_summon 42894
   @bruiser 59848
+  # The Geist of tier 8 (Esper).
+  @geist_summon 55895
+  @geist 52852
 
   defp state do
     entity = %Entity{
@@ -162,6 +167,26 @@ defmodule BezgelorWorld.Zone.PetsTest do
            ]
 
     assert Pets.bar_unit(state.player_info[@owner], 3) == second
+  end
+
+  # A unit frame draws the units of the player's cluster (Zone.Pets): the client's key is the cluster id and faction2.
+  test "a bot and a Geist are created in the cluster of their owner's own unit, a Phantom in none" do
+    # (the faction the summon's state gives the owner, as in `MapEntry`'s own create)
+    faction2 = 166
+    own = MapEntry.cluster_id(%{id: @owner - 0x2000_0000, class: 2})
+    assert own == @owner
+
+    for {summon, creature, cluster} <- [
+          {@artillerybot_summon, @artillerybot, own},
+          {@bruiser_summon, @bruiser, own},
+          {@geist_summon, @geist, own},
+          {@swarm_summon, @phantom, 0}
+        ] do
+      state = summon(state(), summon, creature, 1)
+      [guid] = Map.keys(pets(state))
+      packet = ServerEntityCreate.from_creature(state.zone_creatures.creatures[guid])
+      assert {summon, packet.cluster_id, packet.faction2} == {summon, cluster, faction2}
+    end
   end
 
   test "a Phantom shows no bar and takes no stance" do
