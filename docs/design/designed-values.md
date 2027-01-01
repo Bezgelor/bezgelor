@@ -30091,6 +30091,22 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `BezgelorWorld.Challenge.QuestCredit`; tests `challenge_quest_credit_test.exs`, `resonance_runner_test.exs`. Status:
   derived (the pairs), designed (repeats count).
 
+## Soul Sanctification (challenge 977)
+
+- **Spirits walk down to the Everpool while a player near it runs the challenge** (player report, #3988, 2027-01-01: no spirit
+  was there to purify). The client's tables have the four spirits (47180 and 47234 tainted, 47235 and 48045 purified), shown
+  only while the challenge runs (prerequisite 19239), and no place for them. Spline2 14402, 14425 and 14426 lead to the pool and
+  nothing else uses them; all 168 places Jabbithole's users saw the spirits at (creatures 12556 and 12535 of
+  https://datacube.nexus) lie within 2 m of one. The ways: reference.
+- **Ours:** a spirit sets off every 4 s, on each of the three ways in turn, every second one tainted, at 2.5 m/s, and is gone
+  at the way's end (42 to 45 s). In five minutes, the time of a challenge with no time of its own here, that is 37 tainted
+  spirits for the 12 of the gold medal. The ways' nodes are timed at 1 m/s, as those of most splines, which says nothing. Status:
+  guess; a recording of the challenge would settle the pace and the number.
+- **A purified spirit does not count.** The Purifier's (45867) row that advances the challenge is for the two tainted ones
+  (prerequisite 19616, "That Torine was not tainted"): a challenge's cast counts only on the creatures that such a row
+  names (`Challenge.event/5`). No other challenge's spell has such a row. Status: derived.
+- Where: `BezgelorWorld.Scripts.SoulSanctification`; test `soul_sanctification_test.exs`.
+
 ## Ravenok Racer (challenge 511)
 
 GitHub #3262. Where: `Scripts.RavenokRacer`, `Scripts.RavenokRacer.Course`, `Cinematic.RavenokRaceFinish`,

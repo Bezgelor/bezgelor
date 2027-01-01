@@ -9415,6 +9415,15 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisites 23680 (53457), 7233 (21642 or 22062), 18225 (any unit but 21642), 28033 (21633 or 30746), 38311 (71213 or 68101) and 14046 (23176, 34264 or 34312) are checked: they gate the rows of five creatures' attacks that are meant for one to three kinds of creature, Gorge 57676 (138596), Battering Ram Bomb 29248 (50976), Time Bomb 29218 (50922, 163630, and 50921 for anyone but the Generator), Kinetic Lance 82212 (216258) and Agitated Fungal Poison 45194 (104979); unchecked, they landed on players too. Else only 216259 (RavelSignal, Kinetic Lance) and 87505 (38371, the twin of 45194, which nothing casts) name them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      19616
+     ],
+     "issue": "#3988",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisite 19616 (47180 or 47234, the tainted spirits of Soul Sanctification 977) is checked: it gates the Purifier 45867's Proxy row, 69764, which takes the spirit away; unchecked, a purified spirit went as well. No other row names it.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",

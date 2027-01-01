@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Challenge do
       must remain for silver and gold in tiers 1 and 2;
     * what counts, by type: Combat (0) kills of the TargetGroup `target`;
       Ability (1) casts of Spell4 `target`, one aimed at a unit only when it hits a unit of its
-      reward pane (`aimed_past_pane?/3`); General (2) a Spell4 or TargetGroup
+      reward pane (`aimed_past_pane?/3`), and of those its Proxy row names (Soul Sanctification's tainted spirits); General (2) a Spell4 or TargetGroup
       target like the others (a Spell4 that is one of a unit's activate spells
       with the unit's other activate spells: the Wiggleroot Radish's three pulls,
       `general_casts/1`), or with target 0 the touches of its challenge
@@ -65,6 +65,7 @@ defmodule BezgelorWorld.Challenge do
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Quest.Relations
+  alias BezgelorWorld.Spell.AoeTargets
 
   @duration_ms 300_000
   @cooldown_ms 1_800_000
@@ -487,6 +488,7 @@ defmodule BezgelorWorld.Challenge do
 
   # Spell4Effects type DespawnUnit: the use takes the unit away.
   @effect_despawn_unit 0x61
+  @effect_proxy 0x1A
 
   # Prerequisite types: a challenge is active; other prerequisites hold.
   @prerequisite_challenge_active 69
@@ -1473,10 +1475,24 @@ defmodule BezgelorWorld.Challenge do
   # creature with a place in the world (Peep Chase 690), count by the cast alone.
   defp aimed_past_pane?(%{type: @type_ability, reward_pane: pane}, {:cast, spell}, %{hit: hit}),
     do:
-      pane > 0 and aimed?(spell) and pane_names_units?(pane) and
-        not Enum.any?(hit, &(pane in creature_groups(&1)))
+      aimed?(spell) and
+        ((pane > 0 and pane_names_units?(pane) and not Enum.any?(hit, &(pane in creature_groups(&1)))) or
+           not proxied_at?(spell, hit))
 
   defp aimed_past_pane?(_info, _what, _ctx), do: false
+
+  # Does the spell's Proxy row take one of the units hit? A row that names creatures is for those alone: the pane of
+  # Soul Sanctification (977) has the tainted and the purified spirits, and the row that advances the challenge the
+  # tainted ones (prerequisite 19616, "That Torine was not tainted"). Most spells have no such row.
+  defp proxied_at?(spell, hit) do
+    named =
+      for row <- Store.get_spell4_effects(spell),
+          Map.get(row, :effectType) == @effect_proxy,
+          creature <- AoeTargets.named_creatures(Map.get(row, :prerequisiteIdTargetApply) || 0),
+          do: creature
+
+    named == [] or Enum.any?(hit, &(&1 in named))
+  end
 
   defp aimed?(spell4_id) do
     case Store.get(:spells, spell4_id) do
