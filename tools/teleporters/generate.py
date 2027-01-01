@@ -132,7 +132,9 @@ QUEST_PAD = re.compile(r'^q(\d+)\b.*\bteleporter\b', re.I)
 # play 1120 under a condition and 1118 otherwise. Against it: 54202, a working pad of that model, always plays 1118. On
 # another pad's model (27559, Zone.PortalPads) 1118 is the lit look.
 AP_STATE0_IDLE = 1118
+AP_STATE1_IDLE = 1120
 ELDAN_PAD_DISPLAY_GROUP = 28504   # its one entry is display 26221
+TAKEN = (6, 2, 0)   # Prerequisite: QuestState, NotEqual, 0 (never taken)
 ENTER_ZONE = 17
 # Facilities whose rooms are joined by pads (rule `zone_chain`): the zone around the rooms, the quests whose
 # directions give the way in room by room (others, as 9537's, list the chambers side by side), and what shows the pads.
@@ -203,6 +205,7 @@ def main():
     qd = {r['ID']: r for r in table('QuestDirection')}
     qe = {r['ID']: r for r in table('QuestDirectionEntry')}
     c2 = {r['ID']: r for r in table('Creature2')}
+    prerequisites = {r['ID']: r for r in table('Prerequisite')}
     texts = load('texts.json')
     quests = {q['ID']: q for q in load('quests.json')}
     objectives = {o['ID']: o for o in load('quest_objectives.json')}
@@ -285,6 +288,25 @@ def main():
         for cid, p in pad_like_units[world]:
             if math.hypot(p[0] - pos[0], p[2] - pos[2]) <= ON_PAD and abs(p[1] - pos[1]) <= PAD_RISE:
                 return cid
+        return None
+
+    def lit_by(world, pos):
+        """The prerequisite without which the client draws the pad at `pos` switched off, as the quest's captured pad unit
+        there says it, or None. Only one that asks for a quest to have been taken: the other pad units of this kind go by a
+        step, and a player with an older save may have gone past it another way."""
+        for cid, c in c2.items():
+            if not PAD_CONTROLLER.search(c['description'] or ''):
+                continue
+            look = (c['modelSequenceIdAnimationPriority00'], c['modelSequenceIdAnimationPriority01'])
+            if look != (AP_STATE1_IDLE, AP_STATE0_IDLE):
+                continue
+            p = prerequisites.get(c['prerequisiteIdPriority00'])
+            if not p or (p['prerequisiteTypeId0'], p['prerequisiteComparisonId0'], p['value0']) != TAKEN \
+                    or p['prerequisiteTypeId1'] or p['prerequisiteTypeId2']:
+                continue
+            if any(w == world and math.hypot(s['position'][0] - pos[0], s['position'][2] - pos[2]) <= ON_PAD
+                   for w, s in by_creature[cid]):
+                return cid, p['ID'], p['objectId0']
         return None
 
     def snap(world, pos):
@@ -738,6 +760,11 @@ def main():
             if closed_by:
                 basis += (' The client draws the pad with ModelSequence %d for a player who meets prerequisite %d, which we read '
                           'as switched off: the way in carries no such player. No recording shows one on it.' % (AP_STATE0_IDLE, closed_by))
+        lit = lit_by(door_wl['worldId'], door_pos)
+        if lit:
+            basis += (' The captured unit Creature2 %d of this pad is lit (ModelSequence %d) for a player who has had quest %d '
+                      '(prerequisite %d) and off (%d) for others: the way in carries who has had it.'
+                      % (lit[0], AP_STATE1_IDLE, lit[2], lit[1], AP_STATE0_IDLE))
         door_facing, exit_facing = door_wl, exit_wl
         if p['rule'] == 'lab_floors':
             basis += (' Both are in %s and %.0f units apart in height: two floors, so the door is a pad and not a doorway '
@@ -770,6 +797,8 @@ def main():
                         'reverse': base + ':out', 'quests': quests_served, 'from_marker': door_id, 'to_marker': exit_id, 'provenance': 'derived', 'basis': basis})
         if closed_by:
             records[-1]['closed_by'] = closed_by
+        if lit:
+            records[-1]['open_by'] = lit[1]
         records.append({'id': base + ':out', 'name': '%s: out' % lab, 'rule': p['rule'], 'from': inside, 'to': outside,
                         'reverse': base + ':in', 'quests': quests_served, 'from_marker': exit_id, 'to_marker': door_id, 'provenance': 'derived', 'basis': basis})
 

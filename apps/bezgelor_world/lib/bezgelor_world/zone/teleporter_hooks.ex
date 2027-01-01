@@ -90,7 +90,7 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
 
         true ->
           # (Only for a pad the client draws switched off: the Water Temple's shut door is asked again at every step.)
-          if Map.get(fired, :closed_by),
+          if Map.get(fired, :closed_by) || Map.get(fired, :open_by),
             do: Logger.info("[Teleporter] #{player_name(info, guid)} steps onto #{fired.id} (#{fired.name}), which is off for them")
 
           state
@@ -198,6 +198,12 @@ defmodule BezgelorWorld.Zone.TeleporterHooks do
   defp available?(state, guid, %{closed_by: prerequisite}) when is_integer(prerequisite) do
     player = PlayerQuests.prerequisite_unit(state.player_info[guid], %{})
     not Prerequisite.met?(prerequisite, player)
+  end
+
+  # One the client draws lit for who meets `open_by` alone: Exo-Lab 83's, off until the quest with its key is done.
+  defp available?(state, guid, %{open_by: prerequisite}) when is_integer(prerequisite) do
+    player = PlayerQuests.prerequisite_unit(state.player_info[guid], %{})
+    Prerequisite.met?(prerequisite, player)
   end
 
   defp available?(_state, _guid, _pad), do: true
