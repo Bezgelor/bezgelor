@@ -7211,7 +7211,8 @@ defmodule BezgelorWorld.Zone.Instance do
       {info, shield_updates} =
         PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
-      send_player_stats(entity, character, shown_properties(entity, info), connection)
+      shown = with_dropped(shown_properties(entity, info), previous_info.properties)
+      send_player_stats(entity, character, shown, connection)
       send_shown_maxima(state, entity, info)
 
       send_packet_to_players(
@@ -7361,6 +7362,14 @@ defmodule BezgelorWorld.Zone.Instance do
   # `send_modified_property/3` sends each one. A full update without them would put the
   # client back at its base speed while the auras last.
   defp shown_properties(entity, info), do: player_unit(entity, info).properties
+
+  # The client keeps the last value it was sent of a property an update leaves out. What the equipment
+  # gave before and nothing gives now is therefore sent at its default, the value it has after a login.
+  defp with_dropped(shown, before) do
+    for {property, _value} <- before, not is_map_key(shown, property), into: shown do
+      {property, BezgelorData.Store.unit_property_default(property)}
+    end
+  end
 
   # The maximums a player's nameplate and target frame are drawn against: BaseHealth (7) and
   # ShieldCapacityMax (41). The other players are told them whenever they change; every other
