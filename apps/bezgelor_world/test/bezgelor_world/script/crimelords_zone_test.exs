@@ -23,7 +23,8 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.CrimelordsZoneTest.Driver
   alias BezgelorWorld.Scripts.CrimelordsOfWhitevale, as: Adventure
-  alias BezgelorWorld.Scripts.CrimelordsOfWhitevale.{Event, Flow}
+  alias BezgelorWorld.Scripts.CrimelordsOfWhitevale.{Event, Flow, TetherBomb}
+  alias BezgelorWorld.Spell.Tether
 
   @sturdy 100_000_000
   @event_ids [109, 111, 112, 113, 114, 146, 151, 281, 282, 283, 284, 285, 286, 288, 289, 290, 291, 292, 293, 294, 295, 296, 298, 299, 300, 301, 302, 308, 309, 310,
@@ -232,6 +233,56 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
       refute "Boarding Party" in names.(normal)
       refute "Ion Blaster" in names.(normal)
       assert "Boarding Party" in names.(veteran) and "Ion Blaster" in names.(veteran)
+    end
+
+    # -- Captain Onghr's Redmoon Tether Bomb (The Ol' Bomb and Chain 41709)
+
+    @tether_bomb 39_839
+    @chain 41_709
+
+    # Onghr fights a player with his mine alone: `{zone, player, onghr, bomb}` once the player is chained to it.
+    defp chained do
+      id = creature_id("onghr")
+      bomb_script = {:creature, [@tether_bomb], TetherBomb, nil}
+      {zone, player, onghr} = fight(id, spec(id, abilities: ["Mine"]), {0.0, 0.0, 0.0}, {4.0, 0.0, 0.0}, extra: [bomb_script]) |> pull()
+      assert_action(zone, {:apply_aura, ^player, @chain, ^onghr, [origin: :self, keep_cast: true]})
+      assert eventually(fn -> tether(zone, player) != nil end, 5_000), "the player is not chained"
+      [%{entity: %{guid: bomb}}] = creatures_of(zone, @tether_bomb, {4.0, 0.0, 0.0}, 5.0)
+      {zone, player, onghr, bomb}
+    end
+
+    # The Tether that holds the player, or nil.
+    defp tether({world_id, instance_id}, player) do
+      state = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+      Enum.find_value(state.player_info[player][:auras] || %{}, fn {_id, aura} -> if aura.spell4_id == @chain, do: aura[:tether] end)
+    end
+
+    test "Captain Onghr's mine is the bomb his chain's row names, and the chain is as long as its blast" do
+      for difficulty <- ["normal", "veteran"] do
+        [mine] = for a <- spec_for(creature_id("onghr", difficulty)).abilities, a.name == "Mine", do: a
+        assert mine.hazard.creature == @tether_bomb
+      end
+
+      assert Tether.anchor_creature(@chain) == @tether_bomb
+      assert Enum.any?(Registry.lookup(:creature, @tether_bomb), &match?({TetherBomb, _}, &1))
+    end
+
+    test "Captain Onghr chains a player to the bomb; destroying it frees them" do
+      {zone, player, _onghr, bomb} = chained()
+      assert %{anchor_id: ^bomb, length: 5.0} = tether(zone, player)
+
+      assert {:ok, :killed, _} = damage(zone, bomb, player, @sturdy)
+      assert eventually(fn -> tether(zone, player) == nil end, 2_000), "still chained with the bomb destroyed"
+      assert eventually(fn -> creatures_of(zone, @tether_bomb, {4.0, 0.0, 0.0}, 5.0) == [] end, 2_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Captain Onghr's death takes the bomb away and frees its player" do
+      {zone, player, onghr, _bomb} = chained()
+      assert {:ok, :killed, _} = damage(zone, onghr, player, @sturdy)
+      assert eventually(fn -> creatures_of(zone, @tether_bomb, {4.0, 0.0, 0.0}, 5.0) == [] end, 2_000)
+      assert eventually(fn -> tether(zone, player) == nil end, 2_000), "still chained with Onghr dead"
+      assert script_errors(zone) == []
     end
 
     test "the Krogg lieutenants: the aura procs of the veteran page are veteran abilities only" do
