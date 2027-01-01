@@ -92,6 +92,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.TickPhases
   alias BezgelorWorld.Zone.BoardTrail
   alias BezgelorWorld.Zone.Mobility
+  alias BezgelorWorld.Zone.MovedReceivers
   alias BezgelorWorld.Zone.PassThrough
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Zone.PlayerPaths
@@ -1993,6 +1994,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
     # Units shown by the bits of a path mission.
     state = Map.put(state, :path_gates, VisibilityGates.path_index(zone_creatures))
+    # Hand-in NPCs with a unit at each of two places near each other (Zone.MovedReceivers).
+    state = Map.put(state, :moved_receivers, MovedReceivers.index(state.zone_id, zone_creatures))
 
     state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
 
@@ -16226,6 +16229,7 @@ defmodule BezgelorWorld.Zone.Instance do
             Map.get(character, :id)
           )
         )
+        |> MapSet.union(MovedReceivers.hidden(Map.get(state, :moved_receivers, %{}), log))
         |> MapSet.union(
           TremorRidgeCages.hidden(
             Map.get(state, :tremor_ridge_captives, %{}),

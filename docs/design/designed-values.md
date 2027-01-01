@@ -14408,6 +14408,18 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   45293 (6438) and 16490 (5349) are underground in the same way (an Elderoot refuge, the XAS research caves).
   Where: `tools/designed_spawns/generate.py` (`place_far_receivers`), `test/quest/receiver_location_test.exs`.
   Status: derived (the client's own locations), not yet seen in a client.
+- **A hand-in NPC with a unit at each of two places in view of each other is seen at one** (2027-01-01, #1457, #2273):
+  the unit at an alternate receiver location (Quest2 `worldLocation2IdAltReceiver00-02`, within 8 m) whose
+  `prerequisiteIdAltReceiver0N` the player's quest log does not meet is hidden from that player while another unit of
+  the same creature within 200 m stands at one whose prerequisite is met. It stays in view while the player has a
+  quest ready to hand in whose own receiver location is there (an accepted one does not count), or an open objective
+  names the creature, and when a prerequisite reads more than the quest log. Four creatures have such a pair: Arwick Redleaf (30542: the mailbox of Woodhaven until 6619
+  is achieved, then the bridge, 74 m), Huntress Kezzia (9611, Deradune: 3165, 110 m), Governor Aluviel (7030, Algoroc:
+  5621, 148 m) and Inventor Tazzo (22856, Whitevale: 5349 and 5352, 182 m); in each at least one unit is a designed
+  spawn. Pairs farther apart (249 m and more) keep both: they are never in view together, and the far unit may be the
+  only giver of the creature's other quests around. Where: `zone/moved_receivers.ex`,
+  `test/bezgelor_world/zone/moved_receivers_test.exs`. Status: derived (the client's locations and prerequisites); the
+  200 m, the 8 m and that the other unit is hidden rather than walked over are our choice; client check.
 - **An activation whose standing group members cannot be used gets the members that can** (2026-12-02, production
   reports 260, 507, 509 and 661, "Rowsdower at Stake" 7000): an activation objective's TargetGroup can mix the unit
   the player uses with look-alikes that have no activation spell (Creature2 `spell4IdActivate00-03`). Objective 12751
