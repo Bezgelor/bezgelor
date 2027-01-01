@@ -13767,8 +13767,8 @@
    "entity_type": 8,
    "position": [
     -2678.471,
-    -793.193,
-    -3044.472
+    -791.907,
+    -3023.688
    ],
    "rotation": [
     0.0,
@@ -13791,9 +13791,9 @@
    "creature_id": 34235,
    "entity_type": 8,
    "position": [
-    -2678.471,
-    -791.907,
-    -3023.688
+    -2666.471,
+    -785.037,
+    -3044.472
    ],
    "rotation": [
     0.0,
@@ -13808,7 +13808,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6918,
    "role": "activate",
-   "basis": "top-up to count 10 for objective 13074 (marker WorldLocation2 26657)",
+   "basis": "top-up to count 10 for objective 13074 (marker WorldLocation2 26657); corrected by hand: the ring's unit stood on a rock face of 66 degrees; gentle ground on the same ring",
    "provenance": "derived"
   },
   {
@@ -33118,8 +33118,8 @@
    "entity_type": 10,
    "position": [
     2552.345,
-    -989.939,
-    -360.621
+    -983.931,
+    -336.621
    ],
    "rotation": [
     0.0,
@@ -33142,9 +33142,9 @@
    "creature_id": 45047,
    "entity_type": 10,
    "position": [
-    2552.345,
-    -983.931,
-    -336.621
+    2562.737,
+    -984.438,
+    -354.621
    ],
    "rotation": [
     0.0,
@@ -33159,7 +33159,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 5357,
    "role": "activate",
-   "basis": "top-up to count 4 for objective 7884 (marker WorldLocation2 16341)",
+   "basis": "top-up to count 4 for objective 7884 (marker WorldLocation2 16341); corrected by hand: the ring's unit stood on a rock face of 50 degrees; gentle ground on the same ring",
    "provenance": "derived"
   },
   {
@@ -41421,9 +41421,9 @@
    "creature_id": 41981,
    "entity_type": 8,
    "position": [
-    1011.821,
-    -951.075,
-    2481.782
+    1015.128,
+    -948.511,
+    2484.111
    ],
    "rotation": [
     0.0,
@@ -41438,7 +41438,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8191,
    "role": "activate",
-   "basis": "top-up to count 15 for objective 14942 (marker WorldLocation2 33675)",
+   "basis": "top-up to count 15 for objective 14942 (marker WorldLocation2 33675); corrected by hand: the ring's unit stood on a rock face of 45 degrees; gentle ground 3 m nearer to the marker",
    "provenance": "derived"
   },
   {
@@ -45796,9 +45796,9 @@
    "creature_id": 42664,
    "entity_type": 0,
    "position": [
-    709.901,
-    -970.741,
-    2536.043
+    708.018,
+    -969.746,
+    2546.203
    ],
    "rotation": [
     0.0,
@@ -45813,7 +45813,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 8241,
    "role": "activate",
-   "basis": "top-up to count 10 for objective 15019 (marker WorldLocation2 33754)",
+   "basis": "top-up to count 10 for objective 15019 (marker WorldLocation2 33754); corrected by hand: the ring's unit stood on a rock face of 57 degrees; gentle ground on the same ring",
    "provenance": "derived"
   },
   {
@@ -45822,8 +45822,8 @@
    "entity_type": 0,
    "position": [
     709.901,
-    -967.084,
-    2550.15
+    -970.741,
+    2536.043
    ],
    "rotation": [
     0.0,
