@@ -70,6 +70,15 @@ defmodule BezgelorWorld.Quest.Communicator do
   @spec delivering(non_neg_integer()) :: [map()]
   def delivering(quest_id), do: Map.get(index().delivers, quest_id, [])
 
+  @doc "The quests offered by calls that wait on `quest_id`, in whatever state they ask for it."
+  @spec next_quests(non_neg_integer()) :: [non_neg_integer()]
+  def next_quests(quest_id),
+    do:
+      index().by_quest
+      |> Map.get(quest_id, [])
+      |> Enum.map(&f(&1, :questIdDelivered))
+      |> Enum.uniq()
+
   @doc "Whether a communicator call delivers `quest_id` (NexusForever `IsQuestMentioned`)."
   @spec delivered?(non_neg_integer()) :: boolean()
   def delivered?(quest_id), do: delivering(quest_id) != []
