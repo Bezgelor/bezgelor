@@ -40,6 +40,13 @@ defmodule BezgelorWorld.Zone.Lifts do
   stands, and a trip is sent as the places themselves with their times (SetPositionKeys, `CreatureMovement.key_commands/5`)
   instead of the spline's id.
 
+  ## An elevator that runs by itself
+
+  A record with `"runs" => true` is not called: its unit goes back and forth on its spline all the time, with the waits
+  of the spline's nodes, as the captured elevators do (`BezgelorWorld.Zone.Platforms`, mode 6). Here it has only its
+  record and its spawn definition; `index/1` leaves it out. Farside's four Eldan Elevators (Creature2 26388,
+  "Tell Us Everything", 6163 and 6495) are such: the world was never captured, and the same unit runs so in Whitevale.
+
   ## The riders
 
   A player standing on a Platform unit sends SetPlatform(unit) and positions relative to it (the
@@ -137,7 +144,7 @@ defmodule BezgelorWorld.Zone.Lifts do
   The spawn definitions of the lifts of `world_id`, in the shape of `creature_spawns.json`: a
   Platform unit sent at its captured height (`keep_height`: the explicit state, so the client does
   not lower it onto the terrain), a plain object (no health, no fighting), carrying its record
-  under `lift`.
+  under `lift`. One that `runs` carries its path under `platform_spline` too, for `Zone.Platforms`.
   """
   @spec spawn_defs(non_neg_integer()) :: [map()]
   def spawn_defs(world_id) do
@@ -162,16 +169,22 @@ defmodule BezgelorWorld.Zone.Lifts do
         lift: r,
         label: r["basis"]
       }
+      |> Map.merge(running(r))
     end
   end
 
+  # Back and forth, timed by the nodes of the spline: as the capture has the elevators of the other worlds.
+  defp running(%{"runs" => true, "spline" => spline_id}), do: %{platform_spline: %{spline_id: spline_id, mode: 6, speed: -1.0}}
+  defp running(_record), do: %{}
+
   ## Index
 
-  @doc "The zone's lifts, from the Platform units its spawns created: `%{guid => lift}`."
+  @doc "The zone's lifts that are called, from the Platform units its spawns created: `%{guid => lift}`."
   @spec index(Creatures.t()) :: %{non_neg_integer() => lift()}
   def index(%Creatures{} = creatures) do
     for creature <- Creatures.list(creatures),
         record = get_in(creature, [:spawn_def, :lift]),
+        record["runs"] != true,
         {:ok, lift} <- [build(creature.entity.guid, record, creature.spawn_position)],
         into: %{},
         do: {lift.guid, lift}

@@ -17936,6 +17936,17 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `designed_lifts.json`. Provenance guess (the unit and when it moves), reference (the splines and the generators).
   Status: designed; not yet tried in a client.
 
+- **Lifts: Farside's four Eldan elevators, "Tell Us Everything"** (2027-01-01, GitHub #4892, #4893). The quest (6163
+  Exile, 6495 Dominion) goes from the ground of Crescent Heights (y -685) to the Datacube Uplinks on the ledge above
+  (y -661) and on to Commander Durek (y -582), and nothing carried a player up. The client has two splines for each
+  climb (world 1421): Spline2 8183 and 8184, 24 m in about 8 s, and 7906 and 7909, 79 m in about 12 s. Each starts at the
+  top, waits 2 s there and 1 s at the foot. This world was never captured with its platforms. Chosen: the "Eldan
+  Elevator" 26388, which the capture has in Whitevale's Tract 4 (world 51) on Spline2 7355, 7368, 7370 and 7372, the only
+  other paths with these two waits; and its way of running there, back and forth without being called (mode 6, speed -1).
+  Where: `designed_lifts.json` (`runs`), `Zone.Lifts`, moved by `Zone.Platforms`. Provenance: reference (the splines, the
+  places), derived (the unit and its way of running), guess (that it stood here). Status: designed; not yet tried in a
+  client, and not seen in a recording.
+
 - **Lifts: the Elder Vault's platform, "Hacking the Grid" (2026-12-13, player report 2515).** The Explorer vista
   "SURVEILLANCE: Hacking the Grid" (1340, Levian Bay, world 1387) needs the upper floor of The Elder Vault (the vista,
   WorldLocation2 20055, at y -1309.2), about 21 m above its Platform Control Panel (Creature2 48259, captured at
