@@ -4,8 +4,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
   (`BezgelorData.UnitNameGroups.name_id/1`), if it has one, in its third unknown structure (type 1,
   the 18-bit value), because the client matches a TargetGroup of type 9 against that value
   (unit+0x140) and not against the creature id: without it the client never offers the talk of a
-  TalkToTargetGroup objective such as "Rescue Trapped Aurin" (quest 6671, group 3665 = Frazzle
-  30923), nor marks a creature for a step of such a group.
+  TalkToTargetGroup objective such as "Rescue Trapped Aurin" (quest 6671, group 3665), nor marks a creature for a step of such a group.
   """
   use ExUnit.Case, async: true
 
@@ -13,8 +12,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorProtocol.PacketWriter
 
-  @frazzle 30_923
-  @frizz 30_924
+  # Evaluators Lyrri Sunwood and Leena Universe, listed by group 9008.
+  @listed 58_915
+  @listed_too 58_916
   # A creature no TargetGroup of type 9 lists (the test unit of Creature2 id 1).
   @unlisted 1
 
@@ -41,22 +41,23 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
     byte_size(writer |> PacketWriter.flush_bits() |> PacketWriter.to_binary()) * 8
   end
 
-  test "the type 9 groups list the Aurin of A Fiery Escape and not an unrelated creature" do
-    assert UnitNameGroups.member?(@frazzle)
-    assert UnitNameGroups.member?(@frizz)
+  test "the type 9 groups list their members and not an unrelated creature" do
+    assert UnitNameGroups.member?(@listed)
+    assert UnitNameGroups.member?(@listed_too)
     refute UnitNameGroups.member?(@unlisted)
   end
 
   test "a creature a type 9 group lists sends its id, one that none lists does not" do
-    assert %{unit_name_id: @frazzle} = ServerEntityCreate.from_creature(state(@frazzle))
+    assert %{unit_name_id: @listed} = ServerEntityCreate.from_creature(state(@listed))
     assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(@unlisted))
   end
 
   test "the members of a group whose units are stated instead send none (GitHub 1021)" do
     # Blackfrost Security and Blackfrost Analyst, listed by the groups of Toxin Feeders (5347) and
     # Neurotoxin Samples (5348): with their id in the packet the client marks them for those quests. So too the
-    # troopers of quest 8945 for Xenophobia (7896, GitHub 3493) and a Gallow Miner for Purging the Truth(bound).
-    for id <- [22_680, 22_681, 50_303, 50_304, 50_305, 22_890] do
+    # troopers of quest 8945 for Xenophobia (7896, GitHub 3493), a Gallow Miner for Purging the Truth(bound), and Frazzle and Frizz of Ellevar for A Fiery
+    # Escape (6671, GitHub 2758).
+    for id <- [22_680, 22_681, 50_303, 50_304, 50_305, 22_890, 30_923, 30_924] do
       refute UnitNameGroups.member?(id)
       assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(id))
     end
@@ -72,7 +73,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
      [50_243, 50_302, 50_303, 50_304, 50_305]},
     {"Purging the Truth(bound)", 2362,
      [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519],
-     [23_050, 23_051, 23_052, 23_053, 22_890, 22_807, 22_809, 23_050]}
+     [23_050, 23_051, 23_052, 23_053, 22_890, 22_807, 22_809, 23_050]},
+    {"A Fiery Escape, west", 3665, [31_523, 31_524], [30_923, 30_923]},
+    {"A Fiery Escape, east", 3666, [31_525, 31_526], [30_924, 30_924]}
   ]
 
   for {quest, group_id, creatures, ids} <- @stood_for do
@@ -111,9 +114,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
 
   test "the structure is type 1: 2 + 32 + 18 bits instead of type 0's 2 + 1" do
     plain = ServerEntityCreate.from_creature(state(@unlisted))
-    named = ServerEntityCreate.from_creature(state(@frazzle))
+    named = ServerEntityCreate.from_creature(state(@listed))
 
-    assert named.unit_name_id == @frazzle
+    assert named.unit_name_id == @listed
     # 49 more bits, whatever the padding of the last byte.
     assert bits(named) - bits(plain) in [48, 56]
   end

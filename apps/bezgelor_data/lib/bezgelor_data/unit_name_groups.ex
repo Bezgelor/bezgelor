@@ -9,8 +9,7 @@ defmodule BezgelorData.UnitNameGroups do
   packet's third unknown structure when that structure is of type 1, else 0). So for a creature
   named in such a group the client finds no match unless the server sends that structure
   (`BezgelorProtocol.Packets.World.ServerEntityCreate`, `unit_name_id`). A TalkToTargetGroup
-  objective of a type 9 group ("Rescue Trapped Aurin", 11515: group 3665 = Frazzle 30923) then
-  never offers its talk.
+  objective of a type 9 group ("Rescue Trapped Aurin", 11515: group 3665) then never offers its talk.
 
   Which value retail sent is not recorded in any table or capture we have. The value is read as the
   creature's own id: 790 of the 1,223 members of the type 9 groups are Creature2 ids (the rest name
@@ -69,6 +68,12 @@ defmodule BezgelorData.UnitNameGroups do
     # Ascendancy instance's, of quest 5398). Not a Settler Depot 23051, a Gallow Miner 22890, a Deradune
     # Soldier holdout 22807, a Moodie 22809 and three deleted creatures.
     2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519],
+    # "A Fiery Escape" (6671 objectives 11515 and 11516), "Rescue Trapped Aurin" in the Western and the Eastern Embertree:
+    # the Trapped Aurin captured in each tree, whose rows name the quest and the tree ("Q6671 - Wounded Trapped Aurin -
+    # Embertree 1", "Embertree 2"); the archived page a-fiery-escape-6671 names them too. Not Frazzle 30923 and Frizz
+    # 30924, who belong to Ellevar (GitHub #2758).
+    3665 => [31_523, 31_524],
+    3666 => [31_525, 31_526],
     # "Securing the Area" (3797 objective 4918) kills through group 1177, a group of groups. Its type 1
     # groups 1891 and 6406 list the Rootbrutes and yetis of the text and the page. The type 9 groups
     # beside them add only units of other content (a Captive Exile Soldier 12537 the player frees for
