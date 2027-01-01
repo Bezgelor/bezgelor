@@ -12262,9 +12262,9 @@ first; everything after them is ours and gives way to any recording of the event
 - **A trail** (#344): a SucceedCSI objective with target markers (flag 0x80) and a map marker whose unit
   has no activate spell, no activation prompt and Faction2 219 is done by arriving in the marker,
   because nothing else can reach it. Basis: "Mistclaw's Trail" (32369, ActionSet "Q6584 Mistpaw's
-  Ghosty Trail", a looping particle effect), "Invis Soul Sprount Song Trail" (22243) and the Homing
-  Signal Emitter (22907) are the five objectives; no table says how retail credited them (a quest
-  script, probably). Where: `quest/objective_rules.ex` `trail?/1`. Status: guess (client check: does
+  Ghosty Trail", a looping particle effect) and "Invis Soul Sprount Song Trail" (22243) are four objectives; no
+  table says how retail credited them (a quest script, probably). The fifth, the Homing Signal Emitter (22907), is no
+  place since 2027-01-01 ("Every Contingency's Sensor Array"). Where: `quest/objective_rules.ex` `trail?/1`. Status: guess (client check: does
   following the mist trail in Ellevar complete "Follow the mist trail" when the marker is reached?).
 - **Consecutive sequential steps at one marker are credited together** (#345). A sequential
   objective waits for the one before it and one action completes one step, so "Use Prototype Veggie
@@ -12301,6 +12301,13 @@ first; everything after them is ours and gives way to any recording of the event
   cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for report 2805's spot)
   while the quest is accepted does the step (`scripts/overnight_delivery.ex`). Status: designed, not checked in a
   client.
+- **Every Contingency's Sensor Array** (2027-01-01, GitHub #4212). "Use the Sensor Array to locate ..." (Quest2 5372,
+  QuestObjective 7913, a SucceedCSI step whose unit, the Homing Signal Emitter 22907, is invisible and cannot be used)
+  was done on entering Murmurwood Forest. The client has the array: Spell4 29701 "Q5372 - Activate Sensor Array - Self
+  Signal" (2 s cast, 9 s cooldown, a Fluff and a RavelSignal for retail's script), which no table grants. Ours: it is the
+  step's quest ability (`Quest.Abilities`, `@designed_casts`), and its cast inside the step's own marker (WorldLocation2
+  26334, 227 m) while the quest is accepted does the step (`scripts/every_contingency.ex`). The next step's marker then
+  shows the Tracking Device. Status: designed, not checked in a client.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature
