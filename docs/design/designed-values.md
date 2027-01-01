@@ -10440,8 +10440,15 @@ first; everything after them is ours and gives way to any recording of the event
   counts citizens 20404 and 20405 (TargetGroup 2074), which have nothing to press. Spell4 26731 "Q4757 -
   Extinguishing Fire" (2 s cast) is granted by no table. Designed: 26731 is the ability of 6619 (`@designed` in
   `quest/zone_abilities.ex`); a cast within 10 m (our reach, the spell's is 35 m) counts the nearest citizen, who
-  then goes from that player's view. Burning buildings are not modelled. Switch: `config :bezgelor_world,
+  then goes from that player's view. Switch: `config :bezgelor_world,
   fire_extinguisher: false`. Status: designed, client check pending.
+- **The fires of Tempest Refuge** (2027-01-01, GitHub #1006). The Fire 17629 ("Q4757 Fire - Galeras") stood nowhere. Fourteen
+  stand where the Jabbithole archive saw them (Datacube creature 3883), in and beside the burning buildings, on the floor of
+  the client's map. The extinguisher counts one for Fire Brigade (6619) as it does a citizen: the step's text names burning
+  buildings, and the spell's cast group (TargetGroup 2506) has the Fire beside the citizens. The client shows them while the
+  quest's step or the challenge Cooling Down (154) is open (prerequisite 26131). Where: `tools/designed_spawns/generate.py`
+  (`SIGHTED_ROOM_UNITS`), `quest/objective_rules.ex` (`@extra_credit_units`). Status: reference (the places; an archive place is
+  flat, so the floor is the lowest one there), derived (that they count), not checked in a client.
 - **Watcher's Warning (6629), Horn of Heralding.** Quest2 supplies VirtualItem 836.
   The tracker offers Spell4 34573 while objective 10304 is open. Its range and
   Spell4AoeTargetConstraints 476 both give 12 m. Each channel pulse wakes the nearest

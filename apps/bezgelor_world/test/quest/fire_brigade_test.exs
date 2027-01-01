@@ -3,18 +3,21 @@ defmodule BezgelorWorld.Quest.FireBrigadeTest do
   "Fire Brigade" (4757): "Use the Fire Extinguisher to extinguish fires on burning citizens and burning
   buildings" (QuestObjective 6619, TargetGroup 2074 = citizens 20404 and 20405, count 5). The citizens have no
   activate spell and no extinguisher was given (player report 1985). The quest's own spell, Spell4 26731
-  "Q4757 - Extinguishing Fire", is granted by no table.
+  "Q4757 - Extinguishing Fire", is granted by no table. The fires of the buildings (17629) stood nowhere and did not
+  count (GitHub #1006).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
 
+  alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog, ZoneAbilities}
 
   @quest 4757
   @douse 6619
   @extinguish 26_731
   @citizen 20_405
+  @fire 17_629
   @at {5069.426, -904.637, -2401.802}
 
   defp log(progress),
@@ -43,6 +46,36 @@ defmodule BezgelorWorld.Quest.FireBrigadeTest do
     refute {@extinguish, @douse} in Abilities.wanted(log([0]))
     # Vital Harvest's bingberry toss (9447)
     assert ZoneAbilities.spell_for(9_447) == 32_541
+  end
+
+  test "fourteen fires burn in Tempest Refuge" do
+    fires = for s <- DesignedSpawns.for_world(51), s.creature_id == @fire, do: s
+    assert length(fires) == 14
+
+    # Inside the step's circle (WorldLocation2 13444, 45 m) or up to 30 m beside it.
+    for %{position: [x, _, z]} <- fires,
+        do: assert(:math.sqrt((x - 5065.7) ** 2 + (z + 2413.2) ** 2) < 75.0)
+  end
+
+  test "a cast beside a burning building counts its fire, once" do
+    id = 74_700 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0], reset: nil})
+    {world_id, 1} = zone = start_zone()
+    spawn_creature(world_id, @at, creature_id: @fire, faction: 219)
+
+    {x, y, z} = @at
+    guid = enter(zone, connection(), id: id, position: {x + 3.0, y, z}, character: [level: 15])
+    collect_packets(200)
+
+    cast = %{spell4_id: @extinguish, target_id: 0, client_cast_id: 7}
+    Instance.cast_objective_ability(zone, guid, cast)
+    assert eventually(fn -> progress(id) == [1] end, 8_000)
+
+    # The same fire is out for this player.
+    Instance.cast_objective_ability(zone, guid, %{cast | client_cast_id: 8})
+    refute eventually(fn -> progress(id) == [2] end, 4_000)
   end
 
   test "a cast beside a burning citizen counts that one" do

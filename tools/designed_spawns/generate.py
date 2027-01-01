@@ -1383,6 +1383,17 @@ SIGHTED_ROOM_UNITS = {
             (2814.5, -1258.76, -6946.5),
         ]),
     ]),
+    # Fire Brigade (4757) and the challenge Cooling Down (154), GitHub #1006: the fires in and beside the burning buildings of
+    # Tempest Refuge. No capture has one.
+    4757: (51, [
+        (17629, 'activate', 1101, 'Datacube creature 3883', [
+            (5033.5, -902.94, -2404.5), (5035.5, -902.84, -2406.5), (5045.5, -903.38, -2392.5),
+            (5047.5, -902.44, -2401.5), (5047.5, -903.38, -2384.5), (5049.5, -902.44, -2396.5),
+            (5099.5, -900.69, -2383.5), (5103.5, -901.62, -2378.5), (5111.5, -899.70, -2369.5),
+            (5112.5, -901.62, -2362.5), (5117.5, -900.44, -2381.5), (5123.5, -894.84, -2401.5),
+            (5124.5, -899.91, -2377.5), (5128.5, -896.12, -2394.5),
+        ]),
+    ]),
 }
 # Rooms of SIGHTED_ROOM_UNITS whose number of units is our count: (quest, area id) -> why, and what would settle it.
 # Their kill targets attack on sight (`stand_in` false below), so a room belongs here only when it is the enemy's own ground.
