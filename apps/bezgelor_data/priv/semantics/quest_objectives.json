@@ -981,11 +981,12 @@
      "ids": [
       36077,
       39991,
+      40518,
       41085,
       41925
      ],
      "issue": "#4060",
-     "reason": "Four tools of a quest fire in its own zone and the areas inside it: the two blasters of I Shall Call Her... (7668, 8058), and the flamethrowers of And Don't Come Back (6941) and Tinder (6904). The zone is Quest2's worldZoneId, which every map marker of their steps is in; no client row links the spell to it."
+     "reason": "Four tools of a quest fire in its own zone and the areas inside it: the two blasters of I Shall Call Her... (7668, 8058), and the flamethrowers of And Don't Come Back (6941) and Tinder (6904). The zone is Quest2's worldZoneId, which every map marker of their steps is in; no client row links the spell to it. The rocket pack of Cat Burglary (7627) works in Rockridge Hollow (27), where all the food of its step is."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
@@ -2444,6 +2445,15 @@
     "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
    ],
    "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@jumping",
+     "ids": [
+      13900
+     ],
+     "issue": "#4449",
+     "reason": "Cat Burglary (7627): \"Use the rocket pack to reach Stolen Food\". The pack, Spell4 40518 \"q7627 - rocket jump\", is granted by no table; the jump does no step, so no rule links it to the objective."
+    },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@looted_objectives",

@@ -142,6 +142,12 @@ defmodule BezgelorWorld.Quest.Abilities do
     14_492 => @charge_retractor
   }
 
+  # "Use the rocket pack to reach Stolen Food" (Cat Burglary 7627, Rockridge Hollow; GitHub #4449): the pack is Spell4
+  # 40518 "q7627 - rocket jump" (1 s, up to 15 m), whose ForcedMove flies the caster to the place they aim at. No table
+  # grants it, so the food on the plateaus was out of reach. A jump does no step: taking the food does (QuestObjective 13900).
+  @rocket_jump 40_518
+  @jumping %{13_900 => @rocket_jump}
+
   # "Use "Big Mama" to attack creatures in the wilderness" (I Shall Call Her..., Dominion 7668, Exile 8058, Southern
   # Grimvault; GitHub #4060): the blaster the player builds in the steps before is Spell4 41085 / 41925.
   # No table grants it (QuestObjective 14232 names 41085 in `data`, 14583 names nothing). It takes half and a tenth of the maximum
@@ -152,8 +158,9 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   # Quest abilities that fire only in a zone and the areas inside it, by WorldZone (`fires_in?/2`): the two blasters, and the
   # flamethrowers of And Don't Come Back (6941, Grimhaven) and Tinder (6904, Northeastern Celestion). The zone is Quest2's
-  # worldZoneId; every map marker of the steps that use them is in it.
-  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675}
+  # worldZoneId; every map marker of the steps that use them is in it. The rocket pack works in Rockridge Hollow (27), where
+  # all the food and every marker of its step are; the quest's own zone is another part of Algoroc.
+  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675, @rocket_jump => 27}
 
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
@@ -512,7 +519,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: id}),
     do:
       Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@climbing, id) ||
-        Map.get(@blasters, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+        Map.get(@jumping, id) || Map.get(@blasters, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()
