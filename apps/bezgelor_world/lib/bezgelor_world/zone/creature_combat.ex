@@ -2036,7 +2036,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
       interval = max(profile.interval, cast_time(spell4_id))
 
-      # A Phantom keeps its beat (Zone.Pets.keeps_beat?/1).
+      # A Phantom or a Bruiserbot keeps its beat (Zone.Pets.keeps_beat?/1).
       next =
         if Map.get(c, :keeps_beat, false),
           do: next_due(Map.get(c, :next_attack_at), interval, now),

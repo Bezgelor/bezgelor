@@ -527,41 +527,46 @@ defmodule BezgelorWorld.Zone.Pets do
   # is only the least it could be.
   #
   # The Engineer's bots, by the tooltips of all their tiers: the Artillerybot (34521, text 390382) and
-  # the Diminisherbot (34429, 390920) "every 2s", the Bruiserbot (35503, 392827) "twice every
-  # $(eff=97895.data03MS)s", 2000 in that SummonPet row, one cast being both hits, and the Repairbot
-  # (49983, 390229) "every 3s".
+  # the Diminisherbot (34429, 390920) "every 2s" and the Repairbot (49983, 390229) "every 3s".
   #
   # By the attack's Spell4Base, which all its tiers share.
   @attack_intervals %{
     26_101 => 1_000,
     20_491 => 2_000,
     20_399 => 2_000,
-    21_194 => 2_000,
     32_801 => 3_000
   }
 
-  # Spectral Swarm's Phantoms, by the Spell4Base of "Esper - Spectral Swarm - Auto Attack #1", every tier's:
-  # measured in retail's logs, the 1 s of the attack's cooldown group (213) and retail's own delay
-  # (docs/design/designed-values.md). Their tooltip's 1.25 s is not what they did.
+  # Measured in retail's logs, where the tooltip says something else (docs/design/designed-values.md), by Spell4Base:
+  #   * Spectral Swarm's Phantoms ("Esper - Spectral Swarm - Auto Attack #1"), 1.25 s by their tooltip;
+  #   * the Bruiserbot's Crush, one cast being both its hits: "twice every $(eff=97895.data03MS)s", 2000 in that
+  #     SummonPet row, is the time from the end of an attack, its second hit 1 s after it began, to the next.
   @phantom_attack_base 12_879
   @phantom_attack_ms 1_120
+  @crush_base 21_194
+  @crush_ms 3_170
 
   @doc """
   The time (ms) between two of a pet's attacks with `attack`, read from a tooltip
-  (`@attack_intervals`) or, for the Phantoms, from retail's logs; nil for the other pets, which keep
+  (`@attack_intervals`) or, for the Phantoms and the Bruiserbot, from retail's logs; nil for the other pets, which keep
   the creatures' pace (`CreatureCombat`, at least 2.5 s).
   """
   @spec attack_interval(non_neg_integer()) :: pos_integer() | nil
-  def attack_interval(attack),
-    do: if(keeps_beat?(attack), do: @phantom_attack_ms, else: Map.get(@attack_intervals, AbilityPackets.spell4_base(attack)))
+  def attack_interval(attack) do
+    case AbilityPackets.spell4_base(attack) do
+      @phantom_attack_base -> @phantom_attack_ms
+      @crush_base -> @crush_ms
+      base -> Map.get(@attack_intervals, base)
+    end
+  end
 
   @doc """
   Is the next of a pet's attacks with `attack` counted from when the last was due, not from the tick
-  it was made on? The Phantoms' alone: their time is no multiple of the zone's tick (250 ms), which
-  would make each of their attacks late and 1.12 s into 1.25 s.
+  it was made on? Those with a measured time, the Phantoms' and the Bruiserbot's: it is no multiple of
+  the zone's tick (250 ms), which would make each attack late and 1.12 s into 1.25 s.
   """
   @spec keeps_beat?(non_neg_integer()) :: boolean()
-  def keeps_beat?(attack), do: AbilityPackets.spell4_base(attack) == @phantom_attack_base
+  def keeps_beat?(attack), do: AbilityPackets.spell4_base(attack) in [@phantom_attack_base, @crush_base]
 
   # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
   # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".

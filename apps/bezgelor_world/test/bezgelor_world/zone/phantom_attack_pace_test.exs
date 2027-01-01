@@ -77,7 +77,7 @@ defmodule BezgelorWorld.Zone.PhantomAttackPaceTest do
     end
   end
 
-  test "the tiers' spells are Spectral Swarm's, and no other pet keeps this beat" do
+  test "the tiers' spells are Spectral Swarm's, and only the Bruiserbot keeps a beat beside them" do
     for {{ability, summon, [first, second]}, tier} <- Enum.with_index(@tiers, 1) do
       {:ok, spell} = Store.get(:spells, ability)
       assert spell.description == "Esper - Spectral Swarm - Tier #{tier}"
@@ -90,16 +90,17 @@ defmodule BezgelorWorld.Zone.PhantomAttackPaceTest do
     end
 
     firsts = for {_, _, [first, _]} <- @tiers, do: first
+    crushes = for %{id: id, base_spell_id: 21_194} <- Store.list(:spells), do: id
 
     assert for(%{id: id} <- Store.list(:spells), Pets.keeps_beat?(id), do: id) |> Enum.sort() ==
-             Enum.sort(firsts)
+             Enum.sort(firsts ++ crushes)
 
     # The Figment and the Engineer's bots.
     for {attack, ms} <- [
           {41_906, 1_000},
           {34_521, 2_000},
           {34_429, 2_000},
-          {35_503, 2_000},
+          {35_503, 3_170},
           {49_983, 3_000}
         ],
         do: assert({attack, Pets.attack_interval(attack)} == {attack, ms})

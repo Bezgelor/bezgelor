@@ -3141,28 +3141,41 @@ Within each area the most gameplay-relevant entries come first.
   with the tier's own attack and 1.45 with the first's. The tiers add nothing else to these attacks: their rows differ
   in the power's share alone. What displayed tiers 4 and 8 add hangs on the summon and the bot's ability. Where:
   `zone/pets.ex` `pet_attack/1`, `pet_owner_heal/1`. Status: derived (names and tooltips).
-- **The Engineer's bots attack as often as their tooltips say** (#2911): the Artillerybot (34521) and the
-  Diminisherbot (34429) every 2 s, the Bruiserbot (35503, one cast is its two hits) every 2 s, the
-  Repairbot (49983) every 3 s, and with it the shield it restores. Before, the creatures' minimum
-  attack interval held all four at 2.5 s. Basis: texts 390382, 390920, 392827 and 390229 and one per
-  tier; the Bruiserbot's names dataBits03 of its SummonPet row (97895: 2000). That column is not read
-  for the others: it is 1500 for the Artillerybot and the Diminisherbot, whose attack has a 0.5 s cast,
-  and 3000 for the Repairbot, whose attack has the same cast. Where: `zone/pets.ex`
-  `@attack_intervals`. Status: derived; not checked in a client.
+- **The Artillerybot, the Diminisherbot and the Repairbot attack as often as their tooltips say** (#2911): the
+  Artillerybot (34521) and the Diminisherbot (34429) every 2 s and the Repairbot (49983) every 3 s, and with it the
+  shield it restores. Before, the creatures' minimum attack interval held them at 2.5 s. Basis: texts 390382, 390920
+  and 390229 and one per tier. Retail's logs have them a little slower: 2.14 s (311 and 163 fights) and the Repairbot
+  3.8 s (5 fights only). Not changed. Where: `zone/pets.ex` `@attack_intervals`. Status: derived; not checked in a
+  client.
+- **The Bruiserbot attacks every 3.17 s, two hits each time** (2027-01-01). Before, every 2 s, by its tooltip ("twice
+  every $(eff=97895.data03MS)s", 2000 in that SummonPet row). Basis, WildStar Logs: 2,263 gaps between its attacks in
+  115 fights of 75 reports, 2014 to 2018, none with a Blitz in it: median 3.17 s, 90% of them 3.06 to 3.56 s; every
+  one of 92 player-fights has a median of 3.10 to 3.19 s, and so has every half-year. Two hits, 0.75 s apart, in 90%
+  of the attacks. The logs name the attack by seven ids, all of spells called "Crush": one attack, not several in
+  turn. Blitz makes a gap longer (4.15 s, median). Its hits are its tooltip's: those of Engineers built for Support
+  Power (2,500 to 6,000) are 0.64 of the first tier's tooltip (median of 35 pairs of player and target), whatever
+  their power, as armour would leave. Cause: dataBits03 is the time from the end of an attack to the next. The Crush
+  channel (35503) hits at 0.25 and 1 s: 1 + 2 = 3 s. The same column gives the Artillerybot and the Diminisherbot 0.5
+  + 1.5 s (2.14 s in the logs), the Repairbot 0.5 + 3 s (3.8) and the Phantoms 1.075 s (1.12); what is left, 0.05 to
+  0.3 s, is retail's own delay. The Figment's (0.75 s for 1.04) fits less well and the Geist has none, so the column
+  is not read. Together with its own tier's attack (above), at 4,000 Support Power and with a Blitz every 15 s, the
+  bot does 219, 365 and 519 damage a second on one level 50 foe at displayed tiers 0, 4 and 8, where it did 330, 422
+  and 520 before both changes: a third less at tier 0, a seventh less at tier 4, the same at tier 8. By the logs' pace
+  and the tooltips retail's did 207, 349 and 499; the difference is that retail's bot stops attacking for about 1 s
+  for a Blitz and ours does not. Threat follows: three times the damage of these attacks, by their rows. Its beat is
+  kept (`keeps_beat?/1`), so its attacks come 3 or 3.25 s apart. Where: `zone/pets.ex` `@crush_ms`. Status: reference
+  (the pace), derived (its cause).
 - **Spectral Swarm's Phantoms bite every 1.12 s, at every tier** (2027-01-01). Before, the creatures' minimum attack
   interval held them at 2.5 s: 4 bites each, 12 a cast, where retail's made 8 and 24; now a cast makes 26 in the
   Phantoms' 10 s. Basis, WildStar Logs: 32,906 gaps between the bites of Phantoms in 117 reports, 2015 to 2018. The
   mean pace of a full life is 1.12 s before and after August 2016 (2,985 and 537 lives) and nearly the same for every
   player (123 fights: 1.08 to 1.18 s, the middle 80% within 1.11 to 1.14), so neither haste nor cooldown reduction
   sets it. Single gaps are 0.75, 1.1 or 1.45 s, and a long one is followed by a short one (8,168 of 8,323): some hits
-  land about 0.35 s late in a steady pace; that delay is not done here. Cause: the attack's cooldown group (213) is 1
-  s, and retail's pets attack again some 0.12 to 0.17 s after their cast or channel and the group's cooldown are over
-  (Artillerybot and Diminisherbot 2.14 s for 0.5 + 1.5, Bruiserbot 3.17 s for 1.5 + 1.5). The Geist (1.5 s) and the
-  Figment (0.75 s) do not fit that, so it is no rule for all pets, and only the Phantoms changed. Their tooltip says
-  1.25 s, which the logs do not show. 1.12 s is no multiple of the zone's 250 ms tick, so a bite is counted from when
-  the last was due (`Zone.Pets.keeps_beat?/1`): ours come 1.0 or 1.25 s apart. Where: `zone/pets.ex`
-  `@phantom_attack_base`, `@phantom_attack_ms`, `zone/creature_combat.ex` `attack/4`. Status: reference (the pace),
-  derived (its cause).
+  land about 0.35 s late in a steady pace; that delay is not done here. Cause: probably dataBits03 of their SummonPet
+  rows, 1075 at every tier, as for the Bruiserbot above. Their tooltip says 1.25 s, which the logs do not show. 1.12 s
+  is no multiple of the zone's 250 ms tick, so a bite is counted from when the last was due
+  (`Zone.Pets.keeps_beat?/1`): ours come 1.0 or 1.25 s apart. Where: `zone/pets.ex` `@phantom_attack_ms`,
+  `zone/creature_combat.ex` `attack/4`. Status: reference (the pace), derived (its cause).
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the
