@@ -181,6 +181,21 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @forge_entrance_range 30.0
   @forge_poll_ms 1_000
 
+  # Designed for event 161; no retail unlock rule known for Creature2 33306.
+  # WorldLocation2 positions and yaw (degrees) from the instance anchors. WL40751
+  # is by @pit_stairs_foot, outside the cages. WL50122 is at the reopened Drokk
+  # door, clear of the blasters; @forge_entrance itself is a hostile pack.
+  # WL50123 is much farther on, so require a live player within 12 m (guess,
+  # a short walk at the forge's elevation) or a Trogun pull. The placed
+  # Holo-Crypt props 7011346 and 7011347 corroborate WL50122 and WL50123.
+  @forge_approach {112.39, -757.34, 872.2}
+  @forge_arrival 12.0
+  @checkpoints %{
+    pit: {{253.43, -896.78, 279.83}, 219.3, "Blood Pit stairs"},
+    drokk: {{483.71, -872.74, 930.41}, -17.5, "Drokk's door"},
+    forge: {@forge_approach, 135.7, "Exanite Forge"}
+  }
+
   # Patrols (a community tester's /loc in retail): {leader Creature2 ids, start, [points], mode}; the pack walks
   # together, each member keeping its place beside the leader. The speed is a guess.
   @patrols [
@@ -436,6 +451,16 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @doc "The dungeon's public event."
   def public_event, do: @event
 
+  @doc "The last checkpoint unlocked by this group, or nil before Grond."
+  def checkpoint(%{checkpoint: :drokk_pull}), do: checkpoint(%{checkpoint: :drokk})
+
+  def checkpoint(%{checkpoint: stage}) when is_map_key(@checkpoints, stage) do
+    {position, degrees, label} = Map.fetch!(@checkpoints, stage)
+    {:ok, %{world_id: @world, position: position, rotation: {degrees * :math.pi() / 180, 0.0, 0.0}}, label}
+  end
+
+  def checkpoint(_), do: nil
+
   @doc "Where the receiver of [Dungeon] Into the Flames stands: `{creature_id, position}`."
   def flames_receiver, do: {@flames_receiver, @flames_receiver_at}
 
@@ -450,6 +475,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       lost: MapSet.new(),
       deaths: 0,
       complete: false,
+      checkpoint: nil,
       cages_up: true,
       grond: false,
       enraged: false,
@@ -549,13 +575,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp signal("boss_down", "grond", state, _ctx) do
     opened = @after_grond ++ if(state.difficulty == 1, do: @after_grond_veteran, else: [])
-    {[door(32_779, :open)] ++ activate(opened), %{state | grond: false}}
+    {[door(32_779, :open)] ++ activate(opened), %{state | grond: false, checkpoint: state.checkpoint || :pit}}
   end
 
   defp signal("grond_enrage", _boss, state, _ctx), do: {[], %{state | enraged: true}}
 
   defp signal("boss_engaged", "drokk", state, ctx) do
     mechanic(ctx, "drokk_door_closed", "drokk")
+    state = if state.checkpoint == :pit, do: %{state | checkpoint: :drokk_pull}, else: state
     # (he walks to his gate and back, farther than his leash)
     leash = for id <- @drokk_ids, do: {:set_leash, {:creature_id, id}, 200.0}
     {[door(34_155, :close), walls(:close)] ++ leash, %{state | drokk: true}}
@@ -634,10 +661,19 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     {actions, state}
   end
 
-  defp signal("boss_down", "drokk", state, ctx),
-    do:
-      {[door(34_155, :open), walls(:open), door(54_221, :open), {:timer, :forge_poll, @forge_poll_ms}] ++
-         drokk_clear(ctx) ++ activate(@after_drokk), Map.merge(%{state | drokk: false}, %{drokk_stage: nil})}
+  defp signal("boss_down", "drokk", state, ctx) do
+    actions =
+      [door(34_155, :open), walls(:open), door(54_221, :open), {:timer, :forge_poll, @forge_poll_ms}] ++
+        drokk_clear(ctx) ++ activate(@after_drokk)
+
+    state = Map.merge(state, %{drokk: false, drokk_stage: nil})
+
+    if state.checkpoint in [:pit, :drokk_pull] and not state.complete do
+      {actions ++ [{:timer, :forge_checkpoint, @forge_poll_ms}], %{state | checkpoint: :drokk}}
+    else
+      {actions, state}
+    end
+  end
 
   defp signal("pit_cleared", _boss, state, ctx) do
     leaving =
@@ -693,7 +729,10 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   defp signal("trogun_stack", _boss, state, ctx), do: fail(state, @trogun_man, "primal fire reached Trogun", ctx)
 
-  defp signal("boss_engaged", "trogun", state, _ctx), do: {[trogun_walls(:close)], state}
+  defp signal("boss_engaged", "trogun", state, _ctx) do
+    state = if state.checkpoint == :drokk, do: %{state | checkpoint: :forge}, else: state
+    {[trogun_walls(:close)], state}
+  end
 
   defp signal("boss_reset", "trogun", state, ctx) do
     {clear, state} = trogun_clear(state, ctx)
@@ -1061,6 +1100,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     ]
 
   def on_timer({:face, guid, point}, _data, _ctx), do: [{:face, guid, point}]
+
+  def on_timer(:forge_checkpoint, _data, %{state: %{checkpoint: :drokk, complete: false}} = ctx) do
+    if Context.players_in_range(ctx, @forge_approach, @forge_arrival) == [] do
+      [{:timer, :forge_checkpoint, @forge_poll_ms}]
+    else
+      {[], %{ctx.state | checkpoint: :forge}}
+    end
+  end
 
   # The Osun elimination opens when a player reaches the forges' entrance (once). Dodging Defense (847) is won
   # there if no Phase Blast hit a player on the way (a community tester, retail: the hits count until the Exanite

@@ -136,6 +136,20 @@ defmodule BezgelorWorld.Zone.CommandHooksTest do
       assert_receive {:"$gen_cast", {:send_packet, :server_chat, _}}
     end
 
+    test "a party member pulling during the wait prevents a checkpoint transfer", ctx do
+      subscribe([:stuck_cancelled])
+      zone = state(ctx, %{zone_id: 3173})
+      {{:ok, _}, started} = CommandHooks.stuck_start(zone, ctx.guid, %{})
+      assert_receive {:stuck_fire, guid, token}, 500
+
+      fighting = %{started | players_in_combat: MapSet.new([EntityId.player(1)])}
+      CommandHooks.stuck_fire(fighting, guid, token)
+      refute_received {:teleport_to, _}
+      refute_received {:run, _, _, _}
+      assert_receive {:event, :stuck_cancelled, %{reason: :combat}}
+      assert Cooldowns.left_ms(ctx.character_id) == 0
+    end
+
     test "in combat when the timer runs out: nothing moves, the cooldown is not used", ctx do
       subscribe([:stuck_cancelled])
       {{:ok, _}, started} = CommandHooks.stuck_start(state(ctx), ctx.guid, %{})

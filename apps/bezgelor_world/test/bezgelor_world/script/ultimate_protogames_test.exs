@@ -891,7 +891,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
     test "during a run, /c stuck and the Holo-Crypt bring a player to the start of the room under way" do
       zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
       {world, instance} = zone
-      zone_state = fn -> GenServer.call(Instance.via_tuple(world, instance), :get_state) end
+      # ScriptCase gives this run a synthetic world. Recovery checks the map's actual binding.
+      zone_state = fn -> %{GenServer.call(Instance.via_tuple(world, instance), :get_state) | zone_id: 2980} end
 
       # Before the run: the instance's own start (the lobby).
       assert BezgelorWorld.Zone.TeleporterHooks.escape_checkpoint(zone_state.(), 1) == nil
@@ -913,7 +914,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
                  bind: nil
                })
 
-      # After the run: nil again (the exit portal stands in the last room).
+      # A completion flag in the second room cannot unlock the last room's exit.
       assert Dungeon.checkpoint(%{run_state(zone) | complete: true}) == nil
     end
 

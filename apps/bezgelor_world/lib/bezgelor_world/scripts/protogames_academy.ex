@@ -186,6 +186,32 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
   @doc "The public event."
   def public_event, do: @event
 
+  # routes.holocrypts.stations: tester placements of 36495, in the order of nearby
+  # WorldLocation2 49038-49041. Footage r2ds448xDzY (66:57, 68:26) supports waking
+  # on Gromka's side only. Using the group's place for all of event 667 is our rule:
+  # the welcome carry (4490), group_over (4493, then back to Basic for 4492),
+  # and the first carry through 4501 (Seminar) or 4500 (Review, inside gate 68396).
+  # A wipe reopens the circle without changing place.
+  @stations %{"start" => 0, "gromka" => 1, "iruki" => 0, "seminar" => 2, "review" => 3}
+
+  @doc "The group's Holo-Crypt on either difficulty, or nil while still in the saucer."
+  @spec checkpoint(map()) :: {:ok, map(), String.t()} | nil
+  def checkpoint(%{place: place}) when is_map_key(@stations, place) do
+    doc = Instances.for_world(@world)
+    stations = get_in(doc, ["routes", "holocrypts", "stations"]) || []
+
+    case Enum.at(stations, @stations[place]) do
+      %{"position" => [x, y, z]} ->
+        ctx = %{world_id: @world, instance: doc, position: {x, y, z}}
+        BezgelorWorld.HoloCrypt.instance(ctx, fn _ -> false end)
+
+      _ ->
+        nil
+    end
+  end
+
+  def checkpoint(_run), do: nil
+
   @doc "The bosses in order: `{encounter id, objective}`."
   def order, do: @order
 
@@ -940,8 +966,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
   defp gate(to), do: [{:door, {:spawned, :gate}, to}]
 
-  # The Holo-Crypts of the first room (`routes.holocrypts` of the data): there from the start; the dead wake
-  # in front of the nearest (`BezgelorWorld.HoloCrypt`).
+  # All four stations stand from the start; checkpoint/1 selects the group's wake.
   defp holocrypts do
     case Instances.for_world(@world) do
       %{"routes" => %{"holocrypts" => %{"creature_id" => id, "stations" => stations}}} ->
@@ -1303,7 +1328,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Launcher do
       they step out and in again (ours: guess);
     * when nobody, dead or alive, is left nearer to it than to where it throws, it tells the map script
       (`group_over`) and is gone. A group that wipes on the next boss wakes at the Holo-Crypt of that
-      boss's platform, the nearest (`BezgelorWorld.HoloCrypt`, `routes.holocrypts`).
+      boss's platform (`BezgelorWorld.Scripts.ProtogamesAcademy.checkpoint/1`).
   """
   use BezgelorWorld.Script, creature: 67_539
 
