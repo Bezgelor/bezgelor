@@ -1408,7 +1408,7 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@remains_of_step",
+     "match": "@counted_with_step",
      "ids": [
       14170,
       14169
@@ -2536,6 +2536,15 @@
      ],
      "issue": "#3428",
      "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@counted_with_step",
+     "ids": [
+      10516
+     ],
+     "issue": "#4138",
+     "reason": "Predators and Prey 6620: the hidden step has neither data, TargetGroup nor marker. The Captured Villagers 31019 and 31020, one in each Bonerazer Cage 30762, are in view while the bit of their cage is clear in it (prerequisite 11071), and it asks for as many as the visible step 10292. Derived from the client's tables."
     }
    ],
    "next_experiment": "",
