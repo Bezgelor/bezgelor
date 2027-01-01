@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Scripts.AdventureChain do
   steps, each a list of objectives that are active together. When every objective of a step has succeeded the next step's objectives
   activate and its creatures arrive (the instance spawns of the step's phase, `Scripts.Expedition.phase_actions/3`); the last step done
   wins the event; a deadline (a failure time the tables give the event as a whole) loses it; when the event ends its living creatures go.
+  A variant's `beside` (`%{"0" => [objective]}`) names the objectives that become active with a step and that the chain does not wait for.
 
   The event scripts are thin: they bind the adventure's event ids and call these functions with `cfg`:
 
@@ -35,7 +36,7 @@ defmodule BezgelorWorld.Scripts.AdventureChain do
         at = Map.get(data, :at)
         Logger.info("[Dungeon] #{cfg.name}: event #{ctx.owner} plays #{v["label"]}", zone_id: cfg.world)
         s = %{s | variant: variant, stage: 0, phases: phases_of(v, 0, s.phases), at: at}
-        {activate(ctx.owner, first) ++ spawn_stage(ctx, cfg, v, 0, at) ++ deadline(cfg, ctx.owner, 0), s}
+        {activate(ctx.owner, first ++ beside(v, 0)) ++ spawn_stage(ctx, cfg, v, 0, at) ++ deadline(cfg, ctx.owner, 0), s}
     end
   end
 
@@ -61,7 +62,7 @@ defmodule BezgelorWorld.Scripts.AdventureChain do
 
       idx when idx > s.stage ->
         step = Enum.at(chain, idx)
-        {activate(event_id, step) ++ spawn_stage(ctx, cfg, v, idx, s.at) ++ deadline(cfg, event_id, idx), %{s | stage: idx, phases: phases_of(v, idx, s.phases)}}
+        {activate(event_id, step ++ beside(v, idx)) ++ spawn_stage(ctx, cfg, v, idx, s.at) ++ deadline(cfg, event_id, idx), %{s | stage: idx, phases: phases_of(v, idx, s.phases)}}
 
       _ ->
         {[], s}
@@ -112,6 +113,8 @@ defmodule BezgelorWorld.Scripts.AdventureChain do
   def spec(cfg, event_id), do: get_in(cfg.adventure.(), ["events", to_string(event_id)])
 
   defp chain(cfg, event_id, variant), do: get_in(spec(cfg, event_id) || %{}, ["variants"]) |> List.wrap() |> Enum.at(variant)
+
+  defp beside(v, stage), do: get_in(v, ["beside", to_string(stage)]) || []
 
   defp activate(event_id, step), do: for(objective <- step, do: {:public_event, :activate, event_id, objective})
 

@@ -11873,6 +11873,111 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-109-1-10-0",
+   "creature_id": {
+    "normal": 23786
+   },
+   "name": "Hoverbike",
+   "position": [
+    4711.91,
+    -938.72,
+    -176.69
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it to Thermock (objectives 309, 269) (vehicle_routes.json); event 109 \"No Place Like Home\", the intro, step 0 of the chain. Creature2 23786 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 109100,
+   "event": 109,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-109-1-10-1",
+   "creature_id": {
+    "normal": 23786
+   },
+   "name": "Hoverbike",
+   "position": [
+    4713.72,
+    -938.72,
+    -180.39
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it to Thermock (objectives 309, 269) (vehicle_routes.json); event 109 \"No Place Like Home\", the intro, step 0 of the chain. Creature2 23786 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 109100,
+   "event": 109,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-109-1-10-2",
+   "creature_id": {
+    "normal": 23786
+   },
+   "name": "Hoverbike",
+   "position": [
+    4717.79,
+    -938.72,
+    -179.82
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it to Thermock (objectives 309, 269) (vehicle_routes.json); event 109 \"No Place Like Home\", the intro, step 0 of the chain. Creature2 23786 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 109100,
+   "event": 109,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-109-1-10-3",
+   "creature_id": {
+    "normal": 23786
+   },
+   "name": "Hoverbike",
+   "position": [
+    4718.51,
+    -938.72,
+    -175.77
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it to Thermock (objectives 309, 269) (vehicle_routes.json); event 109 \"No Place Like Home\", the intro, step 0 of the chain. Creature2 23786 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 109100,
+   "event": 109,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-109-1-10-4",
+   "creature_id": {
+    "normal": 23786
+   },
+   "name": "Hoverbike",
+   "position": [
+    4714.87,
+    -938.72,
+    -173.83
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it to Thermock (objectives 309, 269) (vehicle_routes.json); event 109 \"No Place Like Home\", the intro, step 0 of the chain. Creature2 23786 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 109100,
+   "event": 109,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-111-1-0-0",
    "creature_id": {
     "normal": 23695
@@ -15245,6 +15350,27 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-114-1-1-0",
+   "creature_id": {
+    "normal": 24380
+   },
+   "name": "Hoverbike Drop-Off Indicator",
+   "position": [
+    4174.89,
+    -942.05,
+    -853.48
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike Drop-Off Indicator at the shipping container (objective 1449), which the client shows to the riders; event 114 \"Criminal Enterprise: Hoverbike Theft\", route 1, step 0 of the chain. Creature2 24380 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 114100,
+   "event": 114,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-114-2-0-0",
    "creature_id": {
     "normal": 24365
@@ -15371,6 +15497,27 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-114-2-1-0",
+   "creature_id": {
+    "normal": 24380
+   },
+   "name": "Hoverbike Drop-Off Indicator",
+   "position": [
+    4531.55,
+    -946.84,
+    -614.35
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike Drop-Off Indicator at the shipping container (objective 1450), which the client shows to the riders; event 114 \"Criminal Enterprise: Hoverbike Theft\", route 2, step 0 of the chain. Creature2 24380 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 114200,
+   "event": 114,
+   "variant": 2,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-114-3-0-0",
    "creature_id": {
     "normal": 24365
@@ -15488,6 +15635,27 @@
    ],
    "yaw": 0,
    "basis": "Darkspur Hoverbike to steal (objective 1122: 6 in 240 s); event 114 \"Criminal Enterprise: Hoverbike Theft\", route 3, step 0 of the chain. Creature2 24365 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 114300,
+   "event": 114,
+   "variant": 3,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-114-3-1-0",
+   "creature_id": {
+    "normal": 24380
+   },
+   "name": "Hoverbike Drop-Off Indicator",
+   "position": [
+    4917.18,
+    -925.84,
+    -907.33
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike Drop-Off Indicator at the shipping container (objective 1451), which the client shows to the riders; event 114 \"Criminal Enterprise: Hoverbike Theft\", route 3, step 0 of the chain. Creature2 24380 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "object",
    "phase": 114300,
    "event": 114,
@@ -22686,12 +22854,12 @@
    },
    "name": "Thrasher Thug",
    "position": [
-    4564.32,
-    -913.34,
-    -881.3
+    4971.21,
+    -936.46,
+    -271.03
    ],
    "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 298100,
    "event": 298,
@@ -22708,149 +22876,12 @@
    },
    "name": "Thrasher Thug",
    "position": [
-    4557.29,
-    -913.34,
-    -864.33
+    4963.21,
+    -936.46,
+    -271.03
    ],
    "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-298-1-0-2",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4540.32,
-    -916.68,
-    -857.3
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess",
-   "height": {
-    "was": -913.34,
-    "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 3.34 m above the floor; the terrain height under it: 6 of 10 markers and captured units within 50 m stand on the terrain.",
-    "provenance": "derived"
-   }
-  },
-  {
-   "id": "cw-298-1-0-3",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4523.35,
-    -913.34,
-    -864.33
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-298-1-0-4",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4516.32,
-    -913.34,
-    -881.3
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-298-1-0-5",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4523.35,
-    -913.34,
-    -898.27
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-298-1-0-6",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4540.32,
-    -913.34,
-    -905.3
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "enemy",
-   "phase": 298100,
-   "event": 298,
-   "variant": 1,
-   "faction1": 1124,
-   "faction2": 1124,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-298-1-0-7",
-   "creature_id": {
-    "normal": 23847,
-    "veteran": 52117
-   },
-   "name": "Thrasher Thug",
-   "position": [
-    4557.29,
-    -913.34,
-    -898.27
-   ],
-   "yaw": 0,
-   "basis": "Thrasher Thug (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 298100,
    "event": 298,
@@ -22862,36 +22893,146 @@
   {
    "id": "cw-298-1-1-0",
    "creature_id": {
-    "normal": 23848,
-    "veteran": 52118
+    "normal": 23847,
+    "veteran": 52117
    },
-   "name": "Roller Ruffian",
+   "name": "Thrasher Thug",
    "position": [
-    4559.88,
-    -913.34,
-    -868.38
+    4978.67,
+    -941.65,
+    -233.28
    ],
    "yaw": 0,
-   "basis": "Roller Ruffian: the allies; event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23848 and its veteran row 52118 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "ally",
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
    "phase": 298100,
    "event": 298,
    "variant": 1,
-   "faction1": 1122,
-   "faction2": 1122,
+   "faction1": 1124,
+   "faction2": 1124,
    "provenance": "guess"
   },
   {
    "id": "cw-298-1-1-1",
    "creature_id": {
+    "normal": 23847,
+    "veteran": 52117
+   },
+   "name": "Thrasher Thug",
+   "position": [
+    4971.01,
+    -941.65,
+    -235.62
+   ],
+   "yaw": 0,
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1124,
+   "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-2-0",
+   "creature_id": {
+    "normal": 23847,
+    "veteran": 52117
+   },
+   "name": "Thrasher Thug",
+   "position": [
+    4957.33,
+    -941.72,
+    -219.15
+   ],
+   "yaw": 0,
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1124,
+   "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-2-1",
+   "creature_id": {
+    "normal": 23847,
+    "veteran": 52117
+   },
+   "name": "Thrasher Thug",
+   "position": [
+    4950.69,
+    -941.72,
+    -223.63
+   ],
+   "yaw": 0,
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1124,
+   "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-3-0",
+   "creature_id": {
+    "normal": 23847,
+    "veteran": 52117
+   },
+   "name": "Thrasher Thug",
+   "position": [
+    5012.56,
+    -943.92,
+    -217.28
+   ],
+   "yaw": 0,
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1124,
+   "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-3-1",
+   "creature_id": {
+    "normal": 23847,
+    "veteran": 52117
+   },
+   "name": "Thrasher Thug",
+   "position": [
+    5007.52,
+    -943.92,
+    -223.5
+   ],
+   "yaw": 0,
+   "basis": "Thrasher Thug attempting to take over Rocktown (objective 1335); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23847 and its veteran row 52117 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "enemy",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1124,
+   "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-4-0",
+   "creature_id": {
     "normal": 23848,
     "veteran": 52118
    },
    "name": "Roller Ruffian",
    "position": [
-    4547.4,
-    -913.34,
-    -861.74
+    4981.79,
+    -936.09,
+    -278.57
    ],
    "yaw": 0,
    "basis": "Roller Ruffian: the allies; event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23848 and its veteran row 52118 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22904,16 +23045,16 @@
    "provenance": "guess"
   },
   {
-   "id": "cw-298-1-1-2",
+   "id": "cw-298-1-4-1",
    "creature_id": {
     "normal": 23848,
     "veteran": 52118
    },
    "name": "Roller Ruffian",
    "position": [
-    4540.76,
-    -913.34,
-    -874.22
+    4976.58,
+    -936.09,
+    -280.78
    ],
    "yaw": 0,
    "basis": "Roller Ruffian: the allies; event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23848 and its veteran row 52118 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22926,16 +23067,16 @@
    "provenance": "guess"
   },
   {
-   "id": "cw-298-1-1-3",
+   "id": "cw-298-1-4-2",
    "creature_id": {
     "normal": 23848,
     "veteran": 52118
    },
    "name": "Roller Ruffian",
    "position": [
-    4553.24,
-    -913.34,
-    -880.86
+    4978.79,
+    -936.09,
+    -285.99
    ],
    "yaw": 0,
    "basis": "Roller Ruffian: the allies; event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23848 and its veteran row 52118 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22945,6 +23086,91 @@
    "variant": 1,
    "faction1": 1122,
    "faction2": 1122,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-4-3",
+   "creature_id": {
+    "normal": 23848,
+    "veteran": 52118
+   },
+   "name": "Roller Ruffian",
+   "position": [
+    4984.0,
+    -936.09,
+    -283.78
+   ],
+   "yaw": 0,
+   "basis": "Roller Ruffian: the allies; event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 23848 and its veteran row 52118 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "ally",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 1122,
+   "faction2": 1122,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-5-0",
+   "creature_id": {
+    "normal": 43344
+   },
+   "name": "Hoverbike",
+   "position": [
+    4604.13,
+    -916.19,
+    -810.68
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Rocktown (vehicle_routes.json); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 43344 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-5-1",
+   "creature_id": {
+    "normal": 43344
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.65,
+    -916.19,
+    -815.65
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Rocktown (vehicle_routes.json); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 43344 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-298-1-5-2",
+   "creature_id": {
+    "normal": 43344
+   },
+   "name": "Hoverbike",
+   "position": [
+    4606.69,
+    -916.19,
+    -816.18
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Rocktown (vehicle_routes.json); event 298 \"The Battle of Rocktown\", Rocktown Rollers, 2, step 0 of the chain. Creature2 43344 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 298100,
+   "event": 298,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
    "provenance": "guess"
   },
   {
@@ -23189,6 +23415,69 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-300-1-4-0",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.13,
+    -916.19,
+    -810.92
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 300 \"Death Before Dishonor\", Sons of Ravok, 1, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 300100,
+   "event": 300,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-300-1-4-1",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.35,
+    -916.19,
+    -814.66
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 300 \"Death Before Dishonor\", Sons of Ravok, 1, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 300100,
+   "event": 300,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-300-1-4-2",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.97,
+    -916.19,
+    -816.93
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 300 \"Death Before Dishonor\", Sons of Ravok, 1, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 300100,
+   "event": 300,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-301-1-0-0",
    "creature_id": {
     "normal": 39096,
@@ -23223,6 +23512,69 @@
    ],
    "yaw": 0,
    "basis": "Medical Station (the antidote); event 301 \"Big Trouble in Little Mikros\", Sons of Ravok, 2, step 0 of the chain. Creature2 39099 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 301100,
+   "event": 301,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-301-1-2-0",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4606.72,
+    -916.19,
+    -812.21
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 301 \"Big Trouble in Little Mikros\", Sons of Ravok, 2, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 301100,
+   "event": 301,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-301-1-2-1",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.67,
+    -916.19,
+    -812.64
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 301 \"Big Trouble in Little Mikros\", Sons of Ravok, 2, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 301100,
+   "event": 301,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-301-1-2-2",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4604.06,
+    -916.19,
+    -817.66
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 301 \"Big Trouble in Little Mikros\", Sons of Ravok, 2, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "object",
    "phase": 301100,
    "event": 301,
@@ -23581,6 +23933,69 @@
    "variant": 1,
    "faction1": 1124,
    "faction2": 1124,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-302-1-4-0",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.13,
+    -916.19,
+    -810.92
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 302 \"Training Day\", Sons of Ravok, 3, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 302100,
+   "event": 302,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-302-1-4-1",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.35,
+    -916.19,
+    -814.66
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 302 \"Training Day\", Sons of Ravok, 3, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 302100,
+   "event": 302,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-302-1-4-2",
+   "creature_id": {
+    "normal": 43416
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.97,
+    -916.19,
+    -816.93
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to Little Mikros (vehicle_routes.json); event 302 \"Training Day\", Sons of Ravok, 3, step 0 of the chain. Creature2 43416 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 302100,
+   "event": 302,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
    "provenance": "guess"
   },
   {
@@ -27362,9 +27777,72 @@
     -966.66
    ],
    "yaw": 0,
-   "basis": "Bot Depositorium (objective 1302); event 339 \"The Great Bot Robbery\", Geargrinders, 2, step 2 of the chain. Creature2 39005 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Bot Depositorium (objective 1302); event 339 \"The Great Bot Robbery\", Geargrinders, 2, step 1 of the chain. Creature2 39005 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "object",
-   "phase": 339102,
+   "phase": 339101,
+   "event": 339,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-339-1-4-0",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.13,
+    -916.19,
+    -810.92
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 339 \"The Great Bot Robbery\", Geargrinders, 2, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 339100,
+   "event": 339,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-339-1-4-1",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.35,
+    -916.19,
+    -814.66
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 339 \"The Great Bot Robbery\", Geargrinders, 2, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 339100,
+   "event": 339,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-339-1-4-2",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.97,
+    -916.19,
+    -816.93
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 339 \"The Great Bot Robbery\", Geargrinders, 2, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 339100,
    "event": 339,
    "variant": 1,
    "faction1": 219,
@@ -27539,6 +28017,69 @@
    "basis": "Fix-O-Tron (the reprogrammer); event 340 \"The Salvagers\", Geargrinders, 3, step 1 of the chain. Creature2 39130 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "object",
    "phase": 340101,
+   "event": 340,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-340-1-3-0",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4606.02,
+    -916.19,
+    -811.45
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 340 \"The Salvagers\", Geargrinders, 3, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 340100,
+   "event": 340,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-340-1-3-1",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4600.36,
+    -916.19,
+    -813.62
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 340 \"The Salvagers\", Geargrinders, 3, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 340100,
+   "event": 340,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-340-1-3-2",
+   "creature_id": {
+    "normal": 43415
+   },
+   "name": "Hoverbike",
+   "position": [
+    4605.07,
+    -916.19,
+    -817.44
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it from the Null Point to the Heapyard (vehicle_routes.json); event 340 \"The Salvagers\", Geargrinders, 3, step 0 of the chain. Creature2 43415 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 340100,
    "event": 340,
    "variant": 1,
    "faction1": 219,
@@ -27872,6 +28413,111 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-367-1-3-0",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4765.59,
+    -941.24,
+    -635.8
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1408) (vehicle_routes.json); event 367 \"Loose Ends (Protostar)\", Protostar, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 367100,
+   "event": 367,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-367-1-3-1",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4761.48,
+    -941.24,
+    -635.58
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1408) (vehicle_routes.json); event 367 \"Loose Ends (Protostar)\", Protostar, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 367100,
+   "event": 367,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-367-1-3-2",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4760.01,
+    -941.24,
+    -639.43
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1408) (vehicle_routes.json); event 367 \"Loose Ends (Protostar)\", Protostar, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 367100,
+   "event": 367,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-367-1-3-3",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4763.21,
+    -941.24,
+    -642.02
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1408) (vehicle_routes.json); event 367 \"Loose Ends (Protostar)\", Protostar, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 367100,
+   "event": 367,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-367-1-3-4",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4766.66,
+    -941.24,
+    -639.77
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1408) (vehicle_routes.json); event 367 \"Loose Ends (Protostar)\", Protostar, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 367100,
+   "event": 367,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-368-1-0-0",
    "creature_id": {
     "normal": 40311,
@@ -28158,6 +28804,111 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-368-1-4-0",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4764.7,
+    -941.24,
+    -635.27
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1409) (vehicle_routes.json); event 368 \"Loose Ends (Redmoon)\", Redmoon, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 368100,
+   "event": 368,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-368-1-4-1",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4760.71,
+    -941.24,
+    -636.27
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1409) (vehicle_routes.json); event 368 \"Loose Ends (Redmoon)\", Redmoon, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 368100,
+   "event": 368,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-368-1-4-2",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4760.42,
+    -941.24,
+    -640.37
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1409) (vehicle_routes.json); event 368 \"Loose Ends (Redmoon)\", Redmoon, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 368100,
+   "event": 368,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-368-1-4-3",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4764.24,
+    -941.24,
+    -641.92
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1409) (vehicle_routes.json); event 368 \"Loose Ends (Redmoon)\", Redmoon, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 368100,
+   "event": 368,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-368-1-4-4",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4766.88,
+    -941.24,
+    -638.76
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1409) (vehicle_routes.json); event 368 \"Loose Ends (Redmoon)\", Redmoon, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 368100,
+   "event": 368,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
    "id": "cw-369-1-0-0",
    "creature_id": {
     "normal": 40406,
@@ -28419,6 +29170,111 @@
    "variant": 1,
    "faction1": 709,
    "faction2": 709,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-369-1-5-0",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4763.7,
+    -941.24,
+    -635.03
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1410) (vehicle_routes.json); event 369 \"Loose Ends (Darkspur)\", Darkspur, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 369100,
+   "event": 369,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-369-1-5-1",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4760.17,
+    -941.24,
+    -637.15
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1410) (vehicle_routes.json); event 369 \"Loose Ends (Darkspur)\", Darkspur, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 369100,
+   "event": 369,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-369-1-5-2",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4761.09,
+    -941.24,
+    -641.16
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1410) (vehicle_routes.json); event 369 \"Loose Ends (Darkspur)\", Darkspur, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 369100,
+   "event": 369,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-369-1-5-3",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4765.19,
+    -941.24,
+    -641.52
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1410) (vehicle_routes.json); event 369 \"Loose Ends (Darkspur)\", Darkspur, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 369100,
+   "event": 369,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-369-1-5-4",
+   "creature_id": {
+    "normal": 40358
+   },
+   "name": "Hoverbike",
+   "position": [
+    4766.8,
+    -941.24,
+    -637.73
+   ],
+   "yaw": 0,
+   "basis": "Hoverbike: using it rides it back to the clubhouse (objective 1410) (vehicle_routes.json); event 369 \"Loose Ends (Darkspur)\", Darkspur, step 0 of the chain. Creature2 40358 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 369100,
+   "event": 369,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
    "provenance": "guess"
   }
  ],
@@ -33242,9 +34098,9 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "The intro: reach Thermock on the Hoverbikes (a turnstile, built as presence), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).",
+    "notes": "The intro: ride the Hoverbikes to Thermock (a turnstile, built as being at the end of their way), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (The intro: reach Thermock on the Hoverbikes (a turnstile, built as presence), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (The intro: ride the Hoverbikes to Thermock (a turnstile, built as being at the end of their way), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).)"
    },
    "111": {
     "name": "Criminal Enterprise: Overclock",
@@ -33409,9 +34265,20 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Steal twelve Crates of Valuables for Rollo the Fence. Carrying a crate is not built: activating one counts as delivering it (leftover).",
+    "notes": "Steal twelve Crates of Valuables and carry them, one at a time, to Rollo the Fence. A crate that is dropped lies where it fell.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Steal twelve Crates of Valuables for Rollo the Fence. Carrying a crate is not built: activating one counts as delivering it (leftover).)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Steal twelve Crates of Valuables and carry them, one at a time, to Rollo the Fence. A crate that is dropped lies where it fell.)",
+    "haul": {
+     "good": 24302,
+     "carrying": 39360,
+     "to": 24306,
+     "objectives": [
+      277,
+      1051,
+      1052,
+      1095
+     ]
+    }
    },
    "114": {
     "name": "Criminal Enterprise: Hoverbike Theft",
@@ -33427,6 +34294,11 @@
       ],
       "phases": {
        "0": 114100
+      },
+      "beside": {
+       "0": [
+        1449
+       ]
       }
      },
      {
@@ -33438,6 +34310,11 @@
       ],
       "phases": {
        "0": 114200
+      },
+      "beside": {
+       "0": [
+        1450
+       ]
       }
      },
      {
@@ -33449,13 +34326,29 @@
       ],
       "phases": {
        "0": 114300
+      },
+      "beside": {
+       "0": [
+        1451
+       ]
       }
      }
     ],
     "deadline_ms": {},
-    "notes": "Steal six Darkspur Hoverbikes in 240 s. Driving them to the shipping containers is not built: activating a bike counts as delivering it (leftover).",
+    "notes": "Steal six Darkspur Hoverbikes and drive them to the shipping container of the route in 240 s. A bike that is left stands where it was left.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Steal six Darkspur Hoverbikes in 240 s. Driving them to the shipping containers is not built: activating a bike counts as delivering it (leftover).)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Steal six Darkspur Hoverbikes and drive them to the shipping container of the route in 240 s. A bike that is left stands where it was left.)",
+    "haul": {
+     "good": 24365,
+     "vehicle": 24295,
+     "marker": 24380,
+     "reach": 10,
+     "objectives": [
+      278,
+      1121,
+      1122
+     ]
+    }
    },
    "151": {
     "name": "Defend the Null Point!",
@@ -34223,9 +35116,9 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Kill the Thrasher Thugs with the Rollers.",
+    "notes": "Ride to Rocktown and kill the Thrasher Thugs with the Rollers.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Kill the Thrasher Thugs with the Rollers.)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Ride to Rocktown and kill the Thrasher Thugs with the Rollers.)"
    },
    "299": {
     "name": "Blood Feud",
@@ -34758,9 +35651,18 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Collect bot parts and deposit them (carrying is not built: taking a part counts as depositing it).",
+    "notes": "Ride to the Heapyard, pick up a Bot Part and carry eight of them, one at a time, to the Bot Depositorium. The first part picked up ends the collecting step.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Collect bot parts and deposit them (carrying is not built: taking a part counts as depositing it).)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Ride to the Heapyard, pick up a Bot Part and carry eight of them, one at a time, to the Bot Depositorium. The first part picked up ends the collecting step.)",
+    "haul": {
+     "good": 39004,
+     "carrying": 41154,
+     "to": 39005,
+     "taken": 1488,
+     "objectives": [
+      1302
+     ]
+    }
    },
    "340": {
     "name": "The Salvagers",
@@ -34832,8 +35734,14 @@
        ]
       ],
       "phases": {
+       "0": 367100,
        "1": 367101,
        "2": 367102
+      },
+      "beside": {
+       "0": [
+        1408
+       ]
       }
      }
     ],
@@ -34861,8 +35769,14 @@
        ]
       ],
       "phases": {
+       "0": 368100,
        "1": 368101,
        "2": 368102
+      },
+      "beside": {
+       "0": [
+        1409
+       ]
       }
      }
     ],
@@ -34893,8 +35807,14 @@
        ]
       ],
       "phases": {
+       "0": 369100,
        "1": 369101,
        "2": 369102
+      },
+      "beside": {
+       "0": [
+        1410
+       ]
       }
      }
     ],
@@ -34903,7 +35823,8 @@
     "provenance": "guess",
     "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get to the clubhouse, survive the Darkspur attack and kill Haggar the Hammer.)"
    }
-  }
+  },
+  "ride_objective": 269
  },
  "medals": {
   "event_id": 146,

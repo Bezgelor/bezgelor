@@ -197,7 +197,7 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
         e =
           Enum.reduce(v["chain"], e, fn step, e ->
             e = Enum.reduce(step, e, fn o, e -> elem(PublicEvent.activate(e, o, 10), 0) end)
-            Enum.reduce(step, e, fn o, e -> satisfy(e, id, vi, o, defn) end)
+            Enum.reduce(step, e, fn o, e -> if(hauled?(id, o), do: haul_in(e, id, vi, o), else: satisfy(e, id, vi, o, defn)) end)
           end)
 
         assert e.status in [:success, :finished, :failure] or e.finished_at != nil or Enum.all?(List.flatten(v["chain"]), &(e.objectives[&1].status == :succeeded)),
@@ -208,6 +208,27 @@ defmodule BezgelorWorld.Script.CrimelordsTest do
         end
       end
     end
+  end
+
+  # The goods of a robbery: the event's script counts them (`CrimelordsOfWhitevale.Hauls`), and no use of a unit does.
+  defp haul(id), do: adv()["events"][to_string(id)]["haul"]
+  defp hauled?(id, o), do: o in ((haul(id) || %{})["objectives"] || []) or o == (haul(id) || %{})["taken"]
+
+  defp haul_in(e, id, vi, o) do
+    haul = haul(id)
+    need = PublicEvent.required(e.objectives[o])
+    low = id * 1000 + (vi + 1) * 100
+    mine = Enum.filter(Instances.spawns(doc(), :normal), &(&1.phase >= low and &1.phase < low + 100))
+    there = fn creature -> Enum.count(mine, &(&1.creature_id == creature)) end
+    assert there.(haul["good"]) >= need, "event #{id} variant #{vi}: #{need} to bring, #{there.(haul["good"])} there"
+    assert there.(haul["to"] || haul["marker"]) == 1, "event #{id} variant #{vi}: nowhere to bring them"
+
+    for creature <- [haul["good"], haul["to"]], creature != nil do
+      {same, _} = PublicEvent.credit(e, 1, {:activate, creature, BezgelorWorld.Quest.Relations.target_groups(creature)}, 30)
+      assert same.objectives[o].count == e.objectives[o].count, "event #{id}: using #{creature} counts for #{o} by itself"
+    end
+
+    credit_n(e, need, fn e, _ -> elem(PublicEvent.advance(e, o, 1, 30, 1), 0) end)
   end
 
   # credit one objective through the engine the way the zone would

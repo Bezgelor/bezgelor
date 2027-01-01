@@ -35,15 +35,32 @@ def U(stage, cid, n, at, r=4.0, role='enemy', note=None, ids_=None, yaw=0.0, rep
 # the districts of Thermock (no anchors: guess, points on rings around the hub)
 DISTRICT = [off(NULL, 90, 40), off(NULL, -100, 60), off(NULL, 20, -110)]
 
+# Where the client's Hoverbike rides begin and end (tools/vehicle_routes/generate.py, ADVENTURE_RIDES): the bikes outside the
+# clubhouse and the end of their way in Thermock; the bikes at the Null Point; the bikes at the edge of town.
+BIKE_INTRO, BIKE_NULL, BIKE_OUTRO = A(17512), A(18019), A(32330)
+THERMOCK = [4697.12, -938.68, -705.57]   # the last travelled node of Spline2 6648
+# Rocktown (WorldZone 2158): the client has seven markers there that nothing names (WorldLocation2 31411 to 31417, 8 m each), past the
+# end of the Hoverbikes' way, and one beside it (34768).
+ROCKTOWN = [[4967.21, -936.46, -271.03], [4974.84, -941.65, -234.45], [4954.01, -941.72, -221.39], [5010.04, -943.92, -220.39]]
+ROCKTOWN_ALLIES = [4980.29, -936.09, -282.28]
+
+
+def bikes(cid, at, n, where, stage=0):
+    return U(stage, cid, n, at, 3.5, 'object', 'Hoverbike: using it rides it %s (vehicle_routes.json)' % where)
+
+
 EVENTS = {}
 
 
 def ev(eid, name, cat, variants, credit=None, counts=None, enter=None, gang=None, deadline=None, step_of=None, bonus=None, notes='', finish_last=True,
-       timers=None, points=None, early_kills=None):
-    """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)]."""
+       timers=None, points=None, early_kills=None, centers=None, radii=None, beside=None, haul=None):
+    """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)].
+    `centers` / `radii`: where an `enter` objective is reached when that is not its own WorldLocation2;
+    `beside`: for each variant {step: [objectives]} that become active with a step and that the chain does not wait for;
+    `haul`: the goods players carry (`Scripts.CrimelordsOfWhitevale.Hauls`); the script counts its objectives, no use of a unit does."""
     EVENTS[eid] = {'id': eid, 'name': name, 'cat': cat, 'gang': gang, 'variants': variants, 'credit': credit or {}, 'counts': counts or {},
                    'enter': enter or [], 'deadline': deadline or {}, 'notes': notes, 'finish_last': finish_last, 'timers': timers or {},
-                   'early_kills': early_kills or []}
+                   'early_kills': early_kills or [], 'centers': centers or {}, 'radii': radii or {}, 'beside': beside or [], 'haul': haul}
 
 
 def kill(*cs, amount=None):
@@ -87,11 +104,12 @@ ev(109, 'No Place Like Home', 'intro',
        U(4, 40372, 1, A(32302), 0, 'object', 'Darkspur Hoverbike: scout the Darkspur Cartel (1405, TG5182)'),
        U(4, 40369, 1, A(32303), 0, 'object', 'Map of Thermock: scout Protostar (1406, TG5185)'),
        U(5, 39707, 1, A(31607), 0, 'npc', 'Ric Longshanks (Protostar Ch.1 version, TG5115): follow him to the Null Point (1485), return to him (1407)'),
+       bikes(23786, BIKE_INTRO, 5, 'to Thermock (objectives 309, 269)'),
    ])],
    credit={1396: activate(40297, 40514), 270: interact(23782), 274: kill(23843), 1404: activate(40363), 1405: activate(40372), 1406: activate(40369),
            1485: interact(39707)},
-   counts={1396: 10}, enter=[269, 307, 1407],
-   notes='The intro: reach Thermock on the Hoverbikes (a turnstile, built as presence), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).')
+   counts={1396: 10}, enter=[269, 307, 1407], centers={269: THERMOCK}, radii={269: 45},
+   notes='The intro: ride the Hoverbikes to Thermock (a turnstile, built as being at the end of their way), meet Ric, defeat Goonbot, check ten survivors, scout the three gangs, return to Ric ([WOA], [JH]).')
 
 # -- Criminal Enterprise ------------------------------------------------------------------------------------------------------
 ev(111, 'Criminal Enterprise: Overclock', 'criminal',
@@ -113,14 +131,16 @@ ev(113, 'Criminal Enterprise: Robbery', 'criminal',
    [('site %d' % (i + 1), [[o]], [U(0, 24306, 1, A(wl), 0, 'npc', 'Rollo the Fence, to whom the goods go (objective %d)' % o),
                                    U(0, 24302, 12, off(A(wl), 10, 0), 22, 'object', 'Crate of Valuables to steal and deliver (objective %d: 12)' % o)])
     for i, (o, wl) in enumerate([(277, 17955), (1051, 33408), (1052, 33407), (1095, 33406)])],
-   credit={o: activate(24302) for o in (277, 1051, 1052, 1095)}, counts={277: 12, 1051: 12, 1052: 12, 1095: 12},
-   notes='Steal twelve Crates of Valuables for Rollo the Fence. Carrying a crate is not built: activating one counts as delivering it (leftover).')
+   counts={277: 12, 1051: 12, 1052: 12, 1095: 12}, haul={'good': 24302, 'carrying': 39360, 'to': 24306, 'objectives': [277, 1051, 1052, 1095]},
+   notes='Steal twelve Crates of Valuables and carry them, one at a time, to Rollo the Fence. A crate that is dropped lies where it fell.')
 
 ev(114, 'Criminal Enterprise: Hoverbike Theft', 'criminal',
-   [('route %d' % (i + 1), [[o]], [U(0, 24365, 6, A(wl), 12, 'object', 'Darkspur Hoverbike to steal (objective %d: 6 in 240 s)' % o)])
-    for i, (o, wl) in enumerate([(278, 17550), (1121, 29857), (1122, 29858)])],
-   credit={o: activate(24365) for o in (278, 1121, 1122)}, counts={278: 6, 1121: 6, 1122: 6},
-   notes='Steal six Darkspur Hoverbikes in 240 s. Driving them to the shipping containers is not built: activating a bike counts as delivering it (leftover).')
+   [('route %d' % (i + 1), [[o]], [U(0, 24365, 6, A(wl), 12, 'object', 'Darkspur Hoverbike to steal (objective %d: 6 in 240 s)' % o),
+                                   U(0, 24380, 1, A(to), 0, 'object', 'Hoverbike Drop-Off Indicator at the shipping container (objective %d), which the client shows to the riders' % ret)])
+    for i, (o, wl, ret, to) in enumerate([(278, 17550, 1449, 17950), (1121, 29857, 1450, 29859), (1122, 29858, 1451, 29860)])],
+   counts={278: 6, 1121: 6, 1122: 6}, beside=[{0: [1449]}, {0: [1450]}, {0: [1451]}],
+   haul={'good': 24365, 'vehicle': 24295, 'marker': 24380, 'reach': 10, 'objectives': [278, 1121, 1122]},
+   notes='Steal six Darkspur Hoverbikes and drive them to the shipping container of the route in 240 s. A bike that is left stands where it was left.')
 
 ev(310, 'Criminal Enterprise: Arson', 'criminal',
    [(lab, [[o]], [U(0, 37816, 1, A(wl), 0, 'object', 'Burning Building (flavor)'),
@@ -191,7 +211,7 @@ def pilfer(g, i):
 
 
 ev(283, 'War in the Streets: Pilfer', 'war', war_variants(pilfer),
-   credit={1071: activate(37967), 1075: activate(37967), 1079: activate(37967), 1074: activate(23803), 1078: activate(23803), 1082: activate(23803), 1472: interact(24306)},
+   credit={1071: activate(37967), 1075: activate(37967), 1079: activate(37967), 1074: activate(23803), 1078: activate(23803), 1082: activate(23803), 1472: {'interact': [24306], 'activate': [24306]}},
    counts={1071: 15, 1075: 15, 1079: 15}, notes='Steal fifteen crates of contraband from a gang in 210 s, retrieve its hidden stash in 180 s and deliver it to Rollo (first of the three loot sites).')
 
 CLAIM_OBJ = {'darkspur': (1098, 1099, 30261), 'redmoon': (1101, 1102, 30249), 'protostar': (1104, 1105, 30258)}
@@ -338,23 +358,27 @@ ev(350, 'The Rocktown Rollers', 'alliance',
                            U(1, 40425, 2, off(A(31193), 0, 6), 6, 'object', 'Rocktown Rollers Beer (flavor)')])],
    credit={1327: kill(52078, 52079)}, counts={1327: 7}, enter=[1364], gang='rollers', notes='Go to the bar in Brewer\'s Row and quell seven bar fights.')
 ev(298, 'The Battle of Rocktown', 'alliance',
-   [('Rocktown Rollers, 2', [[1335]], [U(0, 23847, 8, off(NULL, -60, -40), 24, 'enemy', 'Thrasher Thug (objective 1335)'), U(0, 23848, 4, off(NULL, -50, -30), 10, 'ally', 'Roller Ruffian: the allies')])],
-   credit={1335: kill(23847)}, counts={1335: 8}, gang='rollers', notes='Kill the Thrasher Thugs with the Rollers.')
+   [('Rocktown Rollers, 2', [[1335]], [U(0, 23847, 2, at, 4, 'enemy', 'Thrasher Thug attempting to take over Rocktown (objective 1335)') for at in ROCKTOWN]
+    + [U(0, 23848, 4, ROCKTOWN_ALLIES, 4, 'ally', 'Roller Ruffian: the allies'), bikes(43344, BIKE_NULL, 3, 'from the Null Point to Rocktown')])],
+   credit={1335: kill(23847)}, counts={1335: 8}, gang='rollers', notes='Ride to Rocktown and kill the Thrasher Thugs with the Rollers.')
 ev(299, 'Blood Feud', 'alliance',
    [('Rocktown Rollers, 3', [[1140]], [U(0, 39373, 1, A(31492), 0, 'boss', '"Ma" Thrasher (objective 1140)'), U(0, 39242, 4, off(A(31492), 8, 6), 12, 'enemy', 'Thrasher Thug'),
                                       U(0, 23848, 2, off(A(31492), -10, 4), 8, 'ally', 'Roller Ruffian')])],
    credit={1140: kill(39373)}, gang='rollers', notes='Defeat "Ma" Thrasher.')
 ev(300, 'Death Before Dishonor', 'alliance',
    [('Sons of Ravok, 1', [[1141], [1304], [1307], [1310]], [U(0, 39987, 1, A(32601), 0, 'npc', 'Zok the Butcher (objective 1141)')]
-    + [U(1 + i, c, 1, off(A(32601), 50 + 40 * i, -30 * i), 0, 'boss', 'Deserter %s (objective %d)' % (nm, o)) for i, (c, nm, o) in enumerate([(39011, 'Drekaar', 1304), (39012, 'Kolaza', 1307), (39013, 'Zania', 1310)])])],
+    + [U(1 + i, c, 1, off(A(32601), 50 + 40 * i, -30 * i), 0, 'boss', 'Deserter %s (objective %d)' % (nm, o)) for i, (c, nm, o) in enumerate([(39011, 'Drekaar', 1304), (39012, 'Kolaza', 1307), (39013, 'Zania', 1310)])]
+    + [bikes(43416, BIKE_NULL, 3, 'from the Null Point to Little Mikros')])],
    credit={1141: interact(39987), 1304: kill(39011), 1307: kill(39012), 1310: kill(39013)}, gang='ravok', notes='Talk to Zok the Butcher and kill the three deserters. (Finding them, 1303/1306/1309, is not built.)')
 ev(301, 'Big Trouble in Little Mikros', 'alliance',
-   [('Sons of Ravok, 2', [[1142]], [U(0, 39096, 1, A(31122), 0, 'boss', 'Assassin Kozrek (objective 1142)'), U(0, 39099, 1, off(A(31122), 12, 0), 0, 'object', 'Medical Station (the antidote)')])],
+   [('Sons of Ravok, 2', [[1142]], [U(0, 39096, 1, A(31122), 0, 'boss', 'Assassin Kozrek (objective 1142)'), U(0, 39099, 1, off(A(31122), 12, 0), 0, 'object', 'Medical Station (the antidote)'),
+                                    bikes(43416, BIKE_NULL, 3, 'from the Null Point to Little Mikros')])],
    credit={1142: kill(39096)}, gang='ravok', notes='Find and kill Assassin Kozrek.')
 ev(302, 'Training Day', 'alliance',
    [('Sons of Ravok, 3', [[1143], [1324], [1452]], [U(0, 23847, 10, A(31153), 20, 'enemy', 'Thrasher Thug: lure into the kill zone (objective 1143: 10)'),
                                                     U(1, 39358, 3, off(A(31153), 6, 6), 12, 'enemy', 'Thrasher Blademaster (objective 1324: 5)'), U(1, 39359, 2, off(A(31153), -6, 6), 12, 'enemy', 'Thrasher Blademaster'),
-                                                    U(2, 39362, 1, A(31326), 0, 'boss', '"Pa" Thrasher (objective 1452)')])],
+                                                    U(2, 39362, 1, A(31326), 0, 'boss', '"Pa" Thrasher (objective 1452)'),
+                                                    bikes(43416, BIKE_NULL, 3, 'from the Null Point to Little Mikros')])],
    credit={1143: kill(23847), 1324: kill(39358, 39359), 1452: kill(39362)}, counts={1143: 10, 1324: 5, 1452: 1}, gang='ravok',
    notes='Lure Thrasher Thugs and Blademasters into the kill zone (here: kill them), then Pa Thrasher.')
 ev(338, 'Data Distribution', 'alliance',
@@ -364,11 +388,15 @@ ev(338, 'Data Distribution', 'alliance',
 ev(339, 'The Great Bot Robbery', 'alliance',
    [('Geargrinders, 2', [[1429], [1488], [1302]], [U(0, 38928, 1, A(30966), 0, 'npc', 'Mister Fuzion (objective 1429)'), U(1, 39004, 1, A(35224), 0, 'object', 'Bot Part: the first piece (objective 1488)'),
                                                      U(2, 39004, 8, A(35224), 14, 'object', 'Bot Part (objective 1302: 8 bot parts to the Depositorium)'),
-                                                     U(2, 39005, 1, A(31108), 0, 'object', 'Bot Depositorium (objective 1302)')])],
-   credit={1429: interact(38928), 1488: activate(39004), 1302: activate(39004)}, counts={1488: 1, 1302: 8}, gang='geargrinders', notes='Collect bot parts and deposit them (carrying is not built: taking a part counts as depositing it).')
+                                                     U(1, 39005, 1, A(31108), 0, 'object', 'Bot Depositorium (objective 1302)'),
+                                                     bikes(43415, BIKE_NULL, 3, 'from the Null Point to the Heapyard')])],
+   credit={1429: interact(38928)}, counts={1488: 1, 1302: 8}, gang='geargrinders',
+   haul={'good': 39004, 'carrying': 41154, 'to': 39005, 'taken': 1488, 'objectives': [1302]},
+   notes='Ride to the Heapyard, pick up a Bot Part and carry eight of them, one at a time, to the Bot Depositorium. The first part picked up ends the collecting step.')
 ev(340, 'The Salvagers', 'alliance',
    [('Geargrinders, 3', [[1433], [1317]], [U(0, 38928, 1, A(31108), 0, 'npc', 'Mister Fuzion (objective 1433)'), U(1, 39074, 6, A(34946), 16, 'enemy', 'Haywire Bot (objective 1317)'),
-                                           U(1, 39130, 1, off(A(34946), 14, 0), 0, 'object', 'Fix-O-Tron (the reprogrammer)')])],
+                                           U(1, 39130, 1, off(A(34946), 14, 0), 0, 'object', 'Fix-O-Tron (the reprogrammer)'),
+                                           bikes(43415, BIKE_NULL, 3, 'from the Null Point to the Heapyard')])],
    credit={1433: interact(38928), 1317: kill(39074)}, counts={1317: 6}, gang='geargrinders', notes='Wrangle the Haywire Bots (here: defeat them).')
 
 # -- interludes and the Null Point ------------------------------------------------------------------------------------------------------------------
@@ -412,15 +440,18 @@ CLUBM, CLUBH = A(32288), A(32359)
 ev(367, 'Loose Ends (Protostar)', 'finale',
    [('Protostar', [[1398], [1399], [1400]], [U(1, 40256, 1, A(32232), 0, 'object', 'Protostar Special Delivery (objective 1399)'),
                                               U(1, 40326, 4, off(A(32232), 10, 8), 10, 'enemy', 'Protostar Delivery Specialist: the onslaught'),
-                                              U(2, 23809, 1, off(A(32232), 0, 12), 0, 'boss', 'Overbot (objective 1400)')])],
-   credit={1399: activate(40256), 1400: kill(23809)}, enter=[1398], gang='protostar', notes='Get to the clubhouse, investigate the special delivery and defeat Overbot.')
+                                              U(2, 23809, 1, off(A(32232), 0, 12), 0, 'boss', 'Overbot (objective 1400)'),
+                                              bikes(40358, BIKE_OUTRO, 5, 'back to the clubhouse (objective 1408)')])],
+   credit={1399: activate(40256), 1400: kill(23809), 1408: activate(40358)}, beside=[{0: [1408]}], enter=[1398], gang='protostar', notes='Get to the clubhouse, investigate the special delivery and defeat Overbot.')
 ev(368, 'Loose Ends (Redmoon)', 'finale',
    [('Redmoon', [[1394], [1395], [1397]], [U(1, 40311, 1, CLUBM, 0, 'boss', "Cap'n Barugh (objective 1395 meet, 1397)"),
                                             U(2, 23839, 4, off(CLUBM, -10, 6), 10, 'enemy', 'Redmoon Pirate: the onslaught (objective 1397)'), U(2, 23840, 4, off(CLUBM, 10, 6), 10, 'enemy', 'Redmoon Privateer'),
-                                            U(2, 23842, 4, off(CLUBM, 0, 14), 10, 'enemy', 'Redmoon Deckhand')])],
-   credit={1397: kill(23839, 23840, 23842, 40311)}, counts={1397: 13}, enter=[1394, 1395], gang='redmoon', notes='Get to the clubhouse and defeat the Redmoon Marauders and Cap\'n Barugh.')
+                                            U(2, 23842, 4, off(CLUBM, 0, 14), 10, 'enemy', 'Redmoon Deckhand'),
+                                            bikes(40358, BIKE_OUTRO, 5, 'back to the clubhouse (objective 1409)')])],
+   credit={1397: kill(23839, 23840, 23842, 40311), 1409: activate(40358)}, counts={1397: 13}, beside=[{0: [1409]}], enter=[1394, 1395], gang='redmoon', notes='Get to the clubhouse and defeat the Redmoon Marauders and Cap\'n Barugh.')
 ev(369, 'Loose Ends (Darkspur)', 'finale',
    [('Darkspur', [[1411], [1412], [1413], [1414]], [U(1, 40406, 1, CLUBH, 0, 'boss', 'Haggar the Hammer (objectives 1412, 1414)'),
                                                      U(2, 40440, 3, off(CLUBH, -12, 8), 10, 'enemy', 'Darkspur Felon: the attack (objective 1413)'), U(2, 40441, 3, off(CLUBH, 12, 8), 10, 'enemy', 'Darkspur Gunman'),
-                                                     U(2, 40442, 3, off(CLUBH, 0, 16), 10, 'enemy', 'Darkspur Button Man'), U(2, 40443, 2, off(CLUBH, 0, -12), 10, 'enemy', 'Darkspur Lackey')])],
-   credit={1413: kill(40440, 40441, 40442, 40443), 1414: kill(40406)}, counts={1413: 11}, enter=[1411, 1412], early_kills=[1414], gang='darkspur', notes='Get to the clubhouse, survive the Darkspur attack and kill Haggar the Hammer.')
+                                                     U(2, 40442, 3, off(CLUBH, 0, 16), 10, 'enemy', 'Darkspur Button Man'), U(2, 40443, 2, off(CLUBH, 0, -12), 10, 'enemy', 'Darkspur Lackey'),
+                                                     bikes(40358, BIKE_OUTRO, 5, 'back to the clubhouse (objective 1410)')])],
+   credit={1413: kill(40440, 40441, 40442, 40443), 1414: kill(40406), 1410: activate(40358)}, counts={1413: 11}, beside=[{0: [1410]}], enter=[1411, 1412], early_kills=[1414], gang='darkspur', notes='Get to the clubhouse, survive the Darkspur attack and kill Haggar the Hammer.')

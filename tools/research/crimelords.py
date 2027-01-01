@@ -174,6 +174,13 @@ def event_definition(e):
         d['counts'] = {str(k): v for k, v in sorted(e['counts'].items())}
     if e['enter']:
         d['enter'] = sorted(e['enter'])
+    if e['centers']:
+        d['centers'] = {str(k): v for k, v in sorted(e['centers'].items())}
+    if e['radii']:
+        d['radii'] = {str(k): v for k, v in sorted(e['radii'].items())}
+    if e['haul']:
+        # (277 and 1302 name the receiver's TargetGroup; the script, which knows who brings something, counts them)
+        d['script_only'] = sorted(e['haul']['objectives'])
     nc = no_complete(e)
     if nc:
         d['no_complete'] = nc
@@ -185,7 +192,7 @@ def event_definition(e):
 MAIN = {
     'id': 146, 'name': 'Crimelords of Whitevale (adventure)', 'start': {'kind': 'script'}, 'scope': 'instance', 'cooldown_ms': 0, 'idle_reset_ms': 3_600_000,
     'medal': 'points', 'thresholds': [1000, 2000, 3000], 'bonus': [5225, 5226, 5227], 'hold_unless_failed': [5225, 5226, 5227], 'may_fail': [5225, 5226, 5227],
-    'points': {'5225': 1000, '5226': 1000, '5227': 1000}, 'counts': {'309': 1}, 'provenance': 'guess',
+    'points': {'5225': 1000, '5226': 1000, '5227': 1000}, 'counts': {'309': 1}, 'credit': {'309': {'activate': [23786]}}, 'provenance': 'guess',
     'basis': ('The adventure\'s own event: six main objectives (derived: PublicEventObjective 309, 315, 318, 1482, 1483, 1484) driven by the map script, and three unnamed '
               'initial objectives 5225-5227 (derived: flags 0x2000505, no text, no target) that we take for the bronze, silver and gold medal (guess): bronze holds unless the adventure is lost, '
               'silver unless an hour passes, gold unless somebody dies (reference: the achievements "under 60 minutes" and "no team deaths", ' + WOA + ' and the achievement category 82); '
@@ -219,15 +226,18 @@ def adventure():
         for vi, (label, chain, units) in enumerate(e['variants']):
             stages = sorted({u['stage'] for u in units} | set(range(len(chain))))
             v = {'label': label, 'chain': chain, 'phases': {str(s): phase_of(eid, vi, s) for s in stages if any(u['stage'] == s for u in units)}}
+            if vi < len(e['beside']):
+                v['beside'] = {str(s): os_ for s, os_ in sorted(e['beside'][vi].items())}
             if e['cat'] == 'war':
                 v['gang'] = variant_gang(label)
             vs.append(v)
-        evs[str(eid)] = {'name': e['name'], 'category': e['cat'], 'gang': e['gang'], 'variants': vs,
+        haul = {'haul': e['haul']} if e['haul'] else {}
+        evs[str(eid)] = {**haul, 'name': e['name'], 'category': e['cat'], 'gang': e['gang'], 'variants': vs,
                          'deadline_ms': {str(k): v for k, v in e['deadline'].items()}, 'notes': e['notes'],
                          'provenance': 'guess',
                          'basis': 'Chain, units and credit: tools/research/crimelords_events.py (' + e['notes'] + ')'}
     return {
-        'main_event': 146, 'intro_event': 109, 'defend_event': 151,
+        'main_event': 146, 'intro_event': 109, 'ride_objective': 269, 'defend_event': 151,
         'provenance': 'guess',
         'basis': ('The tables hold the events, their objectives and the votes (derived: PublicEvent, PublicEventObjective, PublicEventVote 24 and 28-37, 38) but not the rule '
                   'that picks the next event; the documented gold route is Redmoon blackmail, Rocktown Rollers alliance and curfew, a random Criminal Enterprise, Rollers gang war, '

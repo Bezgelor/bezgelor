@@ -303,11 +303,16 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
     state
   end
 
-  defp adventure_zone(difficulty \\ 0, extra \\ []) do
+  # The Hoverbikes outside the clubhouse, and where their way ends in Thermock.
+  @bikes {4715.36, -938.72, -177.3}
+  @thermock {4697.12, -938.68, -705.57}
+
+  defp adventure_zone(difficulty \\ 0, extra \\ [], opts \\ []) do
     zone =
       start_zone(
-        scripts: [{:map, :all, Driver, nil}, {:map, :all, Adventure, nil}, {:public_event, @event_ids, Event, nil}] ++ extra,
-        instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}
+        opts ++
+        [scripts: [{:map, :all, Driver, nil}, {:map, :all, Adventure, nil}, {:public_event, @event_ids, Event, nil}] ++ extra,
+        instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}]
       )
 
     assert eventually(fn -> public_events(zone)[146] end, 3_000),
@@ -323,11 +328,12 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
     do: assert(eventually(fn -> fun.() end, timeout), "#{what}: #{inspect(map_state(zone), limit: 6)} #{inspect(script_errors(zone), limit: 3)}")
 
   describe "the intro" do
-    test "starts 146 and 109; Mount up is done at once; the survivors are there; the first part of the chain is active" do
+    test "starts 146 and 109; the Hoverbikes wait for their riders; the survivors are there; the first part of the chain is active" do
       zone = adventure_zone()
       _player = join(zone, position: {4650.0, -934.0, -230.0})
       step_until(zone, fn -> public_events(zone)[109] end, "the intro started")
-      assert status_of(zone, 146, 309) == :succeeded
+      step_until(zone, fn -> status_of(zone, 146, 309) == :active end, "Get on your Hoverbike")
+      assert eventually(fn -> length(creatures_of(zone, 23_786, @bikes, 10.0)) == 5 end, 3_000), "the Hoverbikes outside the clubhouse"
       assert status_of(zone, 146, 315) == :active
       step_until(zone, fn -> status_of(zone, 109, 1396) == :active end, "survivors to check")
       assert eventually(fn -> length(creatures_of(zone, 40_297, {4654.5, -934.02, -227.68}, 30.0)) == 5 end, 3_000)
@@ -342,9 +348,13 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
       step_until(zone, fn -> status_of(zone, 109, 1396) == :active end, "survivors")
       advance(zone, 109, 1396, 10)
       step_until(zone, fn -> status_of(zone, 109, 269) == :active end, "the ride")
-      # being at the objective's place does it (a turnstile: reaching Thermock on the bikes)
-      Instance.player_moved(zone, player, {4715.36, -938.72, -177.3}, {0.0, 0.0, 0.0})
+      # Being beside the bikes is not the ride; being in Thermock, where it ends, is (a turnstile). On foot it counts as well.
+      Instance.player_moved(zone, player, @bikes, {0.0, 0.0, 0.0})
+      Process.sleep(1_500)
+      assert status_of(zone, 109, 269) == :active
+      Instance.player_moved(zone, player, @thermock, {0.0, 0.0, 0.0})
       step_until(zone, fn -> status_of(zone, 109, 270) == :active end, "Ric", 8_000)
+      step_until(zone, fn -> status_of(zone, 146, 309) == :succeeded end, "done without the bikes")
       assert eventually(fn -> creatures_of(zone, 23_782, {4658.53, -939.03, -725.45}, 5.0) != [] end, 3_000), "Ric arrives with step 3"
       advance(zone, 109, 270, 1)
       step_until(zone, fn -> status_of(zone, 109, 274) == :active and status_of(zone, 109, 307) == :active end, "Goonbot")
@@ -363,7 +373,7 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
       player = join(zone, position: {4650.0, -934.0, -230.0})
       step_until(zone, fn -> status_of(zone, 109, 1396) == :active end, "survivors")
       advance(zone, 109, 1396, 10)
-      Instance.player_moved(zone, player, {4715.36, -938.72, -177.3}, {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, @thermock, {0.0, 0.0, 0.0})
       step_until(zone, fn -> status_of(zone, 109, 270) == :active end, "Ric", 8_000)
       advance(zone, 109, 270, 1)
       step_until(zone, fn -> status_of(zone, 109, 274) == :active end, "Goonbot")
@@ -497,6 +507,101 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
 
         assert script_errors(zone) == []
       end
+    end
+  end
+
+  # -- the rides and the goods ----------------------------------------------------------------------------------
+
+  describe "the Hoverbikes" do
+    test "using one flies the client's way to Thermock and does \"Get on your Hoverbike\"; the bike stays for the others" do
+      # (its way is for world 1323)
+      zone = adventure_zone(0, [], world_id: 1323, instance_id: System.unique_integer([:positive]))
+      player = join(zone, position: @bikes)
+      step_until(zone, fn -> status_of(zone, 146, 309) == :active end, "Get on your Hoverbike")
+      assert eventually(fn -> creatures_of(zone, 23_786, @bikes, 10.0) != [] end, 3_000)
+      [bike | _] = creatures_of(zone, 23_786, @bikes, 10.0)
+      Instance.player_moved(zone, player, bike.entity.position, nil)
+      Instance.activate_unit(zone, player, bike.entity.guid, :cast, 1)
+      assert_receive {:connection_message, {:vehicle_route, flight}}, 5_000
+      assert flight.vehicle.creature_id == 23_786
+      assert %{world_id: 1323, position: {x, _, z}} = flight.destination
+      assert abs(x - 4697.1) < 1 and abs(z + 705.6) < 1, "in Thermock: #{inspect(flight.destination)}"
+      step_until(zone, fn -> status_of(zone, 146, 309) == :succeeded end, "the first rider does it")
+      assert length(creatures_of(zone, 23_786, @bikes, 10.0)) == 5
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "the goods of a robbery" do
+    @rollo 24_306
+    @crate 24_302
+    @middle {4500.0, -930.0, -700.0}
+    @far 3_000.0
+
+    defp use_unit(zone, player, unit) do
+      Instance.player_moved(zone, player, unit.entity.position, nil)
+      Instance.activate_unit(zone, player, unit.entity.guid, :cast, 1)
+    end
+
+    defp count_of(zone, event, objectives) do
+      for(%{id: id, count: n} <- public_events(zone)[event].objective_states, id in objectives, do: n) |> Enum.sum()
+    end
+
+    defp loads(zone, event), do: event_state(zone, event).loads
+
+    test "Robbery: a crate is carried to Rollo; picking it up counts nothing, a second one is refused, a dropped one lies there" do
+      zone = adventure_zone()
+      player = join(zone, position: {4650.0, -934.0, -230.0})
+      signal(zone, "event_113")
+      step_until(zone, fn -> length(creatures_of(zone, @crate, @middle, @far)) == 12 end, "twelve crates")
+      sites = [277, 1051, 1052, 1095]
+
+      [first | _] = creatures_of(zone, @crate, @middle, @far)
+      use_unit(zone, player, first)
+      step_until(zone, fn -> Map.has_key?(loads(zone, 113), player) end, "the crate is carried")
+      step_until(zone, fn -> length(creatures_of(zone, @crate, @middle, @far)) == 11 end, "and off the ground")
+      assert count_of(zone, 113, sites) == 0
+
+      # One at a time.
+      [second | _] = creatures_of(zone, @crate, @middle, @far)
+      use_unit(zone, player, second)
+      Process.sleep(1_000)
+      assert length(creatures_of(zone, @crate, @middle, @far)) == 11
+
+      # Rollo takes it (2 s cast).
+      [rollo] = creatures_of(zone, @rollo, @middle, @far)
+      use_unit(zone, player, rollo)
+      step_until(zone, fn -> count_of(zone, 113, sites) == 1 end, "delivered", 8_000)
+      assert loads(zone, 113) == %{}
+
+      # A carrier who dies leaves the crate behind: there are still enough for the twelve.
+      use_unit(zone, player, second)
+      step_until(zone, fn -> Map.has_key?(loads(zone, 113), player) end, "the next crate")
+      signal(zone, :kill_player, player)
+      step_until(zone, fn -> loads(zone, 113) == %{} and length(creatures_of(zone, @crate, @middle, @far)) == 11 end, "it lies there again")
+      assert count_of(zone, 113, sites) == 1
+      assert script_errors(zone) == []
+    end
+
+    test "Hoverbike Theft: the bike is driven to the shipping container" do
+      zone = adventure_zone()
+      player = join(zone, position: {4650.0, -934.0, -230.0})
+      signal(zone, "event_114")
+      step_until(zone, fn -> length(creatures_of(zone, 24_365, @middle, @far)) == 6 end, "six bikes")
+      routes = [278, 1121, 1122]
+      [bike | _] = creatures_of(zone, 24_365, @middle, @far)
+      Instance.player_moved(zone, player, bike.entity.position, nil)
+      # (the hotwiring is a window of the client that the player answers: this is the answer's use of the bike)
+      hotwired = %{creature_id: 24_365, guid: bike.entity.guid, position: bike.entity.position}
+      Instance.scripts(zone, {:trigger, event_script(zone, 114).id, :on_activate, [%{guid: player}, hotwired, :activate]})
+      step_until(zone, fn -> match?(%{^player => %{held?: true}}, loads(zone, 114)) end, "on the bike")
+      assert count_of(zone, 114, routes) == 0
+      [container] = creatures_of(zone, 24_380, @middle, @far)
+      Instance.player_moved(zone, player, container.entity.position, nil)
+      step_until(zone, fn -> count_of(zone, 114, routes) == 1 end, "delivered")
+      assert loads(zone, 114) == %{}
+      assert length(creatures_of(zone, 24_365, @middle, @far)) == 5
+      assert script_errors(zone) == []
     end
   end
 

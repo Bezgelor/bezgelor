@@ -28085,8 +28085,16 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   descriptions; the places are the objectives' WorldLocation2 anchors or points on rings around one (districts: three points
   90-110 m from the Null Point).** Basis: derived for the creatures and anchors, guess for the places. Where: `crimelords_events.py`,
   `spawns[]`. Status: guess.
-- **Carrying (crates, bikes, bot parts, loot) is not built: activating the thing counts as delivering it.** Basis: designed
-  (the carry states are client Spell4 rows with no server rule). Status: designed.
+- **The goods of the Robbery (113), the Hoverbike Theft (114) and the Great Bot Robbery (339) are carried, one at a time, and count when
+  they arrive.** A crate (24302) or a Bot Part (39004) goes to the unit that takes it (Rollo the Fence 24306, the Bot Depositorium 39005);
+  a stolen bike (24365) becomes the one the player drives (24295), and counts within 10 m of the Hoverbike Drop-Off Indicator (24380) at
+  the container of its route (WorldLocation2 17950, 29859, 29860). Basis: derived for the units, their spells (39360 "Carrying Crate"
+  with the bar of the one button "Drop Object", 40770, 41154, 41156) and the places (the objectives' texts and rows); designed for the
+  10 m and for one at a time. **Goods that are dropped, or whose carrier dies, leaves or gets off the bike, lie where that happened, and
+  anybody can take them on**, so none of the twelve crates and six bikes is ever lost. Basis: designed. Where: `adventure.events.<id>.haul`,
+  `CrimelordsOfWhitevale.Hauls`. Status: designed. The contraband of Pilfer (283) is not carried: taking it counts.
+- **Using a receiver counts nothing by itself (`script_only` of events 113, 114 and 339).** Basis: derived (objectives 277, 1051, 1052, 1095
+  and 1302 name the TargetGroup of the receiver; the script knows who brings something). Status: designed.
 - **Percent objectives (Arson 90) count nine things (a crate or a barrel alight is a ninth).** Basis: designed. Status: designed.
 - **Galixio's four lieutenants must die within 360 s of the talk.** Basis: reference (objective 1386's failure time 360000, the
   text "Kill all four Lieutenants"); the timer runs from the step that brings them. Where: `adventure.events.289.deadline_ms`. Status: reference.
@@ -28107,8 +28115,21 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   others. Where: `adventure.interludes`. Status: guess.
 - **A sub-event that fails (a deadline, a failure time) still counts as the round; the group is not asked again.** Basis: designed
   (so that the adventure cannot stall). The finale, if it fails, starts again. Status: designed.
-- **Mounting the Hoverbikes (309) is counted at the start; reaching Thermock (269) is being at the anchor.** Basis: designed (no bike
-  server rule). Status: designed.
+- **The Hoverbikes ride the client's own ways: clubhouse to Thermock (23786, Spline2 6648), the edge of town back to the clubhouse (40358,
+  12077), the Null Point to Rocktown (43344, 13027), to the Heapyard (43415, 13068) and to Little Mikros (43416, 13069), at 16 units a
+  second.** Basis: derived (each spline is used by nothing else, starts within 15 m of the bikes' WorldLocation2 and ends where the
+  creature's description says; the speed is the model's runLand). Where: `vehicle_routes.json` (`ADVENTURE_RIDES` in
+  `tools/vehicle_routes/generate.py`). Five bikes stand at the clubhouse and at the edge of town, three at the Null Point: a guess.
+  Status: derived.
+- **"Get on your Hoverbike" (309) is done by the first rider; "Ride Bikes into Thermock" (269) is being within 45 m of the end of the ride,
+  with or without a bike, and does 309 as well.** Basis: designed (the client's row of 269 has a place at the bikes and no radius). Where:
+  `centers` and `radii` of event 109, `credit` of event 146. Status: designed.
+- **The Thrasher Thugs of the Battle of Rocktown (298) stand in Rocktown, two each at four of the client's seven unnamed markers there
+  (WorldLocation2 31411, 31414, 31415, 31416), the Rollers at a fifth place (34768).** Basis: derived for the town (the objective's text, the
+  way of the Hoverbikes), guess for the places; they stood beside the Null Point until then. Status: guess.
+- **The stolen bikes' "Return" objectives (1449, 1450, 1451) and the optional "Take the Hoverbikes to the clubhouse" (1408, 1409, 1410) are
+  active beside the chain: the event does not wait for them.** Basis: derived for the optional three (their category), designed for the
+  others (they mark the container until the sixth bike is in). Where: `beside`. Status: designed.
 - **The finale of the chosen gang (367 Protostar, 368 Redmoon, 369 Darkspur) after "Return to the Clubhouse"; its onslaught is 1483, its
   boss 1484.** Basis: derived (PE367-369 are "Loose Ends"; Overbot, Cap'n Barugh and Haggar are their bosses), guess for which
   objective is the onslaught. Status: guess.
