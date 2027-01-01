@@ -15741,6 +15741,13 @@ messages; everything below is ours.
   their own group for numbering, so scanning one leaves the other three available. Other targets keep
   their indices. The order of the four bits follows spawn ID and is a design choice. The original
   order is unknown. See `Quest.ChecklistIndex` and `ScanMissionsTest`.
+- **A Soldier's mission unit without a bit gets a free one** (2026-12-31, GitHub #1218). Three activation missions of world 51
+  have units whose captured QuestChecklistIdx is 255, "none": one of the five Warbot Guards (52579) of "DEMOLITION: Warbots Need
+  Gigawatts" (3146, five needed), eight of the 21 couriers of "RESCUE OP: Black Hood Operatives" (1844) and one of the nine
+  jabbits of "RESCUE OP: Savin' Jabbits" (1864). Using such a unit set the lowest free bit, which is another unit's own: the client
+  drew that one done and offered it no more, so 3146 could stop at four of five. They now get the lowest bits that no other unit
+  of the mission holds. Captured bits stay. Which bit, if any, the units had is not known. Where: `Quest.ChecklistIndex`. Status:
+  designed.
 - **Scan markers and bits** (2026-12-23, GitHub #3081, #3082, player reports 3545 and 3547): the client keeps three
   lists for a creature and looks a mission of each type up in its own (0x140570c90): PathScientistCreatureInfo for a
   Scan or ScanChecklist (ServerPathScientistAddCreatureInfoToCreature), PathScientistFieldStudy for a Field Study
