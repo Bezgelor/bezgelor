@@ -1387,6 +1387,27 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         do: assert(distance(a.position, b.position) > 20.0)
   end
 
+  test "the Blightwing Circlers of 7184 stand beside the roans they come to, not in a ring (#3768)" do
+    # "If you kill Sandswept Roan in the Rattlebone Sands, the Blightwing vulcarrion should come down to feed on their
+    # remains": all twelve stood 12 m round the middle of a marker 127 m in radius, six metres from each other.
+    {:ok, store} = BezgelorData.Store.get_creature_spawns(1061)
+
+    roans =
+      for s <- store.creature_spawns,
+          s.creature_id == 34_757,
+          do: Enum.map(s.position, &(&1 * 1.0))
+
+    circlers =
+      for s <- DesignedSpawns.for_world(1061), s.creature_id == 34_760, do: s.position
+
+    assert length(circlers) == 12
+
+    for circler <- circlers,
+        do: assert(Enum.any?(roans, &(distance(&1, circler) <= 5.0)), inspect(circler))
+
+    for a <- circlers, b <- circlers, a != b, do: assert(distance(a, b) > 25.0)
+  end
+
   test "every group member without a spawn gets one (9195: seven members, 26919 captured)" do
     # TargetGroup 4005 names seven members; only 26919 already had a spawn (one). The six others stand where the archive
     # saw them, the two kinds of Firewalker Guard on several places.

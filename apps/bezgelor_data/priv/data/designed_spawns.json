@@ -57826,9 +57826,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1759.819,
-    -918.5,
-    3558.0
+    1669.454,
+    -914.293,
+    3525.72
    ],
    "rotation": [
     0.0,
@@ -57843,7 +57843,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57851,9 +57851,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1761.427,
-    -918.536,
-    3564.0
+    1696.54,
+    -925.591,
+    3586.184
    ],
    "rotation": [
     0.0,
@@ -57868,7 +57868,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57876,9 +57876,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1761.427,
-    -918.0,
-    3552.0
+    1714.212,
+    -914.933,
+    3506.681
    ],
    "rotation": [
     0.0,
@@ -57893,7 +57893,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57901,9 +57901,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1765.819,
-    -917.523,
-    3568.393
+    1715.422,
+    -937.466,
+    3661.296
    ],
    "rotation": [
     0.0,
@@ -57918,7 +57918,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57926,9 +57926,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1765.819,
-    -917.063,
-    3547.608
+    1718.735,
+    -920.887,
+    3560.195
    ],
    "rotation": [
     0.0,
@@ -57943,7 +57943,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57951,9 +57951,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1771.819,
-    -916.773,
-    3570.0
+    1736.307,
+    -912.912,
+    3535.173
    ],
    "rotation": [
     0.0,
@@ -57968,7 +57968,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -57976,9 +57976,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1771.819,
-    -916.261,
-    3546.0
+    1765.902,
+    -929.024,
+    3618.481
    ],
    "rotation": [
     0.0,
@@ -57993,7 +57993,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -58001,9 +58001,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1777.819,
-    -916.188,
-    3547.608
+    1765.977,
+    -912.048,
+    3528.197
    ],
    "rotation": [
     0.0,
@@ -58018,7 +58018,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -58026,9 +58026,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1777.819,
-    -916.161,
-    3568.393
+    1798.148,
+    -926.9,
+    3605.564
    ],
    "rotation": [
     0.0,
@@ -58043,7 +58043,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -58051,9 +58051,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1782.211,
-    -916.349,
-    3552.0
+    1827.114,
+    -906.96,
+    3511.787
    ],
    "rotation": [
     0.0,
@@ -58068,7 +58068,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -58076,9 +58076,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1782.211,
-    -915.612,
-    3564.0
+    1837.033,
+    -929.06,
+    3611.517
    ],
    "rotation": [
     0.0,
@@ -58093,7 +58093,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {
@@ -58101,9 +58101,9 @@
    "creature_id": 34760,
    "entity_type": 0,
    "position": [
-    1783.819,
-    -915.409,
-    3558.0
+    1868.287,
+    -926.52,
+    3583.75
    ],
    "rotation": [
     0.0,
@@ -58118,7 +58118,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7184,
    "role": "kill",
-   "basis": "objective 13169 marker WorldLocation2 27071 (kill of 12)",
+   "basis": "objective 13169: beside a spawn of 34757, whose remains it comes to (kill of 12)",
    "provenance": "derived"
   },
   {

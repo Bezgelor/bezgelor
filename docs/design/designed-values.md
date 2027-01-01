@@ -13794,6 +13794,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   quest pane names the bushes as the objective's units. Status: designed (the
   ambushers stand beside the bushes from the start; since 2026-12-14 one also
   comes out of each bush the grenade searches, next entry).
+- **The Blightwing Circlers of Vulcarrion Problems (7184) stand beside the Sandswept Roans** (GitHub #3768, #4226). The
+  quest's text says that killed roans (34757) in the Rattlebone Sands draw the Circlers (34760) "down to feed on their
+  remains". The capture holds no Circler, and the twelve we place stood in a ring of 12 m round the middle of a marker
+  127 m in radius. The marker holds twelve captured roans, 30 m or more apart; a Circler now stands **4 units** beside
+  each, on the ground. Where: `LURED_TO` and `LURE_OFFSET` of `tools/designed_spawns/generate.py`. Status: designed (they
+  stand there from the start; in the game they came down to a roan that was killed).
 - **A kill target that hides in a searched unit comes out of it** (2026-12-14,
   player reports 281, 950, 1337): when a player's spell credits a SpellSuccess
   objective on a unit of its TargetGroup for the first time, every unfinished
