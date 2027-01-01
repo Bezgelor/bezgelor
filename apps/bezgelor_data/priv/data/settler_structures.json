@@ -2,6 +2,19 @@
  "_comment": "The structures of Settler improvements the client data does not name (BezgelorWorld.Path.SettlerStructures): where an improvement's display spell (PathSettlerImprovement.spell4IdDisplay) is the activation spell of no 'Settler Template - Improvement' creature, or of a creature the rule does not pick. 'display_spells' names the units for every improvement with that display spell, 'groups' for one improvement group (it goes first). Each unit stands at its offset (x, z, units) from the improvement's place. Researched for a NexusForever server with the client data and recordings of the Settler path. 'places' puts a group's structure at a chosen position beside one depot (world, depot position) where no one saw it and the ring round the depot put it in a prop. 'corrections' moves a recorded unit whose rounded point is above or below the client's floor or inside a prop; the generator of settler_structure_sightings.json applies them there and keeps the recorded point as 'sighted_at'.",
  "display_spells": [
   {
+   "spell4_id": 40751,
+   "name": "Recycler (30 hubs)",
+   "provenance": "derived",
+   "basis": "Spell4 40751 'Recycler (machine) - Settler Improvemnt - JGP - Tier 1' is the display spell of 30 recycler improvements, none of them sighted, and has no effect; Creature2 35207 'Settler Template - Improvement - Recycler - Deradune T1 - JGP' (Settlement Authority Recycler, faction 219) is the only recycler among the template's creatures. The recyclers of the other hubs (21105, 31338) have the display spell of the merchants (40746) and each one side's faction",
+   "units": [
+    [
+     35207,
+     0,
+     0
+    ]
+   ]
+  },
+  {
    "spell4_id": 40755,
    "name": "Bank Box (every hub)",
    "provenance": "derived",
