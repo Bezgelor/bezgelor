@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Challenge do
       `general_casts/1`), or with target 0 the touches of its challenge
       NPCs (`touch_creatures/1`: Flitterfly Chaser's flitterflies) when it has
       some, or with a reward pane the uses of the pane's units (Frantic Field
-      Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
+      Medicine's wounded; `pane_counts?/1`; with a target too, Junk Collector's), or the uses of the units
       labelled with it (Dig Site Security's lights; `labelled_creatures/1`) or chosen for it (Chasing Fireflies'
       swarms; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
       uses (activations) of the
@@ -1417,6 +1417,11 @@ defmodule BezgelorWorld.Challenge do
   # Graveyard's script counts (Scripts.Housing.HeartAndSouls).
   defp counts?(%{id: 742}, {:activate, _cid, _groups}), do: false
 
+  # Help Wanted: its reward pane (5268) is the used wine glasses and the bottle, but picking one up counts
+  # nothing by itself; it counts when it is handed to Sommelier Imbiron, which the bar's script counts
+  # (Scripts.HelpWanted).
+  defp counts?(%{id: 708}, {:activate, _cid, _groups}), do: false
+
   defp counts?(%{type: t, reward_pane: tg}, {:kill, _cid, groups})
        when t in [@type_item, @type_collect] and tg > 0, do: tg in groups
 
@@ -1500,9 +1505,9 @@ defmodule BezgelorWorld.Challenge do
 
   # A General challenge's use: its target (a TargetGroup or a Spell4 that a unit is in), or the
   # uses of its reward pane's units (`pane_counts?/1`). Frantic Field Medicine 112 has no target
-  # and counts its pane (pane 4376, its wounded roan and farmers); Help Wanted 708 has a target
-  # (553) that is neither a spell nor a group, so its pane (5268, the wine glasses and bottles)
-  # is the only way its uses count.
+  # and counts its pane (pane 4376, its wounded roan and farmers); a target that is neither a spell
+  # nor a group (a virtual item) leaves its pane as the only way its uses count. Help Wanted 708 has such a
+  # target, but a script counts its glasses (`counts?/2`).
   defp general_use?(%{target: t, reward_pane: tg} = info, groups),
     do: (t > 0 and t in groups) or (tg > 0 and tg in groups and pane_counts?(info))
 
@@ -2055,10 +2060,10 @@ defmodule BezgelorWorld.Challenge do
   # Price of Clean Energy (1114, whose script counts instead: `counts?/2`);
   # Pulp-Gulp Guzzler (666, time-tiered) and the three whose tier is
   # 0 (Grounding the Storm 743, Top of the World 753, Diagnostic Tests 1078) keep the indicator.
-  # With a target that is not a cast spell, the pane counts as well (Help Wanted 708, Junk Collector
-  # 674, Heart and Souls 742); a target that is a Spell4 is counted by its cast, and its pane is not
-  # counted too, so one use is one count (Roan Tipping 138). Road Rage 263 is counted by its target too, for each creature
-  # its hoverbike runs over (`{:run_over, spell4_id}`, `Zone.RunOver`).
+  # With a target that is not a cast spell, the pane counts as well (Junk Collector 674; Help Wanted 708 and
+  # Heart and Souls 742 too, but their scripts do the counting); a target that is a Spell4 is counted by its
+  # cast, and its pane is not counted too, so one use is one count (Roan Tipping 138). Road Rage 263 is counted
+  # by its target too, for each creature its hoverbike runs over (`{:run_over, spell4_id}`, `Zone.RunOver`).
   # A challenge with no pane that counts the units labelled with it or chosen for it stands here as if they
   # were its pane.
   defp pane_counts?(%{labelled: [_ | _]}), do: true
