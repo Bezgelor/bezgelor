@@ -79,8 +79,10 @@ defmodule BezgelorWorld.Challenge do
 
   # How many units a time-tiered challenge takes, our choice and not retail evidence
   # (docs/design/designed-values.md, Challenges): its row has only the times for silver and gold. Veggie
-  # Delight (294) takes the 12 vegetables of Green Thumb's (185) gold, the same task in Galeras.
-  @designed_goals %{294 => 12}
+  # Delight (294) takes the 12 vegetables of Green Thumb's (185) gold, the same task in Galeras. Can You Dig
+  # It? (508) takes the one treasure. Shock to Your Systems (515) takes the 10 mines of the quest for the same
+  # ones, "Mine Control" (7047); it takes more than 4, as the mines' harder disarming starts there (prerequisite 13017).
+  @designed_goals %{294 => 12, 508 => 1, 515 => 10}
 
   @flag_time_tiered 0x08
   @flag_auto_start 0x20
@@ -449,7 +451,10 @@ defmodule BezgelorWorld.Challenge do
   # 0, no reward pane) and its unit, the Fireflies 30974, carries the label of the quest of the same place (Q6680), not
   # the challenge's. In recordings the first swarm jumped through starts it at 1/6
   # (docs/design/designed-values.md, Challenges). A swarm is used by moving through it (`Zone.SpeedPads`).
-  @designed_units %{493 => [30_974]}
+  # Can You Dig It? (508) and Shock to Your Systems (515) start from the log anywhere in their area, and their
+  # indicator is that area (radius 110 and 168 m), not a place to reach (#4343). They count the "Rock Mound -
+  # Goal" of 508 (`BezgelorWorld.Scripts.CanYouDigIt`) and the Eldan Security Mines their text names.
+  @designed_units %{493 => [30_974], 508 => [33_474], 515 => [33_548]}
 
   # The labelled units a General challenge counts (`labelled_creatures/1`), or those of our choice
   # (`@designed_units`): only when nothing else in its

@@ -28,6 +28,7 @@ defmodule BezgelorWorld.ChallengeLabelledUnitsTest do
     490 => {[32_060], 5},
     504 => {[33_146], 4},
     505 => {[33_152], 6},
+    515 => {[33_548], 0},
     603 => {[36_879], 5},
     710 => {[41_173], 6},
     952 => {[45_263, 45_271], 10},
@@ -84,6 +85,24 @@ defmodule BezgelorWorld.ChallengeLabelledUnitsTest do
 
       assert %{count: 0} = s.active[id], "challenge #{id} was completed at its indicator"
     end
+  end
+
+  test "Can You Dig It? (508) is not won where it starts, nor by a clue, but by the treasure" do
+    info = Challenge.info(508)
+    {:ok, wl} = BezgelorData.get_world_location(info.indicator)
+
+    {s, _} =
+      Challenge.tick(active(508), 2_000, %{
+        zones: [info.zone_id, info.restriction_zone],
+        position: {wl.position0, wl.position1, wl.position2}
+      })
+
+    {s, _} = use_unit(s, 33_475)
+    assert %{count: 0} = s.active[508]
+
+    {s, out} = use_unit(s, 33_474)
+    assert s.active == %{}
+    assert Enum.any?(out, &match?({:reward, 508, _tiers, _gold}, &1))
   end
 
   test "a unit that starts a challenge is not one it counts" do
