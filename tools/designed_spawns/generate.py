@@ -1144,6 +1144,18 @@ SIGHTED_MISSION_UNITS = {
         ((-597.648, -643.388, -3406.065), 0.1739, 23429047874549),
     ]),
 }
+# What the defence fights of Farside's quests begin with, or have beside it, that the Jabbithole archive has at another
+# place, under another creature or not at all (it keys a unit by its name): (quest, creature, role, area id, place, yaw,
+# prop of the client's map it is (ActivePropId), what it rests on, provenance). A place is a WorldLocation2 row or a
+# point (x, y, z): the prop's, or on the client's terrain.
+FIGHT_UNITS = [
+    (7744, 38707, 'activate', 2030, 30783, -2.356, None,
+     'WorldLocation2 30783, the marker of the step this pioneer begins ("Exile Pioneer 3 - Q7744"); the archive has two '
+     'pioneers of this name within 14 m, as 38704, the first group\'s', 'derived'),
+    (7744, 40139, 'display', 2030, (4279.02, -908.93, -1377.09), 0.785, None,
+     'beside the pioneer who begins the fight ("Exile Pioneer 3 - Q7744 Flavor"), as a recording shows the two '
+     '(https://www.youtube.com/watch?v=MZImxQcGYB4&t=311); the spot is read by eye, to about 1 m', 'derived'),
+]
 # Units of SIGHTED_QUEST_UNITS that rest in a ring, when a recording shows it: quest -> (StandState, {index of a place: its
 # yaw}, the recording).
 # Each looks to the middle of the places but those with a yaw of their own.
@@ -3027,6 +3039,16 @@ def main():
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
                      'WorldLocation2 %d, a point of the client for this unit' % mark, RESPAWN_MS, repeat=True):
             sys.exit('OWN_POINTS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
+    for qid, cid, role, area, where, yaw, prop, why, provenance in FIGHT_UNITS:
+        if isinstance(where, int):
+            m = wl[where]
+            where = (m['position0'], m['position1'], m['position2'])
+        # (the archive's unit that 43729 takes the place of, 0.9 m off, is retired in designed_spawn_moves.json)
+        if not place(1421, cid, where, area, qid, role, why, RESPAWN_MS, repeat=True, provenance=provenance, twin=cid == 43729):
+            sys.exit('FIGHT_UNITS: creature %d at %s stands on another unit' % (cid, (where,)))
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True)
+        if prop:
+            out[-1].update(active_prop_id=prop, keep_height=True)
     # Before the rules, so that they find these units standing.
     for oid, (qid, cid, area, cited, spots) in sorted(SIGHTED_QUEST_PROPS.items()):
         world = wl[objectives[oid]['worldLocationsIdIndicator00']]['worldId']

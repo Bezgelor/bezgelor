@@ -1210,6 +1210,30 @@
    "stand_state": 9,
    "label": "Deceased Plague Victim - Hycrest Cemetery, Auroria (quest 5754 Ashes to Ashes, objective 8606)",
    "basis": "designed (GitHub #1319): lies in the client's State_Dead pose (StandState 9) instead of standing. Our choice: the name and the quest ('Burn Dead Plague Victims') say it is dead, but its Creature2 row has neither the client's corpse flag (uiFlags 0x100) nor a pose of its own, and the capture's StandState, 0, is 0 for every unit it has. The place is the capture's."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38704,
+   "from": [
+    4270.0,
+    -911.0,
+    -1367.0
+   ],
+   "retire": true,
+   "label": "Exile Pioneer (quest 7744, Staying Hydrated), the first group's at the third group's place",
+   "basis": "derived: the archive keys a unit by its name, and the quest's pioneers share one; the third group's, 38707 and 40139, stand at its marker, where the recordings show two people and no more (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 38704,
+   "from": [
+    4288.0,
+    -906.0,
+    -1386.0
+   ],
+   "retire": true,
+   "label": "Exile Pioneer (quest 7744, Staying Hydrated), the first group's at the third group's place",
+   "basis": "derived: as the one at 4270/-1367."
   }
  ]
 }

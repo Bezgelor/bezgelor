@@ -3967,6 +3967,52 @@
    },
    "provenance": "guess",
    "basis": "The holdout of 7443 on the same flare (objective 13816), with the giver's own words. No recording shows the holdout of the eastern flare. From the client: event 374 (Defend, 4 waves, 30 s, first 5 s) is the one the step names, the spell 40037 of the flare 36412 is the first of the two, and the crates 36403 (\"Holdout\", faction 1078, which the Dregs are hostile to) are the ones of the first. The crates' places are the WorldLocation2 rows 28639 to 28641, turned as those say, and they come down to them along Spline2 10987, 10999 and 10998; the attackers' points are 28635 to 28637, 33 to 37 m from the flare, and the ship's way is Spline2 10996. The archive saw all four kinds of Dreg there, the Meatfiend (36402) nowhere else. A guess after the western one: the times, and the waves, of which the fourth is ours, with the Meatfiend in it. The share of a crate's health a hit costs and the 2 s between two are those of \"Frozen Dinners\" (7068)."
+  },
+  {
+   "objective_id": 14223,
+   "quest_id": 7744,
+   "name": "Staying Hydrated",
+   "start": {
+    "on": "use",
+    "creature_id": 38707
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "30787": [4270.964, -905.273, -1412.129],
+    "30786": [4254.517, -916.209, -1357.693],
+    "30788": [4246.146, -915.402, -1377.276]
+   },
+   "waves": [
+    [[38712, 2, "30787"]],
+    [[38713, 1, "30787"]],
+    [[38713, 1, "30787"], [38713, 1, ["30786", "30788"]]],
+    [[38714, 1, "30787"]]
+   ],
+   "defenders": {
+    "creature_id": 38980,
+    "at": [[4280.647, -907.717, -1376.517], [4281.515, -908.439, -1379.764], [4278.246, -908.022, -1381.553]],
+    "yaws": [228.8, 122.8, 0.0]
+   },
+   "poses": [[38707, 38184, 0, 3000], [40139, 38184, 0, 3000]],
+   "lines": [
+    {"creature_id": 38707, "text_id": 411504, "at_ms": 0, "bubble": true},
+    {"on": "won", "creature_id": 38707, "text_id": 422719, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "vigor": "reference",
+    "defenders": "reference",
+    "poses": "derived",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 79] (2015), https://www.youtube.com/watch?v=MZImxQcGYB4&t=314 (5:14 to 6:44). Talking to the Exile Pioneer of the third group (38707, a use with a cast of 2 s) starts it: three Supply Crates (38980) and the ring within half a second, the pioneer's bubble (text 411504), the player's Vigor, and both pioneers cower 3 s later. 5 s after the start, the event's time, two Aggravated Snapperlings (38712); then one Charging Sandhoof (38713), two of them, and one Burrowing Spinedragon (38714), each wave 10 s after the last kill. The attackers go for the player; two crates, which stand in their blows, lose about a quarter of their health, which they do not do here. At the victory the crates are gone, both stand up and the pioneer speaks (text 422719). The crates stand at WorldLocation2 30793 to 30795, with the yaws of those rows. Of the attackers' points the recording shows 30787, north, for all but one: the second Sandhoof of the third wave comes from another side, one of 30786 and 30788 (our reading). The pose is Cower Pose (38184)."
   }
  ]
 }

@@ -172,7 +172,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
           assert is_nil(h.defend_attacked)
         end
 
-        if (h.defend != [] or h.defend_starter) and is_nil(h.followers) do
+        # The attackers of "Staying Hydrated" and "Surveyor Support" go for the players, as the recordings show, and not for
+        # the crates: no attack of theirs costs a crate anything.
+        players_only? = h.objective_id in [14_223, 14_267]
+        if players_only?, do: assert(is_nil(h.defend_attacked), h.name)
+
+        if (h.defend != [] or h.defend_starter) and is_nil(h.followers) and not players_only? do
           assert %{shares: shares, spells: spells} = h.defend_attacked,
                  "#{h.name}, #{h.objective_id}: no cost"
 
