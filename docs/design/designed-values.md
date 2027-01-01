@@ -14660,6 +14660,14 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   position is up to 0.87 m off by rounding; the sightings' median against the captures is 1.1 m). Units further off
   stay where the sighting put them. Where: `tools/research/npe/prop_bindings.py` (`sighted_bindings`). Status: derived
   from the map, client check pending.
+- **A captured unit without an ActivePropId is the map prop it stands on when its siblings are theirs** (2027-01-01,
+  player report, #3289: the Massive Skull of Rattlebone Sands is under the map). The capture binds 23 of Malgrave's 24 Massive
+  Skulls (35261) to skulls of the map and has no ActivePropId for that one; its own model is an empty box, so nothing that
+  could be scanned showed. An unbound captured unit within 0.05 m of a map prop no other unit has is bound to it when
+  another unit of its creature in the same world is bound to the map prop it stands on. Four units: that skull, two Eldan Teleport
+  Pads of Grimvault (64946) and a Kel Ulgar Forge (38061). Units on a prop whose kind is never bound (fire, heat vents'
+  helpers, caged beasts) stay as captured. Where: `tools/research/npe/prop_bindings.py` (`sibling_bindings`). Status: derived
+  from the map and the capture, client check pending.
 - **Docking bay destination texts** (New Player Experience; 2026-11-29, owner request after
   reports bez-0642, bez-xke6: "Read ... Description" did nothing visible). The consoles (Creature2
   74922 Northern Wilds, 74923 Everstar Grove; 74920 Levian Bay and 74921 Crimson Isle exist but are

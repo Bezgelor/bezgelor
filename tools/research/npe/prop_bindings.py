@@ -694,6 +694,51 @@ def exile_express_bindings(index_path):
     return out
 
 
+# -- captured units whose siblings are bound ---------------------------------------------------------
+#
+# The capture has the ActivePropId of 23 of the 24 Massive Skulls of Malgrave (35261, the Scientist's "Scan Massive
+# Skulls"); the one in Rattlebone Sands has none (#3289). Its own model is an empty box, so the client drew the map's skull
+# with no unit in it, and the unit that can be scanned was a box 4 m under the sand.
+#
+# The rule: an unbound captured unit that stands on a free map prop (NEAR), and whose creature has a unit in the same world
+# that is bound to the map prop it stands on, is that prop's unit. The others keep what the capture says: a vent's helper or a
+# caged beast stands on a prop too, but none of its kind is bound to one.
+
+
+def sibling_bindings(index_path, zones, undrawn):
+    """zones: {world id: the world's captured spawns}."""
+    index = unpack.Index(index_path)
+    archive = unpack.ArchiveData(unpack.archive_path_for(index_path))
+    maps = map_of_world(index, archive)
+    out = []
+    for world, spawns in sorted(zones.items()):
+        named = {s['creature_id'] for s in spawns if s.get('active_prop_id')}
+        unbound = [s for s in spawns if not s.get('active_prop_id') and s['creature_id'] in named]
+        if world == WORLD or world not in maps or not unbound:
+            continue  # (the New Player Experience's whole world has the area rule above)
+        kinds = {s['creature_id'] for s in unbound}
+        kin = [s for s in spawns if s.get('active_prop_id') and s['creature_id'] in kinds]
+        records = area_records(index, archive, tiles(maps[world], [s['position'] for s in unbound + kin]))
+        siblings = {}
+        for s in kin:
+            r = records.get(s['active_prop_id'])
+            if r and math.dist(r[0], s['position']) <= NEAR:
+                siblings[s['creature_id']] = siblings.get(s['creature_id'], 0) + 1
+        taken = {s.get('active_prop_id') for s in spawns}
+        for s in sorted(unbound, key=lambda s: (s['creature_id'], s['id'])):
+            near = sorted((math.dist(r[0], s['position']), pid) for pid, r in records.items() if pid not in taken)
+            if s['creature_id'] not in siblings or not near or near[0][0] > NEAR or undrawn(records[near[0][1]][1]):
+                continue
+            d, pid = near[0]
+            model = records[pid][1]
+            out.append({'world_id': world, 'creature_id': s['creature_id'], 'position': s['position'],
+                        'active_prop_id': pid, 'prop': pid, 'prop_model': model, 'provenance': 'derived',
+                        'basis': 'capture spawn %d stands %.3f m from the map prop %d (%s) and names no prop; the capture binds '
+                                 '%d of its creature to the map prop each stands on'
+                                 % (s['id'], d, pid, model, siblings[s['creature_id']])})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--index', default=os.path.join(os.environ.get('XDG_DATA_HOME', os.path.expanduser('~/.local/share')),
@@ -707,7 +752,7 @@ def main():
     found = (bindings(read_layout(a.index, LAYOUT), spawns, placement(area, LAYOUT)) + area_bindings(area, spawns, undrawn)
              + pad_bindings(a.index) + arrival_bindings(a.index, zones, undrawn) + prop_unit_bindings(a.index)
              + exile_express_bindings(a.index) + sighted_bindings(a.index, zones)
-             + terminal_bindings(a.index, zones_all))
+             + terminal_bindings(a.index, zones_all) + sibling_bindings(a.index, zones, undrawn))
     doc = {'generated_by': 'tools/research/npe/prop_bindings.py', 'bindings': found,
            'designed_units': designed_screens(a.index, area) + designed_mailboxes(a.index, zones_all)}
     text = json.dumps(doc, indent=1) + '\n'
