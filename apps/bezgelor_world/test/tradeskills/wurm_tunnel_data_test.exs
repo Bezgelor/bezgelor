@@ -111,6 +111,16 @@ defmodule BezgelorWorld.Tradeskills.WurmTunnelDataTest do
           assert Enum.any?(ropes, &(flat_distance(&1.position, start) < 1.0)), "world #{world}: no rope at #{inspect(start)}"
         end
 
+        # GitHub #2645: the rope is sunk into the floor, so a burrow beside each landing is a way out to walk into. Not so
+        # near that a player lands in it, and in sight of the landing.
+        holes = for s <- spawns, s.creature_id == @rope_hole, do: s
+        assert length(holes) == length(starts), "world #{world}"
+
+        for %{"position" => start} <- entrances do
+          assert Enum.any?(holes, &(flat_distance(&1.position, start) > 4.0 and flat_distance(&1.position, start) < 6.0)),
+                 "world #{world}: no way out beside #{inspect(start)}"
+        end
+
         # Arcterra (3457) has no nodes yet: a known issue (no sightings, no ground in its map).
         if world != 3457 do
           assert [node] = OreWurms.node_ids(world)

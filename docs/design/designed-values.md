@@ -32509,7 +32509,11 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Known issue: the escape ropes hang near the floor below each start**, so they look too low (most of the rope in
   the floor; at the x -108 start not visible at all: the floor heights differ per start and are not measured). The
   client checks the F press against the rope's anchor at its top; hung higher, F worked only with a double jump (5 m
-  above the start) or rarely (10 m). Players can leave by command until this is fixed. Where: `wurm_tunnels.json`.
+  above the start) or rarely (10 m). Where: `wurm_tunnels.json`.
+- **An Escape Rope Hole (67442, "Wurm Tunnel Exit") beside each of the 45 starts is a second way out** (2027-01-01, GitHub #2645): a burrow
+  on the floor that a player walks into (trigger 1.5 m), 5 m from the landing, ahead and to one side, at the floor height of the client's map.
+  The client has the unit, and no capture has its place. In retail it may be the hole the rope hangs from.
+  Where: `wurm_tunnels.json`, `instances/wurm-tunnel-algoroc.json` (the exit row, for every tunnel). Status: guess.
   Status: known issue.
 - **The Algoroc tunnel's 27 iron nodes (24518) stand at Jabbithole's Iron Node sightings between y -1190 and -1145.**
   Jabbithole's coordinates carry no world, so the height band is a guess at which sightings were in this tunnel.
