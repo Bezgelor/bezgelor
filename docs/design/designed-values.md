@@ -11842,6 +11842,21 @@ first; everything after them is ours and gives way to any recording of the event
     come 25.4 s after the wave began, when the recording's holdout was won, so there is none here.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.PathHoldout` (`won_by_boss?/2`),
   `Scripts.PathHoldout.Attacker` (`at_health`). Status: the client and the recording, derived (as listed).
+- **Quest holdouts of Farside (2027-01-01):** the defence steps of six quests, three for each side, run as the quest
+  holdouts above; standing at the marker did each of them and nobody came. "Staying Hydrated" (7744, step 14223, event
+  412) and "Surveyor Support" (7745, 14267, 436), "No More Pellementals" (7940, 14246, 411) and "Summoning Shutdown" (8006,
+  14507, 438), "Showdown With Harlock" (6159, 9933, 507) and "Showdown With Paxton" (6463, 9972, 508). Recordings of both
+  sides show what starts each, who comes in each wave and the 10 s from a wave's last death to the next one; each record's
+  basis names them. Ours, by what they rest on:
+  - Derived: where each attacker comes from, out of the client's points round the place (WorldLocation2 rows that none of
+    its tables names), where the recording does not show it. "Surveyor Support" has the Exiles' waves, and "Showdown With
+    Paxton" the time of Harlock's line.
+  - Derived: where the second person of each pioneer pair stands, and how the two face each other, is read by eye, to
+    about 1 m.
+  - Designed: the two crates that stand in the attackers' blows lose about a quarter of their health in the recording of
+    "Staying Hydrated"; here nobody hurts them.
+  Where: `designed_quest_holdouts.json`, `FIGHT_UNITS` of `tools/designed_spawns/generate.py`,
+  `designed_spawn_moves.json`. Status: derived, the designed ones as named, the rest from the client and the recordings.
 - **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
   "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
   to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with
