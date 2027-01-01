@@ -3,6 +3,7 @@
     python3 -I -m unittest discover -s tools/spawn_importer
 """
 
+import json
 import os
 import sys
 import unittest
@@ -465,6 +466,45 @@ class Transients(unittest.TestCase):
         step = {"ID": 5, "type": 2, "data": 1}
         self.assertEqual(js.leave_out_transients(zone, self.tables([step], c1="[SUMMON](ct) Beast")), [])
         self.assertEqual(len(zone["creature_spawns"]), 1)
+
+
+class Doubles(unittest.TestCase):
+    """Step 13: a creature with two rows in the archive stood twice over."""
+
+    def zone(self, *spawns):
+        return {"world_id": 1658, "creature_spawns": [
+            {"id": n, "creature_id": unit, "entity_type": kind, "position": at}
+            for n, (unit, kind, at) in enumerate(spawns)]}
+
+    def left(self, zone):
+        return [s["id"] for s in zone["creature_spawns"]]
+
+    def test_one_of_two_on_the_same_spot_stays(self):
+        zone = self.zone((34171, 0, [0.0, 0.0, 0.0]), (34171, 0, [1.0, 0.5, 0.0]), (34171, 0, [40.0, 0.0, 0.0]))
+        self.assertEqual(js.drop_doubles(zone), {34171: 1})
+        self.assertEqual(self.left(zone), [0, 2])
+        self.assertEqual(js.drop_doubles(zone), {})
+
+    def test_another_unit_another_floor_and_an_object_stay(self):
+        zone = self.zone((34171, 0, [0.0, 0.0, 0.0]), (34160, 0, [1.0, 0.0, 0.0]), (34171, 0, [0.0, 12.0, 0.0]),
+                         (5, 10, [0.0, 0.0, 0.0]), (5, 10, [1.0, 0.0, 0.0]))
+        self.assertEqual(js.drop_doubles(zone), {})
+        self.assertEqual(len(self.left(zone)), 5)
+
+    def test_units_placed_by_hand_and_beams_in_a_row_stay(self):
+        beam = next(iter(js.IN_ROWS))
+        zone = self.zone((7, 0, [0.0, 0.0, 0.0]), (7, 0, [1.0, 0.0, 0.0]),
+                         (beam, 0, [0.0, 0.0, 0.0]), (beam, 0, [1.0, 0.0, 0.0]))
+        self.assertEqual(js.drop_doubles(zone, {7}), {})
+        self.assertEqual(len(self.left(zone)), 4)
+
+    def test_the_places_of_one_unit_that_moves_are_by_hand(self):
+        self.assertIn(34314, js.placed_by_hand(1658) | js.placed_by_hand(1421) | js.placed_by_hand(2997))
+
+    def test_the_committed_file_has_no_doubles(self):
+        doc = json.loads(js.OUT.read_text())
+        for zone in doc["zone_spawns"]:
+            self.assertEqual(js.drop_doubles(zone, js.placed_by_hand(zone["world_id"])), {}, zone["world_id"])
 
 
 if __name__ == "__main__":
