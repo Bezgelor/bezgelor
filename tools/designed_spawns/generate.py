@@ -184,7 +184,9 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # WorldZone row, so they are of no levelling zone; the researchers their second step speaks to, Sera Melfield 56782 and
 # Researcher Babbit 58309, stood nowhere although its markers (WorldLocation2 43951, 44829) are in world 22, where
 # Jabbithole's users saw both (https://datacube.nexus, creatures 20081 and 19737).
-EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061, 9270: 22, 9277: 22}
+# 9732 "Trick or Treat" (Dominion, level 14, a Shade's Eve quest in Illium; GitHub #3268): its Quest2 zone (WorldZone 1630) is no
+# levelling zone; its giver and receiver, Connoisseur Nibbles 67864, stood in no world. Its receiver location is WorldLocation2 48785.
+EXTRA_QUESTS = {8873: 22, 9645: 51, 9732: 22, 9318: 1061, 9323: 1061, 9270: 22, 9277: 22}
 # Receivers that get a spawn at their quest's receiver location although `place_far_receivers` leaves the quest out (a
 # level 50 daily the player can also hand in over the datachron): quest -> (receiver, why).
 # GitHub #2770: "Every Defiler Has Its Day" is a pair of twins, 9955 (Exile) and 9954 (Dominion), with one receiver,
@@ -562,6 +564,12 @@ CORRECTED_PLACES = {
                         "the Winterfest decoration of the client (designed_live_event_plugs.json, socket 2293) has a leg of its "
                         "large silo over the marker 47820, which lies 1.9 m over the paving; he stands on the paving 2.8 m from "
                         "it, on a place that is free with and without the decoration, all year"),
+    # "Trick or Treat" (9732): Connoisseur Nibbles gives and takes it at the receiver location, WorldLocation2 48785. While
+    # Winterfest is on, the corner of one of the decoration's shops stands there.
+    (22, 67864, 9732): ((-3444.6, -885.0, -955.97),
+                        "the Winterfest decoration of the client (designed_live_event_plugs.json, socket 2293) has the corner of a "
+                        "shop over the marker 48785; they stand on the paving 10.5 m from it, on the nearest place that is free "
+                        "with and without the decoration, all year"),
     (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
     (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
@@ -1032,6 +1040,9 @@ PLACED_REPEATABLES = {
     9686: "Terror in the Sky, Thayd level 15 (Shade's Eve): the Will o' Whims 65430 at the Arborian Gardens markers 47585-47587",
     9687: "Terror in the Sky, Illium level 15 (Shade's Eve, Dominion): the Will o' Whims 65425 at the Legion's Way markers "
           "47185-47188, giver and receiver Sergeant Akida 65409 at the receiver location 47588",
+    # GitHub #3268: the Exile twin 9772 has its giver in the captured Thayd; the Dominion giver stood nowhere.
+    9732: "Trick or Treat, Illium level 14 (Shade's Eve, Dominion): giver and receiver Connoisseur Nibbles 67864 at the receiver "
+          "location 48785",
     # GitHub #1210: the twins share their units; the soldiers a Dominion player rescues are the ones an Exile kills.
     9318: "Assemble Your Crew, The Defile level 50 daily (Exile): the Crisis Crew 56969, 56971-56975 to rescue and the "
           "Striketeam 56976-56981 to kill at the Havoc's Threshold markers 44019-44022",

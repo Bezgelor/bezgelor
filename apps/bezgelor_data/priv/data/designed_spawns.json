@@ -17088,6 +17088,31 @@
   },
   {
    "world_id": 22,
+   "creature_id": 67864,
+   "entity_type": 0,
+   "position": [
+    -3444.6,
+    -885.0,
+    -955.97
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2196,
+   "display_info": 36728,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 40,
+   "respawn_time_ms": 0,
+   "quest_id": 9732,
+   "role": "receiver",
+   "basis": "quest 9732 receiver location (WorldLocation2 48785); corrected by hand: the Winterfest decoration of the client (designed_live_event_plugs.json, socket 2293) has the corner of a shop over the marker 48785; they stand on the paving 10.5 m from it, on the nearest place that is free with and without the decoration, all year",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 66258,
    "entity_type": 0,
    "position": [

@@ -12065,9 +12065,9 @@ first; everything after them is ours and gives way to any recording of the event
   be completed without having been accepted) is left alone for now: 37 of them have no receiver either, and
   `QuestLog.complete/5` refuses their hand-in. Of the 1,578 tasks 175 are refused by this rule, among them the Winterfest tasks Jingle Sells (9752,
   9753), Limited Time Only (9754, 9755) and Many Happy Returns (9756), and Touring Bloodfire Village (9170); most of the
-  others have no title or a zone the client does not have. Four more have a receiver in the tables who stands nowhere,
-  and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Trick or Treat (9732, Connoisseur Nibbles
-  67864), Expedition: Arcterra (10470, 72721) and OPERATION: White Storm (10471, 72722); a test fails once one of them stands. The player is told so. A quest already in
+  others have no title or a zone the client does not have. Three more have a receiver in the tables who stands nowhere,
+  and are named by number: Many Happy Returns (9757, Gift Recoverbot 67510), Expedition: Arcterra (10470, 72721) and
+  OPERATION: White Storm (10471, 72722); a test fails once one of them stands. The player is told so. A quest already in
   the log stays, can be abandoned, and can be started again if it failed, but cannot be shared; for a finished one
   `/c why` and the refused hand-in say that nobody takes it and that it can be abandoned. Where: `Quest.TaskHandIn`,
   `Why.Quest.hand_in/2`, `Group.QuestShare`. Status: designed, each to be given out when somebody receives it.
@@ -13418,6 +13418,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
   the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
   outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
+- **"Trick or Treat" (9732) has its Dominion giver** (GitHub #3268). Connoisseur Nibbles (67864, gives and takes it) was never
+  captured and stood nowhere, so the quest was refused; the Exile twin 9772 has Sweet Tooth Sinsira (67865) in the captured
+  Thayd. They stand in Illium at (-3444.6, -885.0, -955.97), 10.5 m from the quest's receiver location, WorldLocation2
+  48785: the corner of a shop of the client's Winterfest decoration (socket 2293) covers the marker, and this is the nearest
+  place that is free with and without it. They face as the marker does (0). They are in view during Shade's Eve, and for a holder of the quest after
+  it. Status: derived (the marker), designed (the 10.5 m).
 - **"A Sister Signal" (9270 Exile, 9277 Dominion) has its researchers** (2026-12-28, GitHub #2448, player reports 2923,
   3232, 4154 and 4335). The second step of the level 50 pair is to speak to Sera Melfield (56782) or Researcher Babbit
   (58309) in Wilderrun Chase, and neither stood anywhere. The quests' Quest2 zone, 4162, has no WorldZone row, and the

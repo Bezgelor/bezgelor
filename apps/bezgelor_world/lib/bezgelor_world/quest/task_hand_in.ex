@@ -28,8 +28,6 @@ defmodule BezgelorWorld.Quest.TaskHandIn do
   @task 11
 
   @absent %{
-    # Trick or Treat (Dominion): Connoisseur Nibbles
-    9732 => 67_864,
     # Many Happy Returns (Dominion): the Gift Recoverbot
     9757 => 67_510,
     # Expedition: Arcterra (Exile): the terminal in Shiverskull Tower
