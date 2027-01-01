@@ -19,6 +19,8 @@ defmodule BezgelorWorld.Quest.AccountCurrencyFailStore do
   defdelegate add_currency(id, type, amount), to: DbStore
   @impl true
   defdelegate add_elder_points(id, amount, week_start, rules), to: DbStore
+  @impl true
+  defdelegate queue_elder_points(id, amount, week_start, rules, told), to: DbStore
 
   @impl true
   def add_account_currency(account_id, currency_id, amount, details) do

@@ -56,6 +56,18 @@ defmodule BezgelorWorld.Quest.Store do
               {:ok, map()} | {:error, term()}
 
   @doc """
+  `add_elder_points/4` for a kill: queued, so the caller never waits for it. `told` gets what it returned once it
+  is stored, in another process; nothing when it could not be stored.
+  """
+  @callback queue_elder_points(
+              character_id :: integer(),
+              amount :: non_neg_integer(),
+              week_start :: DateTime.t(),
+              rules :: BezgelorCore.ElderPoints.rules(),
+              told :: (map() -> term())
+            ) :: :ok
+
+  @doc """
   Add `amount` of an account currency (AccountCurrencyType id) to the account:
   the new balance and the packets telling the client. `details` is stored with
   the balance change.

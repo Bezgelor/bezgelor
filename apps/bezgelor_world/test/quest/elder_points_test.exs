@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Quest.ElderPointsStore do
   defdelegate save_experience(id, xp, level, rest), to: DbStore
   @impl true
   defdelegate add_account_currency(account_id, currency_id, amount, details), to: DbStore
+  @impl true
+  defdelegate queue_elder_points(id, amount, week_start, rules, told), to: DbStore
 
   @impl true
   def add_currency(id, type, amount) do
@@ -240,12 +242,44 @@ defmodule BezgelorWorld.Quest.ElderPointsTest do
     assert gain(out).gained == 1_050
   end
 
-  test "a GM's grant gives none, and a kill none yet", %{id: id} do
-    for reason <- [@cheat, @kill] do
-      assert {_info, []} = PlayerQuests.grant_xp(info(id), 1_000, reason)
-    end
-
+  test "a GM's grant gives none", %{id: id} do
+    assert {_info, []} = PlayerQuests.grant_xp(info(id), 1_000, @cheat)
     assert balance(id) == %{points: 0, weekly: 0}
+  end
+
+  test "the experience bonuses count for a kill's points too", %{id: id} do
+    me = Map.put(info(id), :xp_bonus, 0.05)
+    assert {^me, []} = PlayerQuests.kill_elder_points(me, 1_000)
+    assert balance(id) == %{points: 1_050, weekly: 1_050}
+  end
+
+  # A level 50 player in a zone that scales them down: the kill's experience for the scaled level.
+  test "the experience of a kill below the cap is points for a level 50 character, told once stored",
+       ctx do
+    me = Map.merge(info(ctx.id), %{connection: self(), xp_bonus: 0.05})
+    set_week(ctx.id, ctx.limit - ctx.per_gem)
+
+    # Nothing yet from the zone, which does not wait for the database.
+    assert {^me, []} = PlayerQuests.grant_xp(me, ctx.per_gem, @kill)
+    assert balance(ctx.id) == %{points: 0, weekly: ctx.limit}
+    assert gems(ctx.id) == 1
+
+    # In this order: the points, the gem total, the limit.
+    sent = for _ <- 1..3, do: assert_receive({:"$gen_cast", {:send_packet, _, _}})
+
+    assert [
+             server_elder_points: data,
+             server_combat_reward: _,
+             server_elder_points_limit_reached: _
+           ] =
+             for({_, {_, name, data}} <- sent, do: {name, data})
+
+    assert gain([{:player, :server_elder_points, data}]).gained == ctx.per_gem
+
+    # At the limit: nothing gained, nothing told.
+    PlayerQuests.grant_xp(me, 1_000, @kill)
+    assert balance(ctx.id) == %{points: 0, weekly: ctx.limit}
+    refute_receive {:"$gen_cast", _}, 50
   end
 
   # A small real world without creature spawns.

@@ -61,6 +61,13 @@ defmodule BezgelorWorld.Quest.MemoryStore do
     {:ok, Map.put(earned, :elder_gems, gems)}
   end
 
+  @impl true
+  def queue_elder_points(character_id, amount, week_start, rules, told) do
+    {:ok, earned} = add_elder_points(character_id, amount, week_start, rules)
+    told.(earned)
+    :ok
+  end
+
   # Account balances are kept per account under {:account, id} (no packets from the
   # account layer here: the grant packet is built directly).
   @impl true

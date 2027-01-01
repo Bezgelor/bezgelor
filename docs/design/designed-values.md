@@ -7387,8 +7387,12 @@ docs/research/2026-10-14-death-and-flavour.md.
   - The week is the server's weekly reset (`config :bezgelor_world, :instance_reset`).
   - Points past the limit are lost. The client's text says they become cash; no source
     for the rate was found.
-  Kills give none yet. Where: `BezgelorWorld.ElderPoints`,
-  `BezgelorWorld.Zone.PlayerQuests` (`earn_elder_points/4`),
+  - A kill gives what `KillExperience.for_kill/4` would give a player who could still gain experience, level 49's
+    span standing in for the one the cap has not. In an adventure it goes by the creature's rank, as experience does,
+    while the guild's influence for the same kill keeps the creature's own XpMultiplier. A level 50 player whom a zone
+    scales down gets the experience of the scaled level. Every player credited with the kill gets all of it.
+  Where: `BezgelorWorld.ElderPoints`, `BezgelorWorld.KillExperience.for_elder_points/4`,
+  `BezgelorWorld.Zone.PlayerQuests` (`earn_elder_points/4`, `kill_elder_points/2`),
   `BezgelorDb.Inventory.add_elder_points/4`. Status: designed.
 - **Level cap 50** (XpPerLevel); no signature (subscriber) XP bonus. Where:
   `quest/experience.ex` `@max_level`. Status: NF-default.

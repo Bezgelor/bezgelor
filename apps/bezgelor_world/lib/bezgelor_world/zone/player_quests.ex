@@ -2598,12 +2598,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   Experience that counts for the guild's influence only: a kill by a player at the level cap
-  (`KillExperience.for_guild/3`). The player gains nothing and is told nothing.
+  (`KillExperience.for_guild/3`). The player gains nothing by it and is told nothing: their Elder Points
+  are `kill_elder_points/2`.
   """
   @spec guild_experience(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
   def guild_experience(info, amount, reason) do
     earn_influence(info, with_bonus(info, amount, reason), reason)
     {info, []}
+  end
+
+  @doc """
+  The Elder Points of a kill by a player at the level cap (`KillExperience.for_elder_points/4`), with the
+  bonuses to experience. They are saved behind the fight, and the client is told once they are.
+  """
+  @spec kill_elder_points(map(), non_neg_integer()) :: {map(), outbound()}
+  def kill_elder_points(info, amount) do
+    level = Map.get(info.character, :level) || 1
+    amount = with_bonus(info, amount, @xp_reason_kill_creature)
+    {info, earn_elder_points(info, level, amount, @xp_reason_kill_creature)}
   end
 
   # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
@@ -2658,9 +2670,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # Elder Points instead of experience at the level cap (`BezgelorWorld.ElderPoints`), not for a GM's grant.
-  # A kill doesn't come here at the cap (`guild_experience/3`), except one in a zone that scales the player down.
+  # A kill's are queued on the character's writer, as a fight must not wait for the database: nothing to send yet.
+  # (It comes from `kill_elder_points/2`, or from `grant_xp/3` where the zone scales a level 50 player down.)
+  defp earn_elder_points(info, level, amount, @xp_reason_kill_creature) when level >= @max_level and amount > 0 do
+    with id when is_integer(id) <- character_id(info),
+         %{} = rules <- ElderPoints.rules() do
+      told = &ElderPoints.told(id, Map.get(info, :connection), &1)
+      Store.impl().queue_elder_points(id, amount, ElderPoints.week_start(), rules, told)
+    end
+
+    []
+  end
+
   defp earn_elder_points(info, level, amount, reason)
-       when level >= @max_level and amount > 0 and reason not in [@xp_reason_cheat, @xp_reason_kill_creature] do
+       when level >= @max_level and amount > 0 and reason != @xp_reason_cheat do
     with id when is_integer(id) <- character_id(info),
          %{} = rules <- ElderPoints.rules() do
       case Store.impl().add_elder_points(id, amount, ElderPoints.week_start(), rules) do

@@ -87,6 +87,18 @@ defmodule BezgelorWorld.KillExperience do
     worth(creature_id, creature_level - player_level, creature_level, span, world_id) > 0
   end
 
+  @doc """
+  Elder Points a player at the level cap earns for a kill in `world_id` (`BezgelorWorld.ElderPoints`): what
+  `for_kill/4` gives others, by the same rules (in an adventure the creature's rank counts, not its own
+  XpMultiplier, unlike in `for_guild/3`), with the span of level 49 for the next level the cap has not.
+  """
+  @spec for_elder_points(non_neg_integer() | nil, pos_integer(), pos_integer(), non_neg_integer() | nil) ::
+          non_neg_integer()
+  def for_elder_points(creature_id, creature_level, player_level, world_id) do
+    span = level_span(min(player_level, @max_level - 1))
+    worth(creature_id, creature_level - player_level, creature_level, span, world_id)
+  end
+
   @doc "Is `level` the level cap, where nothing gives experience any more?"
   @spec capped?(pos_integer()) :: boolean()
   def capped?(level), do: level >= @max_level

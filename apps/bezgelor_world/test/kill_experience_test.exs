@@ -157,6 +157,24 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert KillExperience.for_kill(999_999_999, 3, 3) == 0
   end
 
+  # Player level 50. The guild's influence counts the same kill, except in an adventure.
+  test "Elder Points of a kill at the cap: what the guild counts, but by the creature's rank in an adventure" do
+    for level <- [47, 50, 54] do
+      points = KillExperience.for_elder_points(@snowstalker, level, 50, nil)
+      assert points > 0
+      assert points == KillExperience.for_guild(@snowstalker, level, 50)
+    end
+
+    assert KillExperience.for_elder_points(@snowstalker, 46, 50, nil) == 0
+    assert KillExperience.for_elder_points(999_999_999, 50, 50, nil) == 0
+    assert KillExperience.for_elder_points(nil, 50, 50, nil) == 0
+
+    # Overbot in Crimelords of Whitevale: 25 by his rank, 10 of his own.
+    own = KillExperience.for_guild(23_809, 50, 50)
+    assert KillExperience.for_elder_points(23_809, 50, 50, nil) == own
+    assert_in_delta KillExperience.for_elder_points(23_809, 50, 50, 1323) / own, 2.5, 0.001
+  end
+
   test "gives?/4 at the level cap uses level 49's span" do
     assert KillExperience.gives?(@snowstalker, 50, 50, nil)
     refute KillExperience.gives?(@snowstalker, 46, 50, nil)

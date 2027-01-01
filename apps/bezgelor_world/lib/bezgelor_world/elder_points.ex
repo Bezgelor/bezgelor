@@ -7,6 +7,8 @@ defmodule BezgelorWorld.ElderPoints do
     * **The week** starts at the server's weekly reset (`BezgelorWorld.Instances.Rules.reset_at/2`).
     * **A GM's grant** (ExpReason 1) gives none.
 
+    * **A kill** gives what `BezgelorWorld.KillExperience.for_elder_points/4` says.
+
   The sum is `BezgelorCore.ElderPoints`; points and gems are saved together
   (`BezgelorDb.Inventory.add_elder_points/4`). Rested points, the Signature bonus and the cash past the
   limit are not given yet.
@@ -14,6 +16,8 @@ defmodule BezgelorWorld.ElderPoints do
 
   alias BezgelorCore.WallClock
   alias BezgelorData.Store
+
+  alias BezgelorProtocol.{Connection, PacketWriter}
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatReward,
@@ -62,6 +66,28 @@ defmodule BezgelorWorld.ElderPoints do
         else: []
       ) ++
       if(earned.limit_reached, do: [%ServerElderPointsLimitReached{}], else: [])
+  end
+
+  @doc """
+  A kill's points are stored (`BezgelorWorld.Quest.Store.queue_elder_points/5`): tell the player, on `connection`
+  (nil: nobody to tell), and the event stream of the gems.
+  """
+  @spec told(integer(), pid() | nil, map()) :: :ok
+  def told(character_id, connection, earned) do
+    if connection do
+      for %module{} = packet <- packets(earned) do
+        {:ok, writer} = module.write(packet, PacketWriter.new())
+        Connection.send_packet(connection, module.opcode(), PacketWriter.to_binary(writer))
+      end
+    end
+
+    BezgelorWorld.EconomyEvents.currency(
+      character_id,
+      @elder_gems,
+      earned.gems,
+      earned.elder_gems,
+      :kill
+    )
   end
 
   @doc """

@@ -26,6 +26,8 @@ defmodule BezgelorWorld.Quest.FlakyStore do
   @impl true
   def add_currency(id, type, amount), do: (maybe_fail(:add_currency) || DbStore.add_currency(id, type, amount))
   @impl true
+  defdelegate queue_elder_points(id, amount, week_start, rules, told), to: DbStore
+  @impl true
   def add_elder_points(id, amount, week_start, rules),
     do: (maybe_fail(:add_elder_points) || DbStore.add_elder_points(id, amount, week_start, rules))
   @impl true
