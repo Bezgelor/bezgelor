@@ -75,7 +75,7 @@ Shared pieces (this batch):
   a Proxy to Moment of Opportunity with a **15 s delay**; the pipeline cast every Proxy at once, so the Vulnerable window and
   A Foul Wind Blows came in the first seconds of the wind (the safe wedge behind him was gassed at 2 s). A creature that opts
   in has its delayed Proxies cast after the delay (`{:delayed_cast, ms, request}`); only King Plush opts in, because the
-  earlier modules sequence such chains themselves (#303 for the rest).
+  earlier modules sequence such chains themselves (#303 for the rest). Since #303 every creature waits and the flag is gone.
 * **Renhakul's two table differences**: his kill objective 5120 is of type 1 ("Kill ..."), the others type 0 ("Defeat ..."),
   and his arrival countdown is 300 s; `EncounterSpec.world_boss/3` takes either type, `lifecycle(.., countdown_ms=300000)`
   writes the five minutes, `wb_scripts_events.py` the matching event definition.

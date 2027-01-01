@@ -45,8 +45,12 @@ defmodule Bezgelor.Events do
 
   def emit(name, attrs) when is_atom(name) do
     case Taxonomy.fetch(name) do
-      nil -> unknown(name)
-      entry -> dispatch(entry, attrs |> Map.new() |> fill())
+      nil ->
+        unknown(name)
+
+      entry ->
+        attrs = attrs |> Map.new() |> fill()
+        defer(fn -> dispatch(entry, attrs) end)
     end
 
     :ok
@@ -58,6 +62,44 @@ defmodule Bezgelor.Events do
   end
 
   def emit(_name, _attrs), do: :ok
+
+  @held :bezgelor_events_held
+
+  @doc """
+  Run `fun` and keep back what it announces: the events it emits, and whatever other code hands to `defer/1`.
+  Returns `{result, announce}`; call `announce.()` once what `fun` did is certain (its database transaction has
+  committed), and drop it otherwise. Nothing is announced when `fun` raises.
+  """
+  @spec hold((-> result)) :: {result, (-> :ok)} when result: var
+  def hold(fun) do
+    outer = Process.put(@held, [])
+
+    try do
+      result = fun.()
+      held = Enum.reverse(Process.get(@held, []))
+      {result, fn -> Enum.each(held, &announce/1) end}
+    after
+      if outer, do: Process.put(@held, outer), else: Process.delete(@held)
+    end
+  end
+
+  # One that fails does not stop the others.
+  defp announce(fun) do
+    fun.()
+  rescue
+    error -> Logger.warning("[Events] a held event failed: #{Exception.message(error)}")
+  end
+
+  @doc "Run `fun` now, or, inside `hold/1`, when what is held is announced."
+  @spec defer((-> term())) :: :ok
+  def defer(fun) do
+    case Process.get(@held) do
+      nil -> fun.()
+      held -> Process.put(@held, [fun | held])
+    end
+
+    :ok
+  end
 
   defp dispatch(%{tier: :event} = entry, attrs) do
     telemetry(entry, attrs)

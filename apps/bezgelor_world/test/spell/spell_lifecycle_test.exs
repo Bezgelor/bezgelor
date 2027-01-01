@@ -93,8 +93,8 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
       assert {_, []} = Caster.finish_due(caster, cast_id, fn _ -> :none end, 1_000)
     end
 
-    # "Polymorph to splorg" (47545): its Disguise row comes 500 ms late (sent at once: the client takes that long to show
-    # it), and here it is the only aura that lands.
+    # "Polymorph to splorg" (47545): its Disguise row comes 500 ms late, and here it is the only aura that lands. A combat
+    # polymorph's look is not sent early (`AuraEffects.combat_polymorph?/1`): its flash plays first.
     test "a cast whose look comes late waits for it to land, and then for the look" do
       unit = Map.put(@unit, :entity_type, 20)
       request = %{spell4_id: 47_545, user_initiated: false}
@@ -102,10 +102,11 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
       cast_id = start(actions)
       {caster, actions} = Caster.execute(caster, cast_id, unit, 1_000)
 
-      assert [{0, %{cast_id: ^cast_id, disguise: 32_327}}] =
+      assert [{500, %{cast_id: ^cast_id, disguise: 32_327}}] =
                for({:impact, ms, _, [{:apply_aura, _, aura}], _} <- actions, do: {ms, aura})
 
-      assert {:schedule_finish, 500, ^cast_id} = List.last(actions)
+      # A tenth of a second after the look has landed, so that the Finish finds it on its unit.
+      assert {:schedule_finish, 600, ^cast_id} = List.last(actions)
       assert %{^cast_id => %{aura_targets: targets}} = Caster.finishing(caster)
       assert targets == [unit.guid]
     end
@@ -166,6 +167,11 @@ defmodule BezgelorWorld.Spell.SpellLifecycleTest do
     test "Web Slinging ends as the player takes off, not with its flight" do
       {:ok, web_slinging} = BezgelorData.Store.get(:spells, 61_382)
       assert Caster.finish_hold(web_slinging) == 0
+    end
+
+    test "a Land Mine's cast ends as the mine leaves, not with the flight of whom it threw" do
+      {:ok, land_mine} = BezgelorData.Store.get(:spells, 39_279)
+      assert Caster.finish_hold(land_mine) == 900
     end
 
     test "a cast waits for the casts it proxied: Leap's chain finishes after the landing, last first" do

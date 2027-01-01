@@ -2,7 +2,7 @@ defmodule BezgelorProtocol.ClientOracle.ClientEntityCommandPacketsTest do
   @moduledoc """
   ClientEntityCommand (0x0637) against the client's own reader for that message (unpack
   function 0x1400b06f0; 0x0637 is registered in both directions). Each command kind the server
-  only steps over is followed by a SetPosition and a SetState: the client must read the whole
+  only steps over, and the velocity's and the default state's, is followed by a SetPosition and a SetState: the client must read the whole
   payload, every bit, and our reader must find the position after the command.
   """
   use ExUnit.Case, async: true
@@ -28,7 +28,7 @@ defmodule BezgelorProtocol.ClientOracle.ClientEntityCommandPacketsTest do
     |> PacketWriter.to_binary()
   end
 
-  for kind <- [4, 5, 6, 7, 16, 17, 20, 23, 28] do
+  for kind <- [4, 5, 6, 7, 8, 10, 16, 17, 20, 23, 26, 28] do
     test "kind #{kind}: the client reads it at our width, and our reader finds the position after it" do
       payload = payload(&ClientPackets.movement_command(&1, unquote(kind)))
 

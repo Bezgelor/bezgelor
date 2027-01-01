@@ -141,14 +141,21 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
     )
   end
 
-  test "the interrupt AMPs listen on their triggers; the Esper's On Start row does not" do
-    rows = [{59_033, 141_649, 236}, {57_346, 136_904, 236}, {61_174, 148_824, 206}, {61_174, 199_229, 156}]
+  test "the interrupt AMPs and the Esper's On Start row listen on their triggers" do
+    rows = [
+      {59_033, 141_649, 236},
+      {57_346, 136_904, 236},
+      {61_174, 148_824, 206},
+      {75_261, 194_025, 206},
+      {61_174, 199_229, 156}
+    ]
 
     for {spell4, row, trigger} <- rows do
       assert Procs.listens?(%{spell4_id: spell4, effect_id: row, proc: %{trigger: trigger}}), "row #{row}"
     end
 
-    refute Procs.listens?(%{spell4_id: 75_261, effect_id: 194_025, proc: %{trigger: 206}})
+    # 206 opens to the Esper's passive, 156 does not.
+    refute Procs.listens?(%{spell4_id: 75_261, effect_id: 194_025, proc: %{trigger: 156}})
   end
 
   test "Concerted Effort: a creature's stun that interrupts a cast fires it; a stun with no cast does not", ctx do

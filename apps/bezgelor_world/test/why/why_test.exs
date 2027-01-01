@@ -557,6 +557,19 @@ defmodule BezgelorWorld.WhyTest do
                ~r/^Conservationist Caius is hidden from you until you finish ".+" in 'Delivering the Bad News'\.$/
     end
 
+    test "a unit that stands there for one step only: before the step, and once it is done" do
+      # RIX by Security Terminal Beta (42367, gate 13626: the second step of "Artificial Mastermind" 7212 is the current one)
+      log = &QuestLog.new([%{id: 7212, state: 1, objectives: &1}])
+
+      assert Hidden.sentence(42_367, "RIX", log.([0, 0, 0, 0])) =~
+               ~r/^RIX is hidden from you until you reach .+'Artificial Mastermind'\.$/
+
+      assert Hidden.sentence(42_367, "RIX", log.([1, 0, 0, 0])) == nil
+
+      assert Hidden.sentence(42_367, "RIX", log.([1, 1, 1, 0])) =~
+               ~r/^RIX is hidden from you while you have done .+'Artificial Mastermind'\.$/
+    end
+
     test "a hidden target is explained" do
       target = creature(%{guid: 7, creature_id: @artemis_after, name: "Artemis Zin", faction: 0})
 

@@ -76,7 +76,8 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair.Aethros do
        {:auto_attack, :self, false},
        {:hold, :self, 120_000},
        {:yell, :self, "Aethros starts to dissipate!"},
-       {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: :gusts, aggro: true}},
+       # (two Air Shifts a fight: those Gusts give experience, once in a run)
+       {:spawn, id, {:around, :self, 15.0}, %{count: @gusts, tag: :gusts, aggro: true, experience: 2 * @gusts}},
        {:signal, :map, :gusts_spawned, nil}
      ], %{state(ctx) | stage: :gusts}}
   end

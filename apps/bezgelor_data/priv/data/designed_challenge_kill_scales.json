@@ -117,6 +117,27 @@
    "weight_per_count": 0.525,
    "provenance": "derived",
    "basis": "Retail recording: FlamingGnats, 2018-10-30, https://www.youtube.com/watch?v=vMWZsFVgT8c&t=836. The HUD showed 16% of bronze on two Derelict Silo Squirgs (Fodder, levels 33 and 34) at once, 32% on an Overseer (Grunt), 39% on another Squirg. Of the scales tried in steps of 0.005, 0.505 to 0.55 give the last two, with 12% for the first."
+  },
+  {
+   "id": 1127,
+   "name": "Poaching Pumera",
+   "weight_per_count": 0.425,
+   "provenance": "derived",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=tnZoecPCL4U&t=596. The HUD showed 33% of bronze on a Frostpaw Wildcat (Challenger), 51% and 68% on two Pouncers (Grunt), bronze and 1% of silver on a Wildcat, 55% on a Stalker (Superior), 88% on a Wildcat, silver and 42% of gold on Snowstalker (Superior), 61% and 79% on two Pouncers. Of the scales tried in steps of 0.005, 0.425 comes nearest: the Challengers and Grunts fit within 3 points, a Superior gives 7 to 10 points more than the recording shows. With it gold comes one kill before the recording's (96%, then gold)."
+  },
+  {
+   "id": 1128,
+   "name": "Coastal Killers",
+   "weight_per_count": 0.605,
+   "provenance": "derived",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=8el4EJT0Tzo&t=1035. The HUD showed 33% of bronze on Pudge the Engorged (Superior), 42% on a Snowfrosted Glug (Minion), 59% on two more, 84% on a Coldwater Icetusk (Challenger), 93% on a Glug, bronze and 1% of silver on a Glug, 65% on a Goregut (Superior) and an Icetusk, 85% on a Slug (Challenger), silver and 27% of gold on a Goregut, 69% on a Goregut, 93% on an Icetusk, gold on a Glug. Of the scales tried in steps of 0.005, 0.605 comes nearest, 13 points off in all."
+  },
+  {
+   "id": 1130,
+   "name": "Moving Mountains",
+   "weight_per_count": 0.45,
+   "provenance": "derived",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=P-fFi40lxeY&t=3261. The HUD showed 53% of bronze on Rimetusk (Superior). Of the scales tried in steps of 0.005, 0.44 to 0.46 give it. A second recording, https://www.youtube.com/watch?v=8el4EJT0Tzo&t=2183, shows less for a kill (about 25% for a Challenger, 42% for a Superior), which is a scale near 0.6; other players took part in it, and why the two differ is not known."
   }
  ]
 }

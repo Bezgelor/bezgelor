@@ -31,9 +31,10 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
 
   alias BezgelorProtocol.PacketWriter
 
-  @doc "Write a count(8)-prefixed TargetInfo list."
-  def write_target_infos(writer, targets) do
-    Enum.reduce(targets, PacketWriter.write_bits(writer, length(targets), 8), &write_target/2)
+  @doc "Write a count-prefixed TargetInfo list (`count_bits`, 8 unless a caller such as SpellInit asks for 32)."
+  @spec write_target_infos(PacketWriter.t(), [map()], pos_integer()) :: PacketWriter.t()
+  def write_target_infos(writer, targets, count_bits \\ 8) do
+    Enum.reduce(targets, PacketWriter.write_bits(writer, length(targets), count_bits), &write_target/2)
   end
 
   defp write_target(t, writer) do
@@ -93,7 +94,7 @@ defmodule BezgelorProtocol.Packets.World.SpellTargetInfo do
 
   # A Multi-Hit rides on the hit as its one additional result (AdditionalEffectResult): the
   # client's seven amounts and a 3-bit result (2, a plain Multi-Hit). The extra hit does not
-  # heal, use the shield or glance (`DamageCalculator`): those stay 0 unless the map has them.
+  # heal or glance, and uses the shield of a creature only (`DamageCalculator`): those stay 0 unless the map has them.
   defp write_additional(writer, %{multi_hit: %{} = multi}) do
     writer
     |> PacketWriter.write_bits(1, 8)

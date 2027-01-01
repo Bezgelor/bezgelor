@@ -9,7 +9,7 @@ defmodule BezgelorWorld.E2E.WorldLoginSuspensionTest do
 
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorDb.Schema.AccountSuspension
-  alias BezgelorProtocol.TcpListener
+  alias BezgelorProtocol.{ConnectionLimits, TcpListener}
   alias BezgelorWorld.TestClient
 
   @moduletag :database
@@ -56,37 +56,45 @@ defmodule BezgelorWorld.E2E.WorldLoginSuspensionTest do
   defp days_from_now(days),
     do: DateTime.utc_now() |> DateTime.add(days * 86_400) |> DateTime.truncate(:second)
 
-  defp sign_in(ctx) do
+  defp hello(ctx, key \\ nil) do
     ctx.port
     |> TestClient.connect()
-    |> TestClient.hello_realm(ctx.account.id, ctx.key, ctx.email)
-    |> TestClient.send_packet(:client_character_list, <<>>)
+    |> TestClient.hello_realm(ctx.account.id, key || ctx.key, ctx.email)
   end
 
-  # A refused sign-in is answered as a wrong key is: no character list (the world auth handler does
-  # not switch to the session key's encryption, so nothing the client sends next is understood).
+  # A refused sign-in ends the connection, for a suspended account as for a wrong key. The client
+  # sends ClientHelloRealm inside ClientEncrypted, as `TestClient` does. The time is well below the
+  # one a connection has to sign in, which would close it too.
   defp refused?(client) do
-    {client, packets} = TestClient.collect(client, 3_000)
-    TestClient.close(client)
-    not Enum.any?(packets, fn {opcode, _} -> opcode == :server_character_list end)
+    assert ConnectionLimits.get(:game, :auth_deadline_ms) > 10_000
+    TestClient.closed_by_server?(client, 5_000)
   end
 
   test "a banned account is refused", ctx do
     suspend(ctx.account, days_from_now(0), nil)
 
-    assert refused?(sign_in(ctx))
+    assert refused?(hello(ctx))
   end
 
   test "a suspended account is refused", ctx do
     suspend(ctx.account, days_from_now(0), days_from_now(1))
 
-    assert refused?(sign_in(ctx))
+    assert refused?(hello(ctx))
+  end
+
+  test "a wrong session key is refused", ctx do
+    assert refused?(hello(ctx, :crypto.strong_rand_bytes(16)))
   end
 
   test "an account whose suspension has ended gets its character list", ctx do
     suspend(ctx.account, days_from_now(-2), days_from_now(-1))
 
-    {client, _list} = TestClient.expect(sign_in(ctx), :server_character_list)
+    {client, _list} =
+      ctx
+      |> hello()
+      |> TestClient.send_packet(:client_character_list, <<>>)
+      |> TestClient.expect(:server_character_list)
+
     TestClient.close(client)
   end
 end

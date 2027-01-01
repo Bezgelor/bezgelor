@@ -15,7 +15,7 @@ it.
 
 * A Steam Deck with the default SteamOS. Nothing below changes the read-only system files, uses `pacman` or needs
   a sudo password. Everything goes in your home folder, which SteamOS updates leave in place.
-* About 20 GB of free space: about 14 GB for the client, the rest for Proton and the Wine prefix. The client can
+* About 35 GB of free space: about 30 GB for the client, the rest for Proton and the Wine prefix. The client can
   go on a microSD card (see [Storage](#storage)).
 * Your WildStar client folder, the one that contains `Client64/WildStar64.exe`.
 * The server address. The commands below use `bezgelor.com`; for another server, put its address in its place.
@@ -44,7 +44,7 @@ An installer script for this platform is planned. Until then, the steps are manu
 
    ```bash
    cd ~/bezgelor
-   git clone https://github.com/jrimmer/bezgelor.git src
+   git clone https://github.com/Bezgelor/bezgelor.git src
    ```
 
    Without git, download the repository as a ZIP file in the browser and unpack it so that
@@ -158,7 +158,7 @@ Notes:
 ## Storage
 
 * **Internal storage** is the simplest choice and loads fastest. On the 64 GB model, check the free space: the
-  client takes about 14 GB and Proton and the prefix a few GB more.
+  client takes about 30 GB, and Proton and the prefix a few GB more.
 * **microSD** works for the client, because the script only reads it (the install folder in the prefix is a
   symlink to the client). Mount the card in Desktop Mode (Dolphin, select the card; it mounts under
   `/run/media/<name or deck>/...`) and set `WILDSTAR_CLIENT_DIR` to the folder there, both in the step 6 command

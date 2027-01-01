@@ -1,16 +1,12 @@
 defmodule BezgelorWorld.Script.ArrivalShipTest do
   @moduledoc """
-  The Veteran arrivals show no ship already landed (owner report: an Exile who chose Veteran
-  saw "a ship already landed and your ship takes its place" in the landing cutscene).
+  The ships of the Veteran arrivals are there when the landing cutscene is over.
 
-  Everstar Grove (Exile Aurin, Mordesh): the map has the landed Aurin ship as a prop of its own
-  (3349258, Cine_EverstarGrove_AurinArrival_collision, a textured copy of the arrival ship whose
-  Default_Stand is the arrival's last frame), and the capture has a unit on it, "GC035 - Aurin
-  Arrival - Aurin Ship" (48242), without the ActivePropId that makes the client draw the unit in
-  its place. The arrival cinematic hides every world unit (ServerCinematicActorVisibility, unit 0)
-  while its own 48242 lands, but a prop is not a unit: the map's landed ship stayed in view under
-  the landing one. Bound (`BezgelorWorld.PropBindings`), the landed ship is the unit, hidden for
-  the cinematic and there after it.
+  Everstar Grove (Exile Aurin, Mordesh): the landed Aurin ship is the captured unit "GC035 - Aurin
+  Arrival - Aurin Ship" (48242, display 29364), without an ActivePropId. It stands on a prop of the
+  map (3349258, Cine_EverstarGrove_AurinArrival_collision), which is the ship's solid shape: the
+  client draws none of its parts. A unit sent with an ActivePropId gets its prop's model in place of
+  its own, so bound to that prop the ship was invisible, and the player walked into it (player report).
 
   Northern Wilds (Exile Human, Granok): the landed drop pod (13649) is bound to the map's pod
   prop by the capture, and the cinematic puts it in AP_State0_Idle (visual effect 7913; a viewer
@@ -20,7 +16,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorCore.Zone
+  alias BezgelorCore.{EntityClock, Zone}
   alias BezgelorProtocol.{CreatureView, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Scripts.{EverstarGroveMapScript, NorthernWildsMapScript}
@@ -31,6 +27,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
 
   @aurin_ship 48_242
   @aurin_ship_at {-773.2515, -904.217, -2269.524}
+  @aurin_ship_display 29_364
   @aurin_ship_prop 3_349_258
 
   @drop_pod 13_649
@@ -43,9 +40,17 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     data
   end
 
-  defp with_prop(unit, prop) do
-    {:ok, writer} = ServerEntityCreate.write(%{ServerEntityCreate.from_creature(unit) | active_prop_id: prop}, PacketWriter.new())
+  defp with_prop(unit, prop, time) do
+    {:ok, writer} = ServerEntityCreate.write(%{ServerEntityCreate.from_creature(unit) | active_prop_id: prop, time: time}, PacketWriter.new())
     PacketWriter.to_binary(writer)
+  end
+
+  # Is the unit sent with this ActivePropId? A create carries the clock (ms) of its making, so the two are
+  # compared at a time between just before and just after it was made.
+  defp sent_with_prop?(unit, prop) do
+    before = EntityClock.now()
+    data = sent(unit)
+    Enum.any?(before..EntityClock.now()//1, &(with_prop(unit, prop, &1) == data))
   end
 
   defp arrive(world_id, script, race) do
@@ -78,11 +83,11 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     end
   end
 
-  test "Everstar Grove: the landed Aurin ship is drawn in place of the map's ship prop, so the arrival hides it" do
+  test "Everstar Grove: the landed Aurin ship is sent with its own model, not bound to the map's undrawn prop" do
     {zone, _guid} = arrive(990, EverstarGroveMapScript, @aurin)
     packets = cinematic()
 
-    # Every world unit hidden (unit 0, not players only) while the cinematic's own ship lands.
+    # The players are hidden by the cinematic (unit 0), and the landed ship by the map script (MapScriptsTest).
     assert {:server_cinematic_actor_visibility, <<0::little-32, 0::little-32, 1>>} in packets
 
     assert [{unit_id, @aurin_ship}] =
@@ -90,10 +95,14 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
 
     assert unit_id >= 0x4000_0000
 
-    # The world's landed ship: a unit bound to the map's ship prop, which it replaces.
+    # The world's landed ship: a unit with its own display, and no ActivePropId.
     assert [ship] = creatures_of(zone, @aurin_ship, @aurin_ship_at, 0.5)
-    assert sent(ship) == with_prop(ship, @aurin_ship_prop), "48242 is not bound to the map's landed ship #{@aurin_ship_prop}"
-    refute sent(ship) == with_prop(ship, 0)
+    assert ship.entity.display_info == @aurin_ship_display
+
+    refute sent_with_prop?(ship, @aurin_ship_prop),
+           "48242 is bound to the map prop #{@aurin_ship_prop}, which the client does not draw: the ship is invisible"
+
+    assert sent_with_prop?(ship, 0)
   end
 
   test "Northern Wilds: the landed drop pod is bound to the map's pod prop and the arrival puts it in State0" do
@@ -103,7 +112,7 @@ defmodule BezgelorWorld.Script.ArrivalShipTest do
     assert {:server_cinematic_actor_visibility, <<0::little-32, 0::little-32, 1>>} in packets
 
     assert [pod] = creatures_of(zone, @drop_pod, @drop_pod_at, 0.5)
-    assert sent(pod) == with_prop(pod, @drop_pod_prop)
+    assert sent_with_prop?(pod, @drop_pod_prop), "the drop pod is not bound to the map's pod #{@drop_pod_prop}"
 
     assert {7913, pod.entity.guid} in visual_effects(packets),
            "no visual effect 7913 (AP_State0_Idle) on the drop pod #{pod.entity.guid}"

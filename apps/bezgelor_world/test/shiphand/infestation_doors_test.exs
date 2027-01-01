@@ -75,6 +75,43 @@ defmodule BezgelorWorld.Shiphand.InfestationDoorsTest do
     refute open?(door(zone, 1_070_904)), "the Medical Bay's door waits for its panel"
   end
 
+  # Report 3124 stood at the shut airlock, 86 m past the start. "Proceed onto the cargo ship" (1005), which brings the
+  # vents, counted only inside a circle of 5 m round (0.03, 26.0), looked at once a second.
+  test "issue 2581: a player who is already at the airlock has boarded: the vents come and closing them opens it" do
+    zone = zone()
+    player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_714)
+    flush()
+    assert eventually(fn -> event(zone, @event) end, 3_000)
+    assert %{status: :active} = objective(zone, @event, 1005)
+
+    move(zone, player, {-1.3, -497.8, 97.6})
+    await_status(zone, @event, 1005, :succeeded)
+    await_status(zone, @event, 228, :active)
+    assert eventually(fn -> count_of(zone, 22_493) == 3 end, 5_000)
+
+    advance(zone, @event, 228, 3)
+    assert eventually(fn -> open?(door(zone, 1_070_889)) end, 5_000)
+    assert script_errors(zone) == []
+  end
+
+  # (the client's row of the step counts one player: PublicEventObjective 1005, count 1)
+  # {12.0, -499.0, 30.0} lies by the hall's wall, 12.7 m from the old circle's middle: who kept to the wall ran past it.
+  test "issue 2581: one player of a group boards for all by the hall's wall, while another is still at the start" do
+    zone = zone()
+    first = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_715)
+    _behind = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_716)
+    flush()
+    assert eventually(fn -> match?(%{members: 2}, event(zone, @event)) end, 3_000)
+    # (longer than one look: the place where a run starts is not aboard)
+    Process.sleep(1_200)
+    assert %{status: :active} = objective(zone, @event, 1005)
+
+    move(zone, first, {12.0, -499.0, 30.0})
+    await_status(zone, @event, 1005, :succeeded)
+    await_status(zone, @event, 228, :active)
+    assert script_errors(zone) == []
+  end
+
   test "the Medical Bay's door opens at its panel and shuts behind the group" do
     zone = zone()
     player = enter_sturdy(zone, connection(), position: wl(49_654), id: 7_713)

@@ -47,6 +47,7 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
 
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.Plot
 
   @challenge 743
   @strike_unit 42_365
@@ -121,8 +122,11 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
   @impl true
   def on_load(_ctx) do
     {[{:timer, :watch, watch_ms()}],
-     %{strikes: 0, storm_from: nil, boosted: MapSet.new(), next: nil}}
+     %{strikes: 0, storm_from: nil, boosted: MapSet.new(), runners: [], next: nil}}
   end
+
+  @impl true
+  def on_unload(ctx), do: Plot.aura_off(ctx, @challenge, @boost, Context.state(ctx).boosted)
 
   @impl true
   def on_activate(%{guid: player}, _unit, :activate, ctx) do
@@ -138,9 +142,17 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
   @impl true
   def on_timer({:started, player}, _data, ctx) do
     s = Context.state(ctx)
+    s = %{s | runners: [player | s.runners]}
 
     case Context.challenge(ctx, player, @challenge) do
       %{ends_at: ends_at} ->
@@ -156,7 +168,7 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
           do:
             {[survived, {:timer, :storm, first_strike_ms()}],
              %{s | storm_from: now(), strikes: 0}},
-          else: [survived]
+          else: {[survived], s}
 
       nil ->
         :ok
@@ -171,8 +183,10 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
 
   def on_timer(:storm, _data, ctx) do
     s = Context.state(ctx)
+    runners = Plot.runners(ctx, @challenge, s.runners)
+    s = %{s | runners: for(p <- runners, do: p.guid)}
 
-    with [_ | _] <- runners(ctx),
+    with [_ | _] <- runners,
          [_ | _] = units <- strike_units(ctx) do
       %{guid: unit} = Enum.random(units)
       {spell, cast_ms} = strike_spell(now() - (s.storm_from || now()))
@@ -191,7 +205,7 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
   def on_timer(:landed, _data, ctx) do
     s = Context.state(ctx)
 
-    case {runners(ctx), struck(s.strikes)} do
+    case {Plot.runners(ctx, @challenge, s.runners), struck(s.strikes)} do
       {[], _} ->
         :ok
 
@@ -201,26 +215,17 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
       {runners, :overload} ->
         Logger.debug("[Storm] the container overloaded on plot #{inspect(plot(ctx))}")
 
-        {Enum.flat_map(runners, &overloaded(&1, ctx)) ++ [{:remove_aura, :self, @charged}],
+        near = Enum.filter(runners, &(&1.alive? and Plot.on?(ctx, &1)))
+
+        {Enum.flat_map(near, &overloaded(&1, ctx)) ++ [{:remove_aura, :self, @charged}],
          %{s | strikes: 0}}
     end
   end
 
   def on_timer(:watch, _data, ctx) do
     s = Context.state(ctx)
-    area = area(ctx)
-
-    here =
-      for p <- Context.players(ctx),
-          p.alive?,
-          PlugChallenges.inside?(area, p.position),
-          into: MapSet.new(),
-          do: p.guid
-
-    gone = for guid <- MapSet.difference(s.boosted, here), do: {:remove_aura, guid, @boost}
-    come = for guid <- MapSet.difference(here, s.boosted), do: {:apply_aura, guid, @boost}
-
-    {gone ++ come ++ [{:timer, :watch, watch_ms()}], %{s | boosted: here}}
+    {boosts, here} = Plot.aura_here(ctx, @challenge, @boost, s.boosted)
+    {boosts ++ [{:timer, :watch, watch_ms()}], %{s | boosted: here}}
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
@@ -238,17 +243,6 @@ defmodule BezgelorWorld.Scripts.Housing.GroundingTheStorm do
     else
       _ -> [{:challenge, player, :fail, @challenge}]
     end
-  end
-
-  # The players on the plot who run the challenge.
-  defp runners(ctx) do
-    area = area(ctx)
-
-    for p <- Context.players(ctx),
-        p.alive?,
-        PlugChallenges.inside?(area, p.position),
-        Context.challenge(ctx, p.guid, @challenge) != nil,
-        do: p
   end
 
   defp strike_units(ctx) do

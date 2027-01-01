@@ -97,7 +97,7 @@
   },
   "Creature2OverrideProperties": {
    "name": "Creature2OverrideProperties",
-   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth and Stamina the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. XpMultiplier (131) is read for Combat challenge kills, on one retail recording (docs/design/designed-values.md, Challenges). The other properties (interrupt armor, move speed, recharge, regen, armor) are not yet checked.",
+   "meaning": "Per-creature UnitProperty2 values (creature2Id, unitPropertyIndex, unitPropertyValue; 15,365 rows, 5,864 creatures). For BaseHealth, Stamina, Armor (42) of 0, the shield's five properties (41, 175 to 178), interrupt armor (threshold 44, recharge time 45, recharge count 46) and XpMultiplier (131) the value replaces the creature's default as it stands, without the archetype, difficulty and tier multipliers. An own Armor above 0 is held: the one a retail log shows was not followed. A kill in an adventure pays by the default XpMultiplier. The other properties (move speed, regen) are not yet checked.",
    "status": "probable",
    "hypotheses": [
     {
@@ -124,20 +124,42 @@
      "note": "155 captured (creature, level, health) rows of overridden creatures; 1,200-health override creatures at level 38 have 3,937 = 1,200 + 14 x Stamina'"
     },
     {
+     "kind": "observation",
+     "source": "Jabbithole creature list (2014 to 2016), health and shield per creature",
+     "note": "228 creatures with their own ShieldCapacityMax are listed with that shield (docs/research/2026-12-22-creature-shields.md)"
+    },
+    {
+     "kind": "observation",
+     "source": "Jabbithole creature list (2014 to 2016), interrupt armor per creature",
+     "note": "402 of 439 entries of creatures with their own InterruptArmor_Threshold show that value, 72 the row's (docs/research/2026-12-22-interrupt-armor-overrides.md)"
+    },
+    {
+     "kind": "observation",
+     "source": "WildStar Logs, retail combat logs of Genetic Archives (e.g. https://www.wildstarlogs.com/reports/Ca3rRKhV8vf7cbyF#fight=2)",
+     "note": "Armor: creatures with an own 0 take 1.25 to 1.45 times the damage of creatures with the row's 4163 in the same fight (1.39 predicted); the Ultimate Symbiote (own 3000) takes the row's (docs/research/2026-12-22-creature-armor-overrides.md)"
+    },
+    {
      "kind": "client-table",
      "source": "Creature2OverrideProperties.tbl (client 1.7.8.16042), extracted to Creature2OverrideProperties.json",
      "note": "most common properties: 7 BaseHealth 2,539 rows, 8 health regen 1,782, 40 Stamina 1,244, 44 interrupt armor 1,190, 100 move speed 924"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035 and https://www.youtube.com/watch?v=bMhf3yv4yYI&t=1655",
+     "note": "XpMultiplier: a Dominion Ultrabot (Superior, own 0.4) paid 48 XP where a Challenger of its level paid 120; a Vishal-Dagh Alpha (Superior, own 0.4) weighed 0.4 in a Combat challenge (docs/research/2026-12-22-creature-xp-overrides.md)"
     }
    ],
    "consumers": [
-    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40)",
-    "BezgelorWorld.CreatureProperties.own_value/2 (131, by BezgelorWorld.Zone.PlayerChallenges.kill_weight/2)"
+    "BezgelorWorld.CreatureProperties (@verified_overrides: 7, 40, 41, 42 when 0, 44, 45, 46, 131, 175 to 178)",
+    "BezgelorWorld.CreatureProperties.own_value/2 (44, by BezgelorWorld.Zone.Creatures.with_table_armor/3)",
+    "BezgelorWorld.Zone.CreatureShield (41, 175 to 178)",
+    "BezgelorWorld.Zone.Creatures.with_table_armor/3 (44), recharge_armor/2 (45, 46)"
    ],
    "tests": [
     "apps/bezgelor_world/test/creature_properties_test.exs"
    ],
    "special_cases": [],
-   "next_experiment": "#240: check interrupt armor (-1 on most bosses), move speed and recharge against Dulfy's counts and video, then honour them."
+   "next_experiment": "#240: check move speed and regen against retail captures and video, then honour them; measure on video when a creature's interrupt armor starts to come back. Armor: a retail log of an adventure or of level 50 open-world creatures with an own value above 0 (Darkspur, Redmoon, Exile Tempest Refuge units) would test the rule beyond 0."
   }
  },
  "values_field": "UnitProperty2",

@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 API = 'https://discord.com/api/v10'
 PAGE = 1000
 MAX_RETRIES = 5
-USER_AGENT = 'DiscordBot (https://github.com/jrimmer/bezgelor, 1.0) bezgelor-discord-testers'
+USER_AGENT = 'DiscordBot (https://github.com/Bezgelor/bezgelor, 1.0) bezgelor-discord-testers'
 DEFAULT_ENV = os.path.expanduser('~/.config/bezgelor/discord-testers.env')
 DEFAULT_ROLE = 'PTR Tester'
 AUDIT_REASON = 'Bezgelor linked account sync'

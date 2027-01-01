@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.{Paths, Store}
+  alias BezgelorProtocol.Packets.World.{ServerEntityStandState, ServerPathSoldierHoldoutStatus}
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Zone.{Creatures, SpawnOverlap, VisibilityGates}
 
@@ -157,6 +158,22 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     assert without == []
   end
 
+  test "the burrows, the boss and the beacons of Burrowed Menace (1570, 1572) stand nowhere but where their holdout has them (#3920)", %{
+    worlds: worlds
+  } do
+    assert placed(worlds, 1421, [30_053, 44_497]) == []
+
+    for mission <- [1570, 1572], %{beacons: beacons, location: %{position: {x, _, z}}} = Paths.holdout(mission) do
+      standing = placed(worlds, 1421, beacons)
+      assert standing != []
+
+      for unit <- standing do
+        [a, _, c] = unit.position
+        assert :math.sqrt((x - a) ** 2 + (z - c) ** 2) < 5.0
+      end
+    end
+  end
+
   # Units as the zone holds them, by unit id.
   defp units(creature_ids) do
     for {id, i} <- Enum.with_index(creature_ids, 1),
@@ -212,7 +229,8 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
 
       state = %{
         done: false,
-        participants: MapSet.new(Map.keys(z.player_info)),
+        mission: 3077,
+        participants: MapSet.new(),
         plan: plan,
         wave: 0,
         mode: :initial_delay,
@@ -223,10 +241,52 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
         player = 100 + expected
         ctx = %BezgelorWorld.Script.Context{z: z, args: %{beacon: start}, state: state, now: 0}
 
-        assert [{:packet, ^player, %{unit_id: ^expected}}] =
-                 BezgelorWorld.Scripts.PathHoldout.on_signal({:join, player}, nil, ctx)
+        # Their own beacon unfolds, and their mission has begun.
+        assert {[
+                  {:packet, ^player, %ServerPathSoldierHoldoutStatus{unit_id: ^expected}},
+                  {:path_mission, ^player, 3077, :start},
+                  {:packet, ^player, %ServerEntityStandState{unit_id: ^expected, stand_state: 3}}
+                ], joined} = BezgelorWorld.Scripts.PathHoldout.on_signal({:join, player}, nil, ctx)
+
+        assert joined.participants == MapSet.new([player])
+
+        # Pressed again, the status alone.
+        assert [{:packet, ^player, %ServerPathSoldierHoldoutStatus{unit_id: ^expected}}] =
+                 BezgelorWorld.Scripts.PathHoldout.on_signal({:join, player}, nil, %{ctx | state: joined})
       end
     end
+
+    test "a Soldier who leaves the area has the box again, the one who stays keeps the standard" do
+      plan = Paths.holdout(3077)
+      here = {0.0, 0.0, 0.0}
+      limited = VisibilityGates.faction_limited(%{creatures: units(plan.beacons)})
+      [{stays_at, stays}, {leaves_at, leaves}] = for {id, f} <- limited, do: {id, {100 + id, f}}
+      {stayer, _} = stays
+      {leaver, _} = leaves
+
+      z = %{
+        zone_creatures: %{creatures: units(plan.beacons)},
+        faction_limited: limited,
+        player_info:
+          Map.new([stays, leaves], fn {guid, f} -> {guid, %{character: %BezgelorDb.Schema.Character{faction_id: f}}} end),
+        entities: %{
+          stayer => %BezgelorCore.Entity{guid: stayer, type: :player, position: here, health: 100},
+          leaver => %BezgelorCore.Entity{guid: leaver, type: :player, position: {500.0, 0.0, 0.0}, health: 100}
+        }
+      }
+
+      args = %{mission_id: 3077, plan: plan, participants: [stayer, leaver], position: here, beacon: stays_at}
+      ctx = %BezgelorWorld.Script.Context{z: z, args: args, state: nil, now: 0}
+      {started, state} = BezgelorWorld.Scripts.PathHoldout.on_load(ctx)
+      assert looks(started) == Enum.sort([{stayer, stays_at, 3}, {leaver, leaves_at, 3}])
+
+      {actions, state} = BezgelorWorld.Scripts.PathHoldout.on_timer(:area, nil, %{ctx | state: state})
+      assert looks(actions) == [{leaver, leaves_at, 4}]
+      assert state.participants == MapSet.new([stayer])
+    end
+
+    defp looks(actions),
+      do: Enum.sort(for {:packet, guid, %ServerEntityStandState{} = p} <- actions, do: {guid, p.unit_id, p.stand_state})
 
     test "shows a player their own faction's beacon only", %{worlds: worlds} do
       for {world, pairs} <- Enum.group_by(beacon_pairs(worlds), &elem(&1, 1)) do

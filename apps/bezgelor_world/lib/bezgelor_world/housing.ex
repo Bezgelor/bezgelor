@@ -50,6 +50,23 @@ defmodule BezgelorWorld.Housing do
   def residence_of(character_id), do: safe(fn -> Db.get_by_owner(character_id) end)
 
   @doc """
+  What a character's home counts for already, told to its progression as its tracker starts: the plugs and houses it has
+  placed and its neighbours, for one who had them before achievements counted them. Retail checked its achievements at
+  login too (patch notes of 2015-02-03). Counting them again changes nothing.
+  """
+  @spec count_home(integer()) :: :ok
+  def count_home(character_id) do
+    with %{id: rid, placed_plugs: plugs} <- residence_of(character_id) do
+      if plugs != [], do: BezgelorWorld.Progress.publish(character_id, {:housing_plugs, plugs, length(plugs)})
+
+      if (safe(fn -> Db.neighbour_count(rid) end) || 0) > 0,
+        do: BezgelorWorld.Progress.publish(character_id, {:housing_neighbour})
+    end
+
+    :ok
+  end
+
+  @doc """
   A character's residence, created if it has none (NexusForever
   `GlobalResidenceManager.CreateResidence`): `{:ok, residence}` or
   `{:error, reason}`. `character` needs `id` and `name`. At any level: for a GM,
@@ -243,7 +260,7 @@ defmodule BezgelorWorld.Housing do
            true <- w == spawn.world_id,
            %{owner: {:residence, rid}} <- instance_at({w, id}),
            %{} = r <- safe(fn -> Db.get(rid) end),
-           true <- may_visit?(r, character.id) do
+           true <- may_visit?(r, character) do
         r
       else
         _ -> nil
@@ -309,20 +326,26 @@ defmodule BezgelorWorld.Housing do
 
   # -- privacy ------------------------------------------------------------------------
 
-  @doc "May `character_id` enter residence `r` (a row or a loaded residence)?"
-  @spec may_visit?(map(), integer()) :: boolean()
-  def may_visit?(r, character_id) do
-    relation =
-      cond do
-        r.owner_id == character_id ->
-          :owner
+  @doc "May `character` enter residence `r` (a row or a loaded residence)?"
+  @spec may_visit?(map(), map()) :: boolean()
+  def may_visit?(r, %{id: character_id} = character) do
+    owner = safe(fn -> BezgelorDb.Characters.get_character(r.owner_id) end)
 
-        true ->
-          case safe(fn -> Db.neighbour(r.id, character_id) end) do
-            %{permission: p} -> if p == Rules.roommate(), do: :roommate, else: :neighbour
-            _ -> :visitor
-          end
+    neighbours =
+      case safe(fn -> Db.neighbour(r.id, character_id) end) do
+        %{permission: _} = row -> %{character_id => row}
+        _ -> %{}
       end
+
+    relation =
+      Rules.relation(
+        %{
+          owner_id: r.owner_id,
+          owner_account_id: owner && owner.account_id,
+          neighbours: neighbours
+        },
+        character
+      )
 
     Rules.may_visit?(r.privacy_level, relation)
   end
@@ -386,7 +409,7 @@ defmodule BezgelorWorld.Housing do
         # Neighbour_PlayerNotAHomeowner (5): the client's "doesn't own a residence".
         {[result_packet(0, request_name(request), 5)], state}
 
-      not may_visit?(target, character.id) and not gm?(character.id) ->
+      not may_visit?(target, character) and not gm?(character.id) ->
         Logger.warning(
           "[Housing] #{character.name} may not visit residence #{target.id} (privacy #{target.privacy_level})"
         )
@@ -584,27 +607,35 @@ defmodule BezgelorWorld.Housing do
           {:ok, packets}
 
         error ->
-          # Give the item back.
-          model = BezgelorWorld.Inventory.load(character.id)
-
-          case BezgelorWorld.Inventory.add(model, item.item_id, 1, :housing) do
-            {:ok, model} ->
-              case BezgelorWorld.Inventory.commit(model) do
-                {:ok, refund} ->
-                  {:error, error_reason(error), packets ++ refund}
-
-                _ ->
-                  {:error, error_reason(error), packets}
-              end
-
-            refund ->
-              Logger.error(
-                "[Housing] could not give #{character.name} item #{item.item_id} back: #{inspect(refund)}"
-              )
-
-              {:error, error_reason(error), packets}
-          end
+          {:error, error_reason(error), packets ++ give_back(character, item.item_id)}
       end
+    end
+  end
+
+  # The item goes back to the bags, or by mail when they have filled up since.
+  defp give_back(character, item_id) do
+    model = BezgelorWorld.Inventory.load(character.id)
+
+    with {:ok, model} <- BezgelorWorld.Inventory.add(model, item_id, 1, :housing),
+         {:ok, packets} <- BezgelorWorld.Inventory.commit(model) do
+      packets
+    else
+      {:error, refused} ->
+        with {:error, reason} <-
+               BezgelorWorld.Mail.send_system(character.id,
+                 sender: {:name, "Housing"},
+                 subject: "Your decor item",
+                 message: "It could not be put in the crate, and your bags were full.",
+                 items: [{item_id, 1}],
+                 source: "housing"
+               ) do
+          Logger.error(
+            "[Housing] could not give #{character.name} item #{item_id} back: " <>
+              "#{inspect(refused)}, #{inspect(reason)}"
+          )
+        end
+
+        []
     end
   end
 
@@ -648,8 +679,7 @@ defmodule BezgelorWorld.Housing do
           Data.decor(decor_info_id) == nil ->
             {:error, :unknown_decor}
 
-          (Db.decor_counts(residence_id) |> then(&(&1.placed + &1.crated))) + count >
-              Rules.owned_limit() ->
+          over_owned?(residence_id, count) ->
             {:error, :crate_full}
 
           true ->
@@ -667,17 +697,36 @@ defmodule BezgelorWorld.Housing do
     end
   end
 
+  # The owner is looked up only past the limit every home has. A home the database does not give counts as full: the
+  # caller may have taken an item for this, and gives it back on a refusal.
+  defp over_owned?(residence_id, count) do
+    over =
+      safe(fn ->
+        %{placed: placed, crated: crated} = Db.decor_counts(residence_id)
+        total = placed + crated + count
+
+        total > Rules.owned_limit() and
+          Rules.over_owned?(residence_id |> Db.load() |> Residence.from_db(), total)
+      end)
+
+    over != false
+  end
+
   @doc """
   Reset a residence's rows to a new residence's (decor deleted, or crated with
-  `keep_decor: true`; default remodel, name and plots).
+  `keep_decor: true`; default remodel, name and plots, nothing sown).
   """
   @spec reset_rows(integer(), String.t() | nil, keyword()) :: :ok | {:error, term()}
   def reset_rows(residence_id, owner_name, opts) do
     attrs =
-      Map.merge(Rules.default_remodel(), %{name: Rules.default_name(owner_name || "Someone")})
+      Map.merge(Rules.default_remodel(), %{
+        name: Rules.default_name(owner_name || "Someone"),
+        garden: %{}
+      })
 
     plots =
-      Rules.default_plots(Data.residence_property()) |> Enum.map(&Map.delete(&1, :plot_info_id))
+      Rules.default_plots(Data.residence_property())
+      |> Enum.map(&(&1 |> Map.delete(:plot_info_id) |> Map.put(:upkeep_expires_at, nil)))
 
     safe(fn -> Db.reset(residence_id, attrs, plots, opts) end) || {:error, :database}
   end

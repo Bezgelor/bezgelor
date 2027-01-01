@@ -744,11 +744,22 @@ the Vacuum key. Now the player never waits for the disk.
   of the process that owns it. The inventory is the first tag; the others
   (`:currency`, `:character`, `:quests`, `:paths`, `:satchel`) follow the same
   pattern once every writer of their rows invalidates.
+- **A gain is added, not set.** Loot does not wait for a craft or a move that is
+  under way, so either may write first. A stack and a satchel slot are therefore
+  written as a change to the stored count (`BezgelorDb.Inventory.apply_changes/2`,
+  `BezgelorDb.Tradeskills.change_satchel/2`), as credits are, and both count.
+  Where the count ends up different from what the client was told, the client is
+  sent the stored one. A gain for a stack that is gone by then becomes a new stack
+  in the first free place, as does what a stack has no room for and a new item whose
+  place was taken; with no place free it goes by mail, as loot does for full bags. A
+  satchel slot keeps what is above its limit.
 - **Flush before reads and synchronous paths.** `WriteBehind.flush(cid, tags)`
   waits until nothing with those tags is queued or running for the character.
   Login, a zone change, the quest log and currency reads flush first; so does
   every path that moves value (below), before it opens its transaction
-  (`WriteBehind.transaction/3` does both).
+  (`WriteBehind.transaction/3` does both). When the writes are not made in time
+  (`flush_timeout`), the transaction is not opened: the player is told, and
+  nothing is taken or given.
 
 **Batches and asynchronous commit.** A writer takes its queued jobs a batch at
 a time (`batch_max_jobs`, 50, or `batch_max_ms`, 250 ms of work) and runs them in
@@ -758,7 +769,10 @@ joins the batch's and a job that rolls back its own transaction is caught at
 once. If any job fails (an error, a raise, an exit or a rollback), the batch is
 rolled back and its jobs run again one at a time, each in its own transaction,
 the failed one with retries (5 attempts, backoff from 200 ms to 5 s): one bad
-write never blocks or drops the others. Callbacks, removal from the queue, the
+write never blocks or drops the others. A failure that says the database could
+not be reached (no connection free in the pool, the connection lost, PostgreSQL
+shutting down or starting) is not one of the 5 attempts: the write waits, with
+the same backoff, until the database answers. Callbacks, removal from the queue, the
 `:written` telemetry and the replies to `flush/3` come after the commit; a
 `clear_overlay/3` called from inside a job waits for the commit too, so a reader
 never sees the old row without the overlay. Every write-behind transaction
@@ -770,6 +784,7 @@ before its WAL reaches the disk. The synchronous paths keep the full guarantee.
 | Failure | What is lost | Why |
 |---|---|---|
 | A writer crashes | Nothing | The queue is in ETS owned by `Tables`; the writer restarts and carries on |
+| The database cannot be reached for a while (a restart, a failover, no connection free in the pool) | Nothing, while the game server runs | The write and the writes behind it stay queued, in order, and are tried again (at most every 5 s) until the database answers; these tries are not counted as attempts. The lag alert (`write_behind_lag`) reports the wait |
 | A write keeps failing | That one write, after 5 attempts, logged as an error, counted and shown on the admin metrics page; an alert (`write_behind_dropped`) | The player was told of a change the database never got; nothing is lost silently |
 | Clean stop (`systemctl stop bezgelor`, the release's `stop`) | Nothing | The world stops first and logs every player out; then `bezgelor_db` stops its writers, which write what is queued (up to 30 s, in parallel), before the Repo. `TimeoutStopSec` (180 s) covers the worst case of every step (`BezgelorWorld.Application.stop_budget/0`) |
 | The game server's VM dies (`kill -9`, out of memory) | What was still queued: normally a few hundred milliseconds of a character's loot, experience, credits and quest progress | The ETS tables die with the VM. Batching keeps the queue short even when the disk is slow |

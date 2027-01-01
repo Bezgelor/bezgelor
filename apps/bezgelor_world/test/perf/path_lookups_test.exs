@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Perf.PathLookupsTest do
 
   alias BezgelorData.Paths, as: PathData
   alias BezgelorData.Store
-  alias BezgelorWorld.Path.{Explorer, Scientist}
+  alias BezgelorWorld.Path.Scientist
 
   defp episode_ids, do: Store.list(:path_missions) |> Enum.map(& &1.pathEpisodeId) |> Enum.uniq()
 
@@ -26,7 +26,16 @@ defmodule BezgelorWorld.Perf.PathLookupsTest do
               []
           end
 
-        assert Explorer.subzones(%{pathEpisodeId: episode_id}) == expected
+        found =
+          case PathData.episode(episode_id) do
+            %{worldZoneId: zone} ->
+              zone |> Store.get_subzone_ids() |> Enum.sort() |> Enum.take(32)
+
+            _ ->
+              []
+          end
+
+        assert found == expected
         expected
       end
 
@@ -63,14 +72,14 @@ defmodule BezgelorWorld.Perf.PathLookupsTest do
   end
 
   test "neither lists a table" do
-    episode = %{pathEpisodeId: hd(episode_ids())}
+    zone = PathData.episode(hd(episode_ids())).worldZoneId
     discovery = hd(PathData.rows(:datacube_discovery)).id
-    Explorer.subzones(episode)
+    Store.get_subzone_ids(zone)
     Scientist.zone_datacubes(discovery)
 
     mfa = {Store, :list, 1}
     :erlang.trace_pattern(mfa, true, [:call_count])
-    Explorer.subzones(episode)
+    Store.get_subzone_ids(zone)
     Scientist.zone_datacubes(discovery)
     {:call_count, calls} = :erlang.trace_info(mfa, :call_count)
     :erlang.trace_pattern(mfa, false, [:call_count])

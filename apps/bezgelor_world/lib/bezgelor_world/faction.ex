@@ -23,8 +23,9 @@ defmodule BezgelorWorld.Faction do
   new reputation entry starts from that row level, 0x140787690). `CFactionTable::GetFactionLevel` (client 0x140787760,
   vtable 0x140b77da0 + 0x28) looks for a relationship row *of the unit's own
   faction or an ancestor* towards the other faction or one of its ancestors
-  (outer loop over the other faction's ancestors). A CFactionData only takes
-  rows whose `factionId0` is its own and keys them by `factionId1` (0x1407171f0).
+  (outer loop over the other faction's ancestors). A CFactionData takes
+  the rows that name it on either side and keys them by the other faction (0x1407171f0, called for both at 0x140716f5f and
+  0x140716f74); `client_level/3` reads only the rows of its own faction.
   With no row the level is Beloved (10) for the unit's own faction and Neutral
   (5) for any other; 0 to 2 is hostile, 3 to 7 neutral, 8 to 10 friendly
   (0x140787830). `Unit::GetDispositionTo` (0x14045a950) asks the unit's faction
@@ -161,8 +162,7 @@ defmodule BezgelorWorld.Faction do
       else: disposition_may_fight?(player_faction, reputation, creature, attacker)
   end
 
-  # "Generic Soldier Faction - Aggressive": Farside holdout 2248's Tanglevine Hag is listed
-  # with the units to defend but is a foe.
+  # "Generic Soldier Faction - Aggressive": a unit of it is a foe, also where a record would name it among those to defend.
   @soldier_aggressive 1084
 
   @doc "Build the creature sets the checks below read, now, not in the first zone to ask."
@@ -299,14 +299,16 @@ defmodule BezgelorWorld.Faction do
   Does some content ask the player to kill this creature? A creature whose kill
   advances a quest objective (`Quest.ObjectiveRules.matches?/3` with a kill:
   KillCreature, KillTargetGroup(s), the kill cluster type, VirtualCollect, a
-  kill-or-use ActivateEntity group, ...; not a Friendly To All unit with an
+  kill-or-use ActivateEntity group, ...; a unit fought with a step that only another
+  unit's death ends, `fought_without_credit?/3`; not a Friendly To All unit with an
   activate spell that an ActivateEntity objective names, which the player frees
   or uses: `freed_by_use?/1`), counts for a challenge (Combat,
   General, Item and Collect target groups, `Challenge.creature_groups/1`) or a
   public event's kill objective (KillTargetGroup, KillClusterTargetGroup, or a unit of the event our
   definition of it credits for one), or
-  that a Soldier holdout or a quest's sends at the player (its waves and bosses). Not a Friendly
-  To All unit a quest has the player free from an object before the kill (Firewalker
+  that a Soldier holdout or a quest's sends at the player (its waves and bosses), or a wave of an expedition
+  (`BezgelorData.Instances.wave_attackers/0`: Exact Change 3.0 of Space Madness's lab, 46483, and 3.1, 69204, on veteran).
+  Not a Friendly To All unit a quest has the player free from an object before the kill (Firewalker
   Jarrok in his cage, 3166): `Quest.Foes` turns it when that step opens.
   """
   @spec kill_target?(integer() | nil) :: boolean()
@@ -326,6 +328,7 @@ defmodule BezgelorWorld.Faction do
           |> MapSet.union(event_kill_units())
           |> MapSet.union(BezgelorData.Paths.holdout_attackers())
           |> MapSet.union(BezgelorData.QuestHoldouts.attackers())
+          |> MapSet.union(BezgelorData.Instances.wave_attackers())
           |> MapSet.union(BezgelorData.Paths.soldier_kill_targets())
 
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :kill_targets}, set)
@@ -350,7 +353,9 @@ defmodule BezgelorWorld.Faction do
             target_group: Map.get(o, :targetGroupIdRewardPane, 0) || 0
           },
           id <- objective_candidates(objective),
-          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, BezgelorWorld.Quest.Relations.target_groups(id)),
+          groups = BezgelorWorld.Quest.Relations.target_groups(id),
+          BezgelorWorld.Quest.ObjectiveRules.matches?(objective, {:kill, id}, groups) or
+            BezgelorWorld.Quest.ObjectiveRules.fought_without_credit?(objective, id, groups),
           do: {id, objective.type, objective.id}
 
     used =
@@ -534,7 +539,9 @@ defmodule BezgelorWorld.Faction do
     end)
   end
 
-  defp player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
+  @doc "Is the unit a player, or one a player owns (a pet)?"
+  @spec player_side?(map()) :: boolean()
+  def player_side?(unit), do: Map.get(unit, :type) == :player or Map.get(unit, :owner_guid) != nil
 
   # The faction and its ancestors, nearest first.
   defp ancestors(faction_id, acc \\ []) do

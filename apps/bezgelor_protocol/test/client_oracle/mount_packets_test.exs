@@ -137,6 +137,17 @@ defmodule BezgelorProtocol.ClientOracle.MountPacketsTest do
     })
   end
 
+  test "the rider who leaves the mount in a fall: its commands end with the speed downwards" do
+    check(:server_entity_command, ServerEntityCommand, %ServerEntityCommand{
+      guid: @player,
+      time: 123_456,
+      server_controlled: true,
+      commands:
+        BezgelorProtocol.TaxiFlight.off_vehicle_commands({2214.0, -850.0, -6976.0}, {1.2, 0.0, 0.0}) ++
+          [%{type: :set_velocity_keys, keys: [{123_456, {0.0, -27.5, 0.0}}], blend: false}]
+    })
+  end
+
   test "CombatLogMount" do
     for dismounted <- [false, true] do
       check(:server_combat_log, ServerCombatLog, %ServerCombatLog{
@@ -150,9 +161,11 @@ defmodule BezgelorProtocol.ClientOracle.MountPacketsTest do
     end
   end
 
-  test "unlocking a mount: its ability item (Ability slot 256), ServerSpellUpdate, ServerUnlockMount" do
+  test "unlocking a mount: its ability item (Ability slot 256), ServerSpellUpdate, its book entries, ServerUnlockMount" do
     packets = BezgelorProtocol.AbilityPackets.mount_unlock_packets(%{id: 7}, 2823, 0)
-    assert Enum.map(packets, &elem(&1, 0)) == [:server_item_add, :server_spell_update, :server_unlock_mount]
+
+    assert Enum.map(packets, &elem(&1, 0)) ==
+             [:server_item_add, :server_spell_update, :server_ability_book, :server_unlock_mount]
 
     for {opcode, payload} <- packets do
       assert :ok = ClientOracle.accepts?(opcode, payload)

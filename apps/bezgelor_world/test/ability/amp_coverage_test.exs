@@ -60,8 +60,7 @@ defmodule BezgelorWorld.Ability.AmpCoverageTest do
   # listener gate leaves them out. By the AMP's own classId; 0 is the shared AMPs every class sees.
   # Build 16042. A fix that makes one fire takes it off this list; a change that silences one fails.
   @dead_procs %{
-    0 => [173, 174, 181, 207, 261, 446, 513, 514, 530, 535, 913, 914, 915],
-    4 => [654]
+    0 => [173, 174, 181, 207, 261, 446, 513, 514, 530, 535, 913, 914, 915]
   }
 
   defp dead_procs do

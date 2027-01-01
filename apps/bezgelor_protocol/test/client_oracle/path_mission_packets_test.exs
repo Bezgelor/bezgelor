@@ -130,6 +130,29 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
         path_soldier_event_id: 183
       })
     end
+
+    test "a holdout's units one by one: an item in its place, a thief with one, and out again" do
+      payload =
+        check(W.ServerPathSoldierTowerDefenseUnitUpdate, %W.ServerPathSoldierTowerDefenseUnitUpdate{
+          path_soldier_event_id: 388,
+          unit_id: 0x0200_0011,
+          value: 1,
+          max_health: 3.0
+        })
+
+      assert <<388::little-32, 0x0200_0011::little-32, 1::little-32, 3.0::little-float-32, _::binary>> =
+               struct_bytes(W.ServerPathSoldierTowerDefenseUnitUpdate, payload)
+
+      payload =
+        check(W.ServerPathSoldierTowerDefenseUnitRemove, %W.ServerPathSoldierTowerDefenseUnitRemove{
+          path_soldier_event_id: 388,
+          unit_id: 0x0200_0011,
+          value: 2
+        })
+
+      assert <<388::little-32, 0x0200_0011::little-32, 2::little-32, _::binary>> =
+               struct_bytes(W.ServerPathSoldierTowerDefenseUnitRemove, payload)
+    end
   end
 
   describe "Scientist" do
@@ -217,7 +240,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
       )
 
       check(W.ServerPathExplorerPowerMapStarted, %W.ServerPathExplorerPowerMapStarted{
-        path_mission_id: 1234,
+        path_explorer_power_map_id: 1234,
         unit_id: 0x0200_0005
       })
 
@@ -227,7 +250,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
             W.ServerPathExplorerPowerMapFailed,
             W.ServerPathExplorerPowerMapWaiting
           ],
-          do: check(module, struct(module, path_mission_id: 1234))
+          do: check(module, struct(module, path_explorer_power_map_id: 1234))
     end
   end
 
@@ -339,7 +362,7 @@ defmodule BezgelorProtocol.ClientOracle.PathMissionPacketsTest do
                  PacketReader.new(bits([{7, 32}, {2, 2}, {33, 14}]))
                )
 
-      assert {:ok, %{path_mission_id: 99}, _} =
+      assert {:ok, %{path_explorer_power_map_id: 99}, _} =
                W.ClientPathExplorerPowerMapProgress.read(PacketReader.new(bits([{99, 14}])))
 
       assert {:ok, %{scanbot_profile: 1, is_game_command: 1}, _} =

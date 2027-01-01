@@ -56,7 +56,9 @@ defmodule BezgelorDb.DailyLogins do
   @doc """
   Claim every unclaimed day up to `max_day`: sets `claimed_through` only if it is
   still what was read, and returns `{:ok, from_day, to_day}` (days `from_day..to_day`
-  are now claimed) or `{:error, :nothing_to_claim}`.
+  are now claimed) or `{:error, :nothing_to_claim}`. The caller stores the days' rewards in
+  the same transaction, so rewards that can't be stored leave the days unclaimed
+  (`BezgelorWorld.Rewards.DailyLogin.claim/1`).
   """
   @spec claim(integer(), pos_integer()) :: {:ok, pos_integer(), pos_integer()} | {:error, :nothing_to_claim}
   def claim(account_id, max_day) do
@@ -70,15 +72,6 @@ defmodule BezgelorDb.DailyLogins do
     else
       _ -> {:error, :nothing_to_claim}
     end
-  end
-
-  @doc "Undo a claim whose grant failed."
-  @spec unclaim(integer(), non_neg_integer()) :: :ok
-  def unclaim(account_id, to) do
-    from(l in AccountDailyLogin, where: l.account_id == ^account_id)
-    |> Repo.update_all(set: [claimed_through: to])
-
-    :ok
   end
 
   @doc "Set the counters (admin and GM tools): total_days, streak_days, claimed_through, last_login_on."

@@ -6,6 +6,7 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
   alias BezgelorProtocol.ClientOracle
 
   alias BezgelorProtocol.Packets.World.{
+    NetworkItem,
     ServerMailAvailable,
     ServerMailItemDeprecation,
     ServerMailResult,
@@ -66,6 +67,23 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
       })
     end
 
+    test "a crafted, engraved item: its circuit, power core, multipliers and runes" do
+      item = %{
+        item_id: 81_698,
+        circuit: %{"props" => [34, 32, 33, 0, 0], "mults" => [1.0625, 1.0, 1.0], "core" => 82_657},
+        runes: %{"slots" => [4, 2, 1, 6], "installed" => [78_240, 0, 0, 0]}
+      }
+
+      attachment = Map.put(NetworkItem.state_fields(item), :stack_count, 1)
+      assert attachment.core_item_id == 82_657
+      assert attachment.glyphs == [78_240, 0, 0, 0]
+
+      check(ServerMailAvailable, %ServerMailAvailable{
+        new_mail: true,
+        mails: [player_mail(9, %{attachments: [attachment, %{item_id: 1, stack_count: 1}]})]
+      })
+    end
+
     test "system mail from a creature and from a GM, with localized text ids" do
       check(ServerMailAvailable, %ServerMailAvailable{
         new_mail: false,
@@ -99,6 +117,25 @@ defmodule BezgelorProtocol.ClientOracle.MailPacketsTest do
       check(ServerMailAvailable, %ServerMailAvailable{
         mails: [player_mail(5, %{attachments: attachments})]
       })
+    end
+  end
+
+  describe "ServerMailAvailable in parts" do
+    # A very full mailbox goes out in several messages (ServerMailAvailable.split/2); the client
+    # parses each on its own, so the first, one in the middle and the last are checked.
+    defp split_mails do
+      for id <- 1..700,
+          do: player_mail(id, %{attachments: [%{item_id: 1000 + id, stack_count: 1}]})
+    end
+
+    test "the first, a middle and the last part of a split list" do
+      packets = ServerMailAvailable.split(split_mails(), true)
+      count = length(packets)
+      assert count > 2
+
+      for index <- [0, div(count, 2), count - 1] do
+        check(ServerMailAvailable, Enum.at(packets, index))
+      end
     end
   end
 

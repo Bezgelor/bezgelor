@@ -770,12 +770,21 @@ defmodule BezgelorWorld.Sweep.Player do
     p = go(p, route.world_id, start)
 
     p =
+      if route.starts_on_use,
+        do: start_holdout(p, %{world: route.world_id, position: start}, route.creature_id),
+        else: p
+
+    p =
       Enum.reduce_while(1..600, p, fn _, p ->
         p = guard(p)
 
         if done?(p, idx, max) or p.deadline < System.monotonic_time(:millisecond) do
           {:halt, p}
         else
+          # (an ambush of its scene holds the unit up until it is beaten)
+          foe = Enum.find_value(BezgelorWorld.Escorts.ambushers(route), &live_unit(p, &1, p.s.position))
+          p = if foe, do: act(p, :kill, foe), else: p
+
           copy =
             p.s
             |> Bot.sweep_creatures_near(p.s.position, 150.0, false)
@@ -816,8 +825,8 @@ defmodule BezgelorWorld.Sweep.Player do
   end
 
   # VirtualCollect whose group holds both objects to use and creatures to fight: the usable ones are
-  # activated, the rest fought, until the objective is full. A use counts at once, a kill
-  # when the loot it left is taken (for a hidden step: at once too), so a mixed group works in either order.
+  # activated, the rest fought, until the objective is full. A use counts at once or, as a kill,
+  # when the loot it left is taken (a kill for a hidden step: at once too), so a mixed group works in either order.
   defp drive(p, o, idx, {:mixed, use, fight}, max) do
     {p, use_checks} = if use == [], do: {p, []}, else: drive(p, o, idx, {:activate, use}, max)
 
@@ -1217,7 +1226,8 @@ defmodule BezgelorWorld.Sweep.Player do
     p = await_activate_end(p, since, cast_time)
     # Some objectives are talked through rather than used.
     s = Bot.sweep_send(p.s, :client_entity_interact, Wire.interact(guid))
-    pump(%{p | s: s}, 300)
+    # (a crate can leave its step's item as loot: BezgelorWorld.Quest.KillDrops)
+    %{p | s: s} |> pump(300) |> take_loot()
   end
 
   # The GM kill: the player deals lethal damage in the zone (credit, loot and quest events as a fight's).
@@ -1227,7 +1237,7 @@ defmodule BezgelorWorld.Sweep.Player do
     p |> pump(900) |> take_loot()
   end
 
-  # What the kill left is picked up, as a player's Vacuum key does: a step can count at the pickup
+  # What the kill or the use left is picked up, as a player's Vacuum key does: a step can count at the pickup
   # (BezgelorWorld.Quest.KillDrops).
   defp take_loot(%{s: %{loot: []}} = p), do: p
 

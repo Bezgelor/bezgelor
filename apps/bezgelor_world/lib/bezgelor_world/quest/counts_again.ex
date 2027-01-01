@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Quest.CountsAgain do
   Quest objectives that count a unit again (`Info.counts_again?/1`): a use of a unit that already
   advanced the step advances it once more, so the step counts uses, not distinct units.
 
-  The client marks these rows with QuestObjective flag 0x4, but the flag alone does not say it:
+  The client marks most of these rows with QuestObjective flag 0x4, but the flag alone does not say it:
   objective 8247 ("Disarm $m(creature=24251)", quest 5593) carries it and the repo's recorded
   behaviour of that quest is one count per mine (docs/design/designed-values.md, Quests:
   "ActivateEntity counts a unit once per player"). So the reading is scoped to the objective ids of
@@ -12,7 +12,9 @@ defmodule BezgelorWorld.Quest.CountsAgain do
     * Plushie Panic 10414 / 10415 (21083 / 21094): 8 catches of the 6 Runaway Plushies;
     * Consumerism Converts 10416 / 10417 (21095 / 21096): 6 conversions of the 3 proselytizers;
     * Rising Returns 10418 / 10432 (21097 / 21115): 8 packages of the Failed Deliveries;
-    * Skinflint Savings 10447 / 10448 (21135 / 21136): 8 /makeitrain on the Hesitant Customers.
+    * Skinflint Savings 10447 / 10448 (21135 / 21136): 8 /makeitrain on the Hesitant Customers;
+    * Recommended Doses 8062 / 7757 (14556 / 14295): 8 shots at the corrupted creatures of Twilight Grove,
+      which stay and fight. 14295 has no flag 0x4 and is the one a recording shows.
 
   Every other objective keeps the once-per-unit rule (`Quest.QuestLog`). A designed value
   (docs/design/designed-values.md, Quests). A missing file means no objective counts a unit again.

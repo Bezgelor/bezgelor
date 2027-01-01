@@ -41,6 +41,29 @@ defmodule BezgelorWorld.Scripts.Housing.Plot do
         do: p
   end
 
+  @doc """
+  Spell `aura` for the living players on the plot, whose plug has challenge `id`: `{actions, here}`, with `had` who was
+  here at the last look. It goes from one who left, but not from one who is on another plot with the same plug by now:
+  that plot's unit looks after them.
+  """
+  def aura_here(ctx, id, aura, had) do
+    here = for p <- Context.players(ctx), p.alive?, on?(ctx, p), into: MapSet.new(), do: p.guid
+    come = for guid <- here, not Context.has_aura?(ctx, guid, aura), do: {:apply_aura, guid, aura}
+    {aura_off(ctx, id, aura, MapSet.difference(had, here)) ++ come, here}
+  end
+
+  @doc "`aura_here/4`'s spell off `players` (the plug is taken away), but for one on another plot with the same plug."
+  def aura_off(ctx, id, aura, players) do
+    for guid <- players,
+        not on_plug?(ctx, id, Context.player(ctx, guid)),
+        do: {:remove_aura, guid, aura}
+  end
+
+  defp on_plug?(ctx, id, %{alive?: true, position: at}),
+    do: id in Context.plug_challenges(ctx, at)
+
+  defp on_plug?(_ctx, _id, _player), do: false
+
   @doc "The units spawned with `tag` that are alive."
   def alive(ctx, tag) do
     for guid <- Context.spawned(ctx, tag),

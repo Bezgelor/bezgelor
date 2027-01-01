@@ -114,6 +114,32 @@ defmodule BezgelorWorld.Handler.InspectHandlerTest do
     assert first == {@chest, 0, 0}
   end
 
+  # The same record as in the bags of its owner (`NetworkItem.from_db/1`), read from the reply's bits.
+  test "crafted gear is sent with the stats its maker chose", ctx do
+    circuit = %{
+      "props" => [34, 32, 0, 0, 0],
+      "mults" => [1.0, 1.0],
+      "apsp" => 0,
+      "apsp_max" => 1,
+      "core" => 13_940
+    }
+
+    InventoryItem
+    |> Repo.get_by!(character_id: ctx.character_id, item_id: @chest)
+    |> InventoryItem.changeset(%{circuit: circuit})
+    |> Repo.update!()
+
+    assert {:reply_multi_world_encrypted, [{:server_inspect_player_response, payload}], _state} =
+             InspectHandler.handle(request(ctx.guid), ctx.state)
+
+    # UnitId, count; Guid, Unknown0, ItemId, location, slot, StackCount, Charges.
+    before = Enum.sum([32, 5, 64, 64, 18, 9, 32, 32, 32])
+    {:ok, _, reader} = PacketReader.read_bits(PacketReader.new(payload), before)
+
+    # Each property plus one, and the marker in the top byte.
+    assert {:ok, 0x0100_0000_0000_2123, _reader} = PacketReader.read_bits(reader, 64)
+  end
+
   # The client averages EffectiveItemLevel over these items for Unit:GetEffectiveItemLevel; with 0
   # on every item each inspected player read item level 0.
   test "each inspected item carries its item level (Item2 PowerLevel)", %{guid: guid, character_id: id} do

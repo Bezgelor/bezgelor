@@ -48,24 +48,35 @@ defmodule BezgelorWorld.Script.Actions do
       `level:`, `aggro: true` (attacks the owner's target or the nearest
       player), `door: true` (spawned as a Door entity, closed), `entity_type:`,
       `display_info:`, `outfit_info:` (as a world capture has them),
+      `corpse_ms:` (how long its body lies there, where that is not the usual time),
       `active_prop_id:` (the prop of the client's map the unit stands for: a
-      door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
-      `keep_height: true` (keep the supplied height on creation instead of settling
+      door's gate), `socket_id:` (the plot of a residence it belongs to, a plug unit's own
+      `Context` view has it: some units are offered to the residence's owner only), `stand_state:` (the pose sent whenever the unit comes into view),
+      `wears: outfit_id` (it comes in with that Creature2OutfitInfo over its own look, until it dies: the squirg on a
+      soldier's head), `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `floor:` (the height of the floor it is spawned
       on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
-      and drops no loot without it; a map script's always drops),
+      and drops no loot without it; a map script's drops, unless it says `loot: false`),
       `experience: false` (its kill gives no experience; quests, challenges and
-      achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
+      achievements still count it), `credit: false` (its kill counts for nothing: no loot, no experience,
+      no quest, challenge, path or achievement), `experience: n` (the first n of its creature give theirs in one run of the
+      instance, though they are a boss's adds: `BezgelorWorld.Zone.Loot.add_experience/2`), `training_dummy: true` (it is only hit: it never fights back, turns or gives
       anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
+      `keeps_wounds: true` (it runs home from a fight without being healed there),
+      `undying: true` (it takes hits as any other unit and keeps the last point of its health: the ship of
+      `BezgelorWorld.Scripts.LightTheSky`),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
-      end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
+      end; `rail: {spline_id, :back_and_forth}`: to its end and back, on and on), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
       creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
+    * `{:clear_corpse, who}` - a dead creature's body leaves at once, for everyone; its respawn stays as it
+      was (a killed Cankertail, whose body another unit takes the place of:
+      `BezgelorWorld.Scripts.RiggedCankertails`); nothing for a living one
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
       the spell pipeline (`target`: a unit id, `:target`, `:self`, or a
       reference); it faces the target, and stands still for the cast time and
@@ -91,35 +102,52 @@ defmodule BezgelorWorld.Script.Actions do
       placed again at each execution where the target then stands: a channel at a unit that moves),
       `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
       Phase Blast spares a player high up in its beam),
+      `instant: true` (it goes off at once, without its cast time: the Battlebot Flamethrowers of Bringing Back the
+      Bounty),
       `turning: true` (its telegraphs are placed again at each execution from the facing its caster then has:
       a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
       Course's crosses),
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
-      area's targets: Wrathbone's Ground and Pound)
+      area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and
+      look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
+      `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for),
+      `keep_rotation: true` (it does not turn to its target at all, a thing that stands fixed: the stations of
+      `BezgelorWorld.Scripts.BugZapper`)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
       spell on itself: its lasting effects (CCStateSet, UnitPropertyModifier,
       Fluff) apply. `{:apply_aura, who, spell4_id, caster}` has another
       creature cast it at `who`; `{:apply_aura, who, spell4_id, caster, opts}` with
       `parent:` a spell the caster is casting (the cast is sent as that spell's proxy,
       its root and parent), `origin:` a unit the cast comes from (a Tether it lands
-      is anchored on that unit, `BezgelorWorld.Spell.Tether`) and `subdue_at:` the point
+      is anchored on that unit, `BezgelorWorld.Spell.Tether`), `subdue_at:` the point
       where a Subdue it lands drops the player's weapon (`BezgelorWorld.Zone.SubdueHooks`)
+      and `keep_cast: true` (a cast the caster has under way that lasts longer goes on, and it
+      keeps its facing until that one ends)
     * `{:move_to, who, {x, y, z}}`, `{:move_to, who, position, speed}` - walk
       or run there (ServerEntityCommand path)
     * `{:face, who, {x, y, z}}` - turn where it stands to look at the point (yaw and pitch);
       `{:face, who, {x, y, z}, ms}` takes `ms` over the turn
+    * `{:put, who, {x, y, z}}` - creatures stand at the point at once, without a walk (a thing the Grapply Hook has
+      brought goes back to its place: `BezgelorWorld.Scripts.AllBrokeUp`)
     * `{:turn, who, radians, ms}` - turn where it stands by `radians` of yaw over `ms` (positive left,
       negative right; more than half a turn goes the long way round): a sweeping cone turns a step at a time
     * `{:patrol, who, [positions], opts}` - patrol the points (`speed:`,
       `mode: :cyclic | :back_and_forth`, `pause_ms:` at each point, and `ground: true` to walk on the terrain
       of the map under every point of every leg, at the point's own height where the map has none: for
       units that walk outdoors; indoors the terrain is not the floor)
+    * `{:follow_spline, who, spline_id, speed}` - along that spline of the client's once, at `speed` (m/s), from its point
+      nearest to where the creature stands, and it stays at the end (the hologram of `BezgelorWorld.Scripts.RoseForgotten`)
+    * `{:pose, who, samples, :off_ground}` - the track of `{:pose, who, samples}` below, run at the heights given, over a
+      drop too; it stays so at the end (`:settle` puts the unit on the ground again)
     * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
+    * `{:leave, who}` - gone for everyone, as with `:despawn`, but a unit of the world is back at its place, as a new one, after the
+      respawn time of its rank, as when a spell's DespawnUnit effect takes it (`BezgelorWorld.Spell.UnitEffects`)
     * `{:stop, who}`
     * `{:pause_patrol, who, ms}` - stand still for `ms`, then walk on along the patrol
-    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
+    * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands); a
+      player's end as a move ends them
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
       ground, that place its home (where it resets to), and it attacks its target or the nearest living player
@@ -204,6 +232,8 @@ defmodule BezgelorWorld.Script.Actions do
       progress (like the QuestAdvanceObjective spell effect)
     * `{:reset_objective, player, quest_id, index}` - objective `index` (0-based) of an Accepted quest back to 0,
       its used units forgotten (`QuestLog.objective_reset/3`): a step a failed event undoes
+    * `{:fail_quest, player, quest_id}` - an Accepted quest fails (its time is up): Botched, to be taken again
+      (`QuestLog.fail/2`)
     * `{:quest_objective, player, objective_type, data, amount}` - progress
       objectives by QuestObjectiveType and data (like NF's `quest objective`)
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
@@ -215,6 +245,10 @@ defmodule BezgelorWorld.Script.Actions do
       (`Zone.PlayerChallenges.scripted/5`; a housing plug's minigame, `BezgelorWorld.Scripts.Housing`)
     * `{:give_item, player, item_id, count}` - the items go into the player's bags (as a
       GiveItemToPlayer spell effect: a collect step counts them)
+    * `{:leave_loot, player, who, drops}` - `who` leaves loot where it stands, for the player alone, to be picked up as a
+      kill's is: `drops` is a list of `{:item, item_id, count}` and `{:credits, copper}`
+    * `{:take_item, player, item_id, count}` - up to `count` of the item leave the player's bags (an event's own item at
+      its end: `BezgelorWorld.Scripts.AssaultOnKelVoreth`)
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
     * `{:mail, player, opts}` - a system mail to the player's character, with the options of
       `BezgelorWorld.Mail.send_system/2` (`sender: {:creature, id}`, `subject_text_id:`,
@@ -225,9 +259,17 @@ defmodule BezgelorWorld.Script.Actions do
       guardian smashed)
     * `{:spent, player, unit}` - the unit can go from the player's view, by the rule of a use: they used it, that use
       still counts and it has nothing left for them (a step done since then can have been the last)
+    * `{:spent, player, unit, :dies}` - as `{:spent, player, unit}`, for a unit that dies of its use: the player alone
+      sees it die, with no experience and no loot, and its body stays as long as any other's
+    * `{:thaw, who}` - the spell the units of `who` were created in (`BezgelorProtocol.StandingSpells`: the ice of a
+      frozen animal) ends for everybody until their next life, and who had used one up sees it again: for one that is
+      about to fight. For the player who used it alone, `{:spent, ...}` ends it
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:bring_in, who}` - the units of `who` are sent to the players in view range (for one with `far_view`, its own range) who do not have
+      them yet. A player's view is otherwise looked at as they move, so one who stands still is not sent a unit that comes
+      by on its way (the attackships of `BezgelorWorld.Scripts.AntiAirSupport`)
     * `{:keep_used, player, who}` - the units of `who` stay before the player when they are used up, and are only
       not sent again once out of range (an opened cage: `BezgelorWorld.Scripts.ReleaseTheHounds`), until
       `{:show_to, player, who}` or the player's leaving the zone. Sent from
@@ -243,7 +285,11 @@ defmodule BezgelorWorld.Script.Actions do
       `{:mount, player, creature_id, returns: true}` puts them back where they were when they get off it, or are taken
       off it alive and stay in the zone, but for a taxi or a seat in a world vehicle (a remote-controlled probe,
       `Quest.RemoteProbes`); `at: {x, y, z}` starts the ride there. `{:dismount, player, wreck: true}` leaves the vehicle behind as it dies, with its model's
-      death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`)
+      death, and takes the wreck away some seconds later (a Flank Tank that blows up, `Zone.Mounts.dismount/2`).
+      Rage Logic's speeders: `BezgelorWorld.Scripts.RageLogicSpeeders`
+    * `{:ride_route, player, creature_id}` - a vehicle takes the player in the air and flies its route with them
+      (`BezgelorWorld.VehicleRoutes.taken_in_air/2`, a `taken_in_air` record of `vehicle_routes.json`); off a mount
+      first. Nothing for one who is dead, flying or in a vehicle already
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -257,17 +303,27 @@ defmodule BezgelorWorld.Script.Actions do
       (`BezgelorWorld.ObjectiveTeleports`) that `on_objective_teleport` kept back
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
+    * `{:ride_from, who, unit}` - players ride the vehicle the unit stands for, along its route, while the route's step
+      is open for them (`BezgelorWorld.VehicleRoutes.boarded_from/2`: the Kurg Caravan Dealer's yes)
     * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
       stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
       piles throw their diver out
 
+    * `{:residence_keeps, key, value}` - the residence the zone is keeps `value` (numbers, strings and lists of them) under
+      the string `key`, also when the zone closes (nil: no longer); `Context.kept/2` reads it. Keys start with the plot
+      they are for, "3:pumera" (`BezgelorWorld.Scripts.Housing.PumeraDen`)
+
   ## Public events and phases
 
     * `{:public_event, :start, event_id}` (or `{:public_event, :start, event_id, :stays}`: it does not
-      end by itself when nobody is in it, so the script has to end it),
-      `{:public_event, :advance, event_id, objective_id, amount}`,
+      end by itself when nobody is in it, so the script has to end it; or `{:public_event, :start, event_id,
+      {:by, player}}`: the player began it, who counts as present in an event with `takes_part`),
+      `{:public_event, :took_part, event_id, player_guid}` (a deed for such an event: that player is paid at the end),
+      `{:public_event, :advance, event_id, objective_id, amount}` (or `{:public_event, :advance,
+      event_id, {objective_id, amount, player}}`: the player's contribution),
       `{:public_event, :activate, event_id, objective_id}` (or `{objective_id, max}`),
       `{:public_event, :phase, event_id, phase}`,
+      `{:public_event, :members, event_id, [player]}` (who takes part in an event of `scope` "script"),
       `{:public_event, :set, event_id, {objective_id, count}}` (a count set, not added:
       a battleground's victory points), `{:public_event, :drain, event_id,
       {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
@@ -277,6 +333,8 @@ defmodule BezgelorWorld.Script.Actions do
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
+      `{:public_event, :rewarded, event_id, %{character_id => unit_id}}` (who is rewarded when it is won,
+      instead of every member: `BezgelorWorld.PublicEvent`),
       `{:public_event, :complete, event_id, :success | :failure}` - the zone's
       public events (`BezgelorWorld.Zone.PublicEvents`): members in the
       event's area get the tracker packets, objectives progress, rewards at
@@ -338,9 +396,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:visual, who, spell4_id}` - players cast the spell on themselves for its visuals alone
       (no effect of it runs: a staged scene's dissolve); `{:visual, who, spell4_id, as_target: true}`
       also lists each player as the cast's target, with no effect, so the spell's target visuals (a
-      buff's glow and sound) play on them
+      buff's glow and sound) play on them; `as_target: ms` has it last that long on them, its icon counting down
+      (a delayed signal of a server script: Living Grounds, `BezgelorWorld.Scripts.TerrainTremors`)
     * `{:player_cast, who, spell4_id, target}` - players cast the spell at the unit `target` names,
       as if they had pressed it (a channel's beam and pulses: the Bone Pit's Spirit Zapper)
+      `{:player_cast, who, spell4_id, target, pressed: true}` also starts the spell's global cooldown and has the
+      caster-state and prerequisite checks of a pressed ability; a spell of globalCooldownEnum 0 or 2 waits for a
+      cooldown that runs. The range is not checked as the cast starts: the script does that
     * `{:pvp, :stat, who, stat, amount}` - add to a scoreboard stat (`:objectives`,
       or a stat of `PublicEventData`)
     * `{:pvp, :objective, who, kind, team, score}` - an objective event for the
@@ -355,7 +417,8 @@ defmodule BezgelorWorld.Script.Actions do
       loading screen on the way (a far push, where the surroundings have to load);
       `flight: %{ms: ms, height: metres}` flies the player there along an arc first
       (a launcher's throw), for everybody to see; its landing does no fall damage
-      unless the flight says `fall_damage: true`
+      unless the flight says `fall_damage: true`. A creature is only moved with a `flight:` (a spell's ForcedMove row
+      on it, which the client leaves to the server); `ground: true` lands it on the terrain there
     * `{:launch_platform, who}` - send a parked platform (`"platform": {"parked": true, "spline": id}` in the
       instance's spawns, `Zone.Platforms`) off along its spline; `who` may be `{:creature_id, id}`
     * `{:teleport, who, {:on_platform, platform, world_location_id}}` - a WorldLocation2 on a parked platform's deck,
@@ -375,13 +438,14 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
+  @verbs ~w(say yell whisper emote spawn despawn leave cast apply_aura move_to put patrol pause_patrol stop stop_casting hold
             set_faction set_flags clear_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
-            evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
+            evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
-            award touch settle pose face turn mount dismount halt_platform launch_platform)a
+            set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot take_item give_credits mail stand_state
+            keep_stand_state keep_scale
+            bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
   @doc "Every action verb."
   def verbs, do: @verbs
@@ -395,5 +459,6 @@ defmodule BezgelorWorld.Script.Actions do
   def verb(_), do: nil
 
   @doc "A short description for logs and the portal."
-  def describe(action), do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
+  def describe(action),
+    do: action |> inspect(limit: 6, printable_limit: 60) |> String.slice(0, 160)
 end

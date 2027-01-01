@@ -265,6 +265,21 @@ defmodule BezgelorWorld.Zone.FallDamageGroundedTest do
       assert %{position: {+0.0, 10.0, +0.0}} = place(steps(s, [{0.0, 13.0}], 400))
       assert FallDamage.place(s, 99, &nowhere/2) == nil
     end
+
+    test "a place on a moving platform is not stored: the last one on the ground is" do
+      {:ok, spline} = BezgelorWorld.Zone.Platforms.build(%{spline_id: 5475, mode: 6, speed: -1.0})
+      moving = %{spline: spline, started: 0, yaw: 0.0}
+      aboard = fn s -> s |> Map.put(:platforms, %{77 => moving}) |> FallDamage.platform(@guid, 77, 150) |> steps([{0.0, 11.0}, {1.0, 11.0}], 200) end
+
+      s = aboard.(steps(player(%{}), [{-1.0, 10.0}, {0.0, 10.0}]))
+      assert %{position: {+0.0, 10.0, +0.0}} = place(s)
+      # Never seen on the ground: what is stored stays.
+      assert place(aboard.(player(%{}))) == nil
+      # Stopped, it is a floor.
+      assert place(%{s | platforms: %{77 => Map.put(moving, :halted, 1_000)}}) == :here
+      # Set down on the ground by a taxi, the player is off it.
+      assert place(FallDamage.grounded(s, @guid)) == :here
+    end
   end
 
   test "grounding a player the zone does not know changes nothing" do

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.AdminActionsTest do
   import Ecto.Query, only: [from: 2]
   import BezgelorWorld.MailFixtures
 
-  alias BezgelorDb.{Characters, Repo}
+  alias BezgelorDb.{Characters, Repo, WriteBehind}
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.AdminAuditLog
   alias BezgelorWorld.AdminActions
@@ -32,6 +32,21 @@ defmodule BezgelorWorld.AdminActionsTest do
   end
 
   describe "to_safety/3" do
+    test "the place of a logout that is still being written does not undo the move", %{p: p, actor: actor} do
+      stored = Characters.get_character(p.character.id)
+      expected = Exit.fallback(stored)
+      {x, y, z} = expected.position
+      # The row has the safe place already; the logout's is on its way.
+      :ok = Characters.save_position(stored.id, %{world_id: expected.world_id, location_x: x, location_y: y, location_z: z})
+      place = %{world_id: 990, location_x: 7.0, location_y: 8.0, location_z: 9.0}
+      :ok = WriteBehind.enqueue(stored.id, :character, fn -> Characters.save_position(stored.id, place) end)
+
+      assert {:ok, _} = AdminActions.to_safety(stored.name, "fell through the floor", actor)
+      :ok = WriteBehind.flush(stored.id)
+      saved = Characters.get_character(stored.id)
+      assert {saved.world_id, saved.location_x, saved.location_y, saved.location_z} == {expected.world_id, x, y, z}
+    end
+
     test "an offline character's saved place becomes its safe place, and it is audited", %{
       p: p,
       actor: actor

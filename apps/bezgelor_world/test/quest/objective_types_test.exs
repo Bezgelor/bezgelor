@@ -24,6 +24,14 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
   @tower_crystal {4105.993, -695.3643, -5835.212}
   @icefury {4393.8, -719.1, -5282.5}
 
+  # The first zone entry consults these indexes before sending quest credit.
+  setup_all do
+    BezgelorWorld.Challenge.warm()
+    BezgelorWorld.Zone.LiveEventAuras.spells()
+    Relations.warm_faction_groups()
+    :ok
+  end
+
   setup context do
     # Map markers (WorldLocation2) belong to a world: tests that need them run
     # in a Northern Wilds (426) instance of their own (instance id).

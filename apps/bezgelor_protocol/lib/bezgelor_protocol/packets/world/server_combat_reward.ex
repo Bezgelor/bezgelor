@@ -6,9 +6,9 @@ defmodule BezgelorProtocol.Packets.World.ServerCombatReward do
   Layout (NexusForever `ServerCombatReward`, bit-packed):
 
   ```
-  stat             : 5 bits - CurrencyType - 1 (0 = Credits)
-  new_value        : uint64 - the currency's new total
-  combat_reward_id : uint32
+  stat             : 5 bits - CurrencyType - 1 (0 = Credits), or a CombatMomentum (23-28)
+  new_value        : uint64 - the currency's new total, or the momentum's count
+  combat_reward_id : uint32 - CombatReward row of a momentum: its text and voice (client 0x3c7ac0)
   target_unit_id   : uint32
   ```
   """

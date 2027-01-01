@@ -254,6 +254,8 @@ defmodule BezgelorWorld.Scripts.Housing.HeartAndSouls do
     s = Context.state(ctx)
 
     if Context.challenge(ctx, player, @challenge) != nil do
+      # (a run that ended since the last look)
+      old = if run = s.runs[player], do: clean(player, run, true), else: []
       Logger.debug("[HeartAndSouls] #{player} called the spirits on plot #{inspect(plot(ctx))}")
 
       run = %{
@@ -265,14 +267,16 @@ defmodule BezgelorWorld.Scripts.Housing.HeartAndSouls do
         race: Enum.random(lost_souls())
       }
 
-      {[{:apply_aura, player, @grave_tag} | datachron(player, @start_line, ctx.owner)],
+      {old ++
+         [{:apply_aura, player, @grave_tag} | datachron(player, @start_line, ctx.owner)],
        put_run(s, player, run)}
     else
       :ok
     end
   end
 
-  # The woken spirit appears at its gravestone, asks, and the patches lie out.
+  # The woken spirit appears at its gravestone, asks, and the patches lie out: for this player alone, as the eight
+  # places are the same for everybody who runs the challenge here.
   def on_timer({:rise, player}, at, ctx) do
     s = Context.state(ctx)
 
@@ -288,7 +292,7 @@ defmodule BezgelorWorld.Scripts.Housing.HeartAndSouls do
           |> Enum.with_index()
           |> Enum.map(fn {offset, i} ->
             {:spawn, Enum.at(@dirt, rem(i, length(@dirt))), PlugChallenges.place(offset, area),
-             keep_height: true, tag: {:dirt, player, run.n}, script_data: data}
+             keep_height: true, tag: {:dirt, player, run.n}, only_for: player, script_data: data}
           end)
 
         {[
@@ -332,8 +336,12 @@ defmodule BezgelorWorld.Scripts.Housing.HeartAndSouls do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  # A gravestone was used (`HeartAndSoulsGrave`): its spirit wakes, unless one is out.
+  # Started without the crypt (the client's Start or Retry, a share): as its use does.
   @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
+  # A gravestone was used (`HeartAndSoulsGrave`): its spirit wakes, unless one is out.
   def on_signal(:wake, %{player: player, plot: plot, at: at}, ctx) do
     s = Context.state(ctx)
     own = plot(ctx)

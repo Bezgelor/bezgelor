@@ -1,7 +1,8 @@
 defmodule BezgelorWorld.Progress.Targets do
   @moduledoc """
   Which TargetGroups a creature belongs to, for the kill achievements of type 2
-  ("You killed 100 Pell", "You killed an air-dropped creature").
+  ("You killed 100 Pell", "You killed an air-dropped creature") and those of type 68, which count
+  its use (text 764631: the Jabbits and Rowsdowers a player made burst).
 
   TargetGroup.tbl rows have a `type` and up to seven ids in `data0`-`data6`.
   The types achievements use (names after NexusForever's `TargetGroupType`,
@@ -64,7 +65,7 @@ defmodule BezgelorWorld.Progress.Targets do
 
     wanted =
       AchievementIndex.all()
-      |> Enum.filter(&(&1.kind == :kill_group))
+      |> Enum.filter(&(&1.kind in [:kill_group, :use_group]))
       |> Enum.map(& &1.object_id)
       |> Enum.uniq()
 

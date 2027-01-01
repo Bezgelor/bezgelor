@@ -201,8 +201,9 @@ defmodule BezgelorProtocol.Opcode do
     {:server_spline_modify, 0x081B, "ServerSplineModify"},
     {:server_spline_remove, 0x081C, "ServerSplineRemove"},
     # 1 bit and three floats, sent once from the player's movement update (0x1403a5f15) with
-    # a position the update may have clamped. The Genesis Prime server calls it
-    # fell_below_floor; the client does not settle which name is right.
+    # a position the update may have clamped: the player is below the map's ground, and with the
+    # bit set the camera no longer follows them (`BezgelorProtocol.FixedCamera`). Both names fit,
+    # the Genesis Prime server's (fell_below_floor) and this one.
     {:client_game_camera_constrained, 0x00FC, "ClientGameCameraConstrained"},
     # Minimap marker: unit 32 and a 14-bit marker, not 16 as upstream; hidden: unit 32 and
     # 1 bit (handler string UnitMiniMapMarkerChanged for both).
@@ -232,7 +233,12 @@ defmodule BezgelorProtocol.Opcode do
     # the unit, the local player, the reason and a floating text (text id 0x5F95D), only for a
     # known unit and reason 4; the event's docs list the reasons 2, 5 and 6, so which reasons
     # this message carries is not settled.
-    {:server_unit_evaded, 0x0897, "ServerUnitEvaded"}
+    {:server_unit_evaded, 0x0897, "ServerUnitEvaded"},
+    # Empty (one unpack function with ServerPlayerEnteredWorld, 0x14007d8e0); the names are ours. The
+    # handlers (0x3c9970, 0x3c9a70) play a random line of a voice bank, named by GameFormula 1076
+    # (Holo-Crypt) and 1077 (Transmat Recall).
+    {:server_holo_crypt_voice, 0x010D, "ServerHoloCryptVoice"},
+    {:server_transmat_recall_voice, 0x00B7, "ServerTransmatRecallVoice"}
   ]
 
   # Names NexusForever has since changed, kept because our packets, handlers and tests

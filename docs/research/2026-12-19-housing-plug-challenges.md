@@ -9,8 +9,9 @@ for GitHub issue 1020 (housing plots and decor are inert), and what the server d
 
 * **34 Challenge rows** in WorldZone 1630 (Housing, the parent of Skymap 1136), each with
   `worldZoneIdRestriction` 1630 and a `triggerVolume2IdRestriction` (TriggerVolume2 is a server table the
-  client does not have). 29 of them belong to 28 plugs: Blasted Landscape has two, 985 for the Dominion and
-  987 for the Exiles. Three have a name and no plug (The Price of Clean Energy 1114, Eviction Day 1117,
+  client does not have). 30 of them belong to 29 plugs: Blasted Landscape has two, 985 for the Dominion and
+  987 for the Exiles. The Price of Clean Energy (1114) is the Power Generator's, which only its units' rows say
+  ([its own note](2026-12-24-housing-scenery-plugs.md)). Two have a name and no plug (Eviction Day 1117,
   Exploding Jabbits 1137) and two have no name at all (741, 744).
 * **Plug and challenge** name each other: the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`)
   quotes the challenge's name in double quotes, and otherwise the challenge's `localizedTextIdLocation` is
