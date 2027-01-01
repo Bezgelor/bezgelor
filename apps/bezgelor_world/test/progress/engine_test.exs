@@ -40,6 +40,24 @@ defmodule BezgelorWorld.Progress.EngineTest do
   defp saved_ids(effects),
     do: for({:save_achievements, rows} <- effects, row <- rows, do: row.achievement_id)
 
+  describe "Realm Firsts" do
+    test "the gold medal of the Hycrest Insurrection (3349) claims its Realm First (5094), the silver none" do
+      {state, effects} = handle(state(), {:scripted_grant, 3349})
+      assert {:realm_first_claim, 5094, 3349, @now} in effects
+      # the claim is settled against the other characters' completions, not here
+      refute Achievements.completed?(state.achievements, 5094)
+
+      {_state, effects} = handle(state(), {:scripted_grant, 3348})
+      refute Enum.any?(effects, &(elem(&1, 0) == :realm_first_claim))
+    end
+
+    test "a Realm First that is granted is announced" do
+      {state, effects} = handle(state(), {:scripted_grant, 5094})
+      assert Achievements.completed?(state.achievements, 5094)
+      assert {:realm_first, 5094} in effects
+    end
+  end
+
   describe "the Northern Wilds trophies" do
     test "Slay Frosty (3488, type 5): the Skeech Frostlord (11917) is placed, and his kill counts" do
       assert [%{position: [5001.0, -720.0, -5723.0], faction1: 463}] =

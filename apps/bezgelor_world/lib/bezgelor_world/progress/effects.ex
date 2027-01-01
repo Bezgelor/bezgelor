@@ -98,6 +98,16 @@ defmodule BezgelorWorld.Progress.Effects do
     :ok
   end
 
+  # A "Realm First" goes to whoever completed its achievement first on the realm, and to those who did with them: a
+  # group's members complete it one after the other within moments. The tracker then grants it like a scripted one.
+  @together_s 60
+  defp effect({:realm_first_claim, first_id, achievement_id, at}, ctx) do
+    unless Store.impl().completed_before?(achievement_id, DateTime.add(at, -@together_s, :second)),
+      do: BezgelorWorld.Progress.publish(ctx.character_id, {:scripted_grant, first_id})
+
+    :ok
+  end
+
   defp effect({:log, level, message}, _ctx), do: Logger.log(level, message)
 
   defp effect({:tradeskill_reward, achievement_id}, ctx) do

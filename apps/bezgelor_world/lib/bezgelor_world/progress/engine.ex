@@ -15,6 +15,9 @@ defmodule BezgelorWorld.Progress.Engine do
       {:save_reputation, faction, amount} | {:delete_reputation, faction}
       {:zone_title, title_id}          the zone shows the new active title
       {:realm_first, achievement_id}   announce if nobody completed it before
+      {:realm_first_claim, first_id, achievement_id, at}
+                                       award "Realm First" first_id if nobody completed
+                                       achievement_id before the character did, at `at`
       {:log, level, message} | {:telemetry, name, measurements, metadata}
 
   Events cascade inside one call: completing an achievement can grant a title,
@@ -30,7 +33,7 @@ defmodule BezgelorWorld.Progress.Engine do
     ServerTitleUpdate
   }
 
-  alias BezgelorData.Housing
+  alias BezgelorData.{AchievementIndex, Housing}
   alias BezgelorWorld.Lore.Events, as: LoreEvents
 
   alias BezgelorWorld.Progress.{
@@ -322,7 +325,7 @@ defmodule BezgelorWorld.Progress.Engine do
     end)
   end
 
-  defp completed(state, %{id: id, def: definition}) do
+  defp completed(state, %{id: id, def: definition, row: row}) do
     points = Achievements.points(state.achievements)
 
     effects = [
@@ -338,6 +341,10 @@ defmodule BezgelorWorld.Progress.Engine do
 
     # type 116 is "Realm First: ..." (announced to the realm when nobody completed it before)
     effects = if definition.type_id == 116, do: effects ++ [{:realm_first, id}], else: effects
+
+    # The "Realm First" achievements for this one: others' completions are in the store
+    claims = for first <- AchievementIndex.realm_firsts(id), do: {:realm_first_claim, first, id, row.completed_at}
+    effects = effects ++ claims
 
     title_ups =
       if definition.title_id in [0, nil] or definition.title_id > @max_title,

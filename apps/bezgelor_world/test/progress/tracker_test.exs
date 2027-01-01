@@ -73,6 +73,45 @@ defmodule BezgelorWorld.Progress.TrackerTest do
     assert state.reputation == %{260 => 300.0}
   end
 
+  describe "a Realm First" do
+    # 5846 "Realm First: System Daemons" is for the first completion of System Reboot (5770).
+    @other_id 7002
+
+    setup do
+      MemoryStore.reset(@other_id)
+      on_exit(fn -> MemoryStore.reset(@other_id) end)
+    end
+
+    defp other_completed(seconds_ago) do
+      done = DateTime.utc_now() |> DateTime.add(-seconds_ago, :second) |> DateTime.truncate(:second)
+      MemoryStore.save_achievements(@other_id, [%{achievement_id: 5770, data0: 1, data1: 0, date_completed: done}])
+    end
+
+    defp realm_first? do
+      {:ok, _} = Progress.start_tracker(fake_connection(), character())
+      Progress.publish(@character_id, {:scripted_grant, 5770})
+      # The tracker sends itself the grant while it handles the event: the second answer is after it.
+      {:ok, _} = Progress.state(@character_id)
+      {:ok, state} = Progress.state(@character_id)
+      assert Achievements.completed?(state.achievements, 5770)
+      Achievements.completed?(state.achievements, 5846)
+    end
+
+    test "goes to the first character of the realm to do it" do
+      assert realm_first?()
+    end
+
+    test "goes to everybody of the group that did it first" do
+      other_completed(3)
+      assert realm_first?()
+    end
+
+    test "does not go to a later one" do
+      other_completed(3600)
+      refute realm_first?()
+    end
+  end
+
   test "an amount above 32,000 survives login, events and relog as it was stored" do
     MemoryStore.save_reputation(@character_id, 260, 35_529.0)
     conn = fake_connection()
