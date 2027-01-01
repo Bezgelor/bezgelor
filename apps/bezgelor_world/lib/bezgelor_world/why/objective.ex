@@ -364,6 +364,13 @@ defmodule BezgelorWorld.Why.Objective do
        "A yes and a no both count.", false}
   end
 
+  # Sabina's questions (`BezgelorWorld.Scripts.TrialOfKnowledge`), whose script owns the step.
+  defp counts_text(%{id: 9817}, _ids) do
+    {"Vigilant Priest Sabina asks a question and her three scribes each give an answer: use the scribe with the right one. " <>
+       "A wrong answer does not count, and another question follows. Repeat the Question on the quest tracker has her ask again.",
+     false}
+  end
+
   # The Kurg Caravan Dealer's question (`BezgelorWorld.Scripts.OnToSylvanGlade`), whose script owns the step.
   defp counts_text(%{id: 12_987}, _ids) do
     {"Talk to the Kurg Caravan Dealer in Hijunga Village and answer yes: the step counts with the yes, and the ride to " <>

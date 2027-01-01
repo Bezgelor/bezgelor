@@ -12757,6 +12757,24 @@ first; everything after them is ours and gives way to any recording of the event
   server; guess). Not sent: the greeting 3561, which the recording does not have. Where: `scripts/on_record.ex`,
   `tools/designed_spawns/generate.py` ONE_UNIT_COUNTS. Test: `test/quest/on_record_test.exs`. Status: reference where
   the recording shows it, designed for the rest.
+- **The questions of Trial of Knowledge** (2027-01-01, GitHub #1285). "Answer four questions to
+  complete the Trial of Knowledge" (Trial of Knowledge 6344, Wilderrun, Fort Vigilance, Dominion, QuestObjective 9817,
+  count 4) counted a click on each of four scribes, one of them a designed top-up. Vigilant Priest Sabina (28226) now asks, her three scribes (28453,
+  40156, 40157) each give an answer, and only the scribe with the right one counts. Basis (derived): the five questions,
+  the three answers to each and her two replies are in the client's LocalizedText (369674 to 374752), which no table
+  names; which answer is right follows from her replies, which repeat it. "Repeat the Question" (Spell4 41918, one
+  RavelSignal row) is the step's ability. Reference (a recording of the retail quest,
+  https://www.youtube.com/watch?v=zzzW24AIrSA from 1585 s): the hint 444987 3.5 s and the first question 8.5 s after the
+  quest is taken, the question in the default story panel and said by her, the answers 5, 9.5 and 14 s after it in no
+  fixed order, the panel away and the count up at the answer, her reply about 1.5 s later and the next question 10 s
+  after the answer. Ours (guess): a wrong answer, which the recording does not show, counts nothing and another question
+  follows; no question comes twice in a row or again once it is answered right; the panel stays 30 s without an answer;
+  the lines go to the asked player alone, because two players can have different questions at the same scribes; farther
+  than 30 m from her nothing is asked, and using a scribe or the ability starts the trial again. Not done: on retail the
+  scribes can be used only while a question stands; here a use between two questions does nothing. Where:
+  `scripts/trial_of_knowledge.ex`, `quest/abilities.ex`, `tools/designed_spawns/generate.py` ONE_UNIT_COUNTS. Test:
+  `test/quest/trial_of_knowledge_test.exs`. Status: reference where the recording shows it, designed for the rest, not
+  checked in a client.
 - **Logical Security's questions** (2026-12-20, GitHub #2744). "Answer all of the security questions correctly" (Logical
   Security 9282 and 9839, The Defile, QuestObjectives 17753 and 18821) had nothing that asked them. Once the player has
   talked to the Caretaker (57123), the five questions now open one after the other in the client's yes/no window.

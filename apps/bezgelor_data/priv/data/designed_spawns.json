@@ -9046,31 +9046,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 28453,
-   "entity_type": 0,
-   "position": [
-    1221.768,
-    -716.25,
-    -2121.393
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1404,
-   "display_info": 27258,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 35,
-   "respawn_time_ms": 60000,
-   "quest_id": 6344,
-   "role": "activate",
-   "basis": "top-up to count 4 for objective 9817 (marker WorldLocation2 21845)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 28280,
    "entity_type": 10,
    "position": [

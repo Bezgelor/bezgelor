@@ -508,6 +508,9 @@ defmodule BezgelorWorld.Quest.Abilities do
   # Small Modifications (5625): the kill step still asks for the Aggression
   # Enhancer after the one-cast SpellSuccess step is finished.
   defp objective_spell(%{id: 8388}), do: 30_849
+  # "Repeat the Question" of Trial of Knowledge (6344): the client's hint calls it the objective's ability. Its cast does no
+  # step (`BezgelorWorld.Scripts.TrialOfKnowledge`).
+  defp objective_spell(%{id: 9817}), do: 41_918
   # (Gates of Fire 7664, 8054: a recording has Call in Flank Tank beside both steps after the ride. Its cast does neither.)
   defp objective_spell(%{id: id}),
     do:

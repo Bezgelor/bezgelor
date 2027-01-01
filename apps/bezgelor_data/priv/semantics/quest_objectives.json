@@ -2130,6 +2130,15 @@
      ],
      "issue": "#3950",
      "reason": "The Charge Retractor (Spell4 40934, named \"q7927/8002 - charge retractor\") is granted by no table, and a recording has its button on the line of the climbing step and then of the cache's. The climbing step is an EnterArea, so no rule links the spell to it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "%{id: 9817}",
+     "ids": [
+      9817
+     ],
+     "issue": "#1285",
+     "reason": "Trial of Knowledge (6344): Repeat the Question is Spell4 41918 (one RavelSignal row, to retail's script), which no table links to the step. A recording of the retail quest shows its button, and the quest's hint (LocalizedText 444987) names it as the objective ability."
     }
    ],
    "next_experiment": "Client test Q1 in the quest audit; read trigger volumes from the map files if they become available.",
