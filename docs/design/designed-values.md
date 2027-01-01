@@ -618,10 +618,13 @@ Within each area the most gameplay-relevant entries come first.
   each against the value the priority starts from, are added; a type 2 row bounds their sum.
   Type 0 `(data00 - 1) x base + data01`, only down and not below data02 with data03 set, only up
   and not above data02 without; type 1 the same with `(data00 - 1) x current`, bound data01 and
-  flag data02; type 3 data00. Parameters read: 0 cast time, 3 cooldown, 8 and 9 the innate costs.
+  flag data02; type 3 data00. Parameters read: 0 cast time, 3 cooldown, 5 and 6 the amounts of the two
+  caster requirements, 8 and 9 the innate costs.
   Our choices: a stacked aura counts once per stack (Neutralize's tooltip, "for each stack"; the
   client's own count per stack is not established), the results are rounded to whole numbers,
-  and only the rows checked against a tooltip that names their Spell4Modification row run
+  and only the rows checked against a tooltip that names their Spell4Modification row run, with one
+  exception: Fusion Probe's 231994, which no tooltip names and which rests on the client's code ("Fusion
+  Probe puts its marker on the Medic", below)
   (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854 and Unfair Advantage (865),
   the Spellslinger's AMP 277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
   now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
@@ -3863,8 +3866,11 @@ Within each area the most gameplay-relevant entries come first.
   Fluff" (88590) removes the marker. No client row casts 88570 or 88590. Ours: the launch (Spell4Base 63021) casts the
   marker and the detonation (63022) the removal, on the Medic, as each executes; no cast uses the marker up (dataBits01
   999 is read as no limit). The marker lasts 4 s and its two rows 5 s, so without a detonation the critical heals go on
-  for the fifth second. Not read: the marker's row 231994
-  (ModifySpell on the ranks of Fusion Probe itself, group 784).
+  for the fifth second. The marker's row 231994
+  (ModifySpell on the ranks of Fusion Probe itself, group 784) makes the detonating press free: its Spell4Modification
+  rows 536 and 537 take parameters 5 and 6 to 0, the amounts of the ability's requirements (1 Actuator, 40 Focus; the
+  client's getter 0x1407a18c0 reads them from the fields that its cast check, 0x1403b1780, compares and that the Lua
+  GetCasterInnateRequirements, 0x1405eb7d0, gives as the amounts). No tooltip names the two rows. The costs are the launch's, so the detonation never spent any.
   Where: `spell/designed_links.ex` `@links`, `spell/forced_action.ex` `group_crits/2`,
   `spell/prerequisite.ex`. Status: client (the spells, groups, chance, durations and conditions), designed (the links
   and their moment), not checked in a client.

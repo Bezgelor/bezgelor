@@ -21,8 +21,10 @@ defmodule BezgelorWorld.Spell.SpellModification do
     * type 2: the bound of its priority's sum: at least `data00` with `data01` set, at most without.
     * type 3: `data00`.
 
-  The parameters read here are the cast time (0, ms), the cooldown (3, ms) and the two innate costs
-  (8 and 9: `innateCost0` and `innateCost1`). The tooltips that name a modification (`$(smod=N...)`,
+  The parameters read here are the cast time (0, ms), the cooldown (3, ms), the amounts of the caster's two vital
+  requirements (5 and 6: `casterInnateRequirementValue0` and `Value1`, which 0x1407a18c0 reads where the cast check
+  0x1403b1780 and the Lua `GetCasterInnateRequirements`, 0x1405eb7d0, read the amount) and the two innate costs (8 and 9: `innateCost0` and
+  `innateCost1`). The tooltips that name a modification (`$(smod=N...)`,
   N the Spell4Modification row) agree: Neutralize's debuff "Suit Power cost increased by
   $(smod=399.mod01rawInt) for each stack" (type 0, +5), the Stalker's Utility AMPs "Suit Power costs
   are reduced by $(smod=419.mod00pctSub)" (type 1, 0.98), the Spellslinger's "Decreases the cooldown
@@ -39,7 +41,8 @@ defmodule BezgelorWorld.Spell.SpellModification do
   each read as its effect type's SpellEffectType says (a float, a signed or an unsigned integer).
 
   A stacked aura counts once per stack ("for each stack"), each stack after the ones before it. Only the rows of `@rows` run, each
-  checked against its tooltip; the others stay as they were (`docs/design/designed-values.md`,
+  checked against its tooltip, but for Fusion Probe's 231994, which no tooltip names and which rests on the client's
+  code; the others stay as they were (`docs/design/designed-values.md`,
   "ModifySpell"). Nano Field's and Barrier's rows keep their own handling (`Spell.Vital`,
   `Spell.Caster`).
   """
@@ -49,11 +52,21 @@ defmodule BezgelorWorld.Spell.SpellModification do
 
   @param_cast_time 0
   @param_cooldown 3
+  @param_requirement0 5
+  @param_requirement1 6
   @param_cost0 8
   @param_cost1 9
-  @params [@param_cast_time, @param_cooldown, @param_cost0, @param_cost1]
+  @params [
+    @param_cast_time,
+    @param_cooldown,
+    @param_requirement0,
+    @param_requirement1,
+    @param_cost0,
+    @param_cost1
+  ]
 
-  # The verified rows, by the tooltip that names them.
+  # The verified rows, by the tooltip that names them. The exception is the last, 231994: no tooltip names its
+  # Spell4Modification rows, and it rests on the client's code.
   @rows [
     # Stalker, Neutralize's debuff (58664): "Suit Power cost increased by $(smod=399.mod01rawInt) for each
     # stack", on spell group 460 (Neutralize and the Stalker's Suit Power attacks).
@@ -93,7 +106,12 @@ defmodule BezgelorWorld.Spell.SpellModification do
     220_579,
     220_600,
     220_580,
-    220_581
+    220_581,
+    # Medic, Fusion Probe's marker (88570, 4 s, put on by the launch), by the client's code and not a tooltip: rows 536
+    # and 537 set parameters 5 and 6, the amounts its cast check (0x1403b1780) compares, to 0. Spell group 784 (the nine
+    # ranks of the ability) then wants 0 Actuators and 0 Focus, not 1 and 40. Text 769840 only says that casting again
+    # detonates the probe early. The costs are the launch's (87959).
+    231_994
   ]
 
   # The verified ModifySpellEffect rows, by the tooltip that names them.
@@ -161,8 +179,8 @@ defmodule BezgelorWorld.Spell.SpellModification do
   end
 
   @doc """
-  A Spell4 as the unit's ModifySpell auras make it: its `cast_time` and `cooldown` (its innate
-  costs follow in `Spell.Vital.costs/2`, through `cost/4`).
+  A Spell4 as the unit's ModifySpell auras make it: its `cast_time`, its `cooldown` and the amounts of its
+  `caster_innate_requirements` (its innate costs follow in `Spell.Vital.costs/2`, through `cost/4`).
   """
   @spec apply(map(), map()) :: map()
   def apply(spell4, unit) do
@@ -174,8 +192,23 @@ defmodule BezgelorWorld.Spell.SpellModification do
         spell4
         |> put_value(:cast_time, value(rows, @param_cast_time, Map.get(spell4, :cast_time) || 0))
         |> put_value(:cooldown, value(rows, @param_cooldown, Map.get(spell4, :cooldown) || 0))
+        |> put_requirements(rows)
     end
   end
+
+  # `[vital, amount, eval]`, in the client's two slots.
+  defp put_requirements(%{caster_innate_requirements: [_ | _] = requirements} = spell4, rows) do
+    changed =
+      requirements
+      |> Enum.zip([@param_requirement0, @param_requirement1])
+      |> Enum.map(fn {[vital, amount, eval], param} ->
+        [vital, value(rows, param, amount), eval]
+      end)
+
+    %{spell4 | caster_innate_requirements: changed}
+  end
+
+  defp put_requirements(spell4, _rows), do: spell4
 
   @doc "The innate cost in `slot` (0 or 1) of a Spell4 after the unit's ModifySpell auras."
   @spec cost(non_neg_integer(), 0 | 1, number(), map()) :: number()

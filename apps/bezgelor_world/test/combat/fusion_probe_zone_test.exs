@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Combat.FusionProbeZoneTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorWorld.DefensiveEffectsCase
   alias BezgelorWorld.Test.SpellPacketDecode, as: Decode
   alias BezgelorWorld.Zone.{CreatureCombat, Instance}
 
@@ -18,7 +19,10 @@ defmodule BezgelorWorld.Combat.FusionProbeZoneTest do
   @launch 87_959
   @detonation 87_960
   @marker 88_570
+  @free_press 231_994
   @probe 75_688
+  @actuators 6
+  @focus 15
   @pos {1000.0, 10.0, 1000.0}
 
   setup do
@@ -27,6 +31,53 @@ defmodule BezgelorWorld.Combat.FusionProbeZoneTest do
     id = 5_000_000 + System.unique_integer([:positive])
     medic = enter_player(zone, id, class: 4, level: 50, position: @pos, health: 1_000_000)
     {:ok, zone: zone, id: id, medic: medic}
+  end
+
+  # The Medic's Actuators and Focus, which do not come back by themselves, with no cooldown running. Actuators
+  # refill out of combat, up to the property 10: without it they do not.
+  defp resources(ctx, actuators, focus) do
+    :sys.replace_state(GenServer.whereis(Instance.via_tuple(elem(ctx.zone, 0), 1)), fn state ->
+      update_in(state.player_info[ctx.medic], fn info ->
+        %{
+          info
+          | vitals: Map.merge(info.vitals, %{@actuators => actuators, @focus => focus}),
+            properties: Map.merge(info.properties, %{10 => 0.0, 107 => 0.0, 108 => 0.0}),
+            caster: %{info.caster | cooldowns: %{}, shared_cooldowns: %{}, global_cooldowns: %{}}
+        }
+      end)
+    end)
+  end
+
+  defp vitals(ctx), do: zone_state(ctx.zone).player_info[ctx.medic].vitals
+
+  defp marked?(ctx) do
+    auras = zone_state(ctx.zone).player_info[ctx.medic][:auras] || %{}
+    Enum.any?(Map.values(auras), &(&1.spell4_id == @marker))
+  end
+
+  # The launch of a probe: the packets up to the marker's own, and the marker's cast.
+  defp launch_marked(ctx) do
+    launch(ctx)
+    eventually(fn -> marked?(ctx) end, 2_000, "the launch put no marker on the Medic")
+    packets = collect(200, ctx.id)
+    assert [%{server_unique_id: marker}] = started(packets, @marker)
+    {packets, marker}
+  end
+
+  # The ends of cast `id` on the Medic that their client is sent: the buff's removal, or its running out.
+  defp ends(ctx, packets, id) do
+    medic = ctx.medic
+
+    Enum.count(packets, fn
+      {:server_spell_buff_remove, <<^id::little-32, _count::little-32, units::binary>>} ->
+        medic in for(<<unit::little-32 <- units>>, do: unit)
+
+      {:server_spell_buff_remove_single, bin} ->
+        bin == <<id::little-32, medic::little-32>>
+
+      _ ->
+        false
+    end)
   end
 
   defp probes(zone) do
@@ -144,6 +195,91 @@ defmodule BezgelorWorld.Combat.FusionProbeZoneTest do
     assert z > 971.0 and z < 1_000.0
     assert finished(packets, hd(launches).server_unique_id) != []
     assert under_way(ctx, packets) == []
+  end
+
+  # Row 231994 of the marker (Spell4Modification 536 and 537) takes the 1 Actuator and 40 Focus that the ability asks for
+  # down to 0. The costs are the launch's (87959), so the press that detonates spends nothing either.
+  test "the press that detonates asks for no Actuator and no Focus, and the next launch asks for both",
+       ctx do
+    resources(ctx, 1, 40)
+    guid = launch(ctx)
+    eventually(fn -> marked?(ctx) end, 2_000, "the launch put no marker on the Medic")
+    assert vitals(ctx)[@actuators] < 1 and vitals(ctx)[@focus] < 40
+
+    resources(ctx, 0, 0)
+    cast(ctx.zone, ctx.medic, {:spell4, @ability}, ctx.medic, 2)
+
+    eventually(
+      fn -> not is_map_key(Map.new(probes(ctx.zone)), guid) end,
+      1_500,
+      "the second press was refused"
+    )
+
+    eventually(fn -> not marked?(ctx) end, 1_000, "the detonation left the marker")
+    packets = collect(300, ctx.id)
+    assert [_one] = started(packets, @detonation)
+    assert [_launching, _detonating] = started(packets, @ability)
+
+    for {actuators, focus} <- [{0, 40}, {1, 0}] do
+      resources(ctx, actuators, focus)
+      cast(ctx.zone, ctx.medic, {:spell4, @ability}, ctx.medic, 3)
+
+      packets = collect(400, ctx.id)
+
+      # The ability itself is refused by its requirement; the launch would be by its own cost.
+      assert started(packets, @ability) == [],
+             "the press went off with #{actuators} Actuators and #{focus} Focus"
+
+      assert started(packets, @launch) == []
+    end
+  end
+
+  test "the press that detonates spends no Actuator and no Focus", ctx do
+    guid = launch(ctx)
+    eventually(fn -> marked?(ctx) end, 2_000, "the launch put no marker on the Medic")
+
+    resources(ctx, 3, 100)
+    cast(ctx.zone, ctx.medic, {:spell4, @ability}, ctx.medic, 2)
+    eventually(fn -> not is_map_key(Map.new(probes(ctx.zone)), guid) end, 1_500, "no detonation")
+    assert [_one] = started(collect(300, ctx.id), @detonation)
+    assert %{@actuators => actuators, @focus => focus} = vitals(ctx)
+    assert {actuators, focus} == {3, 100}
+  end
+
+  # The client folds the row into the ability's requirement itself, for as long as the marker is on its own unit
+  # (0x1403b1780): it must be told of the row, and of its end, to lift and restore its check.
+  describe "the Medic's client is told of the free press" do
+    test "by the marker's row, which lasts, until the probe detonates", ctx do
+      {packets, marker} = launch_marked(ctx)
+
+      listed =
+        for {:server_spell_go, bin} <- packets,
+            %{server_unique_id: ^marker} = go <- [Decode.go(bin)],
+            target <- go.targets,
+            effect <- target.effects,
+            effect.spell4_effect_id == @free_press,
+            do: {target.unit_id, effect.time_remaining}
+
+      assert listed == [{ctx.medic, 4_000}]
+      assert ends(ctx, packets, marker) == 0, "the marker ended at once"
+
+      resources(ctx, 0, 0)
+      cast(ctx.zone, ctx.medic, {:spell4, @ability}, ctx.medic, 2)
+      eventually(fn -> not marked?(ctx) end, 1_500, "the detonation left the marker")
+
+      assert ends(ctx, collect(300, ctx.id), marker) == 1,
+             "no end of the marker at the detonation"
+    end
+
+    test "and of its end when the marker runs out", ctx do
+      {packets, marker} = launch_marked(ctx)
+      assert ends(ctx, packets, marker) == 0
+
+      DefensiveEffectsCase.expire_spell_auras(ctx.zone, ctx.medic, @marker)
+      packets = collect(300, ctx.id)
+      assert started(packets, @detonation) == [], "the probe detonated first"
+      assert ends(ctx, packets, marker) == 1, "no end of the marker when it ran out"
+    end
   end
 
   test "the Medic's death takes the probe with it, with no detonation", ctx do

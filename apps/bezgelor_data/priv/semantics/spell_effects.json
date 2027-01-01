@@ -10724,7 +10724,7 @@
     },
     "55": {
       "name": "ModifySpell",
-      "meaning": "A modification to another spell. Nano Field row 188986 makes the second press cost no Suit Power for two seconds. Barrier row 228563 makes the next Crisis Wave instant and waives its Actuator cost within five seconds.",
+      "meaning": "A modification to another spell. Nano Field row 188986 makes the second press cost no Suit Power for two seconds. Barrier row 228563 makes the next Crisis Wave instant and waives its Actuator cost within five seconds. Fusion Probe's marker row 231994 takes the 1 Actuator and 40 Focus the ability asks for to 0 while a probe flies.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -10753,14 +10753,29 @@
           "kind": "client-table",
           "source": "Build 16042 Spell4, Spell4Effects, Spell4Modification and en-US tooltip 640563",
           "note": "Barrier at displayed Tier 4 or higher proxies self aura 87437. Modification rows 526 and 527 zero Crisis Wave's cast time and reduce its two-Actuator cost by two; they do not modify Focus. Proc 228564 names self-removal spell 87439, whose ForceRemove row removes 87437."
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1407a18c0",
+          "source": "WildStar64.exe 1.7.8.16042 spell parameter getter, with the Lua GetCasterInnateRequirements 0x1405eb7d0",
+          "note": "Parameters 5 and 6 are read at +0x10 and +0x14 of the requirement block, where the Lua function reads the amounts beside the vitals at +0 and +4. Spell4Modification rows 536 and 537 (effect row 231994, spell group 784) set both to 0. No tooltip names them."
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1403b1780",
+          "source": "WildStar64.exe 1.7.8.16042 the cast check of the caster's two vital requirements",
+          "note": "For each of the two slots of the requirement block (+0x40 of the spell, as in the getter) it compares the caster's vital (+0 and +4) by the operator (+8 and +0xc) with the amount (+0x10 and +0x14), the amounts of parameters 5 and 6, and refuses the cast when one fails."
         }
       ],
       "consumers": [
+        "apps/bezgelor_world/lib/bezgelor_world/spell/spell_modification.ex",
         "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
         "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
         "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex"
       ],
       "tests": [
+        "apps/bezgelor_world/test/spell/spell_modification_test.exs",
+        "apps/bezgelor_world/test/combat/fusion_probe_zone_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/nano_field_cost_zone_test.exs",
         "apps/bezgelor_world/test/spell/barrier_crisis_wave_zone_test.exs"
