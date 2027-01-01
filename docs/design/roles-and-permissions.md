@@ -39,7 +39,7 @@ everything, or one that names the key in its include list, does:
 * `bots`: `bots.run`, running bots of your own, and `bots.companions`, supplying companions. Not staff powers: the
   Bot User and Bot Companions roles hold them.
 
-In all there are 117 permissions: 29 `read`, 11 `assist`, 25 `character`, 14 `economy`, 12 `world` and 26 `admin`.
+In all there are 119 permissions: 30 `read`, 12 `assist`, 25 `character`, 14 `economy`, 12 `world` and 26 `admin`.
 
 ## Roles are rules
 
@@ -65,14 +65,14 @@ editing it):
 | PTR Tester | include `testing.enter` | 1 |
 | Bot User | include `bots.run` | 1 |
 | Bot Companions | include `bots.companions`, `bots.run` | 2 |
-| Moderator | tier `read`, domain `social` | 39 |
-| Game Master | tiers `read`, `assist`, `character` | 61 |
-| Senior GM | tiers `read`, `assist`, `character`, `economy`, `world` | 85 |
-| Admin | all six tiers | 100 |
-| Super Admin | all | 117 |
+| Moderator | tier `read`, domain `social` | 41 |
+| Game Master | tiers `read`, `assist`, `character` | 63 |
+| Senior GM | tiers `read`, `assist`, `character`, `economy`, `world` | 87 |
+| Admin | all six tiers | 102 |
+| Super Admin | all | 119 |
 
 So a Moderator can look at everything and do everything in the social domain (mute, kick, ban, chat logs,
-announcements, bug reports, player ideas and player memories), but cannot teleport. A Game Master can teleport, revive, set
+announcements, reports about players, bug reports, player ideas and player memories), but cannot teleport. A Game Master can teleport, revive, set
 levels and run quests, but cannot create currency or items or change the world. A Senior GM can. An Admin can do
 everything except manage roles and the few super-admin switches.
 
@@ -89,7 +89,7 @@ everything except manage roles and the few super-admin switches.
   the entitlement and the tester tools, `Registry.staff_keys/0`) opens the panel itself. The pages check their finer actions (a teleport button,
   `characters.teleport`) against the same keys.
 * **Admin page actions.** `BezgelorPortalWeb.AdminEvents` names the key of every event a listed page handles (the
-  user and character pages, Economy, Duels, Chat, Zone Instances), and `:require_admin_page` checks it on the server before the
+  user and character pages, Economy, Duels, Chat, Player Reports, Zone Instances), and `:require_admin_page` checks it on the server before the
   page's handler runs; a hidden button is not the check. View-only events (a tab, a dialog) are `:open`, and an
   event a listed page does not declare is refused. A test keeps each list equal to the events the page handles.
   Events sent to a LiveComponent go to the component, which checks its own key.

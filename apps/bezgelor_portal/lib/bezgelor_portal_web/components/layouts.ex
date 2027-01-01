@@ -281,6 +281,7 @@ defmodule BezgelorPortalWeb.Layouts do
           links={[
             %{href: "/admin/social", label: "Online & Social", permission: "characters.view"},
             %{href: "/admin/chat", label: "Chat Moderation", permission: "chat.mute"},
+            %{href: "/admin/player-reports", label: "Player Reports", permission: "reports.view"},
             %{href: "/admin/bug-reports", label: "Bug Reports", permission: "bugs.view"},
             %{href: "/admin/ideas", label: "Player Ideas", permission: "ideas.view"},
             %{href: "/admin/testing", label: "Test Plan", permission: "testing.view"},

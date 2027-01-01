@@ -295,6 +295,17 @@ defmodule BezgelorPortalWeb.Router do
     end
   end
 
+  # Reports about players, sent with the client's Report Player window (docs/design/player-reports.md).
+  live_session :admin_player_reports,
+    on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do
+    scope "/admin", BezgelorPortalWeb.Admin do
+      pipe_through :browser
+
+      live "/player-reports", PlayerReportsLive, :index
+      live "/player-reports/:id", PlayerReportsLive, :show
+    end
+  end
+
   # Suggestions players sent with /c idea (docs/design/player-commands.md).
   live_session :admin_ideas,
     on_mount: [{BezgelorPortalWeb.Live.Hooks, :require_admin_page}] do

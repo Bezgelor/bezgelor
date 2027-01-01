@@ -81,6 +81,33 @@ defmodule BezgelorProtocol.Packets.World.ReportWindowsTest do
       assert packet.permanent_ignore
     end
 
+    test "the text field is the typed name of the Default source, and else what was reported" do
+      typed = %ClientIncidentReport{source: 0, name: " Spammy "}
+      assert ClientIncidentReport.typed_name(typed) == "Spammy"
+      assert ClientIncidentReport.text(typed) == nil
+
+      line = %ClientIncidentReport{source: 5, name: "cheap gold", context_id: 9}
+      assert ClientIncidentReport.typed_name(line) == nil
+      assert ClientIncidentReport.text(line) == "cheap gold"
+      assert ClientIncidentReport.mail_id(line) == nil
+
+      mail = %ClientIncidentReport{source: 1, name: "", context_id: 4711}
+      assert ClientIncidentReport.text(mail) == nil
+      assert ClientIncidentReport.mail_id(mail) == 4711
+    end
+
+    test "the last number is a float: days from now, negative for the past" do
+      <<half_a_day::32>> = <<-0.5::float-32>>
+
+      assert ClientIncidentReport.days_from_now(%ClientIncidentReport{extra_id: half_a_day}) ==
+               -0.5
+
+      assert ClientIncidentReport.days_from_now(%ClientIncidentReport{extra_id: 0}) == 0.0
+      # not a number
+      assert ClientIncidentReport.days_from_now(%ClientIncidentReport{extra_id: 0x7FC00000}) ==
+               nil
+    end
+
     test "unknown enum values are :unknown, not a crash" do
       payload =
         PacketWriter.new()

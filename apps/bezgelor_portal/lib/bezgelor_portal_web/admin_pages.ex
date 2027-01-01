@@ -44,6 +44,7 @@ defmodule BezgelorPortalWeb.AdminPages do
     # Social
     Admin.SocialLive => "characters.view",
     Admin.ChatLive => ["chat.view_logs", "chat.mute", "chat.whisper"],
+    Admin.PlayerReportsLive => "reports.view",
     Admin.BugReportsLive => "bugs.view",
     Admin.IdeasLive => "ideas.view",
     Admin.MemoriesLive => "memories.view",
