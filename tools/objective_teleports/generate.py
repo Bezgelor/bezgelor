@@ -80,7 +80,7 @@ MOVE_EFFECTS = {0x41, 0x42, 0x6E, 0x7B}
 ENTER_AREA, ACTIVATE_ENTITY, ENTER_ZONE = 22, 12, 17
 # InstancePortal types the server takes as exits (BezgelorWorld.Instances @portal_exits); Prerequisite QuestState.
 PORTAL_EXITS = {2, 3}
-QUEST_STATE, QUEST_OBJECTIVE = 6, 68
+QUEST_STATE, QUEST_OBJECTIVE, PATH_MISSION = 6, 68, 67
 EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
 
 COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
@@ -118,11 +118,15 @@ DOOR_INSIDE_NEAR = 15.0       # the inside landing from the inside (micro) unit
 # 32391 is on the shut door prop of the Deadrock Prison hatch (inside unit 58899); 16773 is open ground 5.6 m from
 # it and 9.1 m from the surface entrance 23183, which is walked into, so the landing must not lie on it.
 DOOR_SURFACE_INSTEAD = {32391: 16773}
+# The outside landing of a row that names no surface marker, by the row's id, with the same distance check.
+# Row 23 (the air vents of Cragshank Passage): 16770 is open ground 5 m from the vent 23182, facing away from it;
+# 16771 lies on the vent itself.
+DOOR_SURFACE_MISSING = {23: 16770}
 NO_UNIT = (0, 0xFFFFFFFF)
 OPENS_IN_PLACE = 2            # PathExplorerDoorTypeEnum of a floor or rock the Explorer opens where it is
 
 
-def explorer_doors(creatures, units, moves, wl, wz, hand):
+def explorer_doors(creatures, units, moves, wl, wz, hand, prerequisites):
     """Exit units for the Explorer doors of the client's PathExplorerDoorEntrance table (rule `explorer_door`).
 
     A row pairs a door's surface entrance (creature2IdSurface) with the unit inside it (creature2IdMicro); its
@@ -134,9 +138,11 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         within DOOR_INSIDE_NEAR of the inside unit, else on the marker of the inside zone (or a zone inside it)
         nearest the inside unit within that distance;
       * the inside unit lands on the row's surface marker, which must stand within DOOR_SURFACE_NEAR of the surface
-        unit (two rows name the wrong one: 38 and 54), or on the marker DOOR_SURFACE_INSTEAD names for it;
+        unit (two rows name the wrong one: 38 and 54), or on the marker DOOR_SURFACE_INSTEAD names for it, or, for a
+        row without one, on the marker DOOR_SURFACE_MISSING names;
       * each unit has one spawn, both in one world, and the server has a use for it: an activate spell, a prompt
-        (`pressable`), or neither, and then the player walks into it (`walked_into`);
+        (`pressable`), or neither, and then the player walks into it (`walked_into`) or presses it on the
+        Explorer's mission (`mission_press`);
       * the entrance is not a floor or a rock that opens in place (PathExplorerDoorTypeEnum 2,
         BezgelorWorld.Scripts.ExplorerSurfaceDoors);
       * neither unit moves the player already, and neither has a hand-written entry (the hand entry stays, and the
@@ -190,6 +196,13 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         return (not has_spell(cid) and not c.get('localizedTextIdActivateSpellText')
                 and not c.get('prerequisiteIdAnimState') and not c.get('instancePortalId'))
 
+    def mission_press(cid):
+        """A unit with no activate spell and no prompt that the client offers a press on while the player holds a path
+        mission (its prerequisiteIdAnimState asks for one): the air vent 23182, mission 884."""
+        c = creatures.get(cid) or {}
+        p = prerequisites.get(c.get('prerequisiteIdAnimState') or 0) or {}
+        return not has_spell(cid) and p.get('prerequisiteTypeId0') == PATH_MISSION and not p.get('prerequisiteTypeId1')
+
     entries, lines = [], []
     for row in load('PathExplorerDoorEntrance.json'):
         s, m, rid = row['creature2IdSurface'], row['creature2IdMicro'], row['ID']
@@ -209,7 +222,8 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
             skip('a unit moves the player already')
             continue
         landing, how = inside_landing(world, m_at, zone)
-        surface = row['worldLocation2IdSurfaceRevealed']
+        named = row['worldLocation2IdSurfaceRevealed']
+        surface = named or DOOR_SURFACE_MISSING.get(rid, 0)
         if landing is None:
             skip('no marker of inside zone %d within %.0f of the inside unit' % (zone, DOOR_INSIDE_NEAR))
             continue
@@ -221,7 +235,11 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
                 or math.dist(pos(wl[surface_landing]), s_at) > DOOR_SURFACE_NEAR):
             skip('the landing marker %d is not within %.0f of the surface unit' % (surface_landing, DOOR_SURFACE_NEAR))
             continue
-        if surface_landing == surface:
+        if not named:
+            surface_why = ("the inside unit of PathExplorerDoorEntrance %d, a row without a surface marker, lands on "
+                           "WorldLocation2 %d, the open ground %.1f m from the surface entrance Creature2 %d"
+                           % (rid, surface, math.dist(pos(wl[surface]), s_at), s))
+        elif surface_landing == surface:
             surface_why = ("the inside unit of PathExplorerDoorEntrance %d lands on the row's surface marker "
                            "(worldLocation2IdSurfaceRevealed) WorldLocation2 %d, %.1f m from the surface entrance "
                            "Creature2 %d"
@@ -248,7 +266,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
         if row['pathExplorerDoorTypeEnumSurface'] == OPENS_IN_PLACE:
             skip('the entrance opens in place')
             continue
-        unused = [u for u in (s, m) if not (pressable(u) or walked_into(u))]
+        unused = [u for u in (s, m) if not (pressable(u) or walked_into(u) or mission_press(u))]
         if unused:
             skip('no activate spell or prompt on %s, and it has an animation prerequisite: no use of it runs an exit unit'
                  % ' and '.join(map(str, unused)))
@@ -259,6 +277,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand):
                             'label': 'Explorer door %d: %s' % (row['pathExplorerDoorId'], name),
                             'to': {'world_location': to}, 'provenance': 'derived', 'rule': 'explorer_door',
                             'derived': ('Activate only, or a prompt with no activate spell (no move effect). ' if pressable(unit) else
+                                        "No activate spell and no prompt: pressed on the Explorer's mission. " if mission_press(unit) else
                                         'No activate spell and no prompt: walked into. ') + why + '. No quest gate.', 'generated': True})
         lines.append((0, 0, rid, 'explorer door row %d: written (%d -> %d, %d -> %d)' % (rid, s, landing, m, surface_landing)))
     return entries, lines
@@ -623,7 +642,7 @@ def main():
             at = [j for j, n in enumerate(coverage) if i and n['objective'] == old[i - 1]['objective']]
             coverage.insert(at[0] + 1 if at else min(i, len(coverage)), c)
 
-    doors, door_report = explorer_doors(creatures, units, moves, wl, wz, hand)
+    doors, door_report = explorer_doors(creatures, units, moves, wl, wz, hand, prerequisites)
     generated += doors
     report += door_report
 

@@ -1572,6 +1572,30 @@
    "generated": true
   },
   {
+   "creature": 23182,
+   "quest": null,
+   "label": "Explorer door 20: Air Vent - Whitevale - T2 - m884 - Explorer Door - Sunderstone Cellar Entrance",
+   "to": {
+    "world_location": 16772
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: pressed on the Explorer's mission. the surface entrance of PathExplorerDoorEntrance 23 (PathExplorerDoor 20, inside zone 1188) lands on WorldLocation2 16772, the marker of WorldZone 1188 (inside zone 1188) nearest it, 5.5 m from the inside unit Creature2 58875. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 58875,
+   "quest": null,
+   "label": "Explorer door 20: Air Vent - Whitevale - T2 - m884 - Explorer Door - Micro Exit - WG",
+   "to": {
+    "world_location": 16770
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 23, a row without a surface marker, lands on WorldLocation2 16770, the open ground 5.2 m from the surface entrance Creature2 23182. No quest gate.",
+   "generated": true
+  },
+  {
    "creature": 57037,
    "quest": null,
    "label": "Explorer door 13: Reinforced Chua Tunnel - Galeras - T1 - m789 - Explorer Door - Surface - Door Creature 1 - WG",

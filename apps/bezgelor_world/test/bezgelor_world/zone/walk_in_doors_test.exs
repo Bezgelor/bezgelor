@@ -120,6 +120,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     {"the Abandoned Cache by its door", 21_165, 15_674, 22_186, 32_138},
     {"the Abandoned Cache by its hatch", 21_912, 20_729, 21_201, 32_139},
     {"Cragshank Passage", 23_183, 20_734, 58_899, 16_773},
+    {"Cragshank Passage by its air vents", 23_182, 16_772, 58_875, 16_770},
     {"Protostar Deep Storage", 26_599, 47_446, 38_678, 30_768}
   ]
 
@@ -205,6 +206,32 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     assert distance(to.position, marker(20_734)) < 0.5
   end
 
+  # Issue 4526: nothing led through the air vents at the far end of Cragshank Passage, the second pair of doors of the
+  # place the hatch above leads to (PathExplorerDoorEntrance 23, a row without a surface marker).
+  test "the Air Vent of Cragshank Passage takes a player back outside", %{id: id} do
+    at = {2152.082, -1103.772, -244.511}
+    {zone, guid} = start(id, {2148.7, -1106.9, -247.4}, 51)
+    Instance.activate_unit(zone, guid, unit(zone, 58_875, at), :cast, 1)
+    assert_receive {:teleport_to, to}, 8_000
+    assert to.world_id == 51
+    assert distance(to.position, marker(16_770)) < 0.5
+  end
+
+  # The client offers a press on the vent outside to an Explorer on mission 884 (its prerequisiteIdAnimState 7944), so
+  # nobody is taken in by walking past it.
+  test "the air vent outside is pressed, not walked into", %{id: id} do
+    {x, y, z} = at = {2134.0, -978.3, -277.7}
+    {zone, guid} = start(id, {x, y, z - 12.0}, 51)
+    door = unit(zone, 23_182, at)
+
+    walk(zone, guid, [{x, y, z - 12.0}, {x, y, z - 2.0}])
+    refute_receive {:connection_message, {:use_portal, _}}, 300
+
+    Instance.activate_unit(zone, guid, door, :plain, 0)
+    assert_receive {:teleport_to, to}, 3_000
+    assert distance(to.position, marker(16_772)) < 0.5
+  end
+
   test "a press on a dark pad moves nobody (33884, Blinding Light)", %{id: id} do
     at = {-3019.316, -1080.265, -2440.345}
     {zone, guid} = start(id, at)
@@ -230,7 +257,7 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     # Galeras, the Abandoned Cache's door, ladder and hatches, Deadrock Prison's hatch, the Cubig barn's cellar.
     for id <- [57_037, 57_048, 21_165, 22_186, 21_912, 21_201, 23_183, 26_599], do: assert(id in doors)
     # A press works: an activation prompt with its prerequisite, an activate spell.
-    for id <- [45_987, 24_827, 24_834, 21_149, 21_150, 58_899, 38_678], do: refute(id in doors)
+    for id <- [45_987, 24_827, 24_834, 21_149, 21_150, 58_899, 58_875, 23_182, 38_678], do: refute(id in doors)
     # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).
     for id <- [23_263, 23_715, 23_716, 23_717], do: refute(id in doors)
 
