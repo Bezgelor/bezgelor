@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
     assert bar == %{
              quest: 4621,
              index: 1,
-             creature: [16_950, 16_951],
+             creature: [16_950, 16_951, 22_025, 22_026, 22_027, 22_028],
              shortcut_set: @slot,
              set: 131,
              reach: 20.0

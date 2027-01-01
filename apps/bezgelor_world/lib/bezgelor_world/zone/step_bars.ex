@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.StepBars do
     %{
       quest: 4_621,
       index: 1,
-      creature: [16_950, 16_951],
+      creature: [16_950, 16_951, 22_025, 22_026, 22_027, 22_028],
       shortcut_set: 7,
       set: 131,
       reach: 20.0

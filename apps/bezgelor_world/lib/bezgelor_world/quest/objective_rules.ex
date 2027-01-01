@@ -1390,6 +1390,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @jump_crystals [@tower_loftite_crystal, @crystallized_water]
   @extra_credit_units %{
     12_905 => [{[:activate], 33_624}],
+    # Training the XAS (4621): the step's group names the researchers 16950 and 16951 alone. The camp has ten more with the
+    # same name on them (22025 to 22028), and a player cannot tell which are meant.
+    6_342 => Enum.map([22_025, 22_026, 22_027, 22_028], &{[:activate], &1}),
     # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
     4485 => [{[:activate], @tower_loftite_crystal}],
     # Into the Undertow (5887 Exile, 5888 Dominion; GitHub #1190), "Collect Crystallized Primal Water samples around
