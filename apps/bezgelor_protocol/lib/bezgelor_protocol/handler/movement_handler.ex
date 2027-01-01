@@ -64,6 +64,7 @@ defmodule BezgelorProtocol.Handler.MovementHandler do
     entity = state.session_data[:entity]
 
     if entity do
+      BezgelorProtocol.SessionRecording.moved(new_position)
       rotation = new_rotation || entity.rotation || {0.0, 0.0, 0.0}
       updated_entity = Entity.update_position(entity, new_position, rotation)
 

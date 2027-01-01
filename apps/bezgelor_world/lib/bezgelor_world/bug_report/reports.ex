@@ -269,7 +269,8 @@ defmodule BezgelorWorld.BugReport.Reports do
         Context.capture(session,
           quest_id: attrs[:quest_id],
           challenge_id: attrs[:challenge_id],
-          ability_id: attrs[:ability_id]
+          ability_id: attrs[:ability_id],
+          recording: if(source == "chat", do: :held, else: :now)
         )
       end)
 

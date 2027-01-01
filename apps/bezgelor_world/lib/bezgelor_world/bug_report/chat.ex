@@ -18,7 +18,12 @@ defmodule BezgelorWorld.BugReport.Chat do
       /c bug restore <n>     undo that
       /c bug retest          the retest queue: your fixed reports to check; for testers also
                              the beads marked for a retest, with the quest setup for each
+      /c bug record on       keep the last two minutes of play for the next report
+      /c bug record off      stop that; `/c bug record` alone says which it is
       /c bug help            how it works
+
+  The recording is `BezgelorProtocol.SessionRecording`, in the connection's process, as is this command. A report
+  carries what was recorded when it was begun: answering the questions can take longer than the recording goes back.
 
   The retest queue is `BezgelorWorld.BugReport.Retest`, taking a report back `BezgelorWorld.BugReport.Withdrawal`.
 
@@ -26,6 +31,7 @@ defmodule BezgelorWorld.BugReport.Chat do
   """
 
   alias BezgelorDb.BugReports
+  alias BezgelorProtocol.SessionRecording
 
   alias BezgelorWorld.BugReport.{
     Categories,
@@ -47,6 +53,7 @@ defmodule BezgelorWorld.BugReport.Chat do
     "Answer with /c bug 2 (a number from the list) or /c bug <your words>.",
     "/c bug cancel stops. /c bug list shows your earlier reports; /c bug confirm <n> or /c bug reopen <n> <words> answers a fix.",
     "/c bug withdraw <n> takes back a report you no longer need; /c bug restore <n> brings it back.",
+    "/c bug record on keeps the last two minutes of your play, to send with your next report.",
     "The developers read what you send. You can also use the Report a Bug window in the Interface menu."
   ]
 
@@ -77,12 +84,42 @@ defmodule BezgelorWorld.BugReport.Chat do
       ["retest"] ->
         {retest_lines(session, tester?(session, opts), opts), session}
 
+      ["record" | rest] when rest in [[], ["on"], ["off"]] ->
+        {record(rest), session}
+
       [verb | rest] when verb in ["withdraw", "restore"] ->
         take_back(verb, rest, text, session, opts)
 
       _ ->
         converse(text, session, opts)
     end
+  end
+
+  # -- the recording ------------------------------------------------------------------------
+
+  @record_content "fights, casts, quest steps, where you stand and which units you see. " <>
+                    "No chat and no names of other players."
+
+  defp record(["on"]) do
+    unless SessionRecording.on?(), do: SessionRecording.start()
+
+    [
+      "Recording. The server keeps the last two minutes: #{@record_content}",
+      "It is sent only with a report of yours. /c bug record off or logging out deletes it."
+    ]
+  end
+
+  defp record(["off"]) do
+    SessionRecording.stop()
+    ["Not recording. What was kept is deleted."]
+  end
+
+  defp record([]) do
+    if SessionRecording.on?(),
+      do: ["Recording is on. /c bug record off stops it and deletes what was kept."],
+      else: [
+        "Recording is off. /c bug record on keeps the last two minutes for your next report: #{@record_content}"
+      ]
   end
 
   # -- the player's check of a fix ----------------------------------------------------------
@@ -227,6 +264,7 @@ defmodule BezgelorWorld.BugReport.Chat do
         event({:submit, session[@pending]}, Map.delete(session, @pending), opts)
 
       conv == nil and word in ["cancel", "stop"] and session[@pending] != nil ->
+        SessionRecording.release()
         {["Okay, the kept report was dropped."], Map.delete(session, @pending)}
 
       # Check the limit before asking anything, so nobody types a report for nothing.
@@ -234,6 +272,7 @@ defmodule BezgelorWorld.BugReport.Chat do
         {["You can send another report #{in_time(wait)}. Please try again then."], session}
 
       true ->
+        if starting?, do: SessionRecording.hold()
         talk(text, conv, session, opts, now)
     end
   end
@@ -253,10 +292,12 @@ defmodule BezgelorWorld.BugReport.Chat do
 
     case Reports.file(session, attrs, Keyword.get(opts, :report, [])) do
       {:ok, report} ->
+        SessionRecording.release()
+
         {[
            "Thank you! Your report (number #{report.id}) was sent to the developers.",
            "We will send you a mail when we have looked at it. /c bug status shows where it stands."
-         ], Map.delete(session, BezgelorWorld.Why.Chat.quest_key())}
+         ] ++ recorded_line(report), Map.delete(session, BezgelorWorld.Why.Chat.quest_key())}
 
       {:error, reason} when reason in [:too_soon, :rate_limited] ->
         wait = wait_seconds(session, opts)
@@ -266,11 +307,14 @@ defmodule BezgelorWorld.BugReport.Chat do
          ], Map.put(session, @pending, draft)}
 
       {:error, reason} ->
+        SessionRecording.release()
         {[refusal(reason)], session}
     end
   end
 
   defp event({:cancelled, reason, step}, session, _opts) do
+    SessionRecording.release()
+
     Bezgelor.Events.emit(:bug_cancelled, %{
       character_id: session[:character_id],
       account_id: session[:account_id],
@@ -280,6 +324,11 @@ defmodule BezgelorWorld.BugReport.Chat do
 
     {[], session}
   end
+
+  defp recorded_line(%{context: %{"recording" => [_ | _]}}),
+    do: ["The recording of your last two minutes went with it."]
+
+  defp recorded_line(_report), do: []
 
   defp wait_seconds(session, opts) do
     case session[:account_id] do

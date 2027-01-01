@@ -52,6 +52,7 @@ defmodule BezgelorProtocol.Connection do
   require Logger
 
   alias BezgelorProtocol.{ArrivalVoice, ConnectionLimits, Framing, HeldCalls, Inactivity, Opcode, PacketStats, PacketWriter}
+  alias BezgelorProtocol.SessionRecording
   alias BezgelorProtocol.Handler.EnteredWorldHandler
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerForceKick}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
@@ -1093,6 +1094,8 @@ defmodule BezgelorProtocol.Connection do
     do: state
 
   defp do_send_encrypted_world_packet(state, opcode, payload) when is_atom(opcode) do
+    SessionRecording.sent(opcode, payload)
+
     case resolve_opcode(state, opcode) do
       {:ok, opcode_int} -> do_send_encrypted_world_packet(state, opcode_int, payload)
       :error -> state
@@ -1660,6 +1663,9 @@ defmodule BezgelorProtocol.Connection do
   def leave_world(%{connection_type: :world} = state, reason) do
     # Stop a loading zone from admitting a player who has already left.
     state = EnteredWorldHandler.cancel(state)
+
+    # What `/c bug record on` kept is this character's (the connection goes on at the character screen).
+    SessionRecording.stop()
 
     if state.session_data[:entity_guid] || state.session_data[:pending_teleport] do
       session_logout(state.session_data, reason)

@@ -11,6 +11,7 @@ defmodule BezgelorWorld.BugReport.ChatTest do
   alias BezgelorWorld.BugReport.{Chat, Reports}
   alias BezgelorWorld.Handler.BugReportHandler
   alias BezgelorProtocol.{PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerQuestObjectiveUpdate
 
   setup do
     {account, character} = account_with_character()
@@ -166,6 +167,91 @@ defmodule BezgelorWorld.BugReport.ChatTest do
     {help, _} = Chat.run("help", session)
     assert Enum.join(help, " ") =~ "/c bug cancel"
     assert Enum.join(help, " ") =~ "/c bug withdraw"
+  end
+
+  describe "the recording" do
+    defmodule Transport do
+      @moduledoc false
+      def send(_socket, _packet), do: :ok
+    end
+
+    # The player's connection, in this process, as the chat command is.
+    defp connection(session) do
+      %BezgelorProtocol.Connection{
+        connection_type: :world,
+        state: :authenticated,
+        socket: self(),
+        transport: Transport,
+        encryption: BezgelorCrypto.PacketCrypt.new(BezgelorCrypto.PacketCrypt.key_from_auth_build()),
+        session_data: session
+      }
+    end
+
+    # The server tells the player's client that a quest step went on.
+    defp quest_step(session, progress) do
+      {:ok, writer} =
+        ServerQuestObjectiveUpdate.write(
+          %ServerQuestObjectiveUpdate{quest_id: 3480, objective_index: 0, completed: progress},
+          PacketWriter.new()
+        )
+
+      {:noreply, _} =
+        session
+        |> connection()
+        |> then(
+          &BezgelorProtocol.Connection.handle_cast(
+            {:send_packet, :server_quest_objective_update, PacketWriter.to_binary(writer)},
+            &1
+          )
+        )
+    end
+
+    test "goes with the report as it was when the report began", ctx do
+      {lines, session} = Chat.run("record on", ctx.session)
+      assert Enum.join(lines, " ") =~ "No chat"
+      quest_step(session, 4)
+
+      {_, session} = say(session, ctx.offers, ["", "9"])
+      # What happens while the player answers the questions is not what the report is about.
+      quest_step(session, 5)
+      {lines, _session} = say(session, ctx.offers, ["The step did not count"])
+
+      assert List.last(lines) =~ "recording"
+      [report] = BugReports.list_for_account(ctx.account.id)
+      assert [line] = report.context["recording"]
+      assert line =~ "quest 3480: objective 0 is at 4"
+    end
+
+    test "is off until the player asks, and off deletes it", ctx do
+      quest_step(ctx.session, 4)
+      assert {["Recording is off." <> _], _} = Chat.run("record", ctx.session)
+
+      Chat.run("record on", ctx.session)
+      quest_step(ctx.session, 4)
+      assert {["Recording is on." <> _], _} = Chat.run("record", ctx.session)
+      Chat.run("record off", ctx.session)
+
+      {lines, _} = say(ctx.session, ctx.offers, ["", "9", "No recording here"])
+      refute List.last(lines) =~ "recording"
+      [report] = BugReports.list_for_account(ctx.account.id)
+      assert report.context["recording"] == nil
+    end
+
+    test "ends when the character leaves the world", ctx do
+      Chat.run("record on", ctx.session)
+      ctx.session |> connection() |> BezgelorProtocol.Connection.leave_world()
+      assert {["Recording is off." <> _], _} = Chat.run("record", ctx.session)
+    end
+
+    test "an error the add-on sends by itself does not take it", ctx do
+      Chat.run("record on", ctx.session)
+      quest_step(ctx.session, 4)
+
+      error = %{message: "attempt to index a nil value", where: "Wizard.lua:12", version: "1.0.0"}
+      assert {:ok, id, _session} = Reports.file_addon_error(ctx.session, error)
+
+      assert %{"addon_error" => %{}, "recording" => nil} = BugReports.get(id).context
+    end
   end
 
   describe "the client's Report a Bug window" do

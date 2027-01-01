@@ -288,6 +288,13 @@ defmodule BezgelorPortalWeb.Admin.BugReportsLive do
         </div>
       </div>
 
+      <div :if={@ctx["recording"]} class="card bg-base-100 shadow lg:col-span-2">
+        <div class="card-body text-sm" id="ctx-recording">
+          <h2 class="card-title">The player's recording, the two minutes before</h2>
+          <pre class="max-h-96 overflow-auto text-xs"><code>{Enum.join(@ctx["recording"], "\n")}</code></pre>
+        </div>
+      </div>
+
       <div class="card bg-base-100 shadow lg:col-span-2">
         <div class="card-body text-sm" id="ctx-log">
           <h2 class="card-title">Server log, the minute before</h2>

@@ -66,7 +66,8 @@ is per player and ends with the connection. The server asks short questions; the
 | `!bug retest` | The retest queue: the player's fixes to check; testers also the beads labelled `retest` |
 | `!bug withdraw 12` | Takes back an open report ("Withdrawn by the player") |
 | `!bug restore 12` | Undoes that |
-| `!bug help` | A five-line reminder |
+| `!bug record on` (or `off`) | Keeps the last two minutes of play for the next report ("The recording") |
+| `!bug help` | A short reminder |
 
 The quest list offers the quests the player tracks first, marked "(the quest you track)", and
 before them the quest the player last asked `/c why quest` about; a report about that quest
@@ -222,6 +223,28 @@ Built once, in the reporting player's connection, when the report is filed
 * **log**: this character's server log lines and all server warnings from the 60 s before
   (`BugReport.LogBuffer`, a `:logger` handler that keeps five minutes in ETS);
 * **unhandled**: "Unhandled message" warnings from the last 5 minutes.
+
+* **recording**: only for a player who turned it on (next section).
+
+### The recording
+
+`/c bug record on` keeps the last two minutes of what the server told the player's client and the client told the
+server, so that a report shows the order of things: units that appear, disappear, die, enter or leave combat; casts,
+refused casts and the combat log; quest steps and states; what the player targets, uses and talks to; and the player's
+position once a second. `/c bug record off` deletes it, and so does logging out.
+
+* **Off until the player asks.** It is the player's choice, per login. Nobody else can turn it on or read it: it is in
+  the memory of the player's own connection (`BezgelorProtocol.SessionRecording`) and reaches the database only inside
+  a report that the player sends. An error the add-on files by itself does not take it.
+* **What a line says**: `-12.4 s  unit 1073741901 casts spell 53478 at the player`. Units are numbers, and creatures have
+  their creature id. Chat is not recorded, and neither are names.
+* **Bounded**: two minutes and 1,500 rows of at most 40 bytes of a message; a report takes the newest 1,000 lines.
+  Without a recording each message costs a look into the process dictionary, or nothing at all.
+* **As it was when the report began.** The questions of `/c bug` can take longer than two minutes, so the report
+  takes what was recorded when the player typed the first `/c bug`. The client's window and the Field Kit's wizard
+  say nothing until they send, so their reports take what is there then.
+
+Staff see it on the report's page. A bead does not get it.
 
 Not captured: chat contents (the report text is the only text), whispers, e-mail and IP addresses
 (redacted from log lines), other players' log lines.
