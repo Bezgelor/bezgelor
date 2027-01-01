@@ -4131,6 +4131,34 @@
    },
    "provenance": "derived",
    "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=436 (7:16 to 8:46): the Dominion's twin of \"No More Pellementals\" (7940), at the other pit, with the same waves (38658, 44516, 38675), the same pause and the console (40031) red before and green while it runs. The points are the client's WorldLocation2 rows 32125 to 32128 round the place, which none of its tables names; the recording shows attackers come in from there, as at the Exiles' pit, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record."
+  },
+  {
+   "objective_id": 9933,
+   "quest_id": 6159,
+   "name": "Showdown With Harlock",
+   "start": {
+    "on": "use",
+    "creature_id": 43720
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "points": {
+    "35753": [3956.434, -666.958, -6548.402]
+   },
+   "waves": [{"boss": 27395, "spawns": [[27395, 1, "35753"]]}],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 27395, "text_id": 404653, "at_ms": 1000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 85] (2015), https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1726 (28:46 to 31:10; lost once and won), and Kaos Sverige (2015), https://www.youtube.com/watch?v=RNgAII7nko8&t=1006 (16:46). Using Harlock's gun (43720, a cast of 2 s) starts it, and Corporal Harlock (27395, \"BOSS!\" in the window) comes at once, the event's time being 0; he speaks about 1 s later (text 404653, \"You don't... remember me?\"). His death is the victory. The gun stays where it is, during and after it, and after a lost fight is used again. He comes from WorldLocation2 35753, 23 m off: a row beside the place that no table of the client names, on the side the recording shows him come from. Specialist Smallgrove, who walks with the player in the recording, is not here: she stands in the camp."
   }
  ]
 }

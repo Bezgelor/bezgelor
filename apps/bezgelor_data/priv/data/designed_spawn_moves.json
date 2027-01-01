@@ -1246,6 +1246,18 @@
    "retire": true,
    "label": "Exile Pioneer (quest 7744, Staying Hydrated), the first group's at the third group's place",
    "basis": "derived: as the one at 4270/-1367."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 27369,
+   "from": [
+    3966.0,
+    -667.0,
+    -6528.0
+   ],
+   "retire": true,
+   "label": "Corporal Harlock (quest 6159, Showdown With Harlock), the archive's sight of the one who is fought",
+   "basis": "derived: the archive keys a unit by its name; the Harlock of the fight is 27395, and comes when the gun is used. A recording shows the gun with nobody beside it (https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1725). The quest Meet the Team (6149) speaks with 27369 at Arcanus Base, where it stays."
   }
  ]
 }
