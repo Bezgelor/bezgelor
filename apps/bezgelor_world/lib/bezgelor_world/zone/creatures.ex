@@ -1934,10 +1934,12 @@ defmodule BezgelorWorld.Zone.Creatures do
   @doc """
   Is the creature busy (SetBusy) with someone other than `player`? The player who set it can
   press the unit again (their own use records decide what that counts); anyone else waits.
+  A unit a script shows as in use (`{:in_use, who, true}`) is busy for everybody.
   """
   @spec busy?(t(), non_neg_integer(), non_neg_integer() | nil) :: boolean()
   def busy?(%__MODULE__{} = cs, guid, player \\ nil) do
     case Map.get(cs.creatures, guid) do
+      %{in_use: true} -> true
       %{busy: true} = c -> player == nil or Map.get(c, :busy_by) != player
       _ -> false
     end

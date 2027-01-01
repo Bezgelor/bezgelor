@@ -73,9 +73,14 @@ defmodule BezgelorWorld.Scripts.OutpostM13 do
   # open the barracks gate (41224, on map prop 2502137), which stands closed until then (retail, a
   # community tester). On normal "search the mine" (1439) opens in the same moment; on veteran the gathering
   # (4701) and the raiders' camp come first, and both lie beyond the gate, so the controls cannot wait for 1439.
-  # It stays open: nothing in the run closes it again (designed).
+  # It stays open: nothing in the run closes it again (designed), so the controls are spent and out of
+  # use (designed too). No row of the client says when their use ends: their one prerequisite (16327, 656 is done) is
+  # prerequisiteIdAnimState, not a condition of the use.
   def on_activate(_player, %{creature_id: @door_controls}, _kind, _ctx),
-    do: [{:door, {:creature_id, @barracks_gate}, :open}]
+    do: [
+      {:door, {:creature_id, @barracks_gate}, :open},
+      {:in_use, {:creature_id, @door_controls}, true}
+    ]
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 

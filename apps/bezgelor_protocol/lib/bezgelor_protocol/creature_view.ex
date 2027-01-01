@@ -24,7 +24,8 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
-    ServerSpellStart
+    ServerSpellStart,
+    ServerUnitInUse
   }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
@@ -204,13 +205,20 @@ defmodule BezgelorProtocol.CreatureView do
         {opcode, PacketWriter.to_binary(writer)}
       end
 
+    # A unit a script shows as in use (`{:in_use, who, true}`): the client offers no use of it.
+    in_use =
+      if Map.get(creature_state, :in_use) == true, do: [in_use_packet(create.guid)], else: []
+
     [
       create_packet
       | mimic_packets(creature_state) ++
           flags ++
-            effects ++
-            rest_pose ++
-            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
+          effects ++
+          rest_pose ++
+          node_pose ++
+          movement ++
+          weapons_out ++
+          held_stand ++ held_casts ++ in_use ++ standing_aura_packets(creature_state)
     ]
   end
 
@@ -393,6 +401,13 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   defp mimic_packets(_creature_state), do: []
+
+  defp in_use_packet(guid) do
+    {:ok, writer} =
+      ServerUnitInUse.write(%ServerUnitInUse{unit_id: guid, in_use: true}, PacketWriter.new())
+
+    {:server_unit_in_use, PacketWriter.to_binary(writer)}
+  end
 
   defp pose_packet(guid, state, emote) do
     packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}

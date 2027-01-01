@@ -26411,7 +26411,9 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   "W1319 - Barracks Door (Controller Unit)"). The Door Controls (41221, measured in the client at
   -335.29 -503.54 152.06, yaw -47.69, seen there 2 m higher and half a metre south-west on the wall:
   `keep_height`, now also for an expedition's phase spawns; the archive's sighting agrees) appear when the ten
-  datachrons (656) are in (phase 8, retail per a community tester) and open the gate; it stays open (ours). On normal
+  datachrons (656) are in (phase 8, retail per a community tester) and open the gate; it stays open (ours), so the
+  controls are out of use after that (ours: no client row ends their use; their one prerequisite, 16327 "656 is
+  done", is prerequisiteIdAnimState, not a condition of the use). On normal
   "search the mine" (1439) opens in the same moment. On veteran the gathering (4701, WorldLocation2 49538 at z 174) and
   the raiders' camp (4697, 4700) come between the two, and both lie beyond the gate (z 157): controls that waited
   for 1439 left a veteran group shut in the barracks. Where: `Scripts.OutpostM13`, `outpost-m-13.json` p0-7 and p8-1, event 108
