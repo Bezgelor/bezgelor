@@ -3329,6 +3329,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
   def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
 
+  # The test tubes of two museum relics, the Preserved Strain Embryo (9138, Illium) and the Cryogenically Frozen Squirg
+  # (9145, Thayd). The unit the relic is put in is the tube itself (Creature2ActionSet 3035), and the filled display is the
+  # animal alone: without the tube it stands there bare. The other 14 relics replace a crate.
+  @relic_tubes [53_803, 53_877]
+  def kept_when_used?(creature_id) when creature_id in @relic_tubes, do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.

@@ -1662,6 +1662,16 @@
      ],
      "issue": "#1479",
      "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344), the four units of Closing the Circuit (4825, #3602) and the pieces of the circuit of The Sunken Temple (6794) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@relic_tubes",
+     "ids": [
+      53803,
+      53877
+     ],
+     "issue": "#4932",
+     "reason": "The test tubes of two museum relics (9138, 9145): the unit the relic is put in is the tube, and the filled display is the animal alone. A rule that reads Creature2ActionSet 3035 would remove the list."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
