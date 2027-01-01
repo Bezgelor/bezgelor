@@ -15,7 +15,9 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
     (spell.holdToContinueCasting) or 0x8 (spell.useButtonDownForAbilities) off the
     client sends no release for a held key, so the zone lets go of the player's held
     ability keys (`BezgelorWorld.Zone.Instance.end_held_casts/2`)
-  - SharedChallenge: NewValue indicates whether to allow shared challenges
+  - SharedChallenge (1): what a group member's challenge does, 0 starts it, 1 asks, 2 ignores it
+    (`ChallengesLib.SharedChallengePreference`). The client shows every offer it gets, so the zone keeps
+    the preference (`BezgelorWorld.Zone.PlayerChallenges.share_preference/3`) and holds an offer back
   - Other types have their own interpretations
   """
 
@@ -26,6 +28,8 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
   alias BezgelorProtocol.PacketReader
 
   require Logger
+
+  @shared_challenge 1
 
   @impl true
   def handle(payload, state) do
@@ -45,6 +49,8 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
       if option_type == 0 and not CastSpellHandler.keeps_held_keys?(state.session_data),
         do: end_held_casts(state.session_data)
 
+      if option_type == @shared_challenge, do: tell_shared_challenges(state.session_data)
+
       # TODO: Persist options to database
 
       {:ok, state}
@@ -62,6 +68,21 @@ defmodule BezgelorProtocol.Handler.OptionsHandler do
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid],
          do: BezgelorWorld.Zone.Instance.end_held_casts({world_id, session[:instance_id] || 1}, guid)
+  end
+
+  @doc false
+  # The zone the player is in hears their preference for shared challenges: when the client sends it, and again in
+  # every zone they enter (`WorldEntryHandler`), as the client sends it once.
+  def tell_shared_challenges(session) do
+    with value when is_integer(value) <- get_in(session, [:options, @shared_challenge]),
+         world_id when not is_nil(world_id) <- session[:world_id],
+         guid when not is_nil(guid) <- session[:entity_guid],
+         do:
+           BezgelorWorld.Zone.Instance.activity(
+             {world_id, session[:instance_id] || 1},
+             guid,
+             {:shared_challenges, value}
+           )
   end
 
   @doc false

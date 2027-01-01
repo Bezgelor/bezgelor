@@ -31,6 +31,9 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   alias BezgelorWorld.Zone.{Creatures, HousingPlugs}
 
   @share_range 60.0
+  # ChallengesLib.SharedChallengePreference: AutoAccept and AutoReject (1, Prompt, asks).
+  @share_accepted 0
+  @share_ignored 2
   # UnitProperty2 131 (XpMultiplier).
   @xp_multiplier 131
 
@@ -204,6 +207,17 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
       {%{p | challenges: s}, out}
     end)
+  end
+
+  @doc "What a group member's challenge does to the player (client option 1): 0 starts it, 1 asks, 2 is ignored."
+  def share_preference(state, guid, value) do
+    case players(state)[guid] do
+      nil ->
+        state
+
+      p ->
+        put_players(state, Map.put(players(state), guid, Map.put(p, :shared_challenges, value)))
+    end
   end
 
   # -- zone events --------------------------------------------------------------------------------
@@ -721,16 +735,41 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
           distance(pos, mp) <= @share_range,
           reduce: state do
         state ->
-          update(state, mguid, effect, fn p, now ->
-            {s, out} = Challenge.offered(p.challenges, id, guid, now)
-            {%{p | challenges: s}, out}
-          end)
+          offer(state, mguid, guid, id, effect)
       end
     else
       _ -> state
     end
   rescue
     _ -> state
+  end
+
+  # By the member's preference (`share_preference/3`); asked as long as their client has sent none.
+  defp offer(state, mguid, guid, id, effect) do
+    case players(state)[mguid][:shared_challenges] do
+      @share_ignored -> state
+      @share_accepted -> join(state, mguid, guid, id, effect)
+      _ -> update(state, mguid, effect, &offered(&1, id, guid, &2))
+    end
+  end
+
+  defp offered(p, id, guid, now) do
+    {s, out} = Challenge.offered(p.challenges, id, guid, now)
+    {%{p | challenges: s}, out}
+  end
+
+  # It starts unasked. Where it cannot (a cooldown, outside its area) the member hears nothing: they chose nothing.
+  defp join(state, mguid, guid, id, effect) do
+    state =
+      update(state, mguid, effect, fn p, now ->
+        {%{challenges: s}, _question} = offered(p, id, guid, now)
+        {s, out} = Challenge.accept_shared(s, id, now, ctx(state, mguid, p))
+        if Challenge.active?(s, id), do: {%{p | challenges: s}, out}, else: {p, []}
+      end)
+
+    if running(state, mguid, id) != nil,
+      do: HousingPlugs.challenge_started(state, mguid, id, effect),
+      else: state
   end
 
   # -- helpers ----------------------------------------------------------------------------------------
