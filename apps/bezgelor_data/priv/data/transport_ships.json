@@ -243,7 +243,15 @@
     "yaw": 18.2
    },
    "provenance": "derived",
-   "basis": "the Northern Wilds arrival of the New Player Experience (instances/new-player-experience.json, destinations: the start position of a new character there), 44 m from the console back to the Everstar Grove (Creature2 70172, whose own move waits: its activate spell is the one that crashed the client on the way back from Celestion, objective_teleports.json, Creature2 37049). No table names the console's arrival. Player report 1157: the click was refused (InstanceNotFound)."
+   "basis": "the Northern Wilds arrival of the New Player Experience (instances/new-player-experience.json, destinations: the start position of a new character there), 44 m from the console back to the Everstar Grove (Creature2 70172). No table names the console's arrival. Player report 1157: the click was refused (InstanceNotFound)."
+  },
+  {
+   "creature": 70172,
+   "to": {
+    "world_location": 37015
+   },
+   "provenance": "derived",
+   "basis": "the Everstar Grove arrival of the New Player Experience (instances/new-player-experience.json, destinations: the start position of a new character there; the client's marker at that point is WorldLocation2 37015), 7 m from the console to the Northern Wilds (Creature2 70663). No table names the console's arrival; the pair of 70663. Its activate spell, Spell4 44214, is the one of the portal back from Celestion (Creature2 37049): without its RavelSignal row it moved a player in a client test on 2026-12-06 and nothing crashed."
   },
   {
    "creature": 67501,

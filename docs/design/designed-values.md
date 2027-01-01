@@ -17186,6 +17186,12 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   units at the landing are all accepted by the client's parser (client oracle). The cause is not proven: the
   entries of 67490 and of its way back (46185, 46182 before 2026-12-06) carry `world_change: true`, so the move takes the full world
   change as the other ships do. Remove the flag if a client test shows the crash with it.
+- **The console of the Northern Wilds to the Everstar Grove** (issue 1228). Creature2 70172 stood at the Landing Site
+  without a destination, because its activate spell (Spell4 44214) is the one after which a client crashed on the way
+  back from Celestion. Since that spell's cast leaves out its RavelSignal row, the trip from Celestion worked in a
+  client test (2026-12-06), so the console is open. It lands where a new Aurin or Mordesh starts (WorldLocation2 37015), 7 m
+  from the console of the way there (70663). Where: `transport_ships.json`. Status: derived; this console itself not
+  tried in a client.
 - **Where the portals of the housing Biome plugs land** (2026-12-24). The portals (24 Creature2, `biome_portals` of
   `transport_ships.json`) are InstancePortal units like the capitals' ships: their rows name no map and their spells
   move nobody. **One rule for all:** a portal lands where the game already sends a player of that faction on the trip
