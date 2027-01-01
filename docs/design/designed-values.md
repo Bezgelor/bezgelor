@@ -12608,6 +12608,15 @@ first; everything after them is ours and gives way to any recording of the event
   and the Snowball 30790 of the same prerequisite are not in the recording and are not placed. Tests:
   `test/quest/lopp_groomsmen_test.exs`, `zone/wedding_caravan_test.exs`. Status: designed; the scenes, the hand-in and
   the scenery checked in a client (2026-12-23).
+- **Something Old, New, Eldan, and Blue (5546): the Burningblue Dawngrazer comes when the pylon has been used**
+  (2026-12-22, #2709). The datacube beside the Whitevale Eldan Pylon (25843, Datacube 107 "Artificial Evocation") says
+  that the device takes "the primal pattern of local wildlife to manifest an organism of pure energy" and "is unable to
+  maintain a stable projection for long", and the Dawngrazer's step (8321) follows the pylon's (8320). The Dawngrazer
+  (24372, a designed spawn on the step's marker, WorldLocation2 17945) stood there for everybody from the start. **Our
+  choice:** it is shown to a player while 8321 is their step, and while the next is (8322, the talk back in the
+  village), so that its body does not vanish as its death ends the step; who stays there sees it come back after its
+  60 s. Not built: the "unstable projection" (a report expects it to
+  run and to phase); no client row or recording says how. Where: `Zone.VisibilityGates` `@step_gates`. Status: designed.
 - **Walking on Eggshells (5536 objective 8282, and 5723 objective 8538): a squash of the Squirg Egg counts** (2026-12-12).
   Both objectives are ActivateEntity rows with no `data` and no TargetGroup. The text says "Squash $m(creature=24352)
   in the Squirg Cave". The Squirg Egg 24352 (Creature2, Faction2 372, tier 1, difficulty 2, level 29) has no activate

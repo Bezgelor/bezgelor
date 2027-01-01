@@ -254,6 +254,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
       (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
 
+    * 24372, the Burningblue Dawngrazer of "Something Old, New, Eldan, and Blue" (5546, #2709): the datacube
+      beside the Whitevale Eldan Pylon (25843, "Artificial Evocation") says that the device takes "the primal
+      pattern of local wildlife to manifest an organism of pure energy", and its step (8321, index 4) follows
+      the pylon's (8320). Its designed spawn stood on the step's marker for everybody from the start. Shown
+      while it is the player's step; that using the pylon brings it is our reading of the datacube and the
+      order of the steps. Also shown in the step after it, the walk back to the village (8322), so that its
+      body does not go in the moment its death ends the step. `step_gates_off: [24372]` turns it off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -390,6 +398,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     22_312 => {:objective_active, 4733, 1},
     22_313 => {:objective_active, 4733, 1},
     22_318 => {:objective_active, 4733, 1},
+    # The Burningblue Dawngrazer the Eldan pylon makes (#2709): while its shard (8321, index 4) is the step, and in
+    # the next, so that it falls and lies there when it is killed.
+    24_372 => {:any, [{:objective_active, 5546, 4}, {:objective_active, 5546, 5}]},
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4},
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).
