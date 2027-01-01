@@ -18243,6 +18243,438 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64810,
+   "entity_type": 10,
+   "position": [
+    5142.68,
+    -879.6,
+    -4823.12
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 21373,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9631,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The Crate of Books of the second step of 'Prose in Peril' (9631, The Defile; GitHub #1678) on the step's marker, WorldLocation2 46916. No capture has it: the client shows it on that step alone. Jabbithole's users saw a crate there (creature 26671 on https://datacube.nexus). The look is that of the first step's captured crate (64811). Guess: its facing.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64812,
+   "entity_type": 10,
+   "position": [
+    4340.33,
+    -944.14,
+    -4498.01
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4185,
+   "display_info": 21373,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9631,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The Crate of Books of the third step of 'Prose in Peril' (9631, The Defile; GitHub #1678) on the step's marker, WorldLocation2 46918, raised 0.44 m onto the floor there. No capture has it: the client shows it on that step alone. Jabbithole's users saw a crate there (creature 26671 on https://datacube.nexus). The look is that of the first step's captured crate (64811). Guess: its facing.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64824,
+   "entity_type": 10,
+   "position": [
+    5140.72,
+    -874.49,
+    -4875.83
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3018,
+   "display_info": 21373,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9632,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The Crate of Books of the second step of 'Constructive Criticism' (9632, The Defile; GitHub #1678) on the step's marker, WorldLocation2 46951. No capture has it: the client shows it on that step alone. Jabbithole's users saw a crate there (creature 26671 on https://datacube.nexus). The look is that of the first step's captured crate (64823). Guess: its facing.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64825,
+   "entity_type": 10,
+   "position": [
+    4513.62,
+    -948.89,
+    -4393.68
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 21373,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9632,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "The Crate of Books of the third step of 'Constructive Criticism' (9632, The Defile; GitHub #1678) on the step's marker, WorldLocation2 46952. No capture has it: the client shows it on that step alone. Jabbithole's users saw a crate there (creature 26671 on https://datacube.nexus). The look is that of the first step's captured crate (64823). Guess: its facing.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4013.5,
+    -954.66,
+    -4646.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3017,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Barrel, in the area of its step (WorldLocation2 47319). Jabbithole's users saw the Bigga Barrel here (creature 26872 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    3907.5,
+    -937.81,
+    -4743.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3017,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Barrel, in the area of its step (WorldLocation2 47319). Jabbithole's users saw the Bigga Barrel here (creature 26872 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    3932.5,
+    -935.38,
+    -4579.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3017,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Barrel, in the area of its step (WorldLocation2 47319). Jabbithole's users saw the Bigga Barrel here (creature 26872 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4325.5,
+    -970.42,
+    -4004.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Trigga, in the area of its step (WorldLocation2 47320). Jabbithole's users saw the Bigga Trigga here (creature 26895 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4415.5,
+    -973.94,
+    -4257.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Trigga, in the area of its step (WorldLocation2 47320). Jabbithole's users saw the Bigga Trigga here (creature 26895 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4369.5,
+    -976.91,
+    -4172.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Trigga, in the area of its step (WorldLocation2 47320). Jabbithole's users saw the Bigga Trigga here (creature 26895 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4644.5,
+    -866.06,
+    -5175.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4182,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Grip, in the area of its step (WorldLocation2 47322). Jabbithole's users saw the Bigga Grip here (creature 26898 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4823.0,
+    -877.09,
+    -5015.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4182,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Grip, in the area of its step (WorldLocation2 47322). Jabbithole's users saw the Bigga Grip here (creature 26898 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map, and 3 m on, as that spot is inside a rock. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    4866.5,
+    -859.19,
+    -5121.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4182,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Grip, in the area of its step (WorldLocation2 47322). Jabbithole's users saw the Bigga Grip here (creature 26898 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    5740.5,
+    -827.22,
+    -4270.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4184,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Ammo Clip, in the area of its step (WorldLocation2 47321). Jabbithole's users saw the Bigga Ammo Clip here (creature 26874 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    5582.5,
+    -864.41,
+    -4138.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4184,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Ammo Clip, in the area of its step (WorldLocation2 47321). Jabbithole's users saw the Bigga Ammo Clip here (creature 26874 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64877,
+   "entity_type": 10,
+   "position": [
+    5630.5,
+    -865.38,
+    -4168.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4184,
+   "display_info": 36266,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 9634,
+   "role": "activate",
+   "keep_height": true,
+   "basis": "A High-End Weapon Case of 'Depleted Shell Game' (9634, 9635, The Defile; GitHub #1678) with the Bigga Ammo Clip, in the area of its step (WorldLocation2 47321). Jabbithole's users saw the Bigga Ammo Clip here (creature 26874 on https://datacube.nexus), in whole metres without a height: the middle of that metre, on the ground, read from the client's map. That a case stood where the part was seen is derived (the part comes out of the case); the capture has one case for each part. Guess: its facing.",
+   "provenance": "derived"
   }
  ]
 }

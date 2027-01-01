@@ -30091,6 +30091,24 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `BezgelorWorld.Challenge.QuestCredit`; tests `challenge_quest_credit_test.exs`, `resonance_runner_test.exs`. Status:
   derived (the pairs), designed (repeats count).
 
+## The Defile's dailies: crates of books and weapon cases (9631, 9632, 9634, 9635)
+
+GitHub #1678, 2027-01-01. The quests were offered and could not be finished: the units of their steps stood nowhere. Where:
+`designed_scenery.json`, `BezgelorWorld.Scripts.DepletedShellGame`; test `defile_dailies_test.exs`.
+
+- **Crates of Books** (64810, 64812 of "Prose in Peril"; 64824, 64825 of "Constructive Criticism") stand on the markers of their
+  steps (WorldLocation2 46916, 46918, 46951, 46952), where Jabbithole's users saw one too (creature 26671 of
+  https://datacube.nexus). The client's own gates show each on its step alone. 64812 is raised 0.44 m onto the floor. Status: reference; their facing is a guess.
+- **High-End Weapon Cases** (64877): the capture has one for each of the four parts of "Depleted Shell Game", and twelve more stand
+  where Jabbithole's users saw the parts (creatures 26872, 26895, 26898, 26874), so that each part has four. Four sightings of the Bigga
+  Barrel outside its step's area are left out. Status: derived (a part comes out of a case, so a case stood there).
+- **What a case holds** is the part of the step whose place is nearest: each part was seen in its own step's area alone.
+  Status: derived.
+- **Ours:** the part comes out 1 m from the case, toward the player who opened it, for that player alone and only while
+  their step asks for it, and is gone after 30 s. The case's spell (74427) has an Activate and a SetBusy and names no part. Status:
+  guess; a recording of the quest would settle how the part appears and for how long.
+- **Not built:** the security systems of the cases that the quest's text warns of. No row of the client ties one to the case.
+
 ## Ravenok Racer (challenge 511)
 
 GitHub #3262. Where: `Scripts.RavenokRacer`, `Scripts.RavenokRacer.Course`, `Cinematic.RavenokRaceFinish`,
