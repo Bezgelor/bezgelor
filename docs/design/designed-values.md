@@ -15720,6 +15720,11 @@ messages; everything below is ours.
   (the rule). A Specimen Survey (five of the 113) counts the creatures of its objectives instead ("Scan markers and
   bits" below), and 3242 has its list by hand (`SCAN_TARGETS`). Status: reference, derived or guess per mission
   (labelled in the JSON).
+- **Terminite Mutations** (1182, Deradune) counts the Eldan Information Constructs (25040, 40876), not the Eldan
+  Hologram (36849) each of them shows, though the hologram's internal name carries the mission's tag too. Basis: the
+  mission's text says "Scan Eldan Information Construct", its five markers stand on the five constructs of Exo-Lab 79,
+  and the archive lists the constructs alone. The holograms were marked for a scan and took the bits of the checklist.
+  Where: `SCAN_TARGETS`. Status: derived.
 - **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
   player's target is scanned on the Scan key or button (the path action with the bot out,
   ClientPathScientistDismissScanbotPathAction 0x015F, sent by client function 0x140571200) when it is a scan target
