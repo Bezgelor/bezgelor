@@ -136,7 +136,8 @@ defmodule BezgelorWorld.Quest.AccountCurrencyRewardTest do
     info = info(c, account)
 
     Process.put(:fail_account_currency, true)
-    assert {^info, []} = PlayerQuests.finish(info, 10526)
+    # (The player is told to try again.)
+    assert {^info, [{:player, :server_chat, _}]} = PlayerQuests.finish(info, 10526)
     Process.delete(:fail_account_currency)
 
     assert AccountCurrencies.balance(account.id, @omnibits) == 0

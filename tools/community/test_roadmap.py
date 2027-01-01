@@ -208,7 +208,7 @@ class LayoutChipTests(unittest.TestCase):
         report = layout_report(rp.poster_html(state, rp.HEIGHT))
         self.assertEqual(report['problems'], [], report)
         self.assertGreater(report['rows'], 5, report)
-        self.assertEqual(set(report['states']), {'validated', 'simulated', 'in-progress', 'untested'}, report)
+        self.assertEqual(set(report['states']), {'validated', 'played-through', 'simulated', 'in-progress', 'untested'}, report)
 
     def test_a_misaligned_chip_is_reported(self):
         # The check must fail on a chip that is taller than its row, or the passing result proves nothing.
@@ -286,14 +286,15 @@ class NoteTests(unittest.TestCase):
         public = items['Public events']
         self.assertEqual(public['state'], rm.PROGRESS)
         self.assertTrue(public['capped'])
-        self.assertIn('18 of the 115 open-world events', public['note'])
+        self.assertIn('69 of the 115 open-world events', public['note'])
 
     def test_group_finder_and_pets_stay_validated(self):
-        # Their gaps are rules audits; mannequins are unbuilt, which the pets note says.
+        # Their gaps are rules audits. Mannequins are built, so the pets note no longer names them.
         items = {it['title']: it for _, it in self._items()}
         self.assertEqual(items['Group finder']['state'], rm.VALIDATED)
         self.assertEqual(items['Pets and costumes']['state'], rm.VALIDATED)
-        self.assertIn('mannequins', items['Pets and costumes']['note'])
+        self.assertIn('Missing: A rules audit', items['Pets and costumes']['note'])
+        self.assertNotIn('mannequins', items['Pets and costumes']['note'])
 
     def test_a_gap_that_is_only_issue_references_falls_back(self):
         self.assertEqual(rm.first_sentence('[#100](x).', 'fallback.'), 'fallback.')
@@ -319,7 +320,7 @@ class SimulatedTests(unittest.TestCase):
         self.assertEqual(rm.STATE_RULES['zone']['2'], rm.VALIDATED)
 
     def test_a_real_instance_row_comes_out_simulated(self):
-        it = rm.Derive().instance('stormtalons-lair')
+        it = rm.Derive().instance('skullcano')
         self.assertEqual(it['state'], rm.SIMULATED)
         self.assertEqual(it['state_label'], 'Simulated')
 
@@ -329,7 +330,61 @@ class SimulatedTests(unittest.TestCase):
         self.assertEqual(rm.row_state([v, s]), rm.SIMULATED)
         self.assertEqual(rm.row_state([s, s]), rm.SIMULATED)
         self.assertEqual(rm.row_state([v, s, u]), rm.PROGRESS)
+        t = rm.item('d', rm.PLAYED_THROUGH)
+        self.assertEqual(rm.row_state([v, t]), rm.PLAYED_THROUGH)
+        self.assertEqual(rm.row_state([v, t, s]), rm.SIMULATED)
+        self.assertEqual(rm.row_state([t, u]), rm.PROGRESS)
         self.assertEqual(rm.row_state([u]), rm.UNTESTED)
+
+
+class PlayedThroughTests(unittest.TestCase):
+    """Played through: players have finished the instance on the live server, as instance_results.LEVELS records."""
+
+    NAMED = ['stormtalons-lair', 'ruins-of-kel-voreth', 'protogames-academy', 'fragment-zero', 'infestation']
+
+    def test_only_the_named_instances_are_played_through_and_say_who_played(self):
+        d = rm.Derive()
+        got = [slug for slug in d.instances if d.instance(slug)['state'] == rm.PLAYED_THROUGH]
+        self.assertEqual(got, self.NAMED)
+        for slug in got:
+            it = d.instance(slug)
+            self.assertEqual(it['state_label'], 'Played through')
+            self.assertIn('Players have finished it on the live server.', it['note'])
+
+    def test_what_is_still_open_stands_beside_the_state(self):
+        d = rm.Derive()
+        for slug, words in (('fragment-zero', 'Captain Hugo'), ('infestation', 'medbay')):
+            self.assertRegex(d.instance(slug)['note'], r'Still open: .*' + words)
+        self.assertNotIn('Still open', d.instance('ruins-of-kel-voreth')['note'])
+
+    def test_an_instance_without_the_mark_stays_simulated(self):
+        for slug in ('hycrest-insurrection', 'skullcano', 'ultimate-protogames'):
+            it = rm.Derive().instance(slug)
+            self.assertEqual(it['state'], rm.SIMULATED, slug)
+            self.assertNotIn('live server', it['note'])
+
+    def _entry(self, **over):
+        entry = dict(next(e for e in rm.ir.LEVELS if e['slug'] == 'ruins-of-kel-voreth'))
+        entry.update(over)
+        return entry
+
+    def test_a_level_below_complete_and_a_missing_day_are_refused(self):
+        rm.check_played_through(self._entry(), rm.SIMULATED)
+        with self.assertRaises(rm.RoadmapError):
+            rm.check_played_through(self._entry(level=1), rm.PROGRESS)
+        with self.assertRaises(rm.RoadmapError):
+            rm.check_played_through(self._entry(played_through=True), rm.SIMULATED)
+        # and the check runs where a row is made
+        d = rm.Derive()
+        d.instances = dict(d.instances, **{'ruins-of-kel-voreth': self._entry(level=1)})
+        with self.assertRaises(rm.RoadmapError):
+            d.instance('ruins-of-kel-voreth')
+
+
+class NobodyPlayedTests(unittest.TestCase):
+    def test_no_note_says_that_nobody_played(self):
+        with open(rm.OUT, encoding='utf8') as f:
+            self.assertNotIn('no person has played', f.read())
 
 
 class AssembledLaneTests(unittest.TestCase):

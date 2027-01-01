@@ -184,14 +184,13 @@ defmodule BezgelorWorld.Crafting.Circuit do
   def group_mask(@fusion), do: 0x7F
   def group_mask(g), do: bsl(1, g - 1)
 
-  @doc "Can the unit property be chosen in a circuit (a budgeted property with a crafting group)?"
+  @doc """
+  Can the unit property be chosen in a circuit? A budgeted, craftable property with a crafting
+  group: the stats the client offers (WildStar64.exe `0x442a8d`) and those its item calculation
+  takes from a socket (`0x40f120`), the same ten.
+  """
   @spec craftable_property?(non_neg_integer()) :: boolean()
-  def craftable_property?(property_id) do
-    case Store.get(:unit_properties, property_id) do
-      {:ok, p} -> (p.flags &&& @prop_budgeted) != 0 and Map.get(p, :itemCraftingGroupFlagBitMask, 0) != 0
-      _ -> false
-    end
-  end
+  def craftable_property?(property_id), do: property_in_group?(property_id, @fusion)
 
   @doc "Every craftable property id."
   @spec craftable_properties() :: [non_neg_integer()]

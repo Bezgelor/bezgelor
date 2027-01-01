@@ -68,8 +68,11 @@ defmodule BezgelorWorld.Spell.LegacyCastingDataTest do
       assert {:schedule, now, cast_id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
       {caster, actions} = Caster.execute(caster, cast_id, unit, now)
 
-      assert caster.cooldowns[haunt] == now + 6_800
-      available_at = now + max(shared_ms || 0, 6_800)
+      # Haunt is tagged Assault. A row that says untagged keeps the table's 8 s
+      # for its personal cooldown and shared cooldown alike.
+      personal_ms = if shared_ms == 8_000, do: 8_000, else: 6_800
+      assert caster.cooldowns[haunt] == now + personal_ms
+      available_at = now + max(shared_ms || 0, personal_ms)
 
       assert {_, [{:to_caster, :server_spell_cast_result, _}]} =
                Caster.cast(caster, request, unit, available_at - 1)

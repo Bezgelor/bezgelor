@@ -108,6 +108,10 @@ defmodule BezgelorWorld.Scripts.Housing.IceAnomalies do
     do: {[{:timer, :watch, watch_ms()}], %{slipping: MapSet.new(), chasing: MapSet.new()}}
 
   @impl true
+  def on_unload(ctx),
+    do: for(guid <- Context.state(ctx).slipping, do: {:remove_aura, guid, @slippery})
+
+  @impl true
   def on_activate(%{guid: player}, _unit, :activate, ctx) do
     if Context.challenge(ctx, player, @challenge) == nil do
       Logger.debug("[Anomalies] #{player} scanned the Ice Pond on plot #{inspect(plot(ctx))}")
@@ -150,7 +154,11 @@ defmodule BezgelorWorld.Scripts.Housing.IceAnomalies do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
+  # Started without the scanner (the client's Start or Retry, a share): as its use does.
   @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
   def on_signal(:anomaly_taken, %{player: player, spot: spot}, ctx) do
     if Context.challenge(ctx, player, @challenge) != nil,
       do: spawn_anomaly(ctx, player, spot),

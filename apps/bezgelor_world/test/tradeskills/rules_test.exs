@@ -91,20 +91,53 @@ defmodule BezgelorWorld.Tradeskills.RulesTest do
   end
 
   describe "talents" do
-    # Weaponsmith talent tiers: 1074 (3 points: bonuses 359, 360, 361), 1075 (6 points: 306, 308, 303)
+    # Weaponsmith talent tiers: 1074 (3 points: bonuses 359, 360, 361), 1075 (6 points: 306, 308, 303),
+    # 1154 (15 points, the fifth: 306, 308, 303 again)
     test "a pick needs the tier's points, one per tier" do
       w = %{t(@weaponsmith) | talent_points: 3}
-      assert {:ok, %{talents: [360 | _]} = w} = Rules.pick_talent(w, 360)
-      assert {:error, :tier_already_picked} = Rules.pick_talent(w, 359)
-      assert {:error, :not_enough_points} = Rules.pick_talent(w, 306)
-      assert {:error, :unknown_talent} = Rules.pick_talent(w, 1)
-      assert {:ok, %{talents: [360, 306 | _]}} = Rules.pick_talent(%{w | talent_points: 6}, 306)
-      assert {:error, :not_active} = Rules.pick_talent(%{t(@weaponsmith, 0, false) | talent_points: 9}, 360)
+      assert {:ok, %{talents: [360 | _]} = w} = Rules.pick_talent(w, 0, 360)
+      assert {:error, :tier_already_picked} = Rules.pick_talent(w, 0, 359)
+      assert {:error, :not_enough_points} = Rules.pick_talent(w, 1, 306)
+      assert {:error, :unknown_talent} = Rules.pick_talent(w, 0, 1)
+      assert {:ok, %{talents: [360, 306 | _]}} = Rules.pick_talent(%{w | talent_points: 6}, 1, 306)
+      assert {:error, :not_active} = Rules.pick_talent(%{t(@weaponsmith, 0, false) | talent_points: 9}, 0, 360)
+    end
+
+    test "a talent is picked in the tier named, which must offer it" do
+      w = %{t(@weaponsmith) | talent_points: 14}
+      assert {:error, :unknown_talent} = Rules.pick_talent(w, 0, 306)
+      assert {:error, :unknown_talent} = Rules.pick_talent(w, 10, 306)
+      assert {:error, :unknown_talent} = Rules.pick_talent(w, 0xFFFFFFFF, 306)
+      # the fifth tier's own points count, not those of the first tier that offers 306
+      assert {:error, :not_enough_points} = Rules.pick_talent(w, 4, 306)
+      assert {:ok, %{talents: [0, 0, 0, 0, 306, 0, 0, 0, 0, 0]} = w} = Rules.pick_talent(%{w | talent_points: 15}, 4, 306)
+      assert {:ok, %{talents: [0, 306, 0, 0, 306, 0, 0, 0, 0, 0]} = w} = Rules.pick_talent(w, 1, 306)
+      assert {:error, :tier_already_picked} = Rules.pick_talent(w, 4, 308)
+    end
+
+    test "every talent of every tier of every tradeskill can be picked" do
+      tradeskills = BezgelorData.Store.list(:tradeskill_talent_tiers) |> Enum.map(& &1.tradeSkillId) |> Enum.uniq() |> List.delete(0)
+      assert Enum.sort(tradeskills) == [1, 2, 12, 14, 16, 17, 21]
+
+      for ts <- tradeskills, choice <- 0..4 do
+        tiers = BezgelorData.Tradeskills.talent_tiers(ts)
+        picks = Enum.map(tiers, fn tier -> tier |> BezgelorData.Tradeskills.tier_bonuses() |> then(&Enum.at(&1, choice, List.last(&1))) end)
+
+        entry =
+          for {bonus, tier} <- Enum.with_index(picks), reduce: %{t(ts) | talent_points: 100} do
+            entry ->
+              result = Rules.pick_talent(entry, tier, bonus)
+              assert {{:ok, picked}, _ts, _tier, _bonus} = {result, ts, tier, bonus}
+              picked
+          end
+
+        assert entry.talents == picks
+      end
     end
 
     test "a reset costs the highest picked tier's respecCost" do
-      {:ok, w} = Rules.pick_talent(%{t(@weaponsmith) | talent_points: 6}, 360)
-      {:ok, w} = Rules.pick_talent(w, 306)
+      {:ok, w} = Rules.pick_talent(%{t(@weaponsmith) | talent_points: 6}, 0, 360)
+      {:ok, w} = Rules.pick_talent(w, 1, 306)
       assert {:error, :insufficient_funds} = Rules.reset_talents(w, 199)
       assert {:ok, %{talents: []}, 200} = Rules.reset_talents(w, 200)
       assert {:error, :nothing_to_reset} = Rules.reset_talents(t(@weaponsmith), 1000)

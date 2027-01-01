@@ -31,8 +31,6 @@ defmodule BezgelorDb.Characters do
   # entitlement's maxCount, 12 (Entitlement.tbl 12; its client text: "a total of 14 total
   # character slots"). The world server passes the account's own slots (`:max_characters`).
   @max_characters 14
-  @min_name_length 3
-  @max_name_length 24
 
   # Valid {race_id, faction_id} pairs, from the client's CharacterCreation table.
   # Faction 166 = Dominion, 167 = Exile (NexusForever Faction enum). Race 1 (Human)
@@ -145,7 +143,7 @@ defmodule BezgelorDb.Characters do
   ## Options
 
   Character attributes:
-  - `:name` - Character name (required, 3-24 chars)
+  - `:name` - Character name (required, 3-29 chars)
   - `:sex` - 0 (male) or 1 (female)
   - `:race` - Race ID
   - `:class` - Class ID
@@ -549,8 +547,7 @@ defmodule BezgelorDb.Characters do
 
   defp validate_name_format(name) when is_binary(name) do
     cond do
-      String.length(name) < @min_name_length -> {:error, :invalid_name}
-      String.length(name) > @max_name_length -> {:error, :invalid_name}
+      String.length(name) not in Character.name_length_range() -> {:error, :invalid_name}
       not valid_name_chars?(name) -> {:error, :invalid_name}
       true -> :ok
     end
@@ -769,6 +766,45 @@ defmodule BezgelorDb.Characters do
     end
   end
 
+  @doc """
+  May this account give its character this name (the character screen's Rename Character)? The
+  character must be the account's and not deleted, and the name passes the checks of a new
+  character's name. The name the character has now, in the same letters, counts as taken, so a
+  request that changes nothing is refused.
+  """
+  @spec rename_check(integer(), integer(), String.t()) ::
+          {:ok, Character.t()} | {:error, :not_found | :invalid_name | :name_taken}
+  def rename_check(account_id, character_id, new_name) do
+    with %Character{} = character <-
+           get_character(account_id, character_id) || {:error, :not_found},
+         :ok <- validate_name_format(new_name),
+         :ok <- if(character.name == new_name, do: {:error, :name_taken}, else: :ok),
+         :ok <- check_name_available_except(new_name, character.id),
+         :ok <- check_bot_name(new_name, account_id) do
+      {:ok, character}
+    end
+  end
+
+  @doc """
+  Rename one of an account's characters at its owner's request, after `rename_check/3`. Call it
+  inside the transaction that takes what the rename costs
+  (`BezgelorDb.AccountCurrencies.subtract/5`, `:write`).
+  """
+  @spec rename_character(integer(), integer(), String.t()) ::
+          {:ok, Character.t()} | {:error, :not_found | :invalid_name | :name_taken}
+  def rename_character(account_id, character_id, new_name) do
+    with {:ok, character} <- rename_check(account_id, character_id, new_name) do
+      character
+      |> Ecto.Changeset.change(name: new_name)
+      |> Ecto.Changeset.unique_constraint(:name, name: :characters_name_index)
+      |> Repo.update()
+      |> case do
+        {:ok, renamed} -> {:ok, renamed}
+        {:error, %Ecto.Changeset{}} -> {:error, :name_taken}
+      end
+    end
+  end
+
   defp check_name_available_except(name, character_id) do
     exists =
       Character
@@ -799,11 +835,17 @@ defmodule BezgelorDb.Characters do
   Admin teleport a character.
   """
   @spec admin_teleport(Character.t(), map()) ::
-          {:ok, Character.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Character.t()} | {:error, Ecto.Changeset.t() | :timeout | :not_found}
   def admin_teleport(character, attrs) do
-    character
-    |> Character.position_changeset(attrs)
-    |> Repo.update()
+    # A place the character's logout has queued is older than this one, and `character` was read before it.
+    with :ok <- BezgelorDb.WriteBehind.flush(character.id),
+         %Character{} = stored <- Repo.get(Character, character.id),
+         {:ok, moved} <- stored |> Character.position_changeset(attrs) |> Repo.update() do
+      {:ok, Map.merge(character, Map.take(moved, @position_fields))}
+    else
+      nil -> {:error, :not_found}
+      {:error, _} = error -> error
+    end
   end
 
   @doc """

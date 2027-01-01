@@ -127,6 +127,16 @@ defmodule BezgelorWorld.Combat.SentinelDeflectTest do
     end
   end
 
+  test "T4 in the Soulrot Mist, an aura its canister always carries: the first tick is deflected, the next ones land" do
+    # All ticks of the aura have one cast id (`BezgelorData.StandingAuras.cast_id/1`); each is an attack of its own.
+    %{zone: zone, world: world, ally: ally, ally_id: ally_id} = guarded(@guard_t4)
+    at = Instance.get_entity(zone, ally) |> elem(1) |> Map.fetch!(:position)
+    flush_sent()
+    canister = spawn_creature(world, ahead(at, 0.0, 3.0), creature_id: 38_434, faction: 691, entity_type: 10, level: 38)
+    view(canister, zone_state(zone).player_info[ally].connection)
+    assert first_outcomes(ally, ally_id, 3, []) == [:deflect, :hit, :hit]
+  end
+
   # Hits already on their way settle one after the other, as the zone's impacts do.
   describe "hits that arrive" do
     test "each spends one deflect, whatever was still there when they were launched" do

@@ -124,6 +124,89 @@ defmodule BezgelorPortalWeb.MyBugReportsLiveTest do
     end
   end
 
+  describe "taking a report back" do
+    defp press(view, id, label),
+      do: view |> element("#my-report-#{id} button", label) |> render_click()
+
+    test "Delete asks first; the second press withdraws it, it stays gray with the date, and Undo restores it" do
+      me = account()
+      r = report(me.id, %{})
+      {:ok, _} = BugReports.update(r, %{status: "filed"})
+      {:ok, view, _} = live(signed_in(me), ~p"/dashboard/bug-reports")
+
+      press(view, r.id, "Delete")
+
+      assert has_element?(
+               view,
+               "#my-report-#{r.id}",
+               "This removes it from your list in the game. The team keeps a copy."
+             )
+
+      assert BugReports.get(r.id).status == "filed"
+
+      press(view, r.id, "Keep it")
+      refute has_element?(view, "#my-report-#{r.id}", "The team keeps a copy.")
+
+      press(view, r.id, "Delete")
+      press(view, r.id, "Yes, delete")
+      assert %{status: "withdrawn", withdrawn_at: at} = BugReports.get(r.id)
+      day = Calendar.strftime(at, "%Y-%m-%d")
+
+      assert has_element?(
+               view,
+               "#my-report-#{r.id}[class*='text-base-content/50']",
+               "withdrawn by you on #{day}"
+             )
+
+      refute has_element?(view, "#my-report-#{r.id} button", "Delete")
+
+      press(view, r.id, "Undo")
+      assert BugReports.get(r.id).status == "filed"
+      assert has_element?(view, "#my-report-#{r.id}", "with the developers")
+      assert has_element?(view, "#my-report-#{r.id} button", "Delete")
+    end
+
+    test "a decided report has no button, and one decided since the page was read is refused" do
+      me = account()
+      {:ok, fixed} = me.id |> report(%{}) |> BugReports.update(%{status: "fixed"})
+      open = report(me.id, %{})
+      {:ok, view, _} = live(signed_in(me), ~p"/dashboard/bug-reports")
+      refute has_element?(view, "#my-report-#{fixed.id} button")
+
+      press(view, open.id, "Delete")
+      {:ok, _} = BugReports.update(open, %{status: "closed"})
+      assert press(view, open.id, "Yes, delete") =~ "already fixed or closed"
+      assert BugReports.get(open.id).status == "closed"
+    end
+
+    test "an event made by hand reaches no other account's report" do
+      me = account()
+      theirs = report(account().id, %{})
+      {:ok, view, _} = live(signed_in(me), ~p"/dashboard/bug-reports")
+
+      for id <- [to_string(theirs.id), "0", "x", "", String.duplicate("9", 40), %{"a" => 1}],
+          event <- ["withdraw", "restore"],
+          do:
+            assert(
+              render_hook(view, event, %{"id" => id}) =~ "You have no report with that number."
+            )
+
+      assert BugReports.get(theirs.id).status == "received"
+    end
+
+    test "the dashboard leaves it out, and with none left still leads to the undo" do
+      me = account()
+      r = report(me.id, %{})
+      {:ok, _} = BugReports.withdraw(me.id, r.id)
+
+      {:ok, view, _} = live(signed_in(me), ~p"/dashboard")
+      refute has_element?(view, "#my-report-#{r.id}")
+      assert has_element?(view, "#my-bug-reports", "You withdrew all the reports you sent.")
+      assert has_element?(view, ~s(#my-bug-reports a[href="/dashboard/bug-reports"]))
+      refute has_element?(view, "#my-bug-reports", "You have not sent any reports.")
+    end
+  end
+
   describe "the dashboard" do
     test "keeps its ten newest and links the whole list with the count" do
       me = account()

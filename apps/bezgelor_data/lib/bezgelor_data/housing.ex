@@ -181,6 +181,33 @@ defmodule BezgelorData.Housing do
   @spec contribution(non_neg_integer()) :: map() | nil
   def contribution(id), do: row(:housing_contribution_info, id)
 
+  @doc "The plugs an item is the kit of: those whose placement cost names it (HousingContributionInfo type 2, an item)."
+  @spec kit_plugs(non_neg_integer()) :: [non_neg_integer()]
+  def kit_plugs(item_id), do: Map.get(kits(), item_id, [])
+
+  defp kits do
+    case :persistent_term.get({__MODULE__, :kits}, nil) do
+      nil ->
+        kits = Enum.group_by(kit_pairs(), &elem(&1, 0), &elem(&1, 1))
+        if kits != %{}, do: :persistent_term.put({__MODULE__, :kits}, kits)
+        kits
+
+      kits ->
+        kits
+    end
+  end
+
+  defp kit_pairs do
+    for plug <- plugs(),
+        slot <- 0..4,
+        %{housingContributionTypeId: 2} = info <- [contribution(Map.get(plug, :"housingContributionInfoId0#{slot}", 0))],
+        tier <- 0..4,
+        item = Map.get(info, :"item2IdTier0#{tier}", 0),
+        item > 0,
+        uniq: true,
+        do: {item, plug.id}
+  end
+
   @doc "HousingDecorLimitCategory `decorLimit`, or nil for no category."
   @spec category_limit(non_neg_integer()) :: non_neg_integer() | nil
   def category_limit(0), do: nil

@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Quest.SpecialDeliveryTest do
 
   setup do
     zone = start_zone(world_id: 51, instance_id: System.unique_integer([:positive]))
-    crates = Enum.flat_map(@supplies, &creatures_of(zone, &1, @reported, 40.0))
+    # seven on the marker's ring, three where the archive saw one, up to 90 m away
+    crates = Enum.flat_map(@supplies, &creatures_of(zone, &1, @reported, 120.0))
     assert length(crates) == 10
 
     {:ok, zone: zone, crates: crates}

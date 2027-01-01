@@ -25,6 +25,8 @@ defmodule BezgelorWorld.Spell.AoeTargetGroupsTest do
     {80_273, @players, []},
     {83_443, @players, [68_922]},
     {83_380, @players, []},
+    # Snow Ball Barrage (Snow Man's Land).
+    {84_032, @players, [73_132]},
     # Plushie Cannon (Creative Marketing): the Ascendancy's factions, as before.
     {31_757, [819, 820, 821, 881], []}
   ]

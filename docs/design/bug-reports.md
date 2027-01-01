@@ -64,7 +64,9 @@ is per player and ends with the connection. The server asks short questions; the
 | `!bug confirm 12` | A fixed report works now: recorded, closed with thanks ("The retest queue") |
 | `!bug reopen 12 <words>` | A fixed report still fails: reopened with the player's words |
 | `!bug retest` | The retest queue: the player's fixes to check; testers also the beads labelled `retest` |
-| `!bug help` | A four-line reminder |
+| `!bug withdraw 12` | Takes back an open report ("Withdrawn by the player") |
+| `!bug restore 12` | Undoes that |
+| `!bug help` | A five-line reminder |
 
 The quest list offers the quests the player tracks first, marked "(the quest you track)", and
 before them the quest the player last asked `/c why quest` about; a report about that quest
@@ -141,7 +143,8 @@ crash hash and the upload folders (the files themselves stay under the server's 
 upload names no player, so the report is filed by the client's system identity: account 0
 (`BugReport.client_account_id/0`), which no account has, and no character. One crash hash is one
 report while it is open, and later uploads add to its `"reports"` count; once staff closed it, the
-same crash files a new one. Nobody is mailed about it, and like the add-on's errors it is in no
+same crash files a new one. One sender's address files at most ten new ones in an hour; the files of a further crash are
+kept without a report. Nobody is mailed about it, and like the add-on's errors it is in no
 player's list or rate limit. The `Machine=` line (the player's computer name) is not copied into the
 report.
 
@@ -230,14 +233,16 @@ account and character ids (no foreign keys, the report outlives a deleted charac
 area, issue, client subcategory, quest, target creature, ability, description, world and zone,
 the context, `status`, `bead_id`, `bead_status`, `reply_note`, `notified_status`, timestamps; for
 the retest queue `fixed_at`, `fix_commit` (from the bead) and `player_verdict`, `player_note`,
-`verdict_at`, `verdict_synced_at` (the player's check of a fix); `realm_id`, the server instance it
+`verdict_at`, `verdict_synced_at` (the player's check of a fix); `withdrawn_at` and `withdrawn_from` (migration
+`20261229071100_add_withdrawal_to_bug_reports.exs`; when the player withdrew it, and its status before); `realm_id`, the server instance it
 was filed on ([Server instances](instances.md)), which the bead, the reply mail and the retest queue
 use. `tracker_issues` holds the beads
 marked `known-issue` or `retest` (below).
 
 Status, in the player's words (`BezgelorDb.Schema.BugReport.status_text/1`): `received` (stored),
 `filed` (a bead exists, "with the developers"), `confirmed`, `fixed`, `wont_fix` ("closed, we will
-not change this"), `duplicate`, `closed`.
+not change this"), `duplicate`, `closed`, `withdrawn` ("withdrawn by you"). The first three are the open ones
+(`BugReport.open_statuses/0`).
 
 Rate limit per account: 10 s between reports, 20 an hour (`min_gap_s`, `max_per_hour` in
 `config :bezgelor_world, :bug_reports`). A refused report is answered politely in chat and emits
@@ -295,6 +300,35 @@ of their own. Write it for a player: short, plain, no ids.
 The full run, in order (`BezgelorWorld.BugReport.Sync`): the players' verdicts on fixes go to the
 tracker first (so the list read next sees a reopened bead), then file, mirror, reply as above,
 then the beads marked for players or testers are read into `tracker_issues` (below).
+
+A report its player withdrew is left out of all of this (next section).
+
+## Withdrawn by the player
+
+A player can take back a report they no longer need: `/c bug withdraw <n>`, *Delete* in the Field Kit's My reports
+(`bug.withdraw`) or *Delete* on the website's My bug reports. All three call `BezgelorWorld.BugReport.Withdrawal`.
+**Nothing is deleted**: the report gets the status `withdrawn`, and the staff page still shows all of it.
+
+* **Which reports.** Only the account's own, and only while they are open (`received`, `filed`, `confirmed`).
+  Another account's number, an add-on error and a client crash are "not found"; one that staff decided about stays
+  as it is. The server says of each report whether it can be withdrawn (`withdrawable`), so the add-on holds no
+  rule of its own.
+* **What the player sees.** The report leaves `/c bug list` and the Field Kit's list. The website keeps it, gray,
+  as "withdrawn by you on <date>", with an undo; the dashboard's short list leaves it out.
+* **The undo** (`/c bug restore <n>` or the website) gives back the status from before (`withdrawn_from`).
+* **No mail, no retest.** `Retest.state/2` is nil for it, and the sync neither files a bead for it nor mirrors one
+  nor mails about it. A run of the sync reads its reports first and writes later, so
+  it asks again before it files a bead, and `BugReports.update_from_tracker/2` locks the row and reads it again: a
+  report withdrawn meanwhile stays withdrawn, learns its bead, and keeps the tracker's status as what the undo gives
+  back.
+* **After an undo** the next sync mirrors the bead again. A decision made while the report was withdrawn is mailed
+  then, once, as any other.
+* **The bead stays as it is**, and so does a GitHub issue made from it: the problem may be real although its
+  reporter took the report back. Whoever works on it sees the status on the staff page, and
+  `BugReports.count_by_quest/1` counts it with the others.
+* **It still counts** toward the hourly limit, so filing and withdrawing in turn does not get around it.
+* Two presses at once are one: the change is a single `UPDATE` with the open statuses in its condition, and a second
+  withdrawal answers as the first and changes nothing. Both directions emit `bug.status_changed`.
 
 ## Known issues (`known-issue`)
 
@@ -422,14 +456,17 @@ Triaging one group:
 
 * **Staff**: `/admin/bug-reports` (permission `bugs.view`): every report with status, area or
   quest, character, bead id and text, filtered by status and area; `/admin/bug-reports/:id` shows
-  the whole context. **Opening a report is audited** (`bugs.view_report`). A "Sync with tracker
+  the whole context, and of a withdrawn report when it was withdrawn and its status before.
+  **Opening a report is audited** (`bugs.view_report`). A "Sync with tracker
   now" button needs `bugs.manage` and is audited (`bugs.sync`).
 * **Players**: the dashboard (`/dashboard`) has a "My bug reports" list: date, what it was about,
   their words and where it stands, with staff's reply note. Nothing of the captured context. It
   shows the ten newest and links "See all N reports" to `/dashboard/bug-reports`
   (`MyBugReportsLive`): every report of the signed-in account, newest first, 50 a page, with the
-  whole text and the date a fix was closed. Only the session's account is read (no parameter
-  names an account or a report), whatever its role; add-on errors are left out as on the dashboard.
+  whole text and the date a fix was closed. An open report has *Delete*, which asks first; a withdrawn one is
+  gray with *Undo* and is left out on the dashboard. Only the session's account is read or changed (no parameter
+  names an account, and a report number in a button's event is looked up among the account's own), whatever its
+  role; add-on errors are left out as on the dashboard.
 
 ## Privacy
 
@@ -444,8 +481,8 @@ Triaging one group:
 |---|---|
 | `apps/bezgelor_db` | migrations, `Schema.BugReport`, `Schema.TrackerIssue`, `BugReports` |
 | `apps/bezgelor_protocol` | `ClientReportBug`, `ClientIncidentReport`, the two one-line hooks (casts, target) |
-| `apps/bezgelor_world/lib/bezgelor_world/bug_report/` | `Conversation`, `Chat`, `Context`, `Reports`, `Activity`, `LogBuffer`, `Br`, `Bead`, `Status`, `Sync`, `Syncer`, `Replies`, `Triage`, `Categories`, `Supervisor`, `KnownIssues`, `Retest`, `Deploy` |
+| `apps/bezgelor_world/lib/bezgelor_world/bug_report/` | `Conversation`, `Chat`, `Context`, `Reports`, `Activity`, `LogBuffer`, `Br`, `Bead`, `Status`, `Sync`, `Syncer`, `Replies`, `Triage`, `Categories`, `Supervisor`, `KnownIssues`, `Retest`, `Withdrawal`, `Deploy` |
 | `apps/bezgelor_world/lib/bezgelor_world/handler/bug_report_handler.ex` | the two client windows |
 | `apps/bezgelor_world/lib/mix/tasks/` | `bezgelor.bugs.sync`, `bezgelor.bugs.triage` |
 | `apps/bezgelor_portal` | `Admin.BugReportsLive`, the dashboard list, `MyBugReportsLive` (the whole list) |
-| tests | `bug_report/*_test.exs` (with `retest_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs`, `my_bug_reports_live_test.exs` (portal) |
+| tests | `bug_report/*_test.exs` (with `retest_test.exs` and `withdrawal_test.exs`; the sync against a real `br` in `sync_test.exs`), `why/quest_chat_test.exs`, `notices_test.exs`, `e2e/bug_report_session_test.exs` (world); `bug_reports_test.exs` (db); `report_windows_test.exs` (protocol); `bug_reports_live_test.exs`, `my_bug_reports_live_test.exs` (portal) |

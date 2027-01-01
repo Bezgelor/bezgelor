@@ -72,6 +72,26 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     # zone 1569, was 158 m away in another zone).
     assert location.world_zone == 1558
     assert location.position == {883.349, -908.834, -3116.26}
+    # The entry for anyone else does not move them a second time.
+    refute_receive {:teleport_to, _}, 500
+  end
+
+  # A player who beat the Firestorm Tank and never took The Path to Celestion, or dropped it: the client offers the
+  # portal, the yes went through and nothing happened.
+  test "the Portal to Celestion takes a player without The Path to Celestion to the same place",
+       %{id: id} do
+    zone = start_zone(world_id: 990, instance_id: 800_000 + System.unique_integer([:positive]))
+    at = {652.0, -957.6, -3287.0}
+    guid = enter(zone, connection(), id: id, position: at, character: [level: 6], health: 10_000)
+    collect_packets(200)
+
+    press(zone, guid, unit(zone, 32269, at))
+
+    assert_receive {:teleport_to, location}, 6_000
+    assert location.world_id == 51
+    assert location.world_zone == 1558
+    assert location.position == {883.349, -908.834, -3116.26}
+    refute_receive {:teleport_to, _}, 500
   end
 
   # Production report 830: the Exile Hoverbike outside Woodhaven (Creature2 60247, A Visit to the Doctor 6659)
@@ -138,8 +158,8 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
       end
     end
 
-    # The Portal to Celestion takes only players with The Path to Celestion in their log; the way back
-    # has the same gate, so nobody arrives in Everstar Grove without a portal to return by.
+    # The client offers the Portal to Celestion only to a player on The Path to Celestion or one who has beaten the
+    # Firestorm Tank. The way back asks for the quest, so nobody arrives in Everstar Grove without a portal to return by.
     test "does not move a player who never took The Path to Celestion", %{id: id} do
       zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
 
@@ -182,8 +202,9 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     assert log =~ "[Activate] player #{guid} used unit #{portal} (creature 32269)"
   end
 
-  # Player report 3344 (#2792): the vent of the wreck at the Ancient Crash Site asked, and then nothing happened.
-  test "the Air Vent of the Cassian wreck in Wilderrun puts the player outside the cut door", %{id: id} do
+  # Player reports 3344 and 3720 (#2792): the vent of the wreck at the Ancient Crash Site did nothing, and then led to the
+  # ledge of the door's controls, which is inside the hull too. The ground outside lies 25 m under the hull's rooms.
+  test "the Air Vent of the Cassian wreck in Wilderrun ends on the ground outside", %{id: id} do
     zone = start_zone(world_id: 22, instance_id: 800_000 + System.unique_integer([:positive]))
     # Where the player of the report stood.
     at = {2528.9, -735.0, -2692.0}
@@ -194,8 +215,22 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
 
     assert_receive {:teleport_to, location}, 6_000
     assert location.world_id == 22
-    {:ok, door} = BezgelorData.Store.get_world_location(22_612)
+    {:ok, outside} = BezgelorData.Store.get_world_location(22_616)
     {x, y, z} = location.position
-    assert abs(x - door.position0) < 0.5 and abs(y - door.position1) < 0.5 and abs(z - door.position2) < 0.5
+    assert abs(x - outside.position0) < 0.5 and abs(y - outside.position1) < 0.5 and abs(z - outside.position2) < 0.5
+    assert y < -755
+  end
+
+  # The other way out for a player shut in there (faction 167 Exile, 166 Dominion).
+  test "/c stuck from inside the wreck leads to a Holo-Crypt well outside it" do
+    here = {2524.2, -738.8, -2703.7}
+
+    for faction <- [167, 166] do
+      ctx = %{world_id: 22, position: here, faction_id: faction}
+      assert {:ok, location, :resurrection_point, _label} = BezgelorWorld.Stuck.destination(ctx)
+      assert location.world_id == 22
+      {x, _y, z} = location.position
+      assert :math.sqrt(:math.pow(x - 2524.2, 2) + :math.pow(z + 2703.7, 2)) > 60
+    end
   end
 end

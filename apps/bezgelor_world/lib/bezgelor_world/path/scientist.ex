@@ -186,17 +186,29 @@ defmodule BezgelorWorld.Path.Scientist do
 
   def open_unit?(_row, _progress, _unit_bit, _full?), do: true
 
-  @doc "Mission types whose bits stand for units or creatures of the world (`all_held?/3`)."
-  def bit_types, do: [@scan_checklist, @specimen_survey]
+  @doc "Mission types that can count more units than the world has (`all_held?/3`)."
+  def unit_bound_types, do: [@scan, @scan_checklist, @specimen_survey]
 
   @doc """
-  Is every bit set that a unit in the mission's episode can give? `units` are the targets that stand in
-  its episode, `[{creature_id, checklist index}]`. Some missions need more than that: "Malgrave
-  Anthropology" (2085) has no Statue of Osiric and no Ancient Megadroid in the world. Such a mission is
-  complete with what there is (designed). False where the units say nothing (none, or one without a bit
-  of its own).
+  How many of the units in its episode `all_held?/3` has to know: a Scan ends with its fifth scan, so more than five
+  units change nothing; a mission of bits needs the bit of each.
+  """
+  @spec units_asked(map()) :: pos_integer()
+  def units_asked(%{pathMissionTypeEnum: @scan}), do: div(100, @scan_percent)
+  def units_asked(_row), do: 1_000_000
+
+  @doc """
+  Has the player what the units in the mission's episode can give: every bit, or for a Scan (which counts
+  scans, not units) as many scans as there are units? `units` are the targets that stand in
+  its episode, `[{creature_id, checklist index}]`. Some missions need more than that: "Forgotten
+  Filtration" (1693) needs five scans, and the world has a frame and three valves. Such a mission is
+  complete with what there is (designed). False where there are no units and, for a mission
+  of bits, where one has no bit of its own.
   """
   @spec all_held?(map(), map(), [{non_neg_integer(), non_neg_integer() | nil}]) :: boolean()
+  def all_held?(%{pathMissionTypeEnum: @scan}, progress, units),
+    do: units != [] and progress.objective_flags >= @scan_percent * length(units)
+
   def all_held?(row, progress, units) do
     bits =
       Enum.map(units, fn {creature_id, unit_bit} ->
@@ -324,8 +336,7 @@ defmodule BezgelorWorld.Path.Scientist do
   is aimed at its own caster (Spell4TargetMechanics targetType 0), the scientist otherwise.
 
   Such a spell is the scanned unit's own. Its rows on the target (targetFlags 2) are about that
-  unit: "Shield of the Hoogle Guardian" (34686, a 30 s Fluff whose visuals are a 75 m ring pulse
-  and a comet at scale 40, for the totem), "Dissect Medusa" (76091, gore on the creature),
+  unit: "Dissect Medusa" (76091, gore on the creature),
   "Soothed" (63671, a FactionSet), "Loftite Fragments" (47044, a DespawnUnit), "Accelerated
   Plague" (31063, Damage). Aimed at the scientist, they landed on the scientist. A spell aimed
   at a target (targetType 1, the Vitalium Glow heal 26247) or round an area stays the scientist's.
@@ -335,6 +346,27 @@ defmodule BezgelorWorld.Path.Scientist do
     case BezgelorData.get_spell(spell) do
       {:ok, spell4} -> if Store.spell4_target_type(spell4) == 0, do: scanned, else: scientist
       _ -> scientist
+    end
+  end
+
+  # "Shield of the Hoogle Guardian" (34686, mission 1714) is a 30 s Fluff on the scanned totem. Its visuals, which
+  # the client loops as long as it lasts (VisualEffect flags 4), are a pink comet at scale 40 and a purple ring pulse at
+  # scale 15: a scientist beside the totem stands inside them, and the whole screen flashes white and purple. Strong
+  # flashing can hurt, so it is not cast. What it is for is in its row (dataBits01): "Hoogle Totem Protection Aura"
+  # (34687, 5 % less physical damage for 3 minutes), which the scientist gets instead. No other scan buff has a
+  # lasting visual of that size.
+  @instead %{34_686 => 34_687}
+
+  @doc """
+  The cast a scan's buff `spell` is, `{spell, unit}`: at the unit of `buff_target/3`, or for a spell whose
+  look is not shown to a player (`@instead`) the one that takes its place, on the scientist.
+  """
+  @spec buff_cast(non_neg_integer(), non_neg_integer(), non_neg_integer()) ::
+          {non_neg_integer(), non_neg_integer()}
+  def buff_cast(spell, scientist, scanned) do
+    case @instead do
+      %{^spell => other} -> {other, scientist}
+      _ -> {spell, buff_target(spell, scientist, scanned)}
     end
   end
 

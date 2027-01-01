@@ -21,6 +21,7 @@ defmodule BezgelorWorld.Account.Currencies do
   alias BezgelorData.Store
   alias BezgelorDb.AccountCurrencies, as: Db
   alias BezgelorProtocol.Packets.World.{ServerAccountCurrencyGrant, ServerAccountCurrencySet}
+  alias BezgelorWorld.Account.Conversion
 
   require Logger
 
@@ -103,13 +104,47 @@ defmodule BezgelorWorld.Account.Currencies do
     end
   end
 
+  @doc """
+  The packets for a credit that is already committed elsewhere: a claim credits its currency in
+  the same transaction that removes the pending row (`BezgelorDb.AccountItems`), so by the time
+  the client is told, the balance is stored. Answers `[ServerAccountCurrencyGrant]` and emits the
+  same change event `grant/5` does.
+  """
+  @spec credited(integer(), integer(), pos_integer(), non_neg_integer(), String.t()) :: [struct()]
+  def credited(account_id, currency_id, amount, balance, reason) do
+    changed(account_id, currency_id, amount, balance, reason)
+    [grant_packet(currency_id, balance)]
+  end
+
   @doc "Can the account pay this much?"
   @spec can_afford?(integer(), integer(), non_neg_integer()) :: boolean()
   def can_afford?(account_id, currency_id, amount), do: Db.balance(account_id, currency_id) >= amount
 
-  @doc "ServerAccountCurrencies for the character list: every balance the account has."
+  @doc """
+  ServerAccountCurrencies for the character list: every balance the account has.
+
+  The character list's first balance snapshot is also where an account inventory row that the
+  client can never show or take - a row that grants account currency and nothing else - becomes
+  the currency it stands for: `BezgelorWorld.Account.Conversion` delivers those rows first, once,
+  in its own database transaction, and the snapshot that follows carries the balance they made.
+  That is why the currency arrives without a separate, later grant, and why a refused conversion
+  leaves the snapshot at the account's true balances.
+
+  `Balances` itself stays a read-only query; the delivery is the transactional step in front of
+  it. An account with an empty inventory costs no catalog work at all.
+  """
   @spec list_packet(integer()) :: ServerAccountCurrencySet.t()
   def list_packet(account_id) do
+    {:ok, _summary} = Conversion.deliver(account_id)
+    snapshot(account_id)
+  end
+
+  @doc """
+  The ServerAccountCurrencies packet for the account's current balances, without delivering
+  anything: the packet construction apart from `Conversion.deliver/1`'s transaction.
+  """
+  @spec snapshot(integer()) :: ServerAccountCurrencySet.t()
+  def snapshot(account_id) do
     %ServerAccountCurrencySet{
       currencies:
         for({id, amount} <- Enum.sort(balances(account_id)),

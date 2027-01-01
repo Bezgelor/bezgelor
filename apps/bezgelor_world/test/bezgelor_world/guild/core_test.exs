@@ -145,6 +145,8 @@ defmodule BezgelorWorld.Guild.CoreTest do
 
       {_, e} = Core.invite(full, 1, 7, target(45), false, now())
       assert refused?(e, 1, :cannot_invite_guild_full)
+      # "Can't invite $1n. The $2n has too many members.": the first is the packet's name
+      assert [%P.Result{target_name: "Char45"}] = sent(e, 1)
     end
 
     # The other faction is refused only with the switch off (GuildCrossFactionOffTest).
@@ -256,6 +258,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
       s = put_in(s.guilds[7].members[46], %{rank: 9, note: "", plot: -1, recruitment: 0, joined_at: now(), withdraw: nil})
       {_, e} = Core.respond_invite(s, 45, true, now())
       assert refused?(e, 45, :cannot_invite_guild_full)
+      assert [%P.Result{target_name: "Char45"}] = sent(e, 45)
     end
 
     test "a guild of 41 is not full: a 42nd member is invited and joins" do
@@ -824,26 +827,52 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert refused?(e, 1, :insufficient_influence)
     end
 
-    test "earned influence is capped, and the daily bonus doubles it until used up" do
+    test "earned influence stops at the day's allowance, which a new day renews" do
       s = setup_state(influence: 0)
       {s1, e} = Core.add_influence(s, 7, 1000, now())
-      g = guild_in(s1)
-      assert g.influence == 2000
-      assert g.bonus_influence == Types.daily_bonus() - 1000
-      assert Enum.any?(broadcast(e), &match?(%P.InfluenceAndMoney{influence: 2000}, &1))
+      assert guild_in(s1).influence == 1000
+      assert [%P.InfluenceAndMoney{influence: 1000, bonus_influence: 199_000}] = for(%P.InfluenceAndMoney{} = p <- broadcast(e), do: p)
 
-      # the same day does not refill the pool
       {s2, _} = Core.add_influence(s1, 7, 2_000_000, now())
-      assert guild_in(s2).bonus_influence == 0
-      assert guild_in(s2).influence <= Types.influence_cap()
+      assert guild_in(s2).influence == 200_000
+      # nothing more today: nothing saved, nothing sent
+      assert {^s2, []} = Core.add_influence(s2, 7, 1000, now())
 
-      capped = setup_state(influence: Types.influence_cap() - 10)
-      {s3, _} = Core.add_influence(capped, 7, 1000, now())
-      assert guild_in(s3).influence == Types.influence_cap()
+      # midnight changes nothing: the day ends at the server's daily reset, the quests' (10:00 UTC)
+      reset = BezgelorWorld.Quest.QuestLog.next_reset(1, now())
+      assert reset == ~U[2026-10-14 10:00:00Z]
+      assert {^s2, []} = Core.add_influence(s2, 7, 1000, ~U[2026-10-14 00:00:00Z])
+      assert {^s2, []} = Core.add_influence(s2, 7, 1000, DateTime.add(reset, -1, :microsecond))
+      {s3, e} = Core.add_influence(s2, 7, 1000, reset)
+      assert guild_in(s3).influence == 201_000
+      assert {:data, 7, %{bonus_influence: 199_000, bonus_day: ~D[2026-10-14]}} in ops(e)
+    end
+
+    test "the client is shown the whole allowance again from the reset on, not from midnight" do
+      {s, _} = Core.add_influence(setup_state(influence: 0), 7, 1000, now())
+
+      for {at, left} <- [{~U[2026-10-14 09:59:59Z], 199_000}, {~U[2026-10-14 10:00:00Z], 200_000}] do
+        {_, e} = Core.login(s, 1, at)
+        assert [%P.Init{guilds: [%{bonus_influence: ^left}]}] = for(%P.Init{} = p <- sent(e, 1), do: p)
+      end
+    end
+
+    test "earned influence stops at the cap, and a guild at the cap earns none" do
+      almost = setup_state(influence: Types.influence_cap() - 10)
+      {s1, e} = Core.add_influence(almost, 7, 1000, now())
+      assert guild_in(s1).influence == 2_500_000
+      assert {:add_influence, 7, 10, 2_500_000} in ops(e)
+      assert {^s1, []} = Core.add_influence(s1, 7, 1000, now())
 
       # a circle earns nothing
       circle = Core.new() |> Core.put_chars(chars()) |> Core.add_guild(guild(7, type: 2, members: %{1 => 0}))
       assert {^circle, []} = Core.add_influence(circle, 7, 1000, now())
+    end
+
+    test "the client is shown the day's whole allowance until something is earned" do
+      s = setup_state(influence: 0)
+      {_, e} = Core.login(s, 1, now())
+      assert [%P.Init{guilds: [%{bonus_influence: 200_000}]}] = for(%P.Init{} = p <- sent(e, 1), do: p)
     end
 
     test "a game master can set influence within 0 and the cap" do
@@ -891,8 +920,8 @@ defmodule BezgelorWorld.Guild.CoreTest do
 
     test "earned influence counts towards the influence achievements" do
       {s, _} = Core.add_influence(setup_state(), 7, 1000, now())
-      # 2000 gained (doubled by the daily bonus): "The Influential" (2,500,000)
-      assert guild_in(s).achievements[2955].data0 == 2000
+      # "The Influential" (2,500,000)
+      assert guild_in(s).achievements[2955].data0 == 1000
     end
 
     # A guild of both factions earns the faction achievements of its leader's faction,
@@ -954,7 +983,7 @@ defmodule BezgelorWorld.Guild.CoreTest do
     test "money and a member's withdrawals are cached and announced" do
       s = setup_state()
       w = %{day: ~D[2026-10-13], money: 5, tabs: [1], repair: 2}
-      {s1, e} = Core.bank_changed(s, 7, %{money: 1234, member: {3, w}})
+      {s1, e} = Core.bank_changed(s, 7, %{money: 1234, member: {3, w}}, now())
 
       assert guild_in(s1).money == 1234
       assert guild_in(s1).members[3].withdraw == w

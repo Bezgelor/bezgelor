@@ -44,11 +44,13 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     __MODULE__,
     BezgelorWorld.Zone.Creatures,
     BezgelorWorld.Zone.SpawnOverlap,
+    BezgelorWorld.Zone.SingleUnits,
     BezgelorWorld.Zone.VisibilityGates,
     BezgelorWorld.Zone.Platforms,
     BezgelorWorld.Zone.Lifts,
     BezgelorWorld.Zone.VehicleSeats,
     BezgelorWorld.Zone.SceneProps,
+    BezgelorWorld.Quest.BurnedUnits,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.Decontamination,
     BezgelorWorld.Lore.DatacubeSpawns,
@@ -61,6 +63,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     BezgelorData,
     BezgelorData.Names,
     BezgelorData.Paths,
+    BezgelorData.SingleUnits,
     BezgelorData.Tradeskills,
     BezgelorData.Store
   ]

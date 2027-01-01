@@ -52,7 +52,7 @@ def nv(normal, veteran):
 LEVEL = nv(40, 50)
 HOSTILE = 978          # Creature2 faction of the Moldwood and Lifeweaver creatures
 ZEALOT = 1306          # the zealous Torine, Shallaos, Rayna, the effigies
-DAMAGE_SCALE_NORMAL = 0.08   # GitHub #169: same finding and value as Stormtalon's Lair and Kel Voreth
+DAMAGE_SCALE_NORMAL = 1.0   # the retail formula unscaled (the former 0.08 was a bot-simulator stopgap, GitHub #169)
 HAZARD = 56572         # Creature2 "Suppression Field" (an invisible unit: the hazard creature of the Ruins of Kel Voreth)
 
 
@@ -149,7 +149,7 @@ def sig_self(name, **data):
     return {'signal': 'self', 'name': name, 'data': data}
 
 
-def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE, at=None, cast=None):
+def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE, at=None, cast=None, experience=None):
     a = {'spawn': creature, 'count': count, 'radius': radius, 'faction': faction, 'level': LEVEL}
     if tag:
         a['tag'] = tag
@@ -159,6 +159,8 @@ def spawn(creature, count=1, radius=5.0, tag=None, attack=False, faction=HOSTILE
         a['at'] = at
     if cast:
         a['cast'] = cast
+    if experience:
+        a['experience'] = experience
     return a
 
 
@@ -185,7 +187,7 @@ ENRAGE = nv(900000, 600000)   # a soft enrage: 15 minutes on normal, 10 on veter
 
 
 def enrage(yell=None):
-    actions = [{'damage_scale': nv(0.12, 1.5)}]
+    actions = [{'damage_scale': 1.5}]
     if yell:
         actions.insert(0, {'yell': yell})
     return {'after_ms': ENRAGE, 'actions': actions}
@@ -407,7 +409,7 @@ def rayna():
 
 def selene():
     effigy_points = {'spawn': nv(41238, 56936), 'at': nv(SELENE_EFFIGIES[:2], SELENE_EFFIGIES[:3]), 'tag': 'effigies', 'attack': True,
-                     'faction': ZEALOT, 'level': LEVEL}
+                     'faction': ZEALOT, 'level': LEVEL, 'experience': nv(4, 6)}
     meld = lambda pid, below, nxt: ph(  # noqa: E731
         pid, below, 'Shadow Meld (42791): she is immune and the room goes dark, the light zones (Luminous Sanctuary 56010, 6 m) fade and move, Shadow Whip grips (' + W + ')',
         'reference', [INVULNERABLE, {'cast': 42791, 'target': 'self'}, sig_self('dark', on=True), {'set_phase_after': 30000, 'phase': nxt}])
@@ -498,9 +500,9 @@ def minibosses():
     ], 2, 'Khalee: objective 494 (' + W + ')', oid=494, phases=[
         ph(1, 100, 'Phase 1', 'reference'),
         ph(2, 66, 'At 66% and 33% she summons a Void Elemental (Immoral Collusion 43251: ' + W + ')', 'reference',
-           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True)]),
+           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True, experience=2)]),
         ph(3, 33, 'At 33% a second Void Elemental', 'reference',
-           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True)]),
+           [{'cast': 43251, 'target': 'self'}, spawn(nv(43372, 57067), 1, 6.0, tag='elementals', attack=True, experience=2)]),
     ], extra={'on_reset': [sig_map('boss_reset', 'khalee'), {'despawn': 'elementals'}], 'on_death': [sig_map('boss_down', 'khalee'), {'despawn': 'elementals'}]}))
     out.append(mini('dareia', 'Corrupted Deathbringer Dareia', nv(28995, 28996), 600000, [
         ab('Wicked Slash', 43226, 6000, 14000, 'target', extra='her Encore: a 120 degree cone and a 45 degree cone, 8 m'),
@@ -736,7 +738,17 @@ def spawns_new():
 ENTRANCES = [
     {'kind': 'open_world_portal', 'label': 'Enter the Sanctuary of the Swordmaiden (Wilderrun)', 'world_id': 22, 'creature_id': 52411,
      'instance_portal_id': 52, 'position': [549.62, -520.93, -3800.95], 'yaw': -99.8, 'provenance': 'derived',
-     'basis': 'creature_spawns.json world 22: creature 52411 (InstancePortal 52 "Enter the Sanctuary of the Swordmaiden", levels 37-40), rotation -1.7424 rad; NF world DB capture Olyssia/Wilderrun.sql line 30814'},
+     'basis': 'creature_spawns.json world 22: creature 52411 (InstancePortal 52 "Enter the Sanctuary of the Swordmaiden", levels 37-40), rotation -1.7424 rad; NF world DB capture Olyssia/Wilderrun.sql line 30814',
+     'triggers': [
+         {'position': [544.59, -539.5, -3792.64], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'The floor under the portal the client draws, as at the Ruins of Kel Voreth (33528: the same model at the same size). Map/Olyssia prop 2479831 (Instance_Vortex_BLU.m3, scale 1.98) stands at (550.84, -519.47, -3802.72), 2.6 m from the unit; its floor lies 19 m below the unit, and the model\'s own collision box stands 11 m behind the disc. One of four circles in a row that cover the strip of floor between the two (7 m apart, centres 5.5 m behind the disc).'},
+         {'position': [545.1, -539.78, -3799.62], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [545.6, -539.46, -3806.6], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+         {'position': [546.11, -538.45, -3813.58], 'radius': 5.5, 'provenance': 'derived',
+          'basis': 'As the first trigger: the next circle of the row.'},
+     ]},
     {'kind': 'exit_portal', 'label': 'Leave the Sanctuary of the Swordmaiden', 'world_id': 1271, 'creature_id': 41148,
      'instance_portal_id': 53, 'position': [4241.08, -793.92, -3296.56], 'yaw': 0.0, 'provenance': 'guess',
      'basis': 'Creature2 41148 "e166 - Leave the Sanctuary of the Swordmaiden - Portal" (InstancePortal 53, portal type 3 = exit); placed next to Selene\'s spot WL22128 (guess)'},

@@ -43,8 +43,8 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
     end
 
     # The numbers are holdouts' and only happen to be open-world events of other worlds too.
-    test "an open-world event of another world: Breaking and Entering, Here They Come, Bubble Blockade, Overlord - Delta" do
-      for {quest, event} <- [{5078, 100}, {5655, 163}, {8889, 548}, {9487, 593}] do
+    test "an open-world event of another world: Here They Come, Bubble Blockade, Overlord - Delta" do
+      for {quest, event} <- [{5655, 163}, {8889, 548}, {9487, 593}] do
         assert BezgelorWorld.PublicEvent.Definitions.get(event).id == event
         o = event_objective(quest, event)
         assert ObjectiveRules.event_stand_in?(o), "quest #{quest}, event #{event}"
@@ -84,11 +84,8 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
             {9494, 595},
             {5724, 165},
             {6919, 320},
-            {7068, 339},
-            {7069, 339},
             {7095, 340},
-            {7426, 367},
-            {7464, 369}
+            {7426, 367}
           ] do
         o = event_objective(quest, event)
         assert o.locations != [], "quest #{quest}: a marker"
@@ -99,9 +96,18 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
+    # (100 is also Bloodfire Arena, an open-world event of Deradune)
+    test "Breaking and Entering's defend step is a holdout's, not the marker's nor the Bloodfire Arena's" do
+      o = event_objective(5078, 100)
+      refute ObjectiveRules.event_stand_in?(o)
+      refute ObjectiveRules.location_objective?(o)
+      refute ObjectiveRules.paired_event?(o)
+    end
+
     # (422 is also Leveling the Field, a step of the Hycrest Insurrection, world 1149)
-    test "In Too Deep's defend step is a holdout's, not the marker's nor the event's of the same number" do
-      for {quest, event} <- [{7670, 422}, {8127, 451}] do
+    # (339 is also a step of an instance; the flare of Frozen Dinners starts the holdout of that number)
+    test "In Too Deep's, Frozen Dinners' and Stop the Scouts' defend step is a holdout's, not the marker's nor the event's of the same number" do
+      for {quest, event} <- [{7670, 422}, {8127, 451}, {7068, 339}, {7069, 339}, {7464, 369}, {7468, 370}] do
         o = event_objective(quest, event)
         refute ObjectiveRules.event_stand_in?(o), "quest #{quest}"
         refute ObjectiveRules.location_objective?(o), "quest #{quest}"
@@ -110,8 +116,9 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
   end
 
   describe "waits for the run" do
-    test "an open-world event of the quest's own world, at its level: Experiment Extermination (35)" do
-      o = event_objective(8914, 553)
+    # (that step is a quest holdout, `BezgelorData.QuestHoldouts`: the rule is asked about it without its record)
+    test "an open-world event of the quest's own world, at its level: 553 for Experiment Extermination (35)" do
+      o = %{event_objective(8914, 553) | id: 0}
       assert BezgelorWorld.PublicEvent.Definitions.get(553).id == 553
       refute ObjectiveRules.event_stand_in?(o)
       refute ObjectiveRules.paired_event?(o)
@@ -134,21 +141,21 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
     end
 
     test "waiting_for_event?/2 is true while the CompleteEvent objective is open" do
-      assert QuestLog.waiting_for_event?(log(8914, 553), 553)
-      refute QuestLog.waiting_for_event?(log(8914, 553), 548)
-      refute QuestLog.waiting_for_event?(%QuestLog{}, 553)
-      refute QuestLog.waiting_for_event?(nil, 553)
+      assert QuestLog.waiting_for_event?(log(5323, 139), 139)
+      refute QuestLog.waiting_for_event?(log(5323, 139), 553)
+      refute QuestLog.waiting_for_event?(%QuestLog{}, 139)
+      refute QuestLog.waiting_for_event?(nil, 139)
     end
 
     test "it is false once the objective is complete" do
-      {:ok, info} = Info.get(8914)
+      {:ok, info} = Info.get(5323)
       done = for o <- info.objectives, do: Info.max_progress(o)
 
       full = %QuestLog{
-        quests: %{8914 => %{id: 8914, state: 1, flags: 0, objectives: done, reset: nil}}
+        quests: %{5323 => %{id: 5323, state: 1, flags: 0, objectives: done, reset: nil}}
       }
 
-      refute QuestLog.waiting_for_event?(full, 553)
+      refute QuestLog.waiting_for_event?(full, 139)
     end
   end
 end

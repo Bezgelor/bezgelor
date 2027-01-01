@@ -135,7 +135,9 @@ defmodule BezgelorWorld.Trade.Core do
          quantity: entry.quantity,
          random_circuit_data: Map.get(entry, :random_circuit_data, 0),
          random_glyph_data: Map.get(entry, :random_glyph_data, 0),
-         threshold_data: Map.get(entry, :threshold_data, 0)
+         threshold_data: Map.get(entry, :threshold_data, 0),
+         core_item_id: Map.get(entry, :core_item_id, 0),
+         microchips: Map.get(entry, :microchips, [0, 0, 0, 0, 0])
        }}
     ]
   end
@@ -321,8 +323,9 @@ defmodule BezgelorWorld.Trade.Core do
       {:item_refused, character_id, item_guid, _why} ->
         drop_item(state, character_id, item_guid, [base])
 
-      # A write from elsewhere took a slot at the same moment: nothing moved; try again.
-      :conflict ->
+      # A write from elsewhere took a slot at the same moment, or earlier changes of a player are still
+      # being written: nothing moved; try again.
+      reason when reason in [:conflict, :timeout] ->
         keep_open(state, [base], [])
 
       _ ->

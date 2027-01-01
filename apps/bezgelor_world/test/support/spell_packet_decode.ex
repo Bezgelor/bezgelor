@@ -83,16 +83,28 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
       end)
 
     {initial, r} = initial_positions(r)
-    {telegraphs, _r} = telegraph_positions(r)
+    {telegraphs, r} = telegraph_positions(r)
+    {:ok, count, r} = PacketReader.read_bits(r, 8)
+    {missiles, _r} = Enum.map_reduce(List.duplicate(nil, count), r, fn _, reader -> missile_info(reader) end)
 
     %{
       server_unique_id: id,
+      missiles: missiles,
       primary_destination: destination,
       target_ids: Enum.map(targets, & &1.unit_id),
       targets: targets,
       initial_positions: initial,
       telegraphs: telegraphs
     }
+  end
+
+  defp missile_info(r) do
+    {from, r} = position(r)
+    {:ok, travel_ms, r} = PacketReader.read_uint32(r)
+    {:ok, target, r} = PacketReader.read_uint32(r)
+    {to, r} = position(r)
+    {:ok, _hit, r} = PacketReader.read_bits(r, 1)
+    {%{from: from, to: to, target_id: target, travel_ms: travel_ms}, r}
   end
 
   @doc "ServerSpellEffectResultAnnounce with its cast, effect, target and damage results."
@@ -115,14 +127,16 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
 
   @doc """
   ServerEntityCreate of a unit spawned through the creature pipeline (a NonPlayer-model entity
-  type): `%{guid, entity_type, creature_id}`.
+  type): `%{guid, entity_type, creature_id, create_flags}`.
   """
   def entity_create(bin) do
     r = PacketReader.new(bin)
     {:ok, guid, r} = PacketReader.read_uint32(r)
     {:ok, entity_type, r} = PacketReader.read_bits(r, 6)
-    {:ok, creature_id, _r} = PacketReader.read_bits(r, 18)
-    %{guid: guid, entity_type: entity_type, creature_id: creature_id}
+    {:ok, creature_id, r} = PacketReader.read_bits(r, 18)
+    {:ok, _checklist_idx, r} = PacketReader.read_bits(r, 8)
+    {:ok, create_flags, _r} = PacketReader.read_bits(r, 8)
+    %{guid: guid, entity_type: entity_type, creature_id: creature_id, create_flags: create_flags}
   end
 
   @doc """
@@ -168,6 +182,11 @@ defmodule BezgelorWorld.Test.SpellPacketDecode do
         {at, r} = position(r)
         {:ok, _blend, r} = PacketReader.read_bits(r, 1)
         [{:set_position, at} | commands(r, n - 1, blend?)]
+
+      # SetState: its flags. (A creature that walks above the ground is stopped with it, `CreatureMovement.stop_commands/2`.)
+      24 ->
+        {:ok, state, r} = PacketReader.read_bits(r, 32)
+        [{:set_state, state} | commands(r, n - 1, blend?)]
 
       id when id in [13, 26, 10, 29, 21] ->
         {:ok, _flag, r} = PacketReader.read_bits(r, 1)

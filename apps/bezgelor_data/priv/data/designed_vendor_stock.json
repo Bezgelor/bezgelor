@@ -125,6 +125,182 @@
       "item_ids": [85109, 85293, 85114, 50426, 50430, 50451, 85108, 50422, 50424, 50425, 50427, 50428, 50429, 50435, 50437, 50438, 50439, 50445, 50446, 50447, 50448, 50449, 50450, 50457, 83678, 83680, 83682, 83683, 83684, 83685, 83686, 83691, 83692, 83694, 85112, 85111, 50423, 50431, 50432, 50433, 50434, 50436, 50453, 83679, 83687, 84814, 84815, 84820, 84821, 85128, 85113, 50452, 84812, 84813, 84818, 84819, 50634, 84810, 84811, 84816, 84817, 85120, 85121, 85122, 85123, 86392, 86463, 92787, 92788],
       "provenance": "derived",
       "basis": "Our choice of vendor: the Holiday Merchandise Salesbot (Creature2 72585, \"Holiday WF14 - Vendor - Winterfest Items\") sells the 67 Winterfest goods the client prices in ColdCash (Item2VendorPrice currencyTypeId0 9) at those prices: 1, 5, 10, 20, 25, 30, 50, 75 and 100 ColdCash. The client has the prices and the unit's name; no source lists the shop's contents, so the stock is the priced goods whose Item2 row and name are Winterfest's. Two more goods come first, which the client gives no buy price and retail sold for ColdCash in 2016 (first, because the client's vendor window shows the player's ColdCash balance only when the last good it draws is one it prices in ColdCash): the Proto-Present Turret (85109) and the Orbitron (Snow-Sphere) ground mount (85293), at our own prices (`prices`). The Sky Remodel (85125) is not sold (owner, 2026-12-19: held off sale until the remodel is shown to change the plot's sky end to end), and neither is the second Orbitron (92114, the same name as 85293)."
+    },
+    {
+      "creature_id": 51882,
+      "group": 451464,
+      "item_ids": [
+        83755,
+        83756,
+        83757,
+        83758,
+        83759
+      ],
+      "provenance": "reference",
+      "basis": "The five runecrafting bags at 200, 400, 600, 800 and 1,000 Renown, under the heading \"Runecrafting\": a retail screenshot of Sergeant Syrrus's window from a player (French client). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\""
+    },
+    {
+      "creature_id": 40534,
+      "group": 451464,
+      "item_ids": [
+        83755,
+        83756,
+        83757,
+        83758,
+        83759
+      ],
+      "provenance": "derived",
+      "basis": "The five runecrafting bags at 200, 400, 600, 800 and 1,000 Renown, under the heading \"Runecrafting\": a retail screenshot of Sergeant Syrrus's window from a player (French client). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\" Agent Tetch is the same vendor on the other side: the archived pages give both the same list."
+    },
+    {
+      "creature_id": 68423,
+      "group": 451464,
+      "item_ids": [
+        83755,
+        83756,
+        83757,
+        83758,
+        83759
+      ],
+      "provenance": "derived",
+      "basis": "The five runecrafting bags at 200, 400, 600, 800 and 1,000 Renown, under the heading \"Runecrafting\": a retail screenshot of Sergeant Syrrus's window from a player (French client). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\" The holograms at a residence sell what the vendors of the capitals sell."
+    },
+    {
+      "creature_id": 68424,
+      "group": 451464,
+      "item_ids": [
+        83755,
+        83756,
+        83757,
+        83758,
+        83759
+      ],
+      "provenance": "derived",
+      "basis": "The five runecrafting bags at 200, 400, 600, 800 and 1,000 Renown, under the heading \"Runecrafting\": a retail screenshot of Sergeant Syrrus's window from a player (French client). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\" Agent Tetch is the same vendor on the other side: the archived pages give both the same list. The holograms at a residence sell what the vendors of the capitals sell."
+    },
+    {
+      "creature_id": 72973,
+      "group": 451464,
+      "item_ids": [
+        78097,
+        78098,
+        78099,
+        78100,
+        78101,
+        78102,
+        78103
+      ],
+      "costs": [
+        {
+          "item_id": 78097,
+          "item": 78096,
+          "amount": 2
+        },
+        {
+          "item_id": 78098,
+          "item": 78097,
+          "amount": 3
+        },
+        {
+          "item_id": 78099,
+          "item": 78098,
+          "amount": 4
+        },
+        {
+          "item_id": 78100,
+          "item": 78099,
+          "amount": 5
+        },
+        {
+          "item_id": 78101,
+          "item": 78100,
+          "amount": 8
+        },
+        {
+          "item_id": 78102,
+          "item": 78101,
+          "amount": 10
+        },
+        {
+          "item_id": 78103,
+          "item": 78102,
+          "amount": 12
+        }
+      ],
+      "provenance": "reference",
+      "basis": "Rune fragments, Normal to Divine, each for 2, 3, 4, 5, 8, 10 and 12 of the fragment one step below: a retail screenshot of Runecrafter Darkbrand's window from a player (#4141). They are the fragments one basic rune of the level costs (TradeskillSchematic2)."
+    },
+    {
+      "creature_id": 72974,
+      "group": 451464,
+      "item_ids": [
+        78097,
+        78098,
+        78099,
+        78100,
+        78101,
+        78102,
+        78103
+      ],
+      "costs": [
+        {
+          "item_id": 78097,
+          "item": 78096,
+          "amount": 2
+        },
+        {
+          "item_id": 78098,
+          "item": 78097,
+          "amount": 3
+        },
+        {
+          "item_id": 78099,
+          "item": 78098,
+          "amount": 4
+        },
+        {
+          "item_id": 78100,
+          "item": 78099,
+          "amount": 5
+        },
+        {
+          "item_id": 78101,
+          "item": 78100,
+          "amount": 8
+        },
+        {
+          "item_id": 78102,
+          "item": 78101,
+          "amount": 10
+        },
+        {
+          "item_id": 78103,
+          "item": 78102,
+          "amount": 12
+        }
+      ],
+      "provenance": "derived",
+      "basis": "Rune fragments, Normal to Divine, each for 2, 3, 4, 5, 8, 10 and 12 of the fragment one step below: a retail screenshot of Runecrafter Darkbrand's window from a player (#4141). They are the fragments one basic rune of the level costs (TradeskillSchematic2). Runecrafter Alta is the same exchanger on the other side (Creature2 72974, \"Rune Exchanger\")."
+    },
+    {
+      "creature_id": 70005,
+      "group": 451464,
+      "item_ids": [
+        83761,
+        83762
+      ],
+      "provenance": "guess",
+      "basis": "The Pure and the Divine Runecrafting Bag for 300 and 500 Glory, under the heading \"Runecrafting\": a retail screenshot of Supplier Kruko's window from a player (#4141). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\" Our choice of vendor: Supplier Kruko, the client's Glory raid vendor of Thayd, stands nowhere in our world, and the client has none for Illium; Supplier Krystof and Supplier Exina are the Glory dungeon vendors of the two capitals."
+    },
+    {
+      "creature_id": 70006,
+      "group": 451464,
+      "item_ids": [
+        83761,
+        83762
+      ],
+      "provenance": "guess",
+      "basis": "The Pure and the Divine Runecrafting Bag for 300 and 500 Glory, under the heading \"Runecrafting\": a retail screenshot of Supplier Kruko's window from a player (#4141). The official notes of 21 October 2015: \"Runecrafting material bags are now available through Renown and Glory vendors.\" Our choice of vendor: Supplier Kruko, the client's Glory raid vendor of Thayd, stands nowhere in our world, and the client has none for Illium; Supplier Krystof and Supplier Exina are the Glory dungeon vendors of the two capitals."
     }
   ],
   "prices": [
@@ -442,6 +618,55 @@
       "amount": 3975,
       "provenance": "reference",
       "basis": "Archived Jabbithole vendor pages show 39s 75c (3975 copper) for item 16565 on 3 vendor records (2020, 2022); the client gives it no buy price, and its own value for it is 1518 copper."
+    },
+    {
+      "item_id": 83755,
+      "currency_type_id": 2,
+      "amount": 200,
+      "provenance": "reference",
+      "basis": "Lesser Runecrafting Bag: 200 Renown in a retail screenshot of Sergeant Syrrus's window from a player (French client). The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83756,
+      "currency_type_id": 2,
+      "amount": 400,
+      "provenance": "reference",
+      "basis": "Normal Runecrafting Bag: 400 Renown in a retail screenshot of Sergeant Syrrus's window from a player (French client). The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83757,
+      "currency_type_id": 2,
+      "amount": 600,
+      "provenance": "reference",
+      "basis": "Greater Runecrafting Bag: 600 Renown in a retail screenshot of Sergeant Syrrus's window from a player (French client). The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83758,
+      "currency_type_id": 2,
+      "amount": 800,
+      "provenance": "reference",
+      "basis": "Refined Runecrafting Bag: 800 Renown in a retail screenshot of Sergeant Syrrus's window from a player (French client). The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83759,
+      "currency_type_id": 2,
+      "amount": 1000,
+      "provenance": "reference",
+      "basis": "High Runecrafting Bag: 1,000 Renown in a retail screenshot of Sergeant Syrrus's window from a player (French client). The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83761,
+      "currency_type_id": 7,
+      "amount": 300,
+      "provenance": "reference",
+      "basis": "Pure Runecrafting Bag: 300 Glory in a retail screenshot of Supplier Kruko's window from a player (#4141); the player's recording takes 500 for each Divine bag. The client gives the bags no buy price."
+    },
+    {
+      "item_id": 83762,
+      "currency_type_id": 7,
+      "amount": 500,
+      "provenance": "reference",
+      "basis": "Divine Runecrafting Bag: 500 Glory in a retail screenshot of Supplier Kruko's window from a player (#4141); the player's recording takes 500 for each Divine bag. The client gives the bags no buy price."
     }
   ]
 }

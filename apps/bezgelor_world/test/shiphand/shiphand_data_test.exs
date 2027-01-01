@@ -163,7 +163,12 @@ defmodule BezgelorWorld.Shiphand.DataTest do
 
         for {event, %{"on_success" => next}} <- block["events"] || %{} do
           assert String.to_integer(event) in events
-          assert next["start"] in events
+
+          # (Rage Logic's 213 names the move alone: Scripts.RageLogicSpeeders starts 214 itself, once the group is through the hatch)
+          if {world, event} == {1627, "213"},
+            do: assert(next == %{"teleport" => 24_756}),
+            else: assert(next["start"] in events)
+
           assert {:ok, _} = BezgelorData.get_world_location(next["teleport"])
         end
 
@@ -186,6 +191,28 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           for site <- (entry["sites"] || []) ++ (entry["points"] || []) ++ List.wrap(entry["site"]) ++ (entry["path"] || []), is_integer(site), do: assert({:ok, _} = BezgelorData.get_world_location(site), "#{slug}: place #{site}")
         end
       end
+    end
+  end
+
+  # The client keeps a door prop shut until its unit says open: a unit that is not `open` and has no entry never opens.
+  test "each door that opens on the way stands shut on its prop, says when it opens, and has a map script that opens it" do
+    for {world, slug, _, events, module} <- @missions, block = doc(world)["shiphand"], doors = block["doors"] do
+      objective_ids = for e <- events, o <- BezgelorData.PublicEvents.template(e).objectives, do: o.id
+      # (a door unit, entity type 4: the Airlock Hatch of Deep Space Exploration stands on a door as well, but players use it)
+      shut = for %{"active_prop_id" => prop, "entity_type" => 4} = s <- doc(world)["spawns"], s["open"] != true, do: prop
+      assert Enum.sort(shut) == Enum.sort(Enum.map(doors, & &1["prop"])), "#{slug}: the shut doors and the doors that open"
+
+      for door <- doors do
+        assert door["provenance"] in @classes and is_binary(door["basis"]) and door["basis"] != "", "#{slug}: door #{door["prop"]}"
+
+        case door do
+          %{"range" => range} when not is_map_key(door, "open_on") -> assert range > 0
+          %{"open_on" => on} when not is_map_key(door, "range") -> assert on["event"] in events and on["objective"] in objective_ids and on["status"] in ["active", "succeeded", "failed"]
+        end
+      end
+
+      doors_script = Module.concat(module, Doors)
+      assert Enum.any?(Registry.lookup(:map, world), fn {mod, _} -> mod == doors_script end), "#{slug}: #{inspect(doors_script)}"
     end
   end
 

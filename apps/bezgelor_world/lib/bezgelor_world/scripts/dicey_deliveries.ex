@@ -16,10 +16,31 @@ defmodule BezgelorWorld.Scripts.DiceyDeliveries do
   the step and taking the uniform off are this script's (docs/design/designed-values.md, "Dicey
   Deliveries' bar"). With the quest's end the uniform comes off by itself:
   `BezgelorWorld.Scripts.DiceyDeliveriesUniformOff`.
+
+  The player is told, while deliveries are still to be made. Putting the uniform on says how they are made.
+  A gift pressed with somebody else's recipient selected says so in the client's own words, the failure text
+  of the gift's own SetBusy prerequisite. A gift that finds no taker with no recipient selected says again how
+  deliveries are made: with nobody selected a gift hits only what its splash reaches, and "not the right
+  recipient" would be the wrong answer. The first line's wording is ours (docs/design/designed-values.md,
+  "Dicey Deliveries' bar").
   """
   use BezgelorWorld.Script,
-    spell: [76_260, 76_294, 76_296, 76_297, 76_589, 76_590, 76_591, 76_592, 76_759]
+    spell: [
+      76_240,
+      76_260,
+      76_294,
+      76_296,
+      76_297,
+      76_588,
+      76_589,
+      76_590,
+      76_591,
+      76_592,
+      76_759
+    ]
 
+  alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Script.Context
 
   # Gift => its recipient and the quest.
@@ -34,23 +55,78 @@ defmodule BezgelorWorld.Scripts.DiceyDeliveries do
     76_592 => {67_677, 9759}
   }
   @remove_outfit 76_759
-  @uniforms [76_240, 76_588]
+  # Uniform => its quest.
+  @uniform_quests %{76_240 => 9758, 76_588 => 9759}
+  @uniforms Map.keys(@uniform_quests)
   @accepted 1
+
+  # The deliveries are the quest's second step (QuestObjective 18688 Thayd / 18728 Illium), and it counts
+  # eight.
+  @deliveries_step 1
+  @deliveries 8
+  # SetBusy (Spell4Effects effectType 107), the row a gift's own failure text hangs on.
+  @set_busy 107
+  @how "Target a package recipient, then press the gift that suits their race on your bar."
 
   @impl true
   def on_cast(player, @remove_outfit, _targets, _ctx),
     do: for(uniform <- @uniforms, do: {:remove_aura, player, uniform})
 
+  def on_cast(player, uniform, _targets, ctx) when uniform in @uniforms do
+    if delivering?(ctx, player, @uniform_quests[uniform]), do: [line(player, @how)], else: :ok
+  end
+
   def on_cast(player, gift, targets, ctx) do
     {recipient, quest} = Map.fetch!(@gifts, gift)
 
     # The unit aimed at comes before those of the splash (`Spell.Caster`, targets in selection order).
-    with @accepted <- Context.quest_state(ctx, player, quest),
-         [unit | _] <- List.delete(targets, player),
-         %{creature_id: ^recipient, alive?: true} <- Context.creature(ctx, unit) do
-      [{:use_unit, player, unit}]
+    unit = List.first(List.delete(targets, player))
+
+    cond do
+      Context.quest_state(ctx, player, quest) != @accepted ->
+        :ok
+
+      standing(ctx, unit) == recipient ->
+        [{:use_unit, player, unit}]
+
+      not delivering?(ctx, player, quest) ->
+        :ok
+
+      {standing(ctx, Context.target(ctx, player)), quest} in Map.values(@gifts) ->
+        wrong(player, gift)
+
+      true ->
+        [line(player, @how)]
+    end
+  end
+
+  # The creature id of a living unit, or nil.
+  defp standing(ctx, unit) do
+    with true <- is_integer(unit),
+         %{creature_id: creature_id, alive?: true} <- Context.creature(ctx, unit) do
+      creature_id
+    else
+      _ -> nil
+    end
+  end
+
+  # The client's own words: the failure text of the prerequisite on the gift's SetBusy row.
+  defp wrong(player, gift) do
+    with %{prerequisiteIdTargetApply: id} <-
+           Enum.find(Store.get_spell4_effects(gift), &(Map.get(&1, :effectType) == @set_busy)),
+         {:ok, %{localizedTextIdFailure: text_id}} <- Store.get_prerequisite(id),
+         {:ok, text} when is_binary(text) and text != "" <- BezgelorData.get_text(text_id) do
+      [line(player, text)]
     else
       _ -> :ok
     end
   end
+
+  defp delivering?(ctx, player, quest) do
+    Context.quest_state(ctx, player, quest) == @accepted and
+      (Enum.at(Context.quest_objectives(ctx, player, quest) || [], @deliveries_step) || 0) <
+        @deliveries
+  end
+
+  defp line(player, text), do: {:packet, player, ServerChat.system(text)}
 end

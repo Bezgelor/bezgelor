@@ -33,6 +33,28 @@ class TransformItem(unittest.TestCase):
     def test_item_source_id_defaults_to_zero(self):
         self.assertEqual(extract_game_data.transform_item({"ID": 7})["item_source_id"], 0)
 
+    def test_color_set_id_is_emitted(self):
+        # The default colours of an undyed item (Store.get_item_color_set_id).
+        self.assertEqual(extract_game_data.transform_item({"ID": 7, "itemColorSetId": 319})["color_set_id"], 319)
+        self.assertEqual(extract_game_data.transform_item({"ID": 7})["color_set_id"], 0)
+
+    def test_the_type_of_the_own_display_is_emitted(self):
+        # Store.get_item_display_id asks it whether the display belongs to the item's slot: 47492, hand wraps, name boots.
+        item = extract_game_data.transform_item({"ID": 47492, "item2TypeId": 6, "itemDisplayId": 4056}, {4056: 5})
+        self.assertEqual((item["type_id"], item["display_type_id"]), (6, 5))
+        self.assertEqual(extract_game_data.transform_item({"ID": 7}, {4056: 5})["display_type_id"], 0)
+
+    def test_color_sets_keep_their_three_ramps(self):
+        config = extract_game_data.TABLE_CONFIG["ItemColorSet.tbl"]
+        row = {"ID": 1, "dyeColorRampId00": 14, "dyeColorRampId01": 39, "dyeColorRampId02": 3}
+        self.assertEqual(config["transform"]([row]), [row])
+
+    def test_dyeable_displays_keep_their_color_set(self):
+        config = extract_game_data.TABLE_CONFIG["ItemDisplayDye"]
+        row = {"ID": 1336, "dyeChannelFlags": 7, "itemColorSetId": 261}
+        plain = {"ID": 5, "dyeChannelFlags": 0, "itemColorSetId": 9}
+        self.assertEqual(config["transform"]([row, plain]), [row])
+
 
 class DisplayAttacks(unittest.TestCase):
     """The attack of the model an appearance draws (creatures with no model info)."""
@@ -68,6 +90,53 @@ class DisplayAttacks(unittest.TestCase):
         self.assertEqual(rows[4], 0)
 
 
+class FamilyAttacks(unittest.TestCase):
+    """The attack the client has for a creature's family, found from its model's folder."""
+
+    def attacks(self, descriptions, *paths):
+        tables = {
+            "Spell4.tbl": [{"ID": i, "description": d} for i, d in descriptions.items()],
+            "Spell4Effects.tbl": [{"spellId": i, "effectType": 8, "parameterType00": 1} for i in descriptions],
+        }
+
+        class Stub:
+            def __init__(self, path):
+                self.rows = tables[os.path.basename(path)]
+
+            def extract(self):
+                return self.rows
+
+        with mock.patch.object(extract_game_data, "TblExtractor", Stub), \
+                mock.patch.object(extract_game_data, "TBL_DIR", Path("DB")):
+            rows = extract_game_data.transform_creature_auto_attacks(
+                [{"ID": i, "assetPath": p} for i, p in enumerate(paths)])
+        return [r["spell4Id"] for r in rows]
+
+    def test_a_family_the_client_names_otherwise_has_its_own_attack(self):
+        spells = {1: "[AUTO-ATTACK](ct) Stumpkin - Auto-Attack #1 - Tier 1",
+                  2: "[AUTO-ATTACK](ct) Longfish/Piranha/Sunfish/Shellark - Auto-Attack #1 - Tier 1"}
+        self.assertEqual(
+            self.attacks(spells, "Art\\Creature\\TreeElemental\\TreeElemental.m3",
+                         "Art\\Creature\\Long_Snout\\Long_Snout.m3", "Art\\Creature\\Piranha\\Piranha.m3"),
+            [1, 2, 2])
+
+    def test_a_variant_with_an_attack_of_its_own_does_not_take_its_familys(self):
+        spells = {1: "[AUTO-ATTACK](ct) Skug - Auto-Attack #1 - Tier 1",
+                  2: "[AUTO-ATTACK](ct) Skug Queen - Auto-Attack #1 - Tier 1",
+                  3: "[AUTO-ATTACK](ct) Falkrin Male Unarmed (Claws) - Auto-Attack #1 - Tier 1",
+                  4: "[AUTO-ATTACK](ct) Falkrin Female Unarmed (Claws) - Auto-Attack #1 - Tier 1"}
+        self.assertEqual(
+            self.attacks(spells, "Art\\Creature\\Skugs\\Skug_01\\Skug_01.M3",
+                         "Art\\Creature\\Skugs\\SkugQueen_01\\SkugQueen01.M3",
+                         "Art\\Creature\\Falkrin\\Falkrin_M\\Falkrin_M.m3",
+                         "Art\\Creature\\Falkrin\\Falkrin_F\\Falkrin_F.m3"),
+            [1, 2, 3, 4])
+
+    def test_a_family_without_an_attack_has_the_shared_claws(self):
+        self.assertEqual(self.attacks({1: "Yeti - Auto-Attack #1"}, "Art\\Creature\\Jabbit\\Jabbit.m3"),
+                         [extract_game_data.FALLBACK_AUTO_ATTACK])
+
+
 class SpellCharges(unittest.TestCase):
     def test_spell_recharge_count_is_emitted(self):
         for count in (1, 2, 3):
@@ -89,9 +158,15 @@ class SharedCooldowns(unittest.TestCase):
                     {"ID": 1, "spellCoolDownId02": 229, "spell4TagId04": tag},
                     {"ID": 2, "spellCoolDownId00": 133, "spell4TagId00": 3},
                     {"ID": 3, "spell4TagId00": tag},
+                    {"ID": 4, "spellCoolDown": 10000, "spell4TagId00": tag},
+                    {"ID": 5, "spellCoolDown": 10000, "spell4TagId00": 3},
+                    {"ID": 6, "abilityChargeCount": 2, "abilityRechargeTime": 15000},
+                    {"ID": 7, "spellCoolDown": 0, "abilityChargeCount": 0, "spell4TagId00": tag},
                 ]), [
                     {"ID": 1, "spellCoolDownId02": 229, "sharedCooldownUsesReduction": True},
                     {"ID": 2, "spellCoolDownId00": 133, "sharedCooldownUsesReduction": False},
+                    {"ID": 4, "sharedCooldownUsesReduction": True},
+                    {"ID": 5, "sharedCooldownUsesReduction": False},
                 ])
 
 

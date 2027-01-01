@@ -13,10 +13,11 @@ defmodule BezgelorWorld.MailTest do
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Mail
-  alias BezgelorWorld.Mail.Service
+  alias BezgelorWorld.{Mail, Runecrafting}
+  alias BezgelorWorld.Mail.{Rules, Service}
 
   alias BezgelorProtocol.Packets.World.{
+    NetworkItem,
     ServerCombatReward,
     ServerItemAdd,
     ServerItemDelete,
@@ -460,6 +461,64 @@ defmodule BezgelorWorld.MailTest do
       assert %ServerMailTakeAttachment{result: :item_inventory_full} = List.last(packets)
       assert length(bag_items(r)) == 16
       assert length(Db.get_mail(mail.id).attachments) == 1
+    end
+  end
+
+  describe "an item's own state" do
+    defp mail_and_take(s, r, item) do
+      assert [_, _, %ServerMailResult{result: :ok}] =
+               Mail.send_mail(ctx(s), send_req(r, %{item_guids: [item.id]}))
+
+      [mail] = Db.list_inbox(r.character.id)
+
+      assert [_, %ServerMailTakeAttachment{result: :ok}] =
+               Mail.take_attachment(ctx(r), %{mail_id: mail.id, index: 0, mailbox_unit_id: 99})
+
+      assert [taken] = bag_items(r)
+      {mail, taken}
+    end
+
+    test "a crafted item arrives with its circuit, runes and imbuements", %{
+      sender: s,
+      receiver: r
+    } do
+      {_mail, taken} = mail_and_take(s, r, give_crafted(s))
+      assert Map.take(taken, Map.keys(crafted_state())) == crafted_state()
+    end
+
+    # The slots of an item nobody engraved are drawn from its row's id, and the mail gives it another row.
+    test "an item nobody engraved arrives with the rune slots it had", %{sender: s, receiver: r} do
+      item = give(s, 81_698, 1)
+      slots = Runecrafting.state(item, item.runes).slots
+      assert length(slots) == 4
+
+      {_mail, taken} = mail_and_take(s, r, item)
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
+    # Item2 61610, a chest piece whose level belongs to the copy: it binds only once worn, so it can be mailed.
+    test "an item with a level of its own arrives at that level, with the rune slots it had", %{sender: s, receiver: r} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = s |> give(61_610, 1) |> Ecto.Changeset.change(own) |> BezgelorDb.Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+      assert length(slots) == 3
+
+      {_mail, taken} = mail_and_take(s, r, item)
+      assert Map.take(taken, Map.keys(own)) == own
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
+    test "the mailbox shows the item as the bags do", %{sender: s, receiver: r} do
+      item = give_crafted(s)
+      {mail, _taken} = mail_and_take(s, r, item)
+      shown = NetworkItem.from_db(item)
+
+      assert %{attachments: [attachment]} = Rules.to_wire(mail, DateTime.utc_now())
+      assert attachment[:random_circuit_data] == shown.random_circuit_data
+      assert attachment[:random_glyph_data] == shown.random_glyph_data
+      assert attachment[:core_item_id] == 82_657
+      assert attachment[:microchips] == shown.microchips
+      assert attachment[:glyphs] == [78_240, 0, 0, 0]
     end
   end
 

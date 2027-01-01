@@ -21,8 +21,6 @@ defmodule BezgelorWorld.Zone.FigmentAttackTest do
   @figment_damage 94_422
   @swarm_summon 55_674
   @swarm_attack 55_682
-  @artillerybot_summon 42_814
-  @artillerybot_attack 34_521
   # "[AUTO-ATTACK](ct) Shadow Peep - Auto-Attack #1", the attack of the Figment's model.
   @shadow_peep_attack 4_495
   @tick 250
@@ -100,15 +98,10 @@ defmodule BezgelorWorld.Zone.FigmentAttackTest do
     assert {_state, []} = swings(state, 5_000)
   end
 
-  test "other pets keep the creatures' minimum interval of 2.5 s" do
-    for {summon, attack} <- [
-          {@swarm_summon, @swarm_attack},
-          {@artillerybot_summon, @artillerybot_attack}
-        ] do
-      {_state, swings} = summon |> fight(4.0) |> swings(7_500)
-      assert Enum.map(swings, &elem(&1, 0)) == [0, 2_500, 5_000, 7_500], "summon #{summon}"
-      assert {0, attack} == hd(swings)
-    end
+  test "a pet with no listed time keeps the creatures' minimum interval of 2.5 s" do
+    {_state, swings} = @swarm_summon |> fight(4.0) |> swings(7_500)
+    assert Enum.map(swings, &elem(&1, 0)) == [0, 2_500, 5_000, 7_500]
+    assert {0, @swarm_attack} == hd(swings)
   end
 
   test "a creature of the Figment's kind that is no pet keeps its model's attack" do
