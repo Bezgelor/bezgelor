@@ -5,7 +5,7 @@ rule, a bot. Operators compile the modules they want into their build and switch
 admin portal. A module that is switched off is never called, and a call site that no module uses costs one
 `:persistent_term` read.
 
-This page covers what exists today (hook API 1.0.0). It grows with the hooks. To write a module, start with
+This page covers what exists today (hook API 1.1.0). It grows with the hooks. To write a module, start with
 [Writing a server module](authoring.md).
 
 ## What is there
@@ -17,17 +17,24 @@ This page covers what exists today (hook API 1.0.0). It grows with the hooks. To
 | `apps/bezgelor_mod_*` | The modules themselves: `bezgelor_mod_xp_rates` and `bezgelor_mod_account_achievements`. |
 | `config/modules.exs` | The manifest: the modules compiled into this build. |
 
-Hooks in 1.0.0:
+Hooks in 1.1.0. A **filter** changes a value, a **check** answers whether something may happen, an **event** tells
+what happened:
 
 | Hook | Kind | Called from |
 |---|---|---|
-| `xp_award` | filter, warm | `PlayerQuests.grant_xp/3`, before the entitlement and rested bonuses; GM grants are never offered |
+| `xp_award` | filter, warm | `PlayerQuests.grant_xp/4`, before the entitlement and rested bonuses; GM grants are never offered. The award says its `source`, the creature of a kill, the kind of place and who is near (`Bezgelor.Hooks.XpAward`); `rested: false` leaves the rested bonus out |
 | `progress_loaded` | filter, cold | `BezgelorWorld.Progress.Tracker`, once per login, after the character's progression is read. A filter may add `grants`: achievements the character is given as completed (`Bezgelor.Hooks.ProgressLoaded`) |
 | `instance_created` | filter, cold | `BezgelorWorld.Instances.Manager`, when an instanced map is created, before anyone is in it. A filter may set the capacity, a health and damage scale and the level scaling flag (`Bezgelor.Hooks.InstanceCreated`); core never asks again for that instance |
 | `creature_spawn_stats` | filter, warm | `BezgelorWorld.Zone.Creatures`, as a creature is created from a spawn definition; a filter multiplies its health and damage (`Bezgelor.Hooks.SpawnStats`). `instance` says which instanced map and its scale; creatures a script spawns after the map has loaded carry none |
 | `vendor_stock` | filter, warm | `BezgelorWorld.Vendor.open/2`, as a vendor's shop opens; a filter adds or removes entries (`Bezgelor.Hooks.VendorStock`). Core then drops entries the client has no item row for, retired items and repeats, keeps at most 200 and renumbers; prices stay the client's |
 | `market_listed` | event | `BezgelorWorld.Marketplace.after_commit/4`, when an auction is listed or a commodity order rests on the book after matching (`Bezgelor.Hooks.MarketListed`: `kind`, `item_id`, `character_id`, `quantity`, `price`, `side`, `order_id` or `auction_id`, `min_bid`, `buyout`) |
 | `market_traded` | event | the same, when a commodity trade fills or an auction sells (`Bezgelor.Hooks.MarketTraded`: `kind`, `item_id`, `quantity`, `amount`, `fee`, `buyer_character_id`, `seller_character_id`) |
+| `may_equip` | check, warm | `ItemMoveHandler` and `ItemSplitHandler`, before an item is worn. Bags are not asked about, and what is worn already stays on (`Bezgelor.Hooks.MayEquip`) |
+| `may_install_rune` | check, warm | `BezgelorWorld.Runecrafting.install/2`, for the runes that are new in the item (`Bezgelor.Hooks.MayInstallRune`) |
+| `may_interact` | check, warm | `kind` says what: `:trade`, `:group`, `:mail` (credits and items; letters always go), `:market`, `:group_finder` (`Bezgelor.Hooks.MayInteract`) |
+| `player_death` | filter, cold, and event | `BezgelorWorld.Zone.DeathHooks.for_modules/3`, as a character dies. A filter may take experience (`xp_loss`, a share of the level, never below its start) and say a line (`message`). The event has the death as the filters left it (`Bezgelor.Hooks.PlayerDeath`) |
+| `rest_accrual` | filter, warm | `BezgelorProtocol.RestedXp.allowed/3`, before rested experience goes into the pool: the time offline, a rest tick at home, an item. A filter can only give less (`Bezgelor.Hooks.RestAccrual`) |
+| `character_deleted` | event | `BezgelorDb.Characters`, once a character's deletion is stored (`Bezgelor.Hooks.CharacterDeleted`) |
 | `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
@@ -58,7 +65,7 @@ end
 2. Add it to `config/modules.exs`, and to the `applications` of the release in the root `mix.exs`.
 3. Enable it in the admin portal, or from a console: `Bezgelor.Modules.enable(:xp_rates)`.
 
-Optional callbacks: `settings/0`, `filter/3`, `handle_event/3`, `migrations_path/0`, `on_enable/1`, `on_disable/1`,
+Optional callbacks: `settings/0`, `filter/3`, `check/3`, `handle_event/3`, `migrations_path/0`, `on_enable/1`, `on_disable/1`,
 `on_settings_changed/2`, and `child_spec/1` for a module's own processes (started under
 `Bezgelor.Modules.Supervisor`).
 
@@ -85,6 +92,27 @@ end
   `[:bezgelor, :module, :event_dropped]`.
 * Events never change what happened. A module that wants to act afterwards writes to its own tables, or uses the
   contexts GM commands use.
+
+## Checks
+
+A module that lists `check: [hook: priority]` in `hooks/0` and defines `check/3` is asked before the game lets
+something happen. It answers `:ok` or `{:deny, text}`; the first refusal wins, the text is told to the player in the
+chat, and nothing is changed.
+
+```elixir
+def hooks, do: [check: [may_equip: 50]]
+
+@impl true
+def check(:may_equip, %Bezgelor.Hooks.MayEquip{quality: quality}, %{settings: settings}) do
+  if quality > settings.best, do: {:deny, "This item is too good."}, else: :ok
+end
+```
+
+* The rules for filters hold: pure, fast, no database. Who a rule applies to has to be in memory.
+* A check that raises, or answers anything else, counts as an error and as `:ok`. A broken module never stops a
+  player.
+* A check between two characters is asked once per pair. A module that binds one of the two looks at both ids.
+* Every call emits `[:bezgelor, :module, :check]` telemetry, with `denied?` beside what a filter's has.
 
 ## A module's own tables
 
@@ -159,6 +187,11 @@ through game state. Every call takes the module's context, `%{module: id, settin
   can sign in to. A name is letters and single spaces, 3 to 24 characters.
 * `mint(:credits, %{character_id: id, amount: n}, ctx)`: credits for a module character, counted against the setting
   `mint_credits_per_day`; `{:error, :cap}` when it would pass it. A module with no cap in its settings mints nothing.
+* `mail_reward(ctx, character_id, %{key: key, subject: text, message: text, items: [{item_id, count}], credits: n})`:
+  a reward for a player's character by system mail, exactly once per `key`. The key is stored in the transaction that
+  sends the mail (`module_rewards`), so a second call, a restart or two calls at once give `{:ok, :already_sent}`, and
+  a mail that fails can be tried again. Rewards do not count against the daily caps. Call it from an event or the
+  module's own process, never from a filter or a check.
 * `Bezgelor.Module.Api.Market`: `place_order/3` (commodity exchange), `post_auction/3`, `buy/3` and `bid/3`
   (auction house) as a module character. They are the transactions a player's request is, so fees, mail, expiry, the
   `market.*` events and the admin market pages work unchanged. Selling mints the item, counted against

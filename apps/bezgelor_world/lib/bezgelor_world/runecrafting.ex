@@ -43,7 +43,7 @@ defmodule BezgelorWorld.Runecrafting do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.ServerCombatReward
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
-  alias BezgelorWorld.{EconomyEvents, Inventory}
+  alias BezgelorWorld.{EconomyEvents, Inventory, ModuleChecks}
   alias Bezgelor.Events
 
   require Logger
@@ -206,8 +206,9 @@ defmodule BezgelorWorld.Runecrafting do
 
   # -- messages -----------------------------------------------------------------------------
 
-  @doc "ClientCraftingRuneInstall. Returns `{:ok, packets, equipped?}` or `{:error, reason}`."
-  @spec install(ctx(), map()) :: {:ok, [struct()], boolean()} | {:error, atom()}
+  @doc "ClientCraftingRuneInstall. Returns `{:ok, packets, equipped?}` or `{:error, reason}`; `{:denied, text}` from a module."
+  @spec install(ctx(), map()) ::
+          {:ok, [struct()], boolean()} | {:error, atom() | {:denied, String.t()}}
   def install(ctx, %{item_guid: guid, rune_item_ids: requested}) do
     order(ctx, :install, guid, fn model, item, st ->
       owned =
@@ -217,9 +218,9 @@ defmodule BezgelorWorld.Runecrafting do
             do: {id, Inventory.item_count(model, id)}
 
       with {:ok, plan} <- plan_install(st, requested, owned),
+           installed_now = for({a, b} <- Enum.zip(plan.installed, st.installed), a != b, do: a),
+           :ok <- may_install(ctx.character, item, installed_now),
            {:ok, model} <- take_runes(model, plan.consume) do
-        installed_now = for {a, b} <- Enum.zip(plan.installed, st.installed), a != b, do: a
-
         model =
           Inventory.set_attrs(model, item, %{
             runes: %{"slots" => st.slots, "installed" => plan.installed}
@@ -228,6 +229,15 @@ defmodule BezgelorWorld.Runecrafting do
         {:ok, model, 0, %{installed: installed_now}}
       end
     end)
+  end
+
+  # A server module may refuse new runes (`BezgelorWorld.ModuleChecks`): `{:denied, text}`.
+  defp may_install(_character, _item, []), do: :ok
+
+  defp may_install(character, item, runes) do
+    with {:deny, text} <-
+           ModuleChecks.install_runes(character, item.item_id, runes, item.location == @equipped),
+         do: {:error, {:denied, text}}
   end
 
   @doc "ClientCraftingRuneSlotClear."
@@ -386,13 +396,15 @@ defmodule BezgelorWorld.Runecrafting do
         Events.emit(:craft_refused, %{
           character_id: cid,
           schematic_id: 0,
-          reason: reason,
+          reason: if(denied?(reason), do: :module, else: reason),
           kind: kind
         })
 
-        {:error, if(is_atom(reason), do: reason, else: :unknown_error)}
+        {:error, if(is_atom(reason) or denied?(reason), do: reason, else: :unknown_error)}
     end
   end
+
+  defp denied?(reason), do: match?({:denied, _text}, reason)
 
   # The engraving window keeps the item object it was opened with and redraws only for an
   # ItemModified of that very object (Runecrafting.lua OnItemModified compares the item). A bought or

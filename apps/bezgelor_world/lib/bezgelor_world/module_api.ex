@@ -69,6 +69,37 @@ defmodule BezgelorWorld.ModuleApi do
   def mint(_kind, _spec, _ctx), do: {:error, :bad_request}
 
   @impl true
+  def mail_reward(%{module: module}, character_id, %{key: key, subject: subject} = reward)
+      when is_integer(character_id) and is_binary(key) and is_binary(subject) do
+    items = Map.get(reward, :items, [])
+    credits = Map.get(reward, :credits, 0)
+
+    cond do
+      key == "" or String.length(key) > 128 ->
+        {:error, :bad_key}
+
+      items == [] and credits == 0 ->
+        {:error, :nothing_to_send}
+
+      true ->
+        Modules.reward_once(id(module), BezgelorCore.Realm.id(), character_id, key, fn ->
+          with {:ok, mail} <-
+                 BezgelorWorld.Mail.send_system(character_id,
+                   sender: {:name, Map.get(reward, :sender, "Server")},
+                   subject: subject,
+                   message: Map.get(reward, :message, ""),
+                   items: items,
+                   credits: credits,
+                   source: "module:#{id(module)}"
+                 ),
+               do: {:ok, mail.id}
+        end)
+    end
+  end
+
+  def mail_reward(_ctx, _character_id, _reward), do: {:error, :bad_request}
+
+  @impl true
   def place_order(%{module: module} = ctx, %{id: character_id}, %{
         side: side,
         item_id: item_id,

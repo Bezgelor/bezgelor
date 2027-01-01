@@ -1,6 +1,8 @@
 defmodule BezgelorDb.ModulesTest do
   use BezgelorDb.DataCase
 
+  alias Bezgelor.Hooks
+  alias Bezgelor.Hooks.CharacterDeleted
   alias BezgelorDb.Modules
 
   describe "mint/5" do
@@ -60,6 +62,77 @@ defmodule BezgelorDb.ModulesTest do
       before = BezgelorDb.Repo.aggregate(BezgelorDb.Schema.Account, :count)
       assert {:error, _} = Modules.character("m", realm.id, "Taken Name", attrs())
       assert BezgelorDb.Repo.aggregate(BezgelorDb.Schema.Account, :count) == before
+    end
+  end
+
+  # Issue #2309.
+  describe "reward_once/5" do
+    test "pays a key once per module, realm and character" do
+      me = self()
+
+      pay = fn ->
+        send(me, :paid)
+        {:ok, 77}
+      end
+
+      assert {:ok, :sent} = Modules.reward_once("m", 1, 5, "ten", pay)
+      assert_received :paid
+      assert {:ok, :already_sent} = Modules.reward_once("m", 1, 5, "ten", pay)
+      refute_received :paid
+
+      assert [%{mail_id: 77, key: "ten"}] = BezgelorDb.Repo.all(BezgelorDb.Schema.ModuleReward)
+
+      for {module, realm, character, key} <- [
+            {"m", 1, 5, "twenty"},
+            {"m", 1, 6, "ten"},
+            {"m", 2, 5, "ten"},
+            {"n", 1, 5, "ten"}
+          ] do
+        assert {:ok, :sent} = Modules.reward_once(module, realm, character, key, pay)
+        assert_received :paid
+      end
+    end
+
+    test "what could not be paid is not remembered" do
+      assert {:error, :full} = Modules.reward_once("m", 1, 5, "ten", fn -> {:error, :full} end)
+
+      assert_raise RuntimeError, fn ->
+        Modules.reward_once("m", 1, 5, "ten", fn -> raise "no" end)
+      end
+
+      assert BezgelorDb.Repo.all(BezgelorDb.Schema.ModuleReward) == []
+      assert {:ok, :sent} = Modules.reward_once("m", 1, 5, "ten", fn -> {:ok, 1} end)
+    end
+  end
+
+  describe "the event character_deleted" do
+    setup do
+      Process.register(self(), :character_deleted_test)
+      Hooks.put_table(%{{:event, :character_deleted} => [{:m, :character_deleted_test}]})
+      on_exit(fn -> Hooks.put_table(%{}) end)
+    end
+
+    test "tells a module who was deleted, once it is stored" do
+      {account, character} = account_with_character()
+      {:ok, _} = BezgelorDb.Characters.delete_character(account.id, character.id)
+
+      assert_received {:bezgelor_event, :character_deleted, %CharacterDeleted{} = deleted}
+      assert deleted.character_id == character.id
+      assert deleted.account_id == account.id
+      assert deleted.realm_id == character.realm_id
+      assert deleted.name == character.name
+    end
+
+    test "says nothing of a deletion that was taken back" do
+      {account, character} = account_with_character()
+
+      BezgelorDb.Repo.transaction(fn ->
+        {:ok, _} = BezgelorDb.Characters.delete_character(account.id, character.id)
+        refute_received {:bezgelor_event, _, _}
+        BezgelorDb.Repo.rollback(:no)
+      end)
+
+      refute_received {:bezgelor_event, _, _}
     end
   end
 end

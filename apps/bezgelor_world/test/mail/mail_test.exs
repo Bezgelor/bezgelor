@@ -15,6 +15,9 @@ defmodule BezgelorWorld.MailTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.{Mail, Runecrafting}
   alias BezgelorWorld.Mail.{Rules, Service}
+  alias BezgelorWorld.Test.ModuleStub
+
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
 
   alias BezgelorProtocol.Packets.World.{
     NetworkItem,
@@ -107,6 +110,45 @@ defmodule BezgelorWorld.MailTest do
                {@single, 1},
                {@stackable, 4}
              ]
+    end
+
+    # Issue #2309: the hook `may_interact`.
+    test "a server module may refuse credits and items: nothing moves, and a letter still goes", %{
+      sender: s,
+      receiver: r
+    } do
+      sword = give(s, @single, 1)
+      test = self()
+
+      ModuleStub.install(
+        check: [
+          may_interact: fn asked ->
+            send(test, {:asked, asked})
+            {:deny, "They accept no gifts."}
+          end
+        ]
+      )
+
+      for extra <- [%{credits: 1_000}, %{item_guids: [sword.id]}] do
+        assert [
+                 %ServerMailResult{action: 1, result: :mail_cannot_send_attachments},
+                 %ServerChat{text: "They accept no gifts."}
+               ] = Mail.send_mail(Map.put(ctx(s), :level, 7), send_req(r, extra))
+
+        assert_received {:asked, %{kind: :mail, level: 7, other_level: 3} = asked}
+        assert {asked.character_id, asked.other_character_id} == {s.character.id, r.character.id}
+      end
+
+      assert credits(s) == 100_000
+      assert [%{id: id}] = bag_items(s)
+      assert id == sword.id
+      assert Db.count(r.character.id) == 0
+
+      assert [%ServerCombatReward{}, %ServerMailResult{result: :ok}] =
+               Mail.send_mail(ctx(s), send_req(r))
+
+      refute_received {:asked, _}
+      assert Db.count(r.character.id) == 1
     end
 
     # The client names a mailbox only when items are attached; credits alone come with unit 0.

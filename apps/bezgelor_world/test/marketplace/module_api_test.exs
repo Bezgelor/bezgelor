@@ -372,6 +372,85 @@ defmodule BezgelorWorld.ModuleApiTest do
     end
   end
 
+  # Issue #2309.
+  describe "mail_reward/3" do
+    defp reward(extra \\ %{}) do
+      Map.merge(
+        %{
+          key: "steady:10",
+          subject: "Ten levels",
+          message: "Well done.",
+          items: [{@weapon, 1}],
+          credits: 500
+        },
+        extra
+      )
+    end
+
+    test "pays a key once, however often it is asked", %{a: a, b: b} do
+      assert {:ok, :sent} = Api.mail_reward(@ctx, b.id, reward())
+      for _ <- 1..3, do: assert({:ok, :already_sent} = Api.mail_reward(@ctx, b.id, reward()))
+
+      assert [mail] = Mail.list_all(b.id)
+
+      assert %{subject: "Ten levels", message: "Well done.", currency_amount: 500} = mail
+      assert mail.sender_name == "Server"
+      assert [%{item_id: @weapon, quantity: 1}] = mail.attachments
+
+      # A deleted mail does not bring the reward back.
+      Repo.delete!(mail)
+      assert {:ok, :already_sent} = Api.mail_reward(@ctx, b.id, reward(%{subject: "Again"}))
+      assert Mail.list_all(b.id) == []
+
+      # Another key, another character and another module each have their own.
+      assert {:ok, :sent} = Api.mail_reward(@ctx, b.id, reward(%{key: "steady:20"}))
+      assert {:ok, :sent} = Api.mail_reward(@ctx, a.id, reward())
+      assert {:ok, :sent} = Api.mail_reward(%{@ctx | module: :other_module}, b.id, reward())
+      assert length(Mail.list_all(b.id)) == 2
+    end
+
+    test "asked from several places at once it is still paid once", %{b: b} do
+      answers =
+        1..6
+        |> Enum.map(fn _ -> Task.async(fn -> Api.mail_reward(@ctx, b.id, reward()) end) end)
+        |> Task.await_many(30_000)
+
+      assert Enum.count(answers, &(&1 == {:ok, :sent})) == 1
+      assert Enum.count(answers, &(&1 == {:ok, :already_sent})) == 5
+      assert [_mail] = Mail.list_all(b.id)
+    end
+
+    test "a reward that cannot be sent keeps its key, so the next try pays", %{b: b} do
+      assert {:error, {:unknown_item, 999_999_999}} =
+               Api.mail_reward(@ctx, b.id, reward(%{items: [{999_999_999, 1}]}))
+
+      assert Mail.list_all(b.id) == []
+      assert {:ok, :sent} = Api.mail_reward(@ctx, b.id, reward())
+      assert [_mail] = Mail.list_all(b.id)
+    end
+
+    test "the log and the event name the module", %{b: b} do
+      {:ok, :sent} = Api.mail_reward(@ctx, b.id, reward())
+
+      assert [%{details: %{"source" => "module:test_module"}}] =
+               Mail.search_log(recipient_id: b.id)
+    end
+
+    test "a reward without a key, a subject or a gift is refused", %{b: b} do
+      assert {:error, :bad_key} = Api.mail_reward(@ctx, b.id, reward(%{key: ""}))
+
+      assert {:error, :bad_key} =
+               Api.mail_reward(@ctx, b.id, reward(%{key: String.duplicate("k", 129)}))
+
+      assert {:error, :nothing_to_send} =
+               Api.mail_reward(@ctx, b.id, reward(%{items: [], credits: 0}))
+
+      assert {:error, :bad_request} = Api.mail_reward(@ctx, b.id, Map.delete(reward(), :subject))
+      assert {:error, :no_such_character} = Api.mail_reward(@ctx, -1, reward())
+      assert Mail.list_all(b.id) == []
+    end
+  end
+
   describe "item_value/2 and open_quantity/3" do
     test "the value is the vendor's, the quantity what rests as sell orders", %{a: a} do
       assert Market.item_value(@ctx, @commodity) == BezgelorWorld.Vendor.item_value(@commodity)

@@ -57,6 +57,7 @@ defmodule BezgelorWorld.Handler.MailHandler do
     %{
       character_id: character_id,
       character_name: name,
+      level: Map.get(session[:character] || %{}, :level),
       at_mailbox?: &mailbox_in_range?(session, &1),
       near_mailbox?: fn -> any_mailbox_in_range?(session) end
     }

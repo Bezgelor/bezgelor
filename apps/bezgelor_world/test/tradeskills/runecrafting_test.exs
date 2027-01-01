@@ -13,6 +13,7 @@ defmodule BezgelorWorld.RunecraftingTest do
   alias BezgelorProtocol.Packets.World.NetworkItem
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{Crafting, Inventory, ItemProperties, Runecrafting, Tradeskills}
+  alias BezgelorWorld.Test.ModuleStub
 
   # Gear: Sturdy Titanium Breastplate 1219 (heavy chest, excellent: 2 default slots, at most 3);
   # The Stormsword 15053 (fixed sockets Life, Logic, Fusion). Runes: 78240 Fire (crit), 78241 Fire (reflect),
@@ -645,6 +646,47 @@ defmodule BezgelorWorld.RunecraftingTest do
                  item_guid: item.id,
                  rune_item_ids: [@fire_crit, 0, 0]
                })
+    end
+
+    # Issue #2309: the hook `may_install_rune`.
+    test "a server module may refuse a new rune: nothing changes, and the chat says why", %{
+      c: c,
+      cid: cid
+    } do
+      give(cid, @gear, 1, engraved([4, 2, 7], [0, @water, 0]))
+      give(cid, @fire_crit)
+      guid = stored(cid, @gear).id
+      test = self()
+
+      ModuleStub.install(
+        check: [
+          may_install_rune: fn asked ->
+            send(test, {:asked, asked})
+            {:deny, "No runes."}
+          end
+        ]
+      )
+
+      install = fn runes ->
+        BezgelorWorld.Handler.TradeskillHandler.run(ctx(c), :client_crafting_rune_install, %{
+          item_guid: guid,
+          rune_item_ids: runes
+        })
+      end
+
+      assert {:ok,
+              [
+                %P.ServerTradeskillSigilResult{result: result},
+                %BezgelorProtocol.Packets.World.Chat.ServerChat{text: "No runes."}
+              ]} = install.([@fire_crit, @water, 0])
+
+      assert result != 0
+      assert %{"installed" => [0, @water, 0]} = stored(cid, @gear).runes
+      assert count(cid, @fire_crit) == 1
+
+      # asked about the new rune only, not about the one that is in the item already
+      assert_received {:asked, %{character_id: ^cid, item_id: @gear, equipped?: false} = asked}
+      assert asked.rune_item_ids == [@fire_crit]
     end
   end
 

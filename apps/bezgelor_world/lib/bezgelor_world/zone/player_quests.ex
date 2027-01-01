@@ -2522,12 +2522,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   Grant experience (NexusForever `XpManager.GrantXp`), with level ups and the entitlement XP bonus, and
-  the OmniBits a creature kill drops (`BezgelorWorld.Account.OmniBits`).
+  the OmniBits a creature kill drops (`BezgelorWorld.Account.OmniBits`). `creature` tells the server modules what was
+  killed (`:creature_id`, `:creature_level`).
   """
-  @spec grant_xp(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
-  def grant_xp(info, amount, reason) do
-    amount = module_xp(info, amount, reason)
-    {info, out} = grant_experience(info, amount, reason)
+  @spec grant_xp(map(), non_neg_integer(), non_neg_integer(), map()) :: {map(), outbound()}
+  def grant_xp(info, amount, reason, creature \\ %{}) do
+    {amount, rested?} = module_xp(info, amount, reason, creature)
+    {info, out} = grant_experience(info, amount, reason, rested?)
 
     if out != [] and reason == @xp_reason_kill_creature do
       earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
@@ -2538,23 +2539,16 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   # Hook `xp_award` (Bezgelor.Hooks): server modules such as XP rates change the amount before the
-  # entitlement and rested bonuses. A GM grant (reason 1) is never offered; with no module on the hook this
-  # is one :persistent_term read.
-  defp module_xp(info, amount, reason) do
+  # entitlement and rested bonuses, and whether the rested bonus comes with it. A GM grant (reason 1) is never
+  # offered; with no module on the hook this is one :persistent_term read.
+  defp module_xp(info, amount, reason, creature) do
     if reason != @xp_reason_cheat and amount > 0 and Bezgelor.Hooks.any?(:xp_award) do
-      character = info.character
-
-      award =
-        Bezgelor.Hooks.XpAward.new(amount, reason,
-          character_id: Map.get(character, :id),
-          level: Map.get(character, :level),
-          realm_id: BezgelorCore.Realm.id()
-        )
-
+      award = BezgelorWorld.Zone.XpFacts.award(info, amount, reason, creature)
       ctx = %{realm_id: award.realm_id, character_id: award.character_id}
-      Bezgelor.Hooks.filter(:xp_award, award, ctx).amount
+      award = Bezgelor.Hooks.filter(:xp_award, award, ctx)
+      {award.amount, award.rested}
     else
-      amount
+      {amount, true}
     end
   end
 
@@ -2580,7 +2574,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         Map.get(info, :xp_bonus, 0.0) + aura_xp_bonus(info)
       )
 
-  defp grant_experience(info, amount, reason) do
+  # Without `rested?` the rested pool gives nothing and stays as it is.
+  defp grant_experience(info, amount, reason, rested?) do
     amount = with_bonus(info, amount, reason)
     character = info.character
     level = Map.get(character, :level) || 1
@@ -2588,7 +2583,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     rest_pool = Map.get(character, :rest_bonus_xp) || 0
 
-    case Experience.grant(level, total, amount, reason, rest_pool) do
+    case Experience.grant(level, total, amount, reason, if(rested?, do: rest_pool, else: 0)) do
       # Nothing for the player: nothing given, or the level cap, where the guild still counts it.
       # The rested pool is not spent at the cap, so it adds nothing.
       %{packet: nil} ->
@@ -2631,6 +2626,47 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  The player loses `share` (0.0 to 1.0) of the experience their whole current level takes, from its start to the next
+  level's: what a server module takes for a death (hook `player_death`). It never goes below the start of the level, so
+  no level is lost, and at the last level nothing is. `line` is the module's own line of chat, told first. The client
+  has no message that lowers experience: its bar shows the new total at the next login, so the chat says the amount.
+  """
+  @spec lose_xp(map(), number(), String.t() | nil) :: {map(), outbound()}
+  def lose_xp(%{character: character} = info, share, line \\ nil) do
+    level = Map.get(character, :level) || 1
+    total = Map.get(character, :total_xp) || 0
+    said = if line, do: [player(ServerChat.system(line))], else: []
+
+    case xp_lost(level, total, share) do
+      0 ->
+        {info, said}
+
+      lost ->
+        rest = Map.get(character, :rest_bonus_xp) || 0
+
+        if is_integer(Map.get(character, :id)),
+          do: Store.impl().save_experience(character.id, total - lost, level, rest)
+
+        text = "You lose #{lost} experience. The experience bar shows it when you next log in."
+
+        {%{info | character: Map.put(character, :total_xp, total - lost)},
+         said ++ [player(ServerChat.system(text))]}
+    end
+  end
+
+  defp xp_lost(level, total, share) when share > 0 do
+    with true <- level < 50,
+         start when is_integer(start) <- Experience.min_xp_for_level(level),
+         next when is_integer(next) <- Experience.min_xp_for_level(level + 1) do
+      trunc((next - start) * min(share, 1.0)) |> min(total - start) |> max(0)
+    else
+      _ -> 0
+    end
+  end
+
+  defp xp_lost(_level, _total, _share), do: 0
+
+  @doc """
   A ModifyRestedXP spell effect: `levels` levels' worth of rest experience for the player's pool, up
   to its cap (`BezgelorProtocol.RestedXp.modify/3`), saved and told to the client.
   """
@@ -2639,7 +2675,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     level = Map.get(character, :level) || 1
     pool = Map.get(character, :rest_bonus_xp) || 0
 
-    case BezgelorProtocol.RestedXp.modify(pool, level, levels) do
+    wanted = BezgelorProtocol.RestedXp.modify(pool, level, levels)
+
+    case pool + BezgelorProtocol.RestedXp.allowed(wanted - pool, :item, character) do
       ^pool ->
         {info, []}
 

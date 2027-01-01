@@ -223,6 +223,10 @@ defmodule BezgelorWorld.Handler.TradeskillHandler do
     {:ok, packets}
   end
 
+  # A server module's refusal: the result closes the request, the chat says why.
+  defp rune_reply({:error, {:denied, text} = reason}, _ctx),
+    do: {:ok, [Runecrafting.result_packet(reason), ServerChat.system(text)]}
+
   defp rune_reply({:error, reason}, _ctx), do: {:ok, [Runecrafting.result_packet(reason)]}
 
   defp refresh_equipment(session) do

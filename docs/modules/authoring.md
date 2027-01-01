@@ -26,12 +26,15 @@ module API, the official modules) is [the modules page](README.md).
 ## What a module is
 
 `use Bezgelor.Module` with five facts (`id`, `name`, `version`, `hook_api`, `summary`) and the callbacks it needs.
-`hooks/0` declares what it uses: `filter: [hook: priority]` (lower priority runs first) and `event: [hook]`.
+`hooks/0` declares what it uses: `filter: [hook: priority]` and `check: [hook: priority]` (lower priority runs first)
+and `event: [hook]`.
 
 * **A filter** receives a payload struct and returns the same struct. It runs in the caller's process, so it is
   pure and fast: no process calls, no database, no logging per call. A raise, or a result of the wrong struct, is
   caught and the previous value kept; core clamps what is left (`sanitize/1` of the payload). Ten errors in a minute
   switch the module off for that hook. Budgets: 50 µs for warm hooks, 5 ms for cold ones.
+* **A check** (`check/3`) answers `:ok` or `{:deny, text}` under the same rules and the same budgets. A check that
+  breaks counts as `:ok`.
 * **An event handler** (`handle_event/3`) runs in the module's own process and returns `{:ok, state}`. It may
   call the module API (`Bezgelor.Module.Api`) and the database.
 * **Settings** are declared in `settings/0` (`:float`, `:integer`, `:boolean`, `:string`, with `default`, `min`,
@@ -47,7 +50,7 @@ module API, the official modules) is [the modules page](README.md).
 
 ## Testing
 
-A module's pure logic is tested by calling `filter/3` and `handle_event/3` directly with the payloads of
+A module's pure logic is tested by calling `filter/3`, `check/3` and `handle_event/3` directly with the payloads of
 `Bezgelor.Hooks.Fixtures` (typical examples of every hook payload of the hook API version) and your own.
 
 To test it as the server runs it, `use Bezgelor.ModuleCase, module: MyModule` in a test of `bezgelor_modules` or
@@ -72,7 +75,7 @@ end
 ```
 
 Each test starts with the module compiled in and disabled, in a sandboxed database transaction; what it did to the
-registry is undone afterwards. `emit(hook, payload)` delivers an event and waits until the module's process has
+registry is undone afterwards. `check(hook, payload)` asks as the game does. `emit(hook, payload)` delivers an event and waits until the module's process has
 handled it, returning the process's state. For a check in a running zone ("a solo player's boss has the scaled
 health") use `BezgelorWorld.TestHelpers`, as `apps/bezgelor_world/test/bezgelor_world/modules` does.
 
@@ -81,7 +84,7 @@ Show that a test can fail: plant the bug it claims to catch, see it fail, remove
 ## `mix bezgelor.module.check <id>`
 
 Checks the manifest, that the server's hook API satisfies the module's, that every declared hook exists and has its
-callback, that every setting has a known type and a default inside its own bounds, that the migrations apply and
-roll back in a scratch schema, and that each filter's p99 is inside its budget over the fixture payloads. Before
+callback and is declared as the kind it is, that every setting has a known type and a default inside its own bounds, that the migrations apply and
+roll back in a scratch schema, and that the p99 of each filter and check is inside its budget over the fixture payloads. Before
 the budgets it brings the module's own schema up to date, as enabling the module does. It fails with the reasons. `scripts/test_all.sh` runs the official modules' tests after `bezgelor_dev` and before the world
 suite.

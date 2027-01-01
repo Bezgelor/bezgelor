@@ -52,6 +52,49 @@ defmodule Bezgelor.ModuleKitTest do
     def hooks, do: [filter: [no_such_hook: 50], event: [market_traded: 1]]
   end
 
+  # Each of these breaks one rule of a module with a check.
+  defmodule CheckAsFilter do
+    use Bezgelor.Module,
+      id: :check_as_filter,
+      name: "Bad",
+      version: "1.0.0",
+      hook_api: "~> 1.1",
+      summary: "test"
+
+    @impl true
+    def hooks, do: [filter: [may_equip: 50]]
+
+    @impl true
+    def filter(:may_equip, item, _ctx), do: item
+  end
+
+  defmodule NoCheck do
+    use Bezgelor.Module,
+      id: :no_check,
+      name: "Bad",
+      version: "1.0.0",
+      hook_api: "~> 1.1",
+      summary: "test"
+
+    @impl true
+    def hooks, do: [check: [may_equip: 50]]
+  end
+
+  defmodule WrongAnswer do
+    use Bezgelor.Module,
+      id: :wrong_answer,
+      name: "Bad",
+      version: "1.0.0",
+      hook_api: "~> 1.1",
+      summary: "test"
+
+    @impl true
+    def hooks, do: [check: [may_equip: 50]]
+
+    @impl true
+    def check(:may_equip, _item, _ctx), do: false
+  end
+
   defmodule BadSettings do
     use Bezgelor.Module,
       id: :bad_settings,
@@ -103,6 +146,16 @@ defmodule Bezgelor.ModuleKitTest do
 
   test "a hook the server does not have is refused" do
     assert {:error, "unknown hook" <> _} = result(BadHooks, "hooks")
+  end
+
+  test "a hook declared as another kind than it is, or without its function, is refused" do
+    assert {:error, ":may_equip is not a filter"} = result(CheckAsFilter, "hooks")
+    assert {:error, "declares checks but defines no check/3"} = result(NoCheck, "hooks")
+  end
+
+  test "a check that answers neither :ok nor a refusal fails" do
+    assert {:error, "may_equip: returned false, not :ok or {:deny, text}"} =
+             result(WrongAnswer, "filter budgets")
   end
 
   test "a default outside its own bounds is refused" do

@@ -372,6 +372,7 @@ defmodule BezgelorWorld.Group.Core do
         group_of(state, invitee) != nil -> {state, @grouped, [], false}
         Map.has_key?(state.invited, invitee) -> {state, @pending_invite, [], false}
         invitee == inviter -> {state, @not_inviting_self, [], false}
+        line = refused_by_module(state, invitee, inviter) -> {state, @declined, [{:send, inviter, line}], false}
         true -> invite_into_group(state, inviter, invitee, now_ms)
       end
 
@@ -394,6 +395,19 @@ defmodule BezgelorWorld.Group.Core do
       end
 
     {state, out ++ [{:send, inviter, reply}]}
+  end
+
+  # A server module may keep `joiner` from the group of `member`, or from `member` alone (`BezgelorWorld.ModuleChecks`):
+  # the line that says why, or nil.
+  defp refused_by_module(state, joiner, member) do
+    group = state.groups[group_of(state, member)]
+    others = if group, do: Map.keys(group.members), else: [member]
+    who = fn cid -> %{id: cid, name: name_of(state, cid), level: get_in(state.players, [cid, :level])} end
+
+    case BezgelorWorld.ModuleChecks.interact_all(:group, who.(joiner), for(cid <- others, cid != joiner, do: who.(cid))) do
+      :ok -> nil
+      {:deny, text} -> ServerChat.system(text)
+    end
   end
 
   # Does `owner` ignore `other` (their Social.Friends list; ETS, no call)?
@@ -474,6 +488,7 @@ defmodule BezgelorWorld.Group.Core do
           not accept? -> {state, @declined, []}
           map_size(group.members) >= max_size(group) -> {state, @full, []}
           group_of(state, invitee) != nil -> {state, @grouped, []}
+          line = refused_by_module(state, invitee, group.leader) -> {state, @declined, [{:send, invitee, line}]}
           true -> add_member(state, group_id, invitee)
         end
 
@@ -570,6 +585,9 @@ defmodule BezgelorWorld.Group.Core do
 
         ignores?(target, requester) ->
           {state, @declined, [], true}
+
+        line = refused_by_module(state, requester, target) ->
+          {state, @declined, [{:send, requester, line}], true}
 
         group_of(state, target) == nil ->
           {state, group, out} = create_group(state, requester)
@@ -673,6 +691,8 @@ defmodule BezgelorWorld.Group.Core do
     with %{request: %{} = request} = group <- state.groups[group_id],
          true <- group.leader == respondent do
       state = put_group(state, %{group | request: nil})
+      line = accept? && refused_by_module(state, request.requestee, group.leader)
+      accept? = accept? and !line
 
       {state, out} =
         if accept? and group_of(state, request.requestee) == nil and
@@ -684,8 +704,11 @@ defmodule BezgelorWorld.Group.Core do
       result = if accept?, do: @accepted, else: @declined
       target = if request.type == :request, do: respondent, else: request.requestee
 
+      refused = if line, do: for(cid <- Enum.uniq([respondent, request.requester]), do: {:send, cid, line}), else: []
+
       {state,
        out ++
+         refused ++
          [
            {:send, request.requester,
             request_result(group_id, name_of(state, target), result, request.type)}

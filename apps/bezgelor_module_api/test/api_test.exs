@@ -8,6 +8,7 @@ defmodule Bezgelor.Module.ApiTest do
     @moduledoc false
     def character(ctx, name), do: {:ok, %{id: 1, name: "#{ctx.module}:#{name}"}}
     def mint(kind, spec, _ctx), do: {:ok, {kind, spec}}
+    def mail_reward(ctx, id, reward), do: {:ok, {ctx.module, id, reward.key}}
     def place_order(_ctx, who, order), do: {:ok, {:order, who.id, order}}
     def post_auction(_ctx, who, listing), do: {:ok, {:auction, who.id, listing}}
     def buy(_ctx, who, listing), do: {:ok, {:buy, who.id, listing}}
@@ -26,6 +27,7 @@ defmodule Bezgelor.Module.ApiTest do
     Api.put_backend(nil)
     assert {:error, :no_backend} = Api.character(@ctx, "Name")
     assert {:error, :no_backend} = Api.mint(:credits, %{}, @ctx)
+    assert {:error, :no_backend} = Api.mail_reward(@ctx, 1, %{key: "k"})
     assert {:error, :no_backend} = Market.place_order(@ctx, %{id: 1}, %{})
   end
 
@@ -33,6 +35,7 @@ defmodule Bezgelor.Module.ApiTest do
     Api.put_backend(Backend)
     assert {:ok, %{name: "m:Name"}} = Api.character(@ctx, "Name")
     assert {:ok, {:credits, %{amount: 1}}} = Api.mint(:credits, %{amount: 1}, @ctx)
+    assert {:ok, {:m, 1, "k"}} = Api.mail_reward(@ctx, 1, %{key: "k"})
     assert {:ok, {:order, 1, %{x: 1}}} = Market.place_order(@ctx, %{id: 1}, %{x: 1})
     assert {:ok, {:auction, 1, %{x: 2}}} = Market.post_auction(@ctx, %{id: 1}, %{x: 2})
     assert {:ok, {:buy, 1, %{x: 3}}} = Market.buy(@ctx, %{id: 1}, %{x: 3})

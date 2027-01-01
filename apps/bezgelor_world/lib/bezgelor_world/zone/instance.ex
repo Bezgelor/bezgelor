@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.{KillExperience, ObjectiveTeleports, Progress, VehicleRoutes, WorldManager}
   alias BezgelorWorld.LevelScaling
   alias BezgelorWorld.Ability.Loadout
-  alias BezgelorWorld.Zone.{GroupRenown, Harvest, KillChains, Loot, QuestCrystals}
+  alias BezgelorWorld.Zone.{GroupRenown, Harvest, KillChains, Loot, QuestCrystals, XpFacts}
   alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
@@ -2968,15 +2968,21 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast({:quest_complete, guid, quest_id, reward, communicator}, state) do
     with %{} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
-      answer = PlayerQuests.hand_in(info, quest_id, reward, communicator, quest_ctx(state, entity, info))
+      answer =
+        info
+        |> XpFacts.put(state, guid, :now)
+        |> PlayerQuests.hand_in(quest_id, reward, communicator, quest_ctx(state, entity, info))
+
       {:noreply, turned_in(state, guid, quest_id, :player, info, answer)}
     else
       _ -> {:noreply, state}
     end
   end
 
-  def handle_cast({:grant_reward, guid, actions}, state),
-    do: {:noreply, script_effect(state, {:reward, guid, actions})}
+  # What a match of the group finder or a battleground pays (`Matching.Manager`).
+  def handle_cast({:grant_reward, guid, actions}, state) do
+    {:noreply, update_quests(state, guid, &PlayerQuests.reward(XpFacts.source(&1, :match), actions))}
+  end
 
   def handle_cast({:quest_track, guid, quest_id, tracked}, state),
     do: {:noreply, update_quests(state, guid, &PlayerQuests.track(&1, quest_id, tracked))}
@@ -3487,8 +3493,12 @@ defmodule BezgelorWorld.Zone.Instance do
     do: {:reply, BezgelorWorld.Zone.FallDamage.airborne?(state, guid), state}
 
   def handle_call({:death_admin, guid, action}, _from, state) do
+    # The mark tells the server modules that a Game Master did it (`DeathHooks.for_modules/3`).
     kill = fn s ->
-      apply_player_damage(s, guid, (s.entities[guid] && s.entities[guid].health) || 0, nil)
+      s
+      |> update_player_info(guid, &Map.put(&1, :gm_death, true))
+      |> apply_player_damage(guid, (s.entities[guid] && s.entities[guid].health) || 0, nil)
+      |> update_player_info(guid, &Map.delete(&1, :gm_death))
     end
 
     {reply, state} = DeathHooks.admin(state, guid, action, kill, &revive_fraction/4)
@@ -7167,7 +7177,9 @@ defmodule BezgelorWorld.Zone.Instance do
           worth = KillExperience.for_guild(id, creature_level, level)
           PlayerQuests.guild_experience(info, worth, @xp_reason_kill_creature)
         else
-          PlayerQuests.grant_xp(info, KillExperience.for_kill(id, creature_level, level, world), @xp_reason_kill_creature)
+          worth = KillExperience.for_kill(id, creature_level, level, world)
+          killed = %{creature_id: id, creature_level: creature_level}
+          PlayerQuests.grant_xp(info, worth, @xp_reason_kill_creature, killed)
         end
       end
     end)
@@ -11279,10 +11291,23 @@ defmodule BezgelorWorld.Zone.Instance do
       ghost = %{guid: ghost_guid, position: entity.position, rotation: entity.rotation}
       state = put_in(state.player_info[guid].ghost, ghost)
 
-      # The dialog, its timers and the Death tutorial (Zone.DeathHooks).
-      DeathHooks.died(state, guid, ghost_guid || 0)
+      # What a server module makes of the death, then the dialog, its timers and the Death tutorial
+      # (Zone.DeathHooks).
+      state |> module_death(guid, attacker) |> DeathHooks.died(guid, ghost_guid || 0)
     else
       _ -> state
+    end
+  end
+
+  # Hook `player_death` (Bezgelor.Hooks): experience a module takes for the death, and its line of chat. After a
+  # hand-in that is still being stored, which writes the experience too (`update_quests/3`).
+  defp module_death(state, guid, attacker) do
+    case DeathHooks.for_modules(state, guid, attacker) do
+      %{xp_loss: share, message: line} when share > 0 or line != nil ->
+        update_quests(state, guid, &PlayerQuests.lose_xp(&1, share, line))
+
+      _ ->
+        state
     end
   end
 
@@ -12823,6 +12848,8 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- Map.get(state.entities, guid) do
       beside? = PlayerQuests.beside?(info)
       info = if beside?, do: Map.put(info, :due, []), else: info
+      # What a server module on experience is told of the place; off again before the player is kept.
+      info = XpFacts.put(info, state, guid)
 
       {info, outbound} =
         case Function.info(fun, :arity) do
@@ -12863,6 +12890,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
       # What the server hands in itself: started below, once this change is done with.
       {due, info} = Map.pop(info, :due, [])
+      info = XpFacts.drop(info)
       level = Map.get(info.character, :level) || entity.level
 
       state = %{
@@ -12919,7 +12947,10 @@ defmodule BezgelorWorld.Zone.Instance do
       PendingSaves.hold(state, guid, &hand_in_by_server(&1, guid, quest_id))
     else
       case state.player_info[guid] do
-        %{} = info -> turned_in(state, guid, quest_id, :server, info, PlayerQuests.hand_in_by_server(info, quest_id))
+        %{} = info ->
+          answer = info |> XpFacts.put(state, guid, :now) |> PlayerQuests.hand_in_by_server(quest_id)
+          turned_in(state, guid, quest_id, :server, info, answer)
+
         _ -> state
       end
     end

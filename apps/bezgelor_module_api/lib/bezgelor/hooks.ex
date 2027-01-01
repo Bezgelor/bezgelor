@@ -16,6 +16,10 @@ defmodule Bezgelor.Hooks do
     * every call is timed: `[:bezgelor, :module, :filter]` with `duration` in native units and `module`,
       `hook` and `ok?` in the metadata.
 
+  `check/3` asks a yes or no: each module answers `:ok` or `{:deny, text}` in priority order, and the first refusal
+  wins. The same rules hold. A check that raises or answers anything else counts as an error and as `:ok`, so a
+  broken module never stops a player. Its telemetry is `[:bezgelor, :module, :check]`.
+
   The table itself is written by `Bezgelor.Modules` on enable, disable and reload, never per call.
   """
 
@@ -28,14 +32,14 @@ defmodule Bezgelor.Hooks do
   @window_ms 60_000
 
   @typedoc """
-  `hook => [{module, id, priority}]`, sorted by priority, for filters; `{:event, hook} => [{id, process_name}]`
-  for events.
+  `hook => [{module, id, priority}]`, sorted by priority, for filters; `{:check, hook}` the same for checks;
+  `{:event, hook} => [{id, process_name}]` for events.
   """
-  @type table :: %{(atom() | {:event, atom()}) => [tuple()]}
+  @type table :: %{(atom() | {:check, atom()} | {:event, atom()}) => [tuple()]}
 
   @doc "The hook API version modules are written against."
   @spec api_version() :: String.t()
-  def api_version, do: "1.0.0"
+  def api_version, do: "1.1.0"
 
   @doc "Is any enabled module filtering `hook`?"
   @spec any?(atom()) :: boolean()
@@ -44,6 +48,10 @@ defmodule Bezgelor.Hooks do
   @doc "Is any enabled module subscribed to the event `hook`?"
   @spec event?(atom()) :: boolean()
   def event?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), {:event, hook})
+
+  @doc "Is any enabled module checking `hook`?"
+  @spec check?(atom()) :: boolean()
+  def check?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), {:check, hook})
 
   @doc "How many unread messages a module's event process may hold before events for it are dropped."
   @spec mailbox_limit() :: pos_integer()
@@ -117,6 +125,59 @@ defmodule Bezgelor.Hooks do
       nil -> payload
       entries -> Enum.reduce(entries, payload, &run(&1, hook, &2, ctx))
     end
+  end
+
+  @doc """
+  Ask the enabled modules whether something may happen: `:ok`, or the first refusal with the text for the player.
+  `payload` is the hook's struct, or a function that makes it, which is called only when a module asks.
+  """
+  @spec check(atom(), struct() | (-> struct()), map()) :: :ok | {:deny, String.t()}
+  def check(hook, payload, ctx \\ %{}) do
+    case Map.get(table(), {:check, hook}) do
+      nil ->
+        :ok
+
+      entries ->
+        payload = if is_function(payload, 0), do: payload.(), else: payload
+
+        Enum.find_value(entries, :ok, fn entry ->
+          case ask(entry, hook, payload, ctx) do
+            :ok -> nil
+            deny -> deny
+          end
+        end)
+    end
+  end
+
+  defp ask({module, id, _priority}, hook, payload, ctx) do
+    ctx = Map.put(ctx, :settings, settings(id))
+    started = System.monotonic_time()
+
+    {answer, ok?} =
+      try do
+        case module.check(hook, payload, ctx) do
+          :ok ->
+            {:ok, true}
+
+          {:deny, text} when is_binary(text) ->
+            {{:deny, text}, true}
+
+          other ->
+            raise ArgumentError, "check returned #{inspect(other)}, not :ok or {:deny, text}"
+        end
+      catch
+        kind, reason ->
+          failed(id, hook, kind, reason, __STACKTRACE__)
+          {:ok, false}
+      end
+
+    :telemetry.execute(
+      [:bezgelor, :module, :check],
+      %{duration: System.monotonic_time() - started},
+      %{module: id, hook: hook, ok?: ok?, denied?: answer != :ok}
+    )
+
+    answer
   end
 
   defp run({module, id, _priority}, hook, payload, ctx) do

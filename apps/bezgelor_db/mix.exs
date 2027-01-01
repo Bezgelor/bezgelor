@@ -40,7 +40,8 @@ defmodule BezgelorDb.MixProject do
       {:cloak, "~> 1.1"},
       {:telemetry, "~> 1.0"},
       {:bezgelor_crypto, in_umbrella: true},
-      {:bezgelor_core, in_umbrella: true}
+      {:bezgelor_core, in_umbrella: true},
+      {:bezgelor_module_api, in_umbrella: true}
     ]
   end
 

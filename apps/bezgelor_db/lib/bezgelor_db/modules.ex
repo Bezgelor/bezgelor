@@ -8,7 +8,7 @@ defmodule BezgelorDb.Modules do
 
   alias BezgelorDb.Repo
   alias BezgelorDb.Characters
-  alias BezgelorDb.Schema.{Account, ModuleCharacter, ModuleRealm, ModuleSetting}
+  alias BezgelorDb.Schema.{Account, ModuleCharacter, ModuleRealm, ModuleReward, ModuleSetting}
 
   @doc "The ids of the modules enabled on `realm_id`."
   @spec enabled(integer()) :: [String.t()]
@@ -124,6 +124,45 @@ defmodule BezgelorDb.Modules do
       [[amount]] -> amount
       [] -> 0
     end
+  end
+
+  @doc """
+  Pay a character one reward of a module, once for all time: `pay` runs only when `key` has not been paid to the
+  character by this module before, in the transaction that stores the key. It answers `{:ok, mail_id}` or
+  `{:error, reason}`.
+
+  `{:ok, :sent}` when it was paid now, `{:ok, :already_sent}` when it had been, `{:error, reason}` when it could not
+  be: then the key is not stored either, and the next call tries again. Of two calls at once the second waits for the
+  first to commit, and pays only if that one failed.
+  """
+  @spec reward_once(String.t(), integer(), integer(), String.t(), (-> {:ok, integer()}
+                                                                      | {:error, term()})) ::
+          {:ok, :sent | :already_sent} | {:error, term()}
+  def reward_once(module, realm_id, character_id, key, pay) do
+    Repo.transaction(fn ->
+      row = %{
+        module: module,
+        realm_id: realm_id,
+        character_id: character_id,
+        key: key,
+        inserted_at: DateTime.utc_now(:second)
+      }
+
+      with {1, _} <- Repo.insert_all(ModuleReward, [row], on_conflict: :nothing),
+           {:ok, mail_id} <- pay.() do
+        from(r in ModuleReward,
+          where:
+            r.module == ^module and r.realm_id == ^realm_id and r.character_id == ^character_id and
+              r.key == ^key
+        )
+        |> Repo.update_all(set: [mail_id: mail_id])
+
+        :sent
+      else
+        {0, _} -> :already_sent
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
   end
 
   @doc """

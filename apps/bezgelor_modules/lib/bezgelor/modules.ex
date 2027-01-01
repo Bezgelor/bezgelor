@@ -265,7 +265,7 @@ defmodule Bezgelor.Modules do
 
   defp events(mod), do: Keyword.get(mod.module.hooks(), :event, [])
 
-  # The table lists each enabled module's filters and event subscriptions, minus the hooks core switched off
+  # The table lists each enabled module's filters, checks and event subscriptions, minus the hooks core switched off
   # for errors.
   defp rebuild(state) do
     table =
@@ -279,6 +279,12 @@ defmodule Bezgelor.Modules do
             {hook, {mod.module, mod.id, priority}}
           end
 
+        checks =
+          for {hook, priority} <- Keyword.get(mod.module.hooks(), :check, []),
+              hook not in mod.off do
+            {{:check, hook}, {mod.module, mod.id, priority}}
+          end
+
         events =
           for hook <- events(mod),
               hook not in mod.off,
@@ -286,7 +292,7 @@ defmodule Bezgelor.Modules do
             {{:event, hook}, {mod.id, Hooks.event_server(mod.id)}}
           end
 
-        filters ++ events
+        filters ++ checks ++ events
       end)
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
       |> Map.new(fn

@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Marketplace.Access do
   import Bitwise, only: [band: 2]
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Interaction
+  alias BezgelorWorld.{Interaction, ModuleChecks}
 
   require Logger
 
@@ -55,13 +55,16 @@ defmodule BezgelorWorld.Marketplace.Access do
   @doc """
   The player interacts with unit `unit_id` for a window of `kind`: it must be
   a broker of that kind in the zone within reach. `{:ok, session}` with
-  `:market_unit`, or `{:error, reason}`.
+  `:market_unit`, or `{:error, reason}`; `{:denied, text}` when a server module keeps the character from the markets
+  (`BezgelorWorld.ModuleChecks`).
   """
-  @spec open(map(), :commodity | :auction, non_neg_integer()) :: {:ok, map()} | {:error, atom()}
+  @spec open(map(), :commodity | :auction, non_neg_integer()) ::
+          {:ok, map()} | {:error, atom() | {:denied, String.t()}}
   def open(session, kind, unit_id) do
     with {:ok, unit} <- unit(session, unit_id),
          true <- broker?(kind, unit.creature_id) || {:error, :not_a_broker},
-         true <- Interaction.in_range?(session, unit.position) || {:error, :too_far} do
+         true <- Interaction.in_range?(session, unit.position) || {:error, :too_far},
+         :ok <- allowed(session) do
       Logger.debug("[Marketplace] #{session[:character_name]} opened the #{kind} window at unit #{unit_id}")
 
       :telemetry.execute([:bezgelor, :marketplace, :opened], %{count: 1}, %{
@@ -72,6 +75,16 @@ defmodule BezgelorWorld.Marketplace.Access do
 
       {:ok, Map.put(session, :market_unit, {kind, unit_id})}
     end
+  end
+
+  defp allowed(session) do
+    character = %{
+      id: session[:character_id],
+      name: session[:character_name],
+      level: Map.get(session[:character] || %{}, :level)
+    }
+
+    with {:deny, text} <- ModuleChecks.interact(:market, character), do: {:error, {:denied, text}}
   end
 
   defp unit(session, unit_id) do
@@ -90,7 +103,8 @@ defmodule BezgelorWorld.Marketplace.Access do
   def open?(session, kind) do
     with {^kind, unit_id} <- session[:market_unit],
          {:ok, unit} <- Interaction.unit(session, unit_id) do
-      broker?(kind, unit.creature_id) and Interaction.in_range?(session, unit.position)
+      broker?(kind, unit.creature_id) and Interaction.in_range?(session, unit.position) and
+        allowed(session) == :ok
     else
       _ -> false
     end

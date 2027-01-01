@@ -32793,6 +32793,26 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   with the hook's budget: 50 µs for warm hooks, 5 ms for the cold ones `instance_created` and `progress_loaded`.**
   The budgets are the design's (3.5); the run count and the percentile are ours. Where:
   `Mix.Tasks.Bezgelor.Module.Check`. Status: designed.
+- **A module's check that breaks lets the player go on.** A refusal is a rule of the server, and a fault in a module
+  must not take the game from anyone. Where: `Bezgelor.Hooks.check/3`. Status: designed (#2309).
+- **"Near" in an experience award is 100 m in the same zone instance.** Basis: the distance the specification of the
+  rulesets (#2308) asks for, in place of a guess at who helped. Where: `BezgelorWorld.Zone.XpFacts`. Status: designed.
+- **A death that a module makes cost experience takes a share of the whole current level, never goes below the start
+  of the level, and takes nothing at level 50.** The client has no message that lowers experience, so the chat names
+  the amount and the bar follows at the next login. Where: `PlayerQuests.lose_xp/3`. Status: designed (#2309).
+- **A module can lower what goes into the rested pool, not raise it, and never takes what is in it.** Where:
+  `BezgelorProtocol.RestedXp.allowed/3`. Status: designed (#2309).
+- **A module may refuse a mail with credits or items, never a letter.** It is asked when the mail is sent; what is in
+  a mailbox already can be taken. Where: `BezgelorWorld.Mail`. Status: designed (#2309).
+- **What the client shows for a refusal: an item that may not be worn is "not valid for the slot", a trade "not
+  allowed", a group invitation "declined", the group finder "unable to queue"; a line of chat gives the module's own
+  reason.** The client has no result for a server's own rules. Where: `BezgelorWorld.ModuleChecks` and its callers.
+  Status: designed (#2309).
+- **The group finder keeps two characters apart as it keeps those who ignore each other, and asks again for a
+  replacement.** Where: `BezgelorWorld.Matching.Core` (`may_team?`), `Matcher`, `Match`. Status: designed (#2309).
+- **A module's reward mail is paid once per key for all time, and does not count against the daily mint caps.** The
+  key has at most 128 characters. Each reward can be paid once only, so the key is the cap. Where:
+  `BezgelorDb.Modules.reward_once/5`. Status: designed (#2309).
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

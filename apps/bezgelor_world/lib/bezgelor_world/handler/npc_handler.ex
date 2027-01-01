@@ -48,6 +48,7 @@ defmodule BezgelorWorld.Handler.NpcHandler do
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.{
     ClientEntityInteract,
     ServerDialogStart,
@@ -161,6 +162,11 @@ defmodule BezgelorWorld.Handler.NpcHandler do
          {:ok, session} <- Access.open(state.session_data, kind, unit_id) do
       %{state | session_data: session}
     else
+      {:error, {:denied, text}} ->
+        Logger.info("[Marketplace] #{state.session_data[:character_name]}: a module refuses unit #{unit_id}")
+        send(self(), {:send_packet, ServerChat.system(text)})
+        %{state | session_data: Access.close(state.session_data)}
+
       {:error, reason} ->
         Logger.warning("[Marketplace] #{state.session_data[:character_name]} can't open unit #{unit_id}: #{reason}")
         %{state | session_data: Access.close(state.session_data)}

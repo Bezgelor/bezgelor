@@ -10,10 +10,16 @@ defmodule Bezgelor.Hooks.Fixtures do
 
   alias Bezgelor.Hooks.{
     AchievementCompleted,
+    CharacterDeleted,
     InstanceCreated,
     MarketListed,
     MarketTraded,
+    MayEquip,
+    MayInstallRune,
+    MayInteract,
+    PlayerDeath,
     ProgressLoaded,
+    RestAccrual,
     SpawnStats,
     VendorStock,
     XpAward
@@ -34,16 +40,78 @@ defmodule Bezgelor.Hooks.Fixtures do
       :vendor_stock,
       :achievement_completed,
       :market_listed,
-      :market_traded
+      :market_traded,
+      :may_equip,
+      :may_install_rune,
+      :may_interact,
+      :player_death,
+      :rest_accrual,
+      :character_deleted
+    ]
+
+  @doc "The hooks that are checks (`check/3`)."
+  @spec checks() :: [atom()]
+  def checks, do: [:may_equip, :may_install_rune, :may_interact]
+
+  @doc "The hooks that are events (`handle_event/3`). `player_death` is a filter as well."
+  @spec events() :: [atom()]
+  def events,
+    do: [
+      :achievement_completed,
+      :market_listed,
+      :market_traded,
+      :character_deleted,
+      :player_death
+    ]
+
+  @doc "The hooks that are filters (`filter/3`)."
+  @spec filters() :: [atom()]
+  def filters,
+    do: [
+      :xp_award,
+      :progress_loaded,
+      :instance_created,
+      :creature_spawn_stats,
+      :vendor_stock,
+      :player_death,
+      :rest_accrual
     ]
 
   @doc "The example payloads of `hook` (an empty list for a hook without fixtures)."
   @spec payloads(atom()) :: [struct()]
   def payloads(:xp_award),
     do: [
-      XpAward.new(100, 2, character_id: 1, level: 10, realm_id: BezgelorCore.Realm.id()),
-      XpAward.new(2_500, 3, character_id: 1, level: 30, realm_id: BezgelorCore.Realm.id()),
-      XpAward.new(100, 1, character_id: 1, level: 10, realm_id: BezgelorCore.Realm.id())
+      XpAward.new(100, 2,
+        character_id: 1,
+        level: 10,
+        realm_id: BezgelorCore.Realm.id(),
+        source: :kill,
+        creature_id: 1,
+        creature_level: 12,
+        place: :open,
+        near: fn -> [2] end
+      ),
+      XpAward.new(2_500, 3,
+        character_id: 1,
+        level: 30,
+        realm_id: BezgelorCore.Realm.id(),
+        source: :quest,
+        place: :open
+      ),
+      XpAward.new(900, 17,
+        character_id: 1,
+        level: 30,
+        realm_id: BezgelorCore.Realm.id(),
+        source: :event,
+        level_adjusted: true,
+        place: :instance
+      ),
+      XpAward.new(100, 1,
+        character_id: 1,
+        level: 10,
+        realm_id: BezgelorCore.Realm.id(),
+        source: :gm
+      )
     ]
 
   def payloads(:progress_loaded),
@@ -127,6 +195,116 @@ defmodule Bezgelor.Hooks.Fixtures do
         fee: 25,
         buyer_character_id: 2,
         seller_character_id: 1
+      }
+    ]
+
+  def payloads(:may_equip),
+    do: [
+      %MayEquip{
+        character_id: 1,
+        level: 10,
+        realm_id: BezgelorCore.Realm.id(),
+        item_id: 15_891,
+        slot: 16,
+        quality: 2,
+        family_id: 2,
+        category_id: 8,
+        type_id: 51
+      },
+      %MayEquip{
+        character_id: 1,
+        level: 50,
+        realm_id: BezgelorCore.Realm.id(),
+        item_id: 50_873,
+        slot: 0,
+        quality: 4,
+        family_id: 1,
+        category_id: 1,
+        type_id: 1
+      }
+    ]
+
+  def payloads(:may_install_rune),
+    do: [
+      %MayInstallRune{
+        character_id: 1,
+        level: 30,
+        realm_id: BezgelorCore.Realm.id(),
+        item_id: 50_873,
+        rune_item_ids: [1],
+        equipped?: true
+      }
+    ]
+
+  def payloads(:may_interact),
+    do:
+      for(
+        kind <- [:trade, :group, :mail, :group_finder],
+        do: %MayInteract{
+          kind: kind,
+          character_id: 1,
+          level: 10,
+          other_character_id: 2,
+          other_level: 12,
+          realm_id: BezgelorCore.Realm.id()
+        }
+      ) ++
+        for(
+          kind <- [:market, :group_finder],
+          do: %MayInteract{
+            kind: kind,
+            character_id: 1,
+            level: 10,
+            realm_id: BezgelorCore.Realm.id()
+          }
+        )
+
+  def payloads(:player_death),
+    do: [
+      %PlayerDeath{
+        character_id: 1,
+        name: "Example",
+        level: 20,
+        realm_id: BezgelorCore.Realm.id(),
+        place: :open,
+        world_id: 426,
+        zone_id: 1,
+        cause: :creature,
+        killer: %{type: :creature, name: "Skeech", creature_id: 1, character_id: nil}
+      },
+      %PlayerDeath{
+        character_id: 1,
+        name: "Example",
+        level: 20,
+        realm_id: BezgelorCore.Realm.id(),
+        place: :open,
+        world_id: 426,
+        zone_id: 1,
+        cause: :stuck
+      }
+    ]
+
+  def payloads(:rest_accrual),
+    do:
+      for(
+        source <- [:offline, :housing, :item],
+        do: %RestAccrual{
+          amount: 500,
+          source: source,
+          character_id: 1,
+          level: 20,
+          realm_id: BezgelorCore.Realm.id()
+        }
+      )
+
+  def payloads(:character_deleted),
+    do: [
+      %CharacterDeleted{
+        character_id: 1,
+        account_id: 1,
+        realm_id: BezgelorCore.Realm.id(),
+        name: "Example",
+        level: 20
       }
     ]
 

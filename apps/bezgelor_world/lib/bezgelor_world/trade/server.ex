@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Trade.Server do
     ServerP2PTradeResult
   }
 
-  alias BezgelorWorld.EconomyEvents
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.{EconomyEvents, ModuleChecks}
   alias BezgelorWorld.Trade.{Core, Rules}
   alias BezgelorWorld.Zone.Instance
 
@@ -169,9 +170,19 @@ defmodule BezgelorWorld.Trade.Server do
       target.in_combat? -> {:refuse, :target_not_allowed_to_trade, :target_combat}
       me.faction != target.faction -> {:refuse, :target_not_allowed_to_trade, :faction}
       ignoring?(target.character_id, a.character_id) -> {:refuse, :target_not_allowed_to_trade, :ignoring}
-      true -> {:ok, target}
+      true -> allowed(me, target)
     end
   end
+
+  # A server module may refuse the two (`BezgelorWorld.ModuleChecks`).
+  defp allowed(me, target) do
+    case ModuleChecks.interact(:trade, trader(me), trader(target)) do
+      :ok -> {:ok, target}
+      {:deny, text} -> {:refuse, :target_not_allowed_to_trade, {:module, text}}
+    end
+  end
+
+  defp trader(probe), do: %{id: probe.character_id, name: probe[:name], level: probe[:level]}
 
   defp ignoring?(target_character_id, character_id) do
     case Friendships.get_pair(target_character_id, character_id) do
@@ -187,6 +198,11 @@ defmodule BezgelorWorld.Trade.Server do
       {:ok, _} -> :ok
       {:error, {:already_registered, _}} -> {:refuse, :target_busy, :busy}
     end
+  end
+
+  defp refuse_start(state, code, {:module, text}) do
+    state.deliver.(state.conns.a, ServerChat.system(text))
+    refuse_start(state, code, :module)
   end
 
   defp refuse_start(state, code, reason) do

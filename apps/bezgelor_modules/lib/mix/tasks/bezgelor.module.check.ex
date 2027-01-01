@@ -9,10 +9,11 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
     * **manifest**: the module declares id, name, version, hook API and summary, and the version and hook API are
       valid;
     * **hook API**: the server's hook API version satisfies the module's requirement;
-    * **hooks**: every hook it declares exists, with the callback it needs (`filter/3`, `handle_event/3`);
+    * **hooks**: every hook it declares exists, with the callback it needs (`filter/3`, `check/3`,
+      `handle_event/3`);
     * **settings**: every entry has a known type and a default that passes its own bounds;
     * **migrations**: they apply in a scratch Postgres schema and roll back, which is then dropped;
-    * **budgets**: each filter runs 2,000 times over every fixture payload of its hook
+    * **budgets**: each filter and check runs 2,000 times over every fixture payload of its hook
       (`Bezgelor.Hooks.Fixtures`), with default settings, and its p99 must be inside the hook's budget: 50 µs
       for warm hooks, 5 ms for cold ones (design 3.5). The module's own migrations run first, in its schema
       `mod_<id>`, as enabling it does, so a filter that reads its tables finds them.
@@ -27,7 +28,7 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
   alias Bezgelor.Module.Settings
 
   @types [:float, :integer, :boolean, :string]
-  @cold [:instance_created, :progress_loaded]
+  @cold [:instance_created, :progress_loaded, :player_death, :may_install_rune]
   @runs 2_000
 
   @impl true
@@ -101,18 +102,31 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
   defp hooks(mod) do
     declared = mod.hooks()
     filters = Keyword.get(declared, :filter, [])
+    checks = Keyword.get(declared, :check, [])
     events = Keyword.get(declared, :event, [])
     known = Fixtures.hooks()
 
     cond do
-      bad = Enum.find(Keyword.keys(filters) ++ events, &(&1 not in known)) ->
+      bad = Enum.find(Keyword.keys(filters ++ checks) ++ events, &(&1 not in known)) ->
         {:error, "unknown hook #{inspect(bad)}"}
 
-      bad = Enum.find(filters, fn {_, priority} -> not is_integer(priority) end) ->
+      bad = Enum.find(Keyword.keys(filters), &(&1 not in Fixtures.filters())) ->
+        {:error, "#{inspect(bad)} is not a filter"}
+
+      bad = Enum.find(Keyword.keys(checks), &(&1 not in Fixtures.checks())) ->
+        {:error, "#{inspect(bad)} is not a check"}
+
+      bad = Enum.find(events, &(&1 not in Fixtures.events())) ->
+        {:error, "#{inspect(bad)} is not an event"}
+
+      bad = Enum.find(filters ++ checks, fn {_, priority} -> not is_integer(priority) end) ->
         {:error, "priority of #{inspect(elem(bad, 0))} is not an integer"}
 
       filters != [] and not function_exported?(mod, :filter, 3) ->
         {:error, "declares filters but defines no filter/3"}
+
+      checks != [] and not function_exported?(mod, :check, 3) ->
+        {:error, "declares checks but defines no check/3"}
 
       events != [] and not function_exported?(mod, :handle_event, 3) ->
         {:error, "declares events but defines no handle_event/3"}
@@ -189,11 +203,18 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
     settings = Settings.defaults(mod.settings())
     ctx = %{settings: settings}
 
-    Enum.find_value(Keyword.get(mod.hooks(), :filter, []), :ok, fn {hook, _priority} ->
+    declared = mod.hooks()
+
+    timed =
+      for kind <- [:filter, :check],
+          {hook, _} <- Keyword.get(declared, kind, []),
+          do: {kind, hook}
+
+    Enum.find_value(timed, :ok, fn {kind, hook} ->
       budget = if hook in @cold, do: 5_000, else: 50
 
       Enum.find_value(Fixtures.payloads(hook), fn payload ->
-        case p99(mod, hook, payload, ctx) do
+        case p99(mod, kind, hook, payload, ctx) do
           {:ok, micros} when micros <= budget ->
             nil
 
@@ -207,19 +228,15 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
     end)
   end
 
-  defp p99(mod, hook, payload, ctx) do
+  defp p99(mod, kind, hook, payload, ctx) do
     times =
       for _ <- 1..@runs do
         started = System.monotonic_time(:nanosecond)
-        result = mod.filter(hook, payload, ctx)
+        result = apply(mod, kind, [hook, payload, ctx])
         elapsed = System.monotonic_time(:nanosecond) - started
 
-        unless is_struct(result, payload.__struct__),
-          do:
-            raise(
-              ArgumentError,
-              "returned #{inspect(result)}, not a #{inspect(payload.__struct__)}"
-            )
+        unless answer?(kind, result, payload),
+          do: raise(ArgumentError, "returned #{inspect(result)}, not #{expected(kind, payload)}")
 
         elapsed
       end
@@ -228,4 +245,12 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
   rescue
     e -> {:error, Exception.message(e)}
   end
+
+  defp answer?(:filter, result, payload), do: is_struct(result, payload.__struct__)
+  defp answer?(:check, :ok, _payload), do: true
+  defp answer?(:check, {:deny, text}, _payload), do: is_binary(text)
+  defp answer?(:check, _result, _payload), do: false
+
+  defp expected(:filter, payload), do: "a #{inspect(payload.__struct__)}"
+  defp expected(:check, _payload), do: ":ok or {:deny, text}"
 end

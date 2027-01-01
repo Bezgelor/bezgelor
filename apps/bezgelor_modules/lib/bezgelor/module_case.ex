@@ -22,8 +22,8 @@ if Code.ensure_loaded?(ExUnit.CaseTemplate) do
     is the only one the registry knows, and what the test did to the registry and the dispatch table is undone
     afterwards. The case is not `async`: the registry and the dispatch table are global.
 
-    Imported into the test: `enable_module/1`, `disable_module/0`, `module_settings/0`, `filter/3`, `emit/2`
-    (which waits until the module's event process has handled the event) and `assert_unchanged/3`.
+    Imported into the test: `enable_module/1`, `disable_module/0`, `module_settings/0`, `filter/3`, `check/3`,
+    `emit/2` (which waits until the module's event process has handled the event) and `assert_unchanged/3`.
     Zone-level checks ("a solo player's boss has the scaled health") use `BezgelorWorld.TestHelpers`, as the
     world suite's module tests do.
     """
@@ -92,6 +92,9 @@ if Code.ensure_loaded?(ExUnit.CaseTemplate) do
 
     @doc "Run the enabled modules' filters for `hook` over `payload`, as core does."
     def filter(hook, payload, ctx \\ %{}), do: Hooks.filter(hook, payload, ctx)
+
+    @doc "Ask the enabled modules' checks for `hook` about `payload`, as core does: `:ok` or `{:deny, text}`."
+    def check(hook, payload, ctx \\ %{}), do: Hooks.check(hook, payload, ctx)
 
     @doc "Deliver an event and wait until the module's process has handled it. Returns its state."
     def emit(hook, payload) do

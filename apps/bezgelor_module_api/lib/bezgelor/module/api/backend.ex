@@ -5,6 +5,8 @@ defmodule Bezgelor.Module.Api.Backend do
 
   @callback character(Api.ctx(), String.t()) :: {:ok, Api.character()} | {:error, term()}
   @callback mint(:credits, map(), Api.ctx()) :: :ok | {:error, term()}
+  @callback mail_reward(Api.ctx(), integer(), map()) ::
+              {:ok, :sent | :already_sent} | {:error, term()}
   @callback place_order(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
   @callback post_auction(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
   @callback buy(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}

@@ -4,7 +4,7 @@ defmodule Bezgelor.ModulesTest do
   @moduletag :capture_log
 
   alias Bezgelor.{Hooks, Modules}
-  alias Bezgelor.Hooks.XpAward
+  alias Bezgelor.Hooks.{MayEquip, XpAward}
 
   defmodule Tripler do
     use Bezgelor.Module,
@@ -78,6 +78,40 @@ defmodule Bezgelor.ModulesTest do
     @impl true
     def filter(:xp_award, %XpAward{} = a, %{settings: %{factor: f}}),
       do: %{a | amount: a.amount * f}
+  end
+
+  defmodule Doorman do
+    use Bezgelor.Module,
+      id: :doorman,
+      name: "Doorman",
+      version: "0.1.0",
+      hook_api: "~> 1.1",
+      summary: "Refuses items above a quality; test only"
+
+    @impl true
+    def hooks, do: [check: [may_equip: 10]]
+
+    @impl true
+    def settings, do: [best: [type: :integer, default: 2, min: 1, max: 7]]
+
+    @impl true
+    def check(:may_equip, %MayEquip{quality: quality}, %{settings: %{best: best}}),
+      do: if(quality > best, do: {:deny, "Too good."}, else: :ok)
+  end
+
+  defmodule BrokenDoorman do
+    use Bezgelor.Module,
+      id: :broken_doorman,
+      name: "Broken doorman",
+      version: "0.1.0",
+      hook_api: "~> 1.1",
+      summary: "Its check always raises; test only"
+
+    @impl true
+    def hooks, do: [check: [may_equip: 5]]
+
+    @impl true
+    def check(_hook, _payload, _ctx), do: raise("always")
   end
 
   setup do
@@ -167,6 +201,37 @@ defmodule Bezgelor.ModulesTest do
     assert broken.off == [:xp_award]
     assert [{Tripler, :tripler, 10}] = Hooks.table().xp_award
     assert award().amount == 300
+  end
+
+  describe "a module with a check" do
+    @item %MayEquip{character_id: 1, item_id: 447, quality: 4}
+
+    setup do
+      Application.put_env(:bezgelor_modules, :modules, [Doorman, BrokenDoorman])
+      Modules.reload()
+    end
+
+    test "is asked while it is enabled, with its settings" do
+      assert :ok = Hooks.check(:may_equip, @item)
+      :ok = Modules.enable(:doorman)
+      assert {:deny, "Too good."} = Hooks.check(:may_equip, @item)
+      :ok = Modules.put_setting(:doorman, :best, 4)
+      assert :ok = Hooks.check(:may_equip, @item)
+      :ok = Modules.put_setting(:doorman, :best, 2)
+      :ok = Modules.disable(:doorman)
+      assert :ok = Hooks.check(:may_equip, @item)
+      refute Hooks.check?(:may_equip)
+    end
+
+    test "that keeps raising stops nobody and is switched off for that check" do
+      :ok = Modules.enable(:doorman)
+      :ok = Modules.enable(:broken_doorman)
+      for _ <- 1..10, do: assert({:deny, "Too good."} = Hooks.check(:may_equip, @item))
+      # the registry handles the cast; a call after it is ordered behind it
+      Modules.list()
+      assert Enum.find(Modules.list(), &(&1.id == :broken_doorman)).off == [:may_equip]
+      assert [{Doorman, :doorman, 10}] = Hooks.table()[{:check, :may_equip}]
+    end
   end
 
   test "unknown modules cannot be enabled" do

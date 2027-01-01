@@ -1312,6 +1312,16 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     # (The zone notes the buffs, then puts them on with a message to itself.)
     assert soon?(buff?, 3_000), "the small decor's buff did not come back"
 
+    # A server module that gives no rest (issue #2309, the hook `rest_accrual`): the pool stays as it is.
+    test = self()
+    no_rest = fn accrual -> send(test, {:accrual, accrual}) && %{accrual | amount: 0} end
+    BezgelorWorld.Test.ModuleStub.install(filter: [rest_accrual: no_rest])
+    assert_receive {:accrual, %{source: :housing, amount: amount}} when amount > 0, 10_000
+    rested = fn -> :sys.get_state(pid).player_info[oguid].character.rest_bonus_xp end
+    kept = rested.()
+    for _ <- 1..2, do: assert_receive({:accrual, %{source: :housing}}, 10_000)
+    assert rested.() == kept
+
     # Out again: the buffs come off.
     Instance.update_entity_position(key, oguid, {1573.0, -707.0, 1322.0})
     wait_until(fn -> match?({:ok, buffs} when not is_map_key(buffs, oguid), call(key, :interior)) end, 3_000)

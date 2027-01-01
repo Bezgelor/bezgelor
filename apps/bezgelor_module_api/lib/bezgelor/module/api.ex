@@ -5,6 +5,7 @@ defmodule Bezgelor.Module.Api do
 
     * `character/2`: a character the module owns, made on first use; it never logs in.
     * `mint/3`: credits, counted against the module's daily cap.
+    * `mail_reward/3`: items and credits to a player's character by system mail, once per key.
     * `Bezgelor.Module.Api.Market`: act in the commodity exchange and the auction house as a module character.
 
   The functions are carried out by the world server, which registers itself as the backend at start
@@ -54,6 +55,22 @@ defmodule Bezgelor.Module.Api do
   """
   @spec mint(:credits, map(), ctx()) :: :ok | {:error, :cap | term()}
   def mint(kind, spec, ctx), do: call(:mint, [kind, spec, ctx])
+
+  @doc """
+  Send a player's character a reward by system mail, exactly once. `reward` is
+  `%{key: key, subject: text, message: text, items: [{item_id, count}], credits: n, sender: name}`; `message`,
+  `items`, `credits` and `sender` ("Server") may be left out, but there must be an item or credits, and at most ten
+  attachments.
+
+  `key` names what the reward is for ("slow_and_steady:10"), up to 128 characters. The first call with a key sends the
+  mail and stores the key in the same transaction; a later one sends nothing and answers `{:ok, :already_sent}`, also
+  after a restart and from two places at once. On an error nothing is stored, so the module may try again with the
+  same key. The mail log and the mail events name the source `module:<id>`. Rewards do not count against the
+  module's daily caps: each can be paid once only. Call this from an event or the module's own process, not from a
+  filter or a check, which must not use the database.
+  """
+  @spec mail_reward(ctx(), integer(), map()) :: {:ok, :sent | :already_sent} | {:error, term()}
+  def mail_reward(ctx, character_id, reward), do: call(:mail_reward, [ctx, character_id, reward])
 
   @doc false
   def call(fun, args) do
