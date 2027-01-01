@@ -75,6 +75,7 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
 
   describe "built from a saved state" do
     alias BezgelorDb.ActionSets
+    alias BezgelorProtocol.Packets.World.{ServerAbilityBook, ServerSpellUpdate}
 
     @relentless 18309
 
@@ -101,6 +102,58 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
       assert tier_in.(@relentless, 0) == 4
       assert tier_in.(@relentless, 1) == 1
       assert tier_in.(37968, 0) == 1
+    end
+
+    test "a bot's button ability is in the book at the bot's tier in each set, so the client can swap the button" do
+      # Repairbot, Artillerybot, Diminisherbot, Bruiserbot and what their buttons become.
+      bots = %{26_998 => 21_307, 27_002 => 34_051, 27_021 => 47_569, 27_082 => 21_192}
+
+      for {bot, button} <- bots do
+        assert AbilityPackets.pet_switch_base(bot) == button
+        st = put_in(state().sets[0], %{ActionSets.empty_set() | slots: %{0 => bot}, tiers: %{bot => 4}})
+        entries = for s <- AbilityPackets.ability_book([bot], st).spells, do: {s.spell4_base_id, s.spec_index, s.tier}
+
+        tiers = [{0, 4}, {1, 1}, {2, 1}, {3, 1}]
+        wanted = for id <- [bot, button], {set, tier} <- tiers, do: {id, set, tier}
+        assert Enum.sort(entries) == Enum.sort(wanted)
+      end
+
+      assert AbilityPackets.pet_switch_base(@relentless) == nil
+      assert length(AbilityPackets.ability_book([@relentless], state()).spells) == 4
+      # Locked behind its AMP, the bot has no button to swap.
+      locked = AbilityPackets.ability_book([], state(), [26_998]).spells
+      assert Enum.all?(locked, &(&1.spell4_base_id == 26_998))
+    end
+
+    test "a bot learned at a new level brings its button's ability along" do
+      {[27_002], packets} = AbilityPackets.level_up_packets(%{id: 1, class: 2, level: 4}, 3, [])
+
+      # Its item adds the bot to the client's book. An update can't add Barrage, which has no item: a book does.
+      assert [:server_item_add, :server_spell_update, :server_ability_book] == Enum.map(packets, &elem(&1, 0))
+
+      book = %ServerAbilityBook{
+        spells: for(id <- [27_002, 34_051], set <- 0..3, do: %{spell4_base_id: id, tier: 1, spec_index: set})
+      }
+
+      assert AbilityPackets.encode(book) == List.last(packets)
+      # An ability that keeps its button needs no book.
+      {_, _, plain} = AbilityPackets.grant_abilities(%{id: 1}, [], [@relentless])
+      assert [:server_item_add, :server_spell_update] == Enum.map(plain, &elem(&1, 0))
+    end
+
+    test "a bot taken away takes its button's ability out of the book" do
+      gone =
+        for id <- [26_998, 21_307],
+            do:
+              AbilityPackets.encode(%ServerSpellUpdate{
+                spell4_base_id: id,
+                tier_index: 0,
+                spec_index: 4,
+                activated: false
+              })
+
+      assert [{:server_ability_remove, _} | ^gone] = AbilityPackets.removal_packets(%{id: 1}, [{3, 26_998}])
+      assert length(AbilityPackets.removal_packets(%{id: 1}, [{3, @relentless}])) == 2
     end
 
     test "ability points are the active set's: total from the level and bonus, less what its tiers hold" do

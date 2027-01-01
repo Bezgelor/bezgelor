@@ -13,19 +13,19 @@ defmodule BezgelorWorld.Travel.VehicleSeatDeathTest do
   vehicle alike. Bezgelor's death path already follows the first half ("NexusForever
   Player.OnDeath: Dismount first") for mounts only.
 
-  The unit used is the Dominion Corpse Rider hoverbike 46129 at Genesis Installation (designed
-  spawn on WorldLocation2 37755): a Vehicle (CreationTypeEnum 3) with UnitVehicle 346, one pilot
-  seat, so one rider holds it.
+  The unit used is the Stolen Hoverbike 12046 of Deradune (a designed spawn): a Vehicle
+  (CreationTypeEnum 3) with one pilot seat and no bar of its own, so one rider holds it. The
+  hoverbikes of Road Kill give each rider their own (`road_kill_test.exs`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorWorld.Quest.MemoryStore
 
-  @bike 46_129
-  @bike_at {4223.262, -943.042, 330.166}
+  @bike 12_046
+  @bike_at {-4372.536, -953.202, 312.13}
 
   setup do
-    zone = start_zone(world_id: 51, instance_id: 860_000 + System.unique_integer([:positive]))
+    zone = start_zone(world_id: 22, instance_id: 860_000 + System.unique_integer([:positive]))
     assert [bike] = creatures_of(zone, @bike, @bike_at, 5.0)
     {:ok, zone: zone, bike: bike}
   end

@@ -11,9 +11,11 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterflyTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.AI
   alias BezgelorWorld.Challenge
   alias BezgelorWorld.Progress.{Achievements, Engine, ScriptedAwards}
   alias BezgelorWorld.Scripts.EverstarFlitterfly
+  alias BezgelorWorld.Zone.CreatureWander
 
   @chaser 410
   @flitterfly 28_977
@@ -111,6 +113,9 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterflyTest do
         )
 
       _ = collect_packets(300)
+      # It stays where it is until a test sends it off.
+      later = System.monotonic_time(:millisecond) + 600_000
+      Instance.update_creature(zone, fly.entity.guid, &Map.put(&1, :wander_at, later))
       {:ok, zone: zone, guid: guid, fly: fly, at: {x, y, z}}
     end
 
@@ -130,7 +135,78 @@ defmodule BezgelorWorld.Scripts.EverstarFlitterflyTest do
       Process.sleep(600)
       assert touches(zone) == 1
     end
+
+    test "one in mid-flight, 5 m from its start, is caught there and counts for Flitterfly Chaser",
+         %{zone: zone, guid: guid, fly: %{entity: %{guid: unit}}, at: {x, y, z} = home} do
+      Instance.zone_entered(zone, guid, 1415)
+      assert eventually(fn -> match?(%{unlocked: true}, record(zone, guid)) end, 5_000)
+
+      # It flies its longest way out, and rests there.
+      test = self()
+
+      Instance.update_creature(zone, unit, fn %{wander: walks} = c ->
+        away = fn {_, to, _} -> AI.distance(CreatureWander.place(walks, home, to), home) end
+        leg = walks.legs |> Enum.filter(&match?({0, _, _}, &1)) |> Enum.max_by(away)
+        send(test, {:place, CreatureWander.place(walks, home, elem(leg, 1))})
+        %{c | wander: %{walks | legs: [leg]}, wander_at: now()}
+      end)
+
+      assert_receive {:place, {px, _, pz} = place}
+      assert AI.distance(place, home) > 5.2
+
+      assert eventually(
+               fn -> match?({:idle, d} when d > 5.2, flight(zone, unit, home)) end,
+               30_000
+             )
+
+      # Whoever comes to the spot it left gets nothing.
+      far = :math.sqrt((px - x) ** 2 + (pz - z) ** 2)
+      Instance.player_moved(zone, guid, {x - (px - x) / far, y, z - (pz - z) / far}, nil)
+      Process.sleep(600)
+      refute touched?(zone)
+
+      # On its way again, it is caught where it is. (It goes back and forth without a rest until it is seen so far out.)
+      assert eventually(
+               fn ->
+                 case flight(zone, unit, home) do
+                   {:wandering, d} ->
+                     d >= 5.0
+
+                   {:idle, _d} ->
+                     Instance.update_creature(zone, unit, &%{&1 | wander_at: now()})
+                     false
+                 end
+               end,
+               30_000
+             )
+
+      Instance.player_moved(zone, guid, where(zone, unit, home), nil)
+      assert eventually(fn -> touched?(zone) end, 2_000)
+
+      assert eventually(
+               fn -> match?(%{count: 1}, challenges(zone, guid).active[@chaser]) end,
+               5_000
+             )
+
+      assert script_errors(zone) == []
+    end
   end
+
+  defp now, do: System.monotonic_time(:millisecond)
+
+  # What a flitterfly does, and how far it is from its home just now.
+  defp flight(zone, unit, home) do
+    c = creature(zone, unit, home)
+    {c.ai.state, AI.distance(position(c.entity.position), home)}
+  end
+
+  defp where(zone, unit, home), do: position(creature(zone, unit, home).entity.position)
+
+  defp creature(zone, unit, home),
+    do: zone |> creatures_of(@flitterfly, home, 12.0) |> Enum.find(&(&1.entity.guid == unit))
+
+  defp challenges(zone, guid), do: activity(zone, {:player_challenges, guid}).challenges
+  defp record(zone, guid), do: challenges(zone, guid).records[@chaser]
 
   defp position({_, _, _} = p), do: p
   defp position([x, y, z]), do: {x, y, z}

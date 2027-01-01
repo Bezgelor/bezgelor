@@ -244,11 +244,12 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     end
   end
 
-  # A point 6 units from `pad`, clear of every pad's trigger and re-arm sphere.
+  # A point 6 units from `pad`, clear of every pad's trigger and re-arm sphere; further off for a pad
+  # that is one of a row of wide triggers (the Ruins of Kel Voreth, 33528).
   defp approach(pad, pads) do
     {x, y, z} = pad.position
 
-    [
+    directions = [
       {6.0, 0.0},
       {-6.0, 0.0},
       {0.0, 6.0},
@@ -258,7 +259,8 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
       {4.3, -4.3},
       {-4.3, -4.3}
     ]
-    |> Enum.map(fn {dx, dz} -> {x + dx, y, z + dz} end)
+
+    for(times <- [1, 2, 3], {dx, dz} <- directions, do: {x + times * dx, y, z + times * dz})
     |> Enum.find(fn point ->
       Enum.all?(pads, &(distance(&1.position, point) > &1.radius + Teleporters.rearm_margin()))
     end) ||

@@ -24,6 +24,14 @@ defmodule BezgelorWorld.Loot.RulesTest do
     assert e.state == :open and e.can_loot == MapSet.new([@a, @b])
   end
 
+  test "personal: its owner alone, with no time limit, and no turn taken" do
+    {e, 3} = Rules.open({:personal, @b}, [@a, @b, @c], Map.put(@opts, :round_robin, 3))
+    assert e.state == :open and e.can_loot == MapSet.new([@b]) and e.owned_by == @b
+    assert e.ffa_at == nil and e.master == nil
+    # A drop of the group's rules belongs to nobody.
+    assert {%{owned_by: nil}, _} = Rules.open(:round_robin, [@a, @b, @c], @opts)
+  end
+
   test "round robin: members take turns, then it is free for all" do
     {e1, 1} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, 0))
     {e2, 2} = Rules.open(:round_robin, [@a, @b, @c], Map.put(@opts, :round_robin, 1))

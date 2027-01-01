@@ -359,7 +359,7 @@ defmodule BezgelorWorld.Zone.AppearanceTest do
 
       sent = collect_until(:owner, &match?({:server_unlock_vanity_pet, _}, &1))
       assert sent |> from(:server_item_add) |> ops() ==
-               [:server_item_add, :server_spell_update, :server_unlock_vanity_pet]
+               [:server_item_add, :server_spell_update, :server_ability_book, :server_unlock_vanity_pet]
       assert Collections.get_character_pets(character.id) == [@pet_spell]
       assert BezgelorProtocol.AbilityPackets.pet_abilities(character_map(character)) == [@pet_base]
 

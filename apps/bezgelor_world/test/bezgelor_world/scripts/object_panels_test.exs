@@ -145,7 +145,9 @@ defmodule BezgelorWorld.Scripts.ObjectPanelsTest do
       # God-Bone: "this massive femur".
       40_639 => "blade",
       40_640 => "Mechari",
-      40_646 => "femur"
+      40_646 => "femur",
+      # The EDP Operation Manual: "activate the stations in the following sequence".
+      33_451 => "stations"
     }
 
     for p <- ObjectPanels.all() do

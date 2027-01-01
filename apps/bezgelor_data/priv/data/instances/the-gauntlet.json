@@ -1208,6 +1208,426 @@
    "faction2": 219,
    "role": "boss",
    "encounter": "shock_king"
+  },
+  {
+   "id": "p0-23",
+   "creature_id": 22494,
+   "name": "Shuttle Airlock Door",
+   "position": [
+    529.1,
+    0.02,
+    -507.98
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door between the Suspicious Shuttle's room and its airlock, where objective 1818 gathers the group (WorldLocation2 38909, 6 m past it): prop 433, PRP_Shiphand_Door_Airlock_000, of the shuttle's layout STR_Ship_ShipHand_Shuttle_000 (.2.dgn, placed by Map/ShiphandGauntlet as prop 3020032; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 48585 \"Shuttle Airlock Door\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player. Open from the start: designed (when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 1859723859200,
+   "open": true
+  },
+  {
+   "id": "p0-24",
+   "creature_id": 22494,
+   "name": "Shuttle Airlock Door",
+   "position": [
+    529.13,
+    0.01,
+    -507.8
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "The door between the Suspicious Shuttle's room and its airlock, where objective 1818 gathers the group (WorldLocation2 38909, 6 m past it): prop 489, PRP_Shiphand_Door_Airlock_000, of the shuttle's layout STR_Ship_ShipHand_Shuttle_000 (.2.dgn, placed by Map/ShiphandGauntlet as prop 3020032; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Guess: the unit, Creature2 22494 \"Shiphand Door - W1232\": the mission's own row, 48585 \"Shuttle Airlock Door\", has the same display 24764 but the animation prerequisite 4106 (level < 1), which the client draws shut for every player. Open from the start: designed (when retail opened it is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2100242027776,
+   "open": true
+  },
+  {
+   "id": "p0-25",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1007.3,
+    2.67,
+    1118.49
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8862, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 38062003197187,
+   "open": true
+  },
+  {
+   "id": "p0-26",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1007.32,
+    2.67,
+    1081.66
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7697, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 33058366297347,
+   "open": true
+  },
+  {
+   "id": "p0-27",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1006.82,
+    0.0,
+    1046.1
+   ],
+   "yaw": -180.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7694, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 33045481395459,
+   "open": true
+  },
+  {
+   "id": "p0-28",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1003.65,
+    0.48,
+    1007.57
+   ],
+   "yaw": 58.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7630, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 32770603488515,
+   "open": true
+  },
+  {
+   "id": "p0-29",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1030.78,
+    0.0,
+    967.38
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7261, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 31185760556291,
+   "open": true
+  },
+  {
+   "id": "p0-30",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1035.68,
+    0.0,
+    963.69
+   ],
+   "yaw": 146.8,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7314, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 31413393822979,
+   "open": true
+  },
+  {
+   "id": "p0-31",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1007.35,
+    0.48,
+    925.03
+   ],
+   "yaw": 0.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 6961, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 29897270367491,
+   "open": true
+  },
+  {
+   "id": "p0-32",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1009.95,
+    0.48,
+    838.61
+   ],
+   "yaw": -112.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8583, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 36863707321603,
+   "open": true
+  },
+  {
+   "id": "p0-33",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1066.36,
+    2.61,
+    967.44
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7374, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 31671091860739,
+   "open": true
+  },
+  {
+   "id": "p0-34",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -953.79,
+    0.0,
+    966.94
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7435, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 31933084865795,
+   "open": true
+  },
+  {
+   "id": "p0-35",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -984.7,
+    0.0,
+    963.93
+   ],
+   "yaw": 155.7,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 7626, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 32753423619331,
+   "open": true
+  },
+  {
+   "id": "p0-36",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -997.4,
+    1.5,
+    898.15
+   ],
+   "yaw": -0.2,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8045, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 34553014916355,
+   "open": true
+  },
+  {
+   "id": "p0-37",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1016.98,
+    1.5,
+    898.11
+   ],
+   "yaw": 179.3,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8046, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 34557309883651,
+   "open": true
+  },
+  {
+   "id": "p0-38",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -962.96,
+    5.3,
+    1003.51
+   ],
+   "yaw": -91.5,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8073, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 34673274000643,
+   "open": true
+  },
+  {
+   "id": "p0-39",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -972.88,
+    5.3,
+    1003.55
+   ],
+   "yaw": -118.9,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8075, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 34681863935235,
+   "open": true
+  },
+  {
+   "id": "p0-40",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1016.43,
+    1.5,
+    863.75
+   ],
+   "yaw": 179.3,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8217, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 35291749291267,
+   "open": true
+  },
+  {
+   "id": "p0-41",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -997.83,
+    1.5,
+    863.91
+   ],
+   "yaw": -0.2,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 8218, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 35296044258563,
+   "open": true
+  },
+  {
+   "id": "p0-42",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -956.08,
+    6.04,
+    1139.15
+   ],
+   "yaw": -90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 9177, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 39414917895427,
+   "open": true
+  },
+  {
+   "id": "p0-43",
+   "creature_id": 48512,
+   "name": "Fence Gate",
+   "position": [
+    -1058.01,
+    6.04,
+    1139.73
+   ],
+   "yaw": 90.0,
+   "phase": 0,
+   "provenance": "derived",
+   "basis": "A gate of the arena ship: prop 9179, PRP_Fence_ProtostarSpaceGeneric_011, of the layout STR_Shiphands_Custom_000 (.5.dgn, placed by Map/ShiphandGauntlet as prop 3020035; position and rotation: derived), bound by ActivePropId ((prop << 32) | placement), since the client keeps an unbound door prop shut (issue 2720). Creature2 48512 \"Fence Gate - W2183 - Shiphand Gauntlet\" (CreationTypeEnum 4, display 28548, the prop's model: derived). Open from the start: designed (which step opened which gate is not in the data)",
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "display_info": 28548,
+   "active_prop_id": 39423507830019,
+   "open": true
   }
  ],
  "encounters": [
@@ -1223,7 +1643,7 @@
    "basis": "Creature2 48554 Shock King; archived page shock-king-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/shock-king-134 (health 82094, 42 Superior, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20211018/http://www.jabbithole.com/npcs/shock-king-134-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20211018). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/shock-king-134 (health 82094, 42 Superior, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20211018/http://www.jabbithole.com/npcs/shock-king-134-veteran (health 117596, 50 Superior, last seen in Drop 5, snapshot 20211018). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1310,7 +1730,7 @@
      "tuning": {
       "normal": {
        "health": 82094,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 117596
@@ -1333,7 +1753,7 @@
    "basis": "Creature2 48557 Slice; archived page slice-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/slice-134 (health 65807-94265, 50 Challenger, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20220123/http://www.jabbithole.com/npcs/slice-134-veteran (health 94265, 50 Challenger, last seen in Drop 5, snapshot 20220123). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/slice-134 (health 65807-94265, 50 Challenger, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20220123/http://www.jabbithole.com/npcs/slice-134-veteran (health 94265, 50 Challenger, last seen in Drop 5, snapshot 20220123). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1360,7 +1780,7 @@
         "linger_ms": 12300,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 51329 \"Storm of Vengeance\" ([TELEGRAPH](ct) Humanoid 2H Sword (Boss) (Air - DPS) - Storm of Vengea): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of slice-134 (reference); the order and the timing are ours (guess)"
@@ -1377,7 +1797,7 @@
         "linger_ms": 8800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 50007 \"Tempest Strike\" ([TELEGRAPH](ct) Humanoid 2H Sword (Air - DPS) - Tempest Strike - GTAE ): cast 4.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of slice-134 (reference); the order and the timing are ours (guess)"
@@ -1404,7 +1824,7 @@
      "tuning": {
       "normal": {
        "health": 65807,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 94265
@@ -1427,7 +1847,7 @@
    "basis": "Creature2 48558 Dice; archived page dice-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134 (health 55284-79191, 50 Grunt, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134-veteran (health 79191, 50 Grunt, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134 (health 55284-79191, 50 Grunt, last seen in Drop 5, snapshot 20170622); http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/dice-134-veteran (health 79191, 50 Grunt, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1464,7 +1884,7 @@
         "linger_ms": 8800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 50007 \"Tempest Strike\" ([TELEGRAPH](ct) Humanoid 2H Sword (Air - DPS) - Tempest Strike - GTAE ): cast 4.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of dice-134 (reference); the order and the timing are ours (guess)"
@@ -1481,7 +1901,7 @@
         "linger_ms": 12300,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 51329 \"Storm of Vengeance\" ([TELEGRAPH](ct) Humanoid 2H Sword (Boss) (Air - DPS) - Storm of Vengea): cast 5.8 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of dice-134 (reference); the order and the timing are ours (guess)"
@@ -1498,7 +1918,7 @@
      "tuning": {
       "normal": {
        "health": 55284,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       },
       "veteran": {
        "health": 79191
@@ -1521,7 +1941,7 @@
    "basis": "Creature2 48588 \"Bonebreaker\" Zoragg; archived page bonebreaker-zoragg-134",
    "script": {
     "provenance": "guess",
-    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/bonebreaker-zoragg-134 (health 33907, 42 Minion, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is the dungeons' 0.08 (guess, designed-values.md)",
+    "basis": "http://web.archive.org/web/20170622/http://www.jabbithole.com/npcs/bonebreaker-zoragg-134 (health 33907, 42 Minion, last seen in Drop 5, snapshot 20170622). Abilities: the archived page lists them (reference), the client tables give each spell's numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py). Health is the page's (reference); the damage scale is 1.0, the retail formula unscaled (the dungeons' 0.08 was a bot-simulator stopgap, GitHub #169)",
     "encounter": {
      "leash_range": 70.0,
      "auto_attack": true,
@@ -1558,7 +1978,7 @@
      "tuning": {
       "normal": {
        "health": 33907,
-       "damage_scale": 0.08
+       "damage_scale": 1.0
       }
      }
     }
@@ -1572,7 +1992,7 @@
   "provenance": "guess",
   "basis": "Designed rooms (tools/research/the_gauntlet.py): see public_event_expeditions.json phase_on",
   "counts": {
-   "0": 22,
+   "0": 43,
    "1": 2,
    "2": 3,
    "3": 3,
@@ -1722,7 +2142,7 @@
         "linger_ms": 2800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 36414 \"Snap Trap\" ([TELEGRAPH](ct) Chompacabra (Base - DPS) - Snap Trap - GTAE - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of chompers-134 (reference); the order and the timing are ours (guess)"
@@ -1778,7 +2198,7 @@
         "linger_ms": 2800,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 36414 \"Snap Trap\" ([TELEGRAPH](ct) Chompacabra (Base - DPS) - Snap Trap - GTAE - Tier 1): cast 0.0 s, cooldown 0 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of spud-134 (reference); the order and the timing are ours (guess)"
@@ -1932,7 +2352,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of pistolier-jakra-134 (reference); the order and the timing are ours (guess)"
@@ -2076,7 +2496,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of gunslinger-zynri-134 (reference); the order and the timing are ours (guess)"
@@ -2220,7 +2640,7 @@
         "linger_ms": 4935,
         "faction": 691,
         "level": 42,
-        "damage_scale": 0.08
+        "damage_scale": 1.0
        },
        "provenance": "guess",
        "basis": "Spell4 54827 \"Wild Barrage\" ([TELEGRAPH](ct) Humanoid Pistols (Shared) - Wild Barrage - Prog - Tier): cast 0.0 s, cooldown 7 s, ground-targeted: an invisible caster on the player (derived); listed on the archived page of darkspur-bandit-134 (reference); the order and the timing are ours (guess)"

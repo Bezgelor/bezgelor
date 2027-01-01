@@ -109,7 +109,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     HousingPlugs,
     Instance,
     InstanceSupervisor,
-    OutfitAuras
+    OutfitAuras,
+    PlayerChallenges
   }
 
   @open 625
@@ -428,6 +429,97 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
 
     signal.(48_559)
     assert wait_until(fn -> running(key, guid, @hooch).count == 22 end, 2_000)
+  end
+
+  test "the Moonshiner Cabin: every station pressed through the client's window counts, also twice in a row (report 3630)",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "261", "2"], state)
+    stations = [@spigot, 48_559, 39_158, 48_562, 48_563]
+
+    assert wait_until(
+             fn -> Enum.all?([@vat | stations], &(length(units(key, &1)) == 1)) end,
+             5_000
+           )
+
+    [vat] = units(key, @vat)
+    {x, y, z} = position(vat)
+    Instance.player_moved(key, guid, {x, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @hooch) end, 3_000)
+    Process.sleep(450)
+    Instance.player_moved(key, guid, {x, y + 1.5, z}, nil)
+    Process.sleep(450)
+    Instance.player_moved(key, guid, {x, y, z}, nil)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @hooch)) end, 3_000)
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @hooch, 19})
+
+    # The Spigot and the Bucket have plain spells; the other three open the client's window.
+    press_station(key, guid, @spigot)
+    assert wait_until(fn -> running(key, guid, @hooch).count == 21 end, 4_000)
+    press_station(key, guid, 48_559)
+    assert wait_until(fn -> running(key, guid, @hooch).count == 22 end, 5_000)
+
+    # The Still, then the four prompts: the same station again, both others, and the last one twice.
+    for {station, prompted, count} <- [
+          {39_158, 39_158, 23},
+          {39_158, 48_562, 24},
+          {48_562, 48_563, 25},
+          {48_563, 48_563, 26}
+        ] do
+      pass_window(key, guid, station)
+
+      assert wait_until(fn -> running(key, guid, @hooch).count == count end, 3_000),
+             "#{station} did not count to #{count}: #{inspect(running(key, guid, @hooch))}"
+
+      assert Map.has_key?(script_state(key, "HoochVat").prompt, guid)
+      prompt(key, guid, prompted)
+    end
+
+    pass_window(key, guid, 48_563)
+    assert wait_until(fn -> running(key, guid, @hooch) == nil end, 3_000)
+    assert completed?(key, guid, @hooch)
+  end
+
+  # The player walks up to the plot's only unit of `station` and uses it; the unit's guid.
+  defp press_station(key, guid, station) do
+    [unit] = units(key, station)
+    {x, y, z} = position(unit)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    refute hidden?(key, guid, unit), "#{station} is out of the player's view"
+    spent = Map.get(zone_state(key).player_info[guid], :hidden_units, MapSet.new())
+    refute unit.entity.guid in spent, "#{station} is taken for used up"
+    flush_spell_starts()
+    Instance.activate_unit(key, guid, unit.entity.guid, :cast, 1)
+    unit.entity.guid
+  end
+
+  # Used, and its window passed as the client answers it: started (3), then succeeded (1).
+  defp pass_window(key, guid, station) do
+    target = press_station(key, guid, station)
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_spell_start, bin}} ->
+        %{server_unique_id: cast_id, primary_target_id: ^target} = SpellPacketDecode.start(bin)
+        Instance.client_side_interaction(key, guid, cast_id, 3)
+        Instance.client_side_interaction(key, guid, cast_id, 1)
+    after
+      3_000 -> flunk("no ServerSpellStart at #{station}")
+    end
+  end
+
+  # The unit the brew asks for next, chosen by the test instead of at random.
+  defp prompt(key, guid, station) do
+    in_zone(key, fn state ->
+      update_in(state, [Access.key(:scripts), Access.key(:instances)], fn instances ->
+        Map.new(instances, fn
+          {k, %{state: %{prompt: %{^guid => _}} = s} = i} -> {k, %{i | state: put_in(s.prompt[guid], station)}}
+          other -> other
+        end)
+      end)
+    end)
+
+    assert script_state(key, "HoochVat").prompt[guid] == station
   end
 
   test "the Whirlwind: its funnel launches a player, and a crystal touched starts and counts Rider on the Storm",
@@ -955,8 +1047,8 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
 
     assert wait_until(fn -> has_aura?(key, guid, ShinyVindChase.incense_spell()) end, 3_000)
 
-    # Run into one: it counts and is gone.
-    [first | _] = units(key, @vind)
+    # Run into one: it counts and is gone. (The nearest: one that is passed on the way to another counts too.)
+    first = nearest_vind(key, incense)
     Instance.player_moved(key, guid, position(first), nil)
     assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @vind_chase)) end, 3_000)
     assert wait_until(fn -> length(units(key, @vind)) == length(spots) - 1 end, 3_000)
@@ -964,7 +1056,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
 
     # Without the spell the vinds are out of the player's sight, and one run into counts nothing.
     {:ok, _} = Instance.clear_auras(key, guid)
-    [second | _] = units(key, @vind)
+    second = nearest_vind(key, incense)
     assert wait_until(fn -> hidden?(key, guid, second) end, 3_000)
     Instance.player_moved(key, guid, position(second), nil)
     Process.sleep(600)
@@ -981,6 +1073,15 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     # No one runs it any more: the vinds go.
     :ok = Instance.activity(key, {:challenge, guid, :abandon, @vind_chase, 1})
     assert wait_until(fn -> units(key, @vind) == [] end, 3_000)
+  end
+
+  defp nearest_vind(key, incense) do
+    {x, _, z} = position(incense)
+
+    Enum.min_by(units(key, @vind), fn vind ->
+      {vx, _, vz} = position(vind)
+      :math.pow(vx - x, 2) + :math.pow(vz - z, 2)
+    end)
   end
 
   defp use_incense(key, guid),
@@ -1417,6 +1518,35 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
            )
   end
 
+  # A Jabbit needs one break: the jump that starts the run releases it.
+  test "Intercept the Ikthians: a Jabbit released by the very jump that starts the run counts", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "3", "357"], state)
+    assert wait_until(fn -> length(units(key, InterceptTheIkthians.controller())) == 1 end, 5_000)
+    assert wait_until(fn -> abducted(key) != nil end, 6_000)
+    [%{entity: %{guid: unit}}] = units(key, InterceptTheIkthians.controller())
+    %{3 => %{area: area}} = HousingPlugs.challenge_plots(zone_state(key))
+    {i, _slot} = abducted(key)
+    down_since = System.monotonic_time(:millisecond) - InterceptTheIkthians.reach_ms() - 100
+
+    script_states(key, unit, fn s ->
+      update_in(s.slots[i], &%{&1 | kind: 42_306, beam_at: down_since})
+    end)
+
+    {x, y, z} = PlugChallenges.place(Enum.at(InterceptTheIkthians.spots(), i), area)
+    assert running(key, guid, @ikthians) == nil
+    Instance.player_moved(key, guid, {x + 0.5, y + 1.0, z}, nil)
+    assert wait_until(fn -> running(key, guid, @ikthians) != nil end, 2_000)
+    assert slot_state(key, i).phase == :released
+
+    assert soon?(fn -> match?(%{count: 1}, running(key, guid, @ikthians)) end, 1_000),
+           "the Jabbit released by the jump that started the run did not count"
+  end
+
   # Did a chat line (ServerChat) reach the player within `timeout` ms?
   defp chat_sent?(timeout) do
     receive do
@@ -1530,6 +1660,60 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Instance.client_side_interaction(key, guid, cast_id, 3)
     Instance.client_side_interaction(key, guid, cast_id, 1)
     assert wait_until(fn -> length(units(key, 42_349)) == 1 end, 2_000)
+  end
+
+  test "Dump Diving: a pile whose diver climbed out by themself and into another has nothing more to do with them",
+       %{
+         owner: owner,
+         state: state
+       } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "345", "2"], state)
+    assert wait_until(fn -> length(units(key, 42_276)) == 1 end, 5_000)
+    %{1 => %{area: area}} = HousingPlugs.challenge_plots(zone_state(key))
+    [first] = units(key, 42_276)
+    [second] = units(key, 42_371)
+    {x, y, z} = position(first)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> running(key, guid, @dump) != nil end, 3_000)
+
+    # Out of the first pile without an answer to its minigame, and into the second, of the same minigame.
+    _ = dive(key, guid, first, 42_745)
+    vehicle = fn -> zone_state(key).player_info[guid].vehicle end
+    %{guid: seat, ride: ride} = vehicle.()
+
+    send(
+      GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))),
+      {:vehicle_ride_over, guid, seat, ride}
+    )
+
+    assert wait_until(fn -> vehicle.() == nil end, 2_000)
+    {x, y, z} = position(second)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    cast_id = dive(key, guid, second, 42_745)
+
+    # The first one's time is up: they stay in the second.
+    trigger_on(key, first.entity.guid, :on_timer, [{:eject, guid}, nil])
+
+    assert match?(%{guid: seat} when seat == second.entity.guid, vehicle.()),
+           "the first pile threw them out of the second"
+
+    # The minigame passed: one treasure, the second pile's.
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+    assert wait_until(fn -> units(key, 42_349) != [] end, 2_000)
+    Process.sleep(300)
+    assert [treasure] = units(key, 42_349), "each pile threw out a treasure"
+    {tx, _, tz} = position(treasure)
+    {lx, _, lz} = PlugChallenges.place(DumpDiving.pile(42_371).lies, area)
+    assert abs(tx - lx) < 0.01 and abs(tz - lz) < 0.01
+  end
+
+  # A hook of the scripts of unit `unit`.
+  defp trigger_on(key, unit, hook, args) do
+    for {{:creature, ^unit, _} = id, _} <- zone_state(key).scripts.instances,
+        do: Instance.scripts(key, {:trigger, id, hook, args})
   end
 
   # The player boards a pile ("Enter The Pile!") and its "Search for Treasure" opens: the cast id
@@ -1941,6 +2125,92 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
            )
   end
 
+  # Two players who run it on one plot: the patches lie at the same eight places.
+  test "Heart and Souls: a player's patches of dirt are theirs alone", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "348", "2"], state)
+    ids = [HeartAndSouls.crypt() | HeartAndSouls.gravestones()]
+    assert wait_until(fn -> Enum.all?(ids, &(length(units(key, &1)) == 1)) end, 5_000)
+    friend = joins(key, owner)
+
+    for player <- [guid, friend] do
+      [crypt] = units(key, HeartAndSouls.crypt())
+      {x, y, z} = position(crypt)
+      Instance.player_moved(key, player, {x + 1.0, y, z}, nil)
+      assert wait_until(fn -> unlocked?(key, player, @souls) end, 3_000)
+      use_unit(key, player, crypt)
+      assert wait_until(fn -> has_aura?(key, player, HeartAndSouls.grave_tag()) end, 5_000)
+    end
+
+    [mine, theirs] =
+      for player <- [guid, friend] do
+        known = guids(alive_units(key, HeartAndSouls.dirt()))
+        [grave] = units(key, 46_503)
+        use_unit(key, player, grave)
+        assert wait_until(fn -> has_aura?(key, player, HeartAndSouls.dirt_tag()) end, 5_000)
+        for p <- alive_units(key, HeartAndSouls.dirt()), p.entity.guid not in known, do: p
+      end
+
+    assert length(mine) == HeartAndSouls.dig_count() and
+             length(theirs) == HeartAndSouls.dig_count()
+
+    shown? = &BezgelorProtocol.CreatureView.shown_to?(&1, &2)
+
+    for {patches, whose, other} <- [{mine, guid, friend}, {theirs, friend, guid}], p <- patches do
+      assert shown?.(p, whose)
+      refute shown?.(p, other), "a patch of one player's is shown to the other"
+    end
+
+    # A dig of the owner's takes none of the friend's.
+    [patch | _] = mine
+    dig(key, guid, patch)
+
+    assert wait_until(
+             fn -> patch.entity.guid not in guids(alive_units(key, HeartAndSouls.dirt())) end,
+             3_000
+           )
+
+    assert guids(theirs) -- guids(alive_units(key, HeartAndSouls.dirt())) == []
+  end
+
+  # A second player in the residence, at its owner's place: their unit.
+  defp joins(key, owner) do
+    {:ok, friend} =
+      Characters.create_character(owner.account_id, %{
+        realm_id: owner.realm_id,
+        name: "Friend#{System.unique_integer([:positive])}",
+        sex: 0,
+        race: 1,
+        class: 1,
+        faction_id: 166,
+        level: 20,
+        world_id: @open,
+        world_zone_id: 0
+      })
+
+    friend = Characters.get_character(friend.id)
+    at = zone_state(key).entities[player(key)].position
+
+    entity = %BezgelorCore.Entity{
+      guid: BezgelorCore.EntityId.player(friend.id),
+      type: :player,
+      name: friend.name,
+      level: friend.level,
+      position: at,
+      rotation: {0.0, 0.0, 0.0},
+      health: 5_000,
+      max_health: 5_000
+    }
+
+    connection = spawn_link(fn -> Process.sleep(:infinity) end)
+    :ok = Instance.enter(key, entity, friend, connection)
+    entity.guid
+  end
+
   test "the Anti-Air Defense Tower: the pad takes a player up, a Rocket Launcher starts Steamglider Flurry, the gliders come and one shot down counts",
        %{owner: owner, state: state} do
     {state, key} = at_home(state, owner)
@@ -2007,6 +2277,17 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @flurry)) end, 2_000)
     assert zone_state(key).player_info[guid].character.total_xp == xp
 
+    # The gliders shot down, by the script log. It keeps the zone's last 100 actions, a few seconds of them, so it is
+    # read as they fall and not once at the end.
+    shot_down = fn ->
+      for %{action: {:challenge, ^guid, {:advance, 1}, @flurry}} = entry <-
+            Instance.scripts(key, :log),
+          do: entry
+    end
+
+    first = shot_down.()
+    assert length(first) == 1
+
     assert wait_until(
              fn -> length(alive_units(key, SteamgliderFlurry.ivory())) == n end,
              SteamgliderFlurry.ivory_respawn_ms() + 2_000
@@ -2044,13 +2325,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
              5_000
            )
 
-    Process.sleep(4_000)
-
     shot =
-      Enum.count(
-        Instance.scripts(key, :log),
-        &match?(%{action: {:challenge, ^guid, {:advance, 1}, @flurry}}, &1)
-      )
+      Enum.reduce(1..8, first, fn _, seen ->
+        Process.sleep(500)
+        Enum.uniq(seen ++ shot_down.())
+      end)
+      |> length()
 
     assert running(key, guid, @flurry).count == shot
 
@@ -3643,6 +3923,138 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert units(key, SuperBrawl.center_ring()) == []
   end
 
+  # -- two plugs of one kind on a residence: a run belongs to the plot it began on --------------------------
+
+  # Plug `plug` on the plots 1 and 6, each with its unit `id`: `{state, key, guid, [{area, unit}]}`.
+  defp two_plugs(state, owner, plug, id) do
+    {state, key} = at_home(state, owner)
+    for plot <- [1, 6], do: Commands.run(["plug", "#{plot}", "#{plug}"], state)
+    assert wait_until(fn -> length(units(key, id)) == 2 end, 5_000)
+    plots = HousingPlugs.challenge_plots(zone_state(key))
+
+    places =
+      for plot <- [1, 6] do
+        area = plots[plot].area
+        {area, Enum.find(units(key, id), &PlugChallenges.inside?(area, position(&1)))}
+      end
+
+    {state, key, player(key), places}
+  end
+
+  # The script's state of a unit.
+  defp state_of(key, unit) do
+    Enum.find_value(zone_state(key).scripts.instances, fn
+      {{:creature, guid, _}, %{state: state}} when guid == unit.entity.guid -> {:state, state}
+      _ -> nil
+    end)
+    |> elem(1)
+  end
+
+  # The 10 s the challenge gives to come back to its plot run.
+  defp leaving?(key, guid, id), do: running(key, guid, id).area_fail_at != nil
+
+  test "two Boxing Gyms: a brawl stays in the one it began in, and the other one's ring is off its plot",
+       %{
+         owner: owner,
+         state: state
+       } do
+    {_state, key, guid, [{one, pappi}, {two, other}]} =
+      two_plugs(state, owner, 521, SuperBrawl.pappi())
+
+    stand(key, guid, one, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> unlocked?(key, guid, @brawl) end, 3_000)
+    use_unit(key, guid, pappi)
+    assert wait_until(fn -> running(key, guid, @brawl) != nil end, 5_000)
+    stand(key, guid, one, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> boxers(key) != [] end, 3_000)
+
+    # Over to the other ring: no second brawl there, and the run's time to come back runs.
+    stand(key, guid, two, {0.5, 1.5, 0.0})
+
+    assert soon?(fn -> leaving?(key, guid, @brawl) end, 3_000),
+           "the other gym is taken for the run's own plot"
+
+    use_unit(key, guid, other)
+    stand(key, guid, two, {0.5, 1.5, 0.0})
+    Process.sleep(4 * SuperBrawl.watch_ms())
+    assert state_of(key, other) == nil, "a second brawl runs in the other gym"
+    assert Enum.all?(boxers(key), &(not PlugChallenges.inside?(two, position(&1))))
+
+    # A final opponent beaten from here (Golrath, whom the challenge itself counts) is none of the run's.
+    beaten = fn ->
+      golrath = %BezgelorCore.Entity{creature_id: 65_149, level: 50}
+
+      after_it =
+        PlayerChallenges.killed(zone_state(key), [guid], golrath, fn state, _ -> state end)
+
+      PlayerChallenges.running(after_it, guid, @brawl) == nil
+    end
+
+    refute beaten.(), "a knock-out in the other gym completed this one's brawl"
+
+    # Back in time: the same brawl goes on.
+    stand(key, guid, one, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> not leaving?(key, guid, @brawl) end, 3_000)
+    assert beaten.()
+    assert %{beaten: 0, out?: true} = state_of(key, pappi)
+
+    # Not back in time: it fails, and the next one is the other gym's.
+    stand(key, guid, two, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> running(key, guid, @brawl) == nil end, 14_000)
+    assert wait_until(fn -> state_of(key, pappi) == nil end, 2_000)
+    Instance.activity(key, {:challenge, guid, :clear_cooldown, @brawl, 1})
+    use_unit(key, guid, other)
+    assert wait_until(fn -> running(key, guid, @brawl) != nil end, 5_000)
+    assert wait_until(fn -> state_of(key, other) != nil end, 2_000)
+    assert state_of(key, pappi) == nil
+  end
+
+  test "two Trench Battlefields of one faction: an assault runs on the plot it began on alone", %{
+    owner: owner,
+    state: state
+  } do
+    {_state, key, guid, [{one, control}, {two, other}]} = two_plugs(state, owner, 365, @control)
+    stand(key, guid, one, {0.0, 1.0, 0.0})
+    assert wait_until(fn -> unlocked?(key, guid, @trench) end, 3_000)
+    use_unit(key, guid, control)
+    assert wait_until(fn -> running(key, guid, @trench) != nil end, 5_000)
+    assert wait_until(fn -> state_of(key, control) != nil end, 2_000)
+
+    stand(key, guid, two, {0.0, 1.0, 0.0})
+
+    assert soon?(fn -> leaving?(key, guid, @trench) end, 3_000),
+           "the other trench is taken for the run's own plot"
+
+    Process.sleep(4 * TrenchBattlefield.watch_ms())
+    assert state_of(key, other) == nil, "a second assault runs on the other plot"
+    assert state_of(key, control) != nil
+  end
+
+  # What a pile of the other dump throws out is that plot's.
+  test "two Garbage Dumps: a treasure of one does not count for a run of the other", %{
+    owner: owner,
+    state: state
+  } do
+    {_state, key, guid, [{_one, pile}, {_two, other}]} = two_plugs(state, owner, 345, 42_276)
+    {x, y, z} = position(pile)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> running(key, guid, @dump) != nil end, 3_000)
+
+    {x, y, z} = position(other)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    cast_id = dive(key, guid, other, 42_745)
+    Instance.client_side_interaction(key, guid, cast_id, 3)
+    Instance.client_side_interaction(key, guid, cast_id, 1)
+
+    assert soon?(fn -> length(units(key, 42_349)) == 1 end, 2_000),
+           "no treasure: the other dump's pile runs the challenge"
+
+    [treasure] = units(key, 42_349)
+    kill(key, guid, treasure.entity.guid)
+    Process.sleep(300)
+    assert match?(%{count: 0}, running(key, guid, @dump)), "the other dump's treasure counted"
+  end
+
   test "the Boxing Gym: the ropes throw back who touches them, and leave an opponent open to more damage", %{
     owner: owner,
     state: state
@@ -3922,5 +4334,198 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
       {{:creature, ^unit, _}, %{state: s}} -> s
       _ -> nil
     end)
+  end
+
+  # -- started without the unit, off the plot and back, taken away in the middle, two of a kind -------------------
+
+  # A plug on a plot (and facing, where its scenery asks for one), the unit whose use starts its challenge, and that
+  # challenge. (Evasive Maneuvers starts on a platform: below.)
+  @started_by_a_unit [
+    {"Gold Grab", ["6", "283"], @detonator, @gold_grab},
+    {"When Cubigs Fly", ["4", "141"], @feeder, @cubigs},
+    {"Ice Anomalies", ["1", "366", "2"], @scanner, @anomalies},
+    {"Grounding the Storm", ["3", "349"], @container, @storm},
+    {"Shiny Vind Chase", ["1", "344", "2"], @incense, @vind_chase},
+    {"That's the Spirit!", ["5", "128"], @zapper, @spirits},
+    {"Heart and Souls", ["1", "348", "2"], HeartAndSouls.crypt(), @souls},
+    {"Steamglider Flurry", ["2", "193"], SteamgliderFlurry.launcher(), @flurry},
+    {"Give 'Em the Boot", ["2", "515"], GiveEmTheBoot.box(), @boot},
+    {"Tower Defender", ["1", "220", "2"], TowerDefender.book(), @defender},
+    {"Making It Snow", ["2", "529"], MakingItSnow.translocator(), @snow}
+  ]
+
+  for {name, args, unit, id} <- @started_by_a_unit do
+    test "#{name}: the client's Start button brings what the use of its unit does", %{owner: owner, state: state} do
+      {key, guid} = plug_by(state, owner, unquote(args), unquote(unit))
+      refute brought?(key, guid, unquote(id))
+      press_start(key, guid, unquote(id))
+      assert running(key, guid, unquote(id)) != nil
+      assert wait_until(fn -> brought?(key, guid, unquote(id)) end, 3_000), "the challenge runs with nothing to do in it"
+    end
+  end
+
+  # What the use of the start unit brings.
+  defp brought?(key, _guid, @gold_grab), do: Enum.any?(units(key, @mine_spot), &unit_state(key, &1.entity.guid).blasting)
+  defp brought?(key, _guid, @cubigs), do: units(key, @bigpig) != []
+  defp brought?(key, _guid, @anomalies), do: units(key, @anomaly) != []
+  defp brought?(key, _guid, @storm), do: script_state(key, "ElectrostaticContainer").storm_from != nil
+  defp brought?(key, _guid, @vind_chase), do: units(key, @vind) != []
+  defp brought?(key, guid, @spirits), do: has_aura?(key, guid, ThatsTheSpirit.equipped())
+  defp brought?(key, guid, @souls), do: has_aura?(key, guid, HeartAndSouls.grave_tag())
+  defp brought?(key, guid, @flurry), do: has_aura?(key, guid, SteamgliderFlurry.equipped())
+  defp brought?(key, guid, @boot), do: has_aura?(key, guid, GiveEmTheBoot.kicks())
+  defp brought?(key, guid, @defender), do: has_aura?(key, guid, TowerDefender.powers())
+  defp brought?(key, guid, @snow), do: has_aura?(key, guid, MakingItSnow.device())
+
+  # A plug (`!house plug`'s words) put up, and the player beside its start unit with the challenge unlocked: `{key, guid}`.
+  defp plug_by(state, owner, args, unit) do
+    {state, key} = at_home(state, owner)
+    {_reply, _state} = Commands.run(["plug" | args], state)
+    assert wait_until(fn -> units(key, unit) != [] end, 5_000)
+    guid = player(key)
+    beside(key, guid, unit)
+    [index | _] = args
+    %{challenges: [id | _]} = HousingPlugs.challenge_plots(zone_state(key))[String.to_integer(index)]
+    assert wait_until(fn -> unlocked?(key, guid, id) end, 3_000)
+    {key, guid}
+  end
+
+  defp beside(key, guid, unit) do
+    {x, y, z} = position(hd(units(key, unit)))
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+  end
+
+  # The client's Start (and Retry) button of the challenge log.
+  defp press_start(key, guid, id),
+    do: Instance.activity(key, guid, {:challenge, %{challenge_id: id, choice: :activate}})
+
+  # `!house unplug`, by the owner from inside.
+  defp unplug(key, owner, plot) do
+    {_, _} = Commands.run(["unplug", "#{plot}"], in_house(key, owner))
+    assert wait_until(fn -> not is_map_key(zone_state(key).housing[:challenge_units], plot) end, 5_000)
+  end
+
+  # The owner's session, in the residence.
+  defp in_house({world, instance} = key, owner),
+    do: %Connection{
+      connection_type: :world,
+      state: :authenticated,
+      buffer: <<>>,
+      session_data: %{
+        character: owner,
+        character_name: owner.name,
+        account_id: owner.account_id,
+        world_id: world,
+        instance_id: instance,
+        zone_key: key,
+        entity_guid: player(key)
+      }
+    }
+
+  # Off plot `area`, on no other.
+  defp step_off(key, guid, area),
+    do: Instance.player_moved(key, guid, {area.x_max + 6.0, area.y, area.z_max + 6.0}, nil)
+
+  test "Evasive Maneuvers by the Start button: the clock runs from the start of the sequence, and Retry begins another", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area} = hazard_course(state, owner)
+    to_platform(key, guid, area)
+    assert wait_until(fn -> unlocked?(key, guid, @evasive) end, 3_000)
+    press_start(key, guid, @evasive)
+    assert %{deadline: early} = running(key, guid, @evasive)
+    assert wait_until(fn -> script_state(key, "HazardTrainingConsole").run != nil end, 1_000)
+    Process.sleep(1_200)
+    hazard_step(key, &(&1 == :begin))
+    assert wait_until(fn -> match?(%{deadline: d} when d >= early + 1_000, running(key, guid, @evasive)) end, 3_000)
+    assert %{run: %{players: %{^guid => 0}}} = script_state(key, "HazardTrainingConsole")
+
+    # The run is lost, and Retry pressed at once: the sequence is over for its only player, and another one begins.
+    :ok = Instance.activity(key, {:challenge, guid, :abandon, @evasive, 1})
+    press_start(key, guid, @evasive)
+    assert wait_until(fn -> match?(%{run: %{players: none}} when none == %{}, script_state(key, "HazardTrainingConsole")) end, 2_000)
+    assert running(key, guid, @evasive) != nil
+  end
+
+  test "a runner off the plot for a moment finds the minigame as it was: the Bigpig, the storm and the charges", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+
+    for {[plot | _] = args, unit, id, name} <- [
+          {["4", "141"], @feeder, @cubigs, "CubigFeeder"},
+          {["3", "349"], @container, @storm, "ElectrostaticContainer"},
+          {["6", "283"], @detonator, @gold_grab, "GoldGrabDetonator"}
+        ] do
+      {_reply, _state} = Commands.run(["plug" | args], state)
+      assert wait_until(fn -> units(key, unit) != [] end, 5_000)
+      beside(key, guid, unit)
+      assert wait_until(fn -> unlocked?(key, guid, id) end, 3_000)
+      trigger(key, name, :on_activate, [%{guid: guid}, %{creature_id: unit}, :activate])
+      assert wait_until(fn -> brought?(key, guid, id) end, 3_000)
+
+      step_off(key, guid, HousingPlugs.challenge_plots(zone_state(key))[String.to_integer(plot)].area)
+      # (longer than any of the three looks or strikes: the client gives ten seconds to come back)
+      Process.sleep(6_000)
+      assert running(key, guid, id) != nil
+      assert brought?(key, guid, id), "#{name}: the minigame went while its runner was off the plot"
+      beside(key, guid, unit)
+      :ok = Instance.activity(key, {:challenge, guid, :abandon, id, 1})
+      assert wait_until(fn -> not brought?(key, guid, id) end, GoldGrab.channel_ms() + 6_000), "#{name}: it outlived its run"
+    end
+  end
+
+  test "a plug taken away in the middle of its challenge takes the Bigpig, the ice and the station's boost along", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid} = plug_by(state, owner, ["4", "141"], @feeder)
+    use_feeder(key, guid)
+    assert wait_until(fn -> units(key, @bigpig) != [] end, 3_000)
+    unplug(key, owner, 4)
+    assert units(key, @bigpig) == []
+
+    {_reply, _state} = Commands.run(["plug", "1", "366", "2"], in_house(key, owner))
+    assert wait_until(fn -> units(key, @scanner) != [] end, 5_000)
+    area = HousingPlugs.challenge_plots(zone_state(key))[1].area
+    [{x, _, z} | _] = IceAnomalies.spots(area)
+    Instance.player_moved(key, guid, {x, area.y, z}, nil)
+    assert wait_until(fn -> has_aura?(key, guid, IceAnomalies.slippery()) end, 3_000)
+    unplug(key, owner, 1)
+    refute has_aura?(key, guid, IceAnomalies.slippery())
+
+    {_reply, _state} = Commands.run(["plug", "3", "349"], in_house(key, owner))
+    assert wait_until(fn -> units(key, @container) != [] end, 5_000)
+    beside(key, guid, @container)
+    assert wait_until(fn -> boosted?(key, guid) end, 3_000)
+    unplug(key, owner, 3)
+    refute boosted?(key, guid)
+  end
+
+  test "two Weather Control Stations: the boost stays on a player who goes from one to the other, and goes with both", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, a} = plug_up(state, owner, 2, 349, [@container])
+    {_reply, _state} = Commands.run(["plug", "3", "349"], in_house(key, owner))
+    assert wait_until(fn -> length(units(key, @container)) == 2 end, 5_000)
+    b = HousingPlugs.challenge_plots(zone_state(key))[3].area
+    stand(key, guid, a, {0.0, 0.5, 0.0})
+    assert wait_until(fn -> boosted?(key, guid) end, 3_000)
+
+    # (which of the two looks first is chance: there and back)
+    kept =
+      for to <- [b, a, b, a] do
+        stand(key, guid, to, {0.0, 0.5, 0.0})
+        Process.sleep(2 * GroundingTheStorm.watch_ms() + 200)
+        boosted?(key, guid)
+      end
+
+    assert kept == [true, true, true, true]
+    step_off(key, guid, b)
+    assert wait_until(fn -> not boosted?(key, guid) end, 2 * GroundingTheStorm.watch_ms() + 500)
   end
 end

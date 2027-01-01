@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Combat.FissureRefundTest do
   alias BezgelorProtocol.Packets.World.ClientRequestActionSetChanges
   alias BezgelorWorld.Ability.{Loadout, Persistence}
   alias BezgelorWorld.Spell.Vital
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @position {1000.0, 10.0, 1000.0}
@@ -70,7 +71,24 @@ defmodule BezgelorWorld.Combat.FissureRefundTest do
     refute listener(zone, medic)
   end
 
-  defp medic_with_fissure(id, rank) do
+  # GitHub #2588: "an additional ... damage to a foe after landing a hit with all ticks" (text 514918), in the
+  # zone's own time (`Spell.FissureStacksTest` has the rule).
+  test "displayed Tier 8 Fissure hits a fourth time after its three ticks, Tier 7 does not" do
+    for {id, rank, proxy, hits} <- [{4_495, 8, 60_110, 3}, {4_496, 9, 60_111, 4}] do
+      {zone, medic, target} = medic_with_fissure(id, rank, gamma_rank: 1, report: true)
+      flush_sent()
+      cast_and_hit(zone, medic, target, @fissure, 1)
+
+      landed =
+        for {^medic, ^target, ^proxy, _amount} <- SpellPacketDecode.go_hits(collect(1_000, id)),
+            do: proxy
+
+      assert length(landed) == hits
+    end
+  end
+
+  defp medic_with_fissure(id, rank, opts \\ []) do
+    gamma_rank = Keyword.get(opts, :gamma_rank, @gamma_rank)
     {zone, world} = start_zone()
     Persistence.reset(id)
     on_exit(fn -> Persistence.reset(id) end)
@@ -81,7 +99,7 @@ defmodule BezgelorWorld.Combat.FissureRefundTest do
         level: 50,
         position: @position,
         health: 1_000_000,
-        report: false
+        report: Keyword.get(opts, :report, false)
       )
 
     Instance.spec_request(
@@ -91,13 +109,13 @@ defmodule BezgelorWorld.Combat.FissureRefundTest do
        %ClientRequestActionSetChanges{
          actions: [@fissure, @gamma_rays],
          action_set_index: 0,
-         action_tiers: [{@fissure, rank}, {@gamma_rays, @gamma_rank}]
+         action_tiers: [{@fissure, rank}, {@gamma_rays, gamma_rank}]
        }}
     )
 
     spec = zone_state(zone).player_info[medic].spec
     assert Loadout.tier(spec, @fissure) == rank
-    assert Loadout.tier(spec, @gamma_rays) == @gamma_rank
+    assert Loadout.tier(spec, @gamma_rays) == gamma_rank
 
     target = spawn_creature(world, ahead(@position, 0.0, 3.0), health: 50_000_000, level: 50)
     :ok = Instance.update_creature(zone, target, &Map.put(&1, :auto_attack, false))

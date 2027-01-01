@@ -390,7 +390,10 @@ class Choice(unittest.TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter('ignore', ResourceWarning)  # (units.py leaves its files to be closed)
             found = floors.places()
-        self.assertGreaterEqual(sum(world == 1421 for world, _, _ in found), 7360)
+        archive = sum(len(zone.get('creature_spawns') or []) for zone in floors.spawn_zones('creature_spawns_jabbithole.json')
+                      if zone['world_id'] == 1421)
+        self.assertGreater(archive, 0)
+        self.assertGreaterEqual(sum(world == 1421 for world, _, _ in found), archive)
         self.assertFalse(any(world == 1421 and creature for world, creature, _ in found))
         self.assertTrue(any(world == 51 and creature for world, creature, _ in found))
 

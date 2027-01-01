@@ -7,9 +7,9 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     * event 213, the bridge of the Positron: the vehicle choice (objective 781) ends the event, the server
       starts event 214 and sends each client down to the asteroid (ChangeWorld into the same instance);
     * event 214, the assault on DU-23: the Ragebots (credit by kill), the three thrusters, the walk to the
-      factory door, the six machines, the defenders, the infected Freebots, the Rage Drillers and the
-      Overseerbots (optional), the signal relay, the walk to the teleporter, which takes the group to
-      Axiom's control room (a second ChangeWorld), the walk to the console and Axiom (killed);
+      factory door, the Overseerbots (optional), the six machines, the defenders, the Rage Drillers (optional),
+      the signal relay, the walk to the teleporter, which takes the group to the corridor before Axiom's
+      control room (a second ChangeWorld), the walk into it and Axiom (killed);
     * the event ends in success with the optional objectives done: every client gets
       ServerPublicEventEnd, ServerExperienceGained and MatchFinished; five gold medals; no lockout.
 
@@ -116,18 +116,24 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     clients = teleported(clients, zone)
     killer = same_player(killer)
 
-    # The asteroid: the Ragebots stand on it from the start.
-    for id <- [783, 1493, 1496, 1499, 4704], do: assert(GroupRun.objective_status(zone, @event, id) == :active)
+    # The asteroid: the Ragebots, the thrusters and the scanners from the start.
+    for id <- [783, 784, 1493, 4704], do: assert(GroupRun.objective_status(zone, @event, id) == :active)
     wait_count(zone, 43_827, 6)
     wait_count(zone, 32_365, 3)
     swarmer = hd(GroupRun.wait_alive(zone, 32_302))
     Instance.damage_creature(zone, swarmer.entity.guid, killer, 100_000_000)
     until(fn -> GroupRun.public_event(zone, @event).objective_states |> Enum.any?(&(&1.id == 783 and &1.count >= 1)) end, "a kill is credit")
 
-    advance(zone, @event, 783, 49)
-    status(zone, @event, 783, :succeeded)
     kill_all(zone, killer, [43_827])
     status(zone, @event, 1493, :succeeded)
+
+    # The Overseerbots come when the Ragebots are done.
+    advance(zone, @event, 783, 50)
+    status(zone, @event, 783, :succeeded)
+    status(zone, @event, 1499, :active)
+    wait_count(zone, 44_232, 3)
+    kill_all(zone, killer, [44_232])
+    status(zone, @event, 1499, :succeeded)
 
     # The three thrusters, then the walk to the factory's door (phase 2 comes in when 786 opens).
     status(zone, @event, 784, :active)
@@ -135,19 +141,15 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     status(zone, @event, 786, :active)
     wait_count(zone, 32_420, 1)
     wait_count(zone, 44_528, 2)
-    wait_count(zone, 32_323, 10)
     clients = gather(clients, 36_417)
     status(zone, @event, 786, :succeeded)
 
-    # The factory: six machines, twenty defenders, ten infected Freebots; the Drillers hacked and the Overseerbots killed.
-    for id <- [787, 789, 788], do: status(zone, @event, id, :active)
+    # The factory: six machines, twenty defenders; the Drillers hacked.
+    for id <- [787, 789, 1496], do: status(zone, @event, id, :active)
     advance(zone, @event, 787, 6)
     advance(zone, @event, 789, 20)
-    kill_all(zone, killer, [32_323])
     advance(zone, @event, 1496, 3)
-    kill_all(zone, killer, [44_232])
-    status(zone, @event, 1499, :succeeded)
-    for id <- [787, 789, 788], do: status(zone, @event, id, :succeeded)
+    for id <- [787, 789, 1496], do: status(zone, @event, id, :succeeded)
 
     # The signal relay, the teleporter: the group is taken to Axiom's control room (phase 3).
     advance(zone, @event, 1529)
@@ -159,11 +161,14 @@ defmodule BezgelorWorld.E2E.RageLogicGroupSessionTest do
     wait_count(zone, 32_326, 1)
     clients = gather(clients, 51_033)
     status(zone, @event, 5107, :succeeded)
+    # Axiom's entrance is skipped (and the arrival, for a client still in it); then he may fight.
+    clients = for c <- clients, do: c |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>) |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>)
 
     # Axiom: the five walk up to it (a kill's loot is for the party members within reach of the corpse), and the leader
     # selects it and brings it down with the GM damage command.
     status(zone, @event, 791, :active)
     [axiom] = GroupRun.wait_alive(zone, [@axiom])
+    until(fn -> match?(%{passive: false}, Instance.get_creature(zone, axiom.entity.guid).script_flags) end, "Axiom's entrance seen by all")
     {levels, gold} = GroupRun.levels_and_gold(zone, Process.get(:rage_players))
     final = %{guid: axiom.entity.guid, level: axiom.entity.level, levels: levels, gold: gold}
     {ax, ay, az} = axiom.entity.position

@@ -28,6 +28,17 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
     assert VisibilityGates.gate(47_687) == 19_523
   end
 
+  # Sergeant Kormak 16664 stands until "He's the Brains" 3765 is achieved, and gives other quests too.
+  test "a saved quest that could not be read hides nobody who stands before it" do
+    gate = VisibilityGates.gate(16_664)
+    assert gate != nil
+    assert VisibilityGates.shown?(gate, QuestLog.new())
+
+    for unread <- [%{3765 => "a row"}, %{all: "all rows"}] do
+      assert VisibilityGates.shown?(gate, %{QuestLog.new() | unread: unread})
+    end
+  end
+
   test "Artemis Zin after The Elder Cube is shown once it is achieved, not before" do
     zala = log(@unlocking_knowledge, :achieved)
     refute VisibilityGates.shown?(19_189, zala)
@@ -303,4 +314,15 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
           {i, %{entity: %{creature_id: id}}}
         end)
     }
+
+  test "a path gate is applied to the targets of the scan mission it names, not to others (path_index/1)" do
+    # 47898 is a target of 3071, 53027 of 3156, 53417 of 3178; the merchant 24370 only goes with 1103 (8411).
+    creatures =
+      for {id, unit} <- [{47_898, 1}, {53_027, 2}, {53_417, 3}, {24_370, 4}],
+          into: %{},
+          do: {unit, %{entity: %{creature_id: id}, spawn_def: %{quest_checklist_idx: 5}}}
+
+    assert BezgelorWorld.Zone.VisibilityGates.path_index(%{creatures: creatures}) ==
+             %{1 => {19_584, 5}, 2 => {23_245, 5}, 3 => {23_587, 5}}
+  end
 end

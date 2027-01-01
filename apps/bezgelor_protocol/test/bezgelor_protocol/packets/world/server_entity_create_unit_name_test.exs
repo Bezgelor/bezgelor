@@ -54,8 +54,9 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
 
   test "the members of a group whose units are stated instead send none (GitHub 1021)" do
     # Blackfrost Security and Blackfrost Analyst, listed by the groups of Toxin Feeders (5347) and
-    # Neurotoxin Samples (5348): with their id in the packet the client marks them for those quests.
-    for id <- [22_680, 22_681] do
+    # Neurotoxin Samples (5348): with their id in the packet the client marks them for those quests. So too the
+    # troopers of quest 8945 for Xenophobia (7896, GitHub 3493) and a Gallow Miner for Purging the Truth(bound).
+    for id <- [22_680, 22_681, 50_303, 50_304, 50_305, 22_890] do
       refute UnitNameGroups.member?(id)
       assert %{unit_name_id: 0} = ServerEntityCreate.from_creature(state(id))
     end
@@ -106,8 +107,6 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
   test "a creature whose id the stated units send does not send it, though another group lists it" do
     # The "Cave Entrance" units: group 1584 (Yeti Extermination) and group 1609 (challenge 44).
     for id <- [16_040, 16_041, 16_042], do: assert(UnitNameGroups.name_id(id) == 0)
-    # The members of a group that keeps them beside its recorded units still send their own.
-    for id <- [50_243, 50_302, 22_890], do: assert(UnitNameGroups.name_id(id) == id)
   end
 
   test "the structure is type 1: 2 + 32 + 18 bits instead of type 0's 2 + 1" do

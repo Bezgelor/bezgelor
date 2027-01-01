@@ -14,6 +14,7 @@ defmodule BezgelorWorld.ChallengeTargetsTest do
 
     %{
       zone_id: 1,
+      zone_creatures: %BezgelorWorld.Zone.Creatures{},
       player_challenges: %{1 => %{challenges: s, character_id: nil, zones: []}},
       player_info: %{},
       entities: %{}
@@ -25,7 +26,7 @@ defmodule BezgelorWorld.ChallengeTargetsTest do
   defp used(state, creature_id),
     do: PlayerChallenges.activated(state, 1, creature_id, fn st, _ -> st end)
 
-  defp cast(state, spell4_id), do: PlayerChallenges.cast(state, 1, spell4_id, fn st, _ -> st end)
+  defp cast(state, spell4_id), do: PlayerChallenges.cast(state, 1, spell4_id, [], fn st, _ -> st end)
 
   # 521: the Wiggleroot Radish (33717) offers 37176 (lvl 1), then 38433 (lvl 2) and 38434 (lvl 3) as
   # Gardener's Grip (38432) stacks (prerequisites 12970, 12972).

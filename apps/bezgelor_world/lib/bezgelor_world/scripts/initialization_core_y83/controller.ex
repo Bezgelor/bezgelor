@@ -606,7 +606,7 @@ defmodule BezgelorWorld.Scripts.InitializationCoreY83.Controller do
   end
 
   defp bath_target(ctx) do
-    tanks = for o <- Context.creatures(ctx, @operant), is_integer(o.target), into: MapSet.new(), do: o.target
+    tanks = for o <- Context.creatures(ctx, @operant), into: MapSet.new(), do: Context.tank(ctx, o.guid)
 
     case Enum.reject(alive_players(ctx), &MapSet.member?(tanks, &1.guid)) do
       [] -> List.first(alive_players(ctx))

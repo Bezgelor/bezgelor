@@ -25,6 +25,14 @@ defmodule BezgelorProtocol.Appearance do
   `dye_data` packs three DyeColorRamp `rampIndex` values (10 bits each) and a flag
   in the top bit (NexusForever `CostumeItem.GenerateDyeData`):
   `0x80000000 | ramp2 << 20 | ramp1 << 10 | ramp0`. Zero means undyed.
+
+  `colour_set_id` is the item's ItemColorSet, the default colours of its model. A visual names no
+  item, so the client cannot look the set up: an undyed piece, and each undyed channel of a dyed
+  one, gets the colours of the set in the message (ServerEntityCreate 0x140458de7,
+  ServerEntityVisualUpdate 0x1403dbc6b). With 0 an undyed piece gets those of the ItemDisplay row
+  (0x1401e4bad), which is without a set for every item that has one of its own, and the undyed
+  channels of a dyed one stay empty. In the character list the client fills in an undyed piece
+  only (0x140020334): `fill_dye/2`.
   """
 
   import Bitwise
@@ -64,6 +72,22 @@ defmodule BezgelorProtocol.Appearance do
   def unpack_dye_data(data), do: [data &&& 0x3FF, data >>> 10 &&& 0x3FF, data >>> 20 &&& 0x3FF]
 
   @doc """
+  A dye with its undyed channels in the colours of the set, as the client mixes the two in the
+  world. A value without the flag in the top bit is no dye and stays as it is.
+  """
+  @spec fill_dye(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
+  def fill_dye(dye_data, colour_set_id) when dye_data < 0x8000_0000 or colour_set_id == 0,
+    do: dye_data
+
+  def fill_dye(dye_data, colour_set_id) do
+    dye_data
+    |> unpack_dye_data()
+    |> Enum.zip(Store.get_color_set_ramps(colour_set_id))
+    |> Enum.map(fn {ramp, default} -> if ramp == 0, do: default, else: ramp end)
+    |> pack_dye_data()
+  end
+
+  @doc """
   The visuals a player shows: `gear` (`{item_slot, display_id, colour_set_id, dye_data}`
   of the equipped items) with `costume` laid over them. `costume` is a
   `BezgelorDb.Costumes` costume (`%{visibility_mask, items}`) or nil.
@@ -79,7 +103,7 @@ defmodule BezgelorProtocol.Appearance do
 
       cond do
         not visible? -> List.keydelete(visuals, item_slot, 0)
-        piece_display(piece) > 0 -> put_visual(visuals, {item_slot, piece_display(piece), 0, Map.get(piece, :dye_data, 0)})
+        piece_display(piece) > 0 -> put_visual(visuals, piece_visual(item_slot, piece))
         true -> dye_gear(visuals, item_slot, Map.get(piece, :dye_data, 0))
       end
     end)
@@ -91,6 +115,11 @@ defmodule BezgelorProtocol.Appearance do
     do: Store.get_item_display_id(item_id)
 
   def piece_display(_), do: 0
+
+  defp piece_visual(item_slot, piece) do
+    {item_slot, piece_display(piece), Store.get_item_color_set_id(piece.item2_id),
+     Map.get(piece, :dye_data, 0)}
+  end
 
   # Replace the visual of the same ItemSlot, or add it (keeps the order of the others).
   defp put_visual(visuals, {slot, _, _, _} = visual) do

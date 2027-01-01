@@ -65,6 +65,7 @@ defmodule BezgelorDb.AccountLayerTest do
     test "set records the difference", %{account: account} do
       {:ok, 40} = AccountCurrencies.set(account.id, 7, 40, "admin")
       {:ok, 15} = AccountCurrencies.set(account.id, 7, 15, "admin")
+
       assert [%{delta: -25, balance: 15}, %{delta: 40}] = AccountCurrencies.transactions(account.id)
     end
 
@@ -154,6 +155,152 @@ defmodule BezgelorDb.AccountLayerTest do
       assert {:ok, _} = AccountItems.claim_pending(account.id, "t-1")
       assert {:error, :not_found} = AccountItems.claim_pending(account.id, "t-1")
       assert length(AccountItems.list(account.id)) == 1
+    end
+
+    test "a plan for another definition rolls the whole delivery back", %{account: account} do
+      {:ok, row} = AccountItems.add(account.id, 249)
+
+      assert {:error, :mismatch} =
+               AccountItems.deliver_currency(account.id, row.id, %{
+                 account_item_id: 250,
+                 currency_id: 9,
+                 amount: 140,
+                 reason: "account_item_claim",
+                 actor: "claim"
+               })
+
+      # The locked row was not removed and nothing was credited: the plan is checked before the
+      # removal, so the database can never keep one half of the step.
+      assert %{id: id, account_item_id: 249} = AccountItems.get(account.id, row.id)
+      assert id == row.id
+      assert AccountCurrencies.balance(account.id, 9) == 0
+      assert AccountCurrencies.transactions(account.id) == []
+    end
+
+    test "pending reads the oldest items first, and only as many as asked", %{account: account} do
+      ids =
+        for n <- 1..3 do
+          {:ok, row} = AccountItems.add_pending(account.id, 300, transaction_id: "t-#{n}")
+          row.id
+        end
+
+      assert Enum.map(AccountItems.pending(account.id), & &1.id) == ids
+      assert Enum.map(AccountItems.pending(account.id, limit: 2), & &1.id) == Enum.take(ids, 2)
+      assert Enum.map(AccountItems.pending(account.id, limit: 9), & &1.id) == ids
+    end
+
+    test "get_pending finds one row by its transaction id", %{account: account} do
+      {:ok, pending} = AccountItems.add_pending(account.id, 300, transaction_id: "t-1")
+
+      assert %{id: id, account_item_id: 300} = AccountItems.get_pending(account.id, "t-1")
+      assert id == pending.id
+      assert AccountItems.get_pending(account.id, "t-2") == nil
+    end
+
+    test "claim_pending_currency removes the pending row and credits its currency",
+         %{account: account} do
+      {:ok, pending} = AccountItems.add_pending(account.id, 249, transaction_id: "t-1")
+
+      assert {:ok, %{row: row, currency_id: 9, amount: 30, balance: 30}} =
+               AccountItems.claim_pending_currency(account.id, "t-1", %{
+                 account_item_id: 249,
+                 currency_id: 9,
+                 amount: 30,
+                 reason: "account_item_claim",
+                 actor: "claim"
+               })
+
+      # The row it removed, and the balance it made.
+      assert row.id == pending.id
+      assert AccountItems.pending(account.id) == []
+      assert AccountCurrencies.balance(account.id, 9) == 30
+      # Nothing became an inventory row the client would have to take.
+      assert AccountItems.list(account.id) == []
+
+      assert [credit] = AccountCurrencies.transactions(account.id)
+      assert credit.delta == 30
+      assert credit.balance == 30
+      assert credit.reason == "account_item_claim"
+      assert credit.actor == "claim"
+
+      assert credit.details == %{
+               "source" => "pending_account_item",
+               "transaction_id" => "t-1",
+               "account_item_id" => 249
+             }
+    end
+
+    test "claim_pending_currency refuses an unknown and another account's transaction",
+         %{account: account} do
+      other = create_account("other")
+      {:ok, theirs} = AccountItems.add_pending(other.id, 249, transaction_id: "t-theirs")
+
+      assert {:error, :not_found} =
+               AccountItems.claim_pending_currency(account.id, "t-unknown", %{
+                 account_item_id: 249,
+                 currency_id: 9,
+                 amount: 30,
+                 reason: "account_item_claim"
+               })
+
+      assert {:error, :not_found} =
+               AccountItems.claim_pending_currency(account.id, "t-theirs", %{
+                 account_item_id: 249,
+                 currency_id: 9,
+                 amount: 30,
+                 reason: "account_item_claim"
+               })
+
+      # The other account's row is still its own, and neither ledger was written.
+      assert %{id: id, account_id: other_id} = AccountItems.get_pending(other.id, "t-theirs")
+      assert id == theirs.id
+      assert other_id == other.id
+      assert AccountItems.pending(account.id) == []
+      assert AccountCurrencies.transactions(account.id) == []
+      assert AccountCurrencies.transactions(other.id) == []
+    end
+
+    test "claim_pending_currency rolls a mismatched plan back, row and ledger untouched",
+         %{account: account} do
+      {:ok, pending} = AccountItems.add_pending(account.id, 249, transaction_id: "t-1")
+
+      assert {:error, :mismatch} =
+               AccountItems.claim_pending_currency(account.id, "t-1", %{
+                 account_item_id: 31,
+                 currency_id: 3,
+                 amount: 1,
+                 reason: "account_item_claim"
+               })
+
+      assert %{id: id, account_item_id: 249} = AccountItems.get_pending(account.id, "t-1")
+      assert id == pending.id
+
+      assert AccountCurrencies.balances(account.id) == %{}
+      assert AccountCurrencies.transactions(account.id) == []
+    end
+
+    test "claim_pending_currency refused at the maximum balance keeps the pending row",
+         %{account: account} do
+      max_balance = 9_223_372_036_854_775_807
+      {:ok, ^max_balance} = AccountCurrencies.set(account.id, 6, max_balance, "test")
+      {:ok, pending} = AccountItems.add_pending(account.id, 432, transaction_id: "t-max")
+      before_ids = for t <- AccountCurrencies.transactions(account.id), do: t.id
+
+      assert {:error, :overflow} =
+               AccountItems.claim_pending_currency(account.id, "t-max", %{
+                 account_item_id: 432,
+                 currency_id: 6,
+                 amount: 1,
+                 reason: "account_item_claim"
+               })
+
+      # The removal rolled back with the credit: the same row, its id, and no ledger row.
+      assert %{id: id, account_item_id: 432} = AccountItems.get_pending(account.id, "t-max")
+      assert id == pending.id
+      assert AccountCurrencies.balance(account.id, 6) == max_balance
+
+      assert for(t <- AccountCurrencies.transactions(account.id), t.id not in before_ids, do: t) ==
+               []
     end
   end
 end

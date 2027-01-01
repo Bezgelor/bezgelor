@@ -97,5 +97,5 @@ defmodule BezgelorWorld.Repair do
     do: Durability.durable?(item_id) and Durability.percent(stored) < 100
 
   defp cost(%{item_id: item_id, stored: stored}),
-    do: Durability.repair_cost(item_id, Durability.percent(stored))
+    do: Durability.repair_cost(Map.put(stored, :item_id, item_id))
 end

@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Spell.TierProxiesTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Caster, PlayerProperties, Prerequisite}
 
   defp player(class, base, rank, auras) do
@@ -120,6 +121,32 @@ defmodule BezgelorWorld.Spell.TierProxiesTest do
       unit = player(1, 18_360, 5, [50_150])
       assert 58_556 in proxied(50_150, unit, unit)
       refute 58_556 in proxied(50_150, player(1, 18_360, 4, [50_150]), unit)
+    end
+
+    # GitHub #2911: 37033 asks for the buff the same cast puts on. Read before it, the first Glance gave no stack.
+    test "the Glance that puts the buff on counts too" do
+      unit = player(1, 18_360, 5, [])
+      assert 58_556 in proxied(50_150, unit, unit)
+    end
+
+    test "the first Glance still needs Atomic Spear on the bar, at the tier" do
+      below = player(1, 18_360, 4, [])
+      refute 58_556 in proxied(50_150, below, below)
+
+      off_the_bar = %{player(1, 18_360, 5, []) | action_set: []}
+      refute 58_556 in proxied(50_150, off_the_bar, off_the_bar)
+    end
+
+    test "the client data: only Atomic Spear's row asks its caster to be under its own spell" do
+      rows =
+        for %{effectType: 26} = row <- Store.list(:spell4_effects),
+            Prerequisite.asks_under_spell?(
+              Map.get(row, :dataBits06, 0),
+              Map.get(row, :spellId, 0)
+            ),
+            do: row.id
+
+      assert rows == [228_532]
     end
   end
 end

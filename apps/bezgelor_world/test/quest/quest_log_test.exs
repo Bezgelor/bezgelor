@@ -291,6 +291,21 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert QuestLog.quest_state(log, 8961) == 3
     end
 
+    test "only a choice counts as the chosen reward" do
+      # 6837: one of four items to choose from (flags 3), and 4 of item 71833 for everybody (flags 0).
+      {:ok, info} = Info.get(6837)
+      log = QuestLog.new([%{id: 6837, state: 2, flags: 0, objectives: List.duplicate(0, length(info.objectives))}])
+
+      items = fn reward ->
+        {:ok, _log, events} = QuestLog.complete(log, 6837, reward, false, ctx(%{scripted: true}))
+        for {:item, item_id, count} <- events, do: {item_id, count}
+      end
+
+      assert items.(4896) == [{71_833, 4}, {26_333, 1}]
+      assert items.(6984) == [{71_833, 4}]
+      assert items.(0) == [{71_833, 4}]
+    end
+
     test "rejects an unknown reward choice" do
       receiver = ctx(%{visible_creatures: MapSet.new([@brightland])})
       assert {:error, :invalid_reward} = QuestLog.complete(achieved(), @quest, 1, false, receiver)
@@ -491,8 +506,10 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
   test "daily and weekly resets at 10:00 UTC" do
     assert QuestLog.next_reset(1, ~U[2026-10-10 09:00:00Z]) == ~U[2026-10-10 10:00:00Z]
     assert QuestLog.next_reset(1, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-11 10:00:00Z]
-    # 2026-10-10 is a Saturday; the next Tuesday is the 13th.
-    assert QuestLog.next_reset(2, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-13 10:00:00Z]
+    # 2026-10-10 is a Saturday; the next Wednesday is the 14th.
+    assert QuestLog.next_reset(2, ~U[2026-10-10 12:00:00Z]) == ~U[2026-10-14 10:00:00Z]
+    assert QuestLog.next_reset(2, ~U[2026-10-14 09:59:59Z]) == ~U[2026-10-14 10:00:00Z]
+    assert QuestLog.next_reset(2, ~U[2026-10-14 10:00:00Z]) == ~U[2026-10-21 10:00:00Z]
     assert QuestLog.next_reset(0, ~U[2026-10-10 12:00:00Z]) == nil
   end
 

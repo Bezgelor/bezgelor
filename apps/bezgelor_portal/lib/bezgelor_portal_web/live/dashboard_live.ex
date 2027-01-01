@@ -103,7 +103,10 @@ defmodule BezgelorPortalWeb.DashboardLive do
         <p class="text-base-content/70 text-sm mb-3">
           Problems you reported in the game with <SiteComponents.game_command>/c bug</SiteComponents.game_command> or the Report a Bug window, and what became of them.
         </p>
-        <p :if={@bug_reports == []} class="text-base-content/50">
+        <p :if={@bug_reports == [] and @bug_report_count > 0} class="text-base-content/50">
+          You withdrew all the reports you sent. <.link navigate={~p"/dashboard/bug-reports"} class="link">See them, or undo it</.link>.
+        </p>
+        <p :if={@bug_report_count == 0} class="text-base-content/50">
           You have not sent any reports. In the game, type <SiteComponents.game_command>/c bug</SiteComponents.game_command> in the chat window to start (<a href="/help/reporting-bugs" class="link">how it works</a>).
         </p>
         <div :if={@bug_reports != []} class="overflow-x-auto">

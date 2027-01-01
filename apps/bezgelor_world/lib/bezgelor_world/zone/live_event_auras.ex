@@ -90,17 +90,24 @@ defmodule BezgelorWorld.Zone.LiveEventAuras do
   cast lands its aura in a later message, and the client's zone report comes right behind the entry.
   """
   @spec missing(map() | nil) :: [pos_integer()]
-  def missing(%{character: character, caster: caster} = info) do
-    held = for {_id, %{spell4_id: spell}} <- info[:auras] || %{}, do: spell
-    coming = for {_cast_id, %{spell4: %{id: spell}}} <- caster.pending, do: spell
+  def missing(%{character: character, caster: _} = info) do
+    there = on_or_coming(info)
     # As `Zone.Instance` gives it to the persistence check: the zone the client last reported.
     unit = %{world_zone_id: info[:world_zone_id] || Map.get(character, :world_zone_id)}
 
     for {spell, gate} <- spells(),
-        spell not in held and spell not in coming,
+        spell not in there,
         Prerequisite.met?(gate, unit),
         do: spell
   end
 
   def missing(_info), do: []
+
+  @doc "The spells whose auras the player has, and those it is casting (their auras land in a later message)."
+  @spec on_or_coming(map()) :: [pos_integer()]
+  def on_or_coming(%{caster: caster} = info) do
+    held = for {_id, %{spell4_id: spell}} <- info[:auras] || %{}, do: spell
+    coming = for {_cast_id, %{spell4: %{id: spell}}} <- caster.pending, do: spell
+    held ++ coming
+  end
 end

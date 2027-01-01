@@ -26,7 +26,8 @@ defmodule BezgelorWorld.Progress.Reputation do
   ## What the server decides
 
   See `docs/design/designed-values.md` (area "Reputation") for the basis of
-  each: the amount a quest gives when its row has no override, kill reputation,
+  each: the amount a quest gives when its row has no override, whose reputations
+  it gives and the main faction's share of them, kill reputation,
   and the bounds.
   """
 
@@ -61,6 +62,14 @@ defmodule BezgelorWorld.Progress.Reputation do
   # 32,000 and keep it; an explicit admin setting can still reach the maximum.
   @max_amount 42_000.0
   @min_amount -42_000.0
+
+  # The players' base factions and their roots in the reputation window: The Exiles, The Dominion
+  @dominion 166
+  @exile 167
+  @main_factions [903, 914]
+
+  # Per cent of a quest's local reputations that the main faction gets too (see designed-values.md)
+  @main_share_percent 8
 
   # Faction2.flags
   @flag_untracked 1
@@ -125,6 +134,45 @@ defmodule BezgelorWorld.Progress.Reputation do
     %{amount: amount * 1.0, level: level, name: level_name(level), min: min, max: max}
   end
 
+  @doc """
+  The amount a player of `player_faction` counts from with a faction it has none with.
+
+  The client starts such an entry at the amount of the level the relationship rows give (0x140787690, the amounts at
+  0x1407a2950: Reviled -32000, Hated -16000, ... Beloved 32000), and it files every row under both of its factions
+  (0x140716f5f and 0x140716f74 add it twice, 0x140717365 under the second), so a creature faction's row towards the
+  players counts for the player too. The Torine of Wilderrun (1240, Reviled towards 165) start at -32000, and the
+  32000 of "The Deathbringer's Sword" (6424) make them Neutral, yellow, as recorded.
+
+  Only a hostile start is kept. A faction of the reputation window starts at 0: a player's own side does by its rows,
+  and for the other side's (the seven quests in designed-values.md, "A quest gives the reputations of the player's own
+  side") that is our choice. So is 0 for the few friendly combat factions a quest names (Nomad Crew 1150, Thermock
+  Hold 786), as before.
+  """
+  @spec starting_amount(non_neg_integer(), non_neg_integer() | nil) :: float()
+  def starting_amount(faction_id, player_faction) do
+    if player_faction == nil or tab?(faction_id) or reputation_faction?(faction_id),
+      do: 0.0,
+      else: faction_id |> row_level(player_faction) |> hostile_amount()
+  end
+
+  # The nearest row between the two, whichever of them it names first: the faction's ancestors outermost, as the
+  # client looks (0x140787760).
+  defp row_level(faction_id, player_faction) do
+    own = ancestors_and_self(player_faction)
+
+    Enum.find_value(ancestors_and_self(faction_id), 5, fn target ->
+      Enum.find_value(own, &(row(&1, target) || row(target, &1)))
+    end)
+  end
+
+  defp row(from, to) do
+    from
+    |> Store.get_faction2_relationships()
+    |> Enum.find_value(&if(&1.factionId1 == to, do: Map.get(&1, :factionLevel, 0)))
+  end
+
+  defp hostile_amount(level), do: Map.get(@negative_ceilings, level, 0.0)
+
   @doc "Clamp an amount to the stored bounds."
   @spec clamp(number()) :: float()
   def clamp(amount), do: amount |> max(@min_amount) |> min(@max_amount) |> Kernel.*(1.0)
@@ -141,12 +189,13 @@ defmodule BezgelorWorld.Progress.Reputation do
   not refused. An amount already at or above the ceiling is left as it is, never
   lowered to it. A loss counts from the real amount, so it lowers one above the
   ceiling too. `uncapped: true` is an explicit admin setting: only the stored
-  bounds apply.
+  bounds apply. `from:` is what a faction without an amount counts from
+  (`starting_amount/2`), 0 without it.
   """
   @spec apply_delta(amounts(), non_neg_integer(), number(), keyword()) ::
           {amounts(), map() | nil}
   def apply_delta(amounts, faction_id, delta, opts \\ []) do
-    old = Map.get(amounts, faction_id, 0.0)
+    old = Map.get(amounts, faction_id) || Keyword.get(opts, :from, 0.0)
     ceiling = ceiling(opts)
 
     new =
@@ -240,6 +289,58 @@ defmodule BezgelorWorld.Progress.Reputation do
       _ -> "Faction #{faction_id}"
     end
   end
+
+  @doc """
+  The player's main faction in the reputation window, the root the reputations of its side
+  stand under: The Dominion (914) for a Dominion character (166), The Exiles (903) for an Exile (167).
+  """
+  @spec main_faction(non_neg_integer() | nil) :: non_neg_integer() | nil
+  def main_faction(@dominion), do: 914
+  def main_faction(@exile), do: 903
+  def main_faction(_), do: nil
+
+  @doc """
+  Of a quest's reputations (`Quest.Info.reward_reputations/1`), those a player of `player_faction`
+  gets. A quest for both sides can name a local faction of each: the player then gets all but the other
+  side's. A quest with none of the player's side gives what it names.
+  """
+  @spec own_side([{non_neg_integer(), integer()}], non_neg_integer() | nil) ::
+          [{non_neg_integer(), integer()}]
+  def own_side(rewards, player_faction) do
+    main = main_faction(player_faction)
+
+    if Enum.any?(rewards, fn {faction, _} -> main != nil and root(faction) == main end),
+      do:
+        Enum.reject(rewards, fn {faction, _} -> root(faction) in (@main_factions -- [main]) end),
+      else: rewards
+  end
+
+  @doc """
+  A quest's reputations (`own_side/2`) with the share of the player's main faction: 8 % of the sum of
+  those with factions under it, cut to a whole number. It is one amount with what the quest gives the
+  main faction itself, which earns no share, and follows the first local reputation. Kills, spells
+  and `/c reputation` give none. The basis is in designed-values.md, "A quest's reputation also reaches
+  the player's main faction".
+  """
+  @spec with_main_share([{non_neg_integer(), integer()}], non_neg_integer() | nil) ::
+          [{non_neg_integer(), integer()}]
+  def with_main_share(rewards, player_faction) do
+    main = main_faction(player_faction)
+    local? = fn {faction, _} -> main != nil and faction != main and root(faction) == main end
+    share = div(@main_share_percent * sum(Enum.filter(rewards, local?)), 100)
+
+    if share == 0 do
+      rewards
+    else
+      {direct, rest} = Enum.split_with(rewards, fn {faction, _} -> faction == main end)
+      {before, [first | others]} = Enum.split_while(rest, &(not local?.(&1)))
+      before ++ [first, {main, share + sum(direct)} | others]
+    end
+  end
+
+  defp sum(rewards), do: rewards |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+  defp root(faction_id), do: faction_id |> ancestors_and_self() |> List.last()
 
   @doc """
   The factions that a creature of `creature_faction` is an enemy of and that a

@@ -110,4 +110,4 @@ the unit stands before it.
 * The Customization Station (plug 522, sold, "A handy hovel for all of your appearance and runecrafting
   customization needs.") draws the model of the Runecrafting Station (49962,
   PRP_Tradeskill_Weaponsmith_CraftingStation_000) in its cell. No Creature2 row names it, and it is not handled
-  here.
+  here. (Handled since: [2026-12-25](2026-12-25-housing-party-plugs.md).)
