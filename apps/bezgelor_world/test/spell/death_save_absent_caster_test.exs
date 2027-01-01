@@ -20,8 +20,10 @@ defmodule BezgelorWorld.Spell.DeathSaveAbsentCasterTest do
     {"Mending Probes", 60_177, 4, 250, @recently_saved, true},
     {"Astral Infusion", 49_737, 7, 2_000, @recently_saved, true},
     {"Astral Infusion, surged", 54_725, 7, 2_000, @recently_saved, true},
-    {"Regenerative Pulse", 51_727, 7, 2_000, 73_184, false},
-    {"Regenerative Pulse - 3", 51_736, 7, 2_000, 73_184, false}
+    # Rows alone: no player has these saves. Regenerative Pulse's button (51699, 51718) has none, and nothing casts
+    # 51709, the charged version's spell that casts these two. They stand for a save with a marker and no heal.
+    {"the unused row of a charged Regenerative Pulse - 2", 51_727, 7, 2_000, 73_184, false},
+    {"the unused row of a charged Regenerative Pulse - 3", 51_736, 7, 2_000, 73_184, false}
   ]
 
   setup do

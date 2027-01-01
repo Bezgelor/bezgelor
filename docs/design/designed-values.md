@@ -3569,35 +3569,35 @@ Within each area the most gameplay-relevant entries come first.
   marker (82748) of the Engineer's Unbreakable runes (82737) is cast 3 s after the save, as its hold of 3 s ends. Last
   Stand, the Engineer's Grit and Homeward Bound (61172) cast theirs before their hold ends. On-death effects (mode 2) are as
   before. Where: `zone/instance.ex` `saving?/4`, `spent?/3`. Status: reference (once), designed (the 1 s).
-- **A death save put on by someone else goes off with its caster dead or gone** (2027-01-01). Three abilities put a
-  DelayDeath on an ally: Mending Probes at its eighth tier (60177, 12 s), Astral Infusion (49737 and 54725, 5 s) and
-  Regenerative Pulse (51727 and 51736, 2 s). The spell the save casts heals the ally and puts on "Recently Saved" (77637),
-  and for the probes takes them off and the save with them (60225's row 145371); the Pulse's only puts on its marker (73184,
-  30 s). With the caster dead
+- **A death save put on by someone else goes off with its caster dead or gone** (2027-01-01). Two abilities of
+  players put a DelayDeath on an ally: Mending Probes at its eighth tier (60177, 12 s) and Astral Infusion (49737 and
+  54725, 5 s). The spell the save casts heals the ally and puts on "Recently Saved" (77637), and for the probes takes them
+  off and the save with them (60225's row 145371). Regenerative Pulse is not one: its button (51699, 51718 with Spell Surge)
+  has no DelayDeath, and its Tier 8 is Spell Power. The saves of 51727 and 51736 (2 s, with a marker, 73184, and no heal) are
+  of a charged version left over in the tables (an older one, it seems): only 51709 casts them, and no row casts 51709.
+  Players never have them; the tests keep them as rows alone. With the caster dead
   or out of the zone that spell was not cast, so the probes stayed and their ally could not be killed for the full 12 s.
   Now it is cast from the caster as it was when it put the save on, as the ticks of a heal over time are. Basis: the client
   asks nothing of the caster of 79535, 60225, 78208 and 78209 (Spell4Conditions 4, an empty mask), and in our WildStar
   Logs reports Mending Probes goes on healing after its Medic's death. Those reports have seven rescues by it: each puts
   "Recently Saved" on and takes the probes off in the same moment, six show a heal within 0.25 s, and none is followed by
   a second (four holders died 0.4 to 3.0 s later). In none is the Medic known to be dead or gone.
-  "Recently Saved" (77637) and the Pulse's 73184 have Spell4Conditions 1 (mask 225, value 0), which does ask for a living
-  caster; we cast both all the same (designed).
+  "Recently Saved" (77637) has Spell4Conditions 1 (mask 225, value 0), which does ask for a living caster; we cast it all
+  the same (designed).
   For a caster who has left, the spell's packets are not sent (the client has no unit to show them on): the health
   rises without a heal number. A caster who dies between the save and its spell loses that spell: the ally is held for the
   hold time without a heal. The next killing blow then sets the save off in full for Mending Probes; not for Astral
-  Infusion, whose save is used up as it goes off (below), nor for Regenerative Pulse, whose save and hold both last 2 s (by
-  the code and the tables; not run). Where:
+  Infusion, whose save is used up as it goes off (below; by the code, not run). Where:
   `zone/instance.ex` `cast_from_copy/4`, `spell/aura_effects.ex` (`delay_death.caster`). Status: derived (that it goes off),
-  designed (77637 and 73184 without a living caster, the caster's power at the time of the cast, no packets for a caster
+  designed (77637 without a living caster, the caster's power at the time of the cast, no packets for a caster
   who has left).
 - **Astral Infusion saves once** (2027-01-01). Its two DelayDeath rows (205008 of 49737, 205009 of the surged 54725) are the
   only ones of mode 1 (dataBits00). We read that as used up when it saves: that one aura leaves, and the hold of 2 s, the
   healing, the Defense and the absorb stay. Before, the save stayed on for its 5 s, and a target under constant killing
   blows lived for 6.2 s. Basis: derived from the tables, no logged rescue. The tooltip says only "Upon receiving fatal
-  damage, prevent death and restore" health. To the Pain and its like have a condition of their own (dataBits03), Mending
-  Probes a row that takes it off, and Regenerative Pulse lasts no longer than its hold; Astral Infusion has none of the
-  three, and the "Recently Saved" its save puts on (77637, 120 s) is asked about only as the save is put on (prerequisite
-  36320). The contrast in the tables is the Engineer's Personal Defense Unit, "Delay Death" (70562, row 179343): the same
+  damage, prevent death and restore" health. To the Pain and its like have a condition of their own (dataBits03), and
+  Mending Probes a row that takes it off; Astral Infusion has neither, and the "Recently Saved" its save puts on (77637,
+  120 s) is asked about only as the save is put on (prerequisite 36320). The contrast in the tables is the Engineer's Personal Defense Unit, "Delay Death" (70562, row 179343): the same
   5 s, the same hold of 2 s and no condition either, but mode 0. Nothing casts it, so it shows no behaviour.
   Thirteen applications in our WildStar Logs reports have no killing blow in them. The client (WildStar64.exe
   0x140718120) builds its plain effect class for type 0x79, and NexusForever has no handler: neither says what the mode is.
@@ -3606,7 +3606,10 @@ Within each area the most gameplay-relevant entries come first.
   Status: derived, unconfirmed.
 - **A death save goes before an on-death effect** (2027-01-01). A player can hold both kinds of DelayDeath: a save (modes 0
   and 1) and an effect of mode 2 that goes off as they die, by an AMP (the Spellslinger's Final Salvo 56710, the Esper's
-  Cheat Death 57227 and From the Grave 57806) or a PvP chest rune (Self-Destruct 82097, Greater Good 82100). The one put on
+  Cheat Death 57227 and From the Grave 57806). The PvP chest runes Self-Destruct (82097) and Greater Good (82100) are of the
+  same kind, but no player has them on our server yet: no rune set bonus and no imbuement gives them, and the "on equip"
+  spell of their ItemSpecial rows (9303, 9304) is not cast. Whoever connects them must also add the rule of their tooltips,
+  "Disabled while in PvE instances", which nothing applies to them today; the tests put them on by hand. The one put on
   first went off, and an AMP's is on from the login: the player died with the save unused, also a Spellslinger's own
   Homeward Bound. Now a save goes first, whichever was put on first, and the effect stays on for the next death. Basis: the
   tooltips. The effects are for "damage that kills you", "upon dying", "upon death"; the saves are for damage that "would
@@ -3614,14 +3617,29 @@ Within each area the most gameplay-relevant entries come first.
   many ms (To the Pain 300000 and 1). No event of our WildStar Logs reports is one of these effects, so none shows both.
   Not changed: a save put on while Cheat Death holds the death does not stop it. Where: `zone/instance.ex`
   `save_or_hold/7`. Status: derived (tooltips), unconfirmed by a recording.
-- **Every on-death effect of a player goes off at the death** (2027-01-01). A player can hold several (the entry above lists
-  them): an Esper can take Cheat Death and From the Grave together, and a PvP chest rune goes with any AMP. Only the one put
-  on first went off. Now each casts its spell at the killing blow, once, and the player dies once, after the longest of the
+- **Every on-death effect of a player goes off at the death** (2027-01-01). A player can hold several: an
+  Esper can take Cheat Death and From the Grave together. (A PvP chest rune would go with any AMP, but no player has one
+  yet, see the entry above.) Only the one put on first went off. Now each casts its spell at the killing blow, once, and the player dies once, after the longest of the
   holds (Cheat Death 6 s, From the Grave and Greater Good 250 ms, Self-Destruct 10 ms, Final Salvo none). Basis: each
   tooltip gives its effect "upon death" or the like, and none excludes another; Cheat Death's spell (57234) does nothing but
   root the Esper for its 6 s. Pets did so already (`hold_pet_death/3`). That the other effect goes off at the blow, and not
   again as Cheat Death's 6 s end, is our choice: it is when each goes off alone. Where: `zone/instance.ex`
   `on_death_effects/6`. Status: derived (each goes off), designed (when), unconfirmed by a recording.
+- **A death save on a player's pet** (2027-01-01). Mending Probes and Astral Infusion at their eighth tier land on a pet,
+  but its death looked at its on-death effects alone, and it died with the save on. A save now goes off on a pet as on a
+  player: before its on-death effects, 1 health, the hold (250 ms, 2 s), the spell's heal and "Recently Saved" (120 s,
+  which stops the next save), also with its caster dead or gone; Astral Infusion's is used up. Basis for Mending Probes:
+  reference, WildStar Logs. "Recently Saved" left a pet 26 times (24 Phantoms, 2 events of a Companion). In 25 the probes
+  had gone off 0.5 to 1.1 s before, and in 22 of those the pet's next health is 1 and the heals since, to the point (3438 +
+  1700 + 1 = 5139). For Astral Infusion: derived from its rows, which ask nothing of the target that a pet does not meet.
+  - A Phantom saved as its life runs out (`Spell.DesignedLinks.life_end_ms/1`) is left 1 health and the heal, and goes when
+    its time is up, with no explosion. Reference: 22 of the logged Phantoms had no blow logged as they fell, 19 of them
+    8.5 to 9.0 s after they were first seen, and for 20 of the 22 nothing is logged after the marker left. This also
+    supports the 9 s of 77094. Some of them bit with the spells of tiers 1 and 6, and we end a life so at tier 8 alone.
+  - Only for a unit that a player owns as a pet, quest companions too. A player's save can also land on a friendly NPC or an
+    escort (`healable?/2` in `spell/support_effects.ex` allows their heals on it), and does nothing there, as before.
+  - Regenerative Pulse has no save, on a pet or a player (see the entry on absent casters above).
+  Where: `zone/instance.ex` `hold_pet_death/3`, `set_off_save/4`, `cast_from_copy/4`.
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
