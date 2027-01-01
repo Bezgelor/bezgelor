@@ -184,7 +184,7 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Engineers do
     else
       Logger.info("[Script] Engineers: the partner fell, supercharged", zone_id: ctx.world_id)
       Fight.mechanic(ctx, "Redmoon Engineers", "supercharger", "partner_down")
-      {[{:cast, :self, @supercharger, :self}, {:set_damage_scale, :self, 0.2}], %{s | partner_down: true}}
+      {[{:cast, :self, @supercharger, :self}, {:set_damage_scale, :self, 2.0}], %{s | partner_down: true}}
     end
   end
 

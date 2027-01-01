@@ -1,6 +1,6 @@
 {
  "description": [
-  "What stays at the damage scale it had before the dungeons, adventures, expeditions and world bosses went to the client's own damage (BezgelorWorld.Script.HeldHazards; docs/design/designed-values.md, 'Attacks held at the old damage scale').",
+  "Damage reductions for adventures, expeditions and world bosses only (BezgelorWorld.Script.HeldHazards; docs/design/designed-values.md, 'Attacks held at the old damage scale').",
   "places: a whole instance. scale: what every damage scale its document names is multiplied by on normal; veteran: the same for the scales both difficulties share (thrown spells, enrages; a veteran boss's own swings and casts had the full damage already), null: none. except: the creatures that had the full damage before; nothing of theirs is lowered. bosses: one creature on normal, with what its script gives its adds. A place or a boss comes off the list when a played fight shows that a group of its level manages the full damage.",
   "hazards: a spell thrown from a unit beside or on a player, on normal and veteran, wherever an encounter throws it; it keeps the level its document names too, where any other hazard is never of a lower level than its boss. attacks: a creature's own, on normal; they count as soon as its place or boss is off the list.",
   "scale: the damage scale kept. spells: those that carry the damage row. warning_s: seconds from what a player is shown to the first hit. left_s: the last moment to start walking that still ends alive, less 0.2 s (0: none, null: lives), for light, medium and heavy armor. share_of_health: what a whole cast at the full damage takes on the worst spot, shield down (1.0: all of it). Reckoned, not measured. own_script: the attack is probably too hard because of our script, not the client's rows: what the two do. until: what ends the hold; those with the same words go together. The ones that name #2304 are fields that the server puts on whoever stands in them as they land, for as long as they lie: walking out ends nothing. The ones held for one release are what five players in quest gear of the level do not manage at the full damage."
@@ -419,33 +419,6 @@
    "basis": "hits 1.0 s after its circle shows; the way out takes 1.5 s"
   },
   {
-   "name": "Molten Gold",
-   "spell4_id": 38567,
-   "scale": 0.08,
-   "thrown_by": [
-    {
-     "creature_id": 24489,
-     "name": "Mordechai Redmoon",
-     "where": "Skullcano"
-    },
-    {
-     "creature_id": 24895,
-     "name": "Mordechai Redmoon (veteran)",
-     "where": "Skullcano"
-    }
-   ],
-   "set_off": [],
-   "warning_s": 0,
-   "share_of_health": {
-    "light": 3.35,
-    "medium": 3.03,
-    "tank": 2.36
-   },
-   "provenance": "guess",
-   "basis": "lands on a player with no warning of its own, 3.8 m, a hit every second for 20 s: dead after leaving it at once, light armor in 11 s on normal and 7 s on veteran",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
    "name": "Unstable Razordisk Volley",
    "spell4_id": 49293,
    "scale": 0.08,
@@ -512,84 +485,6 @@
   }
  ],
  "attacks": [
-  {
-   "name": "Carbonated Destruction",
-   "creature_id": 61463,
-   "creature": "Bev-O-Rage",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 79320,
-   "spells": [
-    79320
-   ],
-   "scale": 0.08,
-   "warning_s": 10.0,
-   "left_s": null,
-   "share_of_health": {
-    "light": 5.71,
-    "medium": 5.16,
-    "tank": 4.01
-   },
-   "provenance": "guess",
-   "basis": "a 50 m circle on the boss, 225,000 before armor (Spell4Effects 208688): out of it, or an interrupt within the 10 s cast; held until it has been fought"
-  },
-  {
-   "name": "Devour",
-   "creature_id": 61468,
-   "creature": "Slimy Feast",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 71350,
-   "spells": [
-    71350
-   ],
-   "scale": 0.08,
-   "warning_s": 7.0,
-   "left_s": {
-    "light": 0,
-    "medium": 0,
-    "tank": 0
-   },
-   "share_of_health": {
-    "light": 2.0,
-    "medium": 2.0,
-    "tank": 2.0
-   },
-   "provenance": "guess",
-   "basis": "aimed at its target with no telegraph, twice the target's maximum health, through armor and shield (Spell4Effects 182994): only an interrupt within the 7 s cast"
-  },
-  {
-   "name": "Heat Wave",
-   "creature_id": 61468,
-   "creature": "Slimy Feast",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 72475,
-   "spells": [
-    72492,
-    72493,
-    72494,
-    72495,
-    72318,
-    72332,
-    72333,
-    72334
-   ],
-   "scale": 0.08,
-   "warning_s": 0,
-   "left_s": {
-    "light": 0,
-    "medium": 0,
-    "tank": 0
-   },
-   "share_of_health": {
-    "light": 1.29,
-    "medium": 1.17,
-    "tank": 1.07
-   },
-   "provenance": "guess",
-   "basis": "nothing is drawn before it: whoever stands within about 4 m of him as the cast starts takes four auras that hit at 1, 2, 3 and 4 s wherever they go. On this server it hit nobody when this was reckoned: its two proxy rows (Spell4Effects 186899 and 186985) ask prerequisites 30961 and 30960, of type 47, which the server does not know and takes as not met. The hold is for the day it does"
-  },
   {
    "name": "Singularity",
    "creature_id": 44195,
@@ -1028,31 +923,6 @@
    "own_script": "The client's rows name three moves (66460, 66467, 66468), a quarter turn in 2 s each. Our script turns the lines at once every 10 s and sends the client nothing, so no player sees it."
   },
   {
-   "name": "Gastric Rupture",
-   "creature_id": 61468,
-   "creature": "Slimy Feast",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 74681,
-   "spells": [
-    74681
-   ],
-   "scale": 0.08,
-   "warning_s": 7.0,
-   "left_s": {
-    "light": 0,
-    "medium": 0,
-    "tank": 0
-   },
-   "share_of_health": {
-    "light": 1.29,
-    "medium": 1.17,
-    "tank": 1.07
-   },
-   "provenance": "guess",
-   "basis": "a 100 m circle on the boss for more than a player's whole health: only an interrupt within the 7 s cast"
-  },
-  {
    "name": "Seized Earth",
    "creature_id": 26732,
    "creature": "Kraggar the Earth-Render",
@@ -1072,132 +942,6 @@
    "share_of_health": null,
    "provenance": "guess",
    "basis": "a field of 4 m that lies where a Rock Toss landed, while the rock's own circle shows only 2 m: whoever stepped out of that circle and no farther is slowed by 90 % and hit every 0.5 s without a warning, and dead 2 s later (light armor; 2.5 s in heavy)"
-  },
-  {
-   "name": "Manifest Cyclone",
-   "creature_id": 24474,
-   "creature": "Arcanist Breeze-Binder",
-   "where": "Stormtalon's Lair",
-   "world_id": 382,
-   "spell4_id": 63477,
-   "spells": [
-    39984
-   ],
-   "scale": 0.08,
-   "warning_s": 2.0,
-   "left_s": {
-    "light": 0,
-    "medium": 0,
-    "tank": 0
-   },
-   "share_of_health": {
-    "light": 1.47,
-    "medium": 1.22,
-    "tank": 1.02
-   },
-   "provenance": "guess",
-   "basis": "lands on its target wherever they are when the 2 s cast ends (Spell4Effects 159524), and hits every 0.5 s for 15 s; light armor of level 20 is dead 10.5 s after leaving it at once",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
-   "name": "Rapid Overgrowth",
-   "creature_id": 63319,
-   "creature": "Elemental Master",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 75929,
-   "spells": [
-    51334
-   ],
-   "scale": 0.08,
-   "warning_s": 0,
-   "left_s": {
-    "light": 0,
-    "medium": 2.2,
-    "tank": null
-   },
-   "share_of_health": {
-    "light": 1.24,
-    "medium": 1.12,
-    "tank": 0.87
-   },
-   "provenance": "guess",
-   "basis": "9 m round the boss from the start of the cast, a hit every 0.5 s for 3 s; light armor is dead at the last, wherever it goes. The blow at the end of the cast (50201) is not held",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
-   "name": "Root Eruption",
-   "creature_id": 62451,
-   "creature": "Smoldering Stumpkin",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 72948,
-   "spells": [
-    76061
-   ],
-   "scale": 0.08,
-   "warning_s": 2.0,
-   "left_s": {
-    "light": 0.75,
-    "medium": 0.75,
-    "tank": 0.75
-   },
-   "share_of_health": {
-    "light": 1.45,
-    "medium": 1.31,
-    "tank": 1.02
-   },
-   "provenance": "guess",
-   "basis": "9 m round the caster, a hit every 0.5 s for 10 s: 1.1 times the health of light armor after leaving it at once. The blow that lays it (72948) is not held",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
-   "name": "Razor Wind",
-   "creature_id": 62473,
-   "creature": "Storm Raptor",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 72993,
-   "spells": [
-    76064
-   ],
-   "scale": 0.08,
-   "warning_s": 2.4,
-   "left_s": {
-    "light": 1.25,
-    "medium": 1.25,
-    "tank": 2.05
-   },
-   "share_of_health": {
-    "light": 1.69,
-    "medium": 1.53,
-    "tank": 1.19
-   },
-   "provenance": "guess",
-   "basis": "6.5 m round the caster, a hit every 0.5 s for 10 s: 1.1 times the health of light armor after leaving it at once. The blows before it (72993) are not held",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
-   "name": "Toxic Web",
-   "creature_id": 28801,
-   "creature": "Corrupted Terrorantula",
-   "where": "the Sanctuary of the Swordmaiden",
-   "world_id": 1271,
-   "spell4_id": 43845,
-   "spells": [
-    43846
-   ],
-   "scale": 0.08,
-   "warning_s": 1.0,
-   "left_s": null,
-   "share_of_health": {
-    "light": 0.93,
-    "medium": 0.83,
-    "tank": 0.73
-   },
-   "provenance": "guess",
-   "basis": "lands on its target wherever they are (Spell4Effects 100579), and hits every 0.5 s for 5 s: 93 % of the health of light armor of level 40 after leaving it at once",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
   },
   {
    "name": "Honey Blast",
@@ -1379,32 +1123,6 @@
    },
    "provenance": "guess",
    "basis": "300 degrees round the boss, 60 m, a hit every 0.5 s for 15 s: 65 % of the health of light armor after leaving it at once",
-   "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
-  },
-  {
-   "name": "Radioactive Waste",
-   "creature_id": 61468,
-   "creature": "Slimy Feast",
-   "where": "Ultimate Protogames",
-   "world_id": 2980,
-   "spell4_id": 71191,
-   "spells": [
-    71228
-   ],
-   "scale": 0.08,
-   "warning_s": 0,
-   "left_s": {
-    "light": 0,
-    "medium": 0,
-    "tank": 0
-   },
-   "share_of_health": {
-    "light": 14.56,
-    "medium": 13.17,
-    "tank": 12.03
-   },
-   "provenance": "guess",
-   "basis": "a crystal he eats makes him lay a 5 m circle where he stands every second (Spell4Effects 182517), each a hit every 0.5 s for 30 s; the first already stays on whoever stood in it, and kills light armor at the old scale too, after 26 s (2.5 s at the full damage). The client's row asks for him to be moving (prerequisite 30963, type 87), which the server does not check: it lays one while he stands as well",
    "until": "the release after the one in which the server asks at every hit who stands in a field on the ground (#2304)"
   },
   {
@@ -1767,42 +1485,6 @@
  ],
  "bosses": [
   {
-   "creature_id": 17160,
-   "name": "Blade-Wind the Invoker",
-   "where": "Stormtalon's Lair",
-   "adds": [],
-   "scale": 0.08,
-   "provenance": "guess",
-   "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
-  },
-  {
-   "creature_id": 17163,
-   "name": "Stormtalon",
-   "where": "Stormtalon's Lair",
-   "adds": [],
-   "scale": 0.08,
-   "provenance": "guess",
-   "basis": "its health is 2.9 times what it had in the original game (225,000), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
-  },
-  {
-   "creature_id": 17166,
-   "name": "Aethros",
-   "where": "Stormtalon's Lair",
-   "adds": [],
-   "scale": 0.05,
-   "provenance": "guess",
-   "basis": "its health is 1.6 times what it had in the original game (137,250), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
-  },
-  {
-   "creature_id": 24474,
-   "name": "Arcanist Breeze-Binder",
-   "where": "Stormtalon's Lair",
-   "adds": [],
-   "scale": 0.08,
-   "provenance": "guess",
-   "basis": "its health is 2.0 times what it had in the original game (128,375), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
-  },
-  {
    "creature_id": 24740,
    "name": "Metal Maw",
    "where": "the open world (world boss)",
@@ -1855,15 +1537,6 @@
    "scale": 0.35,
    "provenance": "guess",
    "basis": "its health and the old scale were set together from simulated fights; until a played fight shows that the full damage fits its health, all it deals stays at the old scale"
-  },
-  {
-   "creature_id": 33361,
-   "name": "Overseer Drift-Catcher",
-   "where": "Stormtalon's Lair",
-   "adds": [],
-   "scale": 0.08,
-   "provenance": "guess",
-   "basis": "its health is 2.0 times what it had in the original game (128,375), raised together with the lowered damage after simulated fights; raised health and full damage never belong together, so all it deals stays at the old scale until it has its original health back"
   },
   {
    "creature_id": 33734,
@@ -1996,28 +1669,6 @@
    "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
   },
   {
-   "slug": "skullcano",
-   "name": "Skullcano",
-   "world_id": 1263,
-   "scale": 0.08,
-   "veteran": 0.08,
-   "except": [
-    24488
-   ],
-   "provenance": "guess",
-   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
-  },
-  {
-   "slug": "sanctuary-of-the-swordmaiden",
-   "name": "Sanctuary of the Swordmaiden",
-   "world_id": 1271,
-   "scale": 0.08,
-   "veteran": null,
-   "except": [],
-   "provenance": "guess",
-   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and veteran had the full damage already"
-  },
-  {
    "slug": "crimelords-of-whitevale",
    "name": "Crimelords of Whitevale",
    "world_id": 1323,
@@ -2071,16 +1722,6 @@
    "slug": "deep-space-exploration",
    "name": "Deep Space Exploration",
    "world_id": 2188,
-   "scale": 0.08,
-   "veteran": 0.08,
-   "except": [],
-   "provenance": "guess",
-   "basis": "no played fight has shown yet that a group of its level manages the full damage here; until one has, normal stays at the old scale, and on veteran the thrown spells and the enrages, which had one scale for both difficulties, stay with it"
-  },
-  {
-   "slug": "ultimate-protogames",
-   "name": "Ultimate Protogames",
-   "world_id": 2980,
    "scale": 0.08,
    "veteran": 0.08,
    "except": [],

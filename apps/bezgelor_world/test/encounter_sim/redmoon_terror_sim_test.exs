@@ -121,7 +121,7 @@ defmodule BezgelorWorld.EncounterSim.RedmoonTerrorSimTest do
         notes: [
           "Bots: a 20-player raid (EncounterSim.Raid.composition(20, healers: 5)): 2 tanks, 5 healers (Medic, Esper, Spellslinger), 13 damage dealers of every class; level 50 in dungeon gear, unlimited resources.",
           "Each boss is pulled fresh in its own instance (EncounterSim.Strategies.RedmoonTerror): the raid follows the Shredder along the bridge and stands in the safe lane for each saw; spreads out round the Robomination, keeps out of its laser and steps out of every Crush; stands at the airlock anchors for Mordechai; the Starmap is started by a bot at the Navigation Core.",
-          "Boss numbers are the encounter tuning in redmoon-terror.json, set by this simulation (the client-table formula x 0.45 left Mordechai at 65 % after 9 minutes: the bots deal 20,000 to 60,000 damage a second to a boss that can be hurt); damage scale 0.1; cadences are RaidCore's where it gives them (docs/raids/redmoon-terror.md). The Robomination's arms and Scanning Eye take the boss's ratio to the formula."
+          "Boss numbers are the encounter tuning in redmoon-terror.json, set by this simulation (the client-table formula x 0.45 left Mordechai at 65 % after 9 minutes: the bots deal 20,000 to 60,000 damage a second to a boss that can be hurt); damage scale 1.0; cadences are RaidCore's where it gives them (docs/raids/redmoon-terror.md). The Robomination's arms and Scanning Eye take the boss's ratio to the formula."
         ]
       })
 

@@ -70,10 +70,7 @@ TUNING = {k: {'health': int(round(v * HEALTH_FACTOR.get(k, RAID_HEALTH_FACTOR)))
 # 20-bot raid could burn down before Equalize and the midphases undid it; at 2,500,000 each (0.556 of that) the raid
 # kills the council in 5:35 with two deaths (docs/community/test-reports/genetic-archives-sim-2026-10-14.md).
 SIM_TUNED = {'phageborn_convergence': 2_500_000}
-DAMAGE_SCALE = 0.1
-# X-89 (designed): his frontal casts follow whoever he last cast at, so they hit the
-# simulated raid often; 0.06 keeps his damage near Kuralak's.
-DAMAGE_FACTOR = {'experiment_x89': 0.06, 'phageborn_convergence': 0.05}
+DAMAGE_SCALE = 1.0
 
 
 def tuning(health=None, scale=DAMAGE_SCALE):
@@ -123,7 +120,7 @@ CADENCE = 'guess (cadence: no published timer)'
 
 def x89():
     enc = {
-        'tuning': tuning(TUNING['experiment_x89'].get('health'), DAMAGE_FACTOR['experiment_x89']),
+        'tuning': tuning(TUNING['experiment_x89'].get('health')),
         'leash_range': 120.0,
         'auto_attack': True,
         **engaged('experiment_x89'),
@@ -252,7 +249,7 @@ def convergence_controller():
 
 def member(role, interrupt_armor, abilities, on_aggro=None):
     enc = {
-        'tuning': tuning(SIM_TUNED['phageborn_convergence'], DAMAGE_FACTOR['phageborn_convergence']),
+        'tuning': tuning(SIM_TUNED['phageborn_convergence']),
         'leash_range': 150.0,
         'auto_attack': True,
         'events': False,

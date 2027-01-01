@@ -91,7 +91,7 @@ defmodule BezgelorWorld.EncounterSim.InitializationCoreY83SimTest do
         notes: [
           "Bots: a 20-player raid (EncounterSim.Raid.composition(20, healers: 5)): 2 tanks, 5 healers (Medic, Esper, Spellslinger), 13 damage dealers of every class; level 50 in dungeon gear, unlimited resources.",
           "The three Operants are pulled fresh in their own instance. The bots put the damage on the compromised Operant, the tanks hold the other two in line with their links, and in a Transmission they run out of the maze along a bearing that stays in the gaps (EncounterSim.Strategies.InitializationCoreY83).",
-          "Numbers are the encounter tuning in initialization-core-y83.json (damage scale 0.1); cadences are RaidCore's where it gives them (docs/raids/initialization-core-y83.md); the health is what this simulation set (docs/design/designed-values.md)."
+          "Numbers are the encounter tuning in initialization-core-y83.json (damage scale 1.0); cadences are RaidCore's where it gives them (docs/raids/initialization-core-y83.md); the health is what this simulation set (docs/design/designed-values.md)."
         ]
       })
 

@@ -7352,7 +7352,7 @@
       }
      ]
     },
-    "tuning_basis": "Damage scale 0.08 on normal (designed, encounter simulator 2026-10-13). Health 650,000 (designed: the reference 225,000 (Jabbithole; also the creature formula; the wiki says 170,500) died in under a minute because the bots have unlimited resources, GitHub #171; at 650,000 the kill takes 3:19-3:55 with no deaths). Veteran health is the creature formula's, from the final build's tables: 1,246,409 (Dulfy (2014) about 1,100,000, Jabbithole (Drop 5) 1,115,109; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
+    "tuning_basis": "Damage scale 1.0 on normal (formerly 0.08 for the encounter simulator). Health 650,000 (designed: the reference 225,000 (Jabbithole; also the creature formula; the wiki says 170,500) died in under a minute because the bots have unlimited resources, GitHub #171; at 650,000 the kill takes 3:19-3:55 with no deaths). Veteran health is the creature formula's, from the final build's tables: 1,246,409 (Dulfy (2014) about 1,100,000, Jabbithole (Drop 5) 1,115,109; an older era). Veteran damage is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
     "provenance": "guess"
    }
   },
@@ -7708,7 +7708,7 @@
       }
      ]
     },
-    "tuning_basis": "Damage scale 0.08 on normal (designed, encounter simulator 2026-10-13). Health 260,000 (designed: the reference 128,375 (Jabbithole; also the creature formula) died in 0:36-0:52, unlimited-resource bots, GitHub #171; now 1:08-1:27). Veteran is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
+    "tuning_basis": "Damage scale 1.0 on normal (formerly 0.08 for the encounter simulator). Health 260,000 (designed: the reference 128,375 (Jabbithole; also the creature formula) died in 0:36-0:52, unlimited-resource bots, GitHub #171; now 1:08-1:27). Veteran is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
     "provenance": "guess"
    }
   },
@@ -7982,7 +7982,7 @@
       }
      ]
     },
-    "tuning_basis": "Damage scale 0.08 on normal (designed, encounter simulator 2026-10-13). Health 260,000 (designed: the reference 128,375 (Jabbithole; also the creature formula) died in 0:36, unlimited-resource bots, GitHub #171; now 1:08-1:10). Veteran is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
+    "tuning_basis": "Damage scale 1.0 on normal (formerly 0.08 for the encounter simulator). Health 260,000 (designed: the reference 128,375 (Jabbithole; also the creature formula) died in 0:36, unlimited-resource bots, GitHub #171; now 1:08-1:10). Veteran is not tuned. Report: docs/community/test-reports/stormtalons-lair-sim-2026-10-13.md (before: -2026-10-12.md). Retail kill times are a guess estimated from normal-mode video lengths and descriptions.",
     "provenance": "guess"
    }
   }

@@ -114,7 +114,7 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
       boss = hd(doc()["encounters"])
       t = boss["script"]["encounter"]["tuning"]
       assert t["normal"] == t["veteran"]
-      assert is_integer(t["normal"]["health"]) and t["normal"]["damage_scale"] == 0.1
+      assert is_integer(t["normal"]["health"]) and t["normal"]["damage_scale"] == 1.0
       assert t["normal"]["health"] > 1_000_000
     end
   end
@@ -129,9 +129,9 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
     end
 
     test "Nanostrain Infusion grows the Operant's damage by 3 % a stack, 1.5 times in the burn" do
-      assert_in_delta Operants.damage_scale(0.1, 0, false), 0.1, 1.0e-9
-      assert_in_delta Operants.damage_scale(0.1, 10, false), 0.13, 1.0e-9
-      assert_in_delta Operants.damage_scale(0.1, 10, true), 0.195, 1.0e-9
+      assert_in_delta Operants.damage_scale(1.0, 0, false), 1.0, 1.0e-9
+      assert_in_delta Operants.damage_scale(1.0, 10, false), 1.3, 1.0e-9
+      assert_in_delta Operants.damage_scale(1.0, 10, true), 1.95, 1.0e-9
       assert Operants.nano_max() == 15
     end
 
