@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Tradeskills.Modifiers do
   | 10 | output count x value (output type in secondary) | product | reference (tooltip); rounded to nearest (guess) |
   | 11 | chance `value` that a craft costs no material of type `material_type_id` (0 = every material) | independent chances | derived from "chance to return ingredients" / "reduce omni-plasm costs to zero" |
   | 12 | circuit: socket group `item_type_id` never appears | set | reference (tooltip, client `GetAvailableProperties` groups) |
-  | 13 | maker's mark on crafted items | any | reference; recorded on the item (`circuit.maker`), no known wire field shows it |
+  | 13 | maker's mark on crafted items | any | reference; recorded on the item (`circuit.maker`), the client is sent the crafter's id and asks for the name (`NetworkItem`) |
   | 14 | grid: additives on axis `material_type_id` (0 = all) cost x value | product | derived; the expected cost is applied as a chance to keep the additive (guess) |
   | 15 | grid: additives on that axis move the cursor x value | product | derived |
   | 16 | grid: x value below 1 shrinks the spread of additives on that axis; above 1 grows the targets on that axis | product | derived; the rows disagree on the direction, so the sign of value - 1 decides (guess) |

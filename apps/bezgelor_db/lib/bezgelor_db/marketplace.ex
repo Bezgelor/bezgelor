@@ -584,7 +584,7 @@ defmodule BezgelorDb.Marketplace do
   `params`: `seller_id`, `item` (an attachment map: `item_id`, `quantity`,
   `max_stack`, `durability`, `max_durability`, `bound`, `charges`, `random_seed`,
   `enchant_id`, `gem_ids`, `circuit`, `runes`, `imbuement_progress`, the copy's
-  own `copy_level`, `copy_quality` and `prime_tier`, plus the search fields `family`, `category`, `type`, `quality`, `level`), `min_bid`
+  own `copy_level`, `copy_quality` and `prime_tier`, `crafted_by`, plus the search fields `family`, `category`, `type`, `quality`, `level`), `min_bid`
   (at least 1), `buyout` (0: none; otherwise at least `min_bid`), `fee` (the
   listing fee in copper, computed by the caller).
 
@@ -638,7 +638,8 @@ defmodule BezgelorDb.Marketplace do
         item
         |> Map.take([
           :item_id, :quantity, :max_stack, :durability, :max_durability, :bound, :charges, :random_seed, :enchant_id,
-          :gem_ids, :circuit, :runes, :imbuement_progress, :copy_level, :copy_quality, :prime_tier
+          :gem_ids, :circuit, :runes, :imbuement_progress, :copy_level, :copy_quality, :prime_tier,
+          :crafted_by
         ])
         |> Map.merge(%{
           seller_id: seller,

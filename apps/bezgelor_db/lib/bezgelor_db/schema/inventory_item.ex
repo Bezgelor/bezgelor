@@ -64,6 +64,9 @@ defmodule BezgelorDb.Schema.InventoryItem do
     field :item_quality, :integer
     field :prime_tier, :integer
 
+    # The character that crafted it (gear and other items that don't stack); nil: nobody, or not known
+    field :crafted_by, :integer
+
     timestamps(type: :utc_datetime)
   end
 
@@ -73,7 +76,7 @@ defmodule BezgelorDb.Schema.InventoryItem do
       :character_id, :item_id, :container_type, :bag_index, :slot,
       :quantity, :max_stack, :durability, :max_durability, :bound,
       :random_seed, :enchant_id, :gem_ids, :charges, :circuit, :runes, :imbuement_progress,
-      :item_level, :item_quality, :prime_tier
+      :item_level, :item_quality, :prime_tier, :crafted_by
     ])
     |> validate_required([:character_id, :item_id, :slot])
     |> validate_number(:quantity, greater_than: 0)

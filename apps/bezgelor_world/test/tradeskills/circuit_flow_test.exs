@@ -115,6 +115,31 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     assert again.random_circuit_data == add.random_circuit_data
   end
 
+  test "the item remembers who crafted it, and shows it only with a maker's mark talent", %{character: c, cid: cid} do
+    {:ok, _} = start(ctx(c))
+    assert {:ok, packets} = Crafting.complete(ctx(c), :circuit, request())
+    add = Enum.find(packets, &match?(%BezgelorProtocol.Packets.World.ServerItemAdd{item_id: 81_281}, &1))
+    assert add.maker_character_id == 0
+    assert [%{crafted_by: ^cid}] = crafted(cid)
+
+    give(cid, 81_821, 4)
+    give(cid, 81_866, 2)
+    mark = %{bonus_id: 0, type: 13, tradeskill_id: @weaponsmith, item_type_id: 0, material_type_id: 0, value: 0.0, int: 0}
+    marked = ctx(c, %{modifiers: [mark]})
+    {:ok, _} = start(marked)
+    assert {:ok, packets} = Crafting.complete(marked, :circuit, request())
+    add = Enum.find(packets, &match?(%BezgelorProtocol.Packets.World.ServerItemAdd{item_id: 81_281}, &1))
+    assert add.maker_character_id == cid
+
+    # at the next login too, and the client gets the name that goes with the id
+    shown = for item <- crafted(cid), do: BezgelorProtocol.Packets.World.NetworkItem.from_db(item)[:maker_character_id]
+    assert Enum.sort_by(shown, &is_nil/1) == [cid, nil]
+    request = %BezgelorProtocol.Packets.World.ClientPlayerInfoRequest{type: 9, realm_id: 1, id: cid}
+    assert BezgelorWorld.Handler.PlayerInfoHandler.basic_response(request).name == c.name
+  end
+
+  defp crafted(cid), do: cid |> BezgelorDb.Inventory.get_items() |> Enum.filter(&(&1.item_id == 81_281))
+
   test "a stronger core makes a stronger item", %{character: c, cid: cid} do
     give(cid, 13_943, 1)
     {:ok, _} = start(ctx(c))
@@ -196,6 +221,7 @@ defmodule BezgelorWorld.Crafting.CircuitFlowTest do
     encodes!(packets)
     assert %P.ServerCraftingFinish{pass: false, item_id: 81_889} = List.last(packets)
     assert count(cid, 81_889) == 1
+    assert Enum.all?(BezgelorDb.Inventory.get_items(cid), &is_nil(&1.crafted_by))
     assert count(cid, 81_281) == 0
     assert count(cid, 81_821) == 0
     assert count(cid, 13_943) == 1

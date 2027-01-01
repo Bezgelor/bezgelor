@@ -106,6 +106,8 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert SupplySatchel.count(SupplySatchel.load(cid), 14_781) == 6
       assert count(cid, 14_426) == 2
       assert count(cid, 14_978) == 10
+      # what stacks has no crafter: it goes on top of a stack from anywhere
+      assert Enum.all?(BezgelorDb.Inventory.get_items(cid), &is_nil(&1.crafted_by))
       assert %{xp: 20} = Enum.find(Tradeskills.list(cid), &(&1.tradeskill_id == @technologist))
     end
 

@@ -39,7 +39,7 @@ defmodule BezgelorProtocol.NetworkItemRecordTest do
   defp fields(payload) do
     widths = [
       guid: 64,
-      unknown0: 64,
+      maker_character_id: 64,
       item_id: 18,
       location: 9,
       bag_index: 32,
@@ -116,6 +116,22 @@ defmodule BezgelorProtocol.NetworkItemRecordTest do
 
     assert Map.take(f2, [:dye_data, :flags, :expiration_time_left]) ==
              Map.take(f, [:dye_data, :flags, :expiration_time_left])
+  end
+
+  test "the crafter goes out on an item with a maker's mark, and on no other" do
+    marked = %{"props" => [], "mults" => [], "maker" => "Somebody"}
+
+    for {extra, maker} <- [
+          {%{}, 0},
+          {%{crafted_by: nil, circuit: marked}, 0},
+          {%{crafted_by: 77, circuit: nil}, 0},
+          {%{crafted_by: 77, circuit: %{marked | "maker" => nil}}, 0},
+          {%{crafted_by: 77, circuit: marked}, 77}
+        ] do
+      f = stored(extra) |> ServerItemAdd.from_db() |> encode() |> fields()
+      assert f.maker_character_id == maker
+      assert f.item_id == @item_id
+    end
   end
 
   test "ServerItemAdd carries the flags from_db sets (struct/2 would drop an unknown key)" do

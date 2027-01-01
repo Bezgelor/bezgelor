@@ -74,7 +74,7 @@ defmodule BezgelorWorld.MailFixtures do
 
   @doc """
   Crafted armour in the player's bags (Item2 81698: bound only when worn, four rune slots) with a circuit, a rune in
-  its first slot and two imbuements done: `crafted_state/0`.
+  its first slot, two imbuements done and its crafter's mark: `crafted_state/0`.
   """
   def give_crafted(p) do
     p |> give(81_698, 1) |> Ecto.Changeset.change(crafted_state()) |> BezgelorDb.Repo.update!()
@@ -90,10 +90,13 @@ defmodule BezgelorWorld.MailFixtures do
         "apsp" => 0,
         "apsp_max" => 1,
         "core" => 82_657,
-        "level" => 76
+        "level" => 76,
+        "maker" => "Somebody"
       },
       runes: %{"slots" => [4, 2, 1, 6], "installed" => [78_240, 0, 0, 0]},
-      imbuement_progress: 2
+      imbuement_progress: 2,
+      # a character that is gone: nothing ties an item to the one who made it
+      crafted_by: 900_000_001
     }
   end
 

@@ -675,7 +675,8 @@ defmodule BezgelorWorld.Guild.Bank do
           Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
           Map.get(stored, :runes)
         ),
-      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0,
+      crafted_by: Map.get(stored, :crafted_by)
     }
     |> Map.merge(ScaledItems.carry(stored))
   end
@@ -698,7 +699,8 @@ defmodule BezgelorWorld.Guild.Bank do
       gem_ids: row.gem_ids,
       circuit: row.circuit,
       runes: row.runes,
-      imbuement_progress: row.imbuement_progress
+      imbuement_progress: row.imbuement_progress,
+      crafted_by: row.crafted_by
     }
     |> Map.merge(ScaledItems.carry(row))
   end

@@ -282,7 +282,7 @@ defmodule BezgelorWorld.VendorTest do
 
   # Buyback re-created the item with its durability alone: an item bound by wearing it came back
   # unbound (free to trade and auction), without its runes, circuit, charges and imbuements.
-  test "an item bought back is still bound and keeps its runes, circuit, charges and imbuements" do
+  test "an item bought back is still bound and keeps its runes, circuit, charges, imbuements and crafter" do
     {:ok, _} = Vendor.open(@mazzu, 77)
 
     state = %{
@@ -295,7 +295,8 @@ defmodule BezgelorWorld.VendorTest do
       gem_ids: [56],
       circuit: %{"stat" => 1},
       runes: %{"slots" => [1], "installed" => [78]},
-      imbuement_progress: 2
+      imbuement_progress: 2,
+      crafted_by: 77
     }
 
     place = %{id: 5, item_id: @chest, container_type: :bag, slot: 2, quantity: 1, max_stack: 1}

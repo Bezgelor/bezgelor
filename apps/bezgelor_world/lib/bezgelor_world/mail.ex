@@ -224,7 +224,8 @@ defmodule BezgelorWorld.Mail do
           Map.merge(ScaledItems.carry(stored), %{id: item.id, item_id: item.item_id}),
           Map.get(stored, :runes)
         ),
-      imbuement_progress: Map.get(stored, :imbuement_progress) || 0
+      imbuement_progress: Map.get(stored, :imbuement_progress) || 0,
+      crafted_by: Map.get(stored, :crafted_by)
     }
     |> Map.merge(ScaledItems.carry(stored))
   end
@@ -353,7 +354,8 @@ defmodule BezgelorWorld.Mail do
       gem_ids: a.gem_ids,
       circuit: a.circuit,
       runes: a.runes,
-      imbuement_progress: a.imbuement_progress
+      imbuement_progress: a.imbuement_progress,
+      crafted_by: a.crafted_by
     }
     |> Map.merge(ScaledItems.carry(a))
   end

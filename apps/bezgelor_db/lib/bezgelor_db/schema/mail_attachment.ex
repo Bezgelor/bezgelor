@@ -34,6 +34,9 @@ defmodule BezgelorDb.Schema.MailAttachment do
     field :item_level, :integer
     field :item_quality, :integer
     field :prime_tier, :integer
+
+    # The character that crafted it, as in `inventory_items`
+    field :crafted_by, :integer
   end
 
   @doc false
@@ -57,7 +60,8 @@ defmodule BezgelorDb.Schema.MailAttachment do
       :imbuement_progress,
       :item_level,
       :item_quality,
-      :prime_tier
+      :prime_tier,
+      :crafted_by
     ])
     |> validate_required([:index, :item_id])
     |> validate_number(:quantity, greater_than: 0)

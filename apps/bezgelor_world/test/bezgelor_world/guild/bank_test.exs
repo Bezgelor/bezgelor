@@ -271,8 +271,9 @@ defmodule BezgelorWorld.Guild.BankTest do
     test "the bank shows the item as the bags do", %{gid: gid, leader: l} do
       item = give_crafted(l)
       {shown, _taken} = through_the_bank(gid, l, item)
-      fields = [:random_circuit_data, :random_glyph_data, :core_item_id, :microchips, :glyphs]
+      fields = [:random_circuit_data, :random_glyph_data, :core_item_id, :microchips, :glyphs, :maker_character_id]
       assert Map.take(shown, fields) == item |> NetworkItem.from_db() |> Map.take(fields)
+      assert shown.maker_character_id == item.crafted_by
     end
   end
 
