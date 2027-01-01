@@ -17,7 +17,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
 
   Every one of the four counts 8 (or 6) uses where the world places more units than that (the placed rows of
   `designed_live_event_spawns.json` in reach: 61 and 46 plushies, 26 and 23 proselytizers, 27 and 35 Failed
-  Deliveries, 38 Hesitant Customers in Illium and 24 in Thayd; the city decoration captures of PR #408 are part of these rows).
+  Deliveries, 28 Hesitant Customers in Illium and 24 in Thayd; the city decoration captures of PR #408 are part of these rows).
   The test counts the rows in reach from the data and asserts the zone holds exactly those, and every one
   carries QuestObjective flag 0x4: the step counts a unit again, and the objective id is in the
   designed list (`BezgelorWorld.Quest.CountsAgain`, `BezgelorWorld.Quest.Info.counts_again?/1`).

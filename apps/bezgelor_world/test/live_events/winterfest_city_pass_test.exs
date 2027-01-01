@@ -62,10 +62,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
       "Hesitant Customer, 1.5 m over the terrain",
     {@illium, 72_388, {-3112.978, -907.221, -645.773}} =>
       "Hesitant Customer, 1.6 m over the terrain",
-    {@illium, 72_389, {-3240.476, -903.529, -536.014}} =>
-      "Hesitant Customer (variant of 72379 at the same place), 1.7 m over the terrain",
-    {@illium, 72_389, {-3112.978, -907.221, -645.773}} =>
-      "Hesitant Customer (variant of 72388 at the same place), 1.6 m over the terrain",
     {@illium, 72_233, {-2907.364, -903.745, -498.421}} =>
       "Runaway Plushie, 1.5 m over the terrain",
     {@thayd, 67_660, {3510.633, -844.465, -1844.533}} =>
@@ -89,8 +85,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   # listed so that any other pair at one place fails.
   @variants [
     [67_660, 67_671, 67_674, 67_676],
-    [67_677, 67_867, 67_868, 67_869],
-    [72_379, 72_388, 72_389],
     [72_519, 72_520, 72_521],
     [70_816, 70_852],
     [70_816, 70_853]

@@ -31248,7 +31248,7 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
-- **Thayd keeps one skin of the Package Recipient and the Hesitant Customer on each spot** (the owner's test of
+- **Thayd and Illium keep one skin of the Package Recipient and the Hesitant Customer on each spot** (the owner's test of
   1.2.7, 2026-12-20). The #408 capture holds up to three skins of one NPC on one spot (the Package Recipients 67660,
   67671, 67674 and 67676, and the Hesitant Customers 72519 to 72521): 22 spots with 34 rows and 24 spots with 38
   rows. Two units on one spot drew two nameplates and two quest markers. The first row of each spot stays and the
@@ -31256,9 +31256,10 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   Thayd holds 22 recipients and 24 customers, both more than the 8 units Dicey Deliveries and Skinflint Savings
   count. The skins of one NPC share a name, a TargetGroup and every other field the client reads, so which one
   stays does not change what a player can do; that retail showed one skin a spot is our reading of the capture.
-  Illium's units are stacked the same way and are as captured until they have been looked at. Where:
-  `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: designed (guess that one skin a spot is what
-  retail showed).
+  Illium follows the same rule (GitHub #2946): the recipients 67677 and 67867 to 67869 had 46 spots with 79 rows, the
+  customers 72379, 72388 and 72389 had 28 spots with 38 rows, and the 43 later rows are out. Where:
+  `designed_live_event_spawns.json`, `events.winterfest.spawns`. Test: `live_events/winterfest_city_decoration_test.exs`.
+  Status: designed (guess that one skin a spot is what retail showed).
 - **The Sky Remodel (85125) is not sold, and it unlocks the sky** (decided 2026-12-19: held off sale until the remodel is shown to change the plot's sky end to end; the unit tests cover the lock, not the client's view of the sky or a relog). Before that decision it was priced at 75 ColdCash, our choice between the 30 of the consumables and the 100 of the Orbitron mount, provenance guess; that price is gone from `designed_vendor_stock.json`. Using the item completes
   achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
   is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
