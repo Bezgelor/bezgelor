@@ -13190,6 +13190,16 @@ provenance derived): by the Creature2 description ("[SUMMON]", "[SPELL]", "[TELE
 13 units whose description has no such mark (our reading of the description; the list gives each reason). 10 of the 78,027
 captured spawns of the other worlds have such a description. What players had set up and others can use stays: Settlers'
 campfires, stations, guards, vendors, taxis and broken banners, Soldiers' supply drops, a dance device.
+Three more kinds of sightings are no spawns (2027-01-01, #3938, #2468, #3943; the same tool, steps 12 to 14):
+- The Enhancement Field Generator (36953) and the Primal Potency Infuser (18874), 170 spawns: in three worlds they stood on the very
+  places of the Discoveries (derived), and the captures have 246 Discoveries and neither unit. What they did there is not built:
+  an uncovered Discovery gives the Discovery Stash. Farside has 35 such places and no Discovery on any.
+- Crafting Stations (21793) away from a camp, 25 of 34: players set them up. One stays where at least two units of one faction
+  stand within 20 m, as 14 of the 16 captured ones do (the rule is ours, derived from those).
+- Units that patrol, one for each place they were seen at: one Dusty Crusher (36104) walks Spline2 11001 and one 11002, there and
+  back, in place of ten; one SCS Prime (59316) goes round 19915 in place of seven. The places lie on the splines (derived); the pace,
+  3 m/s, is the most common one of captured patrols (guess).
+Status: derived. Not seen in a client.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s

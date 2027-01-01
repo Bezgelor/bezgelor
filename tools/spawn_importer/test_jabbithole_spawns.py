@@ -467,6 +467,31 @@ class Transients(unittest.TestCase):
         self.assertEqual(len(zone["creature_spawns"]), 1)
 
 
+class SetUpAndWalkers(unittest.TestCase):
+    """What players set up under a lasting unit's name (step 13), and a patrol seen all along its way (step 14)."""
+
+    def zone(self, *units, world_id=2997):
+        return {"world_id": world_id, "object_spawns": [],
+                "creature_spawns": [{"id": i + 1, "creature_id": c, "position": [x, 0.0, 0.0], "faction1": f,
+                                     "patrol_path_id": None} for i, (c, x, f) in enumerate(units)]}
+
+    def test_a_crafting_station_stays_in_a_camp(self):
+        zone = self.zone((21793, 0.0, 219), (1, 5.0, 171), (2, 19.0, 171), (21793, 100.0, 219), (3, 105.0, 170),
+                         (4, 110.0, 171), (21793, 200.0, 219), (5, 201.0, 218), (6, 202.0, 218))
+        self.assertEqual(js.leave_out_set_up(zone), 2)
+        self.assertEqual([s["position"][0] for s in zone["creature_spawns"] if s["creature_id"] == 21793], [0.0])
+        self.assertEqual(js.leave_out_set_up(zone), 0)
+
+    def test_one_walker_stays_for_each_spline(self):
+        zone = self.zone((7, 0.0, 242), (7, 40.0, 242), (7, 80.0, 242), (8, 40.0, 242))
+        ways = {(2997, 7): [(40.0, 0.0, 11001, 1, 3.0)], (1421, 8): [(0.0, 0.0, 1, 1, 3.0)]}
+        self.assertEqual(js.walk(zone, ways), [(7, 2)])
+        [walker, other] = zone["creature_spawns"]
+        self.assertEqual((walker["position"][0], walker["patrol_path_id"], walker["patrol_mode"]), (40.0, 11001, 1))
+        self.assertIsNone(other["patrol_path_id"])
+        self.assertEqual(js.walk(zone, ways), [])
+
+
 if __name__ == "__main__":
     unittest.main()
 

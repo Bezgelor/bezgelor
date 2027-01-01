@@ -71,6 +71,72 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     end
   end
 
+  # GitHub #3938: the archive has an Enhancement Field Generator and a Primal Potency Infuser on the very places of the
+  # Discoveries, which turned them up. The captures of the other worlds have 246 Discoveries and neither of the two.
+  test "nothing stands on a Discovery before it is uncovered" do
+    for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+      standing = zone.creature_spawns ++ zone.object_spawns
+      refute Enum.any?(standing, &(&1.creature_id in [36_953, 18_874])), "world #{world}"
+      discoveries = Enum.filter(standing, &(&1.creature_id == 11_254))
+      if world != @farside, do: assert(length(discoveries) >= 19)
+
+      for d <- discoveries, s <- standing, s != d, do: refute(s.position == d.position, "#{s.creature_id} stands on one")
+    end
+  end
+
+  # GitHub #2468: players set up Crafting Stations (21793) wherever they were, and the archive has them under the name of
+  # the lasting ones.
+  test "a Crafting Station stands in a camp" do
+    counts =
+      for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+        {:ok, zone} = Store.get_creature_spawns(world)
+        stations = Enum.filter(zone.creature_spawns, &(&1.creature_id == 21_793))
+
+        for %{position: [x, _, z]} <- stations do
+          camp =
+            for %{position: [x2, _, z2], faction1: side} <- zone.creature_spawns,
+                side in [170, 171],
+                :math.sqrt(:math.pow(x - x2, 2) + :math.pow(z - z2, 2)) <= 20.0,
+                do: side
+
+          most = camp |> Enum.frequencies() |> Map.values() |> Enum.max(fn -> 0 end)
+          assert most >= 2, "the station at #{x}, #{z} of world #{world} stands by itself"
+        end
+
+        length(stations)
+      end
+
+    assert counts == [4, 2, 0, 3]
+  end
+
+  # GitHub #3943: the archive saw a patrol all along its way, and a unit stood at each of those places.
+  test "the Dusty Crushers and SCS Prime walk their splines, one on each" do
+    for {world, unit, ways} <- [
+          {@crimson_badlands, 36_104, %{11_001 => 1, 11_002 => 1}},
+          {@star_comm_basin, 59_316, %{19_915 => 2}}
+        ] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+      walkers = Enum.filter(zone.creature_spawns, &(&1.creature_id == unit))
+      assert Map.new(walkers, &{&1.patrol_path_id, &1.patrol_mode}) == ways
+      assert length(walkers) == map_size(ways)
+
+      for %{position: [x, y, z], patrol_path_id: path} <- walkers do
+        {:ok, spline} = Store.get_spline(path)
+        assert spline.world_id == world
+
+        nearest =
+          spline.nodes
+          |> Enum.map(fn n ->
+            :math.sqrt(:math.pow(x - n.position0, 2) + :math.pow(y - n.position1, 2) + :math.pow(z - n.position2, 2))
+          end)
+          |> Enum.min()
+
+        assert nearest < 15.0, "#{unit} starts #{nearest} m from spline #{path}"
+      end
+    end
+  end
+
   # GitHub #2639: the archive names the scanbot and the Tactical Uplink of both sides' camps alike, and the tool took
   # the Dominion row everywhere; at the Exile camp, Bloodstone Landing, the Dominion scanbots attacked Exiles.
   test "Bloodstone Landing's scanbots and Tactical Uplink are the Exile ones" do
