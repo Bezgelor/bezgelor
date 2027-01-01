@@ -4013,6 +4013,52 @@
    },
    "provenance": "derived",
    "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 79] (2015), https://www.youtube.com/watch?v=MZImxQcGYB4&t=314 (5:14 to 6:44). Talking to the Exile Pioneer of the third group (38707, a use with a cast of 2 s) starts it: three Supply Crates (38980) and the ring within half a second, the pioneer's bubble (text 411504), the player's Vigor, and both pioneers cower 3 s later. 5 s after the start, the event's time, two Aggravated Snapperlings (38712); then one Charging Sandhoof (38713), two of them, and one Burrowing Spinedragon (38714), each wave 10 s after the last kill. The attackers go for the player; two crates, which stand in their blows, lose about a quarter of their health, which they do not do here. At the victory the crates are gone, both stand up and the pioneer speaks (text 422719). The crates stand at WorldLocation2 30793 to 30795, with the yaws of those rows. Of the attackers' points the recording shows 30787, north, for all but one: the second Sandhoof of the third wave comes from another side, one of 30786 and 30788 (our reading). The pose is Cower Pose (38184)."
+  },
+  {
+   "objective_id": 14267,
+   "quest_id": 7745,
+   "name": "Surveyor Support",
+   "start": {
+    "on": "use",
+    "creature_id": 38710
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "32066": [4296.263, -891.477, -1704.797],
+    "32068": [4250.404, -900.756, -1680.94],
+    "32069": [4264.892, -903.746, -1743.257]
+   },
+   "waves": [
+    [[38712, 2, "32066"]],
+    [[38713, 1, "32066"]],
+    [[38713, 1, "32066"], [38713, 1, ["32068", "32069"]]],
+    [[38714, 1, "32066"]]
+   ],
+   "defenders": {
+    "creature_id": 38980,
+    "at": [[4268.425, -898.162, -1714.517], [4264.351, -897.459, -1707.535], [4267.291, -897.593, -1710.214]],
+    "yaws": [0.0, 87.3, -64.9]
+   },
+   "poses": [[38710, 38184, 0, 3000], [40142, 38184, 0, 3000]],
+   "lines": [
+    {"creature_id": 38710, "text_id": 411499, "at_ms": 0, "bubble": true},
+    {"on": "won", "creature_id": 38710, "text_id": 422714, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "vigor": "reference",
+    "defenders": "reference",
+    "poses": "derived",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 29 (2018), https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (1:41:51 to 1:42:50): the Dominion's twin of \"Staying Hydrated\" (7744), with the same waves. Talking to the Dominion Settler (38710) starts it; her bubble is text 411499, the one at the victory 422714. The crates stand at WorldLocation2 32071 to 32073, with the yaws of those rows. The attackers' points are 32066, 32068 and 32069, WorldLocation2 rows round the place that no table of the client names; which wave comes from which is taken from the Exiles' side (the first, and another one for the second Sandhoof of the third wave)."
   }
  ]
 }

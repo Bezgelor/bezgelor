@@ -77556,6 +77556,31 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 40142,
+   "entity_type": 0,
+   "position": [
+    4263.5,
+    -897.94,
+    -1711.1
+   ],
+   "rotation": [
+    0.507,
+    0.0,
+    0.0
+   ],
+   "area_id": 2031,
+   "display_info": 27272,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 60000,
+   "quest_id": 7745,
+   "role": "display",
+   "basis": "beside the settler who begins the fight (\"Dominion Settler 3 - Q7745 Flavor\"), as a recording shows the two (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6112); the spot is read by eye, to about 1 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 40040,
    "entity_type": 10,
    "position": [

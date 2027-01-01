@@ -1155,6 +1155,9 @@ FIGHT_UNITS = [
     (7744, 40139, 'display', 2030, (4279.02, -908.93, -1377.09), 0.785, None,
      'beside the pioneer who begins the fight ("Exile Pioneer 3 - Q7744 Flavor"), as a recording shows the two '
      '(https://www.youtube.com/watch?v=MZImxQcGYB4&t=311); the spot is read by eye, to about 1 m', 'derived'),
+    (7745, 40142, 'display', 2031, (4263.5, -897.94, -1711.1), 0.507, None,
+     'beside the settler who begins the fight ("Dominion Settler 3 - Q7745 Flavor"), as a recording shows the two '
+     '(https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6112); the spot is read by eye, to about 1 m', 'derived'),
 ]
 # Units of SIGHTED_QUEST_UNITS that rest in a ring, when a recording shows it: quest -> (StandState, {index of a place: its
 # yaw}, the recording).
