@@ -17022,6 +17022,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   designed: the client's ServerLoadingScreen handler (0x14043e580) appears to start a 1000 ms task (not confirmed),
   and no client message says the in-world loading screen is gone. Where: `BezgelorProtocol.Teleport.wait_ms/1`,
   `relocate_settle_ms/0` (`config :bezgelor_world, :relocate_settle_ms`). Status: designed, not yet seen in a client.
+- **Objective teleports: the Emperor's statue in Illium, "VISTA: Stay Tuned" (path mission 2419)** (2027-01-01, GitHub #4497):
+  the Maintenance Platform Control (61372) at the foot of the statue carries the player who uses it to the top,
+  WorldLocation2 43569. In retail it brought Jump Platforms (61570 "Vertical Jump", 61619 "Angled Jump") to climb by; neither the
+  client nor a capture has their places, and nothing else leads up the 76 m. The client still has an earlier way up that ends
+  at that marker: Spell4 42369 "Illium - Explorer Vista - TP to top of Statue" of a Statue Entrance (41124). Who may use the control is the
+  client's (prerequisite 30282: the mission active or done). The way down is the captured Beam Tether Anchor (61653), whose
+  spell 71298 halves gravity for 9 s. Status: guess (a ride in place of the climb), derived (where it ends).
 - **Objective teleports: the whirlwind of Secrets of the Falkrin (5515)** (2026-11-30, production report 199): "Use the
   whirlwind to get to Mother Falkrin's nest" (8197) is credited at the tower marker (the whirlwind unit 25652 stands
   there and has no activate spell), and carries the player to the next step's marker, the nest (WorldLocation2

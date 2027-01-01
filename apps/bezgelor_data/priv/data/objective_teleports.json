@@ -1088,6 +1088,17 @@
    "derived": "The same recording, 2:07 to 2:10: the player presses the panel and stands on the ledge a few metres from the panel in (26475), in sight of it; WorldLocation2 19748 is the one marker there that is not the panel itself (3.9 m from it, zone 2878)."
   },
   {
+   "creature": 61372,
+   "quest": null,
+   "label": "VISTA: Stay Tuned (path mission 2419): the Maintenance Platform Control at the foot of the Emperor's statue, up to its top",
+   "to": {
+    "world_location": 43569
+   },
+   "provenance": "guess",
+   "pressed": true,
+   "derived": "WorldLocation2 43569 (radius 1) lies on top of the statue, 2.5 m from the vista's own place (WorldLocation2 32868 of PathExplorerNode 713). The client has a way up that ends there: Spell4 42369 'Illium - Explorer Vista - TP to top of Statue' of Creature2 41124 'Statue Entrance', which no capture has and whose spell has no effect row. The control was to bring Jump Platforms (61570 and 61619, 'm2419') round the statue; no table or capture has their places, so the control carries the player up instead. The client offers it to an Explorer whose mission 2419 is active or done (prerequisite 30282). The captured Beam Tether Anchor (61653) on top is the way down."
+  },
+  {
    "creature": 40754,
    "quest": null,
    "label": "The Gatekeeper (7760): the teleport pad of the Strange Glade, down into the Luminai Hybridization Complex",
