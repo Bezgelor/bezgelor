@@ -52,12 +52,16 @@ defmodule BezgelorWorld.Quest.Communicator do
   # Server-started rows without a zone, and the WorldZone they ring in (designed): Avra Darkos' call for "Freedom at
   # Snowshadow" (5315), in the Junction Snowshadow Cave, where its prisoners are.
   @call_zones %{2201 => 1365}
+  # How far over or under all places of its quest a player may be for such a call to ring (m, designed): the client tells
+  # zones apart by the map alone, so a cave deep under the quest's zone counts as that zone.
+  @call_height 150.0
   @server_triggered 0x01
   @quest_conditions [{:quest00, :state00}, {:quest01, :state01}, {:quest02, :state02}]
 
   @type player :: %{
           optional(:world_id) => non_neg_integer(),
           optional(:zones) => [non_neg_integer()],
+          optional(:height) => float() | nil,
           level: non_neg_integer(),
           class: non_neg_integer() | nil,
           race: non_neg_integer() | nil,
@@ -100,12 +104,34 @@ defmodule BezgelorWorld.Quest.Communicator do
     for zone <- zones,
         m <- Map.get(index().server_by_zone, zone, []),
         f(m, :questIdDelivered) != 0,
+        in_height?(m, world_id, Map.get(player, :height)),
         meets?(m, player),
         # Its quest would be refused (`QuestLog.accept/3`, `:step_not_counted`).
         UncountedSteps.offerable?(f(m, :questIdDelivered)),
         uniq: true,
         do: m.id
   end
+
+  # Is a player at height `y` near enough to the places of the quest of row `m`? Asked only of a row that rings in its
+  # quest's zone by our choice (`call_zone/1`): "The Warden" (4802) rang in the Skittering Grotto of Algoroc, 290 m under
+  # the Noxbane Prison Camp (#4253). A quest with no place in the world has nothing to measure from.
+  defp in_height?(m, world_id, y) when is_number(y) do
+    with true <- f(m, :worldZoneId) == 0 and not is_map_key(@call_zones, m.id),
+         {:ok, info} <- Info.get(f(m, :questIdDelivered)),
+         [_ | _] = heights <-
+           for(
+             o <- info.objectives,
+             id <- o.locations,
+             {:ok, %{worldId: ^world_id, position1: height}} <- [Store.get_world_location(id)],
+             do: height
+           ) do
+      y >= Enum.min(heights) - @call_height and y <= Enum.max(heights) + @call_height
+    else
+      _ -> true
+    end
+  end
+
+  defp in_height?(_m, _world_id, _y), do: true
 
   @doc "Does server-started call `call_id`, which the touch of a unit rings, meet the player's conditions?"
   @spec touch_call?(non_neg_integer(), player()) :: boolean()
