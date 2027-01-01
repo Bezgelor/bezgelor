@@ -3546,8 +3546,10 @@ Within each area the most gameplay-relevant entries come first.
   quest 6341's Flame of Faith (42084, row 108189). Both are VitalModifier rows; before, the health rose and no message
   said by what. The DelayDeath entry stays, and comes first. No amount changed. Basis: a WildStar Logs report
   (QWtxa6D2jky1PgnF, fight 20, one case) has a heal of 41133 at the time of the killing hit, amount 8227, overheal 1320,
-  on a player with 8228 maximum health: a full heal, where row 92086 gives 50 %. The 50 % is therefore unconfirmed. It is
-  one case, and may come from another version of the game or from health scaling, so the amount stays the client table's.
+  on a player with 8228 maximum health: a full heal, where row 92086 gives 50 %. Seven rescues
+  in five reports, heal and overheal together as a share of the maximum health: 62, 63, 63, 73, 88, 97 and 116 %. None is
+  50 %, and one player had both 62 and 88 %. What raised them (healing modifiers, another version of the game, health
+  scaling) is not known, so the 50 % is unconfirmed and the amount stays the client table's.
   The other saves give health by Heal rows, whose amounts the client already gets (Last Stand, Grit, Astral Infusion,
   Mending Probes, 61172). The Spellslinger's Grit (40866) has a fixed 1 health, which the server does not apply. **In the
   client** the entry raises only the event CombatLogHeal (0x14060dd20), for the combat log and add-ons that count
@@ -3556,6 +3558,17 @@ Within each area the most gameplay-relevant entries come first.
   `spell/caster.ex` `rescue_heal/3`, `zone/instance.ex` `{:rescue_heal, ...}`. Status: reference (a heal entry with an
   amount), derived (the message type, the missing floating number), unconfirmed (To the Pain's 50 %), designed (the same
   for the Flame of Faith).
+- **Blows that kill in the same moment set a death save off once** (2026-12-31). The save's spell runs on a message of its
+  own after the blow, and the marker of its cooldown on a later one. To the Pain (row 147910) has no hold time
+  (dataBits02), so a second killing blow before its spell ran cast it again: half of the maximum health twice, a full heal
+  (a client test at Holo Assailants: full once, half the next time). Now a save whose spell has not run yet holds the
+  player at 1 health, as a hold time does, for at most 1 s; and a save with a Prerequisite does not go off again until 1 s
+  after its hold, when its marker is up. A killing blow after the save's spell kills. Basis: each of the seven rescues of To
+  the Pain in our WildStar Logs reports has one heal of 41133, also where several hits came at the same millisecond. The
+  rule is for every save. The Spellslinger's Grit (40868) and the Flame of Faith (46212) have no hold time either, and the
+  marker (82748) of the Engineer's Unbreakable runes (82737) is cast 3 s after the save, as its hold of 3 s ends. Last
+  Stand, the Engineer's Grit and Homeward Bound (61172) cast theirs before their hold ends. On-death effects (mode 2) are as
+  before. Where: `zone/instance.ex` `saving?/4`, `spent?/3`. Status: reference (once), designed (the 1 s).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.

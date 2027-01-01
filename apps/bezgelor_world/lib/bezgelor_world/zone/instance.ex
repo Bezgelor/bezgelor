@@ -10875,7 +10875,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # While a mode 2 death is pending, only its callback may finish it.
         # Other holds expire by time and are genuine death saves.
-        Map.has_key?(info, :pending_death) or held?(info, now) ->
+        Map.has_key?(info, :pending_death) or held?(info, now) or saving?(state, info, guid, now) ->
           {state, 1}
 
         true ->
@@ -10891,13 +10891,48 @@ defmodule BezgelorWorld.Zone.Instance do
   defp held?(%{death_held_until: until}, now), do: until > now
   defp held?(_info, _now), do: false
 
+  # A death save's spell runs on a message of its own, after the blow that set it off, and the marker of its cooldown
+  # (To the Pain's 41138) on a later one still. Blows that came together found neither, and each cast the save again:
+  # To the Pain gave its half of the maximum health twice, a full heal. So a save on its way holds the player as one
+  # with a hold time does, and a save with a Prerequisite does not go off again until its marker had time to land.
+  @save_marker_ms 1_000
+
+  # Is a save of the player's on its way, its spell not yet executed?
+  defp saving?(state, info, guid, now) do
+    Enum.any?(Map.get(info, :death_saves, %{}), fn {_spell4_id, %{at: at, caster: caster}} ->
+      now - at < @save_marker_ms and
+        state.player_info
+        |> get_in([caster, :caster])
+        |> save_pending?(guid)
+    end)
+  end
+
+  defp save_pending?(%{pending: pending}, guid),
+    do: Enum.any?(pending, fn {_id, cast} -> cast[:death_save] == true and cast[:target_id] == guid end)
+
+  defp save_pending?(_caster, _guid), do: false
+
+  # Did this save go off a moment ago, so that its marker may not be up yet?
+  defp spent?(info, %{spell4_id: spell4_id, delay_death: %{mode: mode, prerequisite: prerequisite, hold_ms: hold_ms}}, now)
+       when mode != 2 and prerequisite > 0 do
+    case Map.get(info, :death_saves) do
+      %{^spell4_id => %{at: at}} -> now - at < hold_ms + @save_marker_ms
+      _ -> false
+    end
+  end
+
+  defp spent?(_info, _aura, _now), do: false
+
   defp save_or_hold(state, guid, info, entity, now, attacker, source) do
     unit = spell_unit(state, entity, info)
 
     info
     |> Map.get(:auras, %{})
     |> BezgelorWorld.Spell.Auras.delay_deaths()
-    |> Enum.find(&BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+    |> Enum.find(
+      &(not spent?(info, &1, now) and
+          BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+    )
     |> case do
       nil ->
         {state, 0}
@@ -10915,7 +10950,10 @@ defmodule BezgelorWorld.Zone.Instance do
             {put_in(state.player_info[guid][:pending_death], {ref, attacker, source}), 1}
 
           true ->
-            {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
+            {update_player_info(state, guid, fn info ->
+               saves = Map.put(Map.get(info, :death_saves, %{}), aura.spell4_id, %{at: now, caster: aura.caster_guid})
+               Map.merge(info, %{death_held_until: now + d.hold_ms, death_saves: saves})
+             end), 1}
         end
     end
   end
