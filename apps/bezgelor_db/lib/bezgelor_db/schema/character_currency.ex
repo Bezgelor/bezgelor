@@ -55,6 +55,9 @@ defmodule BezgelorDb.Schema.CharacterCurrency do
 
     field :gold, :integer, default: 0
     field :elder_gems, :integer, default: 0
+    field :elder_points, :integer, default: 0
+    field :elder_points_week, :utc_datetime
+    field :elder_points_week_count, :integer, default: 0
     field :renown, :integer, default: 0
     field :renown_day, :date
     field :renown_day_count, :integer, default: 0
