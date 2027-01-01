@@ -1213,6 +1213,18 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 40031,
+   "from": [
+    5080.0,
+    -985.5,
+    -1818.0
+   ],
+   "retire": true,
+   "label": "Flamewalker Summoning Pit (quest 8006, Summoning Shutdown), the archive's place",
+   "basis": "derived: a recording shows one console there, a prop of the client's map (2403990), with this unit's name; it stands on that prop, 1.4 m from here (designed_spawns.json)."
+  },
+  {
+   "world_id": 1421,
    "creature_id": 38704,
    "from": [
     4270.0,

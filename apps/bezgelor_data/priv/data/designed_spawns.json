@@ -78558,6 +78558,33 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 40031,
+   "entity_type": 10,
+   "position": [
+    5080.72,
+    -986.51,
+    -1818.68
+   ],
+   "rotation": [
+    1.9162,
+    0.0,
+    0.0
+   ],
+   "area_id": 2032,
+   "display_info": 25149,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8006,
+   "role": "activate",
+   "basis": "the console at the foot of the Dominion's pit, the map's own prop 2403990; a recording shows it used there, under this unit's name, red before the fight and green during it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The archive saw the unit 1.4 m from it",
+   "provenance": "reference",
+   "active_prop_id": 2403990,
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
    "creature_id": 43880,
    "entity_type": 10,
    "position": [

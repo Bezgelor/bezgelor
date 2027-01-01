@@ -1153,6 +1153,10 @@ FIGHT_UNITS = [
      "the console at the foot of the Flamewalkers' pit, the map's own prop 2404206, of the model of this unit "
      '("firewalker console - q7940 holdout start"); a recording shows it used there '
      '(https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640)', 'reference'),
+    (8006, 40031, 'activate', 2032, (5080.72, -986.51, -1818.68), 1.9162, 2403990,
+     "the console at the foot of the Dominion's pit, the map's own prop 2403990; a recording shows it used there, under this "
+     "unit's name, red before the fight and green during it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The "
+     'archive saw the unit 1.4 m from it', 'reference'),
     (7744, 38707, 'activate', 2030, 30783, -2.356, None,
      'WorldLocation2 30783, the marker of the step this pioneer begins ("Exile Pioneer 3 - Q7744"); the archive has two '
      'pioneers of this name within 14 m, as 38704, the first group\'s', 'derived'),

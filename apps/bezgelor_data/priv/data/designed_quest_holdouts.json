@@ -4095,6 +4095,42 @@
    },
    "provenance": "derived",
    "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 81] (2015), https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640 (10:40 to 12:27). Using the console at the pit's foot (38659, a cast of 5 s) starts it; the console is red before, and green from the first \"Incoming!\" on, which comes at once (the event's time is 0). The waves, by their name plates: four Flamewalker Scorch-Foots (38658); three and a Flamewalker Ember (44516); two and two; Acolyte Smoke-Seeker (38675). The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. The points are the client's WorldLocation2 rows 30749 to 30752 round the place, which none of its tables names; the recording shows attackers come in from there, over the bridge and from both sides of it, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record. The StandStates of the screen, 4 red and 3 green, are those of the same console in \"Last One In, Shut the Door\" (4853)."
+  },
+  {
+   "objective_id": 14507,
+   "quest_id": 8006,
+   "name": "Summoning Shutdown",
+   "start": {
+    "on": "use",
+    "creature_id": 40031
+   },
+   "look": [4, 3],
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "32125": [5034.641, -987.834, -1818.769],
+    "32126": [5051.721, -988.178, -1809.509],
+    "32127": [5049.073, -988.35, -1784.079],
+    "32128": [5031.02, -987.689, -1797.884]
+   },
+   "waves": [
+    [[38658, 4, ["32125", "32126", "32127", "32128"]]],
+    [[38658, 3, ["32125", "32126", "32127", "32128"]], [44516, 1, ["32125", "32126", "32127", "32128"]]],
+    [[38658, 2, ["32125", "32126", "32127", "32128"]], [44516, 2, ["32125", "32126", "32127", "32128"]]],
+    [[38675, 1, ["32125", "32126", "32127", "32128"]]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "look": "reference",
+    "vigor": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=436 (7:16 to 8:46): the Dominion's twin of \"No More Pellementals\" (7940), at the other pit, with the same waves (38658, 44516, 38675), the same pause and the console (40031) red before and green while it runs. The points are the client's WorldLocation2 rows 32125 to 32128 round the place, which none of its tables names; the recording shows attackers come in from there, as at the Exiles' pit, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record."
   }
  ]
 }
