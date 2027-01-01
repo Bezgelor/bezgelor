@@ -8,6 +8,7 @@ defmodule BezgelorApi.Router do
   - `GET /api/v1/zones` - List active zones
   - `GET /api/v1/zones/:id` - Get zone details
   - `GET /api/v1/players/online` - Online player count
+  - `GET /api/v1/key` - What the caller's own API key may do (`BezgelorApi.ApiKey`); 401 without one that works
   - `GET /health` - JSON health report (listeners, database, zones, alerts); 503 when down
   - `GET /health/live` - `OK` while the node answers
   """
@@ -42,6 +43,25 @@ defmodule BezgelorApi.Router do
 
   get "/api/v1/players/online" do
     PlayerController.online(conn)
+  end
+
+  # With this the holder of a key sees that it works, and until when.
+  get "/api/v1/key" do
+    conn = BezgelorApi.ApiKey.call(conn, BezgelorApi.ApiKey.init([]))
+
+    if conn.halted do
+      conn
+    else
+      key = conn.assigns.api_key
+
+      BezgelorApi.ApiKey.json(conn, 200, %{
+        name: key.name,
+        permissions: key.permissions,
+        requests_per_minute: key.per_minute,
+        expires_at:
+          key.expires_at && key.expires_at |> DateTime.from_unix!() |> DateTime.to_iso8601()
+      })
+    end
   end
 
   # Health: listeners, database, zones and alerts (BezgelorApi.Health); 503 when down.

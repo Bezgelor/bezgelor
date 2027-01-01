@@ -52,6 +52,7 @@ defmodule BezgelorPortalWeb.AdminPages do
     Admin.ServerLive => "server.view_logs",
     Admin.NoticesLive => "events.broadcast_message",
     Admin.BotsLive => "bots.manage",
+    Admin.ApiKeysLive => "api_keys.manage",
     Admin.InstancesLive => "server.view_logs",
     Admin.MatchingLive => "server.view_logs",
     Admin.ScriptsLive => "server.view_logs",

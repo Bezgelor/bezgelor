@@ -157,6 +157,9 @@ config :bezgelor_world, send_archive_updates: true
 # is not there yet when the application boots).
 config :bezgelor_db, sync_permissions_at_boot: false
 
+# The API keys are read by the tests that make them (BezgelorDb.ApiKeys)
+config :bezgelor_db, api_key_refresh_ms: nil
+
 # Player bug reports: tests never touch the repository's own `.beads` tracker. The sync job is off
 # and the workspace does not exist; the tests that sync use a temporary `br` workspace of their own.
 config :bezgelor_world, :bug_reports,

@@ -30,8 +30,9 @@ A permission can also be **restricted**. Tiers and domains never match a restric
 everything, or one that names the key in its include list, does:
 
 * `super_admin`: role management (`admin.manage_roles`, `admin.assign_roles`, `roles.*`), view-only
-  impersonation, rolling back transactions, system mail to everyone, maintenance mode, zone restarts and
-  Grafana administration (`server.manage_monitoring`).
+  impersonation, rolling back transactions, system mail to everyone, maintenance mode, zone restarts,
+  Grafana administration (`server.manage_monitoring`) and the keys for other programs (`api_keys.manage`,
+  [api-keys.md](api-keys.md)).
 * `entitlement`: `account.signature`, the Signature tier account features. It is not a staff power; every account
   has it through the Player role.
 * `tester`: `tester.tools`, the tester tools on your own character (see "Testers" below). It is not a staff power
@@ -69,7 +70,7 @@ editing it):
 | Game Master | tiers `read`, `assist`, `character` | 61 |
 | Senior GM | tiers `read`, `assist`, `character`, `economy`, `world` | 85 |
 | Admin | all six tiers | 100 |
-| Super Admin | all | 117 |
+| Super Admin | all | 118 |
 
 So a Moderator can look at everything and do everything in the social domain (mute, kick, ban, chat logs,
 announcements, bug reports, player ideas and player memories), but cannot teleport. A Game Master can teleport, revive, set
