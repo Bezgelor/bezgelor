@@ -84,8 +84,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
+  alias BezgelorWorld.Script.Registry, as: ScriptRegistry
   alias BezgelorWorld.Spell.{Tether, Unit}
-  alias BezgelorWorld.Zone.{ChaseTerrain, CorpseFall, CreatureAbilityRotation, CreatureShield, CreatureTurn}
+  alias BezgelorWorld.Zone.{ChaseTerrain, ChaseTrail, CorpseFall, CreatureAbilityRotation, CreatureShield, CreatureTurn}
   alias BezgelorWorld.Zone.{PlayerResources, SceneProps}
 
   alias BezgelorProtocol.Packets.World.{
@@ -110,6 +111,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @notice_range 12.0
   # Re-path a chase when its destination would move this far.
   @repath_distance 1.5
+  # A leg that is only a part of the way (Zone.ChaseTrail) is renewed this long before it ends: two ticks.
+  @renew_ms 500
   # Stop this far inside reach, so small target moves don't restart the chase.
   @reach_margin 0.75
   # In reach with the terrain in the way, it runs this close (BezgelorWorld.Sight).
@@ -174,6 +177,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     creature_state
     |> Map.put(:leash_position, position)
     |> Map.put(:progress_mark, position)
+    |> Map.put(:steps, [position])
+    |> Map.delete(:climb)
     |> Map.put(:announced_target, nil)
     # (a staged fighter's bout is over: leaving combat puts its weapons away)
     |> BezgelorWorld.Zone.Sparring.end_bout()
@@ -579,7 +584,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
         _ ->
           {c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}}),
-           CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))}
+           CreatureMovement.stop_commands(position, standing_mode(c, position))}
       end
 
     {c, turn} = hold_heading(c, position, now)
@@ -847,8 +852,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   # Progress toward the target: once the creature stands `@progress_step` or more from where it
   # last made progress (`:progress_mark`, set on entering combat), and got there moving toward its
-  # target, that counts as an exchange with the target; the mark moves to where it is. A creature
-  # running after a fleeing player, round a kiting one, or into reach, keeps its target; one that
+  # target or by its target's steps, that counts as an exchange with the target; the mark moves to
+  # where it is. A creature running after a fleeing player, round a kiting one, or into reach, keeps its target; one that
   # stands on the spot (below a player on a ledge, rooted, tethered, out of line of sight at its
   # closest, with no attack beside its target, held) does not, and its clock runs from the last
   # progress. Only its target: players who tagged it while it chases someone else still drop off.
@@ -863,8 +868,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           c = Map.put(c, :progress_mark, position)
 
           case Map.get(players, target) do
-            %{position: at} -> if toward?(mark, position, at), do: touch(c, target, now), else: c
-            _ -> c
+            # (by its target's steps it may have to go away from it first)
+            %{position: at} ->
+              if climbing?(c) or toward?(mark, position, at), do: touch(c, target, now), else: c
+
+            _ ->
+              c
           end
         else
           c
@@ -1021,7 +1030,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       threat == %{} ->
         {start_evade(c, position, now), [cancel_casts(c)]}
 
-      distance(position, leash) > (Map.get(c, :leash_range) || @leash_range) ->
+      distance(position, leash) > leash_range(c) ->
         {start_evade(c, position, now), [cancel_casts(c)]}
 
       true ->
@@ -1033,6 +1042,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         profile = %{profile | range: attack_range(c, profile)}
         # A script's `attack_range` caps the swings' reach (Gromka, PR 891).
         profile = %{profile | range: capped_range(c, profile)}
+        c = if climber?(c, profile), do: walked(c, position), else: c
         cc = cc_states(c, now)
         reach = standoff(c, profile, cc, flags, now) + bodies(profile, target)
 
@@ -1107,7 +1117,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
                distance(position, target.position) >= reach - @reach_margin) and
             not under?(cc, @cc_root) and
               not Map.get(flags, :stationary, false) ->
-            {keep_pace(c, position, velocity, over(target, profile), profile, now), []}
+            {keep_pace(c, position, velocity, over(c, target, profile), profile, now), []}
 
           true ->
             c = stop(c, position, target_guid)
@@ -1652,9 +1662,22 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     cond do
       # A flyer comes down beside its target, wherever that is from it.
-      leveller? -> run(c, position, level_toward(aim, position, stop_distance), threshold, speed, now)
-      distance(position, aim) <= stop_distance -> hold(c, position)
-      true -> run(c, position, toward(aim, position, stop_distance), threshold, speed, now, over(target, profile))
+      leveller? ->
+        run(c, position, level_toward(aim, position, stop_distance), threshold, speed, now)
+
+      distance(position, aim) <= stop_distance ->
+        hold(c, position)
+
+      true ->
+        run(
+          c,
+          position,
+          toward(aim, position, stop_distance),
+          threshold,
+          speed,
+          now,
+          over(c, target, profile, stop_distance)
+        )
     end
   end
 
@@ -1664,7 +1687,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     case Map.get(c, :move) do
       %{to: to, arrives_at: arrives_at} = leg when is_tuple(to) ->
-        if off(leg, destination) < threshold and arrives_at > now,
+        renew = if Map.get(leg, :part?, false), do: @renew_ms, else: 0
+
+        if off(leg, destination, over) < threshold and arrives_at - renew > now,
           do: c,
           else: move(c, position, destination, speed, now, over)
 
@@ -1673,18 +1698,104 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     end
   end
 
-  # How far a leg's end is from the one now wanted. A leg lifted onto the ground is compared along
-  # the ground, from the end asked for: the creature is off the straight line then, so the height of
-  # a point on its line to the target moves without the target moving.
-  defp off(%{aim: aim}, destination), do: ground_distance(aim, destination)
-  defp off(%{to: to}, destination), do: distance(to, destination)
+  # How far a leg's end is from the one now wanted. A leg by its target's steps is off by as far as the
+  # target went, up and down too: a player who drops off a deck is where they were along the ground.
+  # A leg lifted onto the ground is compared along the ground, from the end asked for: the creature is
+  # off the straight line then, so the height of a point on its line to the target moves without the
+  # target moving.
+  defp off(%{at: was}, _destination, %{at: at}), do: distance(was, at)
+  defp off(%{aim: aim}, destination, _over), do: ground_distance(aim, destination)
+  defp off(%{to: to}, destination, _over), do: distance(to, destination)
 
-  # What a chase leg may follow the ground by (Zone.ChaseTerrain): the world and where the target
-  # is. Nil, the straight line, for a flyer or a target with no world.
-  defp over(%{position: at} = target, profile) do
+  # What a chase leg may follow the ground by (Zone.ChaseTerrain): the world, where the target is, and the
+  # steps it took, with what else decides about them (`t:BezgelorWorld.Zone.ChaseTrail.over/0`); none for a leg
+  # that only keeps pace with it and a creature that does not go by them (`climber?/2`). Nil, the straight
+  # line, for a flyer or a target with no world.
+  defp over(c, %{position: at} = target, profile, stop \\ nil) do
     world_id = Map.get(target, :world_id)
+    steps = if stop && climber?(c, profile), do: Map.get(target, :steps, []), else: []
 
-    if not profile.flyer? and is_integer(world_id), do: {world_id, at}
+    if is_integer(world_id) and not profile.flyer?,
+      do: %{
+        world_id: world_id,
+        at: at,
+        steps: steps,
+        stop: stop || 0,
+        climbing?: climbing?(c) and not dropped?(Map.get(c, :move), at),
+        leash: with({_, _, _} = home <- Map.get(c, :leash_position), do: {home, leash_range(c)}),
+        most: ChaseTerrain.max_points()
+      }
+  end
+
+  # The target of the leg went down (or up) and not along: over an edge, or it is another one now.
+  defp dropped?(%{at: {_, was, _} = place}, {_, y, _} = at),
+    do: abs(y - was) > ground_distance(place, at) + @footing_step
+
+  defp dropped?(_leg, _at), do: false
+
+  # The walk home after a fight goes over the ground as the chase did, and by its own steps, all in one leg.
+  defp over_home(c, home) do
+    steps = c |> Map.get(:steps, []) |> Enum.reverse()
+    target = %{position: home, world_id: Map.get(c, :world_id), steps: steps}
+
+    with %{} = over <- over(c, target, profile(c), 0),
+         do: %{over | climbing?: Map.has_key?(c, :climb), leash: nil, most: length(steps) + 2}
+  end
+
+  # Whether the last leg of the chase went by a target's steps (`{:now, guid}`: whose), or one before it did
+  # (`:before`).
+  defp climbed(c, true), do: Map.put(c, :climb, {:now, c.ai.target_guid})
+  defp climbed(%{climb: {:now, _}} = c, false), do: %{c | climb: :before}
+  defp climbed(c, false), do: c
+
+  # Is it on the steps of the target it has now?
+  defp climbing?(%{climb: {:now, guid}, ai: %{target_guid: guid}}), do: true
+  defp climbing?(_c), do: false
+
+  # The mode it stops in: on the steps of its target it stays at their height.
+  defp standing_mode(c, position),
+    do: if(climbing?(c), do: raised(c), else: ServerEntityCreate.walk_mode(c, [position]))
+
+  defp raised(c) do
+    case ServerEntityCreate.movement_mode(c) do
+      0 -> :raised
+      mode -> mode
+    end
+  end
+
+  defp leash_range(c), do: Map.get(c, :leash_range) || @leash_range
+
+  # A step of its own since the fight began.
+  defp walked(c, position) do
+    steps = Map.get(c, :steps, [])
+
+    case ChaseTrail.walked(steps, position) do
+      ^steps -> c
+      steps -> Map.put(c, :steps, steps)
+    end
+  end
+
+  # Does it follow its target's steps? Not one that swims, a boss or a unit of a script: those fights were tuned on
+  # straight legs (`climber?/1` of its profile; a script's flags may come later).
+  defp climber?(c, profile),
+    do:
+      not Map.has_key?(c, :script_flags) and Map.get(profile, :climber?, false) and
+        not ServerEntityCreate.swims?(c)
+
+  defp climber?(creature_id),
+    do:
+      not CorpseFall.flyer?(creature_id) and not boss?(creature_id) and
+        ScriptRegistry.lookup(:creature, creature_id) == []
+
+  # A Prime of a group or a raid (Creature2Difficulty). A solo Prime is a named creature of the open world, no boss.
+  defp boss?(creature_id) do
+    case Store.get(:creatures, creature_id) do
+      {:ok, %{difficulty_id: id}} ->
+        match?({:prime, group} when group != :solo, Profile.rank_group(id))
+
+      _ ->
+        false
+    end
   end
 
   # A leg is planned at the pace it was planned at. When the pace changes (a Snare landed or ran out),
@@ -1740,7 +1851,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     case Map.get(c, :move) do
       %{to: to, arrives_at: arrives_at} = leg when is_tuple(to) ->
-        if off(leg, destination) < threshold and arrives_at > now,
+        if off(leg, destination, over) < threshold and arrives_at > now,
           do: c,
           else: move(c, position, destination, speed, now, over)
 
@@ -1815,19 +1926,31 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # metres above (and under) the ground, and creatures rose and sank after a player who kited
   # away jumping. The footing's speed is no more than a walkable slope's (@footing_slope), so a
   # landing on a ledge is not led into the air either.
-  defp track_footing(c, target_guid, {_, y, _} = position, {vx, _vy, vz} = velocity, now) do
+  defp track_footing(c, target_guid, position, {vx, _vy, vz} = velocity, now) do
     footing =
       case Map.get(c, :target_footing) do
-        %{guid: ^target_guid, last: last, at: at} = f when position != last and now > at -> step_footing(f, position, now)
-        %{guid: ^target_guid} = f -> f
-        _ -> %{guid: target_guid, y: y, last: position, at: now, rise: 0.0, airborne: nil, vy: 0.0}
+        %{guid: ^target_guid, last: last, at: at} = f when position != last and now > at ->
+          step_footing(f, position, now)
+
+        %{guid: ^target_guid} = f ->
+          f
+
+        _ ->
+          Map.put(new_footing(position, now), :guid, target_guid)
       end
 
     vy = if velocity == {0.0, 0.0, 0.0}, do: 0.0, else: footing.vy
     {Map.put(c, :target_footing, footing), {vx, vy, vz}}
   end
 
-  defp step_footing(f, {_, y, _} = position, now) do
+  @doc "The footing of a unit first seen at `position` (`step_footing/3`)."
+  @spec new_footing(tuple(), integer()) :: map()
+  def new_footing({_, y, _} = position, now),
+    do: %{y: y, last: position, at: now, rise: 0.0, airborne: nil, vy: 0.0}
+
+  @doc "A unit's footing `f` after it moved to `position`; `:airborne` since when it is off the ground."
+  @spec step_footing(map(), tuple(), integer()) :: map()
+  def step_footing(f, {_, y, _} = position, now) do
     {_, last_y, _} = f.last
     rise = y - last_y
     along = ground_distance(f.last, position)
@@ -1876,7 +1999,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       _move ->
         send_commands(
           c,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position])) ++
+          CreatureMovement.stop_commands(position, standing_mode(c, position)) ++
             turn_commands(c, target_guid)
         )
 
@@ -2138,10 +2261,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp start_evade(c, position, now) do
     c = c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1)
     home = Map.get(c, :leash_position) || c.spawn_position
+    over = over_home(c, home)
+    c = Map.drop(c, [:steps, :climb])
 
     if distance(position, home) < 0.5,
       do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+      else: move(c, position, home, base_run_speed(c, profile(c)), now, over)
   end
 
   @doc """
@@ -2205,6 +2330,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp evade(c, now) do
     case Map.get(c, :move) do
       %{arrives_at: arrives_at} when arrives_at > now -> c
+      # (a leg over the ground ends on it; home is where it was asked for)
+      %{aim: home} -> arrive(c, home)
       %{to: to} -> arrive(c, to)
       nil -> arrive(c, Map.get(c, :leash_position) || c.spawn_position)
     end
@@ -2230,6 +2357,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     %{c | ai: AI.complete_evade(c.ai), entity: %{c.entity | position: home, health: health}}
     |> Map.put(:move, nil)
     |> Map.put(:leash_position, nil)
+    |> Map.delete(:climb)
     |> CreatureShield.reset()
   end
 
@@ -2513,7 +2641,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     send_commands(
       c,
-      CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+      CreatureMovement.stop_commands(position, standing_mode(c, position))
     )
 
     c
@@ -2535,7 +2663,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     send_commands(
       c,
-      CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+      CreatureMovement.stop_commands(position, standing_mode(c, position))
     )
 
     entity = %{c.entity | position: position, rotation: way_ahead(c, position, now)}
@@ -2578,7 +2706,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       _ ->
         send_commands(
           c,
-          CreatureMovement.stop_commands(position, ServerEntityCreate.walk_mode(c, [position]))
+          CreatureMovement.stop_commands(position, standing_mode(c, position))
         )
 
         c |> Map.put(:move, nil) |> then(&%{&1 | entity: %{&1.entity | position: position}})
@@ -2586,17 +2714,14 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   defp leg(c, from, to, speed, now, over \\ nil) do
-    path =
-      case over do
-        {world_id, target} -> ChaseTerrain.path(world_id, from, to, target)
-        nil -> [from, to]
-      end
+    {path, by} = way(from, to, over)
 
     # (The way home ends on the prop of one that walks there: with the ground bit it would go through the prop and come up at the end.)
     # (One that swims goes home as the way is: in the water, or over land.)
     points = if c.ai.state == :evade and not ServerEntityCreate.swims?(c), do: nil, else: path
 
-    mode = ServerEntityCreate.walk_mode(c, points)
+    # (A way by steps is as high as they were: with the ground bit the client would draw it in the foot of a ramp.)
+    mode = if by == :line, do: ServerEntityCreate.walk_mode(c, points), else: raised(c)
     send_commands(c, CreatureMovement.path_commands(path, speed, mode))
 
     finish = List.last(path)
@@ -2605,11 +2730,31 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     move = %{from: from, to: finish, started_at: now, arrives_at: now + duration, mode: mode}
     # A lifted leg keeps its points (`current_position/2`) and the end asked for (`off/2`).
     move = if path == [from, to], do: move, else: Map.merge(move, %{points: path, aim: to})
+    # One by its target's steps knows where that was, and whether the way goes on.
+    move = if by == :line, do: move, else: Map.merge(move, %{at: over.at, part?: by == :part})
 
     c
+    |> climbed(by != :line)
     |> Map.put(:move, move)
     # Like patrols, the entity's position is where the leg ends.
     |> then(&%{&1 | entity: %{&1.entity | position: finish}})
+  end
+
+  # The points of a leg: over the open ground or straight (`:line`), or by the target's steps where that is no
+  # way, all of them (`:steps`) or the first `most` (`:part`).
+  defp way(from, to, nil), do: {[from, to], :line}
+
+  defp way(from, to, over) do
+    with why when is_atom(why) <- ChaseTerrain.way(over.world_id, from, to, over.at),
+         [_ | _] = path <- ChaseTrail.way(over, from, why) do
+      case Enum.split(path, over.most) do
+        {path, []} -> {path, :steps}
+        {path, _} -> {path, :part}
+      end
+    else
+      {:ok, path} -> {path, :line}
+      nil -> {[from, to], :line}
+    end
   end
 
   defp path_length([a, b | rest]), do: distance(a, b) + path_length([b | rest])
@@ -2716,6 +2861,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       attacks: attacks(spell4_id),
       object?: auto_attack == 0,
       flyer?: CorpseFall.flyer?(c.entity.creature_id),
+      climber?: climber?(c.entity.creature_id),
       # An ore wurm's Slam (30015) reaches 35 m in the client's tables: 35 m from where it stands to the
       # player, its own body and theirs included, not 35 m from the edge of its body (Zone.OreWurms; a
       # community tester saw it hit from 60 m, and ranged players must still be hit).
