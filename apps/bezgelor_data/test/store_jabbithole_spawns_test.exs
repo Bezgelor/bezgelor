@@ -152,6 +152,8 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
           {"Skeech Security (missions 2248, 2349)", [43_403, 39_365, 39_366, 39_368]},
           {"To the Dishonor (quests 6164, 6496)", [28_505, 28_508]},
           {"Element of Surprise (quests 6179, 6471), its thieves and crystals", [28_950, 28_204]},
+          # (28120 and 28948 name 6182 as well: its script brings them, in Fatalis Fields)
+          {"Element of Surprise (quests 6179, 6471), who fights beside the thieves", [28_120, 28_948, 29_710]},
           {"Staying Hydrated, Surveyor Support (quests 7744, 7745)", [38_712, 38_713, 38_714]},
           {"No More Pellementals, Summoning Shutdown (quests 7940, 8006)", [38_658, 44_516]}
         ] do

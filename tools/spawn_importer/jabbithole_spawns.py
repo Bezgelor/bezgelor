@@ -157,7 +157,7 @@ units per captured spawn there):
       which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
       stood round its beacon for good; the holdout brings them itself.
       The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and four pairs
-      of quests, 55 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
+      of quests, 69 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
       not begun; of "Skeech Security" (2248, 2349) none was found. Left as they are: the Farside Scrounger (28214) of "Alien
       Ambush" (1565, 1607), which "Aggressive Aliens" counts too and no recording shows missing; what starts a fight (40031, 43720).
 
@@ -927,7 +927,8 @@ WRONG_ROWS = [
      "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
      "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
     (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
-    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the two holds "
+     "are the attackers of \"Element of Surprise\" (`HOLDOUT_ATTACKERS`)"),
     (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
     (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
     (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
@@ -1328,12 +1329,14 @@ UNSEEN = {
 HOLDOUT_2223 = frozenset({39219, 39221, 39229, 39230, 43517})
 # The attackers of Farside's other defence fights, and what they steal: (unit, x, z, the missions or quests, what the row rests on).
 # The archive saw them while somebody fought there; with no fight on, a recording shows nobody at the place. Every unit's
-# Creature2 description names its fight ("M1536 M1604 - Darktide Infester - Farside - Soldier holdout"), or calls it a holdout's.
+# Creature2 description names its fight ("M1536 M1604 - Darktide Infester - Farside - Soldier holdout"), or calls it a holdout's,
+# but for three Darkspur of "Element of Surprise": their name plates in the recording of that fight do (28120 and 28948 name 6182 as
+# well, whose own come with its script, in Fatalis Fields; 29710 names none).
 _INFESTATION = "recording: the Exiles' beacon before the fight, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015)"
 _INFESTATION_TWIN = "recording: as at the Exiles' beacon of the same fight, 81 m off, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015); none of this place found"
 _SKEECH = "client text and our own holdout, no recording found"
 _DISHONOR = "recording: both sides, youtube.com/watch?v=vepsji3-5TI&t=530 (2015), youtube.com/watch?v=qH9foYuzoBc&t=4498 (2018)"
-_SURPRISE = "recording: both sides, youtube.com/watch?v=0TpuU-roO4M&t=1908 (2015), youtube.com/watch?v=qH9foYuzoBc&t=2189 (2018)"
+_SURPRISE = "recording: both sides, youtube.com/watch?v=0TpuU-roO4M&t=1908 (2015), youtube.com/watch?v=qH9foYuzoBc&t=2190 (2018)"
 _THIRD_GROUP_X = "recording: Exile, youtube.com/watch?v=MZImxQcGYB4&t=314 (2015)"
 _THIRD_GROUP_D = "recording: Dominion, youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (2018)"
 _RITUAL_X = "recording: Exile, youtube.com/watch?v=H9FYIfKf7dA&t=636 (2015)"
@@ -1374,6 +1377,21 @@ HOLDOUT_ATTACKERS = {
         (28505, 2898, -6476, "Q6164/Q6496 To the Dishonor", _DISHONOR),
         (28508, 2901, -6477, "Q6164/Q6496 To the Dishonor", _DISHONOR),
         (28508, 2915, -6456, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        # Darkspur Swindler, Mugger and Chomper: every one the archive has in Farside is in one of the two holds
+        (28120, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3557, -5926, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3540, -5930, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3557, -5923, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3532, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3358, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3356, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3350, -5662, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3374, -5651, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3354, -5659, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3348, -5663, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3369, -5649, "Q6179/Q6471 Element of Surprise", _SURPRISE),
         # Darkspur Safecracker, and the Brilliant Loftite it steals
         (28950, 3536, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
         (28950, 3535, -5931, "Q6179/Q6471 Element of Surprise", _SURPRISE),

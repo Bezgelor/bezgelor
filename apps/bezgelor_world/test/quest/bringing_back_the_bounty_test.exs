@@ -271,14 +271,14 @@ defmodule BezgelorWorld.Quest.BringingBackTheBountyTest do
     zone = zone()
     way = fn c, reach -> Enum.any?(ways(), &(flat(&1, c.entity.position) <= reach)) end
 
-    for id <- [@vlogg, @boss, @boss_mine, @robot], do: assert(creatures(zone, id) == [], "#{id}")
+    # (the archive's Swindlers in the two holds are attackers of "Element of Surprise", 6179 and 6471: they come with that fight)
+    for id <- [@vlogg, @boss, @boss_mine, @robot, @swindler], do: assert(creatures(zone, id) == [], "#{id}")
 
-    for id <- [@hostile_vlogg, @doubledealer, @swindler, @mine],
+    for id <- [@hostile_vlogg, @doubledealer, @mine],
         do: refute(Enum.any?(creatures(zone, id), &way.(&1, 60.0)), "#{id}")
 
-    # The hostile Vlogg of 6180, the Swindlers of the caves and the mines of 6178 are where they were.
+    # The hostile Vlogg of 6180 and the mines of 6178 are where they were.
     assert length(near(zone, @hostile_vlogg, {3400.0, -730.0, -5928.0}, 60.0)) in 1..2
-    assert length(near(zone, @swindler, {3480.0, -844.5, -5800.0}, 250.0)) == 3
     assert length(near(zone, @mine, {3880.0, -735.0, -5490.0}, 250.0)) == 13
   end
 
