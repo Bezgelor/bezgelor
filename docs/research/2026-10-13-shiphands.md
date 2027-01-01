@@ -88,7 +88,7 @@ recordings show them: some stand open, some open for who comes near, the airlock
 The Galactic Observer is abducted by the Steelfin's Steel Serpent: life support while the ship stands on end, the hatch, the lasers, the specimen cells, the Steelfin forces, Captain Rotfin, the crew,
 the cortex, the escape hatch; the upside-down ship's engine room (valves, Riptide the Stone Serpent), the restabilizer; the crew at the Starlab. The group is teleported between the four places.
 Optional: Clamp's parts and his assembly, the clogged engines, eight frozen Terramaws, Irontide, the 50 minute timer. Not built: the ship transitions as effects, the vents, laser fences, cages, the
-maintenance drone, the Ikthian guns. The doors work as recordings show them: some stand open, most open for who comes near, and the Airlock Hatch is the ship's own shut door, which the players
+maintenance drone. In the hall lie eight Ikthian guns (4687), one shot each, for the Steelfin; they count for no medal. The doors work as recordings show them: some stand open, most open for who comes near, and the Airlock Hatch is the ship's own shut door, which the players
 open (`doors` of the `shiphand` block, `Scripts.Shiphand.Doors`).
 
 ### The Gauntlet (Level 1)

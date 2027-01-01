@@ -790,6 +790,9 @@
         1988,
         4706
       ],
+      "beside_medal": [
+        4687
+      ],
       "hold_unless_failed": [],
       "enter": [
         1999
@@ -961,7 +964,7 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. The 28 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order follows the story the creature descriptions tell (the ship is abducted by the Steelfin's Steel Serpent, shown in three positions: right side up, on end, upside down; the crew is rescued from the Steel Serpent, the ship is righted and the crew thanked at the Starlab) and the quest directions 641-655 (guess); the teleports between the four places are ours. The creature that completes each objective is read from the target groups (derived) or named in credit (guess). the maintenance drone 1966 and the Ikthian guns 4687 are not built; the gold medal needs Clamp's parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706"
+      "basis": "designed. The 28 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order follows the story the creature descriptions tell (the ship is abducted by the Steelfin's Steel Serpent, shown in three positions: right side up, on end, upside down; the crew is rescued from the Steel Serpent, the ship is righted and the crew thanked at the Starlab) and the quest directions 641-655 (guess); the teleports between the four places are ours. The creature that completes each objective is read from the target groups (derived) or named in credit (guess). The Ikthian guns 4687 open with the hall and are beside the medal. The maintenance drone 1966 is not built; the gold medal needs Clamp's parts and his assembly, the clogged engines, the frozen Terramaws, Irontide and the 50 minute timer 4706"
     },
     {
       "id": 680,

@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
         ids = Enum.map(template.objectives, & &1.id)
 
         for step <- definition.sequence, id <- step, do: assert(id in ids, "#{slug}: objective #{id}")
-        for id <- definition.bonus ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
+        for id <- definition.bonus ++ definition.beside_medal ++ definition.enter ++ Map.keys(definition.credit) ++ Map.keys(definition.counts), do: assert(id in ids, "#{slug}: objective #{id}")
         for id <- Map.values(definition.locations), do: assert({:ok, _} = BezgelorData.get_world_location(id), "#{slug}: location #{id}")
         assert definition.scope == :instance
         assert definition.medal == :bonus
