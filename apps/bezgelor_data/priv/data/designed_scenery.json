@@ -18243,6 +18243,473 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2085.123,
+    -759.4773,
+    3271.57
+   ],
+   "rotation": [
+    -1.681857,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 0,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 0. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2134.252,
+    -759.2107,
+    3261.858
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 1,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 1. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2063.769,
+    -759.2107,
+    3294.915
+   ],
+   "rotation": [
+    -2.891992,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 2,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 2. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2031.558,
+    -757.7175,
+    3334.411
+   ],
+   "rotation": [
+    0.05234159,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 3,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 3. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1978.233,
+    -775.5934,
+    3346.299
+   ],
+   "rotation": [
+    -2.880596,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 4,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 4. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1922.232,
+    -773.6132,
+    3402.271
+   ],
+   "rotation": [
+    -0.01432894,
+    0.0,
+    0.0
+   ],
+   "area_id": 1933,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 5,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 5. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1767.535,
+    -771.55,
+    3474.015
+   ],
+   "rotation": [
+    -0.3132528,
+    0.0,
+    0.0
+   ],
+   "area_id": 1844,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 6,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 6. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1687.126,
+    -768.5469,
+    3352.961
+   ],
+   "rotation": [
+    -0.6720104,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 7,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 7. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1683.944,
+    -765.6058,
+    3312.768
+   ],
+   "rotation": [
+    -1.593333,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 8,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 8. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1673.4,
+    -779.4743,
+    3191.185
+   ],
+   "rotation": [
+    -0.3890962,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 9,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 9. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1640.176,
+    -762.3624,
+    3096.137
+   ],
+   "rotation": [
+    -1.969344,
+    0.0,
+    0.0
+   ],
+   "area_id": 1929,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 10,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 10. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1780.858,
+    -738.5059,
+    3045.07
+   ],
+   "rotation": [
+    2.330957,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 11,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 11. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1916.821,
+    -694.9419,
+    3069.941
+   ],
+   "rotation": [
+    -0.7019013,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 12,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 12. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2024.189,
+    -680.5409,
+    3158.696
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 13,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 13. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    2002.727,
+    -680.5833,
+    3126.015
+   ],
+   "rotation": [
+    -2.556293,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 14,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 14. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1943.782,
+    -663.3533,
+    3256.603
+   ],
+   "rotation": [
+    0.05409143,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 15,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 15. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59197,
+   "entity_type": 10,
+   "position": [
+    1872.045,
+    -629.0182,
+    3293.597
+   ],
+   "rotation": [
+    -0.6335518,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "quest_checklist_idx": 16,
+   "basis": "The Lopp banner that takes the place of a Scourwind Feather Banner in Casual Desecration (7410, Malgrave): Creature2 59197 \"Q7410 - Scourwind Feather Banner - Quest Target Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown to who has replaced that banner (visibility prerequisite 29009: the unit's own bit in objective 13880, or the quest completed), so it has the index of the captured Feather Banner 59192 at this spot and facing, 16. No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 59202,
+   "entity_type": 10,
+   "position": [
+    2084.828,
+    -758.9864,
+    3234.866
+   ],
+   "rotation": [
+    -0.738052,
+    0.0,
+    0.0
+   ],
+   "area_id": 1936,
+   "display_info": 22319,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 7410,
+   "role": "scenery",
+   "basis": "The Lopp banner that takes the place of the Scourwind Feather Banner which gives Casual Desecration (7410, Malgrave): Creature2 59202 \"Q7410 - Scourwind Feather Banner - Quest Giver Replacement\" (display group 24906 -> Creature2DisplayInfo 22319, a Lopp flag post), shown once the quest is taken (visibility prerequisite 29008), when the captured giver 59191 at this spot and facing goes from view (29006). No capture places the replacement; that it stands on the same spot is read from its name.",
+   "provenance": "derived"
   }
  ]
 }

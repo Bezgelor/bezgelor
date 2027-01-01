@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
-  Eight creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  Nine creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
   above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
   "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
   checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
@@ -52,6 +52,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   "Striking Morale" (4805; 17867, 21790, 21791, 21827) stand on the spots of the Crimson ones with their indices
   (`designed_scenery.json`); their gates (7103, 7104, 7105, 7113) are an OR: the unit's bit in the step set, or the
   step done. So each blue standard shows to the player who has swapped the red one there, and stays after the hand-in.
+  The Lopp banners (59197) of "Casual Desecration" (7410) are alike: they stand on the spots of the Scourwind Feather
+  Banners with their indices, and their gate (29009) is the unit's bit in the step set, or the quest completed.
   The Flank Point Arrow (54696) of "Gates of Fire" (Dominion 7664, Exile 8054) stands on each Flank Point with its
   index; its gate (24746) is an OR of the two quests' gates: the step active and the unit's bit in it clear. The gate (24464)
   of the Psi-Pository Deployment Target (52686) of "Rocket Surgery" (Dominion 9062, Exile 9121) is alike: each of the sixteen
@@ -595,9 +597,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Units whose client gate reads their own checklist bits beyond `checklist_gate/1` (an OR of the two
   # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
   # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power", the
-  # Exile Battle Standards of "Striking Morale", the Flank Point Arrow of "Gates of Fire" and the Psi-Pository Deployment
-  # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders".
-  @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 54_696, 52_686, 51_030, 51_319]
+  # Exile Battle Standards of "Striking Morale", the Lopp banners of "Casual Desecration", the Flank Point Arrow of
+  # "Gates of Fire" and the Psi-Pository Deployment Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes
+  # of "Refrigerator Raiders".
+  @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 59_197, 54_696, 52_686, 51_030, 51_319]
 
   # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
   # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
