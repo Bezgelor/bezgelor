@@ -11,8 +11,14 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
        refused cast (ServerSpellCastResult, "spell unknown", carrying the client's
        CastingId so it drops the cast it made);
     2. the special's prerequisite (`BezgelorWorld.Spell.Prerequisite`), checked in
-       the player's zone; not met is NexusForever's GenericError UnlockItemFailed
-       plus the refused cast;
+       the player's zone, with the pets and mounts the character knows, if it asks for
+       them, read here; not met is NexusForever's GenericError UnlockItemFailed plus the
+       refused cast. An item that would teach a pet or
+       mount the character knows is refused the same way, whatever its prerequisite says:
+       34025, 53824, 53858 and 73671 ask nothing and 91367 names another spell. So is one
+       whose pet or mount is not in the data (40686), which could teach nothing. A rental
+       licence, whose unlock row has a duration, may be used again once the running one has ended
+       (its own prerequisite asks that no spell of group 576, the rental's, is on the player);
     3. the Spell4IdOnActivate is cast through the zone's normal cast path
        (`Zone.Instance.use_item/5`) at the packet's target. A cast the caster refuses
        (still on cooldown, global cooldown, costs) is answered by the caster with
@@ -35,19 +41,23 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorData.{AchievementTypes, Store}
-  alias BezgelorDb.Achievements
+  alias BezgelorDb.{Achievements, Collections}
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.{ClientItemUse, ServerGenericError, ServerSpellCastResult}
   alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.Inventory
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Spell.{Caster, Prerequisite}
   alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
 
   # NexusForever GenericError.UnlockItemFailed (its handler's "confirm right error message" TODO).
   @unlock_item_failed 0x51
+
+  # Spell4Effects types whose dataBits00 is the mount or pet Spell4 they teach.
+  @effect_unlock_mount 0x7D
+  @effect_unlock_vanity_pet 0x88
 
   @impl true
   def handle(payload, state) do
@@ -140,9 +150,17 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
 
     result =
       with {:ok, gate} <- completion_gate(prerequisite, item.item_id, special.spell4IdOnActivate),
-           false <- gate != nil and Achievements.completed_any?(session.character_id, gate.ids) do
+           false <- gate != nil and Achievements.completed_any?(session.character_id, gate.ids),
+           {:ok, facts} <- saved_facts(prerequisite, special.spell4IdOnActivate, session) do
         request = put_in(request.item_use[:completion_gate], gate)
-        ZoneInstance.use_item(zone, session[:entity_guid], request, prerequisite, %{})
+
+        ZoneInstance.use_item(
+          zone,
+          session[:entity_guid],
+          request,
+          prerequisite,
+          facts
+        )
       else
         _ -> :prerequisite
       end
@@ -170,6 +188,60 @@ defmodule BezgelorWorld.Handler.ItemUseHandler do
       :not_found ->
         {:error, cast_result(use, special.spell4IdOnActivate, :spell_unknown)}
     end
+  end
+
+  # What a prerequisite asks about saved state the zone does not hold, read here (the connection) so that
+  # the zone does not wait on the database: the pet and mount spells the character knows. If they can't be
+  # read, or the item's spell teaches one of them or one the data doesn't have, the item is refused.
+  defp saved_facts(prerequisite, spell4_id, session) do
+    taught = taught_for_good(spell4_id)
+    collection = collection(prerequisite, taught, session[:character_id])
+
+    if Enum.any?(taught, &(&1 in collection or Store.get(:spells, &1) == :error)),
+      do: :prerequisite,
+      else: {:ok, collected_spells(prerequisite, collection)}
+  rescue
+    error -> facts_unread(prerequisite, Exception.message(error))
+  catch
+    :exit, reason -> facts_unread(prerequisite, inspect(reason))
+  end
+
+  defp facts_unread(prerequisite, reason) do
+    Logger.warning("[ItemUse] facts for prerequisite #{prerequisite} not read: #{reason}")
+    :prerequisite
+  end
+
+  # The pets and mounts (Spell4) a spell teaches for good: its UnlockMount and UnlockVanityPet rows without
+  # a duration. The three rental licences (49854, 49979, 74276) have one of an hour or two.
+  defp taught_for_good(spell4_id) do
+    for effect <- Store.get_spell4_effects(spell4_id),
+        effect.effectType in [@effect_unlock_mount, @effect_unlock_vanity_pet],
+        Map.get(effect, :durationTime, 0) == 0,
+        do: Map.get(effect, :dataBits00, 0)
+  end
+
+  # Read from the collection itself: `AbilityPackets.pet_abilities/1` and `mount_abilities/1` answer a
+  # failed read with an empty list, which would use up the item of a pet the character knows.
+  defp collection(prerequisite, taught, character_id) do
+    if is_integer(character_id) and
+         (taught != [] or Prerequisite.reads_known_spells?(prerequisite)),
+       do:
+         Collections.get_character_pets(character_id) ++
+           Collections.get_character_mounts(character_id),
+       else: []
+  end
+
+  defp collected_spells(prerequisite, collection) do
+    if Prerequisite.reads_known_spells?(prerequisite),
+      do: %{
+        collected_spells:
+          for(
+            id <- collection,
+            {:ok, %{base_spell_id: base}} <- [Store.get(:spells, id)],
+            do: base
+          )
+      },
+      else: %{}
   end
 
   # These point items use "achievement == 0" as a once-per-character gate.

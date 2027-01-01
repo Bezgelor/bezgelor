@@ -18810,6 +18810,13 @@ stated.
   stored charge count has its full `MaxCharges`; `MaxCharges` 0xFFFFFFFF counts as none. Where:
   `handler/item_use_handler.ex`, `Zone.Instance.use_item/4`, `Inventory.use_item/2`. Status: NF
   deviation (consume after the cast starts), guess (charge defaults).
+- **A pet or mount item is refused and kept when its pet or mount is known already (2026-12-30, #1620):** 513 of these items
+  ask it themselves (prerequisite type 214, from the client). For five that do not, the server asks it as well: 34025,
+  53824, 53858 and 73671 have no condition, and 91367 names another spell than its mount's. Item 40686 is refused too: its
+  mount is not in the client's data, so it could teach nothing. The three rental licences (49854, 49979, 74276) can be used
+  again once the running rental has ended. If the character's collection cannot be read, the item is refused and kept. Where:
+  `handler/item_use_handler.ex`. Status: reference (the 513), designed (the other items, and the refusal when the collection
+  cannot be read).
 
 ## Bank, durability, repair, bind points and recall
 

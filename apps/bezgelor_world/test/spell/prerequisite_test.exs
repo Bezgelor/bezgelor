@@ -270,6 +270,15 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
                Prerequisite.trace(39_481, %{type: :player, costume_unlocks: [77_686]})
     end
 
+    test "type 214 (SpellBaseId) knows the pets and mounts of the collection" do
+      # 22615: NotEqual spell base 8740.
+      assert Prerequisite.reads_known_spells?(22_615)
+      refute Prerequisite.reads_known_spells?(39_261)
+      assert Prerequisite.decide(22_615, %{type: :player, collected_spells: []}) == true
+      assert Prerequisite.decide(22_615, %{type: :player, collected_spells: [8740]}) == false
+      assert Prerequisite.decide(22_615, %{type: :player, abilities: [8740]}) == false
+    end
+
     test "type 270 (LoyaltyRewards) is the account's Cosmic Reward Points" do
       # 39261: 122000 or more, the step of the Cosmic Rewards that gives the sky 228's unlock item.
       assert Prerequisite.decide(39_261, %{type: :player, cosmic_points: 122_000}) == true
