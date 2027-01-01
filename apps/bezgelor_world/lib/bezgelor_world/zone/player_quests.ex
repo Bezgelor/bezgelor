@@ -1396,7 +1396,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # tooth dropped, and the same bounty was handed in twice (GitHub #2350). 5477, 5939, 6510 and 7026 are the
   # item's half of such a pair too; 7349 waits for an earlier quest. Any other kind of condition is left to
   # the accept.
-  defp starter_open?(quest_id, before) do
+  defp starter_open?(quest_id, before),
+    do: not on_same_bounty?(quest_id, before) and quest_states_met?(quest_id, before)
+
+  defp quest_states_met?(quest_id, before) do
     with {:ok, info_q} <- Info.get(quest_id),
          id when is_integer(id) and id > 0 <- Info.field(info_q, :prerequisiteId),
          {:ok, row} <- BezgelorData.Store.get_prerequisite(id),
@@ -1405,6 +1408,31 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     else
       _ -> true
     end
+  end
+
+  # Bounties in two halves that no Prerequisite entry ties together, by the quest the trophy starts: "WANTED:
+  # Stickypaw" (7120, the wanted board) and "Kill Stickypaw" (4990, the paw) are one reward for one kill. The trophy
+  # does not drop for who has the other half, or has handed it in (GitHub #4237; docs/design/designed-values.md,
+  # "Quest starter drops").
+  @same_bounty %{
+    4990 => 7120,
+    6364 => 6362,
+    6642 => 8858,
+    7678 => 7677,
+    8134 => 8133,
+    8845 => 8844,
+    9404 => 8021,
+    9412 => 7390
+  }
+  defp on_same_bounty?(quest_id, before) do
+    other = @same_bounty[quest_id]
+
+    other != nil and
+      QuestLog.quest_state(before, other) in [
+        QuestLog.state(:accepted),
+        QuestLog.state(:achieved),
+        QuestLog.state(:completed)
+      ]
   end
 
   @prerequisite_quest_state 6

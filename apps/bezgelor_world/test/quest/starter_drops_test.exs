@@ -135,6 +135,38 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       end
     end
 
+    # #4237: {creature, the bounty from its giver, the quest the trophy starts, the trophy}; no Prerequisite entry ties
+    # the two halves of these.
+    for {creature, bounty, quest, item} <- [
+          {17_660, 7120, 4990, 12_760},
+          {28_375, 6362, 6364, 15_998},
+          {30_999, 8858, 6642, 17_380},
+          {39_644, 7677, 7678, 21_417},
+          {58_620, 8133, 8134, 29_202},
+          {47_597, 8844, 8845, 28_775},
+          {40_897, 8021, 9404, 21_907},
+          {35_991, 7390, 9412, 40_692}
+        ] do
+      test "who has bounty #{bounty} finds no trophy of its other half #{quest}" do
+        {creature, bounty, quest, item} =
+          {unquote(creature), unquote(bounty), unquote(quest), unquote(item)}
+
+        assert {quest, item} in Store.quest_starter_drops(creature)
+        assert {:ok, _} = Info.get(bounty)
+        character = create_character!(create_account().id)
+        MemoryStore.reset(character.id)
+        drops = &BezgelorWorld.Zone.PlayerQuests.quest_drops(info(character, &1), creature)
+
+        assert {item, 1} in drops.([])
+
+        # Accepted, Achieved and Completed.
+        for state <- [1, 2, 3] do
+          held = drops.([%{id: bounty, state: state, flags: 0, objectives: [], reset: nil}])
+          refute Enum.any?(held, &(elem(&1, 0) == item)), "the trophy drops in state #{state}"
+        end
+      end
+    end
+
     test "another creature drops no starter item" do
       character = create_character!(create_account().id)
       MemoryStore.reset(character.id)
