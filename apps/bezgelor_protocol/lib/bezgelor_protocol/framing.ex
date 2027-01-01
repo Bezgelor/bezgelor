@@ -36,6 +36,25 @@ defmodule BezgelorProtocol.Framing do
     header <> payload
   end
 
+  @doc "The message to encrypt, including the two-byte opcode."
+  @spec inner_packet(non_neg_integer(), binary()) :: binary()
+  def inner_packet(opcode, payload) when is_binary(payload) do
+    <<opcode::little-16, payload::binary>>
+  end
+
+  @doc """
+  Frame an encrypted message for the world or realm connection.
+
+  The inner size includes its own four bytes. Build both headers before copying
+  the encrypted data so the complete payload only needs to be copied once.
+  """
+  @spec frame_encrypted_packet(non_neg_integer(), binary()) :: binary()
+  def frame_encrypted_packet(opcode, encrypted) when is_binary(encrypted) do
+    size = byte_size(encrypted) + 4
+    header = Packet.build_header(Packet.packet_size(size), opcode)
+    <<header::binary, size::little-32, encrypted::binary>>
+  end
+
   @doc """
   Parse packets from a binary buffer.
 

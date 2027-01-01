@@ -1128,28 +1128,13 @@ defmodule BezgelorProtocol.Connection do
       )
     end
 
-    # Build inner packet: opcode (16 bits) + payload
-    inner =
-      PacketWriter.new()
-      |> PacketWriter.write_bits(opcode_int, 16)
-      |> PacketWriter.write_bytes(payload)
-      |> PacketWriter.flush_bits()
-      |> PacketWriter.to_binary()
+    inner = Framing.inner_packet(opcode_int, payload)
 
     # Encrypt the inner packet
     case PacketCrypt.encrypt(encryption, inner) do
       {:ok, encrypted} ->
-        # Build ServerRealmEncrypted payload: size (data length + 4) + encrypted data
-        encrypted_payload =
-          PacketWriter.new()
-          |> PacketWriter.write_bits(byte_size(encrypted) + 4, 32)
-          |> PacketWriter.write_bytes(encrypted)
-          |> PacketWriter.flush_bits()
-          |> PacketWriter.to_binary()
-
-        # Frame with ServerRealmEncrypted opcode (0x03DC) for world server
         packet =
-          Framing.frame_packet(Opcode.to_integer(:server_realm_encrypted), encrypted_payload)
+          Framing.frame_encrypted_packet(Opcode.to_integer(:server_realm_encrypted), encrypted)
 
         PacketStats.sent_stop(stats_started, opcode_int, byte_size(packet))
 
@@ -1199,29 +1184,13 @@ defmodule BezgelorProtocol.Connection do
        ) do
     opcode_int = opcode
 
-    # Build inner packet: opcode (16 bits) + payload
-    inner =
-      PacketWriter.new()
-      |> PacketWriter.write_bits(opcode_int, 16)
-      |> PacketWriter.write_bytes(payload)
-      |> PacketWriter.flush_bits()
-      |> PacketWriter.to_binary()
+    inner = Framing.inner_packet(opcode_int, payload)
 
     # Encrypt the inner packet
     case PacketCrypt.encrypt(encryption, inner) do
       {:ok, encrypted} ->
-        # Build ServerAuthEncrypted payload: size (data length + 4) + encrypted data
-        # The +4 accounts for the size field itself
-        encrypted_payload =
-          PacketWriter.new()
-          |> PacketWriter.write_bits(byte_size(encrypted) + 4, 32)
-          |> PacketWriter.write_bytes(encrypted)
-          |> PacketWriter.flush_bits()
-          |> PacketWriter.to_binary()
-
-        # Frame with ServerAuthEncrypted opcode (0x0076)
         packet =
-          Framing.frame_packet(Opcode.to_integer(:server_auth_encrypted), encrypted_payload)
+          Framing.frame_encrypted_packet(Opcode.to_integer(:server_auth_encrypted), encrypted)
 
         case transport.send(socket, packet) do
           :ok ->
