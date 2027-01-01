@@ -14503,11 +14503,18 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   placed on the area's ring until `count` of them stand in it: the targets the capture saw there first, else the
   ones Jabbithole recorded for the mission. ARCHAEOLOGY: Eldan Enigma (1365, checklist 6, WorldLocation2 19383,
   Security Hub Sigma, radius 220) had the two captured Eldan Signal Relays (26756) on the area's edge, and players
-  stopped at 33%; four more stand 12 m from the area's centre. It is the only mission the rule changes (two
-  others with an unseen location have only a pin, radius 1, and their targets stand elsewhere). Basis: the
-  location is where the client draws the mission; the relays' exact places in retail are not in any table or
-  capture (Jabbithole saw two more near Star-Comm Station in an earlier release). Where:
-  `tools/designed_spawns/generate.py`, `test/bezgelor_world/eldan_enigma_relays_test.exs`. Status: designed.
+  stopped at 33%; four more stood 12 m from the area's centre, one of them inside the machine there (#3807). It was
+  the only mission the rule changed, and since then has the relays' own places, so the rule now changes none. Basis:
+  the location is where the client draws the mission. Where: `tools/designed_spawns/generate.py`. Status: designed.
+- **Eldan Enigma's relays stand where retail's stood** (GitHub #3807): the two captured Eldan Signal Relays are bound
+  to two relays of the client's map, which has nine more. Jabbithole's users (Datacube creatures 4142, 4152, 9915 and
+  23782, https://datacube.nexus) saw a relay on eight of those: two in Security Hub Sigma, three in Engineering Hub
+  Theta, three in the Elder Vault; each now has a unit with the prop's place, facing and id. They also saw four in
+  Sigma where the map has none, two and two beside its axis: these stand in the middle of the sighting's square metre
+  on the client's floor, their facing unknown (0). Left out: the ninth relay of the map (-2723, -6028), which nobody
+  saw. Any six of the fourteen complete the mission. Where: `SCAN_UNITS` (1365) in
+  `tools/designed_spawns/scan_units.py`, `test/bezgelor_world/eldan_enigma_relays_test.exs`. Status: reference (the
+  places), derived (the four heights).
 - **An instance's boss is never placed in the open world** (2026-12-03, PR 820; one rule since 2026-12-07): a
   quest objective with no marker in the giver's world puts its target beside the quest giver, a guess. "[Dungeon]
   Academic Excellence" (9798, objective 18782, given in Algoroc) names Wrathbone (67944), so the Protogames
