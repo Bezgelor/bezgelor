@@ -49,6 +49,8 @@ defmodule BezgelorWorld.Storefront.StorefrontTest do
     )
   end
 
+  defp unique, do: System.unique_integer([:positive])
+
   defp result(packets),
     do: Enum.find(packets, &match?(%World.ServerStorePurchaseOfferResult{}, &1))
 
@@ -384,19 +386,66 @@ defmodule BezgelorWorld.Storefront.StorefrontTest do
       assert gift_to == other.id and name == friend.name
     end
 
-    test "your own characters and unknown names are not valid recipients", %{
+    test "an unknown name and a deleted character of your own are not valid recipients", %{
+      ctx: ctx,
+      offer: offer
+    } do
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
+      gone = create_character!(ctx.account_id, %{name: "Gone#{unique()}"})
+      {:ok, _} = BezgelorDb.Characters.delete_character(ctx.account_id, gone.id)
+
+      for name <- [gone.name, "Nobody Here"] do
+        {packets, _} = Shop.purchase(ctx, request(offer, %{gift_name: name}))
+        assert %{success: false, reason: 18} = result(packets)
+      end
+
+      assert AccountItems.list(ctx.account_id) == []
+      assert Currencies.balances(ctx.account_id)[@protobucks] == 100
+    end
+  end
+
+  # The store asks which character a purchase is for; another one than the character in play
+  # comes as that character's name, in the field a gift's recipient has.
+  describe "a purchase for another character of the account" do
+    test "is bound to that character, costs once and is no gift", %{ctx: ctx, offer: offer} do
+      sibling = create_character!(ctx.account_id, %{name: "Sib#{unique()}"})
+      {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
+
+      {packets, _} =
+        Shop.purchase(ctx, request(offer, %{gift_name: String.upcase(sibling.name)}))
+
+      assert %{success: true} = result(packets)
+      assert [row] = AccountItems.list(ctx.account_id)
+      assert row.account_item_id == offer.account_item_id
+      assert row.character_id == sibling.id
+      assert AccountItems.pending(ctx.account_id) == []
+      assert Currencies.balances(ctx.account_id)[@protobucks] == 82
+
+      assert [%StorePurchase{gift_to_account_id: nil, gift_to_character: nil} = purchase] =
+               Storefront.purchases(ctx.account_id)
+
+      assert purchase.price == 18
+
+      # the chat line says who can take it
+      assert for(%World.Chat.ServerChat{text: text} <- packets, do: text) ==
+               [Shop.claim_hint_text(sibling.name)]
+    end
+
+    test "the character in play by name is a purchase for itself", %{
       ctx: ctx,
       offer: offer,
       character: character
     } do
       {:ok, _, _} = Currencies.grant(ctx.account_id, @protobucks, 100, "gm")
 
-      for name <- [character.name, "Nobody Here"] do
-        {packets, _} = Shop.purchase(ctx, request(offer, %{gift_name: name}))
-        assert %{success: false, reason: 18} = result(packets)
-      end
+      {packets, _} = Shop.purchase(ctx, request(offer, %{gift_name: character.name}))
 
-      assert Currencies.balances(ctx.account_id)[@protobucks] == 100
+      assert %{success: true} = result(packets)
+      assert [%{character_id: bound}] = AccountItems.list(ctx.account_id)
+      assert bound == character.id
+
+      assert for(%World.Chat.ServerChat{text: text} <- packets, do: text) ==
+               [Shop.claim_hint_text()]
     end
   end
 

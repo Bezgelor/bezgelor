@@ -34,8 +34,10 @@ defmodule BezgelorWorld.Storefront do
     * Every purchase earns the buyer Cosmic Reward Points: 2 per premium coin of the list
       price (a retail rule; `loyalty_per_premium/0`), also in free mode.
     * A **gift** (a recipient character name) puts the items in the recipient account's
-      pending items, to be claimed, and credits the buyer nothing; the recipient must be
-      another account's character.
+      pending items, to be claimed, and credits the buyer nothing.
+    * The name of another character of the buyer's own account is not a gift: the store's
+      character picker sends it that way. The items are bound to that character and wait in
+      the buyer's account inventory.
     * Staff can switch an offer off or change its prices and flags (the portal's store page,
       `BezgelorDb.Storefront.put_setting/3`).
   """
@@ -389,7 +391,7 @@ defmodule BezgelorWorld.Storefront do
          :ok <- check_mode(offer),
          {:ok, quantity} <- quantity(request),
          {:ok, currency, unit_price, quantity} <- check_price(offer, request, quantity),
-         {:ok, gift} <- recipient(ctx, offer, request),
+         {:ok, request, gift} <- recipient(ctx, offer, request),
          {:ok, bound} <- bound_character(ctx, request, gift) do
       run_purchase(ctx, request, offer, quantity, currency, unit_price, gift, bound)
     else
@@ -459,26 +461,34 @@ defmodule BezgelorWorld.Storefront do
     f
   end
 
-  # A gift names a character of another account.
+  # A gift names a character of another account. A name of the buyer's own account comes from
+  # the store's character picker: a purchase bound to that character, as if the message had
+  # named it by its identity (`bound_character/3`).
   defp recipient(ctx, offer, request) do
     name = request |> Map.get(:gift_name, "") |> String.trim()
+    character = if name != "", do: Characters.get_character_by_name(name)
 
     cond do
       name == "" ->
-        {:ok, nil}
+        {:ok, request, nil}
+
+      character != nil and character.account_id == ctx.account_id ->
+        {:ok, Map.put(request, :character_id, character.id), nil}
 
       # Entitlements and currency are not giftable.
       offer.kind in [:entitlement, :currency] ->
         {:error, {:generic, "a #{offer.kind} offer cannot be a gift (to #{inspect(name)})"}}
 
-      true ->
-        case Characters.get_character_by_name(name) do
-          %{account_id: account_id} = character when account_id != ctx.account_id ->
-            {:ok, %{account_id: account_id, character_id: character.id, name: character.name}}
+      character != nil ->
+        {:ok, request,
+         %{
+           account_id: character.account_id,
+           character_id: character.id,
+           name: character.name
+         }}
 
-          _ ->
-            {:error, :ineligible_recipient}
-        end
+      true ->
+        {:error, :ineligible_recipient}
     end
   end
 
@@ -851,7 +861,7 @@ defmodule BezgelorWorld.Storefront do
         committed_grants(params, result) ++
         rewards ++
         [%World.ServerStorePurchaseOfferResult{success: true, reason: 0}] ++
-        claim_hint(result.items, ctx)
+        claim_hint(result.items, ctx, params.bound_character_id)
 
     {packets, []}
   end
@@ -892,10 +902,26 @@ defmodule BezgelorWorld.Storefront do
   @doc false
   def claim_hint_text, do: @claim_hint
 
-  defp claim_hint([_ | _], %{character_id: cid}) when is_integer(cid),
-    do: [World.Chat.ServerChat.system(@claim_hint)]
+  @doc false
+  def claim_hint_text(name) do
+    "Your purchase for #{name} is waiting in the Account Inventory: play #{name}, click " <>
+      "Account Inventory in the Store, select the item and click Bind to Character."
+  end
 
-  defp claim_hint(_items, _ctx), do: []
+  defp claim_hint([_ | _], %{character_id: cid} = ctx, bound) when is_integer(cid),
+    do: [World.Chat.ServerChat.system(claim_text(ctx, bound))]
+
+  defp claim_hint(_items, _ctx, _bound), do: []
+
+  # Bought for another character of the account: only that one can take it.
+  defp claim_text(%{character_id: cid} = ctx, bound) when is_integer(bound) and bound != cid do
+    case Characters.get_character(ctx.account_id, bound) do
+      %{name: name} -> claim_hint_text(name)
+      _ -> @claim_hint
+    end
+  end
+
+  defp claim_text(_ctx, _bound), do: @claim_hint
 
   # After a purchase that put items into the account inventory, the whole list follows the adds:
   # the client's Account Inventory then holds the same rows the server does even if it ignored
