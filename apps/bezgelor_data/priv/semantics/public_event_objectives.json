@@ -1755,6 +1755,15 @@
      ],
      "issue": "#1563",
      "reason": "Defeating Pure Logic completes the last elemental trial."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/megadroid_icecave.ex",
+     "match": "@dismantle 1647",
+     "ids": [
+      1647
+     ],
+     "issue": "#379",
+     "reason": "The script of Icecave of the Megadroid (event 398) brings the Grand Poohbot (47119) when objective 1647 (type 1) opens. The row names no unit."
     }
    ],
    "next_experiment": "Find the creature tables or Lua that mark event units (the PublicEventUnitUpdate/UnitAdd messages carry only guids).",
@@ -4092,6 +4101,15 @@
      ],
      "issue": "#2347",
      "reason": "Straining to be Heard (event 448): the sterilizer (1913) stands beside the steps from 2105 on; the script leaves it out when it opens a step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/megadroid_icecave.ex",
+     "match": "@queries 1638",
+     "ids": [
+      1638
+     ],
+     "issue": "#379",
+     "reason": "The script of Icecave of the Megadroid (event 398) asks its three questions while objective 1638 (type 5) is open and counts each answer. No column joins the objective to the votes."
     }
    ],
    "next_experiment": "",
@@ -5622,7 +5640,17 @@
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/megadroid_icecave.ex",
+     "match": "@weak_spots 1644",
+     "ids": [
+      1644
+     ],
+     "issue": "#379",
+     "reason": "The script of Icecave of the Megadroid (event 398) brings the Weak Spots while objective 1644 (type 14) is open. The kills are counted by the target group; the units stand in no table."
+    }
+   ],
    "next_experiment": "Find the client function that decides a cluster (the kill message carries no cluster id).",
    "columns": {
     "objectId": {
