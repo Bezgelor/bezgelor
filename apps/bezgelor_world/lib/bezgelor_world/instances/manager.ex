@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Instances.Manager do
     Process.send_after(self(), :tick, @tick_ms)
     send(self(), :expire_lockouts)
     state = %{dir: Directory.new(max_saved_id()), monitors: %{}}
-    {:ok, adopt_running(state)}
+    {:ok, index_monitors(adopt_running(state))}
   end
 
   # After a restart (a crash here), the instanced zones still running are
@@ -274,7 +274,14 @@ defmodule BezgelorWorld.Instances.Manager do
         kind: get_in(state.dir.instances, [key, Access.key(:kind)]),
         difficulty: get_in(state.dir.instances, [key, Access.key(:difficulty)])
       })
-      {:noreply, %{state | dir: dir, monitors: Map.put(state.monitors, ref, {key, character_id})}}
+
+      {:noreply,
+       %{
+         state
+         | dir: dir,
+           monitors: Map.put(state.monitors, ref, {key, character_id}),
+           refs_by_character: Map.put(state.refs_by_character, character_id, [ref])
+       }}
     else
       # Reset while the player was loading into it: they were no occupant yet, so the reset sent nobody a way
       # out, and the zone has stopped or is about to. Or its zone stopped without a reset: they are in no zone.
@@ -366,9 +373,13 @@ defmodule BezgelorWorld.Instances.Manager do
   end
 
   def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
-    case Map.pop(state.monitors, ref) do
-      {{key, cid}, monitors} -> {:noreply, player_left(%{state | monitors: monitors}, key, cid, :disconnect)}
-      {nil, _} -> {:noreply, state}
+    case state.monitors[ref] do
+      {key, cid} ->
+        state = forget_monitor(index_monitors(state), cid, ref)
+        {:noreply, player_left(state, key, cid, :disconnect)}
+
+      nil ->
+        {:noreply, state}
     end
   end
 
@@ -437,14 +448,35 @@ defmodule BezgelorWorld.Instances.Manager do
     %{state | dir: Directory.left(state.dir, key, character_id, now())}
   end
 
-  defp demonitor(state, character_id, zone_key \\ nil) do
-    {drop, keep} =
-      Enum.split_with(state.monitors, fn {_ref, {key, cid}} ->
-        cid == character_id and (is_nil(zone_key) or key == zone_key)
-      end)
+  # A restart can adopt both sides of a transfer. Keep every reference until its
+  # own visit ends. A running manager loading this code builds the index once.
+  defp index_monitors(%{refs_by_character: _} = state), do: state
 
-    Enum.each(drop, fn {ref, _} -> Process.demonitor(ref, [:flush]) end)
-    %{state | monitors: Map.new(keep)}
+  defp index_monitors(state) do
+    refs = Enum.group_by(state.monitors, fn {_, {_, cid}} -> cid end, &elem(&1, 0))
+    Map.put(state, :refs_by_character, refs)
+  end
+
+  defp demonitor(state, character_id, zone_key \\ nil) do
+    state = index_monitors(state)
+
+    for ref <- Map.get(state.refs_by_character, character_id, []),
+        is_nil(zone_key) or state.monitors[ref] == {zone_key, character_id},
+        reduce: state do
+      acc ->
+        Process.demonitor(ref, [:flush])
+        forget_monitor(acc, character_id, ref)
+    end
+  end
+
+  defp forget_monitor(state, cid, ref) do
+    refs =
+      case List.delete(state.refs_by_character[cid], ref) do
+        [] -> Map.delete(state.refs_by_character, cid)
+        rest -> Map.put(state.refs_by_character, cid, rest)
+      end
+
+    %{state | monitors: Map.delete(state.monitors, ref), refs_by_character: refs}
   end
 
   defp ensure_running(instance, how) do
