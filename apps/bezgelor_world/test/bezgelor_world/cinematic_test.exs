@@ -101,6 +101,22 @@ defmodule BezgelorWorld.CinematicTest do
     end
   end
 
+  # #1481: the last camera (from 23.6 s) looks into the landed craft; its door opens at 26 s, and a retail
+  # recording shows the character inside from 29.3 s to the fade at 32.5 s.
+  test "Levian Bay: the player's copy is hidden until the craft's door opens, and shown from then on" do
+    packets = packets(LevianBayOnCreate, @dominion)
+
+    assert [%{unit_id: copy, delay: 0}] =
+             for(%World.ServerCinematicActorAdd{creature2_id: 0} = add <- packets, do: add)
+
+    assert [{0, true}, {26_000, false}] =
+             for(%World.ServerCinematicActorVisibility{unit_id: ^copy} = v <- packets, do: {v.delay, v.hide})
+
+    # Nothing else is put on the copy: Unit_Hide (visual effect 21598) hid it for that very shot.
+    assert [] = for(%World.ServerCinematicVisualEffectAdd{unit_id: ^copy} = v <- packets, do: v.visual_effect_id)
+    refute Enum.any?(packets, &match?(%World.ServerCinematicVisualEffectAdd{visual_effect_id: 21_598}, &1))
+  end
+
   test "Northern Wilds: NF's order (start transition, actors, player view, texts, camera, scale, keyframes)" do
     packets = packets(NorthernWildsOnCreate, @exile)
     kinds = Enum.map(packets, & &1.__struct__)
