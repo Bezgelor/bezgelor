@@ -51,6 +51,46 @@ defmodule BezgelorWorld.Quest.AreaToolsTest do
     end
   end
 
+  # The message plays for 7 s and tells its units at the end (the last SpellPhase of 41754 and 65242).
+  for {quest, _, spell, _, _, _} = area <- Enum.filter(@areas, &(elem(&1, 2) in [41_754, 65_242])) do
+    @area area
+    test "#{quest}: the message #{spell} counts its unit once, as it ends, and nobody beside the circle" do
+      {quest, id, spell, creature, faction, x} = @area
+      {:ok, info} = BezgelorWorld.Quest.Info.get(quest)
+      at = Enum.find_index(info.objectives, &(&1.id == id))
+      {zone, guid, character} = play(quest, faction)
+      count = fn -> Enum.at(progress(character, quest), at) end
+
+      # The other one is in reach of the player (30 m) and out of the circle.
+      listener = foe(zone, creature, {x, 0.0, 0.0})
+      _beside = foe(zone, creature, {-x, 0.0, 0.0})
+
+      cast(zone, guid, spell, listener, {x, 0.0, 0.0})
+      refute eventually(fn -> count.() > 0 end, 4_000), "counted before the message was over"
+      assert eventually(fn -> count.() == 1 end, 8_000), "counted #{count.()} of 1"
+      refute eventually(fn -> count.() > 1 end, 1_500), "one listener counted #{count.()} times"
+    end
+  end
+
+  test "a second flare 34275 (6616) at the same scavengers counts nobody beside the circle" do
+    {zone, guid, character} = play(6616, 166)
+    [first, _] = for x <- [6.0, 7.0], do: foe(zone, 30_146, {x, 0.0, 0.0})
+    beside = foe(zone, 30_146, {-40.0, 0.0, 0.0})
+    count = fn -> hd(progress(character, 6616)) end
+    at = fn unit -> Instance.get_creature(zone, unit).entity.position end
+
+    cast(zone, guid, 34_275, first, at.(first))
+    assert eventually(fn -> count.() == 2 end, 5_000), "counted #{count.()} of 2"
+
+    # (Its cooldown is 5 s.)
+    refute eventually(fn -> count.() != 2 end, 5_600)
+    cast(zone, guid, 34_275, first, at.(first))
+    refute eventually(fn -> count.() != 2 end, 5_600), "the second flare counted another one"
+
+    cast(zone, guid, 34_275, beside, at.(beside))
+    assert eventually(fn -> count.() == 3 end, 5_000), "the one beside counts no more"
+  end
+
   defp play(quest, faction) do
     character = 98_000 + 100 * System.unique_integer([:positive])
     MemoryStore.reset(character)
@@ -81,7 +121,7 @@ defmodule BezgelorWorld.Quest.AreaToolsTest do
   end
 
   # The steps before the one under test are done.
-  @tested [14_156, 15_133, 14_106, 14_107, 17_912]
+  @tested [14_156, 15_133, 14_106, 14_107, 17_912, 10_277]
   defp start(o, open?) do
     if open? or o.id in @tested,
       do: {0, true},
