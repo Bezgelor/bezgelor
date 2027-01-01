@@ -45,8 +45,9 @@ angel troupe, the dancers at the effigy) follows the same rule by the event's `c
 holders see them all year.
 
 Starfall, the zPrix and Residence Renovation are switches for their quests only and have no dates. Shade's Eve has dates (below) and
-switches its quests, its crowd in Thayd, its skies in Thayd and Illium, and the decor, FABkits and remodel options sold during it.
-None of the four has units, vendors or stages that come with it; what the captured Thayd holds of Shade's Eve besides the givers and
+switches its quests, its crowd in Thayd, its skies in Thayd and Illium, the decor, FABkits and remodel options sold during it, and
+the mission Quiet Downs with the Angel and the portal that lead to it ("Quiet Downs", below).
+None of the four has vendors or stages that come with it; what the captured Thayd holds of Shade's Eve besides the givers and
 the crowd (Peddler Cal, Effigy Engineer Barney, the effigies, candles and other objects) stands all year.
 
 ## The calendar
@@ -222,6 +223,18 @@ tick looks only at those that can act. For the 58 units of the crowd the tick wa
 machine with four cores, with none, 10 and 30 simulated players in each capital, one run each with the crowd and without it: no
 rise that stands out from the scatter between runs. The crowd sends 24 to 26 messages a second to 10 players, 69 to 78 to 30. The other
 units' share was not timed.
+
+## Quiet Downs
+
+World 3044 is the mission of Shade's Eve: one to five players, no lockout, public event 597 (`instances/quiet-downs.json`,
+`BezgelorWorld.Scripts.QuietDowns`). It is in `world_ids` of `shades_eve`, so it is open only while the event is on, and who is
+inside when the event ends is sent back. The Mysterious Portal in Thayd (66038) and in Illium (68111) lead in. Thayd's stands all
+year and is refused out of season; Illium's and the Angel 66037 come with the event (`designed_live_event_spawns.json`).
+
+The run: talk to the gatekeeper, go to the mayor, have four errands done, gather for a toast, drink, leave the bunker for the
+laboratory, clear it and the samples, kill Jack Shade in the morgue, follow the Angel out past the plague. Entering and winning is what
+"Germinating Concern" (9705 and 9706) asks for. The client's event holds two more stories of the same town and a vote between the
+three; they are not built. What is designed is in designed-values.md, "Quiet Downs".
 
 ## The city plugs
 

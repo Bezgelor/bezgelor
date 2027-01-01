@@ -41,14 +41,16 @@
    "public_event_ids": [
     648
    ],
-   "world_ids": [],
+   "world_ids": [
+    3044
+   ],
    "vendor_tags": [],
    "store_tags": [],
    "quest_category_ids": [
     68
    ],
    "provenance": "derived",
-   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". Dates: designed_event_calendar.json. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here. crowd: the 317 people the captured Thayd holds for the event, by their Creature2 descriptions (\"SE14\") and the TargetGroups of the quests (10513, 10903, 11093). quest_ids: the quests, of both sides, whose steps use them or at whose places they stand. That they are out of view while the event is off is ours.",
+   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". Dates: designed_event_calendar.json. Its quests and the skies of the two cities follow the switch; World 3044 Map\\ShadesEveInstance (Quiet Downs, public event 597) is open only while it is on, and the Angel and the portal in Illium stand only then (designed_live_event_spawns.json); it has no vendors here. crowd: the 317 people the captured Thayd holds for the event, by their Creature2 descriptions (\"SE14\") and the TargetGroups of the quests (10513, 10903, 11093). quest_ids: the quests, of both sides, whose steps use them or at whose places they stand. That they are out of view while the event is off is ours.",
    "crowd": [
     {
      "creature_ids": [

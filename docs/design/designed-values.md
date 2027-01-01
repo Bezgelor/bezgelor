@@ -6907,7 +6907,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Quests 9829 and 9830 (To the Lofty Outlet) are named by supermall (`quest_ids`).** Papa Phineas (68648, 68652) stays in the cities and gives them in the cities, but a quest the event names is offered and accepted only while the event is on, whatever the order of the events. Provenance derived.
 - **Quests already accepted stay in the log.** No deletion, no auto-abandon, no migration. A player who accepted 9829 or 9830 keeps the quest; its mall step (18799, the area check at Papa Phineas' hologram) cannot fire while the mall is closed, and the quest finishes when the mall opens. Designed: the owner's choice, 2026-12-20.
 - **Public event 671 stays with Winterfest only.** The client's UI trigger is per public event id; supermall sends its own 679 and never 671.
-- **Client row check (3044, Shade's Eve).** World 3044 (`Map\ShadesEveInstance`, flags 8, type 1) is named by 172 WorldLocation2 rows, 48 Spline2 rows, MatchingGameMap 98, MapZoneWorldJoin 227 and 228, public events 597, 627 and 630, and path episode 472. None of our data places a unit, a portal, a taxi or a matching entry in it, so a player has no path into 3044. A GM teleport to one of its locations enters it as an open world (no instance data). The level boost there (World flag 8, `level_scaling.ex`) follows the client's flag, the same flag that marks the mall. origin/main has no boost code at all, so the boost is new against main for that world. No change, by the owner's decision.
+- **Client row check (3044, Shade's Eve).** World 3044 (`Map\ShadesEveInstance`, flags 8, type 1) is named by 172 WorldLocation2 rows, 48 Spline2 rows, MatchingGameMap 98, MapZoneWorldJoin 227 and 228, public events 597, 627 and 630, and path episode 472. At that date nothing of ours led into it; since 2027-01-01 it is the mission "Quiet Downs" (its own section), open while `shades_eve` is on. The level boost there (World flag 8, `level_scaling.ex`) follows the client's flag, the same flag that marks the mall. origin/main has no boost code at all, so the boost is new against main for that world. The boost is left as it is, by the owner's decision.
 - **Paths into 3094 while the mall is closed:** teleport_to (city teleporters, objective teleports, taxi, rapid transport, the instance portal, GM `/c tele`, matching enter and join-in-progress, `/c instance enter|join`) all pass `Instances.destination`, which refuses `:event_closed` before the same-instance branch; login into a saved position sends the player to their return location or the open-world entrance; the group finder excludes the mall (`group_finder: false`). Bind points: none in 3094. Party summon: none exists in our code.
 
 ## The Assault on Kel Voreth (public event 203, #369)
@@ -32956,3 +32956,31 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Quiet Downs (world 3044, public event 597, 2027-01-01)
+
+The Shade's Eve mission. From the client (derived): the objectives of event 597 with their texts, counts and target groups; the
+WorldLocation2 rows; the units, named for the world in Creature2; Jack Shade's, the Angel's and the plague's spells; the doors' props.
+No capture or recording of a run is known to us, so the course of it is ours. Where: `instances/quiet-downs.json`,
+`public_event_definitions.json` (597), `BezgelorWorld.Scripts.QuietDowns`. Test: `test/shiphand/quiet_downs_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Which story is played | the one that makes the group welcome, always; no vote | `designed` | The event's rows tell three stories and hold a vote. This one's steps all have a unit or a place; the other two need units that no row places |
+| The order of the steps | gatekeeper, mayor, four errands, toast, drink, bunker, laboratory, samples, Jack Shade, the way out | `guess` | The texts of the objectives and the places they name, from the gate inwards |
+| Errands and drink for everyone | the first use counts for the whole group | `designed` | The client counts players; a player who stands aside would hold up the group |
+| The gate | opens on the talk with the gatekeeper | `guess` | The first objective; the gate's prop stands across the road |
+| The drink, and the bunker's door | each moves the whole group (WorldLocation2 47213, 46308) | `guess` | The bunker and the laboratory have no way in on foot |
+| Who stands on which marker | the townspeople, 22 cultists, three plaguebringers, nine samples | `guess` | The markers are the client's and carry no name; the counts are the objectives' |
+| The morgue's door | opens when the cultists are dead | `guess` | The next objective is behind it |
+| Jack Shade's rotation | 75353 after 6 s, every 22; 75348 after 17, every 22; Terrorize 76335 after 12, every 20; Boomerang Derby 76337 from 66 % health, after 26, every 34 | `designed` | The spells are his by name; no source gives their times |
+| His helpers and leash | 3 Shadelings (62684) at 66 %, 5 at 33 %; 70 m | `designed` | Creature2 names them for the fight; 70 m is the morgue |
+| The Angel's walk | 8 m/s; waits for a player beyond 45 m | `designed` | A little faster than a run, so that the group follows |
+| The plague (63134, 72857) | on all 20 markers of the hall, strikes every 500 ms | `designed` | The markers stand in two rows along the walls; the middle is free |
+| The way out | a portal (68112) at the end of the walk and one beside the arrival | `designed` | The unit is the client's; no row places it |
+| The Angel in Illium (66037) | beside the portal | `guess` | Creature2 names her for the quest; no row places her |
+| The quest's last step (18629, 18630) | done when the run is won | `designed` | The rows name no unit and no place |
+
+Not built: the other two stories and the vote; Hat Trick (76330), the Angel's healing (76312, 76317) and the lasting aura of Boomerang
+Derby (76347); the timed step 4770; the vandals (65135, 65136) and wisps (62841), which no marker names. Status: designed, not seen in
+the client.
