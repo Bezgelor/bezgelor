@@ -294,6 +294,36 @@
    "basis": "WorldLocation2 49948 is in the place a quest's text sends the player to. The world has no captured units. No table links the marker to the ship. Chosen among the candidate markers in a client test on 2026-12-03. No way back: the zone has no ship home, so a player leaves by recall (the bind point, set at a capital terminal)."
   },
   {
+   "creature": 70678,
+   "to": {
+    "world_id": 2979,
+    "zone_id": 4206,
+    "position": [
+     -303.0,
+     -1073.1,
+     3.0
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "guess",
+   "basis": "Transport to Star-Comm Basin in Illium. Its own spell (Spell4 72882) has an Activate effect only, and no table names where it goes. It lands where the housing portal to the same basin (Creature2 68017) does, on the platform of the camp at the Auxiliary Control Hub, beside the vendors."
+  },
+  {
+   "creature": 70681,
+   "to": {
+    "world_id": 2979,
+    "zone_id": 4206,
+    "position": [
+     -303.0,
+     -1073.1,
+     3.0
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "guess",
+   "basis": "Transport to Star-Comm Basin in Thayd. Its own spell (Spell4 72882) has an Activate effect only, and no table names where it goes. It lands where the housing portal to the same basin (Creature2 68017) does, on the platform of the camp at the Auxiliary Control Hub, beside the vendors."
+  },
+  {
    "creature": 44777,
    "faction": 167,
    "to": {

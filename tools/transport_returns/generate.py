@@ -57,9 +57,10 @@ CAPITAL_FACTION = {22: 166, 51: 167}
 CAPITAL_NAME = {22: "Illium", 51: "Thayd"}
 OTHER_FACTION = {166: 167, 167: 166}
 MAX_LEVEL = 50
-# Prerequisite types read here (BezgelorWorld.Spell.Prerequisite): 1 level, 243/250 faction, 11 another entry.
+# Prerequisite types read here (BezgelorWorld.Spell.Prerequisite): 1 level, 177 true level, 243/250 faction, 11
+# another entry.
 # Comparisons as the client reads them: 1 =, 2 !=, 3 >, 4 >=, 5 <, 6 <=.
-LEVEL, FACTION, FACTION_BASE, NESTED = 1, 243, 250, 11
+LEVEL, TRUE_LEVEL, FACTION, FACTION_BASE, NESTED = 1, 177, 243, 250, 11
 COMPARE = {1: lambda a, v: a == v, 2: lambda a, v: a != v, 3: lambda a, v: a > v,
            4: lambda a, v: a >= v, 5: lambda a, v: a < v, 6: lambda a, v: a <= v}
 
@@ -80,7 +81,7 @@ def holds(prereqs, pid, faction, level, depth=0):
         c, o, v = row["prerequisiteComparisonId" + i], row["objectId" + i], row["value" + i]
         if c not in COMPARE and t != NESTED:
             return None
-        if t == LEVEL:
+        if t in (LEVEL, TRUE_LEVEL):
             results.append(COMPARE[c](level, v))
         elif t in (FACTION, FACTION_BASE):
             results.append(COMPARE[c](faction, v))
@@ -107,7 +108,7 @@ def level_gate(prereqs, row, faction):
             continue
         p = prereqs.get(pid) or {}
         for j in "012":
-            if p.get("prerequisiteTypeId" + j) == LEVEL and p["prerequisiteComparisonId" + j] in (3, 4):
+            if p.get("prerequisiteTypeId" + j) in (LEVEL, TRUE_LEVEL) and p["prerequisiteComparisonId" + j] in (3, 4):
                 gates.append(p["value" + j] + (1 if p["prerequisiteComparisonId" + j] == 3 else 0))
     return max(gates) if gates else 1
 

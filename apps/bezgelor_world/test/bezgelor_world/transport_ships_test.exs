@@ -32,14 +32,14 @@ defmodule BezgelorWorld.TransportShipsTest do
   end
 
   test "a ship without an entry stays refused" do
-    # Illium's Star-Comm Basin transport (Creature2 70678): the same kind of unit, no destination yet.
-    assert TransportShips.get(70_678) == nil
-    assert {:error, :unknown_destination} = Instances.portal(70_678)
+    # Illium's Ship to Halon Ring (Creature2 46182): the same kind of unit, no destination yet.
+    assert TransportShips.get(46_182) == nil
+    assert {:error, :unknown_destination} = Instances.portal(46_182)
   end
 
   test "every ship in the table is a clickable portal with a destination in a world that exists" do
     ships = TransportShips.all()
-    assert map_size(ships) == 45
+    assert map_size(ships) == 47
 
     for {creature_id, %{to: to}} <- ships do
       assert PortalPads.clickable_portal?(creature_id), "#{creature_id} is not a clickable portal"
@@ -58,6 +58,18 @@ defmodule BezgelorWorld.TransportShipsTest do
     end
   end
 
+  # The capitals' transports to Star-Comm Basin (world 2979), Illium's and Thayd's (#3408): refused with InstanceNotFound
+  # until 2026-12-31. Both land where the housing portal to the basin does.
+  test "the capitals' transports to Star-Comm Basin land on the camp's platform" do
+    %{to: portal} = TransportShips.biome_portal(68_017)
+
+    for transport <- [70_678, 70_681] do
+      assert {:ok, %{direction: :travel, to: to}} = Instances.portal(transport)
+      assert to.world_id == 2979
+      assert to.position == portal.position
+    end
+  end
+
   # The default way back of each one-way ship (tools/transport_returns/generate.py, derived from the departure
   # unit's captured position): the return unit stands 3 m from the ship's arrival and takes the player 3 m from
   # the departure unit. {return unit, departure ship, the departure's world}.
@@ -69,7 +81,9 @@ defmodule BezgelorWorld.TransportShipsTest do
       {50_789, 67_491, 22},
       {70_780, 67_480, 51},
       {70_781, 70_783, 22},
-      {44_777, 70_782, 51}
+      {44_777, 70_782, 51},
+      {44_777, 70_681, 51},
+      {44_779, 70_678, 22}
     ]
 
     for {ret, ship, dep_world} <- returns do
@@ -77,12 +91,12 @@ defmodule BezgelorWorld.TransportShipsTest do
       assert to.world_id == dep_world
       assert {:ok, %{direction: :travel}} = Instances.portal(ret)
 
-      # The departure unit's captured spot; the return lands 3 m from it. Arcterra's Exile return is Farside's
-      # Ship to Thayd (44777), which keeps its own entry: Spaceport Horizon, within 200 m of the departure.
+      # The departure unit's captured spot; the return lands 3 m from it. Farside's Ship to Thayd (44777) and Ship to
+      # Illium (44779) are returns too, and keep their own entries: the capital's spaceport, within 200 m of the departure.
       dep = spawn_position(dep_world, ship)
       assert dep, "departure #{ship} has no captured spawn in world #{dep_world}"
 
-      if ret == 44_777,
+      if ret in [44_777, 44_779],
         do: assert(distance(pos(to.position), dep) <= 200.0),
         else: assert_in_delta(distance(pos(to.position), dep), 3.0, 0.05)
 
@@ -98,14 +112,27 @@ defmodule BezgelorWorld.TransportShipsTest do
   end
 
   # A ship entry is keyed by creature, so a return unit that stands anywhere else becomes a transport
-  # there too (Creature2 13306 is the escape pod of quest 3770 in Tremor Ridge). The one exception is 44777,
-  # Farside's Ship to Thayd, which goes to the same spaceport from both places.
+  # there too (Creature2 13306 is the escape pod of quest 3770 in Tremor Ridge). The two exceptions are Farside's Ship
+  # to Thayd (44777) and Ship to Illium (44779), which go to the same spaceport from wherever they stand.
   test "a return unit is used for nothing else" do
     spawns = for {world, list} <- BezgelorWorld.DesignedSpawns.all(), spawn <- list, do: {world, spawn}
 
     for ret <- return_ids() do
-      uses = for {world, s} <- spawns, s.creature_id == ret, not (ret == 44_777 and world == 1421), do: s
-      assert [%{label: "Default way back" <> _}] = uses, "return unit #{ret} stands elsewhere too"
+      # (Farside's two stand there too)
+      uses =
+        for {world, s} <- spawns,
+            s.creature_id == ret,
+            not (ret in [44_777, 44_779] and world == 1421),
+            do: {world, String.starts_with?(s.label, "Default way back")}
+
+      expected =
+        case ret do
+          44_777 -> [{2979, true}, {3335, true}]
+          44_779 -> [{2979, true}]
+          _ -> [{arrival_world(ret), true}]
+        end
+
+      assert Enum.sort(uses) == expected, "return unit #{ret} stands elsewhere too"
     end
   end
 
@@ -119,7 +146,7 @@ defmodule BezgelorWorld.TransportShipsTest do
           String.starts_with?(spawn.label, "Default way back"),
           do: {world, spawn.creature_id, pos(spawn.position)}
 
-    assert length(units) == 7
+    assert length(units) == 9
 
     for {w1, c1, p1} <- units, {w2, c2, p2} <- units, w1 == w2, c1 < c2 do
       assert distance(p1, p2) >= 2.0, "return units #{c1} and #{c2} stand #{distance(p1, p2)} m apart"
@@ -136,7 +163,8 @@ defmodule BezgelorWorld.TransportShipsTest do
           {50_789, 166},
           {70_780, 167},
           {70_781, 166},
-          {44_777, 167}
+          {44_777, 167},
+          {44_779, 166}
         ] do
       assert %{faction: ^faction, to: %{world_id: world}} = TransportShips.get(ret)
       assert world == if(faction == 166, do: 22, else: 51)
@@ -162,7 +190,9 @@ defmodule BezgelorWorld.TransportShipsTest do
           {67_491, 166, 49},
           {67_480, 167, 49},
           {70_783, 166, 48},
-          {70_782, 167, 48}
+          {70_782, 167, 48},
+          {70_678, 166, 50},
+          {70_681, 167, 50}
         ] do
       %{to: arrival} = TransportShips.get(ship)
 
@@ -206,7 +236,9 @@ defmodule BezgelorWorld.TransportShipsTest do
           {67_491, 166},
           {67_480, 167},
           {70_783, 166},
-          {70_782, 167}
+          {70_782, 167},
+          {70_678, 166},
+          {70_681, 167}
         ] do
       %{to: arrival} = TransportShips.get(ship)
       where = "ship #{ship} (faction #{faction}) to world #{arrival.world_id}"
@@ -243,7 +275,9 @@ defmodule BezgelorWorld.TransportShipsTest do
           {67_491, 166},
           {67_480, 167},
           {70_783, 166},
-          {70_782, 167}
+          {70_782, 167},
+          {70_678, 166},
+          {70_681, 167}
         ] do
       other = if faction == 166, do: 167, else: 166
       %{to: arrival} = TransportShips.get(ship)
@@ -307,7 +341,13 @@ defmodule BezgelorWorld.TransportShipsTest do
     refute Map.has_key?(table[2], :faction)
   end
 
-  defp return_ids, do: [46_185, 46_184, 50_776, 50_789, 70_780, 70_781, 44_777]
+  # Where the other returns stand: one each.
+  defp arrival_world(46_185), do: 51
+  defp arrival_world(ret) when ret in [46_184, 50_776], do: 1658
+  defp arrival_world(ret) when ret in [50_789, 70_780], do: 2997
+  defp arrival_world(70_781), do: 3335
+
+  defp return_ids, do: [46_185, 46_184, 50_776, 50_789, 70_780, 70_781, 44_777, 44_779]
 
   defp spawn_position(world, creature) do
     {:ok, zone} = BezgelorData.Store.get_creature_spawns(world)
