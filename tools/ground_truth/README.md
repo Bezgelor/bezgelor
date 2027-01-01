@@ -23,5 +23,7 @@ Notes for whoever extends this:
   An NPC URL ends in Jabbithole's *zone* id, so a page is one (name, zone) pair and pools every level variant of the creature.
 * Drop "chances" are shares of recorded drops (`recorded` of `of`), not per-kill rates.
 * `guide_facts.py` keeps a Dulfy or patch-note fact only if its anchor text is on the cached page.
+* `patch_rules.py` lists the rules the cached patch notes state (respawn, threat, loot, vendors, instances) beside what the server does, and checks each quote on its page;
+  it writes `docs/research/2026-12-30-patch-note-rules.md` (`--check`).
 * Matching a Creature2 row to a page is conservative (`build_facts.match_creatures`): name plus zone or instance, then level plausibility; ambiguous matches are dropped.
 * Be kind to the Internet Archive: keep the interval at 2 s or more, and never run two harvests at once.
