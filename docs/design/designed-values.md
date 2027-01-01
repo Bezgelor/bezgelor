@@ -9370,6 +9370,28 @@ first; everything after them is ours and gives way to any recording of the event
     for others is not shown.
   Where: `BezgelorWorld.Quest.RiggedDrills`, `Scripts.WieldTheLightning`, `Zone.Creatures`, `Zone.VisibilityGates`
   (`@whole_gates`). Status: derived, the detonation designed.
+- **The life sign detector** (2027-01-01, GitHub #923; Life Signs Detected, Exile 6151, Dominion 6455), Spell4 32680.
+  - Its button on the quest's own line from the accept on: reference (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1260, and
+    https://www.youtube.com/watch?v=vMWZsFVgT8c&t=262 for the Dominion). That it stays until the hand-in is the second
+    recording's (12:07 to 12:25); the first, of an older client, has no button on the finished quest.
+  - What a use does: reference. A ball of light comes up at the player and runs ahead for 10 s, with a beam of light every half
+    second (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1308). Creature2 28044 and its spell 40387, both tagged with the quest,
+    are that ball and those beams.
+  - The way: derived. Splines 7794, 7791, 7792 and 7793 join end to end (1,665 m) from Arcanus Base to the last marker, and 27
+    of the 42 sightings of 28044 in the Jabbithole archive lie within 10 m of them. No table ties them to the quest.
+  - The speed, **12 m/s**: derived. In the recording a player who sprints passes the beams every half second, as they are laid, and
+    the ball keeps its lead of 1.3 to 1.6 s (21:53 to 22:00); a sprint is 12 m/s in the client.
+  - Designed: a straight line over the ground from the player to the nearest point of the way, as the recordings show no use far
+    from it but one in the base; only the player who used it sees the ball (the recordings show one player alone); at the end of
+    the way it stands still until its time is up.
+  Where: `BezgelorWorld.Scripts.LifeSignsDetected`, `Quest.Abilities` `@quest_line_devices`. Status: as marked at each point.
+- **The anti-grav grenades** (2027-01-01, GitHub #923; The Anti-Gravity of the Situation, Exile 8668, Dominion 8729), Spell4
+  43688 and 44246. The button on the quest's own line from the accept through every step: reference for the Exiles
+  (https://www.youtube.com/watch?v=vepsji3-5TI&t=10), the same for the Dominion by the spell of that name tagged with their
+  quest. What a throw does is the client's own rows, and the recording shows it (the "Stun", the flash and the dome at 0:54).
+  They fire in WorldZone 1472 alone, the base row's `worldZoneIdZoneRequired`. Designed: the button stays until the hand-in, as
+  the other buttons on a quest's own line do; that recording, of an older client, has none on the finished quest (8:26).
+  Where: `Quest.Abilities` `@quest_line_devices`, `@fires_in`. Status: as marked.
 - **A quest given up goes back to Mentioned without its checklist bits** (2027-01-01). A quest that a communicator call
   delivers stays in the log as Mentioned when it is given up, and kept the bits of the units used for it, which units with a
   gate on their own bit went on showing (the bombs above). `QuestLog.abandon/2` now drops them, as `fail/2` does. Status:

@@ -158,17 +158,28 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   # Quest abilities that fire only in a zone and the areas inside it, by WorldZone (`fires_in?/2`): the two blasters, and the
   # flamethrowers of And Don't Come Back (6941, Grimhaven) and Tinder (6904, Northeastern Celestion). The zone is Quest2's
-  # worldZoneId; every map marker of the steps that use them is in it.
-  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675}
+  # worldZoneId; every map marker of the steps that use them is in it. The anti-grav grenades' is their own (Spell4Base
+  # `worldZoneIdZoneRequired` 1472), with every marker of their steps in it too.
+  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675, 43_688 => 1472, 44_246 => 1472}
 
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
   # Journey to Woodhaven (6805; GitHub #1295): so is the call of the Greenbough Guardian, Spell4 35424 (Locb3H-F3X4 0:04 to
   # 1:32), with which a player calls another when the first is gone (`BezgelorWorld.Scripts.JourneyToWoodhaven`).
+  # Life Signs Detected (Farside; Exile 6151, Dominion 6455; GitHub #923): the holographic life sign detector, Spell4 32680,
+  # described "Q6151", which leads the way (`BezgelorWorld.Scripts.LifeSignsDetected`). Two recordings have its button over the
+  # four steps (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:22 to 12:25), the second, of a later client, on the completed quest too.
+  # The Anti-Gravity of the Situation (Farside; Exile 8668, Dominion 8729): the anti-grav grenades, Spell4 43688 "Q8668" and
+  # 44246 "Q8729" (vepsji3-5TI 0:10 to 8:25, the Exiles').
+  # No table grants these three either, and every step can be done without them.
   @quest_line_devices %{
     5074 => {@covert_a_tron, [7272, 7491, 7492]},
-    6805 => {35_424, [11_577, 11_578, 11_579]}
+    6151 => {32_680, [9388, 9389, 9390, 9521]},
+    6455 => {32_680, [9959, 9960, 9961, 9962]},
+    6805 => {35_424, [11_577, 11_578, 11_579]},
+    8668 => {43_688, [15_506, 15_517, 15_507]},
+    8729 => {44_246, [15_619, 15_620, 15_621]}
   }
   @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
 
