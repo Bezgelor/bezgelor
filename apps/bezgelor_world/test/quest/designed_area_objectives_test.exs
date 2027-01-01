@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorData.Store
   alias BezgelorProtocol.{ClientOracle, PacketReader}
+  alias BezgelorWorld.{DesignedSpawns, ObjectiveTeleports}
   alias BezgelorWorld.Quest.{DesignedAreas, Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
@@ -67,6 +68,33 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
     test "the corridor between them does not" do
       {info, _out} = PlayerQuests.moved(quest_info(6880, [0, 0, 0, 0]), 22, @between)
       assert progress(info, 6880) == [0, 0, 0, 0]
+    end
+  end
+
+  # "Use the teleporter" (13949) is done on the pad, and that moves the player to Darkwhisper Enclave. Alchemist Polovic
+  # gives the quest 13 m from the step's marker.
+  describe "Revealing the Source (6960): the teleporter is used by going onto it (#4085)" do
+    test "taking the quest from Alchemist Polovic does not do the step; the teleporter does" do
+      [x, y, z] = place(36_519)
+      [tx, ty, tz] = place(36_596)
+      # Where Polovic stands, and 5 m from there toward the teleporter.
+      near = {x + (tx - x) * 0.45, y, z + (tz - z) * 0.45}
+
+      for spot <- [{x, y, z}, near] do
+        {info, out} = PlayerQuests.moved(quest_info(6960, [0, 0]), 51, spot)
+        assert {progress(info, 6960), out} == {[0, 0], []}, inspect(spot)
+      end
+
+      {info, _out} = PlayerQuests.moved(quest_info(6960, [0, 0]), 51, {tx, ty, tz})
+      assert progress(info, 6960) == [1, 0]
+      assert ObjectiveTeleports.for_objective(13_949)
+    end
+
+    defp place(creature_id) do
+      assert [%{position: [_, _, _] = place}] =
+               Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == creature_id))
+
+      place
     end
   end
 
@@ -142,6 +170,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
       # (16550, 16551, 17643, 17644: the optional steps of Housing of the Future, #3317.)
       # (16393: Sylvan Glade, On to Sylvan Glade, #3740.)
       # (13669, 13896: the arch of Exo-Lab XC42, #2598.)
+      # (13949: the teleporter of Revealing the Source, #4085.)
       assert Enum.sort(Map.keys(areas)) ==
                [
                  6570,
@@ -158,6 +187,7 @@ defmodule BezgelorWorld.Quest.DesignedAreaObjectivesTest do
                  13_669,
                  13714,
                  13_896,
+                 13_949,
                  14634,
                  14979,
                  15016,

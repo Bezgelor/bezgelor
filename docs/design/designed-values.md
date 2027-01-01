@@ -17346,7 +17346,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   1-15 at first; every level since 2026-12-02):
   * "Revealing the Source" 6960 / 13949 ("Use the teleporter to return to Darkwhisper Enclave") to WorldLocation2
     26686, the map marker of the next objective, "Return to Darkwhisper Enclave" (rule `next_enter_zone`). Status:
-    derived.
+    derived. Since 2027-01-01 the step reaches 5 m from its marker (WorldLocation2 28756) in place of the 15 m of a small
+    marker: the teleporter (36596) stands 3.0 m from it and Alchemist Polovic, who gives the quest, 13.3 m, so taking the
+    quest moved the player (#4085). `designed_quest_areas.json`. Status: derived (that the area is the teleporter), chosen
+    (the 5 m).
   * "Blinding Light" 6882 / 12812, the Exit Teleporter Panel (Creature2 33443) in the Recombination Chamber: until
     2026-12-20 the panel moved the player (rule `next_direction`). A retail recording shows that it does not
     (https://www.youtube.com/watch?v=B46Igugjx3c, from 14:45): the player uses it, sees Calidor's cinematic and stands
