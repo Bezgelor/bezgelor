@@ -3136,6 +3136,20 @@ Within each area the most gameplay-relevant entries come first.
   for the others: it is 1500 for the Artillerybot and the Diminisherbot, whose attack has a 0.5 s cast,
   and 3000 for the Repairbot, whose attack has the same cast. Where: `zone/pets.ex`
   `@attack_intervals`. Status: derived; not checked in a client.
+- **Spectral Swarm's Phantoms bite every 1.12 s, at every tier** (2027-01-01). Before, the creatures' minimum attack
+  interval held them at 2.5 s: 4 bites each, 12 a cast, where retail's made 8 and 24; now a cast makes 26 in the
+  Phantoms' 10 s. Basis, WildStar Logs: 32,906 gaps between the bites of Phantoms in 117 reports, 2015 to 2018. The
+  mean pace of a full life is 1.12 s before and after August 2016 (2,985 and 537 lives) and nearly the same for every
+  player (123 fights: 1.08 to 1.18 s, the middle 80% within 1.11 to 1.14), so neither haste nor cooldown reduction
+  sets it. Single gaps are 0.75, 1.1 or 1.45 s, and a long one is followed by a short one (8,168 of 8,323): some hits
+  land about 0.35 s late in a steady pace; that delay is not done here. Cause: the attack's cooldown group (213) is 1
+  s, and retail's pets attack again some 0.12 to 0.17 s after their cast or channel and the group's cooldown are over
+  (Artillerybot and Diminisherbot 2.14 s for 0.5 + 1.5, Bruiserbot 3.17 s for 1.5 + 1.5). The Geist (1.5 s) and the
+  Figment (0.75 s) do not fit that, so it is no rule for all pets, and only the Phantoms changed. Their tooltip says
+  1.25 s, which the logs do not show. 1.12 s is no multiple of the zone's 250 ms tick, so a bite is counted from when
+  the last was due (`Zone.Pets.keeps_beat?/1`): ours come 1.0 or 1.25 s apart. Where: `zone/pets.ex`
+  `@phantom_attack_base`, `@phantom_attack_ms`, `zone/creature_combat.ex` `attack/4`. Status: reference (the pace),
+  derived (its cause).
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the
@@ -4419,7 +4433,7 @@ Within each area the most gameplay-relevant entries come first.
 - **Minimum attack interval: 2500 ms**, alternating attacks #1 and #2 (the
   "#2" is found by description). Basis: at the auto-attack's 1.5 s global
   cooldown, swings went missing in the client (2026-10-10 test). A pet listed
-  in `Zone.Pets` `@attack_intervals` keeps its tooltip's time instead. Where:
+  in `Zone.Pets` `@attack_intervals` keeps the time given there instead. Where:
   `@min_attack_interval`. Status: designed.
 - **Fallbacks when a creature has no auto-attack spell data:** reach 5.0
   units, interval 2000 ms, run speed 7.0. Where: `@default_attack_interval`,

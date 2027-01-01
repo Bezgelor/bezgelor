@@ -290,8 +290,8 @@ defmodule BezgelorWorld.Spell.PetDeathEffectsTest do
         "the Phantoms never died"
       )
 
-      # What was under way when they died has landed.
-      Process.sleep(300)
+      # What was under way when they died has landed (a bite hits some 340 ms after it starts).
+      Process.sleep(600)
       flush_sent()
       health = creature(zone, target).entity.health
       places = places(zone, phantoms)
