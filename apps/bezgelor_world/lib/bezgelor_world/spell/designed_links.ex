@@ -972,15 +972,15 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   # -- a pet's death at the end of its life --------------------------------------------------
 
-  # A summon spell => the spell its pet dies by when its life runs out.
-  @life_ends %{55_681 => 77_094}
+  # A summon spell => the spell its pet dies by when its life runs out: Spectral Swarm's, tiers 0 to 8.
+  @life_ends Map.new([33_353 | Enum.to_list(55_674..55_681)], &{&1, 77_094})
 
   @doc """
   How long after its summon by `spell4_id` a pet dies of its own accord, in ms; nil for a pet
-  that is only dismissed when its time is up. Spectral Swarm tier 8 (55681): its tooltip has the
-  Phantoms explode "on death", and "Esper - Spectral Swarm - Death Explosion - Despawn" (77094),
-  which no row casts, is twice the caster's maximum health in damage to itself after a delay of
-  9 s, so a Phantom dies, with its on-death effect, before its 10 s are over. Designed
+  that is only dismissed when its time is up. Spectral Swarm, every tier (33353, 55674 to 55681):
+  "Esper - Spectral Swarm - Death Explosion - Despawn" (77094), which no row casts, is twice the
+  caster's maximum health in damage to itself after a delay of 9 s, so a Phantom dies before its 10 s
+  are over, at tier 8 with its on-death effect. Retail's logs show it at every group of tiers
   (docs/design/designed-values.md).
   """
   @spec life_end_ms(non_neg_integer()) :: non_neg_integer() | nil

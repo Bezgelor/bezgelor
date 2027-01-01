@@ -3137,8 +3137,8 @@ Within each area the most gameplay-relevant entries come first.
   and 3000 for the Repairbot, whose attack has the same cast. Where: `zone/pets.ex`
   `@attack_intervals`. Status: derived; not checked in a client.
 - **Spectral Swarm's Phantoms bite every 1.12 s, at every tier** (2027-01-01). Before, the creatures' minimum attack
-  interval held them at 2.5 s: 4 bites each, 12 a cast, where retail's made 8 and 24; now a cast makes 26 in the
-  Phantoms' 10 s. Basis, WildStar Logs: 32,906 gaps between the bites of Phantoms in 117 reports, 2015 to 2018. The
+  interval held them at 2.5 s: 4 bites each, 12 a cast, where retail's made 8 and 24; now a cast makes 23 or 24 in
+  the Phantoms' 9 s. Basis, WildStar Logs: 32,906 gaps between the bites of Phantoms in 117 reports, 2015 to 2018. The
   mean pace of a full life is 1.12 s before and after August 2016 (2,985 and 537 lives) and nearly the same for every
   player (123 fights: 1.08 to 1.18 s, the middle 80% within 1.11 to 1.14), so neither haste nor cooldown reduction
   sets it. Single gaps are 0.75, 1.1 or 1.45 s, and a long one is followed by a short one (8,168 of 8,323): some hits
@@ -30858,7 +30858,7 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
 - **Pet on-death effects** (2026-12-22). A pet that is killed holding a mode 2 DelayDeath (Spell4Effects 121) casts
   its spell where it stands, as its owner's, stays at 1 health for the row's hold and then dies by the same blow; more
   hits in the hold change nothing, and each spell goes off once per death. A dismissed pet does not die and casts
-  nothing, nor does one whose time is up (but see tier 8 below). A bot is gone as soon as it dies, and it is not made
+  nothing, nor does one whose time is up (but see the Phantoms below). A bot is gone as soon as it dies, and it is not made
   whole during the hold when its owner leaves combat. Another dead class pet neither attacks nor moves, and lies where
   it fell until it is dismissed. Where: `Zone.Instance` `hold_pet_death/3`, `pet_killed/3`. Two uses:
   - Self-Destruct (AMP 400, Spell4 57468): 60615 (57470 after 500 ms, 5 foes within 10 m) is a PetCastSpell row of
@@ -30868,11 +30868,21 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
     under 23531, another AMP's. Status: derived (the rows); that the server cast them so is our reading. A bot
     can be attacked, so this goes off in play; no attack reaches a Phantom (`Spell.Unit.attackable?/1`).
   - Spectral Swarm tier 8: a Phantom's bites (55690, 55698) put the effect (55715, 5 foes within 5 m) on it. A Phantom
-    also dies, 9 s after its summon, when its life runs out: "Esper - Spectral Swarm - Death Explosion - Despawn"
-    (77094) is twice the caster's maximum health in damage to itself after 9,000 ms, and no row casts it
-    (`Spell.DesignedLinks.life_end_ms/1`). That death credits nobody, and a Phantom that has bitten nothing dies
-    without exploding. Status: derived (the row's name, damage and delay); its link to the tier 8 summon (55681) is a
-    guess from the names.
+    that has bitten nothing dies without exploding. Status: derived.
+- **A Phantom of Spectral Swarm dies 9 s after its summon, at every tier** (2027-01-01). "Esper - Spectral Swarm -
+  Death Explosion - Despawn" (77094) is twice the caster's maximum health in damage to itself after 9,000 ms. No row
+  casts it; we had linked it to the tier 8 summon (55681) alone, and the Phantoms of the other tiers (33353, 55674 to
+  55680) lived for the 10 s of their SummonPet row and bit on. Now each dies at 9 s, lies there and goes at 10 s. Only
+  tier 8 explodes; the death credits nobody. Basis, WildStar Logs, reports from August 2016 to July 2018: the last of
+  a Phantom's buffs leaves it, with nothing logged of it later, 8.6 s after its first bite (median), for 193 Phantoms
+  of tiers 0 to 3 in 18 reports and 36 of tiers 4 to 7 in 2. That they are killed and not dismissed: Mending Probes
+  saved 16 of them at that moment, which takes a killing blow, and they went about a second later, as the 10 s ended;
+  so that moment is 9 s after the summon. Until July 2016 the reports have Phantoms of the lower tiers biting past
+  that moment, and none saved there, so a patch of that summer changed it; the client we serve is later. The logs do
+  not name a bite's tier reliably (Phantoms that explode are logged with tier 0's bite), so the tier is told by the
+  heal and the explosion alone: tiers 0 to 3 as one group, 4 to 7 as another. The tooltips say 10 s. Where:
+  `Spell.DesignedLinks.life_end_ms/1`. Status: reference (the death at 9 s, by group of tiers), derived (77094 as its
+  cause).
 - **Nooks' Warm Brew** (2026-12-05). The pot by the Northern Wilds wreckage fire (Creature2 51019, activate spell
   1817) is offered by the client once "Wreckage Refuge" (8961) is completed and the player is not under "Feeling Warm"
   (Spell4 50277; `prerequisiteIdAnimState` 20943). Nothing in the client data applies the buff, whose text is "You now
