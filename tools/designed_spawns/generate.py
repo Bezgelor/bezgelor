@@ -82,6 +82,8 @@ where the quest says they are, from the client's own tables:
   * a creature none of these places, where Jabbithole's users saw it for that quest
     (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py), provenance reference;
   * a unit of a path mission whose places an archived page of Jabbithole shows (SIGHTED_UNITS), provenance reference;
+  * the creatures of a challenge on the places of such pages, sightings close together being one (SIGHTED_CHALLENGE_UNITS),
+    provenance derived;
   * with neither: the quest giver's own spawn (labelled so). Above level 30 an objective
     with no marker first takes its QuestDirection's location, and no unit is guessed beside a
     giver when its quest has a place of its own in another world, when the giver stands outside
@@ -378,6 +380,45 @@ SIGHTED_UNITS = {
                   "a place of the Slush Crate in clue 15 of path mission 713, where Jabbithole's users saw one; its height "
                   "is the nearest captured unit's or the ground's",
                   'https://web.archive.org/web/20170915072959/http://www.jabbithole.com/npcs/slush-crate-17'),
+}
+# The creatures of a challenge that no capture places, where archived pages of Jabbithole show that its users saw them:
+# (challenge, world, creature) -> (the page, [(x, y, z)]). The pages give whole metres and no height.
+SIGHTED_CHALLENGE_UNITS = {
+    # Experiment Escapees (Illium): 259 sightings of four kinds, those within 8 m of each other one place. The kinds were
+    # seen on the same places, so each place has the kind seen there most, or of two alike the one with fewer places. The
+    # heights are the floor of the client's map (tools/placement_check).
+    (703, 22, 40540): ('https://web.archive.org/web/20170914144448/http://www.jabbithole.com/npcs/escaped-jabbit-78',
+        [(-3712.0, -867.438, -397.0), (-3509.0, -885.0, -557.0), (-3509.0, -885.0, -392.0),
+         (-3506.0, -885.0, -476.0), (-3499.0, -885.0, -469.0), (-3498.0, -885.0, -433.0), (-3452.0, -885.0, -535.0),
+         (-3444.0, -885.0, -481.0), (-3426.0, -885.0, -406.0), (-3407.0, -887.5, -501.0),
+         (-3400.0, -890.625, -596.0), (-3377.0, -887.5, -430.0), (-3368.0, -887.5, -434.0),
+         (-3356.0, -890.625, -645.0), (-3340.0, -887.5, -426.0), (-3323.0, -887.5, -547.0),
+         (-3273.0, -887.5, -462.0), (-3218.0, -909.375, -661.0), (-3177.0, -905.25, -555.0),
+         (-3090.0, -908.0, -574.0), (-3047.0, -908.0, -739.0), (-2997.0, -905.25, -779.5),
+         (-2987.0, -905.25, -765.0)]),
+    (703, 22, 40570): ('https://web.archive.org/web/20170914141826/http://www.jabbithole.com/npcs/escaped-rowsdower-78',
+        [(-3305.0, -885.515, -479.0), (-3298.0, -887.5, -466.0), (-3291.0, -887.5, -478.0)]),
+    (703, 22, 40593): ('https://web.archive.org/web/20160504175355/http://www.jabbithole.com/npcs/escaped-vind-78',
+        [(-3530.0, -878.125, -578.0), (-3506.0, -885.0, -435.0), (-3456.0, -890.625, -605.0),
+         (-3440.0, -885.0, -405.0), (-3433.0, -885.0, -418.0), (-3415.0, -887.5, -448.0),
+         (-3405.0, -890.625, -583.0), (-3374.0, -887.5, -441.0), (-3364.0, -890.625, -637.0),
+         (-3339.0, -887.5, -627.0), (-3326.0, -887.5, -477.0), (-3301.0, -887.5, -570.0), (-3255.0, -887.5, -501.0),
+         (-3098.0, -908.0, -716.0), (-3072.0, -907.75, -741.0), (-3070.0, -907.312, -795.0),
+         (-3056.0, -908.0, -806.0), (-3045.0, -908.0, -728.0), (-3037.0, -907.438, -727.0),
+         (-3021.0, -908.0, -662.0), (-2963.0, -905.25, -802.0), (-2926.0, -905.25, -847.0)]),
+    (703, 22, 40599): ('https://web.archive.org/web/20170914141112/http://www.jabbithole.com/npcs/escaped-splorg-78',
+        [(-3745.0, -868.25, -457.0), (-3573.0, -878.125, -502.0), (-3533.0, -882.562, -596.0),
+         (-3468.5, -890.62, -638.0), (-3466.0, -890.625, -654.0), (-3463.0, -885.0, -533.0),
+         (-3444.0, -890.625, -605.0), (-3410.0, -887.5, -552.0), (-3405.0, -887.5, -491.0),
+         (-3391.0, -890.625, -594.0), (-3388.0, -887.5, -416.0), (-3378.0, -887.5, -455.0),
+         (-3370.0, -887.5, -461.0), (-3364.0, -887.5, -443.0), (-3359.0, -887.5, -428.0), (-3345.0, -887.5, -618.0),
+         (-3324.0, -887.5, -565.0), (-3193.0, -913.0, -676.0), (-3181.0, -913.0, -730.0),
+         (-3175.0, -909.375, -816.0), (-3150.0, -908.0, -629.0), (-3098.0, -908.0, -609.0),
+         (-3094.0, -907.438, -683.0), (-3092.0, -907.875, -660.0), (-3068.0, -907.688, -757.0),
+         (-3065.0, -908.0, -810.0), (-3061.0, -907.812, -625.0), (-3052.0, -907.875, -613.0),
+         (-3029.0, -907.688, -740.0), (-3021.0, -906.875, -752.0), (-3012.0, -905.25, -602.0),
+         (-3010.0, -906.875, -744.0), (-3008.0, -907.188, -719.0), (-2984.0, -905.25, -906.0),
+         (-2886.0, -905.25, -850.0), (-2856.0, -881.0, -684.0)]),
 }
 # Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
 # the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
@@ -4286,6 +4327,14 @@ def main():
         for pos in places:
             place(world, cid, pos, 0, 0, 'activate', '%s (%s)' % (why, page), RESPAWN_MS, repeat=True,
                   provenance='reference')
+
+    # The creatures of a challenge on the places of archived pages (SIGHTED_CHALLENGE_UNITS).
+    for (challenge, world, cid), (page, spots) in sorted(SIGHTED_CHALLENGE_UNITS.items()):
+        for pos in spots:
+            place(world, cid, pos, 0, 0, 'activate',
+                  "challenge %d: a place where Jabbithole's users saw the creatures of the challenge, the sightings within 8 m "
+                  "taken as one; its height is the floor of the client's map there (%s)" % (challenge, page),
+                  RESPAWN_MS, repeat=True, provenance='derived')
 
     for cid, marks, why in CLUE_UNITS:
         for mark, spot in marks.items():
