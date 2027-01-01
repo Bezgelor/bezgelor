@@ -117,6 +117,57 @@ defmodule BezgelorWorld.Storefront.LearningToShopTest do
     end
   end
 
+  describe "a quest taken before the server looked (issue 1263)" do
+    # The character holds the quest with its step open and has the title already. Only accepting looked for it, so
+    # nothing counted it afterwards. The step is looked at again each time the player enters a world (login or a
+    # teleport to another world).
+
+    defp holding(a, c) do
+      {info, _out} = accept(a, c)
+      refute title_step_done?(info)
+      info
+    end
+
+    test "the title learned counts when the player enters a world", %{account: a, character: c} do
+      info = holding(a, c)
+
+      :ok =
+        Titles.save(c.id, %{title_id: smart_shopper_title(), time_remaining: 0, revoked: false})
+
+      {info, out} = PlayerQuests.entered(info)
+      assert title_step_done?(info)
+      assert Enum.any?(out, &match?({:player, :server_quest_objective_update, _}, &1))
+
+      assert QuestLog.quest_state(info.quests, LearningToShop.quest_id()) ==
+               QuestLog.state(:achieved)
+
+      # The next world has nothing left to count.
+      {_info, again} = PlayerQuests.entered(info)
+      refute Enum.any?(again, &match?({:player, :server_quest_objective_update, _}, &1))
+    end
+
+    test "the item in the bags counts too", %{account: a, character: c} do
+      info = holding(a, c)
+      {:ok, model} = Inventory.create(Inventory.load(c.id), @smart_shopper, 1)
+      {:ok, _} = Inventory.commit(model)
+
+      {info, _out} = PlayerQuests.entered(info)
+      assert title_step_done?(info)
+    end
+
+    test "a revoked title, or none, leaves the step open", %{account: a, character: c} do
+      info = holding(a, c)
+      {info, _out} = PlayerQuests.entered(info)
+      refute title_step_done?(info)
+
+      :ok =
+        Titles.save(c.id, %{title_id: smart_shopper_title(), time_remaining: 0, revoked: true})
+
+      {info, _out} = PlayerQuests.entered(info)
+      refute title_step_done?(info)
+    end
+  end
+
   # The CharacterTitle the item teaches (its use spell's TitleGrant effect).
   defp smart_shopper_title do
     %{spell4IdOnActivate: spell} = BezgelorData.Store.get_item_special(@smart_shopper)

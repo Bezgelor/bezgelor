@@ -2304,16 +2304,28 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # The store steps of an accepted quest (`ObjectiveRules.store_stand_in?/1`: "Purchase "Title: Smart
+  # The open store steps of an accepted quest (`ObjectiveRules.store_stand_in?/1`: "Purchase "Title: Smart
   # Shopper" ... and redeem it to your character inventory", Learning to Shop 10510) whose item the
   # character already has are done at once: the item is in the bags, or it was used and the title it
   # teaches is the character's. Redeeming credits only a step that waits for it (`redeemed/2`), so an
   # item bought before the quest was taken, or taken again after abandoning it, never counted, and the
-  # account's one free OmniBit was spent (report 1283). Designed (docs/design/designed-values.md).
+  # account's one free OmniBit was spent (report 1283). Looked at when the quest is accepted and each time
+  # the player enters a world (`entered/1`), for a quest whose step missed it (GitHub #1263).
+  # Designed (docs/design/designed-values.md).
   defp store_items_owned(info, info_q) do
-    with [_ | _] = steps <- Enum.filter(info_q.objectives, &ObjectiveRules.store_stand_in?/1),
-         id when is_integer(id) <- character_id(info) do
-      held = held_items(info)
+    # (The bags and titles are read only for a step that still waits.)
+    steps =
+      for {o, index} <- Enum.with_index(info_q.objectives),
+          ObjectiveRules.store_stand_in?(o),
+          QuestLog.objective_active?(log(info), info_q.id, index),
+          do: o
+
+    # (Bags that cannot be read say nothing about the step: the next entry looks again.)
+    with [_ | _] <- steps,
+         id when is_integer(id) <- character_id(info),
+         read = fn -> held_items(info) end,
+         {:ok, held} <-
+           if(Process.get(:quest_tx), do: {:ok, read.()}, else: Stored.read("bags", id, read)) do
       titles = owned_titles(id)
 
       done =
@@ -2389,15 +2401,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   log saved short of it (a step whose terminal the player is bound to already,
   `credit_bound_terminal/1`) is mended at the next login or zone change. So are the counts of items: a work
   order saved before it named its item starts from what the bags hold, and a count that waited for the
-  database (`recount_later/1`) when the player left is made here.
+  database (`recount_later/1`) when the player left is made here. So is a step that sends the player to the
+  In-Game Store for an item the character already has (`store_items_owned/2`).
   """
   @spec entered(map()) :: {map(), outbound()}
   def entered(info) do
     {info, out} = run(info, :entered, 0, {:ok, log(info), []})
     {info, imbued} = imbuements_changed(info)
     {info, counted} = collected_changed(info, :all)
+    {info, owned} = all_store_items_owned(info)
     {info, handed} = hand_in_unreceived(info)
-    {info, out ++ imbued ++ counted ++ handed}
+    {info, out ++ imbued ++ counted ++ owned ++ handed}
+  end
+
+  defp all_store_items_owned(info) do
+    Enum.reduce(accepted_quests(log(info)), {info, []}, fn {_quest, info_q}, {info, out} ->
+      {info, more} = store_items_owned(info, info_q)
+      {info, out ++ more}
+    end)
   end
 
   # A step that asks the player to use a Transmat Terminal ("Select the Woodhaven Transmat Terminal",
