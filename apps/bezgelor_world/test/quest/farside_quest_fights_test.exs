@@ -300,6 +300,54 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       end
     end
 
+    for %{quest: quest} = fight <- @fights, fight.kind == 8 do
+      @fight fight
+      test "#{quest}: a thief runs in and walks out with the crystal", %{id: id, zone: zone} do
+        scale_time(0.2)
+        f = with_camp(zone, @fight)
+        guid = fighter(zone, id, f)
+        begin(zone, guid, f)
+        wave_units(zone, f, hd(f.waves))
+        kill(zone, guid, Enum.reject(attackers(zone, f), &(&1.entity.creature_id == 28_950)))
+
+        thief =
+          eventually(
+            fn -> Enum.find(attackers(zone, f), &(&1.entity.creature_id == 28_950)) end,
+            @patience
+          )
+
+        assert thief, "no thief comes"
+        unit = thief.entity.guid
+        own = CreatureCombat.running_pace(thief, System.monotonic_time(:millisecond)) * 0.8
+
+        ways = fn ->
+          for {_script, {:move_to, ^unit, to, pace}} <- actions(zone), do: {to, pace}
+        end
+
+        # (the film: 1.24, 1.27 and 1.25 m/s with it, about 8 before. The walk of most models is 3.0 m/s, 28950 has 0.8 of
+        # a model's speed, and the carry spell 33304 takes half of that.)
+        # (each order by itself: the script's log keeps only the last of its actions)
+        %{places: places, exit: gate} = QuestHoldouts.get(f.step).items
+        assert [{crystal, ^own}] = eventually(fn -> some(ways.()) end, @patience)
+        assert crystal in for(place <- places, do: place.at)
+        out = fn -> for {^gate, pace} <- ways.(), do: pace end
+        assert [pace] = eventually(fn -> some(out.()) end, @patience)
+        assert_in_delta pace, 1.2, 0.001
+
+        # he is as fast as that on the ground, and is not sent again and again on his way
+        from = spot(zone, unit, f)
+        Process.sleep(2_000)
+        assert_in_delta distance(from, spot(zone, unit, f)), 2.4, 0.4
+        assert length(out.()) <= 1
+
+        # a Snare takes its share of that
+        snare(zone, unit, 0.5)
+
+        assert eventually(fn -> Enum.any?(out.(), &(abs(&1 - 0.6) < 0.001)) end, 1_500),
+               inspect(ways.())
+      end
+    end
+
     test "one that killed its player is fought again once what starts it is used again", %{
       id: id,
       zone: zone
@@ -646,6 +694,18 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
       )
 
     CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+  end
+
+  defp spot(zone, unit, f) do
+    [c] = Enum.filter(attackers(zone, f), &(&1.entity.guid == unit))
+    CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
+  end
+
+  defp snare(zone, unit, share) do
+    aura = %{snare: share, spell4_id: 0, expires_at: nil}
+    {world, instance} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+    :sys.replace_state(pid, &put_in(&1.zone_creatures.creatures[unit][:auras][:snare], aura))
   end
 
   # Two more sights of Durek on his way, which another change takes out (#4423).
