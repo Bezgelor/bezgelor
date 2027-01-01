@@ -2149,7 +2149,8 @@ Within each area the most gameplay-relevant entries come first.
   caster); 9, 10 to the primary target (the caster) or pulled to the caster
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
-  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 rows of
+  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394), Exploding Scrabs (41355) and the Disarm
+  Explosions of the Marauder Mine (26443) and the Exile Mine (30675), and the kind 12 rows of
   Snow Blast (83902) and E.D.P. Attack (Player) (36374, "Units used in a set order"); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
@@ -30615,6 +30616,11 @@ done (9:16.5), read at 4 to 12 frames a second. Where: `BezgelorWorld.Scripts.Wh
   `Spell.SupportEffects` (`launched_by_unit?/4`), `Spell.Caster` (`delay_time/3`, `execute_effects/2`). Status:
   established (the client's code, two recordings, client tests of 2026-12-27: with a DelayTime of 0 the character hops as
   the cast ends, with a delay and no message it stays, with both it flies).
+- **A disarmed Marauder Mine or Exile Mine throws who stays in its circle** (GitHub #3792): 12 to 15 m away in 3 s, by
+  the ForcedMove row of its explosion (26443, 30675), which the player's client flies. The rows give no height in
+  dataBits06 but 15 in dataBits04, and the client then takes dataBits04 * seconds² / 8 as the height, 17 m
+  (WildStar64.exe 1.7.8, 0x1405d6dca). The landing costs nothing, as the Land Mine's. Where: `spell/support_effects.ex`
+  `@disarmed_mines`. Status: derived (the throw), designed (the free landing), not checked in a client.
 - **The Retrorocket Pack's backward move (40471, ForcedMove kind 4) moves nothing on the server.** It is fired in that
   flight, for which the client names no position, so the server's copy would jump from the cannon. Status: established (a
   client test: it did).

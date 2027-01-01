@@ -89,10 +89,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @effect_forced_move 0x03
   @snow_blast 83_902
   @land_mine 39_279
+  # The Disarm Explosions of the Marauder Mine and of the Exile Mine (`Scripts.DisarmedMines`).
+  @disarmed_mines [26_443, 30_675]
   # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
   # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`). The strike of an
   # EDP station (`Scripts.BugZapper`) is a kind 12 row.
-  @thrown_away [@land_mine, 70_394, 41_355, 36_374]
+  @thrown_away [@land_mine, 70_394, 41_355, 36_374] ++ @disarmed_mines
   # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
   # client does not say where the player is, so a move of the server's copy would start at the cannon.
   @retrorockets 40_471
@@ -639,6 +641,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before. The kind 12 row of E.D.P.
   # Attack (Player) throws who used an EDP station out of turn 5 to 10 m back in 0.5 s, and the landing costs nothing
   # (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1062, twice the same damage and no more).
+  # The two Disarm Explosions throw 12 to 15 m away in 3 s. Their rows name no height (dataBits06) but a gravity
+  # (dataBits04, 15), from which the client works one out: gravity * seconds² / 8, 17 m (WildStar64.exe 0x1405d6dca).
   defp lifts_player?(
          %{dataBits00: kind},
          %{unit: %{type: :player}},
@@ -673,14 +677,15 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   before the arc begins (`delayTime`) and the arc's time (`flight_ms/1`). The first landing after such a throw costs no health
   (`BezgelorWorld.Zone.FallDamage.thrown/5`). A foe's throw is not among them, that of a unit which is neutral in the
   player's view and hates players included: whoever it throws lands as after any fall, unless the spell itself protects. The
-  Land Mine's is among them: in the recording of its throws no landing costs any health.
+  Land Mine's is among them: in the recording of its throws no landing costs any health. So are the disarmed mines'.
   """
   @spec thrown([map()], map()) ::
           [{:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}]
   def thrown(targets, caster_unit) do
     for %{unit: %{type: :player} = unit, effects: effects} <- targets,
         %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
-        unit.guid == caster_unit.guid or Map.get(row, :spellId) == @land_mine or not foe?(unit, caster_unit),
+        unit.guid == caster_unit.guid or Map.get(row, :spellId) in [@land_mine | @disarmed_mines] or
+          not foe?(unit, caster_unit),
         do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, flight_ms(row)}
   end
 
