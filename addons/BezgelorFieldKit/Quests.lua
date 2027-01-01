@@ -359,9 +359,22 @@ function FieldKit:TakeMeThere(nQuestId, nIndex, fnDone)
 	end)
 end
 
+-- The same from a quest's menu, where the page may be closed: the map opens at the pin, and only a place
+-- that cannot be shown opens the page, to say so.
+function FieldKit:ShowMeWhere(nQuestId)
+	self:TakeMeThere(nQuestId, nil, function(tReply, strText)
+		if not tReply.ok or not self.bPinned then
+			self:Open("quests")
+			self:QuestsClear()
+			self:QuestsLine(strText, kcrBad)
+		end
+	end)
+end
+
 -- The client's own navigation point (the map pin), its arrow, and the map opened at it. It
 -- replaces a pin you set yourself.
 function FieldKit:PinPlace(tPlace)
+	self.bPinned = false
 	local tPos = tPlace.position
 	if type(tPos) ~= "table" then
 		return "The server sent no position."
@@ -370,6 +383,7 @@ function FieldKit:PinPlace(tPlace)
 	if not bSet then
 		return "The game would not set a map pin there: " .. (tPlace.label or "?")
 	end
+	self.bPinned = true
 	pcall(GameLib.ShowNavPointHintArrow)
 	if tPlace.map_zone_id then
 		Event_FireGenericEvent("ContentFinder_OpenMapToNavPoint", tPlace.map_zone_id)

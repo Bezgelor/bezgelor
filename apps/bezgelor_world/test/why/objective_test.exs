@@ -537,4 +537,34 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     {id, _title, _info} = kill_quest()
     assert QuestLog.objective_active?(in_progress(id), id, 0)
   end
+
+  describe "where/3" do
+    alias BezgelorWorld.Quest.Relations
+    alias BezgelorWorld.TeleportShortcuts
+
+    # A quest given by one unit and taken in by another, both placed in the world.
+    defp delivered_quest do
+      find_quest(fn q, _info ->
+        id = Map.get(q, :id) || Map.get(q, :ID)
+        givers = Relations.givers(id)
+        receivers = Relations.receivers(id)
+
+        placed?(givers) and placed?(receivers) and names(givers) -- names(receivers) == names(givers)
+      end)
+    end
+
+    defp placed?(ids), do: ids != [] and TeleportShortcuts.spawn_worlds(ids) != %{}
+    defp names(ids), do: Enum.map(ids, &creature_name/1)
+
+    test "a finished quest leads to whoever takes it in, one not taken to its giver" do
+      {id, _title, _info} = delivered_quest()
+
+      assert {:ok, %{kind: "giver"} = giver} = Objective.where(id, nil, snap())
+      done = snap(%{log: log([{id, 2, 1}])})
+      assert {:ok, %{kind: "receiver", index: nil} = receiver} = Objective.where(id, nil, done)
+
+      assert receiver.position != giver.position
+      assert receiver.label != giver.label
+    end
+  end
 end
