@@ -208,6 +208,8 @@ def adventure():
             spec['timeout_ms'] = 600_000
         if e['gain']:
             spec['gain'] = e['gain']
+        if e['carry']:
+            spec['carry'] = e['carry']
         if e['ok']:
             spec['on_success'] = e['ok']
         if e['bad']:

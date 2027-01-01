@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest.Driver do
 
   def on_signal(:advance, {event, objective, amount}, _ctx), do: [{:public_event, :advance, event, objective, amount}]
   def on_signal(:hurt, {amount, source}, _ctx), do: [{:hurt, :players, amount, source}]
+  def on_signal(:cast_on_self, {player, spell}, _ctx), do: [{:apply_aura, player, spell}]
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -441,6 +442,102 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
   end
 
   defp event_script(zone, id), do: Enum.find(script_list(zone), &(&1.owner == id and &1.name == "Event"))
+
+  describe "the parts that are carried" do
+    defp event_state(zone, id) do
+      {:ok, state} = Instance.scripts(zone, {:state, event_script(zone, id).id})
+      state
+    end
+
+    defp load_of(zone, id, player), do: event_state(zone, id).parts.loads[player]
+    defp carried(zone, id, player), do: with(%{held?: true, part: part} <- load_of(zone, id, player), do: part, else: (_ -> nil))
+    defp under?(zone, player, spell), do: Enum.any?(Instance.spell_state(zone, player)[:auras] || [], &(&1.spell4_id == spell))
+    defp count_of(zone, event, objective), do: Enum.find_value(public_events(zone)[event].objective_states, &if(&1.id == objective, do: &1.count))
+
+    # The player goes to the unit and uses it, again when something broke the cast off.
+    defp use_until(zone, player, unit, fun, what) do
+      used? =
+        Enum.any?(1..3, fn _ ->
+          Instance.player_moved(zone, player, unit.entity.position, {0.0, 0.0, 0.0})
+          Instance.activate_unit(zone, player, unit.entity.guid, :cast, 1)
+          eventually(fun, 5_000)
+        end)
+
+      assert used?, "#{what}: #{inspect(script_errors(zone), limit: 3)}"
+    end
+
+    # Search the pile, then carry the part to `unit` until `done?`.
+    defp bring(zone, player, event, pile, unit, done?) do
+      use_until(zone, player, pile, fn -> carried(zone, event, player) end, "a part from the pile")
+      use_until(zone, player, unit, done?, "the part is fitted")
+      assert load_of(zone, event, player) == nil
+    end
+
+    test "Winged Fury Crest: the piles give a part at a time, and the three of them in the controls repair the teleporter" do
+      zone = adventure_zone()
+      player = join(zone, position: {2266.0, -866.0, 3734.0})
+      play_intro(zone)
+      reach(zone, "wfc")
+      advance(zone, 36, 26, 1)
+      step_until(zone, fn -> status_of(zone, 36, 43) == :active end, "search for parts")
+      near = {2232.0, -866.0, 3740.0}
+      step_until(zone, fn -> length(creatures_of(zone, 21_161, near, 200.0)) == 8 and length(creatures_of(zone, 19_669, near, 200.0)) == 1 end, "the piles and the controls")
+      [pile | _] = creatures_of(zone, 21_161, near, 200.0)
+      [controls] = creatures_of(zone, 19_669, near, 200.0)
+      assert Event.refuses_use?(player, 19_669, event_state(zone, 36)), "empty hands repair nothing"
+
+      use_until(zone, player, pile, fn -> carried(zone, 36, player) end, "a part from the pile")
+      first = carried(zone, 36, player)
+      assert count_of(zone, 36, 43) == 0, "finding a part repairs nothing yet"
+      assert Event.refuses_use?(player, 21_161, event_state(zone, 36)), "one part at a time"
+
+      use_until(zone, player, controls, fn -> count_of(zone, 36, 43) == 1 end, "the first part")
+      step_until(zone, fn -> not under?(zone, player, first) end, "out of the player's hands")
+      bring(zone, player, 36, pile, controls, fn -> count_of(zone, 36, 43) == 2 end)
+
+      use_until(zone, player, pile, fn -> carried(zone, 36, player) end, "the last part")
+      assert carried(zone, 36, player) != first, "each time another one"
+      use_until(zone, player, controls, fn -> map_state(zone).step == :vote end, "the teleporter works")
+      assert map_state(zone).vote == 12
+      assert script_errors(zone) == []
+    end
+
+    test "Rusty's Scrapyard: a collector is repaired with a pipe, a bucket and a wheel, and then gathers water; a part can be dropped" do
+      zone = adventure_zone()
+      player = join(zone, position: {2351.0, -756.0, 2221.0})
+      play_intro(zone)
+      reach(zone, "rustys")
+      advance(zone, 33, 16, 1)
+      step_until(zone, fn -> status_of(zone, 33, 40) == :active end, "scavenge scrap")
+      yard = {2351.6, -756.7, 2221.9}
+      step_until(zone, fn -> length(creatures_of(zone, 19_702, yard, 60.0)) == 8 and length(creatures_of(zone, 19_717, yard, 60.0)) == 4 end, "the piles and the wells")
+      [pile | _] = creatures_of(zone, 19_702, yard, 60.0)
+      [well | _] = creatures_of(zone, 19_717, yard, 60.0)
+      fitted = fn -> length(Map.get(event_state(zone, 33).parts.fitted, well.entity.guid, [])) end
+
+      # "Drop Object", the button of the bar that a carrier has.
+      use_until(zone, player, pile, fn -> carried(zone, 33, player) end, "a part from the pile")
+      signal(zone, :cast_on_self, {player, 40_820})
+      step_until(zone, fn -> load_of(zone, 33, player) == nil end, "dropped")
+
+      bring(zone, player, 33, pile, well, fn -> fitted.() == 1 end)
+      bring(zone, player, 33, pile, well, fn -> fitted.() == 2 end)
+      assert count_of(zone, 33, 40) == 0, "a well with two of its parts gathers nothing"
+      water = caravan(zone).water
+      bring(zone, player, 33, pile, well, fn -> count_of(zone, 33, 40) == 1 end)
+      step_until(zone, fn -> caravan(zone).water - water >= 7.0 end, "8 water")
+      guid = well.entity.guid
+      assert_action(zone, {:apply_aura, ^guid, 40_110})
+
+      # The event is over: nobody carries a part on.
+      use_until(zone, player, pile, fn -> carried(zone, 33, player) end, "one more part")
+      part = carried(zone, 33, player)
+      assert under?(zone, player, part)
+      signal(zone, "skip")
+      step_until(zone, fn -> not under?(zone, player, part) end, "empty hands")
+      assert script_errors(zone) == []
+    end
+  end
 
   describe "the votes between destinations" do
     test "Winged Fury Crest: the teleporter repaired in time is good (vote 12), too late rough (13); the cap leaves members behind and costs the gold medal" do

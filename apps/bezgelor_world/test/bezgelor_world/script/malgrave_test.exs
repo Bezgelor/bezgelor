@@ -350,13 +350,14 @@ defmodule BezgelorWorld.Script.MalgraveTest do
         {e, _} = PublicEvent.join(e, %{guid: 1, character_id: 1, name: "T", class: 1, path: 0, level: 45}, 0)
 
         last = length(v["chain"]) - 1
+        carried = adv()["events"][to_string(id)]["carry"]["objective"]
 
         e =
           v["chain"]
           |> Enum.with_index()
           |> Enum.reduce(e, fn {step, i}, e ->
             e = Enum.reduce(step, e, fn o, e -> elem(PublicEvent.activate(e, o, 10), 0) end)
-            e = Enum.reduce(step, e, fn o, e -> satisfy(e, id, o, defn) end)
+            e = Enum.reduce(step, e, fn o, e -> if o == carried, do: fit_parts(e, o), else: satisfy(e, id, o, defn) end)
             # an objective with the completes flag must not end the event before its last step (the definition's `no_complete`)
             if i < last, do: assert(e.status == :active, "event #{id} variant #{vi}: ended after step #{i}")
             e
@@ -371,6 +372,25 @@ defmodule BezgelorWorld.Script.MalgraveTest do
         end
 
         assert done or Enum.all?(List.flatten(v["chain"]), &(e.objectives[&1].status == :succeeded)), "event #{id} variant #{vi}"
+      end
+    end
+
+    test "what is carried: its piles and targets stand there from the step of its objective on, and the parts are enough for the count" do
+      spawns = Instances.spawns(doc(), :normal)
+      carries = for {id, %{"carry" => carry} = spec} <- adv()["events"], do: {String.to_integer(id), spec, carry}
+      assert carries |> Enum.map(&elem(&1, 0)) |> Enum.sort() == [33, 36]
+
+      for {id, spec, carry} <- carries, v <- spec["variants"] do
+        step = Enum.find_index(v["chain"], &(carry["objective"] in &1))
+        here = Enum.filter(spawns, &(&1.phase == v["phases"][to_string(step)]))
+        targets = Enum.count(here, &(&1.creature_id == carry["to"]))
+        assert Enum.any?(here, &(&1.creature_id == carry["pile"])), "event #{id}"
+        for part <- carry["parts"], do: assert({:ok, _} = BezgelorData.Store.get(:spells, part), "event #{id}")
+
+        most = if carry["per"] == "part", do: targets * length(carry["parts"]), else: targets
+        assert most == Definitions.get(id).counts[carry["objective"]], "event #{id}"
+        # (a use of the piles or of the target must not count by itself)
+        assert Definitions.get(id).credit[carry["objective"]] == nil, "event #{id}"
       end
     end
 
@@ -389,6 +409,9 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       end
     end
   end
+
+  # what is repaired with parts that are carried to it is counted by the event's script (`MalgraveTrail.Parts`)
+  defp fit_parts(e, o), do: elem(PublicEvent.advance(e, o, PublicEvent.required(e.objectives[o]), 30, 1), 0)
 
   # credit one objective through the engine the way the zone would
   defp satisfy(e, id, o, defn) do

@@ -26225,16 +26225,28 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Repair up to four Moisture Collectors (objective 40, 240 s) with scrap, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.",
+    "notes": "Repair up to four Moisture Collectors (objective 40, 240 s), each with a pipe, a bucket and a wheel carried to it from the scrap piles, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Repair up to four Moisture Collectors (objective 40, 240 s) with scrap, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.)",
+    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Repair up to four Moisture Collectors (objective 40, 240 s), each with a pipe, a bucket and a wheel carried to it from the scrap piles, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.)",
     "gain": [
      {
       "objective": 40,
       "resource": "water",
       "per": 8
      }
-    ]
+    ],
+    "carry": {
+     "pile": 19702,
+     "parts": [
+      28101,
+      28102,
+      28103
+     ],
+     "to": 19717,
+     "objective": 40,
+     "per": "unit",
+     "repaired": 40110
+    }
    },
    "34": {
     "name": "Brokenhorn Valley",
@@ -26358,9 +26370,20 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Search the scrap piles for three parts of the Teleporter Controls in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).",
+    "notes": "Search the scrap piles for the three parts of the Teleporter Controls and carry each to them in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Search the scrap piles for three parts of the Teleporter Controls in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).)"
+    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Search the scrap piles for the three parts of the Teleporter Controls and carry each to them in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).)",
+    "carry": {
+     "pile": 21161,
+     "parts": [
+      28048,
+      28050,
+      28049
+     ],
+     "to": 19669,
+     "objective": 43,
+     "per": "part"
+    }
    },
    "37": {
     "name": "Rumbling Fields",
