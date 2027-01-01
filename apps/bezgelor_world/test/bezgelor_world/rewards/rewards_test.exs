@@ -10,9 +10,10 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
   alias BezgelorDb.Inventory, as: StoredInventory
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.Packets.World
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, Progress, WorldManager}
   alias BezgelorWorld.Account.{Currencies, EntitlementEffects, TwoStepReward}
   alias BezgelorWorld.Rewards.{DailyLogin, TrackRules, Tracks}
+  alias BezgelorWorld.Zone.EntitlementHooks
 
   @loyalty 8
 
@@ -450,6 +451,47 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       {:ok, _} = TwoFactor.disable(BezgelorDb.Repo.get!(BezgelorDb.Schema.Account, account.id))
       TwoStepReward.sync(character)
       assert Titles.active(character.id) == 0
+    end
+
+    test "turning 2FA on and off in play gives and takes the reward at once", %{account: account, character: character} do
+      :ok = WorldManager.register_session(account.id, character.id, character.name, self())
+      {:ok, _} = Progress.start_tracker(self(), character)
+
+      on_exit(fn ->
+        WorldManager.unregister_session(account.id)
+        Progress.stop(character.id)
+        Progress.MemoryStore.reset(character.id)
+      end)
+
+      owned? = fn ->
+        {:ok, state} = Progress.state(character.id)
+        Progress.Titles.owned?(state.titles, 294)
+      end
+
+      zone = %{player_info: %{5 => %{character: character}}}
+      refute owned?.()
+
+      account = enable_2fa(account)
+      assert EntitlementsDb.list_character(character.id)[9] == 1
+      assert_receive {:"$gen_cast", {:send_packet, :server_entitlement, _}}
+      # the tracker's own list has it, so a later save of the tracker keeps it
+      assert owned?.()
+
+      zone = EntitlementHooks.changed(zone, 5)
+      assert_received {:spec_auras, 5, [], [70_391]}
+      assert_in_delta zone.player_info[5].xp_bonus, 0.05, 0.0001
+
+      {:ok, _} = TwoFactor.disable(account)
+      assert EntitlementsDb.list_character(character.id)[9] == 0
+      refute owned?.()
+
+      zone = EntitlementHooks.changed(zone, 5)
+      assert_received {:spec_auras, 5, [70_391], []}
+      assert zone.player_info[5].xp_bonus == 0.0
+
+      # nothing changed since: nothing is cast again
+      assert EntitlementHooks.changed(zone, 5) == zone
+      refute_received {:spec_auras, 5, _, _}
     end
 
     test "the entitlement names the buff, which gives 5 percent XP" do

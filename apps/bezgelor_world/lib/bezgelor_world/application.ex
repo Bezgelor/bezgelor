@@ -158,6 +158,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.Progress.Feed.attach()
     # A suspension kicks the account's live sessions (BezgelorDb.Accounts.create_suspension/3).
     BezgelorWorld.SuspensionKick.attach()
+    # 2-Step Verification turned on or off gives or takes its reward in play (BezgelorDb.TwoFactor).
+    BezgelorWorld.Account.TwoStepReward.attach()
 
     result = Supervisor.start_link(children, opts)
 
