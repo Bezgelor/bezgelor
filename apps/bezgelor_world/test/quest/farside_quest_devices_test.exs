@@ -218,6 +218,13 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
       assert orbs(zone, friend) == []
     end
 
+    test "no orb stands in the world before a detector is used", %{zone: zone} do
+      # (the recording's way down the ravine shows none but the player's own: BLIwDKDgPAk 22:18)
+      assert for(c <- creatures_of(zone, @orb, @start, 100_000.0), do: c.entity.position) == []
+      # (and the zone's own creatures are there)
+      refute creatures_of(zone, @dragoon, @fields, 400.0) == []
+    end
+
     test "a player without the quest has no detector", %{zone: zone} do
       p = join(zone, hd(@detectors), nil, {4393.0, -676.1, -6679.0})
       packets_so_far(zone, p.guid)
