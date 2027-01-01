@@ -5105,7 +5105,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   @scurry_directions 16
   # Its way over the terrain (BezgelorData.Terrain), sampled this often (metres): a rise or drop of more than
   # @scurry_step between two samples is a wall or a cliff, and the ground may stray no more than
-  # @scurry_bump from the straight line it runs (a hump it would run through). It stands on the terrain
+  # @scurry_bump from the straight line to its end (a hump, which it runs over). It stands on the terrain
   # when within @scurry_on_ground of it; otherwise (a cave, a structure) the terrain does not describe
   # its ground.
   @scurry_sample 1.5
@@ -5191,8 +5191,12 @@ defmodule BezgelorWorld.Zone.Creatures do
         from = CreatureCombat.current_position(creature_state, now)
 
         case scurry_target(cs.world_id, from, away, :rand.uniform() - 0.5) do
-          {:ok, to} -> put(cs, CreatureCombat.script_move(creature_state, to, nil, now))
-          :stay -> cs
+          # (over the humps of its way, not through them)
+          {:ok, to} ->
+            put(cs, CreatureCombat.script_move(creature_state, to, nil, now, {cs.world_id, to}))
+
+          :stay ->
+            cs
         end
 
       _ ->

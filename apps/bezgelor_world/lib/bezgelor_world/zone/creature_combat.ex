@@ -2254,14 +2254,21 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   @doc """
   A scripted move (`{:move_to, ...}`): walk or run from where it is now to
-  `to` at `speed` (default its run speed), told to its viewers.
+  `to` at `speed` (default its run speed), told to its viewers. With `over`, the world and the
+  place it makes for, it follows rising ground as a chase does (`ChaseTerrain`).
   """
-  @spec script_move(map(), {float(), float(), float()}, number() | nil, integer()) :: map()
-  def script_move(c, to, speed, now) do
+  @spec script_move(
+          map(),
+          {float(), float(), float()},
+          number() | nil,
+          integer(),
+          {non_neg_integer(), {float(), float(), float()}} | nil
+        ) :: map()
+  def script_move(c, to, speed, now, over \\ nil) do
     from = current_position(c, now)
     speed = (speed || base_run_speed(c, profile(c))) / 1
 
-    c = move(c, from, to, speed, now)
+    c = move(c, from, to, speed, now, over)
 
     c
     |> Map.put(:script_move_until, now + round(distance(from, to) / max(speed, 0.1) * 1000))

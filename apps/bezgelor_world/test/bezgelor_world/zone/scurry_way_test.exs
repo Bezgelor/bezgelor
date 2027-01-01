@@ -1,22 +1,25 @@
 defmodule BezgelorWorld.Zone.ScurryWayTest do
   @moduledoc """
   Where a crab that dug itself out of a mining node runs (`Zone.Creatures.scurry_target/4`), on a
-  written heightmap: straight away from the player over open ground, around a wall of rock rather
+  written heightmap: straight away from the player over open ground, over a low hump, around a wall of rock rather
   than through it, and nowhere where the terrain does not describe its ground (a cave) or there is
   no terrain file.
   """
   use ExUnit.Case, async: false
 
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorData.Store
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @tmp Path.join(System.tmp_dir!(), "bezgelor_scurry_way_#{System.unique_integer([:positive])}")
   # World 51's map is "Eastern" (World.assetPath); the test writes its own Eastern.bzt.
   @world 51
   @z 100.0
   @wall 300
+  @iron_node 18_563
 
-  # Flat ground at -100, and from x = 300 on a wall of rock rising 5 m a metre to 20 m.
-  defp ground(x), do: -100.0 + min(max(x - @wall, 0) * 5.0, 20.0)
+  # Flat ground at -100, a low hump of 0.9 m round x = 108, and from x = 300 on a wall of rock rising 5 m a metre to 20 m.
+  defp ground(x),
+    do: -100.0 + max(0.9 - abs(x - 108) * 0.15, 0.0) + min(max(x - @wall, 0) * 5.0, 20.0)
 
   # One area of the map (grid 64, 64: x and z 0..512) in the layout of BezgelorData.Terrain
   # (as Combat.ChaseTerrainTest writes it).
@@ -68,6 +71,31 @@ defmodule BezgelorWorld.Zone.ScurryWayTest do
     assert flat_distance(from, to) >= 5.99
     # Still away from the player rather than back towards it.
     assert flat_distance({285.0, -100.0, @z}, to) > 10.0
+  end
+
+  test "it runs over a low hump on its way, not through it" do
+    {:ok, zone} = Store.get_creature_spawns(22)
+    spawn_def = Enum.find(zone.object_spawns, &(&1.creature_id == @iron_node))
+    {_count, cs} = Creatures.load_spawns(Creatures.new(@world), spawns: [spawn_def])
+    {guid, node} = Enum.find(cs.creatures, fn {_, c} -> c.entity.creature_id == @iron_node end)
+
+    node =
+      Map.put(%{node | entity: %{node.entity | position: {100.0, -100.0, @z}}}, :scurried, true)
+
+    cs = %{cs | creatures: Map.put(cs.creatures, guid, node)}
+
+    now = System.monotonic_time(:millisecond)
+    cs = Creatures.scurry_run(cs, guid, now, {90.0, -100.0, @z})
+    %{move: move} = node = Map.fetch!(cs.creatures, guid)
+
+    way =
+      for ms <- 0..(move.arrives_at - now)//50,
+          do: CreatureCombat.current_position(node, now + ms)
+
+    assert Enum.any?(way, fn {x, _, _} -> abs(x - 108) < 1 end)
+
+    for {x, y, _z} <- way,
+        do: assert(y >= ground(x) - 0.3, "#{ground(x) - y} m in the ground at #{x}")
   end
 
   test "it stays where the terrain does not describe its ground (a cave) or there is none" do
