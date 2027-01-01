@@ -354,6 +354,8 @@ PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_g
 PHAGELAB_SEEN = ("where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, %s; #2453), read off "
                  "its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess")
 OWN_GROUND = {'stand_in': False}
+CONDUIT_TWIN = ('1.1 m in front of the captured Power Conduit %d of Station %s, which the client shows once this one is shut '
+                'down (#4197)')
 # Creature2 CreationTypeEnum 11, a Platform: a thing players stand on or bump into, as the captures carry it.
 PLATFORM = 11
 LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
@@ -413,6 +415,15 @@ CORRECTED_PLACES = {
                         "on the step's marker (WorldLocation2 21653), where a recording has the fire after the hand-in: the "
                         "camera of two of its frames, solved from the map's props in view, puts it there and not on one of "
                         "the three huts round it"),
+    # "Undermining Operation" (8785; GitHub #4197): the Power Conduits the steps count stood round the marker at the tunnel's
+    # mouth, a kilometre from the stations. The capture has each one's twin (45720, 52383), which the client shows once the
+    # player's own is shut down; the player's stands 1.1 m before it, on the side of the station's panel.
+    (22, 52373, 8785): ([(-2993.095, -1171.424, -2864.031), (-2984.583, -1171.479, -2864.652), (-2991.027, -1171.424, -2857.023)],
+                        CONDUIT_TWIN % (45720, 'Alpha'), [(-1.818921, 0.0, 0.0), (0.554935, 0.0, 0.0), (-3.141593, 0.0, 0.0)],
+                        {'area': 389}, {'keep_height': True}),
+    (22, 52384, 8785): ([(-2765.804, -1154.624, -2466.956), (-2766.892, -1154.624, -2469.789), (-2762.681, -1154.624, -2468.373)],
+                        CONDUIT_TWIN % (52383, 'Beta'), [(-2.968955, 0.0, 0.0), (0.458189, 0.0, 0.0), (-1.63368, 0.0, 0.0)],
+                        {'area': 410}, {'keep_height': True}),
     # "The Truth Comes Out" (3753; GitHub #1461): Prisoner Rodaeus lies on his interrogation table, a captured Platform
     # unit (25328, `@settled_platforms` of `Zone.Creatures`), which the client sets down on the map's own trestle.
     (22, 25337, 3753): ((-2476.168, -925.352, -1845.891),

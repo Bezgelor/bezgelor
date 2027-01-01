@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
-  Eight creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  Twelve creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
   above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
   "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
   checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
@@ -58,6 +58,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   shows during the second step until its own bit is set.
   And what is in the medical refrigerators of the crashed ships (51030, 8025; 51319, 8848): the bit of its refrigerator
   set in the hidden count of the opened ones and its own in the step clear, so nobody takes it from a closed one.
+  And the captured Power Conduits of "Undermining Operation" (45720 and 52383, 8785), whose gates (22776, 22782) are an OR:
+  the quest not taken, or completed, or the unit's bit set. So they make way for the player's own conduits (52373, 52384;
+  gate 22777, the quest accepted or achieved), which the steps count.
 
   The fires on what a quest has the player burn (`BezgelorWorld.Quest.BurnedUnits`) are read per unit too, each with the
   index of the unit it stands on. The Resistance Tents' (30054, 5376) and the plague victims' (25274, 5754) have client
@@ -71,8 +74,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
   objective that names no unit (4947, 5917, 6620) or is no checklist (5627); a gate with a
-  condition the server does not read; and a gate that shows a unit only once its bit is set (the
-  Power Conduits of 8785, which the step itself uses).
+  condition the server does not read; and a gate that shows a unit only once its bit is set.
 
   A gate can also read the bits of a path mission (PlayerPathMissionObjectiveIsCompleted, 220): the
   Eldan Generator Controllers (56563, 64849) of the Scientist's "Power of the Resonator" (3242) are
@@ -596,8 +598,22 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
   # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power", the
   # Exile Battle Standards of "Striking Morale", the Flank Point Arrow of "Gates of Fire" and the Psi-Pository Deployment
-  # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders".
-  @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 54_696, 52_686, 51_030, 51_319]
+  # Target of "Rocket Surgery", the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", and the captured Power
+  # Conduits of "Undermining Operation".
+  @whole_gates [
+    39_841,
+    39_904,
+    17_867,
+    21_790,
+    21_791,
+    21_827,
+    54_696,
+    52_686,
+    51_030,
+    51_319,
+    45_720,
+    52_383
+  ]
 
   # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
   # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
