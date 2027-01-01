@@ -8,20 +8,28 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
   Spell4 43977 "Detonate" (QuestAdvanceObjective rows for step 1 of both quests, 2 s after the cast), the quest's
   ability on the tracker in a recording of the live game (2015):
   https://www.youtube.com/watch?v=vepsji3-5TI&t=1416.
+
+  The same recording shows the bomb on the drill's arm (23:36) and, from the press on, the drill and its pod black with
+  embers (23:43). The client has a unit for each, in no capture: the Elect-Bomb 54651 and the Drill Smolder 54665
+  (`BezgelorWorld.Quest.RiggedDrills`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
   import BezgelorWorld.ClientGate, only: [assert_offered: 3, refute_offered: 3]
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog, StepUnits}
+  alias BezgelorWorld.Spell.Unit
 
   @farside 1421
   @drill 44_567
   @detonate 43_977
+  @bomb 54_651
+  @smoulder 54_665
   @accepted 1
   @achieved 2
   @completed 3
+  @mentioned 5
 
   # The middle of the six drills: all within 75 m.
   @base {3010.0, -656.5, -6108.0}
@@ -142,6 +150,150 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     end
   end
 
+  describe "the bombs on the drills and the drills burnt" do
+    setup :farside
+
+    test "each drill has a bomb on its pod's arm and a smoulder on its own spot, both with its checklist index",
+         c do
+      drills = Map.new(c.drills, &{index(&1), &1.entity.position})
+      assert drills |> Map.keys() |> Enum.sort() == Enum.to_list(0..5)
+
+      smoulders = creatures_of(c.zone, @smoulder, @base, 90.0)
+      assert Map.new(smoulders, &{index(&1), &1.entity.position}) == drills
+      assert length(smoulders) == 6
+
+      bombs = creatures_of(c.zone, @bomb, @base, 90.0)
+      assert bombs |> Enum.map(&index/1) |> Enum.sort() == Enum.to_list(0..5)
+
+      for bomb <- bombs do
+        # The arm is 5.3 m from the middle of the pod, its top 6.5 m above the pod's foot: 1 to 3 m above the drill's spot.
+        {x, y, z} = bomb.entity.position
+        {dx, dy, dz} = drills[index(bomb)]
+        assert_in_delta :math.sqrt((x - dx) ** 2 + (z - dz) ** 2), 5.8, 0.8, "bomb #{index(bomb)}"
+        assert_in_delta y - dy, 2.0, 1.0, "bomb #{index(bomb)}"
+      end
+    end
+
+    test "who planted a bomb sees it, and who pressed sees the drills burnt, and nobody else does",
+         c do
+      [exile, dominion] = @sides
+
+      for side <- @sides do
+        p = join(c.zone, side, [0, 0])
+        friend = join(c.zone, side, [0, 0])
+
+        others = [
+          join(c.zone, exile, nil),
+          join(c.zone, dominion, nil),
+          join(c.zone, other(side), [0, 0])
+        ]
+
+        assert seen(c.zone, p) == %{bombs: [], burnt: []}
+
+        for {drill, n} <- Enum.with_index(c.drills, 1) do
+          plant(c.zone, p, drill, n)
+          planted = c.drills |> Enum.take(n) |> Enum.map(&index/1) |> Enum.sort()
+
+          assert eventually(fn -> seen(c.zone, p) == %{bombs: planted, burnt: []} end, 3_000),
+                 inspect({n, seen(c.zone, p)})
+
+          for o <- [friend | others], do: assert(seen(c.zone, o) == %{bombs: [], burnt: []})
+        end
+
+        # The friend's own press works with the other's bomb on the arm, and shows the friend that one alone.
+        plant(c.zone, friend, hd(c.drills), 1)
+
+        assert eventually(
+                 fn -> seen(c.zone, friend) == %{bombs: [index(hd(c.drills))], burnt: []} end,
+                 3_000
+               )
+
+        detonate(c.zone, p)
+        assert eventually(fn -> state(p) == @achieved end, 8_000), inspect(quest(p))
+
+        assert eventually(
+                 fn -> seen(c.zone, p) == %{bombs: [], burnt: Enum.to_list(0..5)} end,
+                 3_000
+               )
+
+        assert seen(c.zone, friend) == %{bombs: [index(hd(c.drills))], burnt: []}
+        for o <- others, do: assert(seen(c.zone, o) == %{bombs: [], burnt: []})
+
+        Instance.quest_complete(c.zone, p.guid, p.quest, 0, true)
+        assert eventually(fn -> state(p) == @completed end, 5_000), inspect(quest(p))
+        assert seen(c.zone, p) == %{bombs: [], burnt: Enum.to_list(0..5)}
+      end
+    end
+
+    test "the client is sent the bomb as it is planted, and one who has done the quest the burnt drills alone",
+         c do
+      p = join(c.zone, hd(@sides), [0, 0])
+      assert created(c.zone, p) == %{bombs: [], burnt: []}
+      planted = %{bombs: [index(hd(c.drills))], burnt: []}
+      plant(c.zone, p, hd(c.drills), 1)
+      assert eventually(fn -> seen(c.zone, p) == planted end, 3_000)
+      assert created(c.zone, p) == planted
+
+      done = join(c.zone, hd(@sides), :done)
+      assert created(c.zone, done) == %{bombs: [], burnt: Enum.to_list(0..5)}
+      assert seen(c.zone, done) == %{bombs: [], burnt: Enum.to_list(0..5)}
+    end
+
+    test "given up, the quest leaves no bomb, and taken again it starts with none", c do
+      p = join(c.zone, hd(@sides), [0, 0])
+
+      for {drill, n} <- c.drills |> Enum.take(2) |> Enum.with_index(1),
+          do: plant(c.zone, p, drill, n)
+
+      assert eventually(fn -> length(seen(c.zone, p).bombs) == 2 end, 3_000)
+
+      Instance.quest_abandon(c.zone, p.guid, p.quest)
+      # A call brings the quest, so it stays in the log as Mentioned.
+      assert eventually(fn -> state(p) == @mentioned end, 5_000), inspect(quest(p))
+      assert eventually(fn -> seen(c.zone, p).bombs == [] end, 3_000), inspect(seen(c.zone, p))
+
+      Instance.quest_accept(c.zone, p.guid, p.quest)
+      assert eventually(fn -> state(p) == @accepted end, 5_000), inspect(quest(p))
+      assert seen(c.zone, p) == %{bombs: [], burnt: []}
+      plant(c.zone, p, hd(c.drills), 1)
+      assert eventually(fn -> seen(c.zone, p).bombs == [index(hd(c.drills))] end, 3_000)
+    end
+
+    test "a bomb and a smoulder count for nothing and nobody can use, attack or target them", c do
+      p = join(c.zone, hd(@sides), [5, 0])
+
+      units =
+        creatures_of(c.zone, @bomb, @base, 90.0) ++ creatures_of(c.zone, @smoulder, @base, 90.0)
+
+      assert length(units) == 12
+
+      for unit <- units do
+        refute_offered(c.zone, p.guid, unit)
+        refute unit |> Unit.from_creature() |> Unit.attackable?()
+        beside(c.zone, p, unit)
+        Instance.activate_unit(c.zone, p.guid, unit.entity.guid, :cast, 1)
+        damage(c.zone, unit.entity.guid, p.guid, 1_000_000)
+      end
+
+      Process.sleep(500)
+      assert objectives(p) == [5, 0]
+
+      assert length(
+               creatures_of(c.zone, @bomb, @base, 90.0) ++
+                 creatures_of(c.zone, @smoulder, @base, 90.0)
+             ) == 12
+
+      for %{quest: quest} <- @sides,
+          {:ok, info} = Info.get(quest),
+          o <- info.objectives,
+          unit <- [@bomb, @smoulder] do
+        refute StepUnits.names?(o, unit)
+      end
+
+      assert script_errors(c.zone) == []
+    end
+  end
+
   describe "which steps the rule reaches" do
     test "the two steps, once the drills have their bombs and not before" do
       for side <- @sides do
@@ -192,14 +344,17 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     %{zone: zone, drills: drills}
   end
 
-  # A player with the quest at `progress`, or one who has done the quest before it (`:before`).
+  # A player with the quest at `progress`, one who has done the quest before it (`:before`) or this one (`:done`), or one
+  # without either (nil).
   defp join(zone, side, progress, at \\ @base) do
     id = 79_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
     case progress do
+      nil -> :ok
       :before -> MemoryStore.save_quest(id, done(side.before))
+      :done -> MemoryStore.save_quest(id, %{entry(side.quest, [6, 1], @completed) | flags: 0})
       progress -> MemoryStore.save_quest(id, entry(side.quest, progress))
     end
 
@@ -233,12 +388,39 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     Instance.player_moved(zone, p.guid, {x + 2.5, y, z}, nil)
   end
 
+  defp other(side), do: Enum.find(@sides, &(&1 != side))
+
   # The player's bomb goes on `drill`, the `n`th of them.
   defp plant(zone, p, drill, n) do
     beside(zone, p, drill)
     assert_offered(zone, p.guid, drill)
     Instance.activate_unit(zone, p.guid, drill.entity.guid, :cast, n)
     assert eventually(fn -> objectives(p) == [n, 0] end, 6_000), inspect({n, quest(p)})
+  end
+
+  defp index(unit), do: unit.spawn_def.quest_checklist_idx
+
+  # The drills' indices whose bomb, and whose smoulder, the zone shows the player.
+  defp seen(zone, p) do
+    hidden = Instance.hidden_units(zone, p.guid)
+    drill_indices(zone, &(&1.entity.guid not in hidden))
+  end
+
+  # The same of the units the player's client was sent since the test last looked.
+  defp created(zone, p) do
+    guids =
+      for {:server_entity_create, <<guid::little-32, _::binary>>} <- packets_so_far(zone, p.guid),
+          do: guid
+
+    drill_indices(zone, &(&1.entity.guid in guids))
+  end
+
+  defp drill_indices(zone, shown?) do
+    of = fn unit ->
+      for(u <- creatures_of(zone, unit, @base, 90.0), shown?.(u), do: index(u)) |> Enum.sort()
+    end
+
+    %{bombs: of.(@bomb), burnt: of.(@smoulder)}
   end
 
   # What the zone holds to be on the player's tracker.
