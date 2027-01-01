@@ -169,7 +169,8 @@ defmodule BezgelorWorld.Progress.Tracker do
       run(effects, state)
       cache(state, engine)
       # What a member does advances the guild's achievements too.
-      BezgelorWorld.Guild.Manager.member_event(state.engine.character_id, event)
+      run = Engine.run_facts(engine)
+      BezgelorWorld.Guild.Manager.member_event(engine.character_id, event, run)
 
       :telemetry.execute(
         [:bezgelor, :progress, :event],

@@ -113,6 +113,9 @@ defmodule BezgelorWorld.Progress.Engine do
     count(state, event, now)
   end
 
+  # The run the character is in, as Prerequisite types 193, 290 and 143 read it.
+  defp core_event(state, {:run, run}, _now), do: {put_character(state, :run, run), [], []}
+
   defp core_event(state, {:path_changed, path}, _now),
     do: {put_character(state, :active_path, path), [], []}
 
@@ -543,11 +546,19 @@ defmodule BezgelorWorld.Progress.Engine do
         achievements: MapSet.new(Achievements.completed_ids(state.achievements)),
         titles: MapSet.new(Titles.owned_ids(state.titles))
       })
+      |> Map.merge(run_facts(state))
 
     fn prerequisite_id -> Prerequisite.met?(prerequisite_id, unit) end
   end
 
   defp put_character(state, key, value), do: put_in(state.character[key], value)
+
+  @doc """
+  The run the character is in: `%{rallied?: boolean, prime_level: integer, instance_difficulty: 0 | 1}`, all
+  `false` and 0 in the open world. Empty until a zone has told it (`{:run, run}`).
+  """
+  @spec run_facts(t()) :: map()
+  def run_facts(state), do: state.character[:run] || %{}
 
   # ---------------------------------------------------------------------------
   # Commands (GM chat and the admin portal)

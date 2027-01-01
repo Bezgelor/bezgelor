@@ -7327,6 +7327,20 @@ defmodule BezgelorWorld.Zone.Instance do
     real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
     rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
 
+    # Achievements of dungeons and raids ask for the run they are earned in.
+    run = BezgelorWorld.Instances.Rules.settings(Map.get(state.zone_data, :instance))
+    character_id = get_in(state.player_info, [guid, :character, Access.key(:id)])
+
+    Progress.publish(
+      character_id,
+      {:run,
+       %{
+         rallied?: rally != nil,
+         prime_level: run.prime_level,
+         instance_difficulty: run.difficulty
+       }}
+    )
+
     case rally && LevelScaling.normalize(rally, real) do
       level when is_integer(level) ->
         apply_effective_level(state, guid, level)

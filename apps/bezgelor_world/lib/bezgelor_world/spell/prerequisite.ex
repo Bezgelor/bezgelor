@@ -308,6 +308,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       Empowered Attacks' "a Taunted foe" 13; Overpower's "under the effects of any CC" is
       77; Sunder's "on a player" 39; True Sight's "beyond 15m" and "15-25m" are 95 with
       ">= 15" and "< 25".
+    * 193 (NexusForever "Unknown193") - the player is in a run that is rallied to its level
+      (`LevelScaling.rally_level/2`), Equal or NotEqual; `objectId` and `value` are 0 in every row. The
+      client always fails it, so the server decides. Derived from its rows, all achievements: 26825, "on
+      Rallied Veteran difficulty", is 193 and the veteran difficulty; the bosses of a normal dungeon ask for
+      193 or a level of that dungeon (36602: 22 to 28 in the Ruins of Kel Voreth), and the Prime ones for 193
+      or level 50. Reads `:rallied?`, which a character's progression has (`Progress.Engine.run_facts/1`); without
+      it the condition is unhandled, so the type is not in `@handled_types`.
+    * 203 (NexusForever "Unknown203") - the player's group is of its guild alone, Equal or NotEqual; `objectId`
+      and `value` are 0 in every row. The client always fails it, so the server decides. The 65 achievements that
+      name it, through 19066 and five others, say "with an all guild group" or "in a guild group". Reads
+      `:guild_group?`, which `Guild.Core.member_probes/5` is given, as 193 reads its key.
+    * 290 (NexusForever "Unknown290") - the Prime level of the run the player is in, 0 anywhere else, compared
+      with `value` by any comparison. The client's function (0x14049efa0) reads the game global +0x6428, next to
+      the difficulty 143 reads, and runs the generic compare. 44587, "= 1", gates "You defeated Experiment X-89
+      on Prime 1 difficulty". Reads `:prime_level`, as 193 reads its key.
   """
 
   alias BezgelorCore.EntityId
@@ -446,6 +461,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_creature_within_range 31
   @type_map_type 240
   @type_live_event 167
+  @type_rallied 193
+  @type_prime_level 290
+  @type_guild_group 203
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -1076,6 +1094,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :creature_difficulty,
         :difficulty,
         :instance_difficulty,
+        :rallied?,
+        :prime_level,
+        :guild_group?,
         :creature_id,
         :reads_creatures?,
         :faction,
@@ -1545,6 +1566,30 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       # (`Zone.Instance` puts it on a player's unit; a spell a script puts on a player).
       {_, _, d} when is_integer(d) -> d == value
       _ -> :unhandled
+    end
+  end
+
+  # 193: the player is in a run rallied to its level (the moduledoc).
+  defp condition_met?({@type_rallied, comparison, _object_id, _value}, unit) do
+    case Map.get(unit, :rallied?) do
+      nil -> :unhandled
+      rallied? -> yes_no(comparison, rallied?)
+    end
+  end
+
+  # 203: the player's group is of its guild alone (the moduledoc).
+  defp condition_met?({@type_guild_group, comparison, _object_id, _value}, unit) do
+    case Map.get(unit, :guild_group?) do
+      nil -> :unhandled
+      guild_group? -> yes_no(comparison, guild_group?)
+    end
+  end
+
+  # 290: the Prime level of the run the player is in (the moduledoc).
+  defp condition_met?({@type_prime_level, comparison, _object_id, value}, unit) do
+    case Map.get(unit, :prime_level) do
+      nil -> :unhandled
+      level -> compare_value(comparison, level, value)
     end
   end
 

@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Progress do
       {:quest_complete, quest_id}
       {:level, level}
       {:zone_entered, [world_zone_id | parents], world_id}
+      {:run, run}                             a world entered: the run there (Engine.run_facts/1), a fact that counts for nothing itself
       {:path_mission_completed, path, mission_type}  PathMission.pathMissionTypeEnum
       {:path_level, path, level}
       {:path_changed, path}

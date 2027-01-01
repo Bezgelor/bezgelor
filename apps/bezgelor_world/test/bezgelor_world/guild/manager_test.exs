@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Guild.ManagerTest do
 
   alias BezgelorDb.Guilds
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
+  alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Guild.{Chat, Manager, Result}
   alias BezgelorWorld.Social
   alias BezgelorWorld.Social.Presence
@@ -116,6 +117,50 @@ defmodule BezgelorWorld.Guild.ManagerTest do
     Manager.login(a.character, a.pid)
     Manager.sync()
     refute :server_guild_init in opcodes(a)
+  end
+
+  # 4147: "You completed the Malgrave Trail adventure with an all guild group" (its public event, 53).
+  # 4771: "You defeated Experiment X-89 with an all guild group", at any Prime level.
+  test "what an all guild group does counts for the guild, and nothing with a stranger in it", %{a: a, b: b, c: c} do
+    register(a)
+    gid = guild_id(a)
+    join(a, b, gid)
+
+    earned = fn ->
+      rows = Manager.state().guilds[gid].achievements
+      for {id, %{completed_at: %DateTime{}}} <- rows, do: id
+    end
+
+    event = fn event ->
+      Manager.member_event(a.id, event, %{rallied?: false, prime_level: 0, instance_difficulty: 1})
+      Manager.sync()
+    end
+
+    # No group at all.
+    event.({:public_event, 53, 0})
+    refute 4147 in earned.()
+
+    group([a, b, c])
+    event.({:public_event, 53, 0})
+    refute 4147 in earned.()
+
+    group([a, b])
+    event.({:public_event, 53, 0})
+    assert 4147 in earned.()
+    event.({:kill, 49_198, 0})
+    assert 4771 in earned.()
+  end
+
+  # The players in one group, out of any they were in.
+  defp group([leader | _] = members) do
+    for m <- members, id = Groups.group_id(m.id), do: Groups.leave_group(m.id, id)
+    Groups.sync()
+    {:ok, id} = Groups.form_group(Enum.map(members, & &1.id), leader.id)
+
+    on_exit(fn ->
+      for m <- members, do: Groups.leave_group(m.id, id)
+      Groups.sync()
+    end)
   end
 
   test "a founder without the fee gets a result and no guild", %{a: a} do
