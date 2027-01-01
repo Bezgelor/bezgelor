@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Quest.SylvanTestOfCourageTest do
   use ExUnit.Case, async: false
 
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
+  alias BezgelorWorld.Zone.{Creatures, PlayerQuests, VisibilityGates}
 
   @quest 7024
   @stone 33_558
@@ -66,6 +66,22 @@ defmodule BezgelorWorld.Quest.SylvanTestOfCourageTest do
       on_exit(fn -> Application.delete_env(:bezgelor_world, :step_gates_off) end)
       refute guardian_hidden?(log([1, 0, 0, 0]))
     end
+  end
+
+  # GitHub #4348: he stood beside Yaenna, 47 m from the stone.
+  test "Bohumir appears at the stone" do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+
+    place = fn id ->
+      assert [%{position: [x, y, z]}] = Enum.filter(defs, &(&1.creature_id == id))
+      {x, y, z}
+    end
+
+    {x, y, z} = place.(@guardian)
+    {sx, sy, sz} = place.(@stone)
+
+    assert :math.sqrt((x - sx) ** 2 + (z - sz) ** 2) < 6.0
+    assert abs(y - sy) < 1.0
   end
 
   describe "the stone" do
