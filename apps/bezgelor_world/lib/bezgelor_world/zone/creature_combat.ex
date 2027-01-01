@@ -2731,17 +2731,24 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # The attack of a creature whose Creature2 row names no model info (creature2ModelInfoId 0,
   # 19,182 rows): that of the model its appearance draws, the Creature2DisplayInfo it was
   # spawned with, else the first of its display group. An object's model gives 0. A creature
-  # that can't be fought gets none (nil). nil too without a row or the extracted table.
+  # that can't be fought gets none (nil). nil too without a row or the extracted table. An
+  # object whose reference ability list names an auto-attack fires that, as one with a model
+  # info does (`model_attack/2`): Everstar Grove's Firestorm Tank (27575, a prop's display)
+  # lists "Dominion Tank - Bombardment" (35716) and never fought (issue 3122).
   defp appearance_attack(c) do
     with id when is_integer(id) <- c.entity.creature_id,
          {:ok, %{model_info_id: 0} = row} <- Store.get(:creatures, id),
          display = appearance(c.entity, row),
-         attack when is_integer(attack) <- Store.get_display_auto_attack(display) do
+         {:ok, %{spell4Id: drawn} = drawn_as} when is_integer(drawn) <-
+           Store.get(:creature_display_attacks, display) do
+      attack = if drawn == 0, do: object_attack(drawn_as, id), else: drawn
+
       cond do
         # A summoned unit drawn as an object (a fetish) still joins its summoner's fight and
         # casts: it gets no swing, and is not made an object.
         attack == 0 and Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) -> nil
         attack == 0 -> 0
+        drawn == 0 -> attack
         fightable?(c) -> playable_attack(attack, id, display)
         true -> nil
       end
@@ -2866,9 +2873,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp model_attack(model_info, creature_id) do
     case Store.get(:creature_auto_attacks, model_info) do
       {:ok, %{spell4Id: 0} = row} ->
-        if Map.get(row, :family) == @invisible_family,
-          do: 0,
-          else: listed_auto_attack(creature_id) || 0
+        object_attack(row, creature_id)
 
       {:ok, %{spell4Id: id}} ->
         id
@@ -2877,6 +2882,11 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         nil
     end
   end
+
+  # What a creature drawn as an object swings with (`row`: its model's or display's entry in the
+  # extracted table): the auto-attack its list names, else 0. The invisible model's units: 0.
+  defp object_attack(%{family: @invisible_family}, _creature_id), do: 0
+  defp object_attack(_row, creature_id), do: listed_auto_attack(creature_id) || 0
 
   # The first auto-attack in a creature's reference ability list, or nil.
   defp listed_auto_attack(creature_id) do

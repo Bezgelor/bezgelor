@@ -4487,8 +4487,18 @@ Within each area the most gameplay-relevant entries come first.
   never attacked the players who hit it (issue 1065). On the current lists this
   arms 25993, 17075, 32322, 47666, 57099, 62902 and 69095; prop-model turrets with
   no listed auto-attack (17550, 22137, 25071, 40686, 40688 and others) stay objects.
-  Where: `CreatureCombat.model_attack/2`; checked by
-  `test/bezgelor_world/zone/turret_auto_attack_test.exs`. Status: designed.
+  A creature with no model info whose display draws an object does the same: on the
+  current lists only the Firestorm Tank of Everstar Grove (27575, display 24662 in
+  Art\Prop, issue 3122), which lists "Dominion Tank - Bombardment" (35716: a 1.5 s cast,
+  two 5 m circles at its target, 1.4 s to step out) and swings it every 2.5 s. The spell reaches
+  50 m by its own row, but the tank does not shell from afar: like every unscripted creature that
+  shoots it comes as near as its shortest-ranged ability needs, 5 m (Pulse Burst 34967). Its body
+  has a radius of 11 m, so it notices a player at 12 m from its centre and fights at 11 m. The other
+  50 such creatures with a list (eggs, hazards, spawners, invisible units, the Exile
+  turret to repair 35397) name no auto-attack and stay objects.
+  Where: `CreatureCombat.object_attack/2`; checked by
+  `test/bezgelor_world/zone/turret_auto_attack_test.exs` and
+  `test/bezgelor_world/zone/firestorm_tank_attack_test.exs`. Status: designed.
 - **Creatures with no model info** (`creature_display_attacks.json`): 19,182
   Creature2 rows name no Creature2ModelInfo (creature2ModelInfoId 0). The client
   draws them from their display (Creature2DisplayGroup, its
@@ -4514,8 +4524,8 @@ Within each area the most gameplay-relevant entries come first.
   unit of one side with no swing and no ability; on 1.1.5 that is 2,049 captured
   spawns and 81 designed quest NPCs; summons and units hostile to both keep the
   chase, retail's movement for them not being known; reports 913 and 1238).
-  A display that draws an object makes it an object, except a
-  summoned unit, which still joins its summoner's fight. The link was
+  A display that draws an object makes it an object, except a creature that lists an
+  auto-attack (above) and a summoned unit, which still joins its summoner's fight. The link was
   checked against the rows that name both: 31,449 of 33,947 (92.6 %) give the
   same attack. Which creatures retail gave an attack is not in the client tables. Its run
   speed stays the 7.0 default. Where: `transform_creature_display_attacks`,
