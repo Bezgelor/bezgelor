@@ -2419,10 +2419,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   can use or fight: no activate spell (`spell4IdActivate00-03` all 0), no activation prompt, and Faction2 219
   (friendly to everyone). "Follow the mist trail" (Tracking Mistclaw, QuestObjective 14166, creature 32369
   "Mistclaw's Trail"; its Creature2ActionSet is "Q6584 Mistpaw's Ghosty Trail", a looping particle effect),
-  "Follow the voice of the Wise One" (7372 to 7374, "Invis Soul Sprount Song Trail"), "Use the Sensor Array to
-  locate ..." (7913). The unit cannot be activated by any message, so the only way left to reach it is to get
-  there: being inside the objective's marker completes it, like the other location objectives
-  (a designed reading, docs/design/designed-values.md, Quests).
+  "Follow the voice of the Wise One" (7372 to 7374, "Invis Soul Sprount Song Trail"). The unit cannot be
+  activated by any message, so the only way left to reach it is to get there: being inside the objective's marker
+  completes it, like the other location objectives (a designed reading, docs/design/designed-values.md, Quests).
+  "Use the Sensor Array to locate ..." (7913) has the shape too, but a quest ability does it
+  (`BezgelorWorld.Quest.Abilities.spell_advanced?/1`), so its marker only shows where.
   """
   @spec trail?(map()) :: boolean()
   def trail?(%{type: @succeed_csi, flags: flags, locations: [_ | _], data: data}) do

@@ -1496,7 +1496,7 @@
      "statement": "A unit nothing can use (no activate spell, no prompt, Faction2 219) named by a SucceedCSI objective with target markers is reached, not activated (a trail; designed)",
      "confidence": "low",
      "evidence": [
-      "\"Follow the mist trail\" (14166, Mistclaw's Trail 32369, Creature2ActionSet \"Q6584 Mistpaw's Ghosty Trail\" = a looping particle effect), \"Follow the voice of the Wise One\" (7372 to 7374), \"Use the Sensor Array to locate ...\" (7913)"
+      "\"Follow the mist trail\" (14166, Mistclaw's Trail 32369, Creature2ActionSet \"Q6584 Mistpaw's Ghosty Trail\" = a looping particle effect), \"Follow the voice of the Wise One\" (7372 to 7374)"
      ],
      "counter_evidence": [
       "the retail credit was probably a quest script; \"Lure the Dazed Mutation\" (15812) has the same flags and is an escort"
@@ -2130,6 +2130,15 @@
      ],
      "issue": "#3950",
      "reason": "The Charge Retractor (Spell4 40934, named \"q7927/8002 - charge retractor\") is granted by no table, and a recording has its button on the line of the climbing step and then of the cache's. The climbing step is an EnterArea, so no rule links the spell to it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@designed_casts",
+     "ids": [
+      7913
+     ],
+     "issue": "#4212",
+     "reason": "Designed link (docs/design/designed-values.md, Quest abilities): \"Use the Sensor Array to locate Colonel Phelan\" (Every Contingency 5372) names an invisible unit nothing can use, and Spell4 29701 \"Q5372 - Activate Sensor Array\" is granted by no table. The spell is the step's tracker ability and its cast in the step's marker does the step (Scripts.EveryContingency)."
     }
    ],
    "next_experiment": "Client test Q1 in the quest audit; read trigger volumes from the map files if they become available.",
