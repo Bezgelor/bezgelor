@@ -28551,7 +28551,7 @@
         2
        ],
        "hazard": {
-        "creature": 56572,
+        "creature": 39839,
         "linger_ms": 10800,
         "level": {
          "normal": 40,
@@ -28560,7 +28560,7 @@
         "faction": 691,
         "damage_scale": 1.0
        },
-       "basis": "derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ([WOA]) / guess (cadence); A mine is laid at a player and detonates 10 s later (a unit on the player casts it: a spell's telegraph stands at its caster); the group runs from it",
+       "basis": "derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ([WOA]) / guess (cadence); A Redmoon Tether Bomb (Creature2 39839) is put at a player and detonates 10 s later; The Ol' Bomb and Chain (Spell4 41709, 11 s) holds the player within 5 m of it (its CCStateAdditionalData row 97 names the bomb) until the bomb is destroyed",
        "provenance": "guess"
       },
       {

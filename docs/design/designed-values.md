@@ -28062,9 +28062,12 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   hound ([WOA] "waves of troopers"; Creature2 68153 is part of PE292), guess for the numbers. Where: `phases`. Status: guess.
 - **Flash Bang (Spell4 77207) is cast with the rest of Skarn's kit running: the spell row says a 60 s channel, which cannot be how it
   played.** Basis: derived (the row), guess (the reading); Electrocute and Pulse Blast are `while_casting`. Status: guess.
-- **Captain Onghr's mine is a unit on a player that casts Detonate (Spell4 41716, 10 s cast, 5 m) and the veteran boarding party is
-  two pirates every 45 s.** Basis: reference ("tether mines", "veteran add waves", [WOA]), derived (the spell), guess (cadence,
-  count). Status: guess.
+- **Captain Onghr's mine is a Redmoon Tether Bomb (Creature2 39839) at a player: it casts Detonate (Spell4 41716, 10 s cast, 5 m), and
+  The Ol' Bomb and Chain (41709, a Tether of 11 s) holds the nearest player to it until it is destroyed, goes off or the fight ends.
+  The veteran boarding party is two pirates every 45 s.** Basis: reference ("tether mines", "veteran add waves", [WOA]), derived
+  (41709's CCStateAdditionalData row 97 names the bomb and 5 m, the radius of Detonate; the bomb's health is its own at the fight's
+  level), guess (cadence, count, that Onghr throws the chain 0.2 s after the bomb is there). Where:
+  `scripts/crimelords_of_whitevale/tether_bomb.ex`. Status: guess.
 - **The Blazing Sword chase and the veteran laser of Cap'n Barugh, the Power Surge shield-break of Overbot, Kozrek's antidote and
   stealth, the gates between the contractors' rooms are not built.** Basis: reference / derived for what they are; filed as
   enhancements. Status: open.

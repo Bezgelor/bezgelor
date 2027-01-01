@@ -69,8 +69,8 @@ def onghr():
     adds = {'spawn': 23839, 'count': 2, 'radius': 6.0, 'tag': 'crew', 'attack': True, 'level': nv(40, 50), 'faction': 390}
     abilities = [
         ab('Mine', 41716, 18000, 30000, 'random_player', 'derived (Spell4 41716 Detonate: 10 s cast, 5 m circle, technology damage) / reference ("tether mines", [WOA]) / guess (cadence)',
-           'A mine is laid at a player and detonates 10 s later (a unit on the player casts it: a spell\'s telegraph stands at its caster); the group runs from it',
-           hazard=hz(10800), phases=[1, 2], jitter=2000),
+           'A Redmoon Tether Bomb (Creature2 39839) is put at a player and detonates 10 s later; The Ol\' Bomb and Chain (Spell4 41709, 11 s) holds the player within 5 m of it (its CCStateAdditionalData row 97 names the bomb) until the bomb is destroyed',
+           hazard=hz(10800, creature=39839), phases=[1, 2], jitter=2000),
         ab('Boarding Party', None, 25000, 45000, 'self', 'reference (veteran add waves, [WOA]) / derived (Creature2 23839 Redmoon Pirate) / guess (two pirates every 45 s)',
            'Veteran only: the crew of the Void\'s Fury comes in pairs', phases=[1, 2], difficulty='veteran', actions=[adds]),
         ab('Ion Blaster', 54589, 20000, 34000, 'random_player', 'derived (Spell4 54589: 4 s cast, 6 s channel; description "Void\'s Fury - Whitevale Adventure Veteran") / guess (cadence, second phase)',

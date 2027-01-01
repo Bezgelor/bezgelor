@@ -15,7 +15,7 @@ Whitevale"). The generator is `tools/research/crimelords.py` (with `crimelords_b
 | Entry (`!instance enter 1323`, Sim Core 51915), start at the clubhouse, no lockout | 1 | the start position is the clubhouse anchor (guess) |
 | The adventure flow (intro, Retaliation vote, six rounds, interludes, Null Point, finale, medals) | 2 | the rule that picks the next event is ours (the tables give the votes, not the rule) |
 | The 41 sub-events (chains, creatures, credit, counts, deadlines, variants) | 2 | places are anchors or ring points (guess); bikes, carrying, CSI, escorts and finding objectives stand in or are missing (#263, #264) |
-| Goonbot, Captain Onghr, Cap'n Barugh, Tragg, Overbot, Haggar the Hammer | 2 | cadences and thresholds are guesses; Barugh's Blazing Sword chase and laser, Overbot's shield, Onghr's tether are not built (#265) |
+| Goonbot, Captain Onghr, Cap'n Barugh, Tragg, Overbot, Haggar the Hammer | 2 | cadences and thresholds are guesses; Barugh's Blazing Sword chase and laser and Overbot's shield are not built (#265) |
 | Bad Cop Skarn (and the K-9 hound), Kozrek, "Ma" and "Pa" Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice), the Hackerbot | 2 | the archived ability lists with guessed cadences; the antidote, stealth, gates and barrels are not built (#265) |
 | Gang trash (32 kits) | 2 | cadences are guesses |
 | Medals | 2 | the three objectives are our reading of 5225-5227 (guess); notoriety is not built (#266) |
