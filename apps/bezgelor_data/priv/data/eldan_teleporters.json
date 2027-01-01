@@ -289,7 +289,7 @@
    "to_marker": 24941
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on the map marker of the pad.",
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. The captured unit Creature2 35678 of this pad is lit (ModelSequence 1120) for a player who has had quest 4851 (prerequisite 13663) and off (1118) for others: the way in carries who has had it. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on the map marker of the pad.",
    "from": {
     "position": [
      5118.335,
@@ -307,6 +307,7 @@
    "from_marker": 16051,
    "id": "wl16051-wl16000:in",
    "name": "Exo-Lab 83: in",
+   "open_by": 13663,
    "provenance": "derived",
    "quests": [
     4851
@@ -335,7 +336,7 @@
    "to_marker": 16000
   },
   {
-   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on its map marker.",
+   "basis": "QuestDirection 267, 2014 lists a door (WorldLocation2 16051, zone 1017 Excavation Site A83) after the entries of Exo-Lab 83; WorldZone 1118 exits at WorldLocation2 20386; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. The captured unit Creature2 35678 of this pad is lit (ModelSequence 1120) for a player who has had quest 4851 (prerequisite 13663) and off (1118) for others: the way in carries who has had it. WorldZone 1118's exit marker WorldLocation2 20386 belongs to zone 1017 Excavation Site A83, not to the zone: it does not stand inside. The pad inside is WorldLocation2 16000 (zone 1118), the one marker of the zone on a captured teleporter pad, Creature2 36301 \"Eldan Teleporter - Galeras Tract 2 - Exo-Lab 83 - \"; the exit marker is 34 units from it. A player arrives on its map marker.",
    "from": {
     "position": [
      5135.924,

@@ -16436,6 +16436,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   WorldLocation2 and WorldZone, the captured pad unit); the pad's height in the client is unverified (the same
   display stands 4.66 under its marker elsewhere). Status: derived, to confirm in a client (does the player stand
   in the lab, on or beside the pad?).
+- **Exo-Lab 83's pad is off until "The Eldan Augmentor" is taken** (2026-12-31, issue 4252). The captured unit on the pad at
+  Excavation Site A83, Creature2 35678 "Q4851 - Teleport Pad Controller", plays ModelSequence 1120 under prerequisite 13663
+  (quest 4851 not in state 0: taken or done) and 1118 otherwise, and 4851 follows "Spurious Logic" (4850), whose text says the
+  Eldan teleport key is needed to get into the lab. The pad carried anybody. We read 1118 as the look of a pad that is off, as for
+  the pads below, so the way in names the prerequisite (`open_by`) and carries nobody who does not meet it. The way out has no
+  such condition. It is the one pad with such a unit: three others (33453 of 6911, 33001 of 6969, 31897 of 6794) go by a step of
+  their quest and stay open. Where: `tools/teleporters/generate.py` `lit_by`, `Zone.TeleporterHooks`. Status: derived (the
+  unit's look) / designed (a pad drawn as off carries nobody).
 - **The pads of the Primary Security Matrix rooms (Farside, Bio-Dome 3): the way in is one faction's, the way out
   anyone's** (2026-12-28, issue 3949, report 4343). "Defeat the Custodian" (7922, Exile) and "Face the Custodian" (7997,
   Dominion) each lead into a room of their own. The pairs are the client's markers: QuestDirection 529 lists the room
