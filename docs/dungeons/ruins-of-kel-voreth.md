@@ -73,7 +73,8 @@ matching [KVW]'s "The Arena", "Eldan Ruins" and "The Exanite Forge" (reference).
    climbing the green platforms they spawn and switching off the panel at the top
    (reference, [KVW]); objectives 459 (5 Eldan Phase Monitors 33768) and 869
    (hidden: 4 Monitoring Stations 33764 turn on the jump puzzles) (derived).
-   Challenge 847 "Dodging the Defense" (derived) completes with Drokk. Optional
+   Challenge 847 "Dodging the Defense" (derived) completes as Drokk dies (reference:
+   https://youtu.be/BrL6ftfuGhM?t=1442). Optional
    Darkwitch Gurka, anchor WL25403 (718.5, -858.7, 719.6) r39 (derived, objective
    453), "might not spawn on every run" (reference, [KVW]); her spoils, objective
    454, WL25460 (derived).
