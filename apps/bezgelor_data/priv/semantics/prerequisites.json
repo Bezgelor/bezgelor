@@ -2347,8 +2347,17 @@
    "tests": []
   },
   "136": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
+   ],
    "evidence": [
+    {
+     "address": "0x1404a0d90",
+     "kind": "client-decompile",
+     "note": "compare(comparison, the item instance's quality, objectId); no item fails",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a0d90"
+    },
     {
      "kind": "client-table",
      "note": "failure text: 'Item requirement not met'",
@@ -2370,22 +2379,15 @@
      "source": "Prerequisite.tbl"
     }
    ],
-   "hypotheses": [
-    {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 136"
-     ],
-     "statement": "The condition tests what the failure text names ('Item requirement not met'); which field (objectId or value) it compares, and how, is not known"
-    }
-   ],
-   "meaning": "Probably what the client's failure text says: 'Item requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The ItemQuality id of the item in context compared with `objectId`; `value` is not read.",
    "name": "Item136",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "None: the rows used by players are salvage objectives for excellent items (quality 4).",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/tradeskills/tradeskill_achievements_test.exs"
+   ]
   },
   "137": {
    "consumers": [
@@ -2811,8 +2813,23 @@
    "tests": []
   },
   "146": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite",
+    "BezgelorWorld.Progress.Engine"
+   ],
    "evidence": [
+    {
+     "address": "0x1404a0f90",
+     "kind": "client-decompile",
+     "note": "tier row = lookup(objectId); walks the tradeskill's tiers from the highest down for the first itemLevelMin <= the item's level; compare(comparison, its tier or 1, row.tier)",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404a0f90"
+    },
+    {
+     "address": "0x1404447ac",
+     "kind": "client-decompile",
+     "note": "the item's level is Item2 requiredLevel (1 when 0), or powerLevel when Item2 flags bit 0 is set",
+     "source": "WildStar64.exe 1.7.8.16042 FUN_1404447ac"
+    },
     {
      "kind": "client-table",
      "note": "failure text: 'Item tradeskill level requirement not met'",
@@ -2834,22 +2851,15 @@
      "source": "Prerequisite.tbl"
     }
    ],
-   "hypotheses": [
-    {
-     "confidence": "low",
-     "counter_evidence": [],
-     "evidence": [
-      "PrerequisiteType.tbl 146"
-     ],
-     "statement": "The condition tests what the failure text names ('Item tradeskill level requirement not met'); which field (objectId or value) it compares, and how, is not known"
-    }
-   ],
-   "meaning": "Probably what the client's failure text says: 'Item tradeskill level requirement not met'.",
+   "hypotheses": [],
+   "meaning": "The tier the item in context has in the tradeskill of TradeskillTier `objectId` (the highest tier whose itemLevelMin the item's level reaches, 1 below them all) compared with that row's tier; `value` is not read.",
    "name": "ItemTradeSkillLevel",
-   "next_experiment": "Decompile the client's per-type function named in the evidence to read what it compares.",
+   "next_experiment": "Salvage a piece whose required level is below 20 and whose power level is not, in the client, and see whether its objective for the second tier counts it.",
    "special_cases": [],
-   "status": "hypothesis",
-   "tests": []
+   "status": "established",
+   "tests": [
+    "apps/bezgelor_world/test/tradeskills/tradeskill_achievements_test.exs"
+   ]
   },
   "147": {
    "consumers": [],

@@ -143,6 +143,43 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
       assert have(state, 1158) == 0
     end
 
+    # 1364: salvage 8 medium pieces of the Outfitter's second tier (TradeskillTier 16: item level 20), once
+    # an Outfitter. The level is the one the item asks of its wearer: 1675 has power level 20, but asks for 18.
+    @medium_20 17_412
+    @medium_18 1_675
+    @medium_20_excellent 8_896
+
+    test "an item counts for the tradeskill tier its level reaches" do
+      state = handle(state(), {:tradeskill_tiers, %{14 => 1}})
+      assert state |> handle({:salvage, @medium_20, 1}) |> have(1364) == 1
+      assert state |> handle({:salvage, @medium_18, 1}) |> have(1364) == 0
+      assert state |> handle({:salvage, 8_609, 1}) |> have(1364) == 0
+      assert state |> handle({:salvage, @medium_20, 8}) |> done?(1364)
+    end
+
+    # 9888 asks for no level and has flag 1: its power level, 21, is read.
+    test "an item with flag 1 counts by its power level" do
+      state = handle(state(), {:tradeskill_tiers, %{14 => 1}})
+      assert state |> handle({:salvage, 9_888, 1}) |> have(1364) == 1
+    end
+
+    # 1284: salvage 6 light pieces of the Tailor's first tier or above, which every level is
+    test "an item below every tier is of the first" do
+      state = handle(state(), {:tradeskill_tiers, %{21 => 1}})
+      assert state |> handle({:salvage, 1_452, 6}) |> done?(1284)
+    end
+
+    # 1365: salvage 3 excellent medium pieces of that tier; 1205: 3 excellent heavy pieces of power level 15
+    test "the objectives for excellent items count those alone" do
+      outfitter = handle(state(), {:tradeskill_tiers, %{14 => 1}})
+      assert outfitter |> handle({:salvage, @medium_20, 3}) |> have(1365) == 0
+      assert outfitter |> handle({:salvage, @medium_20_excellent, 3}) |> done?(1365)
+
+      armorer = handle(state(), {:tradeskill_tiers, %{12 => 1}})
+      assert armorer |> handle({:salvage, 8_609, 3}) |> have(1205) == 0
+      assert armorer |> handle({:salvage, 1_733, 3}) |> done?(1205)
+    end
+
     test "grants complete a counting achievement without bits" do
       {state, change} = Achievements.grant(state().achievements, 1198, @now)
       assert change.completed?
