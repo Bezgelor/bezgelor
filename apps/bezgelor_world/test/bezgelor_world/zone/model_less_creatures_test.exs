@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Zone.ModelLessCreaturesTest do
   @dominion 166
   @ellevar 22
   @celestion 51
+  @galeras 51
   @grimvault 1061
   @everstar 990
   @player 10
@@ -136,6 +137,16 @@ defmodule BezgelorWorld.Zone.ModelLessCreaturesTest do
       assert aggro(creature, @exile) == nil
       assert aggro(creature, @dominion) == nil
     end
+  end
+
+  # GitHub #4513: hit by an area ability beside hostile creatures, a wounded roan got up and fought.
+  test "a Wounded Galehorn Steer of Galeras lies still when it is hit" do
+    steer = captured(@galeras, 35_850)
+    # It has a fighting model, and is fair game to both factions.
+    assert model_info(35_850) != 0
+    refute CreatureCombat.combatant?(steer)
+    assert aggro(steer, @exile) == nil
+    assert aggro(steer, @dominion) == nil
   end
 
   # Owner decision, 2026-12-05: townsfolk stay passive. A unit of one side is friendly to its

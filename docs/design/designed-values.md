@@ -4524,7 +4524,8 @@ Within each area the most gameplay-relevant entries come first.
 - **Units that stay still** (passive list): corpses and "dead" units that are
   drawn with a fighting model (the Firestorm Scouts of Everstar Grove's
   Bloodbloom Vale among them), eggs, target dummies, holograms, parked vehicles,
-  a war drum and other things; also any corpse a quest uses. They never aggro,
+  a war drum and other things, the Wounded Galehorn Steers of Crosswind Fields that the challenge
+  Frantic Field Medicine has players heal (35850, #4513); also any corpse a quest uses. They never aggro,
   chase or swing, and can still be hit, used and killed; a scripted unit fights
   as its script says. The list is ours, read from the captured spawns and player
   reports. Where: `Zone.SceneProps.passive?/1`,
