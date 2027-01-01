@@ -12034,11 +12034,11 @@ first; everything after them is ours and gives way to any recording of the event
   which, Darkwitch Kulgha, an event brings.) A quest with its marker or its receiver there is withheld while a required step
   names units and none of them stands (for a checklist step: fewer than its count), or while nobody who takes the quest
   stands and it is not handed in by communicator. A step that something else does (a challenge) wants no unit. There is no
-  list: a quest comes back by itself once its units are placed. Withheld on 2026-12-23: A Scroll Too Far, The
-  Flow of Power, Priming the Pillar (10031, 10412, 10413; 10422 to 10424), the chain from The Secret of
+  list: a quest comes back by itself once its units are placed. Withheld on 2027-01-01: A Scroll Too Far, The
+  Flow of Power (10031, 10412; 10422, 10423), the chain from The Secret of
   Shiverskull Tower to The Vault of the Archon (10433 to 10439, 10440 to 10445), Expedition: Arcterra (10470) and
   OPERATION: White Storm (10471). Handed out: An Invitation to Arcterra, Venture into Arcterra!, Forging Ahead, Clues in
-  the Ice, and as zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
+  the Ice, Priming the Pillar (10413, 10424; it follows The Flow of Power), and as zone tasks Tundra Tyrants, A Frozen Frontier, Spirited Snowdrift Sprint and A Chilling Challenge; the last two rest on
   the one challenge that needs no unit, Diabolic Drift Dash (1134). A quest already in the log stays and can be abandoned.
   Not asked for any other world: elsewhere scripts, spells and instances bring units too, and a missing one is a fault to
   repair. Where: `Quest.UncountedSteps.unplaced/1`; `uncounted_steps_test.exs` holds the answer for each of the 61
@@ -14913,9 +14913,10 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     units on props of a building's own file are. No size is sent, though the terminals' panels are 1.5 to 2.3 times the
     model: 1,361 captured units of `modelScale` 1.0 stand on props of another size, which reads as the client drawing the
     prop at its own. One terminal's panel (51252) leans by 5 degrees; the unit is sent upright.
-  - Not placed: the Soulfrost Focus 71326 and the Iceblood Soulstone 72373, each on its prop. The client offers them to
-    everyone from level 48 and 47, and here nothing would follow: the public event of the Focus (817) is not built, and the
-    challenge of the Soulstone (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
+  - The Soulfrost Focus 71326 stands on its prop since its public event is built (817; "Public events" below), with the two Soul
+    Siphons 71327 and the Pillar 72536, each on the prop of its model beside its marker.
+  - Not placed: the Iceblood Soulstone 72373, on its prop. The client offers it to everyone from level 47, and here nothing
+    would follow: its challenge (1134) starts when a player walks up to it. The HOLOCUBE 72286 has a marker and no prop.
   Tests: `quest/level_50_quest_units_test.exs` plays both sides of Clues in the Ice to the hand-in, across a new login and
   with two players. Not yet looked at in a client. Status: derived.
 - **Twenty citizens of Thayd of our own design (#1291):** the people of Shade's Eve stood in Thayd all year, for the captures have them. Without
@@ -20821,6 +20822,22 @@ it is designed.
   (type 24) and WorldZone 4427. The server runs no world phases, so the phase counts as held for this one prerequisite, and
   the zone is asked; unread, the buff was gone on the next tick. Where: `Spell.Prerequisite` `@checked_in_phase`. Status:
   designed.
+- **The Pillar of Kel Havik (event 817, Arcterra) is started at the Soulfrost Focus** (2027-01-01, `Scripts.PillarOfKelHavik`).
+  The client gives the five objectives with their texts, counts and markers, the units of four of them, the start (Creature2
+  71326, Spell4 81765 "PE817 - Activating", from level 48) and that the Focus cannot be used during the run (prerequisite
+  38224) nor while "The Pillar of Kel Havik in Arcterra has been stabilized for now..." (objective 5019 of event 851, 15
+  minutes) is active (38686). Status of these: derived. Ours, status guess:
+  - the order: the Pillar powers on (5135, 25 s), the Restless Echoes (4959, 25), the Iceblood witches (4928), the two Soul
+    Siphons (4958), the Soulfrost Phantasm (4929, whose flag completes the event);
+  - thirty echoes for the 25, five packs of six (one pack for each of the group's five creatures, 5 m wide), 24 m round
+    WorldLocation2 53047, whose radius is 38.8 m; they do not come back during a run;
+  - Darkseer Nar 71250 on WorldLocation2 50543 and Darkmatron Morlagh 71251 on 50544: the two markers are the client's, which
+    witch has which is not said;
+  - the area of 120 m, since the Siphons lie 99 m from the event's own place (WorldLocation2 50333);
+  - event 851 follows a run that was won, for the players at the Pillar, and ends without a result; its other objectives
+    belong to other events of Arcterra and stay closed. A run that everybody left is followed by no rest;
+  - which Siphon has which bit of the checklist.
+  Where: `public_event_definitions.json` (817, 851), `designed_scenery.json`. Not compared with a recording.
 
 ### The Bargain Basement station
 

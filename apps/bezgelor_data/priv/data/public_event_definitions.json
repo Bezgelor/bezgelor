@@ -443,6 +443,42 @@
       }
     },
     {
+      "id": 817,
+      "name": "The Pillar of Kel Havik (Arcterra)",
+      "provenance": "guess",
+      "basis": "derived: the five objectives with their texts, the 25 s of \"The Pillar of Kel Havik is Powering On\" (5135), the 25 Restless Echoes of target group 14071 (4959) round its WorldLocation2 53047, the two Soul Siphons of target group 14070 (4958), the Soulfrost Phantasm at WorldLocation2 53048 (4929, which completes the event), the two Iceblood witches by their Creature2 rows (\"Pillar Witch 1\" and \"2\", PE817), and the start at the Soulfrost Focus (71326, Spell4 81765 \"PE817 - Activating\"; quest step 21132); guesses: the order of the steps, the witches on the two pods with a marker each (WorldLocation2 50543 and 50544) once the echoes are dispatched, five packs of six echoes, and the area, wide enough for both Siphons (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "script"},
+      "anchor": [-429.01, -969.09, -981.93],
+      "radius": 120,
+      "objective_spawns": {
+        "4959": [
+          {"creature_id": 71241, "count": 6, "radius": 5, "offset": [21.95, 1.67, 22.17]},
+          {"creature_id": 71242, "count": 6, "radius": 5, "offset": [39.32, 1.67, 44.4]},
+          {"creature_id": 71243, "count": 6, "radius": 5, "offset": [23.54, 1.67, 67.79]},
+          {"creature_id": 71244, "count": 6, "radius": 5, "offset": [-3.58, 1.67, 60.02]},
+          {"creature_id": 71245, "count": 6, "radius": 5, "offset": [-4.57, 1.67, 31.82]}
+        ],
+        "4928": [
+          {"creature_id": 71250, "count": 1, "offset": [-22.17, 1.23, 24.78]},
+          {"creature_id": 71251, "count": 1, "offset": [30.53, 0.94, 5.3]}
+        ],
+        "4929": [{"creature_id": 71284, "count": 1, "offset": [14.92, 1.63, 42.66]}]
+      },
+      "sequence": [[5135], [4959], [4928], [4958], [4929]]
+    },
+    {
+      "id": 851,
+      "name": "The Pillar of Kel Havik has been stabilized (Arcterra)",
+      "provenance": "guess",
+      "basis": "derived: \"The Pillar of Kel Havik in Arcterra has been stabilized for now...\" (5019) with its 15 minutes and its WorldLocation2 50333, and that the Soulfrost Focus (71326) cannot be used while it is active (Creature2 prerequisite 38686); guesses: it follows a run of the Pillar of Kel Havik (817) that was won, it is shown to the players at the Pillar alone, and it ends without a result. The other objectives of this event are the rests and the sightings of other events of Arcterra and do not open (docs/design/designed-values.md, Public events)",
+      "start": {"kind": "script"},
+      "anchor": [-429.01, -969.09, -981.93],
+      "radius": 120,
+      "no_reward": true,
+      "script_activates": [5010, 5012, 5138],
+      "sequence": [[5019]]
+    },
+    {
       "id": 448,
       "name": "The Strain (Straining to be Heard, world 2189)",
       "provenance": "guess",

@@ -18243,6 +18243,116 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 71326,
+   "entity_type": 10,
+   "position": [
+    -422.472,
+    -969.092,
+    -960.625
+   ],
+   "rotation": [
+    -2.7822,
+    0.0,
+    0.0
+   ],
+   "area_id": 4769,
+   "display_info": 38122,
+   "active_prop_id": 7089816,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10413,
+   "role": "activate",
+   "basis": "Priming the Pillar (10413 Exile, 10424 Dominion), objectives 21132 and 21112 'Activate the Soulfrost Focus', and the start of the public event The Pillar of Kel Havik (817): Creature2 71326 on the one prop of its display's model at the Pillar (PRP_Osun_Pylon_Snow_000), at WorldLocation2 50559 and 51284. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 71327,
+   "entity_type": 10,
+   "position": [
+    -466.301,
+    -968.586,
+    -890.276
+   ],
+   "rotation": [
+    -0.7969,
+    0.0,
+    0.0
+   ],
+   "area_id": 4769,
+   "display_info": 38127,
+   "active_prop_id": 7048852,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10413,
+   "role": "activate",
+   "quest_checklist_idx": 0,
+   "basis": "The public event The Pillar of Kel Havik (817), objective 4958 'Power the Soul Siphons' (two of them): Creature2 71327 on the prop of its display's model (PRP_Osun_Fountain_Small_Snow_000, which stands twice at the Pillar) beside WorldLocation2 50561. Its conditions ask for the unit's own bit in that objective, so the two have the indices 0 and 1; which has which is a guess. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 71327,
+   "entity_type": 10,
+   "position": [
+    -342.454,
+    -968.806,
+    -936.954
+   ],
+   "rotation": [
+    1.5156,
+    0.0,
+    0.0
+   ],
+   "area_id": 4769,
+   "display_info": 38127,
+   "active_prop_id": 7048854,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10413,
+   "role": "activate",
+   "quest_checklist_idx": 1,
+   "basis": "The public event The Pillar of Kel Havik (817), objective 4958 'Power the Soul Siphons' (two of them): Creature2 71327 on the prop of its display's model (PRP_Osun_Fountain_Small_Snow_000, which stands twice at the Pillar) beside WorldLocation2 50560. Its conditions ask for the unit's own bit in that objective, so the two have the indices 0 and 1; which has which is a guess. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72536,
+   "entity_type": 10,
+   "position": [
+    -436.575,
+    -968.879,
+    -998.164
+   ],
+   "rotation": [
+    -2.7822,
+    0.0,
+    0.0
+   ],
+   "area_id": 4769,
+   "display_info": 38128,
+   "active_prop_id": 6881833,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 10413,
+   "role": "scenery",
+   "basis": "The Pillar of the public event The Pillar of Kel Havik (817): Creature2 72536, whose look changes while the event runs and while the Pillar is stabilized (prerequisite 40134), on the prop of its display's model (PRP_Osun_Fountain_Large_Snow_000) at WorldLocation2 51283. Place and yaw are the prop's in the client's map. Arcterra has no capture.",
+   "provenance": "derived"
   }
  ]
 }
