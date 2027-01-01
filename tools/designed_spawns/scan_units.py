@@ -10,6 +10,29 @@ of 1693 sit above the floor, on the sides of their pipes, and have a facing.
 """
 
 SCAN_UNITS = {
+    # "ARCHAEOLOGY: Eldan Enigma" (Levian Bay; GitHub #3807) counts six Eldan Signal Relays; the capture has two, both on
+    # relays of the client's map (prp_playerpaths_scientist_commstation_000). The archive saw twelve more: eight on other
+    # relays of the map, and four in Security Hub Sigma, in pairs to the left and right of its axis, on a bare floor.
+    1365: (1387, [
+        (26756, 'Datacube creature 4142', 'reference', [  # Security Hub Sigma
+            ((-1645.097, -1060.464, -5880.327), -0.816, 4011500607252, None, 1310),
+            ((-1566.163, -1060.464, -5956.192), 2.4274, 4032975443732, None, 1310),
+            ((-1841.500, -1045.190, -5836.500), 0.0, None, None, 1310),
+            ((-1693.500, -1045.190, -5837.500), 0.0, None, None, 1310),
+            ((-1809.500, -1053.490, -6068.500), 0.0, None, None, 1310),
+            ((-1723.500, -1053.490, -6068.500), 0.0, None, None, 1310),
+        ]),
+        (26756, 'Datacube creature 9915', 'reference', [  # Theta
+            ((-1833.365, -954.818, -6270.076), -2.7748, 18159122880277, None, 1346),
+            ((-1859.905, -953.763, -6182.466), -2.7748, 18189187651349, None, 1346),
+            ((-1921.953, -967.339, -6287.692), -2.4216, 18193482618645, None, 1346),
+        ]),
+        (26756, 'Datacube creatures 4152 and 23782', 'reference', [  # the Elder Vault
+            ((-2759.146, -1324.567, -5920.069), -1.4959, 3783867314128, None, 1306),
+            ((-2756.755, -1324.567, -5988.350), -1.4959, 4054450253776, None, 1306),
+            ((-2667.145, -1324.567, -5987.408), 1.6362, 4067335155664, None, 1306),
+        ]),
+    ]),
     # "ARCHAEOLOGY: Forgotten Filtration" (Ellevar): the Rusty Valves; the capture has the frame. The archive's square
     # metres lie on the sides of three pipes, and a recording (youtube.com/watch?v=gfuqSdXShMw, 2014) shows the valves
     # there, 0:48 to 2:00, with the frame at 2:28 as the fourth and last target of the finished mission.

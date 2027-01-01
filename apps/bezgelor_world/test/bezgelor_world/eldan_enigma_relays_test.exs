@@ -8,6 +8,9 @@ defmodule BezgelorWorld.EldanEnigmaRelaysTest do
   map area is WorldLocation2 19383 (Security Hub Sigma, radius 220). The capture never saw that
   area (no creature of it stands there) and holds only the two relays (Creature2 26756) on its
   edge, so every player stopped at two of six (33%).
+
+  The relays stand where the Jabbithole archive saw them, most of them on a relay of the client's map. Four once stood
+  round the middle of the area, one of them inside the machine there, out of a scanbot's reach (#3807).
   """
   use ExUnit.Case, async: true
 
@@ -52,6 +55,37 @@ defmodule BezgelorWorld.EldanEnigmaRelaysTest do
 
     assert length(relays) >= needed,
            "#{length(relays)} relays stand in the mission's area, #{needed} needed"
+  end
+
+  test "no relay stands in or round the machine in the middle of the hub" do
+    {:ok, wl} = Store.get_world_location(PathData.mission(@eldan_enigma).worldLocation2Id00)
+
+    for p <- relays_in_area() do
+      assert dist(to_tuple(p), {wl.position0, wl.position1, wl.position2}) > 50.0,
+             "a relay at #{inspect(p)}"
+    end
+  end
+
+  # The relays of the client's map (prp_playerpaths_scientist_commstation_000) where players saw one, by prop id.
+  test "the relays of the client's map are units" do
+    props = [
+      4_011_500_607_252,
+      4_032_975_443_732,
+      18_159_122_880_277,
+      18_189_187_651_349,
+      18_193_482_618_645,
+      3_783_867_314_128,
+      4_054_450_253_776,
+      4_067_335_155_664
+    ]
+
+    bound =
+      for s <- DesignedSpawns.for_world(1387),
+          s.creature_id == @relay,
+          prop = s[:active_prop_id],
+          do: prop
+
+    assert Enum.sort(bound) == Enum.sort(props)
   end
 
   test "no two relays stand within a metre of each other" do

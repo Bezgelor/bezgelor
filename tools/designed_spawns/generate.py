@@ -72,7 +72,7 @@ where the quest says they are, from the client's own tables:
   * the unit a quest holdout is started with (designed_quest_holdouts.json, `start` use or
     talk): the record's place, else the step's first map marker (Brawn and Brains 9183);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
-    its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
+    its scan targets topped up on that area to the checklist's count, unless SCAN_UNITS has their places;
   * the units of an objective that are props of the client's map where Jabbithole's users saw them
     (SIGHTED_QUEST_PROPS: the Primal Storm Emitters of 6576), provenance reference;
   * units of an activation or kill objective the captures have too few of, where the archive saw them
@@ -3703,13 +3703,14 @@ def main():
     # the capture's density says nothing, and, as for a kill objective in an unseen area, the mission's targets are
     # topped up on its area until `count` of them stand in it: the targets the capture saw in the area first, else
     # the ones Jabbithole recorded for the mission (scan_targets_reference.json). Eldan Enigma (1365, #1018): two
-    # Eldan Signal Relays on the edge of Security Hub Sigma (WorldLocation2 19383), six counted.
+    # Eldan Signal Relays on the edge of Security Hub Sigma (WorldLocation2 19383), six counted. A mission whose places
+    # the archive has (SCAN_UNITS, and Eldan Enigma since #3807) is left to them: the area's ring runs through walls.
     scan_missions = json.load(open(DATA + 'path_mission_targets.json')).get('scans', {})
     scan_reference = json.load(open(DATA + 'scan_targets_reference.json')).get('missions', {})
     creature_info = {r['ID']: r for r in load('PathScientistCreatureInfo.json')}
     for mid in sorted(path_mission_rows):
         m = path_mission_rows[mid]
-        if m['pathMissionTypeEnum'] != 14:
+        if m['pathMissionTypeEnum'] != 14 or mid in SCAN_UNITS:
             continue
         episode = path_episodes.get(m.get('pathEpisodeId'))
         if not episode or sweep_zone_family(episode.get('worldZoneId') or 0) is None:
