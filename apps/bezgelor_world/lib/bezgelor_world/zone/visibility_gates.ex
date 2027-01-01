@@ -601,7 +601,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # Exile Battle Standards of "Striking Morale", the Flank Point Arrow of "Gates of Fire" and the Psi-Pository Deployment
   # Target of "Rocket Surgery", and the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", and the bombs on the
   # Power Drills of "Wield the Lightning" (`Quest.RiggedDrills`).
-  @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827, 54_696, 52_686, 51_030, 51_319, 54_651]
+  @whole_gates [
+    39_841,
+    39_904,
+    17_867,
+    21_790,
+    21_791,
+    21_827,
+    54_696,
+    52_686,
+    51_030,
+    51_319,
+    54_651
+  ]
 
   # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the
   # Resistance Tents' (30054, 10684) and the plague victims' (25274, 8521).
