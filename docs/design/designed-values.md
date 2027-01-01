@@ -9458,6 +9458,13 @@ first; everything after them is ours and gives way to any recording of the event
   every sub-zone change. Basis: the dev log; retail's scripted trigger is not
   known (guess for "once"). Where: `zone/player_quests.ex` (`zone_entered/4`,
   `:rung_calls`). Status: guess; tune if retail rang calls again.
+- **Communicator: a missed call is answered as if from the zone where it rang** (2026-12-31, GitHub #4164). Two quests ask
+  for a player in the very zone in which their call rings: "Check on Windward Notch" (5136, Prerequisite 7228: in Windward
+  Notch, or "Calling the Arkship" done) and "A Hidden Threat" (4969, 6792). Who answered the call after walking on was
+  refused, without a word. For a Mentioned quest the Prerequisite may now also be met with the player in the WorldZone of a
+  call that delivers it; everything else it asks for still holds. Basis: the client checks the place when it shows the call;
+  what retail did with a late answer is not known. Where: `zone/player_quests.ex` (`accept_ctx/3`),
+  `Communicator.zones_rung/1`. Status: designed.
 - **Communicator: a world entry holds the zone's calls as an in-world teleport does** (2026-12-11). Since
   1.2.1 the zone rings its server-started calls while ClientEnteredWorld is handled
   (`WorldZone.entry_complete/1`), before the client has settled in; a player's Datachron reported "Lua event

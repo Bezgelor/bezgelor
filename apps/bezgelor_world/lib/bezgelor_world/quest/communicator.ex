@@ -70,6 +70,11 @@ defmodule BezgelorWorld.Quest.Communicator do
   @spec delivering(non_neg_integer()) :: [map()]
   def delivering(quest_id), do: Map.get(index().delivers, quest_id, [])
 
+  @doc "The WorldZones in which the calls that deliver `quest_id` ring (those of rows that name one)."
+  @spec zones_rung(non_neg_integer()) :: [non_neg_integer()]
+  def zones_rung(quest_id),
+    do: for(m <- delivering(quest_id), zone = f(m, :worldZoneId), zone != 0, uniq: true, do: zone)
+
   @doc "Whether a communicator call delivers `quest_id` (NexusForever `IsQuestMentioned`)."
   @spec delivered?(non_neg_integer()) :: boolean()
   def delivered?(quest_id), do: delivering(quest_id) != []
