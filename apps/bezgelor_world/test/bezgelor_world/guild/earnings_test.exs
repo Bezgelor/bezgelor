@@ -407,6 +407,24 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       assert elder_points(a) == 2 * @capped_kill
     end
 
+    test "a level 50's kill drops OmniBits for each credited player, one drop a minute, and a grey one none", ctx do
+      [a, b] =
+        for n <- ~w(Ann Bob) do
+          {:ok, account} = BezgelorDb.Accounts.create_account("omni#{System.unique_integer([:positive])}@test.com", "password123")
+          Map.put(join(ctx, n, Map.put(@capped, :account_id, account.id)), :account_id, account.id)
+        end
+
+      group([a, b])
+      omnibits = fn -> for p <- [a, b], do: BezgelorWorld.Account.OmniBits.earned_this_week(p.account_id) end
+
+      kill(ctx, a, 1, 46)
+      assert omnibits.() == [0, 0]
+
+      kill(ctx, a, 2, 50)
+      assert omnibits.() == [1, 1]
+      for name <- ~w(Ann Bob), do: assert_receive({:sent, ^name, :server_account_currency_grant, _})
+    end
+
     test "a level 50 gets no Elder Points from a grey creature, and a level 49 none at all", ctx do
       [a, b] = [join(ctx, "Ann", @capped), join(ctx, "Bob", %{level: 49, total_xp: 24_000_000})]
       kill(ctx, a, 1, 46)

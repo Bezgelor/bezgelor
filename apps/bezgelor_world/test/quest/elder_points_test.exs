@@ -48,9 +48,10 @@ defmodule BezgelorWorld.Quest.ElderPointsTest do
   alias BezgelorCore.WallClock
   alias BezgelorData.Store
   alias BezgelorDb.{Characters, Inventory, Quests, Repo}
-  alias BezgelorDb.Schema.Character
+  alias BezgelorDb.Schema.{AccountCurrencyTransaction, Character}
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.CharacterSelectHandler
+  alias BezgelorWorld.Account.OmniBits
   alias BezgelorWorld.ElderPoints
   alias BezgelorWorld.Quest.{DbStore, ElderPointsStore, QuestLog}
   alias BezgelorWorld.Zone.{InstanceSupervisor, PlayerQuests}
@@ -280,6 +281,52 @@ defmodule BezgelorWorld.Quest.ElderPointsTest do
     PlayerQuests.grant_xp(me, 1_000, @kill)
     assert balance(ctx.id) == %{points: 0, weekly: ctx.limit}
     refute_receive {:"$gen_cast", _}, 50
+  end
+
+  describe "OmniBits at level 50" do
+    setup ctx do
+      me = info(ctx.id, %{account_id: ctx.account.id})
+      {:ok, me: me, omnibits: fn -> OmniBits.earned_this_week(ctx.account.id) end}
+    end
+
+    test "drop from a kill, by its worth, in a zone that scales the player down too", ctx do
+      assert {_me, []} = PlayerQuests.kill_elder_points(ctx.me, 0)
+      assert ctx.omnibits.() == 0
+
+      {me, out} = PlayerQuests.kill_elder_points(ctx.me, 1_000)
+      assert me == ctx.me
+      assert hd(names(out)) == :server_account_currency_grant
+      assert ctx.omnibits.() == 1
+
+      minute_later(ctx.account.id)
+      {_me, out} = PlayerQuests.grant_xp(ctx.me, 1_000, @kill)
+      assert :server_account_currency_grant in names(out)
+      assert ctx.omnibits.() == 2
+    end
+
+    test "drop past the weekly limit of Elder Points, and stop at their own", ctx do
+      set_week(ctx.id, ctx.limit)
+      PlayerQuests.kill_elder_points(ctx.me, 1_000)
+      assert balance(ctx.id).weekly == ctx.limit
+      assert ctx.omnibits.() == 1
+
+      {:ok, _} = BezgelorDb.AccountCurrencies.add(ctx.account.id, 6, 119, "experience")
+      minute_later(ctx.account.id)
+      assert {_me, []} = PlayerQuests.kill_elder_points(ctx.me, 1_000)
+      assert ctx.omnibits.() == 120
+    end
+
+    test "do not come from a quest or a GM", ctx do
+      for reason <- [@quest_reason, @cheat], do: PlayerQuests.grant_xp(ctx.me, 1_000, reason)
+      assert ctx.omnibits.() == 0
+    end
+  end
+
+  # The account's last drop of OmniBits was over a minute ago.
+  defp minute_later(account_id) do
+    past = DateTime.utc_now() |> DateTime.add(-61) |> DateTime.truncate(:second)
+    drops = from(t in AccountCurrencyTransaction, where: t.account_id == ^account_id)
+    Repo.update_all(drops, set: [inserted_at: past])
   end
 
   # A small real world without creature spawns.

@@ -36047,11 +36047,12 @@ tooltip's maximum is GameFormula 1251 x reward property 33 (client binary). Wher
 - **At most one drop a minute.** Basis: retail's one per 7 minutes comes from the wiki, not the client; a minute
   suits a small server (contributor's choice, accepted by the owner for 1.1.6). Where:
   `BezgelorWorld.Account.OmniBits:@cooldown_s`. Status: designed.
-- **Every creature kill that gives experience drops, inside the minute and the week's limit.** Basis: retail rolled
-  a chance (reward property 8 OmnibitDropChance, no value in the client tables); no source for the rate. Kills that
-  give no experience drop nothing: grey creatures, and every kill at level 50, where kills give Elder Points
-  instead. Where: `BezgelorWorld.Zone.PlayerQuests.grant_xp/3`. Status: designed (level 50: an
-  open question for the owner).
+- **Every creature kill that gives experience, or Elder Points at level 50, drops, inside the minute and the week's
+  limit.** Basis: retail rolled a chance (reward property 8 OmnibitDropChance, no value in the client tables); no source
+  for the rate. The client's text has OmniBits come "from normal world loot drops" and names no level, so level 50 has
+  the same limits as the others. The two weekly limits are apart: a kill past the limit of Elder Points still drops.
+  Grey creatures drop nothing. Where: `BezgelorWorld.Zone.PlayerQuests.grant_xp/3` and `kill_elder_points/2`.
+  Status: designed.
 - **The week is the server's weekly reset** (Wednesday 10:00 UTC, `config :bezgelor_world, :instance_reset`).
   Basis: no source for OmniBits' own reset. Where: `BezgelorWorld.Account.OmniBits.week_start/1`. Status: designed.
 - **Signature with the Cosmic drop rate drops 2 + 2 = 4.** Basis: retail's combination is not on record (the client

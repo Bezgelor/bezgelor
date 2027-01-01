@@ -2577,7 +2577,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   @max_level 50
   # ExpReason.Cheat: GM grants are not boosted.
   @xp_reason_cheat 1
-  # ExpReason.KillCreature: the only experience that drops OmniBits.
+  # ExpReason.KillCreature: the only experience, or Elder Points, that drops OmniBits.
   @xp_reason_kill_creature 2
 
   @doc """
@@ -2588,13 +2588,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   def grant_xp(info, amount, reason) do
     {info, out} = grant_experience(info, amount, reason)
 
-    if out != [] and reason == @xp_reason_kill_creature do
-      earned = BezgelorWorld.Account.OmniBits.earn(Map.get(info.character, :account_id), Map.get(info, :guid))
-      {info, out ++ Enum.map(earned, &player/1)}
-    else
-      {info, out}
-    end
+    # (by what the kill is worth, not by `out`: a level 50 player whom the zone scales down is told later)
+    if reason == @xp_reason_kill_creature, do: {info, out ++ omnibits(info, amount)}, else: {info, out}
   end
+
+  # The OmniBits of a kill worth `amount` experience or Elder Points: none when it is worth nothing. Past the
+  # weekly limit of Elder Points they still drop, up to their own.
+  defp omnibits(info, amount) when amount > 0 do
+    Map.get(info.character, :account_id)
+    |> BezgelorWorld.Account.OmniBits.earn(Map.get(info, :guid))
+    |> Enum.map(&player/1)
+  end
+
+  defp omnibits(_info, _amount), do: []
 
   @doc """
   Experience that counts for the guild's influence only: a kill by a player at the level cap
@@ -2609,13 +2615,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   The Elder Points of a kill by a player at the level cap (`KillExperience.for_elder_points/4`), with the
-  bonuses to experience. They are saved behind the fight, and the client is told once they are.
+  bonuses to experience. They are saved behind the fight, and the client is told once they are. With them
+  the OmniBits the kill drops, as in `grant_xp/3`.
   """
   @spec kill_elder_points(map(), non_neg_integer()) :: {map(), outbound()}
   def kill_elder_points(info, amount) do
     level = Map.get(info.character, :level) || 1
     amount = with_bonus(info, amount, @xp_reason_kill_creature)
-    {info, earn_elder_points(info, level, amount, @xp_reason_kill_creature)}
+    {info, earn_elder_points(info, level, amount, @xp_reason_kill_creature) ++ omnibits(info, amount)}
   end
 
   # The XP bonus of an entitlement buff (2-Step Verification: +5%), except for GM grants
