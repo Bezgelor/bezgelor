@@ -373,6 +373,24 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert nearest < 100.0, "the Xenobreeder stands #{round(nearest)} m from the nearest egg"
   end
 
+  test "Godwood Ascension (6979): a Darkwhisper Alchemist stands at each Alchemist's Fire before the gate (GitHub #4406)" do
+    units = DesignedSpawns.for_world(51)
+    fires = Enum.filter(units, &(&1.creature_id == 52_872))
+    alchemists = Enum.filter(units, &(&1.creature_id == 52_886))
+    assert length(fires) == 2
+    assert length(alchemists) == 2
+
+    for %{position: [fx, _, fz] = fire} <- fires do
+      assert [%{position: [x, _, z], rotation: [yaw | _]} = alchemist] =
+               Enum.filter(alchemists, &(distance(&1.position, fire) < 3.0))
+
+      # (forward is -Z at yaw 0)
+      assert_in_delta yaw, :math.atan2(x - fx, z - fz), 0.01
+      assert %{faction1: 171, entity_type: 0} = alchemist
+      assert alchemist.display_info > 0
+    end
+  end
+
   test "the zone spawns them with the captured creatures" do
     {_count, cs} = Creatures.load_spawns(Creatures.new(426), [])
 
