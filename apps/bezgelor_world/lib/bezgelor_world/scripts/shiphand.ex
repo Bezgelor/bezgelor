@@ -31,6 +31,9 @@ defmodule BezgelorWorld.Scripts.Shiphand do
       the root is a crowd control, which a player's cast on themselves does not land, `Spell.AuraEffects`);
     * `phase_activates` - `%{"4" => [%{event, objective}]}`: objectives a phase activates (an optional objective that is not one of the
       event's `bonus` ones from the start: Fragment Zero's Cargo Crates come when the first wing is done);
+    * `phase_finds` - `%{"1" => [%{creature, sites, activate: %{event, objective}, difficulty}]}`: when a phase begins one unit of
+      `creature` stands at one of `sites`, drawn for each run, and the objective to find it opens; with `difficulty` only at that
+      one (Fragment Zero's Black Box, on veteran);
     * `objective_activates` - `[%{on: %{event, objective, status}, activate: [%{event, objective}]}]`: objectives another
       objective's status activates (Fragment Zero's wings' optional objectives show once the group is inside the wing);
     * `join_auras` - `[spell]`: a player who joins gets them (Fragment Zero's low gravity);
@@ -1094,7 +1097,22 @@ defmodule BezgelorWorld.Scripts.Shiphand do
          []) ++
       for(spell <- cfg["phase_auras"][key] || [], do: {:apply_aura, :players, spell}) ++
       traps(cfg["phase_traps"][key] || [], ctx) ++
-      for(a <- cfg["phase_activates"][key] || [], do: {:public_event, :activate, a["event"], a["objective"]})
+      for(a <- cfg["phase_activates"][key] || [], do: {:public_event, :activate, a["event"], a["objective"]}) ++
+      finds(cfg["phase_finds"][key] || [], world, ctx)
+  end
+
+  # What the group has to find: one unit at one of its sites, and the objective that asks for it.
+  defp finds(finds, world, ctx) do
+    difficulty = difficulty(ctx)
+
+    for f <- finds,
+        f["difficulty"] in [nil, to_string(difficulty)],
+        action <- [
+          {:spawn, creature(f["creature"], difficulty), position(Enum.random(f["sites"])),
+           spawn_opts(ctx, world, f, :find)},
+          {:public_event, :activate, f["activate"]["event"], f["activate"]["objective"]}
+        ],
+        do: action
   end
 
   # A trap unit at each live player, which casts its spell at that player and goes after `linger_ms`.

@@ -28928,6 +28928,10 @@ how the steps are ordered where the tables do not say, every wave size and caden
   as 35940 of Rage Logic's "Transport to Nexus") and its portal row are the client's. Guess: no spawn of it survives, so it stands at (9859.7, -766.0, -5832.5), 4 m from Captain Hugo's place at the
   ship (WorldLocation2 48683), where report 2162 stood; that it appears at the end rather than from the start. Where: `fragment-zero.json` (`entrances` exit_portal, `shiphand.exit`),
   `Scripts.Shiphand.exit_ship/1`. Switch: `config :bezgelor_world, fragment_zero_exit: false` (or `FRAGMENT_ZERO_EXIT=false`) puts none up; default on. Status: guess, to try in a client.
+- **Fragment Zero on veteran: one Black Box (Creature2 69834, objective 4693) stands at one of three places, drawn for each run, from the first step on the surface (phase 1); the step counts for no medal.**
+  Basis: reference (the three places: the archived Jabbithole page of the Black Box, x, z 9979,-6229, 9791,-6227 and 10002,-5988), derived (veteran only: its visibility prerequisite 14893, Difficulty equal 1; the
+  first place's height: WorldLocation2 49526; the other two heights: the client's ground there, within 0.8 m of the nearest retail sighting of anything; no medal: the objective's category is the mission's own, not optional), guess (one of the three
+  rather than all, and from when). Where: `fragment-zero.json` `shiphand.phase_finds`, `Scripts.Shiphand.phase/3`. Status: guess.
 - **Shiphands have no lockout and scale with the group by the engine's existing rules.** Basis: reference (the Shiphand Missions wiki page: "repeatable", "scale depending on how many players"). Status: reference.
 - **Rewards are the public events' (XP, credits and a gear item by medal tier, `PublicEvent.Rewards`); no shiphand reward table is known.** Basis: none survives. Status: guess (inherited).
 

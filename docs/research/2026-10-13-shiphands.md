@@ -52,8 +52,8 @@ Optional: the Skeech hordes, ten cargo crates, the two lost recordings, 30 Xenob
 Level 2: Fragment Zero's low gravity and space helmet on every player; the ambush root (6 s); eggs let hatchlings out; the surface refills while the hordes are the goal; Hugo's escort run with Escape Skeech
 at four anchors; the Skeech's ability kits (Shaman, Fighter, Berserker, Exploder, Trapper); the five bosses' archived abilities and health (3,012 for a prototype or Matron at level 6; the veteran 86,744 to 117,596).
 
-Not built: the veteran objectives (Black Box, the 50 to 250 horde counts, 100 crates), the Pell cinematics, the forcefield doors and the Gronyx wing's security beams, Life-Overseer's Boon, the speed,
-regeneration, absorption and critical buffs.
+The veteran Black Box (objective 4693, Creature2 69834) stands at one of the three places its archived Jabbithole page shows. Not built, for want of a source: the counts of 50 to 250 Skeech and 100 crates
+(nothing says when or at which difficulty they open), the forcefield doors (no place known), the Pell cinematics, Life-Overseer's Boon, the speed, regeneration, absorption and critical buffs.
 
 ### Infestation (Level 2)
 

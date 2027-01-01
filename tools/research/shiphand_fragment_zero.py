@@ -198,6 +198,7 @@ CREDIT = {
     4445: {'activate': [67961]},
     4641: {'interact': [68886]},
     4642: {'interact': [68854]},
+    4693: {'activate': [69834]},
 }
 PHASE_ON = [{'phase': 1, 'on': 'active:4422'}, {'phase': 2, 'on': 'active:4425'}, {'phase': 3, 'on': 'active:4426'}, {'phase': 4, 'on': 'active:4429'},
             {'phase': 5, 'on': 'active:4430'}, {'phase': 6, 'on': 'active:4641'}, {'phase': 7, 'on': 'active:4447'},
@@ -205,9 +206,9 @@ PHASE_ON = [{'phase': 1, 'on': 'active:4422'}, {'phase': 2, 'on': 'active:4425'}
 b.definition = definition(
     EV, 'They Came from Fragment Zero! (shiphand, world 3180)',
     'designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids '
-    '(Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts ("continue the search", then "search for Captain Hugo": the last wing is the Creche) (guess); the order of '
+    '(Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (the last search, for Captain Hugo, is in the Creche) (guess); the order of '
     'the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective '
-    'and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)',
+    'and the 30 minute timer 4690 (4584-4586, 4684 and 4686 are not built: the notes of the instance document; the Black Box 4693 is a step of its own on veteran and counts for no medal)',
     SEQ, CREDIT, PHASE_ON,
     bonus=[4416, 4690], hold=[],
     enter=[4397, 4421, 4420, 4430, 4443, 4447],
@@ -258,6 +259,10 @@ b.extra['shiphand'] = {
     'join_auras': [77905, 78215],
     'phase_traps': {'2': [{'creature': 68969, 'spell': 76786, 'linger_ms': 6500, 'lift': 3.0}]},
     'phase_activates': {'4': [{'event': EV, 'objective': 4431}]},
+    'phase_finds': {'1': [{
+        'creature': 69834, 'difficulty': V, 'sites': [[9979.95, -740.11, -6229.49], [9791.0, -769.44, -6227.0], [10002.0, -762.25, -5988.0]],
+        'activate': {'event': EV, 'objective': 4693}, 'provenance': 'guess',
+        'basis': 'Objective 4693 (type 22, virtual item 1190, count 1) and Creature2 69834 "The Came From Fragment Zero! - Black Box - Veteran Objective" (activate spell 1817, 2 s; its visibility prerequisite 14893 is the instance difficulty Veteran, so only a veteran group sees it; its anim state prerequisite 36910 is objective 4693 active) (derived). The three sites are the three places where the Jabbithole archive saw it (its Black Box page, npcs/black-box-277: x, z 9979,-6229; 9791,-6227; 10002,-5988) (reference); the first is also WorldLocation2 49526, whose height it has (derived); the page gives no height, so the other two have the height of the client\'s ground there, 0.1 and 0.8 m from the nearest retail sighting of anything, a W-672 Crawler 2.8 m and a Cargo Crate 3.2 m away (derived). That one box stands at one of the three, drawn for each run, and that it stands from the first step on are guesses'}]},
     'objective_activates': [
         {'on': {'event': EV, 'objective': 4421, 'status': 'succeeded'}, 'activate': [{'event': EV, 'objective': 4448}, {'event': EV, 'objective': 4632}]},
         {'on': {'event': EV, 'objective': 4420, 'status': 'active'}, 'activate': [{'event': EV, 'objective': 4635}]}],
@@ -288,11 +293,11 @@ b.extra['shiphand'] = {
                   'the wait is designed (docs/design/designed-values.md, Shiphands), not from retail'),
     },
     'provenance': 'guess',
-    'basis': ('Fragment Zero\'s low gravity ("Fragment Zero\'s gravity is significantly lower than that of Nexus": Spell4 77905 tooltip, derived) and Space Helmet (78215) are put on every player who joins; the Skeech ambush "You have stumbled into a trap!" '
+    'basis': ('Fragment Zero\'s low gravity (Spell4 77905, derived from its tooltip) and Space Helmet (78215) are put on every player who joins; the Skeech ambush '
               'roots the group for 6 s (Spell4 76786, derived): a Creature2 68969 "Fragment Zero Bone Trap - Skeech Ambush" (derived) appears at each player when the ambush phase begins and casts it, '
               'as the retail video shows (https://youtu.be/bHhX3veSBsM?t=103); the optional objective 4431 "Collect Cargo Crates" and its ten crates come when the first wing is done '
-              '(phase 4, active:4429), not from the start (a player\'s recollection of retail: guess); so do the other optional objectives of the wings: 4448 "Discover the two lost recordings" and 4632 "Smash Xenobite Eggs" once the group is inside the Incubation Complex (4421 succeeded), '
-              '4635 "Deactivate Fragment Zero\'s automated defenses" once it is inside the Biomatics Chamber (when 4420 "Search for Crewmate Syrus" opens, beside it as in a retail screenshot) (a player\'s recollection of retail: guess); the rest of the block is described on each entry')}
+              '(phase 4, active:4429), not from the start (a player\'s recollection of retail: guess); so do the other optional objectives of the wings: 4448 (the recordings) and 4632 (the eggs) once the group is inside the Incubation Complex (4421 succeeded), '
+              '4635 (the defenses) once it is inside the Biomatics Chamber (when 4420 opens, beside it as in a retail screenshot) (a player\'s recollection of retail: guess); the rest of the block is described on each entry')}
 
 # The objectives' rings: the client's "Objective Ring - Shiphand Level 6" units, each shown while one trigger-volume objective is
 # active (its visibility prerequisite: Prerequisite type 118, Equal, value 1 = Active, on the objective). Each stands on its
@@ -1294,7 +1299,7 @@ b.trash = [
 b.notes = [
     'Fragment Zero is a shiphand (the 2015 Reloaded patch renamed shiphands expeditions). The matching map ids are 72 (normal), 79 (veteran) and 115 (Prime); the instance is entered through the group finder, the Transport to Fragment Zero doors of Deradune, Algoroc, Ellevar and Celestion, or !instance enter 3180.',
     'The retail spawn list does not survive; creatures stand on the client\'s anchors (objective anchors and the unreferenced WorldLocation2 rows between them), grouped by wing as the creature descriptions name the wings (Xenobyte = Incubation Complex, Gronyx = Biomatics Chamber, Pell = Life-Overseer\'s Creche). The trash, the Cargo Crates and the journals stand on retail sightings from the Jabbithole archive (its coordinates table, x, y, z in whole metres); which sighting each takes is a guess, the other positions are guesses or were measured in game.',
-    'Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer\'s Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
+    'Not built, for want of a source: the objectives for 50, 100 and 200 Skeech (4584-4586), 250 experimental Skeech (4686) and 100 crates (4684), as nothing says when or at which difficulty they open; the forcefield doors (68574-68576, and 69837 "Pell Forcefield IF BlackBox Active"), as no place of them is known (the iris doors of the airlocks stand open); the Pell cinematics; Life-Overseer\'s Boon (76947; the archive lists it on Captain Hugo, nothing says when he uses it) and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
 ]
 
 # Places from the Jabbithole archive (its coordinates table: retail sightings with x, y, z in whole metres, the height cut toward zero):
