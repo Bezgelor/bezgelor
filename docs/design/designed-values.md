@@ -24969,6 +24969,15 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   creature stood: a Dominion soldier paid Galeras and Whitevale in Illium. Where: `Progress.Reputation`
   (`kill_gains/3`, config `:kill_reputation, amount:/cap:`), `Progress.KillZones`. Status: the zone rule is
   derived (next entry); the amount and the level are designed, to tune.
+- **A hunt an Aurin hunter watches** (2027-01-01, GitHub #1189): a beast killed near one of the hunters who walk Celestion ("Celestion -
+  Tract N - Watcher <name> - Rep Mechanic", 28 creatures, 16 of them captured) gives everyone credited with the kill reputation with the
+  Protectors of Celestion (533): 15 within 10 m of the nearest hunter, 10 within 20 m, 5 within 30 m, up to the 4000 at which kills stop.
+  "The Protectors of Celestion" (8860) asks for 3500. Basis: the client's spell "Eyes of the Forest - Celestion Reputation Reward" has three
+  tiers (45914 to 45916) and no amounts, and text 481571 says "The closer an Aurin hunter is to your fight, the better their story will be,
+  and the more your reputation as a skilled hunter will grow!". A beast is a creature whose faction stands under Faction2 168 "Creature"
+  and that gives experience; critters do not count. Before, such a kill gave nothing.
+  Where: `Zone.WatchedHunts`. Status: reference (who watches, three tiers, closer is better), guess (the distances and the amounts, one
+  kill's reputation a tier).
 - **Which reputation belongs to which place** (2026-12-22, GitHub #2460): `priv/data/kill_reputation_zones.json`,
   each record with its provenance and basis. Open world: the client's MapZoneNemesisRegion rows, the
   Nemesis Regions its zone map marks (text 521760: "Need some rep? Take a peek at the Nemesis Regions on
