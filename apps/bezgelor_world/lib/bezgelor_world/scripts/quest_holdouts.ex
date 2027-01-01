@@ -143,14 +143,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
   @doc """
-  A line of holdout `h`, to be said by the one at this place where it is by somebody who is there from its start
-  (`leavers`): the same creature can be at another holdout too (Tender Kaiya at two of her stones, for different players).
+  A line of holdout `h`, to be said by the one who was put at this place where it is by somebody who is there from its
+  start (`leavers`), wherever they have run to since: the same creature can be at another holdout too (Tender Kaiya at two
+  of her stones, for different players).
   """
   @spec by_onlooker(map(), map(), Context.t()) :: map()
   def by_onlooker(line, h, ctx) do
     case Enum.find(Map.get(h, :leavers, []), &(&1.on == :start and &1.creature_id == line.creature_id)) do
       %{at: at} ->
-        units = for u <- Context.creatures(ctx, line.creature_id), Context.distance(u.position, at) <= @onlooker_m, do: u.guid
+        units =
+          for u <- Context.creatures(ctx, line.creature_id),
+              Context.distance(u.spawn_position || u.position, at) <= @onlooker_m,
+              do: u.guid
+
         Map.put(line, :by, List.first(units, []))
 
       nil ->
