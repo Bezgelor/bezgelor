@@ -117,6 +117,42 @@ defmodule BezgelorWorld.Quest.CatchAndReleaseTest do
     end
   end
 
+  # GitHub #4213: one critter, released again and again, did the whole step.
+  test "a caught critter is released once; the next release waits for another catch", %{
+    id: id,
+    zone: zone
+  } do
+    save(id, [1, 0, 0])
+    character = [level: 6, world_zone_id: @safe_place]
+    guid = enter(zone, connection(), id: id, position: @reporter, character: character)
+    collect_packets(200)
+
+    release(zone, guid, 1)
+    assert eventually(fn -> match?([1, 1 | _], progress(id)) end, 6_000), inspect(progress(id))
+    collect_packets(300)
+
+    # Refused at once (ServerSpellCastResult).
+    release(zone, guid, 2)
+    _ = await_packet(:server_spell_cast_result)
+    refute eventually(fn -> match?([_, 2 | _], progress(id)) end, 3_000), "released twice"
+
+    [critter | _] = critters(zone)
+    Instance.player_moved(zone, guid, tuple(critter.entity.position), {0.0, 0.0, 0.0})
+    Instance.activate_unit(zone, guid, critter.entity.guid)
+    assert eventually(fn -> match?([2, 1 | _], progress(id)) end, 5_000), inspect(progress(id))
+    collect_packets(300)
+
+    Instance.player_moved(zone, guid, @reporter, {0.0, 0.0, 0.0})
+    collect_packets(100)
+    release(zone, guid, 3)
+    assert eventually(fn -> match?([2, 2 | _], progress(id)) end, 6_000), inspect(progress(id))
+  end
+
+  defp release(zone, guid, cast_id) do
+    request = %{spell4_id: @release, target_id: 0, client_cast_id: cast_id}
+    Instance.cast_objective_ability(zone, guid, request)
+  end
+
   defp zone_state({world, instance}),
     do: :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance)))
 
