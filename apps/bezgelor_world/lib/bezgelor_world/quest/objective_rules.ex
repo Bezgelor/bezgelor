@@ -1390,6 +1390,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @jump_crystals [@tower_loftite_crystal, @crystallized_water]
   @extra_credit_units %{
     12_905 => [{[:activate], 33_624}],
+    # "Recruit Maddie Cullen, Daniel Bronson, and Matthias Black" (Unlikely Heroes 4944, hidden, count 3): its `data` names
+    # Maddie alone. The visibility conditions of all three read its bits, so each is recruited by the talk to them.
+    6989 => Enum.map([18_876, 18_878, 18_879], &{[:interact], &1}),
     # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
     4485 => [{[:activate], @tower_loftite_crystal}],
     # Into the Undertow (5887 Exile, 5888 Dominion; GitHub #1190), "Collect Crystallized Primal Water samples around
