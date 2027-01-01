@@ -292,6 +292,50 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     end
   end
 
+  # Spell4VisualGroup 8823, the look of the detonation in the recording: flames 0.25 s after the cast bar ends, and by the
+  # effects' own wait the lightning a second later.
+  @blast [21_058, 21_059, 21_060, 21_061]
+
+  describe "the detonation" do
+    setup :farside
+
+    test "all six drills blow up as the cast ends, before the step is done, for everybody near them",
+         c do
+      p = join(c.zone, hd(@sides), [6, 0])
+      onlooker = join(c.zone, other(hd(@sides)), nil)
+      far = join(c.zone, hd(@sides), nil, {3410.0, -640.0, -6108.0})
+      all = [p, onlooker, far]
+      assert blasts(c.zone, all) == %{}
+
+      pressed = System.monotonic_time(:millisecond)
+      detonate(c.zone, p)
+      first = await_packet(:server_cinematic_visual_effect_add, 6_000)
+      assert_in_delta System.monotonic_time(:millisecond) - pressed, 2_250, 500
+      assert objectives(p) == [6, 0]
+
+      assert eventually(fn -> objectives(p) == [6, 1] end, 6_000), inspect(quest(p))
+      seen = blasts(c.zone, all, [{:server_cinematic_visual_effect_add, first}])
+      # Once for the player and once for the one beside them, who has no part in the quest.
+      assert seen ==
+               for(d <- c.drills, visual <- @blast, into: %{}, do: {{d.entity.guid, visual}, 2})
+
+      assert script_errors(c.zone) == []
+    end
+
+    test "nothing blows up for a press that is refused or broken off", c do
+      early = join(c.zone, hd(@sides), [5, 0])
+      detonate(c.zone, early)
+
+      p = join(c.zone, hd(@sides), [6, 0])
+      detonate(c.zone, p)
+      await_packet(:server_spell_start, 3_000)
+      Instance.leave(c.zone, p.guid)
+      # Longer than the cast and the wait together.
+      Process.sleep(3_000)
+      assert blasts(c.zone, [early]) == %{}
+    end
+  end
+
   describe "which steps the rule reaches" do
     test "the two steps, once the drills have their bombs and not before" do
       for side <- @sides do
@@ -439,6 +483,23 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
       target_id: 0,
       client_cast_id: System.unique_integer([:positive])
     })
+  end
+
+  # The visual effects the players' clients were sent since the test last looked, `{{drill, effect}, how often}`, with
+  # `read`, which the test has taken already.
+  defp blasts(zone, players, read \\ []) do
+    packets = read ++ Enum.flat_map(players, &packets_so_far(zone, &1.guid))
+
+    Enum.frequencies(
+      for {:server_cinematic_visual_effect_add, data} <- packets do
+        r = PacketReader.new(data)
+        {:ok, 0, r} = PacketReader.read_bits(r, 32)
+        {:ok, _unique, r} = PacketReader.read_bits(r, 32)
+        {:ok, visual, r} = PacketReader.read_bits(r, 17)
+        {:ok, unit, _} = PacketReader.read_bits(r, 32)
+        {unit, visual}
+      end
+    )
   end
 
   # The ServerQuestSpellShortcuts the players' clients were sent since the test last looked, as `{spell, reason (2: on the
