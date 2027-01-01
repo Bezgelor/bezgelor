@@ -41,7 +41,7 @@ export LIMIT_HEAVY="${LIMIT_HEAVY:-1}"
 
 # Dependency order; the server modules (the module API, the registry and the official modules) run before the
 # world suite, which is last because it is by far the slowest. `--only module_api,modules,mod_xp_rates,...` runs them alone.
-ALL_APPS=(core crypto data db protocol realm auth api bots portal dev module_api modules mod_xp_rates mod_account_achievements mod_dungeon_scaling mod_rune_broker mod_auction_bot world)
+ALL_APPS=(core crypto data db protocol realm auth api bots portal dev module_api modules mod_xp_rates mod_account_achievements mod_dungeon_scaling mod_rune_broker mod_auction_bot mod_rulesets world)
 
 use_db=auto
 use_oracle=auto

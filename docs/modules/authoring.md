@@ -37,6 +37,8 @@ and `event: [hook]`.
   breaks counts as `:ok`.
 * **An event handler** (`handle_event/3`) runs in the module's own process and returns `{:ok, state}`. It may
   call the module API (`Bezgelor.Module.Api`) and the database.
+* **Chat commands** (`commands/0`, `command/3`) answer `/c word` with lines of text. They run in the player's
+  connection and may use the database; what is for staff asks `Bezgelor.Module.Caller.can?/2`.
 * **Settings** are declared in `settings/0` (`:float`, `:integer`, `:boolean`, `:string`, with `default`, `min`,
   `max`, `doc`), set by the owner per realm, and passed to a filter as `ctx.settings`. A module adds new settings
   to its own schema only.
@@ -84,7 +86,7 @@ Show that a test can fail: plant the bug it claims to catch, see it fail, remove
 ## `mix bezgelor.module.check <id>`
 
 Checks the manifest, that the server's hook API satisfies the module's, that every declared hook exists and has its
-callback and is declared as the kind it is, that every setting has a known type and a default inside its own bounds, that the migrations apply and
+callback and is declared as the kind it is, that every chat command is one word with a line of help, that every setting has a known type and a default inside its own bounds, that the migrations apply and
 roll back in a scratch schema, and that the p99 of each filter and check is inside its budget over the fixture payloads. Before
 the budgets it brings the module's own schema up to date, as enabling the module does. It fails with the reasons. `scripts/test_all.sh` runs the official modules' tests after `bezgelor_dev` and before the world
 suite.

@@ -324,6 +324,14 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
       opcodes(ItemMoveHandler.handle(payload, state))
     end
 
+    test "is told how many runes are in it", ctx do
+      runes = %{"slots" => [1, 2, 3], "installed" => [30_000, 0, 30_001]}
+      ctx.items.other_chest |> InventoryItem.changeset(%{runes: runes}) |> Repo.update!()
+      only([])
+      move(ctx.state, {1, 3}, {0, 0})
+      assert_received {:asked, %{item_id: @other_chest, runes: 2}}
+    end
+
     test "keeps it in the bags, and says why", %{items: items, character: character} = ctx do
       only([])
       assert [:server_item_error, :server_chat] = move(ctx.state, {1, 3}, {0, 0})

@@ -34,6 +34,7 @@ defmodule Bezgelor.MixProject do
           bezgelor_mod_dungeon_scaling: :permanent,
           bezgelor_mod_rune_broker: :permanent,
           bezgelor_mod_auction_bot: :permanent,
+          bezgelor_mod_rulesets: :permanent,
           bezgelor_protocol: :permanent,
           bezgelor_auth: :permanent,
           bezgelor_realm: :permanent,

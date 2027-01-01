@@ -6,6 +6,8 @@ defmodule Bezgelor.Module.Api do
     * `character/2`: a character the module owns, made on first use; it never logs in.
     * `mint/3`: credits, counted against the module's daily cap.
     * `mail_reward/3`: items and credits to a player's character by system mail, once per key.
+    * `grant_title/3`: a title for a player's character.
+    * `tell/3`: a line in a player's chat.
     * `Bezgelor.Module.Api.Market`: act in the commodity exchange and the auction house as a module character.
 
   The functions are carried out by the world server, which registers itself as the backend at start
@@ -71,6 +73,18 @@ defmodule Bezgelor.Module.Api do
   """
   @spec mail_reward(ctx(), integer(), map()) :: {:ok, :sent | :already_sent} | {:error, term()}
   def mail_reward(ctx, character_id, reward), do: call(:mail_reward, [ctx, character_id, reward])
+
+  @doc """
+  Give a player's character the title `title_id` (CharacterTitle), online or not. A character that has it keeps it, and
+  nothing else happens, so a call may be repeated. Like `mail_reward/3`, not from a filter or a check.
+  """
+  @spec grant_title(ctx(), integer(), pos_integer()) :: :ok | {:error, term()}
+  def grant_title(ctx, character_id, title_id),
+    do: call(:grant_title, [ctx, character_id, title_id])
+
+  @doc "Say a line in a character's chat, as the server does. Nobody is told when the character is not in the world."
+  @spec tell(ctx(), integer(), String.t()) :: :ok | {:error, term()}
+  def tell(ctx, character_id, text), do: call(:tell, [ctx, character_id, text])
 
   @doc false
   def call(fun, args) do

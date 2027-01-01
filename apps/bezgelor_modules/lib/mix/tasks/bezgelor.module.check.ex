@@ -11,6 +11,7 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
     * **hook API**: the server's hook API version satisfies the module's requirement;
     * **hooks**: every hook it declares exists, with the callback it needs (`filter/3`, `check/3`,
       `handle_event/3`);
+    * **commands**: each chat command is one word with a line of help, and the module defines `command/3`;
     * **settings**: every entry has a known type and a default that passes its own bounds;
     * **migrations**: they apply in a scratch Postgres schema and roll back, which is then dropped;
     * **budgets**: each filter and check runs 2,000 times over every fixture payload of its hook
@@ -62,6 +63,7 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
       {"manifest", manifest(mod)},
       {"hook API", hook_api(mod)},
       {"hooks", hooks(mod)},
+      {"commands", commands(mod)},
       {"settings", settings(mod)},
       {"migrations", migrations(mod)},
       {"filter budgets", budgets(mod)}
@@ -135,6 +137,24 @@ defmodule Mix.Tasks.Bezgelor.Module.Check do
         :ok
     end
   end
+
+  defp commands(mod) do
+    declared = if function_exported?(mod, :commands, 0), do: mod.commands(), else: []
+
+    cond do
+      bad = Enum.find(declared, &(not command?(&1))) ->
+        {:error, "#{inspect(bad)} is not {word, help}, with a word of small letters"}
+
+      declared != [] and not function_exported?(mod, :command, 3) ->
+        {:error, "declares commands but defines no command/3"}
+
+      true ->
+        :ok
+    end
+  end
+
+  defp command?({word, help}) when is_binary(word) and is_binary(help), do: word =~ ~r/^[a-z]+$/
+  defp command?(_other), do: false
 
   defp settings(mod) do
     Enum.find_value(mod.settings(), :ok, fn {key, spec} ->

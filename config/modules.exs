@@ -7,5 +7,6 @@
   account_achievements: [app: :bezgelor_mod_account_achievements, module: BezgelorMod.AccountAchievements],
   dungeon_scaling: [app: :bezgelor_mod_dungeon_scaling, module: BezgelorMod.DungeonScaling],
   rune_broker: [app: :bezgelor_mod_rune_broker, module: BezgelorMod.RuneBroker],
-  auction_bot: [app: :bezgelor_mod_auction_bot, module: BezgelorMod.AuctionBot]
+  auction_bot: [app: :bezgelor_mod_auction_bot, module: BezgelorMod.AuctionBot],
+  rulesets: [app: :bezgelor_mod_rulesets, module: BezgelorMod.Rulesets]
 ]

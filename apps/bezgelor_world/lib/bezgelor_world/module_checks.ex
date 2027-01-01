@@ -18,21 +18,39 @@ defmodule BezgelorWorld.ModuleChecks do
   @spec equip(character(), map(), non_neg_integer()) :: answer()
   def equip(character, item, slot) do
     Hooks.check(:may_equip, fn ->
-      row = item_row(item)
-
-      %MayEquip{
-        character_id: character.id,
-        level: character[:level],
-        realm_id: BezgelorCore.Realm.id(),
-        item_id: item.item_id,
-        slot: slot,
-        quality: row[:quality_id],
-        family_id: row[:family_id],
-        category_id: row[:category_id],
-        type_id: row[:type_id]
-      }
+      struct!(
+        %MayEquip{
+          character_id: character.id,
+          level: character[:level],
+          realm_id: BezgelorCore.Realm.id(),
+          item_id: item.item_id,
+          slot: slot
+        },
+        facts(item)
+      )
     end)
   end
+
+  @doc "What a module is told of `item` (an item of `BezgelorWorld.Inventory`): what it is, its quality and its runes."
+  @spec facts(map()) :: map()
+  def facts(item) do
+    row = item_row(item)
+
+    %{
+      item_id: item.item_id,
+      quality: row[:quality_id],
+      family_id: row[:family_id],
+      category_id: row[:category_id],
+      type_id: row[:type_id],
+      runes: runes(item[:stored])
+    }
+  end
+
+  # The slots with a rune in them: `%{"slots" => [type], "installed" => [rune item id or 0]}` (`Runecrafting`).
+  defp runes(%{runes: %{"installed" => installed}}) when is_list(installed),
+    do: Enum.count(installed, &(is_integer(&1) and &1 > 0))
+
+  defp runes(_stored), do: 0
 
   @doc "May `character` put the runes `rune_item_ids` into the item `item_id`?"
   @spec install_runes(character(), non_neg_integer(), [pos_integer()], boolean()) :: answer()

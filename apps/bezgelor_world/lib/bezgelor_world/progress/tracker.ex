@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerAchievementList
-  alias BezgelorWorld.Progress.{AccountGrants, Achievements, Effects, Engine, Owed, PlayerCache, Store, Titles}
+  alias BezgelorWorld.Progress.{AccountGrants, Achievements, Effects, Engine, ModuleEvents, Owed, PlayerCache, Store, Titles}
 
   require Logger
 
@@ -32,8 +32,9 @@ defmodule BezgelorWorld.Progress.Tracker do
   # The reputation a hand-in is owed, when the database did not take it.
   @settle_again_ms 5_000
 
-  # `listed_to`: the connection that has had the achievement list (`list_once/1`).
-  defstruct [:engine, :connection, :monitor, :pending, :zone, :guid, :timer, :ticked_at, :listed_to]
+  # `listed_to`: the connection that has had the achievement list (`list_once/1`). `greeted`: the one the server modules
+  # have been told of (`greet_once/1`).
+  defstruct [:engine, :connection, :monitor, :pending, :zone, :guid, :timer, :ticked_at, :listed_to, :greeted]
 
   # Client API
 
@@ -172,6 +173,7 @@ defmodule BezgelorWorld.Progress.Tracker do
       {engine, effects} = Engine.handle(state.engine, event, DateTime.utc_now() |> DateTime.truncate(:second))
       run(effects, state)
       cache(state, engine)
+      ModuleEvents.handled(engine, event)
       # What a member does advances the guild's achievements too.
       BezgelorWorld.Guild.Manager.member_event(state.engine.character_id, event)
 
@@ -262,7 +264,7 @@ defmodule BezgelorWorld.Progress.Tracker do
   def handle_cast(:send_initial, state) do
     state = list_once(state)
     if is_pid(state.connection), do: send_lore(state.connection, state.engine.lore)
-    {:noreply, state}
+    {:noreply, greet_once(state)}
   end
 
   @impl true
@@ -316,11 +318,20 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   defp list_once(state), do: state
 
+  # Hook player_login, once per client connection: a teleport enters a world again on the same one.
+  defp greet_once(%{connection: connection, greeted: connection} = state), do: state
+
+  defp greet_once(state) do
+    ModuleEvents.login(state.engine)
+    %{state | greeted: state.connection}
+  end
+
   # A zone/connection is told through effects; the tracker only supplies its identity.
   # The zones read the amounts from Progress.ReputationCache (faction checks) and the
   # achievements, titles and tradeskill tiers from Progress.PlayerCache (player units).
   # Publish the new collection before asking the zone to swap the player's datacube models.
   defp cache(%{engine: old} = state, engine) do
+    ModuleEvents.changed(old, engine)
     if old.reputation != engine.reputation, do: BezgelorWorld.Progress.ReputationCache.put(engine.character_id, engine.reputation)
     PlayerCache.put(engine.character_id, PlayerCache.facts(engine))
 

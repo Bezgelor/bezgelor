@@ -32813,6 +32813,40 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
 - **A module's reward mail is paid once per key for all time, and does not count against the daily mint caps.** The
   key has at most 128 characters. Each reward can be paid once only, so the key is the cap. Where:
   `BezgelorDb.Modules.reward_once/5`. Status: designed (#2309).
+- **A module's chat command comes after the server's own, and is for every player; what is for staff is asked for by a
+  permission and written to the admin audit log.** Ten errors in a minute switch the module's commands off. Where:
+  `BezgelorWorld.ModuleCommands`, `Bezgelor.Hooks.command/3`. Status: designed (#2310).
+- **A module hears of a login once for each time a player signs in with a character, and of a level only when it is
+  higher than the last one.** Where: `BezgelorWorld.Progress.Tracker`, `Progress.ModuleEvents`. Status: designed
+  (#2310).
+- **The rulesets are off until a server offers one, and are taken on up to level 3, Lunatic at level 1.** A reward is for
+  a level above the one at which the run began. Basis: the specification of the rulesets (#2308). Where: `BezgelorMod.Rulesets` (`offer_*`, `join_level`). Status: designed
+  (#2310).
+- **Hardcore: dealings only between Hardcore characters within 5 levels; leaving takes 10 minutes; it goes on at level
+  50.** Falling to one's death counts, and so does a death nothing explains. Where: `BezgelorMod.Rulesets.Rules`
+  (`hardcore_level_range`, `hardcore_leave_minutes`). Status: designed (#2310).
+- **Slow & Steady: half the experience of a kill, and 5% of the level's experience for a death.** Where:
+  `BezgelorMod.Rulesets.Rules` (`slow_kill_share`, `slow_death_share`). Status: designed (#2310).
+- **Vagrant: item quality 1 and 2, no runes; the families 26 (costumes) and 28 (gathering tools) are free, and an item of
+  CharacterCreation may stay on at the start.** Basis: 455 grey and white pieces are sold by vendors, for every armor
+  weight and class weapon in each five levels up to 50; the loot tables have none, only three white shields are sold, and
+  the client has no white implant or gadget, so these slots stay empty. Where: `BezgelorMod.Rulesets.Rules.plain?/1`.
+  Status: designed (#2310).
+- **Lunatic's milestones: 100 different quests, 11 zones, the highest standing with one faction.** Basis: 892 quests ask for
+  level 1 or none (343 and 269 by faction, 280 for both). The zones are those of the open world without the starting
+  areas, eleven for each side. Where: `BezgelorMod.Rulesets.Milestones`. Status: designed (#2310).
+- **The rewards of the rulesets.** A bag, decor, pets, mounts and titles the client has; which one is given for what is
+  a choice. None makes a character stronger. Where: `BezgelorMod.Rulesets.Ruleset` (`rewards`), a setting for each
+  ruleset. Status: designed (#2310).
+
+  | Ruleset | For | Reward |
+  |---|---|---|
+  | Hardcore | level 10, 20, 30, 40 | Tactical Whimfiber Rig, Attack of the Planet Reapers!, Blasted Landscape FABkit, Lopp Snowpaw |
+  | Hardcore | level 50 | The title The Dauntless, Road Render (Red) |
+  | Slow & Steady | level 10, 20, 30, 40 | Plushie (Snoglug), Hanging Clock, Bodacious Beach Ball (Turtle), Sandslider Snoglug |
+  | Slow & Steady | level 50 | The title The Grinder, Moss-Covered Snoglug |
+  | Vagrant | level 50 | The title The Scrappy, Warpig |
+  | Lunatic | quests, zones, reputation | Warpiglet, the title Slacker, Comfortable Hammock |
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

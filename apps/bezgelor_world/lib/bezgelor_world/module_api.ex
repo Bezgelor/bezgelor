@@ -100,6 +100,19 @@ defmodule BezgelorWorld.ModuleApi do
   def mail_reward(_ctx, _character_id, _reward), do: {:error, :bad_request}
 
   @impl true
+  def grant_title(_ctx, character_id, title_id)
+      when is_integer(character_id) and is_integer(title_id),
+      do: BezgelorWorld.Progress.command(character_id, {:grant_title, title_id})
+
+  def grant_title(_ctx, _character_id, _title_id), do: {:error, :bad_request}
+
+  @impl true
+  def tell(_ctx, character_id, text) when is_integer(character_id) and is_binary(text),
+    do: BezgelorWorld.Social.system_message(character_id, text)
+
+  def tell(_ctx, _character_id, _text), do: {:error, :bad_request}
+
+  @impl true
   def place_order(%{module: module} = ctx, %{id: character_id}, %{
         side: side,
         item_id: item_id,

@@ -451,6 +451,29 @@ defmodule BezgelorWorld.ModuleApiTest do
     end
   end
 
+  describe "grant_title/3 and tell/3" do
+    # CharacterTitle 78, "The Dauntless".
+    @title 78
+
+    test "a title is the character's from then on, and a second grant changes nothing", %{b: b} do
+      assert :ok = Api.grant_title(@ctx, b.id, @title)
+      assert :ok = Api.grant_title(@ctx, b.id, @title)
+      {:ok, state} = BezgelorWorld.Progress.state(b.id)
+      assert BezgelorWorld.Progress.Titles.owned?(state.titles, @title)
+    end
+
+    test "an unknown title or character is an error", %{b: b} do
+      assert {:error, :unknown_title} = Api.grant_title(@ctx, b.id, 16_000)
+      assert {:error, :no_character} = Api.grant_title(@ctx, -1, @title)
+      assert {:error, :bad_request} = Api.grant_title(@ctx, b.id, "78")
+    end
+
+    test "a line for somebody who is not in the world is nobody's", %{b: b} do
+      assert :ok = Api.tell(@ctx, b.id, "Hello.")
+      assert {:error, :bad_request} = Api.tell(@ctx, b.id, :hello)
+    end
+  end
+
   describe "item_value/2 and open_quantity/3" do
     test "the value is the vendor's, the quantity what rests as sell orders", %{a: a} do
       assert Market.item_value(@ctx, @commodity) == BezgelorWorld.Vendor.item_value(@commodity)
