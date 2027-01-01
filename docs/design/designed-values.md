@@ -13619,6 +13619,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   area, not a place to stand (Indigestion 7966 and 8046: 160 units), and is left alone. Basis: the markers and the
   17 captured givers; that the giver also stands at her capture spot meanwhile is our reading (one creature, two
   places, as for a receiver out of view). Status: designed.
+- **Two holograms stand on their projectors** (2027-01-01, #1342, #3917; `CORRECTED_PLACES` of
+  `tools/designed_spawns/generate.py`). Judge Kain's hologram (21348, 4784) stands on marker 16479 over his captured
+  projector (21349), and the Mini Holo Elderoot (72021, 6302) on marker 21407 over the captured Espernetic Interface
+  (28080), not 3 m beside it, where the one metre kept between units had put them. Basis: captured holograms stand on
+  their projectors (40628 on 45456, 74957 on 74956, 59143 on 59147). Status: derived. Kain faces the hall (half a
+  turn), where his back was to the player; Elderoot faces as the interface does. Status: derived. Holo-Crankshaft
+  (75901) and Holo-Throttle (75902) stay beside Crankshaft and Throttle, who are always shown.
 - **A designed unit the rules place out of reach is stood by hand on the spot the data gives** (2026-12-08,
   production reports 1004, 1818, 708 and 1703). The generator's `CORRECTED_PLACES` stands a placed unit, named by
   world, creature and quest, on a given position after every rule has run, so no other placement moves with it; its
