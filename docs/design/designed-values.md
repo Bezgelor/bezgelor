@@ -3746,6 +3746,15 @@ Within each area the most gameplay-relevant entries come first.
   another one is our reading of "between foes"; no row says so. Where: `spell/caster.ex` `caster_apply?/2` and
   `select_targets/5`, `spell/aoe_targets.ex` `chain?/1`. Test: `test/spell/chain_bounce_test.exs`.
   Status: derived.
+- **Ricochet's bounce goes to other foes** (2026-12-31). The first shot (41429, tiers 54829 to 54836) hits one foe and
+  casts the bounce (41811, tiers 54841 to 54848: 4 foes within 15 m, constraints 453) at it; both deal damage to
+  telegraph targets alone (0x4). The foe shot was one of the bounce's four and was hit twice. It is now left out of the
+  bounce, which takes the four closest others. A cast is such a bounce when it and the spell that cast it both deal
+  damage to telegraph targets alone and the Proxy row between them aims there too; of the player spells in the tables
+  only Ricochet and its Levian Bay copy (76443, 76444) do. Basis: the rows, and texts 361760 and 486675 to 486682
+  ("to a single foe ... and bounce to up to $(spell=41429.lasData09) additional targets"). Where:
+  `spell/aoe_targets.ex` `bounce?/1`, `spell/caster.ex` `select_targets/5`. Test:
+  `test/spell/ricochet_bounce_test.exs`. Status: derived.
 - **A Soldier's SWAT tool hits round the unit it is thrown at** (2026-12-11, issue 992, reports 270, 1381, 1884,
   1907, 1960). The Burrow Buster Grenade (28564, "SWAT: Fire in the Hole", path mission 1028) has no
   Spell4Telegraph row; its damage (effect 50106) aims at telegraph targets only (0x4) and its Spell4AoeTarget
