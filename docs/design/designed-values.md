@@ -16167,6 +16167,13 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   the mouth, and the nearest is 18 m from the mouth (derived). That it vanishes there and not before is a guess, and so
   are the even odds of the lines. Everyone near sees the Lopp (guess). Where:
   `Scripts.RescuedTreasureSeekers`; the ways were worked out on the floor of the client's map.
+- **The operatives of "RESCUE OP: Black Hood Operatives"** (1844, Junction Zeta; 2027-01-01, #4582). A Captured Operative
+  (33488, 33489) who is freed gets up (the kneeling pose they are created with, VisualEffect 16430, ends), and runs off after
+  **0.5 s** at **6 m/s** along a way of at most **30 m**. Basis: the spell that frees them (36679) takes them away 6 s after its
+  cast, and no other rescue mission's spell has such an effect; the player who reported it expects them to run. Derived:
+  the pose, the 6 s, and that each way can be walked (one for each of the 16 captured places, over the floors of the
+  client's map, the walk that ends farthest from the place). Ours: where they run, the pace, the half second and the length. No
+  recording was found. They are back after their respawn time. Where: `Scripts.BlackHoodOperatives`. Status: designed.
 - **A SWAT mission's tool spell:** the Spell4 tagged `M<mission>` in its
   designer description that no other tagged spell casts by proxy, skipping
   NOT USED/DEPRECATED/TEST rows; of several, a Path - Soldier spell
