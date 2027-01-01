@@ -10257,6 +10257,23 @@ first; everything after them is ours and gives way to any recording of the event
   `scripts/dominion_reserves.ex`, `zone/mounts.ex` (`@vehicle_bars`, `bar_spells/1`, `@aggro_immune_vehicles`),
   `zone/instance.ex` (`return_pilot/4`). Status: reference for the recorded times, derived for the links, designed (how
   long a panel and the copy stay, where the copy stands, how early the look is sent).
+- **Stealthbot (5393 "Bot's Eye View", GitHub #1377).** The Stealthbot Controller (23022, its spell 29499 "Stealthbot")
+  puts the player in the bot 22527 on UnitVehicle 322, as the supplies above do, with ActionBarShortcutSet 189: Bio-Scan
+  29509 (5 m, 3 s), Stun Gun 30412 (30 m, 10 s, a Stun of 5 s, "Stun a Truthbound Sentinel") and Self-Destruct 29693
+  ("Relinquish command of your Stealthbot"). Before, the controller counted its step and did nothing else, and the five
+  cultists of 7985 could only be killed. Basis: the spells' quest tags and texts. No table links the controller, the bot
+  and the bar. Status: derived; no recording of the quest was found. The rest:
+  - *A scan* counts one for its pilot and marks the unit with "Recently Scanned" 29809 for that spell's 60 s, in which it
+    counts for nobody. Kills count as before, so a player without the bot can finish. Status: derived (the mark's use),
+    designed (that it holds for every pilot).
+  - *Who sees the bot.* The cultists leave it alone. Once a second, every living Truthbound Sentinel (23519) within 20 m
+    that is not stunned attacks it. Basis: "Detect Stealthbot" 30339 (20 m, a pulse of 1 s) takes the stealth off, and the
+    Stun Gun's text names the Sentinel; no table says who casts 30339. The bot's stealth 29517 itself is not shown.
+    Status: derived (range and pulse), guess (the Sentinel).
+  - *Self-Destruct* ends the connection after 5 s, the delay of the rows of 30238, and the player is back where they used
+    the controller; the row's own place, WorldLocation2 16641, is the controller's. Its 5 s Stun is left out. Status:
+    derived.
+  Where: `quest/remote_probes.ex`, `scripts/stealthbot.ex`, `zone/mounts.ex` (`@vehicle_bars`, `@aggro_immune_vehicles`).
 - **Blackheart Detonators (27456, Gildgrass Battlefront; quests 6332 and 6346).** They run from the village to the
   manor's wall along the client's splines 7738 and 7739 at 10 m/s (capture), blow up there and come again. Evidence: the
   capture has on each route one on its way and one at the start; in the recording above the west wall is hit at 14:09.5,

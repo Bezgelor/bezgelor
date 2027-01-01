@@ -113,6 +113,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   # spells tagged Q6346 (Clone 32888, Detonate 32900) and set 271 the one tagged Q6440 (33665), each with "Sever
   # Connection" (77161), whose tooltip names the probe; the vehicles 28230 and 29059 carry the same quest tags, and a
   # recording of the retail quests shows both bars.
+  # Set 189 holds the three spells tagged Q5393 (Bio-Scan 29509, Stun Gun 30412, Self-Destruct 29693), whose texts name the
+  # Stealthbot: the bot 22527's (`BezgelorWorld.Scripts.Stealthbot`).
   # Sets 364 and 446 are the bars of the two Flank Tanks (`BezgelorWorld.Quest.FlankTanks`): each holds the Tank Wave
   # tagged with its quest (40918 "Q7664", 47598 "Q8054") beside Ring of Fire 41118 and Propane Blast 57794, and Spell4 61052 "Tank
   # Attacks Action Bar - Q7664/8054" has an ActionBarSet row for each. Recordings of both quests show them.
@@ -130,7 +132,7 @@ defmodule BezgelorWorld.Zone.Mounts do
   # 43699 "W1627 - Speeder - Rail Gun", which are the weapons the Creature2 rows are named for.
   # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
   # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
-  @vehicle_bars %{22_404 => 320, 26_359 => 249, 30_875 => 294, 48_438 => 440, 28_230 => 265, 29_059 => 271, 38_378 => 364, 40_233 => 446, 33_486 => 335, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217, 27_757 => 259}
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 30_875 => 294, 48_438 => 440, 28_230 => 265, 29_059 => 271, 22_527 => 189, 38_378 => 364, 40_233 => 446, 33_486 => 335, 54_444 => 469, 52_717 => 469, 32_249 => 311, 43_809 => 398, 43_810 => 399, 24_340 => 217, 46_129 => 217, 27_757 => 259}
 
   # The look a quest puts its player in for a step (`BezgelorWorld.Quest.StepForms`): the Spirit Vind of Sylvan Test of
   # Spirit (7023). The client's tables have it as a Vehicle (Creature2 33217: CreationTypeEnum 3, UnitVehicle 417, one
@@ -143,7 +145,8 @@ defmodule BezgelorWorld.Zone.Mounts do
   # recording has one among the fighting Blackhearts at Gildgrass Manor's gate and in their village, and none turns to
   # it (the bot's faction and that of the detonator's look, 219, is nobody's foe).
   # The drones fly over the swamp's creatures, and in the recording none of them looks up.
-  @aggro_immune_vehicles [48_438, 28_230, 29_059, 54_444, 52_717]
+  # The Stealthbot is there to be unseen; the Sentinels that do see it are its script's.
+  @aggro_immune_vehicles [48_438, 28_230, 29_059, 54_444, 52_717, 22_527]
 
   # Vehicles that fight as a unit of their own, and the spells their quest's script puts on them: what hits the pilot
   # hits the vehicle until its health is gone, and it fights with its own stats, those of its Creature2 row at its own

@@ -1555,9 +1555,9 @@
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/remote_probes.ex",
      "match": "@probes",
-     "ids": [29491, 28231],
+     "ids": [29491, 28231, 23022],
      "issue": "#3209",
-     "reason": "Derived: which vehicle a Projectionbot Supply gives; no client table links the supply, the probe and its bar."
+     "reason": "Derived: which vehicle a Projectionbot Supply or the Stealthbot Controller gives; no client table links the supply, the probe and its bar."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/psi_drones.ex",

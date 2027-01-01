@@ -3552,7 +3552,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # after says "Drink Viscous Polymorph Potion, then trigger Explosives". The client offers each while its own step or
   # the next is active and the player is not under it (Creature2 `prerequisiteIdAnimState` 27923, 27925).
   @polymorph_potions [50_364, 50_369]
-  # And the Projectionbot Supplies of 6346 and 6440: every later step is done with the bot
+  # And the Projectionbot Supplies of 6346 and 6440 and the Stealthbot Controller of 5393: every later step is done with the bot
   # (`BezgelorWorld.Quest.RemoteProbes`). And the Flank Tanks of 7664 and 8054, for who comes back without one
   # (`BezgelorWorld.Quest.FlankTanks`).
 
