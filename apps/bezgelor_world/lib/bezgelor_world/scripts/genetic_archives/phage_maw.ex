@@ -7,11 +7,14 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
     * **The pull** (reference): he starts out of reach (invulnerable, passive)
       behind his augmented shield. The raid carries Plasma Storage Tanks
       ("batteries", Creature2 53173) into three Plasma Shield Generators
-      (53102), six each. Here a player walking onto a battery (3 m) picks it up
-      and walking to a generator (6 m) puts it in (designed: the retail
-      action-bar throw, 56780/57760, needs `ActionBarSet` on the client). The
-      positions are guesses (generators 120 degrees apart at 25 m, batteries on
-      a 40 m ring).
+      (53102), six each. A player who walks onto a battery (3 m, designed) holds
+      it: "Give Action Bar" (56780, reference) roots them and shows the bar of
+      one button, "Throw Plasma Tank" (57760). The tank flies where they look
+      (`TankFlight`): into a generator, into the hands of a player in its way,
+      who then holds it the same way, or to the floor, where it can be picked
+      up again. A holder who dies or leaves drops it; one who is moved to a
+      generator (6 m) puts it in. The positions are guesses (generators 120
+      degrees apart at 25 m, batteries on a 40 m ring).
     * **18 batteries in**: "The augmented shield has been destroyed!"
       (RaidCore), he lands (Bombardment 56517) and the ground phase starts.
     * **Ground phase** (the JSON's phase "ground": Laser Blast, Plasma Flower,
@@ -30,7 +33,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       built.
 
   Script state for the simulator: `stage` (`:shielded`, `:ground`, `:air`,
-  `:crater`), `carrying` (`%{player => true}`), `charges` (per generator),
+  `:crater`), `carrying` (`%{player => position}`), `charges` (per generator),
   `shield_carrier`.
   """
   use BezgelorWorld.Script.Encounter
@@ -38,12 +41,22 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   require Logger
 
   alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Scripts.GeneticArchives.TankFlight
 
   @generator 53_102
   @battery 53_173
   @bomb 54_289
   @per_generator 6
   @batteries 18
+
+  # "Plasma Tank" (the tank in the air), "Give Action Bar" (the root and the bar; the player casts it on themselves, as
+  # its caster is gone a moment later) and the green burst of "Plasma Tank VFX" where a tank goes in (its use is a guess).
+  @tank 54_351
+  @holds 56_780
+  @burst 57_846
+  @friendly 219
+  @room 42.0
+  @look_ms 250
 
   @bombardment_land 56_517
   @detonation_bombs 60_612
@@ -80,7 +93,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       {spawns, _} = arena(anchor)
 
       {spawns ++ shielded(),
-       Map.merge(state(ctx), %{anchor: anchor, stage: :shielded, carrying: %{}, charges: %{}, deposited: 0, delivered: MapSet.new(), wave: 0, bombs_per_wave: 4, shield_carrier: nil, airborne_at: nil})}
+       Map.merge(state(ctx), %{anchor: anchor, stage: :shielded, carrying: %{}, tanks: %{}, thrown: 0, looking: false, charges: %{}, deposited: 0, delivered: MapSet.new(), wave: 0, bombs_per_wave: 4, shield_carrier: nil, airborne_at: nil})}
     end)
   end
 
@@ -110,29 +123,109 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   def on_signal(:battery_touched, %{battery: battery, player: player}, ctx) do
     s = state(ctx)
 
-    if s.stage == :shielded and not Map.has_key?(s.carrying, player) and battery in Context.spawned(ctx, :battery) do
-      {[{:despawn, battery}], %{s | carrying: Map.put(s.carrying, player, true)}}
+    with true <- s.stage == :shielded and not Map.has_key?(s.carrying, player) and battery in Context.spawned(ctx, :battery),
+         %{alive?: true, position: at} <- Context.player(ctx, player) do
+      {look, s} = look(%{s | carrying: Map.put(s.carrying, player, at)})
+      {[{:apply_aura, player, @holds}, {:despawn, battery}] ++ look, s}
     else
-      :ok
+      _ -> :ok
     end
   end
 
   def on_signal(:generator_reached, %{generator: generator, player: player}, ctx) do
     s = state(ctx)
-    charged = Map.get(s.charges, generator, 0)
 
-    if s.stage == :shielded and Map.has_key?(s.carrying, player) and charged < @per_generator do
-      deposited = s.deposited + 1
-      s = %{s | carrying: Map.delete(s.carrying, player), charges: Map.put(s.charges, generator, charged + 1), deposited: deposited, delivered: MapSet.put(s.delivered, player)}
-      Logger.info("[Script] Phage Maw: battery #{deposited}/#{@batteries} in", zone_id: ctx.world_id)
-
-      if deposited >= @batteries, do: shield_down(%{ctx | state: s}), else: {[], s}
+    if s.stage == :shielded and Map.has_key?(s.carrying, player) and open?(s, generator) do
+      {actions, s} = put_in_generator(ctx, %{s | carrying: Map.delete(s.carrying, player)}, generator, player)
+      {let_go(player) ++ actions, s}
     else
       :ok
     end
   end
 
+  # The bar's button (`ThrowPlasmaTank`).
+  def on_signal(:tank_thrown, player, ctx) do
+    s = state(ctx)
+
+    with true <- s.stage == :shielded and Map.has_key?(s.carrying, player),
+         %{alive?: true, position: from, rotation: {yaw, _, _}} <- Context.player(ctx, player) do
+      flight = TankFlight.new(player, from, yaw, now(ctx), {s.anchor, @room})
+      tag = {:tank, s.thrown}
+      {look, s} = look(%{s | carrying: Map.delete(s.carrying, player), tanks: Map.put(s.tanks, tag, flight), thrown: s.thrown + 1})
+
+      {let_go(player) ++
+         [
+           {:spawn, @tank, from, %{tag: tag, yaw: yaw, keep_height: true, aggro: false, faction: @friendly}},
+           {:set_flags, {:spawned, tag}, %{invulnerable: true, passive: true, never_fights: true}},
+           {:auto_attack, {:spawned, tag}, false},
+           {:move_to, {:spawned, tag}, TankFlight.lands_at(flight), TankFlight.speed()}
+         ] ++ look, s}
+    else
+      _ -> :ok
+    end
+  end
+
   def on_signal(name, data, ctx), do: super(name, data, ctx)
+
+  defp open?(s, generator), do: Map.get(s.charges, generator, 0) < @per_generator
+
+  defp put_in_generator(ctx, s, generator, player) do
+    deposited = s.deposited + 1
+    s = %{s | charges: Map.update(s.charges, generator, 1, &(&1 + 1)), deposited: deposited, delivered: MapSet.put(s.delivered, player)}
+    Logger.info("[Script] Phage Maw: battery #{deposited}/#{@batteries} in", zone_id: ctx.world_id)
+    burst = [{:apply_aura, generator, @burst}]
+
+    if deposited >= @batteries do
+      {actions, s} = shield_down(%{ctx | state: s})
+      {burst ++ actions, s}
+    else
+      {burst, s}
+    end
+  end
+
+  # The root and the bar go with the battery.
+  defp let_go(player), do: [{:remove_aura, player, @holds}]
+
+  defp drop(at), do: [{:spawn, @battery, at, %{tag: :battery}}, {:timer, :props, 200}]
+
+  # One timer for all holders and tanks.
+  defp look(%{looking: true} = s), do: {[], s}
+  defp look(s), do: {[{:timer, :look, @look_ms}], %{s | looking: true}}
+
+  # A holder who died or left: the battery lies where they were.
+  defp holders(ctx, s) do
+    Enum.reduce(s.carrying, {[], s}, fn {player, last}, {actions, s} ->
+      case Context.player(ctx, player) do
+        %{alive?: true, position: at} -> {actions, put_in(s.carrying[player], at)}
+        gone -> {actions ++ let_go(player) ++ drop((gone && gone.position) || last), %{s | carrying: Map.delete(s.carrying, player)}}
+      end
+    end)
+  end
+
+  defp tanks(ctx, s) do
+    Enum.reduce(s.tanks, {[], s}, fn {tag, flight}, {actions, s} ->
+      generators = for k <- 0..2, g <- Context.spawned(ctx, {:generator, k}), open?(s, g), %{position: at} <- [Context.creature(ctx, g)], do: {g, at}
+      players = for p <- Context.players(ctx), p.alive?, not Map.has_key?(s.carrying, p.guid), do: {p.guid, p.position}
+      landed = %{s | tanks: Map.delete(s.tanks, tag)}
+      gone = [{:despawn, {:spawned, tag}}]
+
+      case TankFlight.look(flight, now(ctx), generators, players) do
+        {:flies, flight} ->
+          {actions, put_in(s.tanks[tag], flight)}
+
+        {:generator, generator} ->
+          {more, s} = put_in_generator(ctx, landed, generator, flight.by)
+          {actions ++ gone ++ more, s}
+
+        {:player, player} ->
+          at = List.keyfind(players, player, 0) |> elem(1)
+          {actions ++ gone ++ [{:apply_aura, player, @holds}], put_in(landed.carrying[player], at)}
+
+        {:lands, at} ->
+          {actions ++ gone ++ drop(at), landed}
+      end
+    end)
+  end
 
   defp shield_down(ctx) do
     s = state(ctx)
@@ -169,6 +262,13 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
     for tag <- [{:generator, 0}, {:generator, 1}, {:generator, 2}, :battery], u <- Context.spawned(ctx, tag), reduce: [] do
       acc -> acc ++ [{:set_flags, u, %{invulnerable: true, passive: true, stationary: true}}, {:auto_attack, u, false}]
     end
+  end
+
+  def on_timer(:look, _data, ctx) do
+    {dropped, s} = holders(ctx, %{state(ctx) | looking: false})
+    {moved, s} = tanks(ctx, s)
+    {again, s} = if s.carrying == %{} and s.tanks == %{}, do: {[], s}, else: look(s)
+    {dropped ++ moved ++ again, s}
   end
 
   def on_timer({:bomb_wave, n}, _data, ctx) do
@@ -314,9 +414,10 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
       s = state(ctx)
       {spawns, _} = arena(s.anchor)
       gone = [{:despawn, {:spawned, :bombs}}, {:despawn, {:spawned, :battery}}] ++ for(k <- 0..2, do: {:despawn, {:spawned, {:generator, k}}})
+      held = Enum.flat_map(Map.keys(s.carrying), &let_go/1) ++ for(tag <- Map.keys(s.tanks), do: {:despawn, {:spawned, tag}})
 
-      {gone ++ spawns ++ shielded(),
-       %{s | stage: :shielded, carrying: %{}, charges: %{}, deposited: 0, delivered: MapSet.new(), wave: 0, bombs_per_wave: 4, shield_carrier: nil, airborne_at: nil}}
+      {held ++ gone ++ spawns ++ shielded(),
+       %{s | stage: :shielded, carrying: %{}, tanks: %{}, looking: false, charges: %{}, deposited: 0, delivered: MapSet.new(), wave: 0, bombs_per_wave: 4, shield_carrier: nil, airborne_at: nil}}
     end)
   end
 
@@ -345,4 +446,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PlasmaShieldGenerator do
 
   @impl true
   def on_enter_range(player, ctx), do: [{:signal, {:creature_id, 52_974}, :generator_reached, %{generator: ctx.owner, player: player.guid}}]
+end
+
+defmodule BezgelorWorld.Scripts.GeneticArchives.ThrowPlasmaTank do
+  @moduledoc "\"Throw Plasma Tank\" (Spell4 57760), the button of who holds a battery of Phage Maw's pull: the tank flies (`GeneticArchives.PhageMaw`)."
+  use BezgelorWorld.Script, spell: 57_760
+
+  @impl true
+  def on_cast(player, _spell4_id, _targets, _ctx), do: [{:signal, {:creature_id, 52_974}, :tank_thrown, player}]
 end
