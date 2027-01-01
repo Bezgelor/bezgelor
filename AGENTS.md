@@ -203,6 +203,8 @@ so, or skip.
   call that does not, and the calls that already do are listed in `scripts/layering_baseline.txt`.
 * **Portal (Phoenix 1.8).** Wrap LiveView templates in `<Layouts.app flash={@flash} ...>`; use the `<.input>` and
   `<.icon>` components from `core_components.ex`; run `mix precommit` in `apps/bezgelor_portal` before you finish.
+  The words of the public pages' header and footer go through Gettext: after changing one, run `mix gettext.extract`
+  there ([docs/design/site-languages.md](docs/design/site-languages.md)).
 * **Secrets.** Never commit credentials or personal data. The development and test keys in `config/` are
   placeholders; production reads its secrets from the environment.
 

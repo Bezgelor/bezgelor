@@ -20,6 +20,8 @@ defmodule BezgelorPortalWeb.CommunityDocs do
   link points at the file in the GitHub repository.
   """
 
+  use Gettext, backend: BezgelorPortalWeb.Gettext
+
   alias BezgelorPortalWeb.CommunityDocs.Markdown
 
   alias BezgelorPortalWeb.CommunityDocs.Pages
@@ -131,7 +133,8 @@ defmodule BezgelorPortalWeb.CommunityDocs do
   The pages with a menu label, by group, then the test reports; the first group
   is the community home and the player help. The Workshop index itself is not
   in the menu: the groups link every page, and the index stays reachable from
-  the Community home, the page breadcrumbs and its URL.
+  the Community home, the page breadcrumbs and its URL. The labels are in English;
+  the menu translates them where it shows them.
   """
   def nav do
     pages =
@@ -141,7 +144,7 @@ defmodule BezgelorPortalWeb.CommunityDocs do
 
         links =
           if key == :testing,
-            do: links ++ [{"Test reports", "/community/docs/test-reports"}],
+            do: links ++ [{gettext_noop("Test reports"), "/community/docs/test-reports"}],
             else: links
 
         {title, links}
@@ -155,8 +158,11 @@ defmodule BezgelorPortalWeb.CommunityDocs do
 
     groups =
       [
-        {"Community",
-         [{"Community home", "/community"}, {"Help for players", "/help"}] ++ community_links}
+        {gettext_noop("Community"),
+         [
+           {gettext_noop("Community home"), "/community"},
+           {gettext_noop("Help for players"), "/help"}
+         ] ++ community_links}
       ] ++
         pages
 
@@ -164,8 +170,11 @@ defmodule BezgelorPortalWeb.CommunityDocs do
     for {title, links} <- groups do
       {title,
        Enum.flat_map(links, fn
-         {_, "/community/docs/roadmap"} = link -> [link, {"Release notes", "/community/release-notes"}]
-         link -> [link]
+         {_, "/community/docs/roadmap"} = link ->
+           [link, {gettext_noop("Release notes"), "/community/release-notes"}]
+
+         link ->
+           [link]
        end)}
     end
   end

@@ -13,6 +13,12 @@ defmodule BezgelorPortalWeb.Router do
     plug BezgelorPortalWeb.Plugs.FetchCurrentAccount
   end
 
+  # The pages with the public frame, which reads in the reader's language. Not for the live views: the
+  # process that keeps one up to date after the first load does not see the request.
+  pipeline :site_language do
+    plug BezgelorPortalWeb.Plugs.SiteLanguage
+  end
+
   # An image behind the sign-in: the session and the account, no HTML negotiation or layout.
   pipeline :holotable_image do
     plug :fetch_session
@@ -73,7 +79,7 @@ defmodule BezgelorPortalWeb.Router do
 
   # Public routes (no auth required)
   scope "/", BezgelorPortalWeb do
-    pipe_through :browser
+    pipe_through [:browser, :site_language]
 
     get "/", PageController, :home
 

@@ -609,7 +609,7 @@ defmodule BezgelorPortalWeb.Layouts do
       <.gaming_footer />
 
       <!-- Back to top button -->
-      <button id="back-to-top" aria-label="Back to top"></button>
+      <button id="back-to-top" lang={frame_lang()} aria-label={gettext("Back to top")}></button>
 
       <.flash_group flash={@flash} />
     </div>
@@ -631,18 +631,18 @@ defmodule BezgelorPortalWeb.Layouts do
       )
 
     ~H"""
-    <header class="navbar-gaming">
+    <header class="navbar-gaming" lang={frame_lang()}>
       <div class="site-bar">
-        <a href="/" class="site-logo" aria-label="Bezgelor home">
+        <a href="/" class="site-logo" aria-label={gettext("Bezgelor home")}>
           <span class="site-logo-mark">
             <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" width="1024" height="1024" />
           </span>
         </a>
 
-        <nav class="site-links" aria-label="Main">
-          <a href="/features" class="navbar-gaming-link">Features</a>
-          <a href="/news" class="navbar-gaming-link">News</a>
-          <a href="/download" class="navbar-gaming-link">Download</a>
+        <nav class="site-links" aria-label={gettext("Main")}>
+          <a href="/features" class="navbar-gaming-link">{gettext("Features")}</a>
+          <a href="/news" class="navbar-gaming-link">{gettext("News")}</a>
+          <a href="/download" class="navbar-gaming-link">{gettext("Download")}</a>
           <.community_menu />
         </nav>
 
@@ -650,17 +650,17 @@ defmodule BezgelorPortalWeb.Layouts do
 
         <div class="site-actions">
           <%= if @current_account do %>
-            <a href="/dashboard" class="btn-gaming btn-gaming-primary">Dashboard</a>
+            <a href="/dashboard" class="btn-gaming btn-gaming-primary">{gettext("Dashboard")}</a>
           <% else %>
-            <a href="/login" class="navbar-gaming-link hidden sm:block">Login</a>
-            <a href="/register" class="btn-gaming btn-gaming-primary">Play Now</a>
+            <a href="/login" class="navbar-gaming-link hidden sm:block">{gettext("Login")}</a>
+            <a href="/register" class="btn-gaming btn-gaming-primary">{gettext("Play Now")}</a>
           <% end %>
 
           <!-- Mobile menu button: an anchor, so that the menu also opens without JavaScript (:target) -->
           <a
             href="#mobile-menu"
             class="site-menu-button"
-            aria-label="Open menu"
+            aria-label={gettext("Open menu")}
             aria-controls="mobile-menu"
             aria-expanded="false"
             data-menu-open
@@ -672,37 +672,41 @@ defmodule BezgelorPortalWeb.Layouts do
     </header>
 
     <!-- Mobile menu -->
-    <div id="mobile-menu" class="mobile-menu fixed inset-0 z-50 bg-[var(--gaming-bg-dark)] md:hidden overflow-y-auto">
+    <div
+      id="mobile-menu"
+      lang={frame_lang()}
+      class="mobile-menu fixed inset-0 z-50 bg-[var(--gaming-bg-dark)] md:hidden overflow-y-auto"
+    >
       <div class="flex flex-col min-h-full p-6">
         <div class="flex justify-between items-center mb-8">
           <span class="site-logo-mark">
             <img src={~p"/images/bezgelor_logotype_b_squash.png"} alt="Bezgelor" width="1024" height="1024" />
           </span>
-          <a href="#" aria-label="Close menu" data-menu-close>
+          <a href="#" aria-label={gettext("Close menu")} data-menu-close>
             <.icon name="hero-x-mark" class="size-6 text-white" />
           </a>
         </div>
-        <nav class="flex flex-col gap-4" aria-label="Mobile">
-          <a href="/features" class="text-xl text-white hover:text-[var(--gaming-cyan)]">Features</a>
-          <a href="/news" class="text-xl text-white hover:text-[var(--gaming-cyan)]">News</a>
-          <a href="/download" class="text-xl text-white hover:text-[var(--gaming-cyan)]">Download</a>
+        <nav class="flex flex-col gap-4" aria-label={gettext("Mobile")}>
+          <a href="/features" class="text-xl text-white hover:text-[var(--gaming-cyan)]">{gettext("Features")}</a>
+          <a href="/news" class="text-xl text-white hover:text-[var(--gaming-cyan)]">{gettext("News")}</a>
+          <a href="/download" class="text-xl text-white hover:text-[var(--gaming-cyan)]">{gettext("Download")}</a>
           <details class="mobile-nav-group" data-nav-dropdown>
             <summary class="text-xl text-white hover:text-[var(--gaming-cyan)]">
-              Community <.icon name="hero-chevron-down" class="mobile-nav-chevron size-5" />
+              {gettext("Community")} <.icon name="hero-chevron-down" class="mobile-nav-chevron size-5" />
             </summary>
             <div class="mobile-nav-sections">
               <div :for={{title, links} <- BezgelorPortalWeb.CommunityDocs.nav()} class="mobile-nav-section">
-                <p class="mobile-nav-heading">{title}</p>
-                <a :for={{label, href} <- links} href={href}>{label}</a>
+                <p class="mobile-nav-heading">{menu_label(title)}</p>
+                <a :for={{label, href} <- links} href={href}>{menu_label(label)}</a>
               </div>
             </div>
           </details>
           <hr class="border-[var(--gaming-cyan)]/30 my-4" />
           <%= if @current_account do %>
-            <a href="/dashboard" class="btn-gaming btn-gaming-primary text-center">Dashboard</a>
+            <a href="/dashboard" class="btn-gaming btn-gaming-primary text-center">{gettext("Dashboard")}</a>
           <% else %>
-            <a href="/login" class="text-xl text-white hover:text-[var(--gaming-cyan)]">Login</a>
-            <a href="/register" class="btn-gaming btn-gaming-primary text-center mt-4">Play Now</a>
+            <a href="/login" class="text-xl text-white hover:text-[var(--gaming-cyan)]">{gettext("Login")}</a>
+            <a href="/register" class="btn-gaming btn-gaming-primary text-center mt-4">{gettext("Play Now")}</a>
           <% end %>
         </nav>
       </div>
@@ -724,17 +728,43 @@ defmodule BezgelorPortalWeb.Layouts do
     ~H"""
     <details class="nav-dropdown" data-nav-dropdown>
       <summary class="navbar-gaming-link nav-dropdown-toggle">
-        Community <.icon name="hero-chevron-down-mini" class="nav-dropdown-chevron size-4" />
+        {gettext("Community")} <.icon name="hero-chevron-down-mini" class="nav-dropdown-chevron size-4" />
       </summary>
       <div class="nav-dropdown-panel">
         <div :for={{title, links} <- @groups} class="nav-dropdown-group">
-          <p class="nav-dropdown-heading">{title}</p>
+          <p class="nav-dropdown-heading">{menu_label(title)}</p>
           <ul>
-            <li :for={{label, href} <- links}><a href={href} class="nav-dropdown-link">{label}</a></li>
+            <li :for={{label, href} <- links}>
+              <a href={href} class="nav-dropdown-link">{menu_label(label)}</a>
+            </li>
           </ul>
         </div>
       </div>
     </details>
+    """
+  end
+
+  # A label of the Community menu, in the reader's language. The labels are data of CommunityDocs, marked
+  # there with gettext_noop.
+  defp menu_label(label), do: Gettext.gettext(BezgelorPortalWeb.Gettext, label)
+
+  # The language of the frame, when it is not that of the page around it, which is in English: a screen
+  # reader has to know when it changes.
+  defp frame_lang do
+    locale = Gettext.get_locale(BezgelorPortalWeb.Gettext)
+    if locale != BezgelorPortalWeb.Language.default(), do: locale
+  end
+
+  # "In the game, type /c bug". The command is part of the sentence, so that a translation can put it
+  # where its own grammar wants it.
+  defp report_hint(assigns) do
+    command = "/c bug"
+    text = gettext("In the game, type %{command}", command: command)
+    [before | rest] = String.split(text, command, parts: 2)
+    assigns = assign(assigns, command: command, before: before, rest: rest)
+
+    ~H"""
+    {@before}<SiteComponents.game_command>{@command}</SiteComponents.game_command>{@rest}
     """
   end
 
@@ -743,29 +773,29 @@ defmodule BezgelorPortalWeb.Layouts do
   """
   def gaming_footer(assigns) do
     ~H"""
-    <footer class="footer-gaming">
-      <nav class="footer-gaming-grid" aria-label="Footer">
+    <footer class="footer-gaming" lang={frame_lang()}>
+      <nav class="footer-gaming-grid" aria-label={gettext("Footer")}>
         <!-- About Section -->
         <div class="footer-gaming-section">
-          <h2>About</h2>
-          <a href="/about">About Bezgelor</a>
-          <a href="/about#team">The Team</a>
-          <a href="/about#open-source">Open Source</a>
-          <a href="/about#credits">Credits</a>
+          <h2>{gettext("About")}</h2>
+          <a href="/about">{gettext("About Bezgelor")}</a>
+          <a href="/about#team">{gettext("The Team")}</a>
+          <a href="/about#open-source">{gettext("Open Source")}</a>
+          <a href="/about#credits">{gettext("Credits")}</a>
         </div>
 
         <!-- Legal Section -->
         <div class="footer-gaming-section">
-          <h2>Legal</h2>
-          <a href="/terms">Terms of Service</a>
-          <a href="/privacy">Privacy Policy</a>
-          <a href="/privacy#dmca">DMCA</a>
-          <a href="/privacy#cookies">Cookie Policy</a>
+          <h2>{gettext("Legal")}</h2>
+          <a href="/terms">{gettext("Terms of Service")}</a>
+          <a href="/privacy">{gettext("Privacy Policy")}</a>
+          <a href="/privacy#dmca">{gettext("DMCA")}</a>
+          <a href="/privacy#cookies">{gettext("Cookie Policy")}</a>
         </div>
 
         <!-- Community Section -->
         <div class="footer-gaming-section">
-          <h2>Community</h2>
+          <h2>{gettext("Community")}</h2>
           <a :if={Community.discord?()} href={Community.discord_url()} target="_blank" rel="noopener">
             <span class="flex items-center gap-2">
               Discord
@@ -778,20 +808,20 @@ defmodule BezgelorPortalWeb.Layouts do
               <.icon name="hero-arrow-top-right-on-square-micro" class="size-3 opacity-50" />
             </span>
           </a>
-          <a :if={Community.discord?()} href="/community#chat">Discord chat</a>
+          <a :if={Community.discord?()} href="/community#chat">{gettext("Discord chat")}</a>
         </div>
 
         <!-- Support Section -->
         <div class="footer-gaming-section">
-          <h2>Support</h2>
-          <a href="/help">Help</a>
-          <a href="/download#faq">FAQ</a>
-          <a href="/download#setup">Setup Guide</a>
-          <a href="/about#contact">Contact</a>
-          <a href="/help/reporting-bugs">In the game, type <BezgelorPortalWeb.SiteComponents.game_command>/c bug</BezgelorPortalWeb.SiteComponents.game_command></a>
+          <h2>{gettext("Support")}</h2>
+          <a href="/help">{gettext("Help")}</a>
+          <a href="/download#faq">{gettext("FAQ")}</a>
+          <a href="/download#setup">{gettext("Setup Guide")}</a>
+          <a href="/about#contact">{gettext("Contact")}</a>
+          <a href="/help/reporting-bugs"><.report_hint /></a>
           <a href="https://github.com/Bezgelor/bezgelor/issues" target="_blank" rel="noopener">
             <span class="flex items-center gap-2">
-              Bug Reports
+              {gettext("Bug Reports")}
               <.icon name="hero-arrow-top-right-on-square-micro" class="size-3 opacity-50" />
             </span>
           </a>
@@ -818,9 +848,9 @@ defmodule BezgelorPortalWeb.Layouts do
           <span class="footer-mark">BEZGELOR</span>
         </div>
         <p class="mb-2">
-          A fan-made WildStar server. Free to play, and open source under the AGPL-3.0:
-          <a href="https://github.com/Bezgelor/bezgelor" target="_blank" rel="noopener" class="underline">repository</a>,
-          <a href="https://github.com/Bezgelor/bezgelor/blob/main/LICENSE" target="_blank" rel="noopener" class="underline">licence</a>.
+          {gettext("A fan-made WildStar server. Free to play, and open source under the AGPL-3.0:")}
+          <a href="https://github.com/Bezgelor/bezgelor" target="_blank" rel="noopener" class="underline">{gettext("repository")}</a>,
+          <a href="https://github.com/Bezgelor/bezgelor/blob/main/LICENSE" target="_blank" rel="noopener" class="underline">{gettext("licence")}</a>.
         </p>
         <SiteComponents.unofficial_notice />
       </div>
