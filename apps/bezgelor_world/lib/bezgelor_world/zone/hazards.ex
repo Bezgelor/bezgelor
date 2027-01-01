@@ -16,10 +16,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   shows that the cast hurts a player in reach. Reach and period are designed values, but for the period of the
   Soulrot Canister, the tickTime of its spell's Damage row.
 
-  The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
-  who is disarming it, and how close retail let a player come is not known. The mines of quests 7079 and 7080 are on
-  the list, since those say that a mine explodes; they go off well inside the distance from which they are disarmed,
-  and not while they are being disarmed.
+  The mines that quests ask to disarm (5593, 7079 and 7080) go off well inside the distance from which they are
+  disarmed, and not while they are being disarmed. How close retail let a player come is not known.
 
   A hazard with a fuse (`:arm`, `:fuse_ms`) has a spell of its own for the warning: it casts that one, for its picture
   alone (none of its effects runs), when a player comes in reach and its blast when the fuse has run out, whoever is
@@ -159,6 +157,19 @@ defmodule BezgelorWorld.Zone.Hazards do
       arm: 34_072,
       fuse_ms: 2_000,
       foe: 167
+    },
+    # Exile Mine of Mondo's Beachhead (Crimson Isle, the Dominion's quest 5593: "Just one of those mines will vaporize
+    # you, so watch it"; GitHub #1842): "Q5593- Mine Explosion" (30674: instant, 6 m telegraph, a knock, damage and a
+    # knockdown; it takes the mine away) is the other of its two recorded abilities, beside the explosion of a disarmed
+    # mine (30675, `Scripts.DisarmedMines`). Reach, fuse and foe as for the mines above; it is disarmed from up to 5 m.
+    # Its warning is the picture of the Marauder Mine's explosion (26443: 2 s cast), which has the blast's own circle.
+    24_251 => %{
+      spell: 30_674,
+      reach: 0.5,
+      every_ms: 10_000,
+      arm: 26_443,
+      fuse_ms: 2_000,
+      foe: 166
     },
     # Soulrot Canister (Wilderrun, Kel Ulgar; Soulrot Survivor 7907, GitHub #3644): its standing aura, the Soulrot Mist
     # (69079), by its Damage row: 0.2 of the target's maximum health every 500 ms in its 5 m circle.
