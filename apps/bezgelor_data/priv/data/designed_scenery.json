@@ -344,6 +344,58 @@
   },
   {
    "world_id": 51,
+   "creature_id": 34936,
+   "entity_type": 0,
+   "position": [
+    4104.426,
+    -1053.842,
+    -3929.261
+   ],
+   "rotation": [
+    0.905958,
+    0.0,
+    0.0
+   ],
+   "area_id": 773,
+   "display_info": 23619,
+   "outfit_info": 8155,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 4294,
+   "role": "receiver",
+   "basis": "Botsmith Redfield of Gallow once the servomotor of 'A Call to Arm' (4294, Algoroc; GitHub #1626) is found: the client shows this copy from then on (visibility prerequisite 22025) and hides 17364 (7697). It takes the quest in too. No capture and no archive has it. Place, facing and look of 17364, which stands at the quest's receiver location (WorldLocation2 12817); both have the same model, display group and outfit group.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 50617,
+   "entity_type": 0,
+   "position": [
+    4104.426,
+    -1053.842,
+    -3929.261
+   ],
+   "rotation": [
+    0.905958,
+    0.0,
+    0.0
+   ],
+   "area_id": 773,
+   "display_info": 23619,
+   "outfit_info": 8155,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 10,
+   "respawn_time_ms": 300000,
+   "quest_id": 5425,
+   "role": "scenery",
+   "basis": "Botsmith Redfield of Gallow once 'Gallow's Savior' (5425, Algoroc; GitHub #1626) is handed in: the client shows this copy from then on (visibility prerequisite 22015) and hides 34936 (22025). No capture and no archive has it. Place, facing and look of 17364, which stands at the receiver location of 'A Call to Arm' (4294, WorldLocation2 12817); all three have the same model, display group and outfit group.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 57177,
    "entity_type": 0,
    "position": [
