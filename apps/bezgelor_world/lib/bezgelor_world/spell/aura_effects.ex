@@ -1313,7 +1313,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     do:
       own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
         own_root?(t, effect, spell4, caster) or plug_cc?(t, spell4, caster) or tank_root?(t, spell4, caster) or
-        polymorph_cc?(t, effect, spell4, caster) or quest_cc?(t, effect, spell4, caster)
+        polymorph_cc?(t, effect, spell4, caster) or quest_cc?(t, effect, spell4, caster) or
+        holds_to_throw?(t, effect, spell4, caster)
 
   # A player turned into a creature cannot use their abilities: the AbilityRestriction (27) row aimed at the caster of
   # a spell with a Disguise row, both until removed, lands only if the spell itself ends when its holder
@@ -1413,6 +1414,21 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
     t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in held
   end
+
+  # A thing held until it is thrown keeps its holder in place: the Root, until removed and aimed at the primary target, of a spell
+  # that shows its target a bar for as long (the button is the throw). In the tables the thing itself casts it, nobody's enemy and
+  # gone in that moment, so the scripts have the holder cast it. Three spells have both rows: 56780 and 57127 "Plasma Tank - Give
+  # Action Bar" (`Scripts.GeneticArchives.PhageMaw`) and 71373 "Football - Give Action Set" (`Scripts.UltimateProtogames.HutHut`).
+  defp holds_to_throw?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(effect, :dataBits00) == @cc_root and
+        until_removed_at_target?(effect) and
+        Enum.any?(
+          BezgelorData.Store.get_spell4_effects(Map.get(spell4, :id)),
+          &(Map.get(&1, :effectType) == @effect_action_bar_set and until_removed_at_target?(&1))
+        )
+
+  defp until_removed_at_target?(row), do: Map.get(row, :targetFlags) == 2 and (Map.get(row, :durationTime) || 0) == 0
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

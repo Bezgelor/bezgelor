@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
 
   import BezgelorWorld.CombatCase, only: [ahead: 3, cast: 4]
 
-  alias BezgelorData.Instances
+  alias BezgelorCore.Telegraph
+  alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Context, Encounter, Registry}
   alias BezgelorWorld.Scripts.GeneticArchives, as: Raid
@@ -25,6 +26,10 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
   @kuralak 52_969
   @commander 54_032
   @phage_maw 52_974
+  # Phage Maw's batteries: the spell that holds who has one, its bar and the bar's button.
+  @holds 56_780
+  @tank_bar 481
+  @throw 57_760
   @god 53_608
   @ohmna 49_395
 
@@ -168,7 +173,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     overrides = Keyword.get(opts, :specs, %{})
 
     scripts =
-      for b <- Registry.all(), b.type in [:creature, :map], b.type == :creature or b.id == @world do
+      for b <- Registry.all(), b.type == :creature or (b.type == :map and b.id == @world) or (b.type == :spell and b.id == @throw) do
         {b.type, [b.id], b.module, Map.get(overrides, b.id, b.args)}
       end
 
@@ -739,6 +744,80 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     end
   end
 
+  describe "Phage Maw's batteries" do
+    setup do
+      zone = raid_zone()
+      maw = unit(zone, @phage_maw, @phage_maw_at)
+      {[gen | _], [bat | _]} = PhageMaw.layout(@phage_maw_at)
+      assert eventually(fn -> length(batteries(zone)) == 18 end, 3_000)
+      {:ok, zone: zone, maw: maw, gen: gen, bat: bat}
+    end
+
+    test "one button and a root hold who picks one up; the throw takes it into the generator ahead", %{zone: zone, maw: maw, gen: gen, bat: bat} do
+      assert Store.action_bar_shortcut(@tank_bar, 0) == {6, @throw}
+      player = join(zone, outside(bat))
+      assert press(zone, player) == :none, "no bar without a battery"
+
+      Instance.player_moved(zone, player, bat, {Telegraph.angle_to(bat, gen), 0.0, 0.0})
+      assert eventually(fn -> player in holders(zone, maw) and held?(zone, player) end, 3_000), "held, with the bar"
+      assert length(batteries(zone)) == 17
+
+      assert press(zone, player) == :cast
+      assert eventually(fn -> sstate(zone, PhageMaw, maw).deposited == 1 end, 8_000), "the tank went in"
+      assert holders(zone, maw) == []
+      assert eventually(fn -> not held?(zone, player) end, 2_000), "free again"
+      assert eventually(fn -> creatures_of(zone, 54_351, @phage_maw_at, 90.0) == [] end, 2_000), "the flying tank is gone"
+      assert length(batteries(zone)) == 17
+      drain_packets()
+    end
+
+    test "a player in its way catches it and throws it on", %{zone: zone, maw: maw, gen: gen, bat: bat} do
+      player = join(zone, outside(bat))
+      # Away from the generators: 20 m along the way the first one throws, a friend stands.
+      yaw = Telegraph.angle_to(bat, @phage_maw_at) + 0.8
+      friend_at = ahead(bat, yaw, 20.0)
+      friend = join(zone, friend_at, 7_702)
+
+      Instance.player_moved(zone, player, bat, {yaw, 0.0, 0.0})
+      assert eventually(fn -> held?(zone, player) end, 3_000)
+      assert press(zone, player) == :cast
+      assert eventually(fn -> holders(zone, maw) == [friend] end, 8_000), "caught"
+      assert eventually(fn -> held?(zone, friend) and not held?(zone, player) end, 2_000)
+      assert sstate(zone, PhageMaw, maw).deposited == 0
+
+      Instance.player_moved(zone, friend, friend_at, {Telegraph.angle_to(friend_at, gen), 0.0, 0.0})
+      assert press(zone, friend) == :cast
+      assert eventually(fn -> sstate(zone, PhageMaw, maw).deposited == 1 end, 8_000), "thrown on, into the generator"
+      drain_packets()
+    end
+
+    test "no battery is lost: one thrown at nobody lies on the floor, and a holder who falls or leaves drops it", %{zone: zone, maw: maw, bat: bat} do
+      player = join(zone, outside(bat))
+      yaw = Telegraph.angle_to(bat, @phage_maw_at) + 0.8
+      Instance.player_moved(zone, player, bat, {yaw, 0.0, 0.0})
+      assert eventually(fn -> held?(zone, player) end, 3_000)
+      assert press(zone, player) == :cast
+      assert eventually(fn -> length(batteries(zone)) == 18 end, 10_000), "on the floor again"
+      assert sstate(zone, PhageMaw, maw).tanks == %{}
+
+      # Picked up where it lies (off the ring of the others), and dropped by the holder's leaving.
+      [lying] = for c <- batteries(zone), Context.distance(c.entity.position, @phage_maw_at) < 39.0, do: c.entity.position
+      Instance.player_moved(zone, player, lying, {yaw, 0.0, 0.0})
+      assert eventually(fn -> holders(zone, maw) == [player] end, 3_000)
+      assert length(batteries(zone)) == 17
+      Instance.leave(zone, player)
+      assert eventually(fn -> length(batteries(zone)) == 18 and holders(zone, maw) == [] end, 3_000)
+
+      # And by a holder's death.
+      other = join(zone, outside(bat), 7_702)
+      Instance.player_moved(zone, other, lying, {yaw, 0.0, 0.0})
+      assert eventually(fn -> holders(zone, maw) == [other] end, 3_000)
+      :ok = Instance.update_entity(zone, other, &%{&1 | health: 0})
+      assert eventually(fn -> length(batteries(zone)) == 18 and holders(zone, maw) == [] end, 3_000)
+      drain_packets()
+    end
+  end
+
   describe "the map script" do
     test "the Fetid Miscreation's death brings the teleporter to Act 2; stepping on it moves the player to the hub" do
       zone = raid_zone()
@@ -783,6 +862,21 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert creatures_of(zone, 56_377, {-464.18, -93.36, -490.14}, 5.0) == []
     end
   end
+
+  defp batteries(zone), do: creatures_of(zone, 53_173, @phage_maw_at, 90.0) |> Enum.filter(&(&1.ai.state != :dead))
+  defp holders(zone, maw), do: Map.keys(sstate(zone, PhageMaw, maw).carrying)
+
+  # Rooted (crowd control state 2), with the bar of one button.
+  defp held?(zone, player) do
+    auras = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).player_info[player] |> Map.get(:auras, %{}) |> Map.values() |> Enum.filter(&(&1[:spell4_id] == @holds))
+    Enum.any?(auras, &(&1[:cc_state] == 2)) and Enum.any?(auras, &match?(%{action_bar: %{set_id: @tank_bar}}, &1))
+  end
+
+  # Ten metres from the battery, off the ring.
+  defp outside({x, y, z}), do: {x + 10.0, y, z}
+
+  defp press(zone, player),
+    do: Instance.bar_button(zone, player, %{set: 7, index: 0, target: 0, position: nil, client_cast_id: System.unique_integer([:positive])})
 
   defp spawned_batteries(zone, maw) do
     _ = maw
