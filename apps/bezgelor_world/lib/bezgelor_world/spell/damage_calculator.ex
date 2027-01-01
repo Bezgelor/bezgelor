@@ -282,6 +282,22 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     end
   end
 
+  @doc """
+  The roll for an attack to be deflected, with `opts[:random]` as in `calculate/4`. `calculate/4` makes it for each hit
+  by itself; damage over time has it once for its whole application (`Spell.Caster`, `deflected_burns/5`).
+  """
+  @spec deflected?(unit(), unit(), keyword()) :: boolean()
+  def deflected?(attacker, victim, opts \\ []) do
+    random = Keyword.get(opts, :random, &next/2)
+    deflect = rating_percent(victim, @rating_avoid_increase)
+    strikethrough = rating_percent(attacker, @rating_avoid_reduce)
+
+    # (Blunder, on the attacker: `Spell.ForcedAction`)
+    blunder = Map.get(attacker, :deflected_chance, 0.0)
+
+    success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)
+  end
+
   # `opts[:target_max_health]`: the maximum health a share of the target's is taken of, in place of the
   # target's own (a gathering tool's pulse: the node kind's base health, Harvest.Tools.base_health/1).
   defp exact_victim(victim, opts) do
@@ -340,11 +356,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    # (Blunder, on the attacker: `Spell.ForcedAction`)
-    blunder = Map.get(attacker, :deflected_chance, 0.0)
-
-    if not Keyword.get(opts, :no_deflect, false) and
-         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
+    if not Keyword.get(opts, :no_deflect, false) and deflected?(attacker, victim, random: random) do
       :deflect
     else
       base =

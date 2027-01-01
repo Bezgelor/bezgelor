@@ -20,6 +20,10 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
   @phantasmal_armor 32_823
   @pistol_shot 435
   @ignite 34_756
+  # (the spell its cast puts on the target)
+  @ignite_dot 34_754
+  # Nano Virus' damage over time, put on by the proc of its debuff 39362 (hit result 6)
+  @nano_dot 70_744
   @mending_probes_hot 41_334
   # Additional Nature Over Time, a primary-target damage tick without a direct hit.
   @npc_dot 25_206
@@ -647,41 +651,68 @@ defmodule BezgelorWorld.Pvp.CombatStateZoneTest do
              Instance.pvp_info(zone)
   end
 
-  test "a deflected damage tick fires its defender's matching avoidance proc only when eligible" do
+  test "a damage tick is never deflected and fires no avoidance proc" do
     {zone, defender, attacker} = periodic_proc_players(%{101 => 1.0})
-    establish_pool(zone, defender, :absorb)
-    initial_absorb = pool_left(zone, defender, :absorb)
     matched = add_tick_listener(zone, defender, 51, @npc_dot)
-    unrelated = add_tick_listener(zone, defender, 51, @pistol_shot)
-    attacker_listener = add_tick_listener(zone, attacker, 51, @npc_dot)
-    dot = install_proc_damage_tick(zone, defender, attacker, 0.0, @breaching_fluff)
+    dot = install_proc_damage_tick(zone, defender, attacker, 0.0, 0)
 
-    {blocked, _before, _at} = force_periodic_tick(zone, defender, dot, true)
-    assert blocked.player_info[defender].auras[matched].proc.fired == 0
+    {state, _before, _at} = force_periodic_tick(zone, defender, dot, false)
+    assert {amount, _, _} = await_damage_log(attacker, defender, @npc_dot, 3)
+    assert amount > 0
+    assert state.player_info[defender].auras[matched].proc.fired == 0
     refute_received {:sent, :server_combat_log, <<_::2, 17::6, _::binary>>, _}
+  end
 
-    # A matching leaf can deflect without triggering listeners if its root is
-    # a spell cast by one of the attacker's own procs.
-    {from_proc, _before, _at} = force_periodic_tick(zone, defender, dot, false)
-    assert_receive {:sent, :server_combat_log, <<_::2, 17::6, _::binary>> = packet, :ok}
-    assert {:ok, 17, reader} = PacketReader.read_bits(PacketReader.new(packet), 6)
-    assert {:ok, 0, reader} = PacketReader.read_bits(reader, 1)
-    assert {:ok, ^attacker, reader} = PacketReader.read_uint32(reader)
-    assert {:ok, ^defender, reader} = PacketReader.read_uint32(reader)
-    assert {:ok, @npc_dot, reader} = PacketReader.read_bits(reader, 18)
-    assert {:ok, 0, _reader} = PacketReader.read_bits(reader, 4)
-    assert from_proc.player_info[defender].auras[matched].proc.fired == 0
+  test "damage over time deflected as it is put on fires its defender's matching avoidance proc" do
+    {zone, defender, attacker} = periodic_proc_players(%{101 => 1.0})
+    set_up_match(zone)
+    Instance.pvp(zone, {:state, :in_progress})
+    matched = add_tick_listener(zone, defender, 51, @ignite_dot)
+    unrelated = add_tick_listener(zone, defender, 51, @pistol_shot)
+    cast(zone, attacker, @ignite, defender)
 
+    assert_receive {:sent, :server_combat_log, <<_::2, 17::6, _::binary>>, :ok}, 5_000
+    auras = :sys.get_state(via(zone)).player_info[defender].auras
+    assert auras[matched].proc.fired == 1
+    assert auras[unrelated].proc.fired == 0
+    refute Enum.any?(auras, fn {_id, aura} -> aura.spell4_id == @ignite_dot end)
+  end
+
+  test "damage over time that an attacker's own proc put on fires no avoidance proc when it is deflected" do
+    {zone, defender, attacker} = periodic_proc_players(%{101 => 1.0})
+    matched = add_tick_listener(zone, defender, 51, @nano_dot)
+    fired = fn -> :sys.get_state(via(zone)).player_info[defender].auras[matched].proc.fired end
+
+    # (the proc that puts it on, as its debuff holds it)
+    id = System.unique_integer([:positive])
+    proc = %{trigger: 999, chance: 1.0, spell4_id: @nano_dot, target: 9, times: 10, fired: 0}
+    buff = AuraEffects.aura(%{id: id}, id, %{id: 0}, %{guid: attacker}, %{proc: proc})
+    install_tick_aura(zone, attacker, buff)
+
+    put_on = fn ->
+      Instance.cast_spell(zone, attacker, %{spell4_id: @nano_dot, target_id: defender, client_cast_id: 1, user_initiated: false})
+      assert_receive {:sent, :server_combat_log, <<_::2, 17::6, _::binary>> = packet, :ok}, 5_000
+      # (both players have this connection, so it is sent twice)
+      assert_receive {:sent, :server_combat_log, ^packet, :ok}
+      assert {:ok, 17, reader} = PacketReader.read_bits(PacketReader.new(packet), 6)
+      assert {:ok, 0, reader} = PacketReader.read_bits(reader, 1)
+      assert {:ok, ^attacker, reader} = PacketReader.read_uint32(reader)
+      assert {:ok, ^defender, reader} = PacketReader.read_uint32(reader)
+      assert {:ok, @nano_dot, _reader} = PacketReader.read_bits(reader, 18)
+      auras = :sys.get_state(via(zone)).player_info[defender].auras
+      refute Enum.any?(auras, fn {_id, aura} -> aura.spell4_id == @nano_dot end)
+    end
+
+    put_on.()
+    assert fired.() == 0
+
+    # without that proc it is an attack like any other
     :sys.replace_state(via(zone), fn state ->
-      put_in(state.player_info[defender].auras[dot].periodic.root_spell4_id, 0)
+      update_in(state.player_info[attacker].auras, &Map.delete(&1, buff.effect_unique_id))
     end)
 
-    {landed, before, at} = force_periodic_tick(zone, defender, dot, false)
-    assert landed.player_info[defender].auras[matched].proc.fired == 1
-    assert landed.player_info[defender].auras[unrelated].proc.fired == 0
-    assert landed.player_info[attacker].auras[attacker_listener].proc.fired == 0
-    assert landed.entities[defender].health == before[defender].health
-    assert PlayerResources.absorb_left(landed.player_info[defender], at) == initial_absorb
+    put_on.()
+    assert fired.() == 1
   end
 
   test "a critical damage tick lands without firing the caster's direct-critical proc" do

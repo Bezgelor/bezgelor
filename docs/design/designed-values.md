@@ -2789,6 +2789,36 @@ Within each area the most gameplay-relevant entries come first.
 - **Blunder (Dirty Tricks) adds its 15% to the deflect roll of its holder's attacks,** after Strikethrough has reduced
   the victim's own deflect, so Strikethrough does not reduce it. Basis: the tooltip ("Adds 15% chance to be Deflected");
   the order is ours. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
+- **Damage over time is deflected by its hit result: once, as it is put on, or never; no tick of it rolls.** For what a
+  player or a player's pet casts (a creature's rolls at each tick). Read from Spell4Base `spell4HitResultId`. **Once** (1,
+  2, 4, 5, 6, 7, 11, or no value): the roll of a direct hit (the target's deflect less Strikethrough, then Blunder and
+  Preparation) is made for each unit as the damage is put on it or as it enters the field, and decides for the whole of it:
+  a unit that deflects it takes no aura, no tick and no blow that follows it (a Proxy or Damage row due as it has run out:
+  Ignite's at 8 s, Nullifier's from tier 4); any other takes them all. A burn already on the unit goes on, and who leaves a
+  field and comes in again rolls again. Sentinel's Guard still takes the blow. **Never**: 3, 8, 9 and 12, whose row of
+  Spell4HitResults has flag 0x20 (Laceration, Chemical Burn, Venom, Shrapnel Rounds), and 10 (Pyrokinetic Flame, what
+  Atomic Surge leaves). Crits and glances are rolled for each tick as before, and direct hits are as they were.
+  Basis: retail's combat logs, the fights from the patch of 21 October 2015 on (949 fights in all), starts deflected
+  against the rate at which the same player's direct hits were deflected in the same fight. Damage over time: result 1 19
+  of 1,946 (5.7 expected), 6 2 of 430 (3.1), 3 6 of 14,388 (38.7; Venom 0 of 5,518, 11.3), 12 0 of 853 (2.6). Fields:
+  result 1 6 of 1,065 (4.1), 6 2 of 318 (1.6), 11 8 of 1,064 (7.8), 10 0 of 15 (2.3). Of the later ticks 4 were deflected,
+  where a roll for each makes 203. A start is a tick with none before it, so one put on a burn that still ran is not counted
+  unless it was deflected: hence the excess at 1. The logs put spells of one name under one id, so a deflected direct hit
+  can count as a start. Before that patch Venom was deflected (14, 3.3 expected).
+  Result 10: that patch made Pyrokinetic Flame, Dual Shock and Shield Surge "Cannot be Deflected (unless Blinded)", all of
+  them 10; what Atomic Surge leaves was put on 614 times in all the logs without a deflect (8.3 expected). 6 has the same flag
+  (0x02) and is deflected (Polarity Field: all its 16 in the logs, 17.0 expected), so the flag is not what is read. Not done:
+  the deflect of a Blinded attacker's damage of result 10.
+  Results 2, 4, 5, 7, 8, 9 and no value are not in the logs for such damage: designed, by the flag. Before this each tick
+  rolled: of 600 Ignites on level 50 creatures (3.75 % deflect) 142 lost one or more single ticks. Ours: one line in the log
+  for a spell with several such rows; other rows of the same spell still land. Not clear from the logs: the type 151 aura
+  and the follow-ups of Ruin's tier 9 land also when its damage over time is deflected, and Nano Virus (60352) and the
+  surged Ignite of tier 9 (49158, 77138) roll for their direct hit and for their damage over time apart. Not under this
+  rule: Field Probes, whose fields do no damage (what the logs list under their name are the direct hits of the tier 4 proc,
+  60443), and Fusion Probe, whose ticks heal. Effect, at 3.75 % deflect: 0.03 % more damage for Spellslingers, 0.05 %
+  Engineer, 0.10 % Warrior, 0.12 % Esper and Stalker, 0.20 % Medic, by what never rolls now; what rolls once deals the same
+  on average. Where: `spell/caster.ex` `ticks_deflected/2`, `deflected_burns/5` and `after_burn?/2`,
+  `spell/damage_calculator.ex` `deflected?/3`. Status: derived.
 - **Sentinel's Guard deflects a number of attacks, one deflect for each.** From its fifth rank the Guard carries a
   ForcedAction row (205420-205424) with a deflect (dataBits02 1) at a chance of 1.0 for dataBits01 attacks: 1, and 2 at
   the ninth rank. Basis: the tooltips ("automatically Deflect the next incoming attack", text 518317; "the amount of

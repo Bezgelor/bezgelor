@@ -489,6 +489,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:charge_key) => :hold | :toggle,
           optional(:spell4_id) => non_neg_integer(),
           optional(:periodic_origin) => boolean(),
+          optional(:no_deflect_roll) => boolean(),
           optional(:default_attack) => non_neg_integer() | nil,
           optional(:check_caster_state) => boolean(),
           optional(:refuse_on_global_cooldown) => boolean(),
@@ -3228,6 +3229,7 @@ defmodule BezgelorWorld.Spell.Caster do
           taxi_node: Map.get(cast, :taxi_node),
           visual_only: Map.get(cast, :visual_only, false),
           death_save: Map.get(cast, :death_save, false),
+          no_deflect_roll: Map.get(cast, :no_deflect_roll, false),
           phase: step.phase,
           emm: emm,
           root_spell4_id: root_spell4_id(cast, spell4),
@@ -5873,6 +5875,8 @@ defmodule BezgelorWorld.Spell.Caster do
       user_initiated: user_initiated?(request),
       # true: a DelayDeath cast it on the player it kept alive (`Zone.Instance`): `rescue_heal/3`.
       death_save: Map.get(request, :death_save, false),
+      # true: the blow that follows damage over time that landed (`after_burn?/2`).
+      no_deflect_roll: Map.get(request, :no_deflect_roll, false),
       # The passives its press puts on that end with its channel (`channel_passives_gone/2`).
       caster_guid: unit.guid,
       channel_passives: channel_passives(spell4, request, unit),
@@ -7456,6 +7460,8 @@ defmodule BezgelorWorld.Spell.Caster do
         |> ally_listener_row(caster_unit))
     )
     |> then(fn rows ->
+      params = Map.put(params, :deflected_burns, deflected_burns(rows, spell4, caster_unit, targets, world))
+
       Enum.reduce(
         rows,
         {mark_second_entry(targets, rows), [], []},
@@ -7463,6 +7469,70 @@ defmodule BezgelorWorld.Spell.Caster do
       )
     end)
   end
+
+  # Damage over time is deflected as it is put on, or not at all: the units (guids) that deflect this execution's
+  # (`ticks_deflected/2`). Such a unit takes no aura, and nothing that follows it (`after_burn?/2`); on any other each
+  # tick lands.
+  defp deflected_burns(rows, spell4, caster_unit, targets, world) do
+    opts = if random = Map.get(world, :random), do: [random: random], else: []
+
+    struck =
+      for row <- rows,
+          burn_row?(row),
+          caster_apply?(row, caster_unit),
+          %{unit: unit} = t <- targets,
+          Bitwise.band(t.flags, Map.get(row, :targetFlags) || 0) != 0,
+          ticks_deflected(spell4, caster_unit) == :once,
+          can_apply_periodic_damage?(unit, caster_unit),
+          not outside?(t, row.targetFlags) and not immune?(unit, row.effectType, caster_unit) and
+            not spell_immune?(unit, spell4, caster_unit) and target_apply?(row, t, caster_unit),
+          do: unit
+
+    for unit <- Enum.uniq_by(struck, & &1.guid),
+        DamageCalculator.deflected?(attacker(caster_unit), unit, opts),
+        do: unit.guid
+  end
+
+  # How damage that ticks is deflected, for what a player or a player's pet casts, by its base's `spell4HitResultId`:
+  # `:never`, neither as it is put on nor at a tick, where that row of Spell4HitResults has flag 0x20 (3, 8, 9, 12) and for
+  # 10 (Pyrokinetic Flame, which retail made "Cannot be Deflected (unless Blinded)"; 6 has the same flag and is deflected);
+  # else `:once`, as it is put on. From retail's logs (docs/design/designed-values.md, "Damage over time is deflected by its
+  # hit result"). A creature's is rolled at each tick (`:each_tick`).
+  @never_deflected_results [3, 8, 9, 10, 12]
+  defp ticks_deflected(spell4, caster_unit) do
+    cond do
+      not Faction.player_side?(caster_unit) -> :each_tick
+      hit_result(spell4) in @never_deflected_results -> :never
+      true -> :once
+    end
+  end
+
+  defp hit_result(spell4) do
+    case Store.get_spell4_base(Map.get(spell4, :base_spell_id) || 0) do
+      {:ok, base} -> Map.get(base, :spell4HitResultId)
+      _ -> nil
+    end
+  end
+
+  # A row that lands as damage over time.
+  defp burn_row?(row),
+    do:
+      Map.get(row, :effectType) in [@effect_damage, @effect_transference, @effect_distributed_damage] and
+        (Map.get(row, :tickTime) || 0) > 0 and (Map.get(row, :durationTime) || 0) > 0
+
+  # A row that comes as its spell's damage over time has run out: the Damage row that closes it (`closing_row_delay/2`),
+  # or a Proxy row (Ignite's blow at 8 s). The roll for the damage over time is its roll too.
+  defp after_burn?(%{effectType: @effect_damage} = effect, spell4), do: closing_row_delay(effect, spell4) > 0
+
+  defp after_burn?(%{effectType: @effect_proxy, delayTime: delay} = effect, spell4) when is_integer(delay) and delay > 0,
+    do:
+      (Map.get(effect, :tickTime) || 0) == 0 and
+        Enum.any?(
+          Store.get_spell4_effects(spell4.id),
+          &(burn_row?(&1) and delay >= (Map.get(&1, :delayTime) || 0) + &1.durationTime)
+        )
+
+  defp after_burn?(_effect, _spell4), do: false
 
   # The primary target that stands in the cast's area is listed twice, once for each role. A row aimed at both roles
   # takes it once: Flash Bang's Damage and Blind rows (110720, 110721, targetFlags 0x6) hit a lone foe twice and took 2
@@ -7830,7 +7900,10 @@ defmodule BezgelorWorld.Spell.Caster do
         lethal_stealth_crit: lethal_stealth_crit?(params, spell4),
         forced_crit: Map.get(params, :forced_crit, false),
         death_save: Map.get(params, :death_save, false),
-        opener: Map.get(params, :opener)
+        opener: Map.get(params, :opener),
+        # (a blow that follows damage over time, which was not deflected: `after_burn?/2`)
+        no_deflect_roll: Map.get(params, :no_deflect_roll, false),
+        deflected_burns: Map.get(params, :deflected_burns, [])
       ] ++
         if(random, do: [random: random], else: []) ++
         if(Map.get(params, :target_position), do: [target_position: params.target_position], else: [])
@@ -8215,11 +8288,18 @@ defmodule BezgelorWorld.Spell.Caster do
             calc_opts
           end
 
+        after_burn? = after_burn?(effect, spell4)
+        burn_rolled? = after_burn? and ticks_deflected(spell4, caster_unit) == :once
+
         targets
         |> Enum.with_index()
         |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
-          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) do
+          if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) and
+               not (after_burn? and t.unit.guid in calc_opts[:deflected_burns]) do
+            # (the burn's roll was this row's too)
+            calc_opts = if burn_rolled?, do: Keyword.put(calc_opts, :no_deflect_roll, true), else: calc_opts
+
             opts =
               defer_hit_at_impact(
                 calc_opts,
@@ -9078,6 +9158,7 @@ defmodule BezgelorWorld.Spell.Caster do
               :proxy_delay_ms,
               proxy_delay(effect, spell4) + missile_delay(effect, spell4, caster_unit, Map.get(t.unit, :position))
             )
+            |> then(&if(opts[:no_deflect_roll], do: Map.put(&1, :no_deflect_roll, true), else: &1))
             |> with_caster_prerequisite(deferred)
           ]
       else
@@ -9234,7 +9315,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # Damage over time (a tickTime and a duration): an aura on the target that
   # deals the effect's damage every tick for the duration (`periodic_tick/3`,
-  # driven by the zone). The SpellGo entry shows it as a debuff.
+  # driven by the zone). The SpellGo entry shows it as a debuff. A unit that deflects it (`deflected_burns/5`) has none,
+  # and one line in its log however many such rows the spell has.
   defp apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
        when is_map_key(effect, :tickTime) and
               :erlang.map_get(:tickTime, effect) > 0 and
@@ -9242,30 +9324,40 @@ defmodule BezgelorWorld.Spell.Caster do
               :erlang.map_get(:durationTime, effect) > 0 do
     {targets, actions, proxies} = acc
 
-    if can_apply_periodic_damage?(t.unit, caster_unit) or own_burn?(t.unit, caster_unit, spell4) do
-      info = %{entry: effect, effect_unique_id: effect_id, time_remaining: effect.durationTime}
-      targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+    cond do
+      t.unit.guid in Keyword.get(opts, :deflected_burns, []) ->
+        info = %{entry: effect, effect_unique_id: effect_id, dropped: true, deflected: true}
+        source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+        told? = Enum.any?(t.effects, &Map.get(&1, :deflected, false))
+        told = if told?, do: [], else: deflect_actions(t.unit, caster_unit, spell4, source)
 
-      aura = %{
-        effect_unique_id: effect_id,
-        effect_id: effect.id,
-        spell4_id: spell4.id,
-        type: @effect_damage,
-        cc_state: nil,
-        caster_guid: caster_unit.guid,
-        duration: effect.durationTime,
-        periodic: %{
-          effect: effect,
-          spell4: spell4,
-          caster: attacker(BezgelorWorld.Spell.Unit.storable(caster_unit)),
-          tick_ms: effect.tickTime,
-          root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)
+        {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ told, proxies}
+
+      can_apply_periodic_damage?(t.unit, caster_unit) or own_burn?(t.unit, caster_unit, spell4) ->
+        info = %{entry: effect, effect_unique_id: effect_id, time_remaining: effect.durationTime}
+        targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
+
+        aura = %{
+          effect_unique_id: effect_id,
+          effect_id: effect.id,
+          spell4_id: spell4.id,
+          type: @effect_damage,
+          cc_state: nil,
+          caster_guid: caster_unit.guid,
+          duration: effect.durationTime,
+          periodic: %{
+            effect: effect,
+            spell4: spell4,
+            caster: attacker(BezgelorWorld.Spell.Unit.storable(caster_unit)),
+            tick_ms: effect.tickTime,
+            root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)
+          }
         }
-      }
 
-      {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
-    else
-      acc
+        {targets, actions ++ [{:apply_aura, t.unit.guid, aura}], proxies}
+
+      true ->
+        acc
     end
   end
 
@@ -10114,7 +10206,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
     opts = if no_deflect?, do: Keyword.put(opts, :no_deflect, true), else: opts
 
-    result = DamageCalculator.calculate(attacker(caster_unit), victim, effect, opts)
+    # (`no_deflect_roll`: the roll was made before, as the damage over time was put on. Sentinel's Guard, which is no roll,
+    # still takes the blow that follows it.)
+    rolls = if opts[:no_deflect_roll], do: Keyword.put(opts, :no_deflect, true), else: opts
+    result = DamageCalculator.calculate(attacker(caster_unit), victim, effect, rolls)
 
     # A certain deflect (Sentinel's Guard) takes the hit the usual roll let through. A deferred hit is
     # still on its way: whether one is left for it is known when it arrives (`resolve_hit/3`).
@@ -10656,6 +10751,8 @@ defmodule BezgelorWorld.Spell.Caster do
       a tick the client can attach to its cast goes as
       ServerSpellEffectResultAnnounce instead of the log (`announced?/2`).
       With `damage_allowed?: false`, the tick produces no actions.
+      A tick of a player's or a pet's is never deflected: that was rolled as the aura was put on, if at all
+      (`ticks_deflected/2`).
     * heal over time (`:heal`, Mending Probes): the combat log and
       `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
@@ -10748,8 +10845,8 @@ defmodule BezgelorWorld.Spell.Caster do
       {caster_present?, opts} = Keyword.pop(opts, :caster_present, false)
       info = %{entry: p.effect, effect_unique_id: aura.effect_unique_id}
 
-      {info, actions} =
-        damage_target(victim, p.caster, p.effect, p.spell4, info, [periodic: true] ++ opts)
+      opts = [periodic: true, no_deflect_roll: ticks_deflected(p.spell4, p.caster) != :each_tick] ++ opts
+      {info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, opts)
 
       actions =
         if caster_present? and announced?(aura, p.effect),
