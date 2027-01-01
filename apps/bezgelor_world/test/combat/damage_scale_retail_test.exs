@@ -53,15 +53,16 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
     end
   end
 
-  # {the case, what the hits were lowered to before}
+  # {the case, what the hits were lowered to before, the abilities compared}. Skarn's Flash Bang alone: an Electrocute tick that
+  # lands within the same 10 ms is read as one larger hit with it. Electrocute has a test of its own below.
   @held [
-    {17_160, 0.08},
-    {68_151, 0.08},
-    {24_740, 0.35},
-    {24_895, 0.08}
+    {17_160, 0.08, []},
+    {68_151, 0.08, ["Flash Bang"]},
+    {24_740, 0.35, []},
+    {24_895, 0.08, ["Molten Gold"]}
   ]
 
-  for {creature_id, before} <- @held, {label, ^creature_id, level, keep, auto?, difficulty} <- @cases do
+  for {creature_id, before, keep} <- @held, {label, ^creature_id, level, _keep, auto?, difficulty} <- @cases do
     @tag timeout: 120_000
     test "as held: " <> label do
       # (abilities without the auto attack: one that lands within the same 10 ms as an ability's hit is read as one larger hit)
@@ -69,11 +70,24 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
       run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), unquote(keep), auto?, unquote(difficulty), 10_000) end
       {full, held} = {run.(@document), run.(HeldHazards.all())}
       assert full != [] and held != []
-      # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)
-      ratio = Enum.max(held) / Enum.max(full)
+      # (a hit varies from 95 to 103 %, so two averages of one attack's hits are never more than 8.5 % apart)
+      ratio = average(held) / average(full)
       wanted = if held?(unquote(creature_id)), do: unquote(before), else: ratio
       assert_in_delta ratio, wanted, wanted * 0.12
     end
+  end
+
+  # Each cast of 77206 raises Skarn's technology damage by 2.5 % (row 201055, property 142). That is added to the lowered scale
+  # and not lowered itself, so Electrocute's later ticks deal about 10 % of the full damage: only the first, which lands before
+  # it, is compared.
+  test "as held: Bad Cop Skarn's first Electrocute tick" do
+    {label, creature_id, level, _keep, _auto?, difficulty} = List.keyfind(@cases, 68_151, 1)
+    first = fn held -> List.first(measure(held, creature_id, level, label, ["Electrocute"], false, difficulty, 2_000)) end
+    {full, held} = {first.(@document), first.(HeldHazards.all())}
+    assert full && held, "no tick in 2 s"
+    # (one tick of each: 95 to 103 %, so at most 8.5 % apart)
+    wanted = if held?(creature_id), do: 0.08, else: held / full
+    assert_in_delta held / full, wanted, wanted * 0.12
   end
 
   # Is what this creature deals here on the list still?
@@ -225,6 +239,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
     IO.puts("  script errors: #{inspect(script_errors(zone), limit: 5)}")
     IO.puts("  last actions: #{inspect(Enum.take(actions(zone), -12), limit: 40)}")
   end
+
+  defp average(xs), do: Enum.sum(xs) / length(xs)
 
   defp mean([]), do: 0
   defp mean(xs), do: round(Enum.sum(xs) / length(xs))
