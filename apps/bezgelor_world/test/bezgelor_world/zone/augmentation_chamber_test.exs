@@ -121,6 +121,24 @@ defmodule BezgelorWorld.Zone.AugmentationChamberTest do
       assert location.position == @camp_pad
       assert location.world_zone == @camp
     end
+
+    # GitHub #4262. Tomas Borgoli (32995) and Ashella Sunfell (32996) have copies of their own for this quest.
+    test "Tomas and Ashella are in the chamber with the player, between the pad and the Avatar",
+         %{
+           id: id,
+           zone: zone
+         } do
+      enter(zone, connection(), id: id, position: @chamber_pad, character: [level: 10])
+      assert [avatar] = creatures_of(zone, 33_183, @chamber_pad, 60.0)
+      {_, _, avatar_z} = avatar.entity.position
+
+      for creature_id <- [32_995, 32_996] do
+        assert [unit] = creatures_of(zone, creature_id, @chamber_pad, 60.0), "no #{creature_id}"
+        {x, _, z} = unit.entity.position
+        assert abs(x - 2810.0) < 5.0
+        assert z > avatar_z and z < -1433.0
+      end
+    end
   end
 
   test "the chamber's Augmentation Avatar stands in the chamber" do
