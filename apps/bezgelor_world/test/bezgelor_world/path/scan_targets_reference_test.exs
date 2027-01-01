@@ -92,6 +92,11 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
     assert Paths.scan_basis(1725) == "reference (Jabbithole archive)"
   end
 
+  test "Augmented Monstrosities (1033) counts the two of its text, not the archive's namesakes elsewhere" do
+    assert Paths.scan_targets(1033) == [23_883, 23_884]
+    assert [26_974, 34_099] -- Paths.scan_reference(1033) == []
+  end
+
   test "a mission whose archive is not used keeps its derived targets and gains the archived ones" do
     derived = file("path_mission_targets.json")["scans"]
 

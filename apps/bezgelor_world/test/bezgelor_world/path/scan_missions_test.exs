@@ -260,14 +260,15 @@ defmodule BezgelorWorld.Path.ScanMissionsTest do
   end
 
   @tag :zone_map
-  test "a Scan mission of the captured worlds has the five units of its five scans, but for 1693" do
+  test "a Scan mission of the captured worlds has the five units of its five scans, but for 1033 and 1693" do
     short =
       for row <- missions([2]),
           world(row) in [22, 51, 1061],
           length(in_episode(row)) < 5,
           do: row.id
 
-    assert short == [1693]
+    # 1033 says so itself: "Scan the two Augmented Creatures".
+    assert Enum.sort(short) == [1033, 1693]
 
     row = Paths.mission(1693)
     four = for u <- in_episode(row), do: {u.creature_id, u[:quest_checklist_idx]}
