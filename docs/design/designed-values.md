@@ -4208,8 +4208,9 @@ Within each area the most gameplay-relevant entries come first.
 - **A chase leg follows rising ground.** A straight leg runs inside a hill, so the line is sampled about every 3 m
   (at most 12 heights a leg) and lifted onto the terrain where the ground is higher, as a path of at most 11 points. It stays straight unless the creature is within 1.5 m of the terrain and its target is
   from 1.5 m under it to 3 m over it (caves, bridges, buildings), where the ground rises more than 10 m over the
-  line, for flyers, for tethered creatures, and on maps with no terrain file. A point is never lowered. Evade,
-  wander and patrol legs are not changed. Basis: the terrain heights are the client's; the tolerances are chosen.
+  line, for flyers, for tethered creatures, and on maps with no terrain file. A point is never lowered. The way home
+  after a fight follows the ground by the same rule, but for one that swims, and a push or pull that ends in a hillside
+  ends on the ground there (#1298). Wander and patrol legs are not changed. Basis: the terrain heights are the client's; the tolerances are chosen.
   Where: `Zone.ChaseTerrain`. Status: designed.
 - **A jumping target is chased at its footing** (2026-12-09). A chase and a keep-pace aim at the height the target
   stands at, and are led up and down by that height's vertical speed, not the target's own. A step of the target
@@ -4525,7 +4526,8 @@ Within each area the most gameplay-relevant entries come first.
   drawn with a fighting model (the Firestorm Scouts of Everstar Grove's
   Bloodbloom Vale among them), eggs, target dummies, holograms, parked vehicles,
   a war drum and other things; also any corpse a quest uses. They never aggro,
-  chase or swing, and can still be hit, used and killed; a scripted unit fights
+  chase or swing, and can still be hit, used and killed; no push or pull moves them, since they
+  would not walk back (#1298); a scripted unit fights
   as its script says. The list is ours, read from the captured spawns and player
   reports. Where: `Zone.SceneProps.passive?/1`,
   `Zone.CreatureCombat.combatant?/1`. Status: designed.

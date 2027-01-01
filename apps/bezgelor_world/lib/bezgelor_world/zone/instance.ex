@@ -12192,7 +12192,7 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         %{
           state
-          | zone_creatures: Creatures.forced_move(state.zone_creatures, guid, position, now())
+          | zone_creatures: Creatures.pushed(state.zone_creatures, guid, position, now())
         }
     end
   end

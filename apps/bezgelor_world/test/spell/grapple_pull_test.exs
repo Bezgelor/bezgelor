@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Spell.GrapplePullTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.Telegraph
-  alias BezgelorWorld.Spell.{Caster, PlayerProperties}
+  alias BezgelorWorld.Spell.{Caster, PlayerProperties, Unit}
+  alias BezgelorWorld.Zone.Creatures
 
   @pos {100.0, 0.0, 100.0}
   @yaw 1.5
@@ -174,5 +175,36 @@ defmodule BezgelorWorld.Spell.GrapplePullTest do
     timed = run(%{spell4_base_id: @grapple, target_id: tree.guid}, unit, [tree])
 
     assert moves(timed, tree.guid) == []
+  end
+
+  # GitHub #1298: a city's Holo-Target never walks, so one that was pushed stayed where it landed, in the ground.
+  test "a Holo-Target and a training dummy keep their place, one a script runs does not" do
+    spawned = fn extra ->
+      {{:ok, guid}, cs} =
+        Creatures.spawn_dynamic(
+          Creatures.new(51),
+          Map.merge(
+            %{
+              creature_id: 65_806,
+              position: Tuple.to_list(ahead(15.0)),
+              faction1: 171,
+              faction2: 171
+            },
+            extra
+          )
+        )
+
+      cs.creatures[guid]
+    end
+
+    pulled? = fn c ->
+      target = %{Unit.from_creature(c) | interrupt_armor: 0}
+      timed = run(%{spell4_base_id: @grapple, target_id: target.guid}, player(), [target])
+      moves(timed, target.guid) != []
+    end
+
+    refute pulled?.(spawned.(%{}))
+    refute pulled?.(spawned.(%{creature_id: 50_715, training_dummy: true}))
+    assert pulled?.(Map.put(spawned.(%{}), :script_flags, %{}))
   end
 end

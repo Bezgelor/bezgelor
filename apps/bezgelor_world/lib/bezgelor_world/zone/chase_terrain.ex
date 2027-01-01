@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.ChaseTerrain do
   @moduledoc """
-  The points of a chase leg over rising ground (`BezgelorWorld.Zone.CreatureCombat`). A leg is a
-  straight line, which runs inside a hill between its ends, so the line is sampled against the
+  The points of a chase leg over rising ground (`BezgelorWorld.Zone.CreatureCombat`), and of the leg
+  home after the fight. A leg is a straight line, which runs inside a hill between its ends, so the line is sampled against the
   terrain (`BezgelorData.Terrain`) and lifted onto it where the ground is higher. On a map with no
   terrain file it stays straight.
 
@@ -62,6 +62,25 @@ defmodule BezgelorWorld.Zone.ChaseTerrain do
       lift(from, to, Enum.zip([shares, samples, heights]), fy, ty)
     else
       _ -> [from, to]
+    end
+  end
+
+  @doc """
+  Where a unit pushed or pulled from `from` to `to` in world `world_id` ends: on the ground, where that is higher
+  than `to` (a hillside) and the unit stood on the ground. Else `to`, by the rules of `path/4`.
+  """
+  @spec footing(non_neg_integer() | nil, position(), position()) :: position()
+  def footing(nil, _from, to), do: to
+
+  def footing(world_id, {fx, fy, fz}, {tx, ty, tz} = to) do
+    with map when is_binary(map) <- Terrain.map_name(world_id),
+         [from_ground, ground] when is_number(from_ground) and is_number(ground) <-
+           Terrain.heights(map, [{fx, fz}, {tx, tz}]),
+         true <- abs(fy - from_ground) <= @on_ground,
+         true <- ground > ty and ground - ty <= @max_rise do
+      {tx, ground, tz}
+    else
+      _ -> to
     end
   end
 

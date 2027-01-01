@@ -225,6 +225,17 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def training_dummy?(c), do: match?(%{spawn_def: %{training_dummy: true}}, c)
 
   @doc """
+  Does this unit keep its place whatever hits it: a training dummy, or a unit of the designed passive list
+  (`Zone.SceneProps.passive?/1`) that no script runs? It never walks, so pushed or pulled away it would not come back.
+  """
+  @spec keeps_place?(map()) :: boolean()
+  def keeps_place?(c) do
+    training_dummy?(c) or
+      (not Map.has_key?(c, :script_flags) and
+         SceneProps.passive?(get_in(c, [Access.key(:entity), Access.key(:creature_id)])))
+  end
+
+  @doc """
   The live player an idle creature aggroes on, or nil: the nearest player
   hostile to it within aggro range.
 
@@ -2141,7 +2152,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     if distance(position, home) < 0.5,
       do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+      else: move(c, position, home, base_run_speed(c, profile(c)), now, over_home(c, home))
+  end
+
+  # The way home follows the ground as a chase does, but for a flyer and one that swims.
+  defp over_home(c, home) do
+    world_id = Map.get(c, :world_id)
+
+    if is_integer(world_id) and not profile(c).flyer? and not ServerEntityCreate.swims?(c),
+      do: {world_id, home}
   end
 
   @doc """
@@ -2205,6 +2224,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp evade(c, now) do
     case Map.get(c, :move) do
       %{arrives_at: arrives_at} when arrives_at > now -> c
+      # (a lifted leg ends on the ground, which may lie over the place it came from)
+      %{aim: home} -> arrive(c, home)
       %{to: to} -> arrive(c, to)
       nil -> arrive(c, Map.get(c, :leash_position) || c.spawn_position)
     end

@@ -34,6 +34,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   }
 
   alias BezgelorWorld.Zone.{
+    ChaseTerrain,
     CorpseFall,
     CreatureActivity,
     CreatureCombat,
@@ -2729,6 +2730,22 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       _ ->
         cs
+    end
+  end
+
+  @doc """
+  A spell's push or pull moves a living creature (`forced_move/5`). One that stood on the ground and is pushed into a
+  hillside is put on the ground there (`Zone.ChaseTerrain.footing/3`): inside the hill it would stay under the ground.
+  """
+  @spec pushed(t(), non_neg_integer(), tuple(), integer()) :: t()
+  def pushed(%__MODULE__{} = cs, guid, position, now) do
+    case Map.get(cs.creatures, guid) do
+      nil ->
+        cs
+
+      c ->
+        from = CreatureCombat.current_position(c, now)
+        forced_move(cs, guid, ChaseTerrain.footing(cs.world_id, from, position), now)
     end
   end
 
