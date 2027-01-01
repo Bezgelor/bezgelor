@@ -7,7 +7,7 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
   """
   use ExUnit.Case
 
-  alias BezgelorData.{IdleWander, Store}
+  alias BezgelorData.{IdleWander, Store, Tradeskills}
 
   @farside 1421
   @star_comm_basin 2979
@@ -56,6 +56,22 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     for {world, giver} <- [{@northern_wastes, 33_952}, {@crimson_badlands, 35_872}] do
       {:ok, zone} = Store.get_creature_spawns(world)
       assert giver in MapSet.new(zone.creature_spawns, & &1.creature_id)
+    end
+  end
+
+  test "every plant that stands is a node to gather (GitHub #4490)" do
+    # Creature2 factionId 994, "Farming Node". The budding plants (26178 and its like) have it too and are no nodes.
+    for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+      standing = Enum.uniq_by(zone.creature_spawns ++ zone.object_spawns, & &1.creature_id)
+
+      plants =
+        for %{creature_id: id} <- standing,
+            match?({:ok, %{factionId: 994}}, Store.get_creature_full(id)),
+            do: id
+
+      assert plants != []
+      assert Enum.reject(plants, &Tradeskills.harvest_node/1) == []
     end
   end
 

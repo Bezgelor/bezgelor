@@ -442,6 +442,15 @@ class Transients(unittest.TestCase):
         self.assertEqual([(e["creature_id"], e["world_id"]) for e in skipped], [(1, 2997), (3, 2997)])
         self.assertEqual(js.leave_out_transients(zone, tables), [])
 
+    def test_a_budding_plant_is_left_out_and_a_node_stays(self):
+        zone = self.zone(1, 2, 3, 4, world_id=1421)
+        tables = self.tables(c1="Budding Logicleaf - Harvesting - Farming - Global Add",
+                             c2="Budding Coralscale - Harvesting - Farming - Random Add",
+                             c3="Logicleaf - Harvesting - Farming - Global Node",
+                             c4="Overgrown Logicleaf - Harvesting - Farming - Giant Growth")
+        self.assertEqual([e["creature_id"] for e in js.leave_out_transients(zone, tables)], [1, 2])
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [3, 4])
+
     def test_a_creature_from_a_combat_template_stays(self):
         zone = self.zone(1)
         self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
