@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Quest.DayOneExpeditionTest do
   end
 
   describe "Evil from the Ether for the Dominion (10113, objective 19330) and the expedition's own quest (10114)" do
-    test "the Dominion EnterZone 4816 clicks the same transport portal 70993 (its marker 50668 has no portal of its own)" do
+    test "the Dominion EnterZone 4816 clicks the same transport portal 70993 (one stands at its marker 50668 too)" do
       {:ok, info} = Info.get(10113)
       [objective] = Enum.filter(info.objectives, &(&1.id == 19330))
 

@@ -50730,6 +50730,58 @@
   },
   {
    "world_id": 51,
+   "creature_id": 70993,
+   "entity_type": 14,
+   "position": [
+    2029.357,
+    -969.716,
+    -911.402
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1151,
+   "display_info": 22991,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 10113,
+   "role": "entrance",
+   "basis": "the transport of quest 10113 on the ladder of the client's map (prop 7221993, PRP_Tools_Ladder_Tan_000, beside the ship 7221992) at its step's marker (objective 19330, WorldLocation2 50668): the capture has the unit at the Exiles' transport alone, bound to the same ladder (prop 7221995) beside the same ship",
+   "provenance": "derived",
+   "active_prop_id": 7221993,
+   "keep_height": true
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75216,
+   "entity_type": 0,
+   "position": [
+    2035.246,
+    -969.625,
+    -905.439
+   ],
+   "rotation": [
+    2.854015,
+    0.0,
+    0.0
+   ],
+   "area_id": 1151,
+   "display_info": 28578,
+   "faction1": 843,
+   "faction2": 843,
+   "level": 23,
+   "respawn_time_ms": 0,
+   "quest_id": 10113,
+   "role": "giver",
+   "basis": "giver of quest 10113 beside the transport of its step (WorldLocation2 50668): the capture has Captain Weir beside the Exiles' transport alone; the same place and turn from this ladder (prop 7221993) as from that one (prop 7221995), on the terrain",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 75198,
    "entity_type": 0,
    "position": [

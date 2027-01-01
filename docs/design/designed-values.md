@@ -17669,6 +17669,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   saw the captain, (4424, -5597), 10 m from the transport. Where:
   `tools/research/shiphand_space_madness.py`, `tools/designed_spawns/generate.py`. Status: reference (the places), guess
   (height and facing).
+- **The Dominion's transport to Zarkhov's Shade** (2026-12-31, GitHub #4904). "Expedition: Evil from the Ether!" (Exile
+  10112, Dominion 10113) starts at Captain Weir (Creature2 75216) and a transport (70993) in Whitevale. The capture has
+  both at Thermock Hold, the Exiles' side; the Dominion's step points at Palerock Post (WorldLocation2 50668), where
+  nothing stood. The client's map has the same ship and ladder at both places. The Dominion's transport stands on its
+  ladder, bound to it (prop 7221993), as the captured one is to the Exiles' (prop 7221995). Captain Weir stands from that
+  ladder where the captured captain stands from the other, turned with it (`SECOND_PLACES`). A player with no stored way
+  back leaves the expedition at their own side's transport. Where: `tools/designed_spawns/generate.py`,
+  `designed_spawns.json`, `instances/evil-from-the-ether.json`. Status: derived.
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
   without a way back is not written. Closed on 2026-12-02: Psychic Rescue in Progress (9063, 9122), "Solid Gold

@@ -61,8 +61,10 @@
   },
   {
    "kind": "open_world_portal",
-   "label": "Expedition: HftV transport to Shade (Whitevale)",
+   "label": "Expedition: HftV transport to Shade (Whitevale, Thermock Hold)",
    "world_id": 51,
+   "world_location_id": 50666,
+   "faction": 167,
    "creature_id": 70993,
    "instance_portal_id": 228,
    "position": [
@@ -72,6 +74,24 @@
    ],
    "yaw": -25.7,
    "basis": "creature_spawns.json world 51: creature 70993 (entity type 14, InstancePortal 228 'Transport to Shade', levels 20-26)",
+   "provenance": "derived"
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Expedition: HftV transport to Shade (Whitevale, Palerock Post)",
+   "world_id": 51,
+   "world_location_id": 50668,
+   "quest_id": 10113,
+   "faction": 166,
+   "creature_id": 70993,
+   "instance_portal_id": 228,
+   "position": [
+    2029.36,
+    -969.72,
+    -911.4
+   ],
+   "yaw": 180.0,
+   "basis": "the step of the Dominion's quest 10113 (objective 19330) points at WorldLocation2 50668; the ladder of the client's map 6 m from it (prop 7221993, PRP_Tools_Ladder_Tan_000, beside the ship 7221992) is the twin of the one the captured Exile transport is bound to (prop 7221995, beside the ship 7221994)",
    "provenance": "derived"
   },
   {
