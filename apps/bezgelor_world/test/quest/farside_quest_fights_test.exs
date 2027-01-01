@@ -550,7 +550,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestFightsTest do
     Enum.find(info.objectives, &(&1.id == f.step))
   end
 
-  # The step's marker. (The fight in the hold is round its chest, 43 m from it.)
+  # The step's marker. (The fight in the hold is round its chest, 157 m from it.)
   defp place(f) do
     case QuestHoldouts.get(f.step) do
       %{position: position} ->
