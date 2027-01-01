@@ -69,11 +69,22 @@ HELMS = wl(37710)        # r114
 ENGINEERING = wl(40117)  # r30
 
 
-def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0):
+def pack(phase, center, kinds, radius, basis, prov='guess', start=0.0, moved=None):
     c = wl(center) if isinstance(center, int) else center
-    for cid, p in zip(kinds, ring(c, radius, len(kinds), start)):
+    for k, (cid, p) in enumerate(zip(kinds, ring(c, radius, len(kinds), start))):
+        p = (moved or {}).get(k, p)
         b.add(phase, cid, p, facing(p, c), basis=basis, prov=prov)
 
+
+# The deck is a walkway over the corridor and the lab, so a circle at its marker's height hangs over nothing for the most
+# part. These are the spots of the floor nearest to the circles of 40, 14, 9, 18 and 45 m round the anchors that a player can
+# walk to, on the client's own geometry (tools/placement_check, tools/traversal/walk.py; issue 4500).
+DATAPADS = [[-37.3, 4.89, 202.0], [-75.3, 4.82, 192.0], [-85.6, -0.05, 153.3], [-57.6, -0.15, 129.3], [-18.6, -2.91, 135.3], [-21.3, 7.4, 167.0]]
+WORKERS = [[-33.3, 7.55, 164.0], [-37.3, 7.77, 173.0], [-47.3, 5.0, 178.0], [-46.3, 7.4, 168.0], [-51.3, 7.4, 162.0], [-52.3, 7.52, 159.0], [-47.3, 7.4, 157.0], [-37.3, 7.52, 157.0]]
+NIGHTMARES = [[-39.3, 7.55, 167.0], [-41.3, 7.83, 170.0], [-43.3, 7.4, 166.0], [-50.3, 7.4, 165.0], [-48.3, 7.4, 160.0], [-49.3, 7.52, 157.0], [-44.3, 7.52, 157.0], [-38.3, 7.55, 160.0]]
+LIVESTOCK_MOVED = {4: [95.68, -4.5, 249.12], 6: [95.68, -4.5, 227.12], 7: [102.68, -4.5, 221.12]}
+HELM_WORKERS = [[166.0, -2.88, 284.5], [139.0, -2.71, 291.5], [90.0, -2.62, 280.5], [86.0, -3.51, 243.5], [130.0, -2.71, 216.5], [155.0, -2.69, 240.5]]
+ON_FLOOR = ', each on the floor nearest to its place on that circle that a player can walk to'
 
 # Phase 0 (the station from the start): the people, the consoles, the datapads.
 b.add(0, 45900, wl(37670), 0.0, basis='Objective 1579 "Talk to Captain Tero before leaving the shuttle" (TargetGroup 6342 = Creature2 45900) at WorldLocation2 37670 (derived)', prov='derived')
@@ -83,8 +94,8 @@ b.add(0, 46092, wl(37708), 0.0, basis='Objective 1592 "Open the Hazmat Storage C
 b.add(0, 45981, off(wl(37708), 3.0, 0.0), 0.0, basis='Objective 1656 "Equip a Hazmat Suit from the storage closet in the lab" (Script, TargetGroup 5628, at WorldLocation2 37708) (derived); Creature2 45981 "Hazmat Suit" (Space Madness, "Hazmat Suit Human_M"); beside the control panel is a guess')
 b.add(0, 45973, wl(37714), 0.0, basis='Objective 1603 "Use the Engineering Computer to report that the lab is safe" (TargetGroup 6372 = Creature2 45973, completes the event) at WorldLocation2 37714 (derived)', prov='derived')
 b.add(0, 46437, wl(37657), 0.0, basis='Objective 1595 "Activate Air Scrubber Controls" (TargetGroup 6371 = Creature2 45861 Main Vent Lever / 46437 Air Scrubber Controls "Waves Starter Object") at WorldLocation2 37657 (derived)', prov='derived')
-for k, p in enumerate(ring(OBS, 40.0, 6, 15.0)):
-    b.add(0, 45993, p, 0.0, basis='Objective 1596 "Access log files contained on crew Datapads" (6, TargetGroup 6384 = Creature2 45993 "Datapad") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess')
+for p in DATAPADS:
+    b.add(0, 45993, p, 0.0, basis='Objective 1596 "Access log files contained on crew Datapads" (6, TargetGroup 6384 = Creature2 45993 "Datapad") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor' + ON_FLOOR + ', is a guess')
 # The way out, last, so that the ids of the units above stay as they are.
 b.add(0, 46014, EXIT, 180.0, basis=EXIT_BASIS, prov='reference', entity_type=14)
 # The doors of the way, each on its prop of the map (expedition_door_props.py; issue 3747).
@@ -96,16 +107,16 @@ for prop, pos, yaw, where, seen, how in SPACE_MADNESS_DOORS:
         s['open'] = True
 
 # Phase 1 (active:1590): the panicked workers and the nightmares that attack them.
-for k, p in enumerate(ring(OBS, 14.0, 8)):
-    b.add(1, 46062 if k % 2 == 0 else 46063, p, facing(p, OBS), basis='Objective 1590 "Save Panicked Workers from the nightmares attacking them" (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 "Panicked Worker" (Obj 4: derived); eight round the anchor is a guess')
-for k, (cid, p) in enumerate(zip([46131] * 4 + [46721] * 2 + [46720] * 2, ring(OBS, 9.0, 8, 22.5))):
-    b.add(1, cid, p, facing(p, OBS), basis='Objective 1590: the nightmares that attack them (Creature2 %d "%s", faction 218, level 32: derived); eight among the workers is a guess' % (cid, cname(cid)))
+for k, p in enumerate(WORKERS):
+    b.add(1, 46062 if k % 2 == 0 else 46063, p, facing(p, OBS), basis='Objective 1590 "Save Panicked Workers from the nightmares attacking them" (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 "Panicked Worker" (Obj 4: derived); eight on a circle of 14 m round the anchor' + ON_FLOOR + ', is a guess')
+for k, (cid, p) in enumerate(zip([46131] * 4 + [46721] * 2 + [46720] * 2, NIGHTMARES)):
+    b.add(1, cid, p, facing(p, OBS), basis='Objective 1590: the nightmares that attack them (Creature2 %d "%s", faction 218, level 32: derived); eight among the workers, on the deck\'s floor, is a guess' % (cid, cname(cid)))
 
 # Phase 6 (active:1593): the livestock; the hallucinating workers who need helms (optional 1594).
 LIVE = [45724, 45726, 45727, 45728, 45729, 45724, 45726, 45727, 45729, 45730]
-pack(6, LIVESTOCK, LIVE, 18.0, 'Objective 1593 "Kill Hallucinating Livestock" (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess')
-for k, p in enumerate(ring(HELMS, 45.0, 6, 30.0)):
-    b.add(6, 45903 if k % 2 == 0 else 45904, p, facing(p, HELMS), basis='Objective 1594 "Give emergency air helms to Hallucinating Workers" (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess')
+pack(6, LIVESTOCK, LIVE, 18.0, 'Objective 1593 "Kill Hallucinating Livestock" (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall\'s floor, is a guess', moved=LIVESTOCK_MOVED)
+for k, p in enumerate(HELM_WORKERS):
+    b.add(6, 45903 if k % 2 == 0 else 45904, p, facing(p, HELMS), basis='Objective 1594 "Give emergency air helms to Hallucinating Workers" (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m' + ON_FLOOR + ', is a guess')
 
 # -- the event ----------------------------------------------------------------------------------------------------------------
 SEQ = [[1579], [1588], [1602], [1589, 1590], [1591], [1592], [1656], [1662], [1593], [1595], [2115], [1603]]
