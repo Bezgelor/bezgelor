@@ -72,11 +72,16 @@ defmodule BezgelorWorld.Zone.EldanEnigmaScanTest do
     relays = creatures_of(zone, @relay, @sigma, @sigma_radius)
     assert length(relays) >= 6, "#{length(relays)} relays stand in Security Hub Sigma"
 
+    assert Enum.count(relays, &(from_centre(&1) > 100.0)) == 4,
+           "a signal station of the hub has no relay"
+
     Instance.path_mission(zone, guid, {:request_scanbot, 1})
     _ = await_packet(:server_path_scientist_scanbot_state, 30_000)
 
+    # (the farthest from the centre first: the relays of the four signal stations, then two by the centre; #3557)
     final =
       relays
+      |> Enum.sort_by(&from_centre/1, :desc)
       |> Enum.take(6)
       |> Enum.with_index(1)
       |> Enum.reduce(nil, fn {relay, n}, _ ->
@@ -93,6 +98,11 @@ defmodule BezgelorWorld.Zone.EldanEnigmaScanTest do
 
     assert final.completed
     assert MemoryStore.dump(id).missions[@eldan_enigma].completed
+  end
+
+  defp from_centre(%{entity: %{position: {x, _, z}}}) do
+    {cx, _, cz} = @sigma
+    :math.sqrt((x - cx) ** 2 + (z - cz) ** 2)
   end
 
   defp defeat_constructs(zone, guid, position) do

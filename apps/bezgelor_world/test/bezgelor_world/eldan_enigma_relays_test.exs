@@ -54,6 +54,23 @@ defmodule BezgelorWorld.EldanEnigmaRelaysTest do
            "#{length(relays)} relays stand in the mission's area, #{needed} needed"
   end
 
+  # #3557: players scanned the four by the centre and found no other (66%). The client's map has four signal stations in
+  # the hub, two in the west, where the capture has a relay on each, and two in the east, which were bare.
+  test "each of the hub's four signal stations has its relay, bound to the station's prop" do
+    {:ok, %{creature_spawns: captured}} = Store.get_creature_spawns(1387)
+    relays = for s <- captured ++ DesignedSpawns.for_world(1387), s.creature_id == @relay, do: s
+
+    for {prop, place} <- [
+          {3_405_910_218_516, {-1967.026, -1060.464, -5956.163}},
+          {4_024_385_509_140, {-1887.716, -1060.464, -5880.276}},
+          {4_011_500_607_252, {-1645.097, -1060.464, -5880.327}},
+          {4_032_975_443_732, {-1566.163, -1060.464, -5956.192}}
+        ] do
+      assert [relay] = Enum.filter(relays, &(Map.get(&1, :active_prop_id) == prop)), "station #{prop}"
+      assert dist(to_tuple(relay.position), place) < 0.1
+    end
+  end
+
   test "no two relays stand within a metre of each other" do
     relays = Enum.map(relays_in_area(), &to_tuple/1)
 

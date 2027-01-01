@@ -14508,6 +14508,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   location is where the client draws the mission; the relays' exact places in retail are not in any table or
   capture (Jabbithole saw two more near Star-Comm Station in an earlier release). Where:
   `tools/designed_spawns/generate.py`, `test/bezgelor_world/eldan_enigma_relays_test.exs`. Status: designed.
+  Since 2027-01-01 (#3557) two more stand on the hub's eastern signal stations. Players scanned the four by the centre and
+  found no other (66%): the two captured ones are 130 m and 200 m to the west. The client's map has four signal stations
+  in the hub (the prop prp_playerpaths_scientist_commstation_000), and the capture has a relay on each of the western two,
+  so the eastern two have one each as well, bound to the prop as the captured ones are (`designed_scenery.json`). Eight
+  stand now and any six count. Status: derived (the two places), designed (the four by the centre stay).
 - **An instance's boss is never placed in the open world** (2026-12-03, PR 820; one rule since 2026-12-07): a
   quest objective with no marker in the giver's world puts its target beside the quest giver, a guess. "[Dungeon]
   Academic Excellence" (9798, objective 18782, given in Algoroc) names Wrathbone (67944), so the Protogames
