@@ -24,7 +24,8 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
   @closed 2
 
   # The chests from Level D to Level A in the order of the steps, the giver's line for each, the marker of the steps
-  # (WorldLocation2 23104 and 22223) and the way it faces.
+  # (WorldLocation2 23104 and 22223) and the way the chest faces: the Exiles' as their recording shows it, a quarter
+  # turn from the marker, the Dominion's as the marker.
   @dominion %{
     quest: 6499,
     faction: 166,
@@ -43,7 +44,7 @@ defmodule BezgelorWorld.Quest.SafecrackerChestsTest do
     giver: 28_738,
     lines: [469_123, 248_494, 248_509, 248_510],
     place: {3457.852, -739.042, -5523.106},
-    yaw: 3.135
+    yaw: 1.564
   }
 
   describe "the steps" do
