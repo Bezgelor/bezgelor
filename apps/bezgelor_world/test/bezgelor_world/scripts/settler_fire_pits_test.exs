@@ -67,6 +67,45 @@ defmodule BezgelorWorld.Scripts.SettlerFirePitsTest do
     assert pit(zone, @lit) == []
   end
 
+  # #1496: the buff went out to everybody near once in 30 s, so a player who walked up to a burning pit got nothing.
+  @tag skip: @needs_client_data
+  test "a player of any path who comes to a burning pit gets Back in Action at once, and not again before its time",
+       %{id: id, zone: zone} do
+    settler =
+      enter(zone, connection(),
+        id: id,
+        position: @beside,
+        character: [active_path: @settler],
+        health: 10_000
+      )
+
+    assert [%{entity: %{guid: unit}}] = pit(zone, @exhausted)
+    Instance.activate_unit(zone, settler, unit)
+    assert eventually(fn -> pit(zone, @lit) != [] end, 3_000)
+
+    {x, y, z} = @pit
+    other_id = id + 1
+    MemoryStore.reset(other_id)
+    on_exit(fn -> MemoryStore.reset(other_id) end)
+
+    other =
+      enter(zone, connection(),
+        id: other_id,
+        position: {x + 40.0, y, z},
+        character: [active_path: @soldier],
+        health: 10_000
+      )
+
+    given = fn -> Enum.count(actions(zone), &match?({_, {:apply_aura, ^other, 32_766}}, &1)) end
+    Process.sleep(SettlerFirePits.look_ms() + 500)
+    assert given.() == 0
+
+    Instance.player_moved(zone, other, {x + 3.0, y, z}, nil)
+    assert eventually(fn -> given.() == 1 end, 2 * SettlerFirePits.look_ms() + 1_000)
+    Process.sleep(2 * SettlerFirePits.look_ms())
+    assert given.() == 1
+  end
+
   @tag skip: @needs_client_data
   test "a player of another path does not light it", %{id: id, zone: zone} do
     guid =
@@ -96,6 +135,7 @@ defmodule BezgelorWorld.Scripts.SettlerFirePitsTest do
   test "the designed values" do
     assert SettlerFirePits.burn_ms() == 600_000
     assert SettlerFirePits.pulse_ms() == 30_000
+    assert SettlerFirePits.look_ms() == 2_000
     assert SettlerFirePits.reach() == 10.0
   end
 end
