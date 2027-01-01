@@ -13190,6 +13190,15 @@ provenance derived): by the Creature2 description ("[SUMMON]", "[SPELL]", "[TELE
 13 units whose description has no such mark (our reading of the description; the list gives each reason). 10 of the 78,027
 captured spawns of the other worlds have such a description. What players had set up and others can use stays: Settlers'
 campfires, stations, guards, vendors, taxis and broken banners, Soldiers' supply drops, a dance device.
+
+Units twice over (2027-01-01, #2487): the archive has two or more rows for some creatures, and the import placed each row
+by itself, so a unit could stand a metre from itself: 22 Icy Guardians (34171) on the 13 places where they were
+seen in the Northern Wastes. Of a creature's spawns within 25 m of each other (the distance the import keeps within one row) and no
+more than 5 m apart in height, one stays (same tool, step 13; provenance derived): 191 spawns of 30 units went, 141 on
+Farside, 27 in the Northern Wastes, 23 in the Crimson Badlands. The 5 m are ours (the floors of the Derelict Silo are 12 m
+apart). That a creature had a row for each zone name, or each name it had, is a guess. Objects are not changed, nor the
+units whose places are set by hand, the security beams across a doorway (33817), and the places of a unit that the server
+puts on one of them at a time.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s

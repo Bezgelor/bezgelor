@@ -139,6 +139,13 @@ units per captured spawn there):
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
 
+  13. The archive has two or more rows for some creatures (one for each zone name or each name the unit had; which, it does
+      not say), and step 2 takes each row by itself, so a unit could stand twice over, a metre from itself.
+      `drop_doubles` keeps the first of a creature's spawns that stand within step 2's own distance of each other on one
+      floor (`FLOOR`). Only creatures (creation type 0): an object that stands still can have a neighbour (step 6). Units
+      that steps 6, 7, 10 and 11 place by hand stay as those steps put them, and so do the beams of `IN_ROWS` and the
+      places of a unit that the server puts on one of them at a time (`single_units.json`).
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -149,7 +156,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -223,6 +230,11 @@ TRANSIENT_UNITS = {
     33854: "an Esper's lantern",
     12014: "a Scientist's scanbot",
 }
+
+# Step 13: how far apart in height two sightings are on one floor (our choice: a storey of the Derelict Silo is 12 m).
+FLOOR = 5.0
+# Step 13: units that stand side by side.
+IN_ROWS = {33817: "Eldan Security Beam, several across one doorway"}
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
 CAPTURED_ENTITY_TYPE = {20: 32, 18: 19}
@@ -1258,6 +1270,29 @@ def leave_out_transients(zone, tables):
             for c in sorted(reasons)]
 
 
+def placed_by_hand(world_id):
+    """The Creature2 ids steps 6, 7, 10 and 11 give their places in the world, and those of single_units.json."""
+    lists = [(world, (unit,)) for world, unit in [*CLOSE_UNITS, *PLURAL_NAMES]] + list(SHARED_PLACES)
+    single = json.loads((OUT.parent / "single_units.json").read_text())["units"]
+    lists += [(u["world_id"], (u["creature_id"],)) for u in single]
+    return frozenset(u for world, units in lists if world == world_id for u in units) | right_units(world_id)
+
+
+def drop_doubles(zone, by_hand=frozenset()):
+    """Step 13 on `zone` (changed in place). Returns {creature: how many of its spawns went}."""
+    kept, gone, stay = collections.defaultdict(list), collections.Counter(), []
+    for s in zone["creature_spawns"]:
+        unit, at = s["creature_id"], s["position"]
+        if s["entity_type"] == 0 and unit not in by_hand and unit not in IN_ROWS:
+            if any(d2(at, k) <= SPACING ** 2 and abs(at[1] - k[1]) <= FLOOR for k in kept[unit]):
+                gone[unit] += 1
+                continue
+            kept[unit].append(at)
+        stay.append(s)
+    zone["creature_spawns"][:] = stay
+    return gone
+
+
 def client_tables():
     """The client tables step 5 reads, from BEZGELOR_DATA_DIR or the default place."""
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bezgelor"
@@ -1311,7 +1346,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1328,13 +1363,15 @@ def finish(zone, tables):
     for units, n, moved in share_places(zone):
         print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
               % (zone["world_id"], list(units), n, moved))
+    for unit, n in sorted(drop_doubles(zone, placed_by_hand(zone["world_id"])).items()):
+        print("world %d: %d %s: %d spawn(s) twice over" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

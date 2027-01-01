@@ -306,6 +306,43 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
     assert away.(at.(x, z), at.(-28_718, -29_449)) < 50.0
   end
 
+  # The archive has several rows for some creatures, and each row was placed by itself: 22 Icy Guardians stood on the 13
+  # places where they were seen, some a metre from themselves (GitHub #2487). Units that stand close on purpose: placed by hand
+  # (the robots of two labs, a pair a name hid), beams in a row, and the places of a unit that stands at one at a time.
+  test "no creature stands twice over on one place" do
+    close = [
+      27_378,
+      30_002,
+      33_817,
+      34_314,
+      36_155,
+      36_237,
+      38_555,
+      38_665,
+      50_043,
+      59_329,
+      64_950
+    ]
+
+    for world <- [@farside, @northern_wastes, @star_comm_basin, @crimson_badlands] do
+      {:ok, zone} = Store.get_creature_spawns(world)
+
+      twice =
+        for {unit, spawns} <- Enum.group_by(zone.creature_spawns, & &1.creature_id),
+            unit not in close,
+            spawns = Enum.filter(spawns, &(&1.entity_type == 0)),
+            {%{position: [x, y, z]} = a, n} <- Enum.with_index(spawns),
+            %{position: [ox, oy, oz]} = b <- Enum.take(spawns, n),
+            (x - ox) * (x - ox) + (z - oz) * (z - oz) <= 625.0 and abs(y - oy) <= 5.0,
+            do: {unit, a.position, b.position}
+
+      assert twice == [], "in world #{world}"
+    end
+
+    {:ok, wastes} = Store.get_creature_spawns(@northern_wastes)
+    assert Enum.count(wastes.creature_spawns, &(&1.creature_id == 34_171)) == 13
+  end
+
   test "a captured world is still the captured one" do
     # Whitevale (51) is in creature_spawns.json; the Jabbithole file holds no world of its own.
     assert {:ok, zone} = Store.get_creature_spawns(51)
