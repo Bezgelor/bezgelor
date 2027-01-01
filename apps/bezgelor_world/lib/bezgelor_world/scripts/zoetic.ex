@@ -68,8 +68,9 @@ defmodule BezgelorWorld.Scripts.Zoetic do
   @might_ms 125_000
 
   @boss_faction 218
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  # (lower while the boss is held: `Script.HeldHazards`)
+  @add_scale BezgelorWorld.Script.HeldHazards.adds(43_506)
 
   @boss_name "Zoetic"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").
@@ -240,7 +241,7 @@ defmodule BezgelorWorld.Scripts.Zoetic do
               delay_ms: @cast_4s_ms,
               ms: @nature_ms,
               tick_ms: 2_000,
-              power: 1.0,
+              power: {82_698, 1.0},
               school: BossKit.magic()
             },
             ctx

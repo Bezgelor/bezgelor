@@ -171,7 +171,7 @@ def hz(linger, creature=HAZARD):
     return {'creature': creature, 'linger_ms': linger, 'level': LEVEL, 'faction': 'owner'}
 
 
-def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False, at=None):
+def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False, at=None, experience=None):
     a = {'spawn': creature, 'tag': tag, 'level': LEVEL}
     if at is not None:
         a['at'] = at
@@ -182,6 +182,8 @@ def spawn(creature, count=1, radius=8.0, tag='adds', faction=None, attack=False,
         a['faction'] = faction
     if attack:
         a['attack'] = True
+    if experience:
+        a['experience'] = experience
     return a
 
 
@@ -439,7 +441,7 @@ def iruki_script():
 
 def seek_script():
     # (the middle of the room, his spawn point: WorldLocation 50174, the arena anchor of objective 4497)
-    bombs = [spawn(nv(67724, 71204), tag='bombs', faction=233, attack=True, at=[-19777.14, -946.84, -29457.42]), {'story_panel': 634999}]
+    bombs = [spawn(nv(67724, 71204), tag='bombs', faction=233, attack=True, experience=3, at=[-19777.14, -946.84, -29457.42]), {'story_panel': 634999}]
     return {
         'module': 'ProtogamesAcademy.SeekNSlaughter',
         'label': 'derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage)',
@@ -483,9 +485,12 @@ def bomb_kit():
     k['script']['encounter'] = {**{key: v for key, v in enc.items() if key != 'abilities'}, 'on_death': [{'despawn': 'self'}], 'abilities': enc['abilities']}
     # Its circle is not drawn, only the cast bar shows: TelegraphDamage 14112 has telegraphDamageFlags 0x4000, so the
     # client draws it only at a TelegraphPositions entry the server sends (the tester's reference videos, 2026-12-09).
+    # On veteran it has a Short Fuse instead of the Explosion's cast (Scripts.ProtogamesAcademy.BombOTron).
+    k['script'] = {'module': 'ProtogamesAcademy.BombOTron', **k['script']}
     explosion = k['script']['encounter']['abilities'][0]
     k['script']['encounter']['abilities'][0] = {
-        **{key: v for key, v in explosion.items() if key not in ('label', 'basis')},
+        'name': explosion['name'], 'difficulty': 'normal',
+        **{key: v for key, v in explosion.items() if key not in ('name', 'label', 'basis')},
         'draw_telegraphs': False,
         'label': explosion['label'] + '; its circle is not drawn, only the cast bar shows (draw_telegraphs: TelegraphDamage 14112 has telegraphDamageFlags 0x4000, so the client draws it only at a TelegraphPositions entry the server sends; the tester\'s reference videos, 2026-12-09: no circle on the ground, players go to the bomb to kill it)',
         'basis': explosion['basis'],
@@ -495,11 +500,11 @@ def bomb_kit():
 
 def bomb_kit_rows():
     return kit('bomb-o-tron', 'Bomb-O-Tron', nv(67724, 71204),
-               [('Explosion', nv(76342, 81665), 200, None, 'self',
-                 'derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it; veteran 81665) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: the table\'s Short Fuse channel is 180 s and its Explosion has no cast)')],
+               [('Explosion', 76342, 200, None, 'self',
+                 'derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: Short Fuse instead, by the module)')],
                tuning={N: {'health': 5000}, V: {'health': 60000}},
                stationary=True, auto=False,
-               note='Creature2 67724 / 71204 "e4497 - Seek-N-Slaughter - Bomb"; health a guess (none found: the group must kill it inside 20 s); challenges 4517 (normal) and 4933 (veteran) fail when one goes off; killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester\'s reference videos, 2026-12-09)')
+               note='Creature2 67724 / 71204 "e4497 - Seek-N-Slaughter - Bomb"; health a guess (none found: the group must kill it inside 20 s); challenge 4517 (normal) fails when one goes off, 4933 (veteran) when one stands for 18 s; veteran: Short Fuse 81663 burns 3.3% of its health a second and it explodes (81665) when destroyed (ProtogamesAcademy.BombOTron); killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester\'s reference videos, 2026-12-09)')
 
 
 # Icebox Mk. 2's Frost Machine: why each value of `extra.frost_machine` is what it is.

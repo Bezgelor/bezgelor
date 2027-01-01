@@ -1,5 +1,8 @@
 # Loot System Analysis
 
+> **Archived on 26 December 2026.** This investigation is from December 2025. It is kept as it was, so its statements, numbers, and paths may no longer be true.
+> See instead: the [loot research](research/2026-10-11-loot.md) and the "Loot" section of [designed values](design/designed-values.md).
+
 ## Overview
 
 This document details the investigation into extracting boss-specific loot data from WildStar client files, conducted December 2024.

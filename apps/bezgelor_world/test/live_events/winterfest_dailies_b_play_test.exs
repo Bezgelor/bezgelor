@@ -142,7 +142,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesBPlayTest do
   # -- the data the steps rest on --------------------------------------------------------
 
   describe "the rows the steps rest on" do
-    test "each of the eight steps counts more uses than its units, and only these count again" do
+    test "each of the eight steps counts more uses than its units, and counts a unit again" do
       for quest_id <-
             Enum.uniq(
               Map.values(@plushie) ++

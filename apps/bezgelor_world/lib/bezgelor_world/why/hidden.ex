@@ -174,8 +174,11 @@ defmodule BezgelorWorld.Why.Hidden do
   defp make_true({@type_quest_objective, @not_equal, quest_id, index}, _log, _depth),
     do: {:while, nil, quest_id, "you have done #{step(quest_id, index)}"}
 
-  defp make_true({@type_objective_active, @equal, quest_id, index}, _log, _depth),
-    do: {:until, @on_step, quest_id, "you reach #{step(quest_id, index)}"}
+  defp make_true({@type_objective_active, @equal, quest_id, index}, log, _depth) do
+    if QuestLog.objective_complete?(log, quest_id, index),
+      do: {:while, nil, quest_id, "you have done #{step(quest_id, index)}"},
+      else: {:until, @on_step, quest_id, "you reach #{step(quest_id, index)}"}
+  end
 
   defp make_true({@type_objective_active, @not_equal, quest_id, index}, _log, _depth),
     do: {:until, @step_done, quest_id, "you finish #{step(quest_id, index)}"}

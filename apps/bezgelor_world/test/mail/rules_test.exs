@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Mail.RulesTest do
   @moduledoc "The pure rules of mail: validation, postage, COD, delivery, expiry, wire form."
   use ExUnit.Case, async: true
 
-  alias BezgelorDb.Schema.{Mail, MailAttachment}
+  alias BezgelorDb.Schema.{Character, Mail, MailAttachment}
   alias BezgelorWorld.Mail.Rules
 
   @now ~U[2026-10-11 12:00:00.000000Z]
@@ -111,6 +111,15 @@ defmodule BezgelorWorld.Mail.RulesTest do
 
       assert {:error, :mail_cannot_mail_self} =
                Rules.check_send(req(), facts(%{recipient: %{id: 1}}))
+    end
+
+    test "a character with the longest allowed name gets mail" do
+      longest = Character.name_length_range().last
+
+      assert {:ok, _} = Rules.check_send(req(%{name: String.duplicate("a", longest)}), facts())
+
+      assert {:error, :mail_cannot_find_player} =
+               Rules.check_send(req(%{name: String.duplicate("a", longest + 1)}), facts())
     end
 
     test "a blocked sender is squelched" do

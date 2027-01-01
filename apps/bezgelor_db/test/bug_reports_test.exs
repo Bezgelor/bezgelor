@@ -95,6 +95,103 @@ defmodule BezgelorDb.BugReportsTest do
     for s <- BugReport.statuses(), do: assert(BugReport.status_text(s) =~ ~r/^[a-z]/)
   end
 
+  test "a number longer than any report's is no report, below zero too" do
+    for id <- [0x7FFFFFFFFFFFFFFF, 0x8000000000000000, 10 ** 40, 0, -1, -0x8000000000000001, -(10 ** 40)], do: assert(BugReports.get(id) == nil, "#{id}")
+  end
+
+  describe "withdrawn by the player" do
+    test "an open report is marked, keeps its status for the undo, and nothing is deleted" do
+      {a, _} = account_with_character()
+
+      for status <- BugReport.open_statuses() do
+        {:ok, r} = a.id |> report() |> BugReports.update(%{status: status})
+        now = DateTime.utc_now()
+        assert {:ok, %{status: "withdrawn", withdrawn_from: ^status, withdrawn_at: ^now}} = BugReports.withdraw(a.id, r.id, now)
+        assert %{status: "withdrawn", description: "it broke", context: %{"a" => 1}} = BugReports.get(r.id)
+        assert BugReports.withdrawn?(r.id)
+
+        assert {:ok, %{status: ^status, withdrawn_from: nil, withdrawn_at: nil}} = BugReports.restore(a.id, r.id)
+        refute BugReports.withdrawn?(r.id)
+        assert {:error, :not_withdrawn} = BugReports.restore(a.id, r.id)
+      end
+    end
+
+    test "of two at once one marks it, and the other changes nothing" do
+      {a, _} = account_with_character()
+      r = report(a.id)
+      results = 1..2 |> Task.async_stream(fn _ -> BugReports.withdraw(a.id, r.id) end) |> Enum.map(&elem(&1, 1))
+      assert [%{withdrawn_at: at}] = for({:ok, marked} <- results, do: marked)
+      assert {:error, :already} in results
+      assert %{withdrawn_at: ^at, withdrawn_from: "received"} = BugReports.get(r.id)
+    end
+
+    test "not a decided one, not another account's, not an add-on error or a client crash" do
+      {a, _} = account_with_character()
+      {b, _} = account_with_character()
+
+      for status <- BugReport.statuses() -- ["withdrawn" | BugReport.open_statuses()] do
+        {:ok, r} = a.id |> report() |> BugReports.update(%{status: status})
+        assert {:error, :not_open} = BugReports.withdraw(a.id, r.id)
+      end
+
+      theirs = report(b.id)
+      assert {:error, :not_found} = BugReports.withdraw(a.id, theirs.id)
+      {:ok, _} = BugReports.withdraw(b.id, theirs.id)
+      assert {:error, :not_found} = BugReports.restore(a.id, theirs.id)
+
+      for source <- ~w(field_kit_error client_crash),
+          do: assert({:error, :not_found} = BugReports.withdraw(a.id, report(a.id, %{source: source}).id))
+
+      for id <- [0, -1, 0x8000000000000000], do: assert({:error, :not_found} = BugReports.withdraw(a.id, id))
+      assert {:error, :not_found} = BugReports.withdraw(nil, theirs.id)
+    end
+
+    test "it leaves the player's list and the sync's lists, and stays on the whole list and in the limit" do
+      {a, _} = account_with_character()
+      kept = report(a.id)
+      new = report(a.id)
+      {:ok, filed} = a.id |> report() |> BugReports.update(%{status: "filed", bead_id: "bz-w1"})
+      for r <- [new, filed], do: {:ok, _} = BugReports.withdraw(a.id, r.id)
+
+      assert Enum.map(BugReports.list_for_account(a.id), & &1.id) == [kept.id]
+      assert Enum.map(BugReports.unfiled(), & &1.id) == [kept.id]
+      assert BugReports.with_bead() == []
+
+      assert Enum.map(BugReports.page_for_account(a.id, 1), & &1.id) == [filed.id, new.id, kept.id]
+      assert BugReports.count_for_account(a.id) == 3
+      assert BugReports.count_since(a.id, DateTime.add(DateTime.utc_now(), -3600, :second)) == 3
+      assert %{"withdrawn" => 2} = BugReports.status_counts()
+      assert Enum.map(BugReports.list(status: "withdrawn"), & &1.id) == [filed.id, new.id]
+    end
+
+    test "the tracker's word about a report withdrawn after it was read is kept for the undo" do
+      {a, _} = account_with_character()
+      read_before = report(a.id)
+      {:ok, _} = BugReports.withdraw(a.id, read_before.id)
+
+      assert {:error, :withdrawn} =
+               BugReports.update_from_tracker(read_before, %{status: "filed", bead_id: "bz-w2", bead_status: "open"})
+
+      assert %{status: "withdrawn", bead_id: "bz-w2", withdrawn_from: "filed"} = BugReports.get(read_before.id)
+      assert {:ok, %{status: "filed"}} = BugReports.restore(a.id, read_before.id)
+      assert {:ok, %{status: "confirmed"}} = BugReports.update_from_tracker(read_before, %{status: "confirmed"})
+
+      other = report(a.id)
+      assert {:error, %Ecto.Changeset{}} = BugReports.update_from_tracker(other, %{status: "filed", bead_id: "bz-w2"})
+    end
+
+    test "a player's answer to a fix waits while the report is withdrawn" do
+      {a, _} = account_with_character()
+      {:ok, r} = a.id |> report() |> BugReports.update(%{status: "fixed", bead_id: "bz-w3", fixed_at: DateTime.utc_now()})
+      {:ok, r} = BugReports.record_verdict(r, "works", nil)
+      {:ok, _} = BugReports.update(r, %{status: "filed"})
+      {:ok, _} = BugReports.withdraw(a.id, r.id)
+      assert BugReports.pending_verdicts() == []
+      {:ok, _} = BugReports.restore(a.id, r.id)
+      assert [%{player_verdict: "works"}] = BugReports.pending_verdicts()
+    end
+  end
+
   describe "the retest queue" do
     test "a verdict is recorded with its time; a new one waits for the sync again" do
       {a, _} = account_with_character()

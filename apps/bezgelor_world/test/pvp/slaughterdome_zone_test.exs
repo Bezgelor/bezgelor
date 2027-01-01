@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Pvp.SlaughterdomeZoneTest do
 
   alias BezgelorProtocol.ClientOracle
   alias BezgelorProtocol.Packets.World.ServerEntityStatUpdateFloat
+  alias BezgelorWorld.DoorWire
   alias BezgelorWorld.Scripts.TheSlaughterdome
 
   defmodule Helper do
@@ -25,7 +26,7 @@ defmodule BezgelorWorld.Pvp.SlaughterdomeZoneTest do
   @red_cid 1
   @blue_cid 2
   @door_red 35_296
-  @door_blue 35_295
+  @door_blue 35_296
   @red_door {-1.0238295, -903.2668, -49.4867}
   @blue_door {-1.2555943, -903.2668, 47.603226}
   @middle {0.0, -914.0, 0.0}
@@ -123,6 +124,58 @@ defmodule BezgelorWorld.Pvp.SlaughterdomeZoneTest do
     end
   end
 
+  describe "the forcefields on the client's own map" do
+    # The client keeps its map's two forcefield props shut until a door unit bound to each says open.
+    @fields [
+      {35_296, 2_848_153, {-1.0238295, -903.2668, -49.4867}},
+      {35_296, 2_848_156, {-1.2555943, -903.2668, 47.603226}}
+    ]
+
+    defp fields(zone),
+      do:
+        for({creature, prop, at} <- @fields, do: {prop, DoorWire.door(zone, creature, prop, at)})
+
+    test "are shut until the fight and open in it, for who is there and for who comes later; the next match finds them shut",
+         %{zone: zone, red: red} do
+      Instance.player_moved(zone, red, @middle, {0.0, 0.0, 0.0})
+      Instance.pvp(zone, {:setup, setup_message()})
+      Instance.pvp(zone, {:state, :preparation})
+      assert eventually(fn -> Instance.pvp_info(zone).state == :preparation end, 3_000)
+
+      for {prop, door} <- fields(zone) do
+        assert DoorWire.await_shown(zone, red, @middle, door.entity.guid, prop) == :shut
+        assert DoorWire.state(door) == :shut, "the field #{prop} is open before the fight"
+      end
+
+      Instance.pvp(zone, {:state, :in_progress})
+
+      for {_prop, door} <- fields(zone),
+          do: assert(DoorWire.await_opened(door.entity.guid) == :ok)
+
+      _ = collect_packets(200)
+
+      late =
+        enter(zone, connection(),
+          id: 3,
+          position: @middle,
+          health: 1000,
+          character: [faction_id: 166]
+        )
+
+      Instance.player_moved(zone, late, @middle, {0.0, 0.0, 0.0})
+
+      for {prop, door} <- fields(zone),
+          do: assert(DoorWire.await_shown(zone, late, @middle, door.entity.guid, prop) == :open)
+
+      # (a match gets an instance of its own: `Matching.Manager`)
+      next = start_zone(scripts: [{:map, :all, TheSlaughterdome, nil}])
+
+      for {prop, door} <- fields(next),
+          do:
+            assert(DoorWire.state(door) == :shut, "the field #{prop} is open for the next match")
+    end
+  end
+
   describe "the public events" do
     test "205 and the sub event of the game size start with the match; the fight objective follows the preparation", %{zone: zone} do
       Instance.pvp(zone, {:setup, setup_message()})
@@ -156,6 +209,22 @@ defmodule BezgelorWorld.Pvp.SlaughterdomeZoneTest do
       assert match?(%{status: :succeeded}, objective(zone, 205, 740))
       assert :server_public_event_end in Enum.map(collect_packets(500), &elem(&1, 0))
       assert_action(zone, {:public_event, :complete, 205, :success})
+    end
+
+    test "an end that pays nobody completes neither event and does no objective; the doors open and the scoreboard is shown",
+         %{zone: zone} do
+      Instance.pvp(zone, {:setup, setup_message()})
+      Instance.pvp(zone, {:state, :preparation})
+      assert eventually(fn -> Instance.pvp_info(zone).state == :preparation end, 3_000)
+      _ = collect_packets(200)
+      Instance.pvp(zone, {:finish, 1, :forfeit, :unpaid})
+
+      ended? = fn id -> public_events(zone)[id].status == :failure end
+      assert eventually(fn -> ended?.(205) and ended?.(209) end, 3_000)
+      refute objective(zone, 205, 739).status == :succeeded
+      refute objective(zone, 205, 740).status == :succeeded
+      assert_action(zone, {:door, {:spawned, :doors}, :open})
+      assert :server_public_event_end in Enum.map(collect_packets(500), &elem(&1, 0))
     end
   end
 
@@ -252,6 +321,21 @@ defmodule BezgelorWorld.Pvp.SlaughterdomeZoneTest do
       refute Instance.pvp_info(zone).ending, "character 3 is not dead (and not here)"
 
       Instance.pvp(zone, {:left, 3})
+      assert eventually(fn -> Instance.pvp_info(zone).ending == {1, :completed} end, 3_000)
+    end
+
+    test "nor does a member who left before the fight: the other's last death ends the match",
+         %{zone: zone, red: red, blue: blue} do
+      teams = %{@red_cid => 0, 3 => 0, 4 => 0, @blue_cid => 1}
+      Instance.pvp(zone, {:setup, setup_message(%{pool: 0, teams: teams})})
+      Instance.pvp(zone, {:left, 3})
+      Instance.pvp(zone, {:state, :preparation})
+      Instance.pvp(zone, {:left, 4})
+      Instance.pvp(zone, {:state, :in_progress})
+      assert eventually(fn -> Instance.pvp_info(zone).state == :in_progress end, 3_000)
+      refute Instance.pvp_info(zone).ending
+
+      kill(zone, red, blue)
       assert eventually(fn -> Instance.pvp_info(zone).ending == {1, :completed} end, 3_000)
     end
 

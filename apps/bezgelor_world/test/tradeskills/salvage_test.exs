@@ -80,11 +80,11 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     test "a roll: primary 1-2 (+1 for excellent), secondary 30%, rare 5%, a crit doubles" do
       # no crit (0.9 >= 0.05), count 1 + trunc(0.0 x 2) = 1, no secondary, no rare
-      assert [{81_821, 1}] = Salvage.roll(info(@sword), seq([0.9, 0.0, 0.9, 0.9]))
+      assert [{81_821, 1}] = Salvage.roll(info(@sword), seq([0.9, 0.0, 0.9, 0.9, 0.9, 0.99]))
       # an excellent item adds 1
-      assert [{81_833, 3}] = Salvage.roll(info(@medium), seq([0.9, 0.99, 0.9, 0.9]))
+      assert [{81_833, 3}] = Salvage.roll(info(@medium), seq([0.9, 0.99, 0.9, 0.9, 0.9, 0.99]))
       # everything: crit (0.01), count 2, secondary (0.1 < 0.3), rare (0.01 < 0.05): all doubled
-      rolls = seq([0.01, 0.99, 0.1, 0.01, 0.99])
+      rolls = seq([0.01, 0.99, 0.1, 0.01, 0.99, 0.99])
       assert [{81_821, 4}, {81_822, 2}, {81_823, 2}] = Salvage.roll(info(@sword), rolls)
     end
 
@@ -95,7 +95,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       # crit, count, secondary, rare, core
       core = fn item, quality, roll ->
         %{info(item) | quality_id: quality}
-        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, roll]))
+        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, roll, 0.99]))
         |> Enum.filter(fn {id, _} -> Circuit.power_core?(id) end)
       end
 
@@ -120,7 +120,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     test "the core's tier follows the power level, and the crafting window lists every one" do
       basic = fn level ->
         gear = %{type_id: 51, power_level: level, quality_id: 2}
-        yield = Salvage.roll(gear, seq([0.99, 0.0, 0.99, 0.99, 0.0]))
+        yield = Salvage.roll(gear, seq([0.99, 0.0, 0.99, 0.99, 0.0, 0.99]))
         assert [{id, 1}] = Enum.filter(yield, fn {id, _} -> Circuit.power_core?(id) end)
         id
       end
@@ -136,11 +136,82 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a crit doubles the core; decor, cloth salvageables and supply bags hold none" do
-      assert {82_659, 2} in Salvage.roll(info(@sword), seq([0.01, 0.0, 0.99, 0.99, 0.05]))
+      assert {82_659, 2} in Salvage.roll(info(@sword), seq([0.01, 0.0, 0.99, 0.99, 0.05, 0.99]))
 
       for type <- [155, 453, 212, 199, 400] do
         yield = Salvage.roll(%{type_id: type, power_level: 20, quality_id: 5}, fn -> 0.0 end)
         refute Enum.any?(yield, fn {id, _} -> Circuit.power_core?(id) end), "type #{type}"
+      end
+    end
+
+    # {least power level, fragment, chance}; WildStar: Reloaded, "Runecrafting fragments can now be obtained from
+    # salvaging." The chances are an estimate (docs/design/designed-values.md, "Salvage").
+    @fragments [
+      {10, 78_096, 0.10},
+      {20, 78_097, 0.10},
+      {30, 78_098, 0.08},
+      {40, 78_099, 0.05},
+      {50, 78_100, 0.06},
+      {80, 78_101, 0.06},
+      {100, 78_102, 0.06},
+      {120, 78_103, 0.06}
+    ]
+
+    test "gear gives the Rune Fragment of the highest level it reaches" do
+      held = fn level, roll ->
+        %{type_id: 51, power_level: level, quality_id: 2}
+        |> Salvage.roll(seq([0.99, 0.0, 0.99, 0.99, 0.99, roll]))
+        |> Enum.filter(fn {id, _} -> id in 78_096..78_103 end)
+      end
+
+      for {level, id, chance} <- @fragments do
+        assert row(id).power_level == level
+        assert held.(level, chance - 0.001) == [{id, 1}], "level #{level}"
+        assert held.(level, chance + 0.001) == [], "level #{level}"
+      end
+
+      for {{_, lower, _}, {level, _, _}} <- Enum.zip(@fragments, tl(@fragments)),
+          do: assert(held.(level - 1, 0.0) == [{lower, 1}], "level #{level - 1}")
+
+      assert held.(9, 0.0) == []
+      assert Salvage.fragment(nil, 0.0) == nil
+    end
+
+    test "a crit doubles the fragment, and the other results of the same rolls stay" do
+      first = [0.01, 0.99, 0.1, 0.01, 0.05]
+      with_fragment = Salvage.roll(info(@sword), seq(first ++ [0.0]))
+      without = Salvage.roll(info(@sword), seq(first ++ [0.99]))
+      assert with_fragment -- without == [{78_096, 2}]
+      assert without -- with_fragment == []
+    end
+
+    test "decor, cloth salvageables, supply bags, scrap boxes and carcasses give no fragment and no extra roll" do
+      for {type, rolls} <- [{155, 2}, {453, 4}, {212, 4}, {199, 4}, {400, 4}] do
+        counter = :counters.new(1, [])
+
+        next = fn ->
+          :counters.add(counter, 1, 1)
+          0.0
+        end
+
+        yield = Salvage.roll(%{type_id: type, power_level: 50, quality_id: 5}, next)
+        refute Enum.any?(yield, fn {id, _} -> id in 78_096..78_103 end), "type #{type}"
+        assert :counters.get(counter, 1) == rolls, "type #{type}"
+      end
+    end
+
+    test "the fragments' share over many rolls" do
+      :rand.seed(:exsss, {3467, 1, 2})
+      n = 50_000
+
+      for {level, id, chance} <- @fragments do
+        gear = %{type_id: 51, power_level: level, quality_id: 2}
+        hits = Enum.count(1..n, fn _ -> List.keymember?(Salvage.roll(gear), id, 0) end)
+
+        assert_in_delta hits / n,
+                        chance,
+                        6 * :math.sqrt(chance * (1 - chance) / n),
+                        "level #{level}"
       end
     end
 
@@ -160,8 +231,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         assert [{^p, count} | rest] = yield
         assert count >= 1 and count <= 4 * 2
         {cores, rest} = Enum.split_with(rest, fn {item, _} -> Circuit.power_core?(item) end)
+        {fragments, rest} = Enum.split_with(rest, fn {item, _} -> item in 78_096..78_103 end)
         assert Enum.all?(rest, fn {item, n} -> item in [s, r] and n in [1, 2] end)
         assert length(cores) <= 1 and Enum.all?(cores, fn {_, n} -> n in [1, 2] end)
+        assert length(fragments) <= 1 and Enum.all?(fragments, fn {_, n} -> n in [1, 2] end)
         assert yield |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> length() == length(yield)
       end
     end
@@ -211,6 +284,29 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
 
       assert %{by_level: :runecrafting_bag} = LootBags.contents(83_667)
+    end
+
+    # The Crafting Material Bag (83634, login day 19 and every ten days): nothing records its contents. It rolls as
+    # the challenge Crafter's Bag (84758-84762, Novice to Expert) of the opener's step (Crafting.LootBags, a
+    # designed guess). Checked at the last level of each step and at the first of the next.
+    test "a Crafting Material Bag rolls the Crafter's Bag of the opener's level step" do
+      assert %{by_level: :material_bag} = LootBags.contents(83_634)
+
+      for {level, bag} <- [
+            {1, 84_758},
+            {19, 84_758},
+            {20, 84_759},
+            {29, 84_759},
+            {30, 84_760},
+            {39, 84_760},
+            {40, 84_761},
+            {49, 84_761},
+            {50, 84_762}
+          ] do
+        rule = BezgelorCore.ChallengeBags.rule(bag)
+        assert rule != nil
+        assert {:challenge, ^rule} = LootBags.for_level(:material_bag, level), "level #{level}"
+      end
     end
 
     # Every runecrafting bag of the client opens into rune materials: a bag named for a tier (Lesser to Divine,
@@ -300,6 +396,18 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       {:ok, _} = Inventory.commit(model)
     end
 
+    # Every free slot of the bags taken
+    defp fill_bags(cid) do
+      case cid |> Inventory.load() |> Inventory.create(1, 1, :admin) do
+        {:ok, model} ->
+          {:ok, _} = Inventory.commit(model)
+          fill_bags(cid)
+
+        {:error, :item_inventory_full} ->
+          :ok
+      end
+    end
+
     defp count(cid, item_id), do: cid |> Inventory.load() |> Inventory.item_count(item_id)
     defp guid(cid, item_id), do: cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == item_id)) |> Map.fetch!(:id)
 
@@ -307,7 +415,7 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
     test "the item goes and its materials arrive in the satchel", %{c: c, cid: cid} do
       give(cid, @sword)
-      assert {:ok, packets, [{81_821, n} | _] = yield} = Salvage.salvage(c, guid(cid, @sword), rand: seq([0.9, 0.5, 0.9, 0.9]))
+      assert {:ok, packets, [{81_821, n} | _] = yield} = Salvage.salvage(c, guid(cid, @sword), rand: seq([0.9, 0.5, 0.9, 0.9, 0.99, 0.99]))
       assert n == 2
       assert count(cid, @sword) == 0
       assert SupplySatchel.count(SupplySatchel.load(cid), 81_821) == 2
@@ -479,12 +587,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     # A Pure Runecrafting Bag (Item2Type 212) was salvaged into crafting materials and the Runecrafting Bag
-    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (8) and signs (10), and
-    # the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
+    # (85262) refused. With every roll at 0: the Pure bag's fewest Pure Rune Fragments (10) and signs (8) with a
+    # Minor Set Focus, and the Runecrafting Bag at level 30 the Refined bag's (4 and 5).
     test "a Pure Runecrafting Bag and a Runecrafting Bag give rune fragments and signs",
          %{c: c, cid: cid} do
       for {bag, level, yield} <- [
-            {83_761, 50, [{78_102, 8}, {78_089, 10}]},
+            {83_761, 50, [{78_102, 10}, {78_089, 8}, {78_108, 1}]},
             {85_262, 30, [{78_099, 4}, {78_089, 5}]}
           ] do
         give(cid, bag)
@@ -599,6 +707,102 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
 
       assert SupplySatchel.load(cid) == %{}
+    end
+
+    test "a fragment goes into the satchel, and into the bags when its slot is full", %{
+      c: c,
+      cid: cid
+    } do
+      rolls = [0.01, 0.0, 0.99, 0.99, 0.99, 0.0]
+      give(cid, @sword)
+
+      assert {:ok, packets, [{81_821, 2}, {78_096, 2}]} =
+               Salvage.salvage(c, guid(cid, @sword), rand: seq(rolls))
+
+      assert SupplySatchel.count(SupplySatchel.load(cid), 78_096) == 2
+      material = SupplySatchel.material_id(78_096)
+
+      assert [%{stack_count: 2}] =
+               Enum.filter(
+                 packets,
+                 &match?(
+                   %BezgelorProtocol.Packets.World.Tradeskills.ServerSupplySatchelUpdate{
+                     material_id: ^material
+                   },
+                   &1
+                 )
+               )
+
+      limit = SupplySatchel.limit()
+      {satchel, _, 0} = SupplySatchel.add(%{}, 78_096, limit - 1)
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+      give(cid, @sword)
+      assert {:ok, _, _} = Salvage.salvage(c, guid(cid, @sword), rand: seq(rolls))
+      assert SupplySatchel.count(SupplySatchel.load(cid), 78_096) == limit
+      assert count(cid, 78_096) == 1
+    end
+
+    # The sword's own slot is free once it is gone; the first material takes it, and the fragment finds none.
+    test "no room for the fragment: the item stays and nothing arrives", %{c: c, cid: cid} do
+      give(cid, @sword)
+      for _ <- 1..15, do: give(cid, 1, 1)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 81_821, SupplySatchel.limit())
+      {satchel, _, 0} = SupplySatchel.add(satchel, 78_096, SupplySatchel.limit())
+      BezgelorDb.Tradeskills.put_satchel(cid, satchel)
+      before = SupplySatchel.load(cid)
+      guid = guid(cid, @sword)
+
+      # the same rolls without the fragment fit, so it is the fragment that has no room
+      rolls = [0.99, 0.0, 0.99, 0.99, 0.99, 0.0]
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid, rand: seq(rolls))
+      assert count(cid, @sword) == 1 and count(cid, 81_821) == 0 and count(cid, 78_096) == 0
+      assert SupplySatchel.load(cid) == before
+
+      assert {:ok, _, [{81_821, 1}]} =
+               Salvage.salvage(c, guid, rand: seq([0.99, 0.0, 0.99, 0.99, 0.99, 0.99]))
+    end
+
+    test "ClientItemUseLootBag for gear gives its fragment once", %{c: c, cid: cid} do
+      alias BezgelorProtocol.{PacketReader, PacketWriter}
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      :rand.seed(:exsss, {3467, 6, 0})
+      guid = BezgelorCore.EntityId.player(cid)
+      state = %{session_data: %{character: c, entity_guid: guid}}
+      material = SupplySatchel.material_id(78_096)
+
+      last =
+        Enum.reduce(1..60, nil, fn _, last ->
+          give(cid, @sword)
+
+          item =
+            cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == @sword))
+
+          payload =
+            PacketWriter.new()
+            |> PacketWriter.write_bits(item.location, 9)
+            |> PacketWriter.write_uint32(item.index)
+            |> PacketWriter.write_uint64(item.id)
+            |> PacketWriter.to_binary()
+
+          reply = TradeskillHandler.UseLootBag.handle(payload, state)
+          assert {:reply_multi_world_encrypted, packets, _} = reply
+          assert count(cid, @sword) == 0
+
+          Enum.reduce(packets, last, fn
+            {:server_supply_satchel_update, data}, last ->
+              r = PacketReader.new(data)
+              {:ok, id, r} = PacketReader.read_bits(r, 14)
+              {:ok, n, _} = PacketReader.read_bits(r, 16)
+              if id == material, do: n, else: last
+
+            _, last ->
+              last
+          end)
+        end)
+
+      assert total(cid, 78_096) > 0
+      assert last == total(cid, 78_096)
     end
 
     test "challenge crafting and runecrafting rewards go to the satchel by tier", %{
@@ -734,11 +938,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
 
       state = %{session_data: %{character: c, entity_guid: BezgelorCore.EntityId.player(cid)}}
 
-      # Daily Rewards bags with no designed contents: 83618 Elder Gem Voucher and 84943 Renown Certificate (their
-      # tooltips name no amount). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
+      # Loot bags with no contents: 75012 Phageform Mount Customization and 91009 Contract Commission. 83618 Elder
+      # Gem Voucher and 84943 Renown Certificate stood here; the amounts of the login vouchers are known from the
+      # live game (Crafting.LootBags.currency_bag/1). 84947 Satchel of OmniBits used to stand here; since 2026-12-12 the three OmniBits
       # bags open into OmniBits on the account (Crafting.LootBags, the owner's call), so the Satchel is no longer
       # refused. 84942 Plump Purse and 83615 Nexus Survival Kit stood here too: they open now (contents by level).
-      for id <- [83_618, 84_943] do
+      for id <- [75_012, 91_009] do
         give(cid, id)
         item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == id))
 
@@ -759,13 +964,209 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
     end
 
+    # The login vouchers whose tooltips name a currency and no amount. The amounts are those of the WildStar Wiki's
+    # pages of 4 November 2017 (docs/design/designed-values.md, "Loot bags"). They were refused before (report 3964).
+    @login_vouchers [
+      # Elder Gem Voucher
+      {83_618, 3, :elder_gems, 15},
+      # Crafting Vouchers
+      {84_945, 4, :crafting_vouchers, 200},
+      # Renown Certificate
+      {84_943, 2, :renown, 2100},
+      # Medal of Glory
+      {84_944, 7, :glory, 50}
+    ]
+
+    test "a login voucher pays the amount known from the live game and is used up", %{c: c, cid: cid} do
+      for {bag, type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag, 2)
+
+        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 1, "bag #{bag}: one opening uses up one"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}"
+
+        # the client is told the new total
+        told = BezgelorProtocol.Packets.World.ServerCombatReward.currency(type, before + amount)
+        assert told in packets, "bag #{bag}"
+      end
+
+      assert SupplySatchel.load(cid) == %{}
+    end
+
+    # A voucher gives no item, so it needs no room.
+    test "a login voucher opens with full bags", %{c: c, cid: cid} do
+      for {bag, _type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag, 2)
+        fill_bags(cid)
+
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 1, "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}"
+
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}: the last of the stack"
+      end
+    end
+
+    # The client's CurrencyType gives none of the four a cap, so the most is what the wallet stores.
+    test "a login voucher that doesn't fit in the wallet is refused whole and kept", %{c: c, cid: cid} do
+      most = 2_147_483_647
+
+      for {bag, _type, field, amount} <- @login_vouchers do
+        assert BezgelorDb.Schema.CharacterCurrency.currency_info(field).max == nil
+
+        give(cid, bag, 2)
+        held = BezgelorDb.Inventory.get_currency(cid, field)
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, field, most - amount + 1 - held)
+
+        assert {:error, :currency_full} = result = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert count(cid, bag) == 2, "bag #{bag} is kept"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == most - amount + 1, "bag #{bag}: nothing paid"
+
+        # the player is told why
+        assert {:ok, [%{text: text}]} = BezgelorWorld.Handler.TradeskillHandler.loot_bag_result(result, %{}, %{})
+        assert text =~ "still in your inventory"
+
+        # one less and it fits to the last coin
+        {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, field, -1)
+        assert {:ok, _packets, []} = Salvage.salvage(c, guid(cid, bag)), "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == most
+        assert count(cid, bag) == 1
+      end
+    end
+
+    # 71833 Expedition Merits pays copper and Renown: with no room for the Renown the copper isn't paid either.
+    test "a bag of credits and a currency is refused whole and kept", %{c: c, cid: cid} do
+      c = Map.put(c, :level, 50)
+      give(cid, 71_833)
+      held = BezgelorDb.Inventory.get_currency(cid, :renown)
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :renown, 2_147_483_647 - held)
+      gold = BezgelorDb.Inventory.get_currency(cid, :gold)
+
+      assert {:error, :currency_full} = Salvage.salvage(c, guid(cid, 71_833))
+      assert count(cid, 71_833) == 1
+      assert BezgelorDb.Inventory.get_currency(cid, :gold) == gold
+      assert BezgelorDb.Inventory.get_currency(cid, :renown) == 2_147_483_647
+    end
+
+    # Two clicks before the first answer name the same item.
+    test "two quick clicks on one login bag pay once", %{c: c, cid: cid} do
+      for {bag, _type, field, amount} <- @login_vouchers do
+        before = BezgelorDb.Inventory.get_currency(cid, field)
+        give(cid, bag)
+        guid = guid(cid, bag)
+
+        results = 1..2 |> Enum.map(fn _ -> Task.async(fn -> Salvage.salvage(c, guid) end) end) |> Task.await_many(30_000)
+
+        assert [{:error, :no_item}, {:ok, _packets, []}] = Enum.sort_by(results, &elem(&1, 0)), "bag #{bag}"
+        assert count(cid, bag) == 0, "bag #{bag}"
+        assert BezgelorDb.Inventory.get_currency(cid, field) == before + amount, "bag #{bag}: paid once"
+      end
+
+      give(cid, 83_634)
+      guid = guid(cid, 83_634)
+
+      results =
+        1..2
+        |> Enum.map(fn _ -> Task.async(fn -> Salvage.salvage(c, guid, rand: fn -> 0.0 end) end) end)
+        |> Task.await_many(30_000)
+
+      assert [{:error, :no_item}, {:ok, _packets, yield}] = Enum.sort_by(results, &elem(&1, 0))
+      assert count(cid, 83_634) == 0
+      assert Enum.sum(for {id, _} <- Enum.uniq_by(yield, &elem(&1, 0)), do: total(cid, id)) == 3
+    end
+
+    test "a Crafting Material Bag gives three to five materials and is used up", %{c: c, cid: cid} do
+      for roll <- [0.0, 0.99] do
+        give(cid, 83_634)
+        assert {:ok, _packets, yield} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> roll end)
+        assert count(cid, 83_634) == 0
+        assert yield |> Enum.map(&elem(&1, 1)) |> Enum.sum() == if(roll == 0.0, do: 3, else: 5)
+
+        for {id, _} <- yield do
+          assert id in 81_821..81_865, "#{id} is a crafting material"
+          assert total(cid, id) > 0
+        end
+      end
+    end
+
+    # The Fruit Basket (47155, "Guardians of the Grove") was refused: no contents. It gives what the Expert Crafter's
+    # Bag gives (84762: three to five materials of the top step) and a Superb Runecrafting Bag, which opens in turn.
+    test "a Fruit Basket gives three to five materials of the top step and a Superb Runecrafting Bag",
+         %{c: c, cid: cid} do
+      for {roll, materials} <- [{0.0, [{81_857, 3}]}, {0.999, [{81_865, 5}]}] do
+        give(cid, 47_155)
+        before = for {id, _} <- materials, do: total(cid, id)
+
+        assert {:ok, _packets, yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 47_155), rand: seq([roll]))
+
+        assert yield == materials ++ [{83_760, 1}]
+        assert count(cid, 47_155) == 0
+        assert count(cid, 83_760) == 1
+        for {{id, n}, had} <- Enum.zip(materials, before), do: assert(total(cid, id) == had + n)
+
+        assert {:ok, _packets, [{78_101, _} | _]} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, 83_760), rand: seq([roll]))
+      end
+    end
+
+    # The Prestigious Bags of Signs and of Fragments (73833, 73834; sold for Prestige) were refused: no contents.
+    test "the Prestigious Bags give 24 to 30 signs and 10 to 12 Pure Rune Fragments", %{c: c, cid: cid} do
+      for {bag, roll, yield} <- [
+            {73_833, 0.0, [{78_089, 24}]},
+            {73_833, 0.999, [{78_095, 30}]},
+            {73_834, 0.0, [{78_102, 10}]},
+            {73_834, 0.999, [{78_102, 12}]}
+          ] do
+        give(cid, bag)
+        before = for {id, _} <- yield, do: total(cid, id)
+
+        assert {:ok, _packets, ^yield} =
+                 Salvage.salvage(Map.put(c, :level, 50), guid(cid, bag), rand: seq([roll]))
+
+        assert count(cid, bag) == 0
+        for {{id, n}, had} <- Enum.zip(yield, before), do: assert(total(cid, id) == had + n)
+      end
+    end
+
+    test "a stack of Crafting Material Bags loses one, and full bags and a full satchel keep it", %{c: c, cid: cid} do
+      give(cid, 83_634, 3)
+      assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 2
+
+      # full bags alone: the materials go into the satchel
+      fill_bags(cid)
+      assert {:ok, _packets, [_ | _]} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 1
+
+      # no room in either (two bags, so that the opened one leaves no free slot): nothing changes
+      model = cid |> Inventory.load()
+      {:ok, model} = Inventory.create(model, 83_634, 1, :admin)
+      {:ok, _} = Inventory.commit(model)
+
+      full =
+        Enum.reduce(81_821..81_865, SupplySatchel.load(cid), fn id, satchel ->
+          {satchel, _, _} = SupplySatchel.add(satchel, id, SupplySatchel.limit())
+          satchel
+        end)
+
+      BezgelorDb.Tradeskills.put_satchel(cid, full)
+      full = SupplySatchel.load(cid)
+
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid(cid, 83_634), rand: fn -> 0.0 end)
+      assert count(cid, 83_634) == 2
+      assert SupplySatchel.load(cid) == full
+    end
+
     # Daily Rewards (1.1.3 report): the login days give loot bags whose contents no client table holds. Opening
     # one used to roll crafting materials (84949 Hefty Sack of Service Tokens into Galactium Chunk, 83615 Nexus
-    # Survival Kit into Iron Chunk) and the bag was gone. Every loot bag the 365 days hand out is one of these.
+    # Survival Kit into Iron Chunk) and the bag was gone. The only one left of those the 365 days hand out:
     # (83632, the Common Dye Bag, opens now: it is a dye box; 83616, the Housing Decor Bag, opens now: it is a decor
-    # chest, test/housing/decor_chests_test.exs; 83615 Nexus Survival Kit, 84942 Plump Purse and 83667 Assorted
-    # Runecrafting Bag open now too, into contents by the opener's level)
-    @daily_bags [83_618, 83_634, 84_945, 84_943, 84_944, 75_012]
+    # chest, test/housing/decor_chests_test.exs; 83615 Nexus Survival Kit, 84942 Plump Purse, 83634 Crafting
+    # Material Bag and 83667 Assorted Runecrafting Bag open now too, into contents by the opener's level)
+    @daily_bags [75_012]
 
     test "a loot bag with no designed contents is refused and kept, never salvaged into materials", %{c: c, cid: cid} do
       for bag <- @daily_bags do
@@ -840,8 +1241,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     test "a box whose tooltip names no amount, or a random one, is not a voucher and stays shut", %{c: c, cid: cid} do
-      # 84943 Renown Certificate ("a bounty of Renown"), 91009 Contract Commission ("a small amount of Prestige")
-      for box <- [84_943, 91_009] do
+      # 75012 Phageform Mount Customization (no currency), 91009 Contract Commission ("a small amount of Prestige")
+      for box <- [75_012, 91_009] do
         assert LootBags.voucher(box) == nil, "box #{box}"
         give(cid, box)
         assert {:error, :not_openable} = Salvage.salvage(c, guid(cid, box))
@@ -850,12 +1251,12 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
     end
 
     # Dye boxes: a crate whose tooltip names its dyes ("one random dye from the Protostar Premium Dye collection:
-    # Black Beetle, Lava, Chrome, or Sunset") gives one of them; a Common Dye Bag (Item2Type 450) one random
-    # learnable dye. Both give a dye the account lacks, and keep the box when nothing is left to give.
+    # Black Beetle, Lava, Chrome, or Sunset") teaches one of them; any other dye bag (a Common Dye Bag, Item2Type
+    # 450) puts a tradeable dye item into the bags.
     test "a dye crate that names its dyes gives one of them", %{c: c, cid: cid} do
       assert %{dye: {:named, ramps}} = LootBags.dye_bag(84_620)
       assert length(ramps) == 4 and 372 in ramps and 370 in ramps and 369 in ramps
-      assert %{dye: :any} = LootBags.dye_bag(83_632)
+      assert %{dye: {:item, 3}} = LootBags.dye_bag(83_632)
       # a sack with a hat and a dye is not a dye box; a loot bag of gear is not either
       assert LootBags.dye_bag(91_341) == nil
       assert LootBags.dye_bag(80_875) == nil
@@ -868,46 +1269,162 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       assert {:ok, %{unlockObject: ramp}} = BezgelorData.Store.get_generic_unlock_entry(entry)
       assert ramp in ramps
       assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerGenericUnlockAccount{entry_id: ^entry}, &1))
-    end
-
-    # The owner's call (2026-12-09): a dye box rolls like creature loot over the dyes it could hold, weighted by
-    # rarity, and may land on a dye the account already knows (the box is then used up and the player is told).
-    test "a common dye bag rolls a dye; one the account knows is named and the bag is used up", %{c: c, cid: cid} do
-      account_id = BezgelorDb.Characters.get_character(cid).account_id
-
-      give(cid, 83_632)
-      assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, 83_632), rand: fn -> 0.0 end)
-      assert [first] = Unlocks.list(account_id)
       # #2443: the new dye is named, as the client shows nothing of it
-      assert said?(packets, "You learned the dye #{Unlocks.dye_name(first)}.")
+      assert said?(packets, "You learned the dye #{Unlocks.dye_name(entry)}.")
 
-      # the same roll again lands on the same dye: known, named, the bag is gone, nothing new is unlocked
-      give(cid, 83_632)
-      assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, 83_632), rand: fn -> 0.0 end)
-      assert count(cid, 83_632) == 0
-      assert Unlocks.list(account_id) == [first]
-      assert Enum.any?(packets, &(match?(%BezgelorProtocol.Packets.World.Chat.ServerChat{}, &1) and inspect(&1) =~ "already know"))
-
-      # with every dye known the bag still opens: it is never refused for that
+      # The owner's call (2026-12-09): the roll may land on a dye the account knows; the crate is then used up and
+      # the player is told, also with every dye known.
+      give(cid, 84_620)
+      assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, 84_620), rand: fn -> 0.0 end)
+      assert count(cid, 84_620) == 0
+      assert Unlocks.list(account_id) == [entry]
+      assert said?(packets, "You already know the dye #{Unlocks.dye_name(entry)}.")
       Unlocks.unlock_all(account_id)
-      give(cid, 83_632)
-      assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 83_632))
-      assert count(cid, 83_632) == 0
+      give(cid, 84_620)
+      assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 84_620))
+      assert count(cid, 84_620) == 0
     end
 
-    # #2443: the box of the report, in both of its item ids.
-    test "a Trunk of Tarnished Tints gives a dye and names it", %{c: c, cid: cid} do
+    # #3137: a dye crate was used up and the bags showed nothing: the dye was learned on the spot, or, when the
+    # account knew it, there was none. The client's own text of the Duffel Bag of Distinguished Dyes is "Contains a
+    # tradeable dye": the crate gives the dye as an item. The roll stays the owner's call of 2026-12-09, like
+    # creature loot: it may land on a dye the account knows, which can then be passed on.
+    test "every dye crate gives one tradeable dye item, known or not", %{c: c, cid: cid} do
       account_id = BezgelorDb.Characters.get_character(cid).account_id
 
-      for trunk <- [37_107, 73_722] do
-        before = Unlocks.list(account_id)
-        give(cid, trunk)
-        # (The middle of the pool for the first, the start for the second: two different dyes.)
-        roll = if trunk == 37_107, do: 0.5, else: 0.0
-        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, trunk), rand: fn -> roll end)
-        assert [entry] = Unlocks.list(account_id) -- before
-        assert said?(packets, "You learned the dye #{Unlocks.dye_name(entry)}.")
+      # Trunk of Tarnished Tints, Case of Coordinated Colors, Duffel Bag of Distinguished Dyes, Pouch of Pristine
+      # Pigments, each in its ids; Madame Fay's Dyebag, Common Dye Bag, Madame Fay's Dye Bag, Lopp Dye Bag, Shade's
+      # Eve Devilish Dye Pack
+      crates =
+        [37_107, 73_722, 37_106, 73_721, 37_097, 73_719, 73_720, 37_108, 73_717, 73_718] ++
+          [81_223, 83_632, 84_627, 85_264, 84_766]
+
+      for known? <- [false, true], crate <- crates do
+        if known?, do: Unlocks.unlock_all(account_id)
+        known = Unlocks.list(account_id)
+        give(cid, crate)
+
+        assert {:ok, packets, [{dye, 1}]} =
+                 Salvage.salvage(c, guid(cid, crate), rand: fn -> 0.5 end),
+               "crate #{crate}"
+
+        assert count(cid, crate) == 0
+        assert count(cid, dye) == 1, "crate #{crate} left dye #{dye} in the bags"
+        assert %{type_id: 332} = row(dye)
+        refute BezgelorWorld.Trade.Rules.soulbound?(dye)
+        assert Enum.any?(packets, &match?(%BezgelorProtocol.Packets.World.ServerItemAdd{}, &1))
+        assert Unlocks.list(account_id) == known, "the crate teaches nothing by itself"
+
+        {:ok, _} =
+          cid |> Inventory.load() |> Inventory.remove_count(dye, 1, :admin) |> Inventory.commit()
       end
+    end
+
+    # #2989: a cheap Trunk of Tarnished Tints gave the same dyes as a Pouch of Pristine Pigments. The Expedition
+    # Supplies of quality 3, 4 and 5 are recorded with dyes of quality 2, 2 to 3 and 2 to 4: a box holds the dyes
+    # below its own quality. The texts of the dye bags of quality 3 agree ("a rather common dye", "a random Common
+    # Dye!").
+    test "a dye crate holds the dyes of a lower quality than its own", %{c: c, cid: cid} do
+      quality = &row(&1).quality_id
+
+      for {box, best} <- [{55_396, 2}, {55_397, 3}, {55_398, 4}] do
+        dyes =
+          for {id, _} <- BezgelorData.Store.decor_chest(box).contents,
+              row(id).type_id == 332,
+              do: quality.(id)
+
+        assert quality.(box) == best + 1
+
+        assert dyes |> Enum.uniq() |> Enum.sort() == Enum.to_list(2..best),
+               "recorded dyes of box #{box}"
+      end
+
+      # Trunk of Tarnished Tints, Common Dye Bag, Madame Fay's and the Lopp Dye Bag; Case of Coordinated Colors;
+      # Duffel Bag of Distinguished Dyes; Pouch of Pristine Pigments
+      for {crates, best} <- [
+            {[37_107, 73_722, 83_632, 84_627, 85_264], 2},
+            {[37_106, 73_721], 3},
+            {[37_097, 73_719, 73_720], 4},
+            {[37_108, 73_717, 73_718], 5}
+          ],
+          crate <- crates do
+        assert %{dye: {:item, crate_quality}} = LootBags.dye_bag(crate)
+        dyes = crate_quality |> Unlocks.crate_dyes() |> Map.values()
+
+        assert dyes |> Enum.map(quality) |> Enum.uniq() |> Enum.sort() == Enum.to_list(2..best),
+               "crate #{crate}"
+
+        for roll <- [0.0, 0.25, 0.5, 0.75, 0.999] do
+          give(cid, crate)
+          assert {:ok, _, [{dye, 1}]} = Salvage.salvage(c, guid(cid, crate), rand: fn -> roll end)
+          assert dye in dyes, "crate #{crate} gave dye #{dye}"
+
+          {:ok, _} =
+            cid
+            |> Inventory.load()
+            |> Inventory.remove_count(dye, 1, :admin)
+            |> Inventory.commit()
+        end
+      end
+    end
+
+    test "a dye crate opened with full bags is kept", %{c: c, cid: cid} do
+      give(cid, 37_108, 2)
+      for _ <- 1..15, do: give(cid, 1)
+      assert {:error, :item_inventory_full} = Salvage.salvage(c, guid(cid, 37_108))
+      assert count(cid, 37_108) == 2
+    end
+
+    test "a second opening of the same dye crate gives nothing, a stack gives one dye for each crate", %{c: c, cid: cid} do
+      dyes = fn -> Enum.count(Inventory.items(Inventory.load(cid)), &(row(&1.item_id).type_id == 332)) end
+
+      give(cid, 37_107)
+      only = guid(cid, 37_107)
+      assert {:ok, _, [{_, 1}]} = Salvage.salvage(c, only, rand: fn -> 0.0 end)
+      assert {:error, :no_item} = Salvage.salvage(c, only, rand: fn -> 0.0 end)
+      assert {count(cid, 37_107), dyes.()} == {0, 1}
+
+      give(cid, 37_107, 2)
+      stack = guid(cid, 37_107)
+      assert {:ok, _, [{dye, 1}]} = Salvage.salvage(c, stack, rand: fn -> 0.999 end)
+      assert {count(cid, 37_107), count(cid, dye)} == {1, 1}
+    end
+
+    # #2989: the crates gave the dyes of the store too. A crate's dyes are those the client has both as a bound and
+    # as a tradeable item, without the store's. The archived pages of the Expedition Supplies (decor_chests.json)
+    # record 135 dyes that came out of a box: every one of them is such a dye.
+    test "a crate's dyes are the tradeable ones, none of the store's, and hold every dye a box is known to have given" do
+      dyes = Unlocks.crate_dyes()
+      items = Map.values(dyes)
+      assert length(items) > 100
+      assert length(Enum.uniq(items)) == length(items)
+
+      sold =
+        for a <- BezgelorData.Store.list(:account_items),
+            a.item2Id != 0,
+            into: MapSet.new(),
+            do: a.item2Id
+
+      assert Enum.filter(items, &MapSet.member?(sold, &1)) == []
+      # Sunset, Chrome, Lava and Black Beetle: the Protostar Premium Dye collection
+      for dye <- [74_717, 74_718, 74_719, 74_721], do: refute(dye in items, "store dye #{dye}")
+
+      for {entry, item} <- dyes do
+        assert {:ok, %{genericUnlockEntryId00: ^entry}} =
+                 item
+                 |> BezgelorData.Store.item_generic_unlock_set()
+                 |> BezgelorData.Store.get_generic_unlock_set()
+      end
+
+      recorded =
+        for box <- [55_396, 55_397, 55_398],
+            {id, _} <- BezgelorData.Store.decor_chest(box).contents,
+            row(id).type_id == 332,
+            uniq: true,
+            do: id
+
+      assert length(recorded) == 135
+      assert recorded -- items == []
     end
 
     defp said?(packets, text) do

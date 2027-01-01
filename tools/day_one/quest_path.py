@@ -26,8 +26,12 @@ import glob
 import json
 import os
 import re
+import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from unit_name_groups import stated_units  # noqa: E402
+
 PRIV = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 QUEST_LOG = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'quest', 'quest_log.ex')
 PREREQUISITE = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'spell', 'prerequisite.ex')
@@ -61,6 +65,9 @@ COMPLETED = 3
 # Creature groups: types that list creatures, and types that list groups (`Quest.Relations`).
 CREATURE_GROUPS = {1, 9}
 GROUP_GROUPS = {10, 11}
+# A group of this type can stand for other units than it lists (`UnitNameGroups.units/1`).
+UNIT_NAME_GROUP = 9
+STATED_UNITS = stated_units()
 
 
 def data_dir():
@@ -80,6 +87,17 @@ def load(name):
     with open(_path(name), encoding='utf-8') as f:
         d = json.load(f)
     return d if not isinstance(d, dict) or len(d) != 1 else next(iter(d.values()))
+
+
+SCRIPT_SPAWNS = re.compile(r'(BezgelorWorld\.Scripts\.[\w.]+) spawns ')
+
+
+def script_spawned():
+    """(creature id, quest id) -> the map script that spawns the creature for the quest: the `unplaced` units of
+    `designed_spawns.json` whose reason is that script (`SCRIPT_SPAWNED` in tools/designed_spawns/generate.py)."""
+    with open(_path('designed_spawns.json'), encoding='utf-8') as f:
+        said = [(u, SCRIPT_SPAWNS.match(u['reason'])) for u in json.load(f)['unplaced']]
+    return {(u['creature_id'], u['quest_id']): m.group(1) for u, m in said if m}
 
 
 def creature_rows():
@@ -158,6 +176,7 @@ class Game:
         self.locations = {w['ID']: w for w in load('world_locations.json')}
         self.zones = {z['id']: z for z in load('zones.json')}
         self.spawn_worlds = self._spawn_worlds()
+        self.script_spawned = script_spawned()
         self.creature_ids = set()
         self.creature_faction = {}
         self.creature_name = {}
@@ -231,10 +250,13 @@ class Game:
     # -- groups --------------------------------------------------------------------------------------------
 
     def group_creatures(self, gid, depth=0):
-        """The creature ids a TargetGroup lists, through groups of groups (`Paths.target_group_creatures/1`)."""
+        """The creature ids a TargetGroup stands for, through groups of groups (`Paths.target_group_creatures/1`): what it
+        lists, or for some groups of type 9 the units the server counts in their place (`BezgelorData.UnitNameGroups`)."""
         g = self.groups.get(gid)
         if not gid or g is None or depth > 4:
             return []
+        if g['type'] == UNIT_NAME_GROUP and gid in STATED_UNITS:
+            return list(STATED_UNITS[gid])
         members = [g['data%d' % i] for i in range(7) if g.get('data%d' % i, 0) > 0]
         if g['type'] in CREATURE_GROUPS:
             return members

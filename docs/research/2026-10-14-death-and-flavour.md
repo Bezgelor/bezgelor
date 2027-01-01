@@ -72,10 +72,24 @@ Three things, from the client data:
 
 1. **The Holo-Crypt voice**: a client-side voice bank. The options window has "Enable Holo-Crypt
    Voices" (`sound.holoCryptVOEnable`); text 537262 is "[this event will play a random line from the
-   Holo-Crypt bank]" and 739598 "[this event will play only music for the Holo-Crypt]". No client
-   table references them and no server message carries a voice line: the client plays them itself
-   around a Holo-Crypt resurrection (inference; NexusForever sends nothing either). Building the
-   Holo-Crypt choice is what makes them play.
+   Holo-Crypt bank]" and 739598 "[this event will play only music for the Holo-Crypt]". The server
+   starts it (corrected 2026-12-29; this page first took it for the client's own doing): the empty
+   server message 0x010D (handler 0x3c9970) takes GameFormula 1076 and plays random text line 28350,
+   which is text 537262, or line 29141 with the option off. Its neighbor 0x00B7 (handler 0x3c9a70)
+   does the same with GameFormula 1077 and line 28349, the bank for a Transmat Recall. NexusForever
+   sends neither. **When retail sent them**: we have no packet log of them. Two recordings of the live
+   game show four wakes at a Holo-Crypt, each chosen by the player and within the world they were in
+   (youtube.com/watch?v=TWxGpl7EehQ, three from 1:24 on; youtube.com/watch?v=swK4CKh8wYY, one at
+   23:28). Each has one line, up to about a quarter of a second after the health bar fills. That is
+   read from picture and sound, not from packets. The auto-release, a wake in another world and
+   everything about 0x00B7 are our reading: no recording we checked shows them. Here 0x010D goes once after a wake at a Holo-Crypt, chosen or by the
+   auto-release, and 0x00B7 once after a Recall that changes the world, each behind
+   ServerPlayerEnteredWorld (`BezgelorProtocol.ArrivalVoice`). Nothing goes for Wake Here, another
+   player's resurrection, Exit Instance or any other teleport. A Recall within the same world has no
+   line yet. The client plays a line at once (it checks only for the player's own unit), and covers that
+   move with its own loading screen (0x083C), of at least a second. When that screen ends the client
+   sends nothing: its world-ready flags stay set (0x1403e8000 returns before the ClientEnteredWorld it
+   sends after a world change), and the code that ends the screen (0x1403f3790) sends no message.
 2. **The Ultimate Protogames announcer**: LocalizedText 656103-656110, "Oh! Another one for the
    holo-crypt!", "Now THAT's gotta hurt - to death!", "Good thing that holo-crypt's warmed up!",
    "Hope their Protostar Life Re-Insurance policy is up to date!", "Don't worry, contestant - death
@@ -130,8 +144,8 @@ The rows say what and where, never when: retail's scripts chose the moment.
 
 ### Holo-Crypts (`BezgelorWorld.HoloCrypt`)
 
-Open world: the nearest Holo-Crypt unit of the world's spawns, else the nearest Transmat Terminal
-the faction may use (they stand in the camps where retail's Holo-Crypts stood). Instances: the
+Open world: the nearest Holo-Crypt the player's side may use, a structure of the client's maps (since 2026-12-28,
+`holo_crypts.json`) or a unit of the world's spawns; the Transmat Terminals only in a region without one. Instances: the
 start, the Holo-Crypts an objective names once it succeeded, and the place of every defeated boss.
 No place at all: the `!stuck` fallbacks (bind point, zone entry). **`!stuck` now uses
 `HoloCrypt.open_world/1` as its first tier** (#100's comment).
@@ -202,8 +216,9 @@ client tables; Holo-Crypt and the countdown, which NexusForever does not have ye
 
 ## 5. Open questions (for the client test)
 
-1. Does the client play a Holo-Crypt voice line by itself after "Wake at Holo-Crypt" (option
-   "Enable Holo-Crypt Voices" on)? If not, a server message we have not found starts it.
+1. Answered from the client's code (section 1, "The death commentary"): the client plays no Holo-Crypt
+   voice line by itself; the server message 0x010D starts it. Open: is a line (0x00B7) heard behind
+   the client's loading screen for a Recall within the same world?
 2. Does the dialog count the countdown and the cooldown down by itself from ServerResurrectionShow
    (expected), and does Exit Instance show its confirmation?
 3. How does a player start a resurrection on a dead friend in this client: the class spell on the
@@ -222,8 +237,8 @@ As the Exile Warrior "Tester" (level 3, Northern Wilds), with GM commands:
    up where you died with half health; 30 copper are gone.
 4. `!death kill` again: Wake Here shows a cooldown of about 2 minutes and is greyed out; a "Wake
    Here" service-token button may show beside it (10 tokens). Press "Wake at Holo-Crypt": full
-   health, then a short load to the nearest Transmat Terminal of Northern Wilds. Listen for a
-   Holo-Crypt voice line (question 1).
+   health, then a short load to the nearest Transmat Terminal of Northern Wilds. A Holo-Crypt voice
+   line plays on arrival, once.
 5. `!death kill`, wait 10 minutes without pressing anything (or skip): you are released to a
    Holo-Crypt automatically.
 6. With a character that has fewer than 30 copper: Wake Here is greyed out (not enough money). If

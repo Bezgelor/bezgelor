@@ -2,6 +2,8 @@
 
 This page is rebuilt from our automated tests each time they are published, so it says what the tests saw, not what we hope. It covers levels 1 to 15, the end-to-end tested part of release 1.0: both factions, every class and every path. What exists beyond, and how well it is tested, is on the [roadmap](roadmap.md).
 
+**How old the numbers are.** The play-through below is of 2026-10-17 and the data check of 2026-10-24. Releases after those dates have repaired quests that this page still counts as open: see the [release notes](../players/release-notes.md).
+
 Two kinds of test feed it:
 
 * **The data check** reads every quest in these zones and asks whether the server has everything the quest needs: the person who gives it, the creatures and objects of each objective, a rule for each kind of objective and the spell effects it uses.
@@ -55,7 +57,7 @@ Each zone report lists the quests one by one, with what the test character did a
 
 ## Help us find the rest
 
-The tests only find what they know to look for. If something in the game does not work as you remember it, or as the quest text says, please open an issue on [GitHub](https://github.com/jrimmer/bezgelor/issues): where you were, what you did and what happened. Every report helps.
+The tests only find what they know to look for. If something in the game does not work as you remember it, or as the quest text says, please open an issue on [GitHub](https://github.com/Bezgelor/bezgelor/issues): where you were, what you did and what happened. Every report helps.
 
 For the release bar, the platforms and how to help test, see [testing status](testing-status.md).
 

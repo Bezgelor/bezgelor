@@ -11,7 +11,11 @@ defmodule BezgelorWorld.Scripts.IntroCinematic do
   arriving player's view while their cinematic plays, for them alone, and brings them
   back when the client reports it Ended, or `hold_ms:` after it started if it never
   does (designed: a world unit that stands for something the cinematic shows arriving;
-  Levian Bay's landed transport, `docs/design/designed-values.md`). Other players see
+  Levian Bay's landed transport and Everstar Grove's landed Aurin ship,
+  `docs/design/designed-values.md`). The cinematic's own hide-all does not reach them: the
+  client leaves out of it every unit whose id is in the cinematic actors' range,
+  0x4000_0000 to 0x7FFF_FFFF (WildStar64.exe 0x140459330), and our creatures' ids are in it
+  (`BezgelorCore.EntityId`). Other players see
   the units as always; a player who leaves keeps nothing (the hidden set belongs to
   their stay in the zone).
   """
@@ -86,7 +90,12 @@ defmodule BezgelorWorld.Scripts.EverstarGroveMapScript do
   use BezgelorWorld.Scripts.IntroCinematic,
     map: 990,
     quest: 6296,
-    cinematic: BezgelorWorld.Cinematic.EverstarGroveOnCreate
+    cinematic: BezgelorWorld.Cinematic.EverstarGroveOnCreate,
+    # The landed ship (GC035 - Aurin Arrival - Aurin Ship): the cinematic lands its own copy (an
+    # actor of the same creature) in the same place.
+    hide_during: [48_242],
+    # The cinematic's 15_333 ms plus the zone's 15 s grace for a cinematic never reported finished.
+    hold_ms: 30_333
 end
 
 defmodule BezgelorWorld.Scripts.CrimsonIsleMapScript do
@@ -108,8 +117,7 @@ defmodule BezgelorWorld.Scripts.LevianBayMapScript do
     quest: 6780,
     cinematic: BezgelorWorld.Cinematic.LevianBayOnCreate,
     # The landed transport (GC028 - Cassian Arrival - Landed Transport Ship): the cinematic lands
-    # its own copy (actor 50442), and the world unit, a SimpleCollidable (entity type 32), is not
-    # hidden by the cinematic's hide-all, so it stood there before the landing (production report 21).
+    # its own copy (actor 50442), and the world unit stood there before the landing (production report 21).
     hide_during: [50_576],
     # The cinematic's 34_033 ms plus the zone's 15 s grace for a cinematic never reported finished.
     hold_ms: 49_033

@@ -70,8 +70,9 @@ defmodule BezgelorWorld.Scripts.Grendelus do
   @tower_distance 25.0
 
   @boss_faction 302
-  # The adds hit as hard as the boss's tuning (designed: the encounter's damage scale).
-  @add_scale 0.35
+  # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
+  # (lower while the boss is held: `Script.HeldHazards`)
+  @add_scale BezgelorWorld.Script.HeldHazards.adds(33_734)
 
   @boss_name "Grendelus"
   # Casts that go on the event stream (`encounter.mechanic`, outcome "cast").
@@ -284,13 +285,13 @@ defmodule BezgelorWorld.Scripts.Grendelus do
 
   # -- helpers -------------------------------------------------------------------------
 
-  # The player a result aimed `spell` at (a view), or nil.
+  # The unit a result aimed `spell` at (a view), or nil.
   defp aimed(result, spell, ctx) do
     target = result |> BossKit.actions_of() |> Enum.find_value(fn {:cast, _, ^spell, t} -> t; _ -> nil end)
     guid = if is_list(target), do: List.first(target), else: target
-    # (an ability aimed at his `target` carries `:target`: the player he is fighting)
+    # (an ability aimed at his `target` carries `:target`: the player he is fighting, or a pet, a Tier 8 Geist)
     guid = if guid == :target, do: (Context.owner(ctx) || %{})[:target], else: guid
-    if is_integer(guid), do: Context.player(ctx, guid)
+    if is_integer(guid), do: Context.unit(ctx, guid)
   end
 
   # What to take away when the fight ends: the pools, the bombs, the probes and the tower.

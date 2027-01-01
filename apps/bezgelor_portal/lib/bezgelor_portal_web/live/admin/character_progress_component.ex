@@ -398,7 +398,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressComponent do
                   <button name="mode" value="add" class="btn btn-xs btn-outline">Add</button>
                   <button name="mode" value="set" class="btn btn-xs btn-outline">Set</button>
                   <button
-                    :if={r.amount != 0.0}
+                    :if={Map.has_key?(@state.reputation, r.faction_id)}
                     name="mode"
                     value="reset"
                     class="btn btn-xs btn-outline btn-error"

@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
   alias BezgelorDb.{Accounts, Characters, Inventory, Realms, Repo}
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorWorld.{ItemProperties, Imbuements}
-  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
+  alias BezgelorWorld.Quest.{Info, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @item 12654
@@ -66,6 +66,17 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert Imbuements.budgets(@item, 1) |> Map.fetch!(@crit_severity) > 0
   end
 
+  test "an imbuement quest is one that an item asks for, not every quest of the category" do
+    for quest <- [@quest, 9281, 9296], do: assert(Imbuements.quest?(quest), "quest #{quest}")
+
+    # "A Sister Signal" of either side and "The Gauntlet Project", the story around them (GitHub #2448).
+    for quest <- [9270, 9277, 9204] do
+      {:ok, info} = Info.get(quest)
+      assert Info.field(info, :questCategoryId) == 62
+      refute Imbuements.quest?(quest), "quest #{quest}"
+    end
+  end
+
   test "wearing the item gives its imbuement quest; without it nothing is given", ctx do
     {info, _} = PlayerQuests.imbuements_changed(ctx.info)
     assert quest_state(info) == nil
@@ -92,7 +103,8 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
   end
 
   # {quest, an item that carries it, how it is done: `{:kill, creature}`, `{:use, object}` or `{:walk, objective}`
-  # (`BezgelorWorld.Escorts` takes the step), `{:nests, {object, how many}}` for each step}
+  # (`BezgelorWorld.Escorts` takes the step), `{:nests, {object, how many}}` or `{:marks, {object, how many}}` (each with
+  # its own bit of the checklist) for each step}
   @collecting [
     {9265, 40_213, [use: 53_600]},
     {9276, 40_288, [use: 53_556]},
@@ -113,6 +125,7 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     # (four nests of one egg and six of two: the ten places of the archive, and its hidden count of ten nests)
     {9304, 40_216, [nests: {53_548, 4}, nests: {53_549, 6}]},
     {9306, 40_358, [use: 54_885, walk: 17_791]},
+    {9312, 40_376, [marks: {55_024, 4}, marks: {55_025, 1}]},
     {9351, 41_149, [kill: 25_967, kill: 25_968, kill: 25_970]},
     {9543, 48_611, [kill: 54_856]},
     {9544, 48_446, [use: 62_391, use: 62_392, use: 62_393]}
@@ -157,6 +170,7 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
       {unit, least} =
         case {how, unit} do
           {:nests, {nest, places}} -> {nest, places}
+          {:marks, {object, places}} -> {object, places}
           {:use, object} -> {object, hd(info.objectives).count}
           {:kill, creature} -> {creature, 1}
         end
@@ -184,6 +198,48 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
       end)
 
     assert state_of(info, 9304) == QuestLog.state(:completed)
+  end
+
+  test "The Secret of Kel takes each of its four altars once, and its chest only after them",
+       ctx do
+    item = wear_item(ctx.character, 40_376)
+    {info, _} = PlayerQuests.imbuements_changed(of_its_faction(ctx.info, 9312))
+
+    use_one = fn info, unit, n ->
+      info |> PlayerQuests.activated(unit, {{unit, [n]}, 60_000}, n) |> elem(0)
+    end
+
+    # The chest first, three altars, and one of them again: the step is not done, and the chest does not count.
+    info =
+      Enum.reduce(
+        [{55_025, 0}, {55_024, 0}, {55_024, 1}, {55_024, 2}, {55_024, 2}, {55_025, 0}],
+        info,
+        fn {unit, n}, info -> use_one.(info, unit, n) end
+      )
+
+    assert state_of(info, 9312) == QuestLog.state(:accepted)
+    assert [3, 0] = PlayerQuests.quest_log(info).quests[9312].objectives
+    assert progress(item) == 0
+
+    info = info |> use_one.(55_024, 3) |> use_one.(55_025, 0)
+    assert state_of(info, 9312) == QuestLog.state(:completed)
+    assert progress(item) == 1
+  end
+
+  test "the four altars of The Secret of Kel have a bit each, and its challenge counts them" do
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(22)
+    altars = Enum.filter(captured, &(&1.creature_id == 55_024))
+    assert length(altars) == 4
+
+    bits =
+      altars |> BezgelorWorld.Quest.ChecklistIndex.assign() |> Enum.map(& &1.quest_checklist_idx)
+
+    assert Enum.sort(bits) == [0, 1, 2, 3]
+
+    {:ok, challenge} = BezgelorData.Store.get(:challenges, 1061)
+    assert challenge.challengeTypeEnum == 7
+    {:ok, group} = BezgelorData.Store.get(:target_groups, challenge.target)
+    assert group.data0 == 55_024
   end
 
   test "an imbuement whose reward is an item special gives the wearer its spell", ctx do
@@ -262,6 +318,12 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
 
   defp do_step({:nests, {nest, places}}, info),
     do: Enum.reduce(1..places, info, fn n, info -> info |> PlayerQuests.activated(nest, {{nest, [n]}, 60_000}) |> elem(0) end)
+
+  defp do_step({:marks, {object, places}}, info),
+    do:
+      Enum.reduce(1..places, info, fn n, info ->
+        info |> PlayerQuests.activated(object, {{object, [n]}, 60_000}, n - 1) |> elem(0)
+      end)
 
   defp do_step({:walk, objective}, info), do: info |> PlayerQuests.objective_advanced(objective, 1) |> elem(0)
 

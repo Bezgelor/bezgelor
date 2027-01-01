@@ -43,6 +43,17 @@ defmodule BezgelorData.InstancesTest do
     assert Instances.encounter_creatures(stl)[33_405] == "blade_wind"
   end
 
+  test "wave_attackers: the units of the expeditions' waves and holdouts, both rows; not the escort's friend or the eggs" do
+    attackers = Instances.wave_attackers()
+
+    # Space Madness: the lab's last wave (normal, veteran) and a theme's boss in the sixth wave of the air scrubbers.
+    # Fragment Zero: a Skeech of the hordes. Infestation: a unit of the attack on the medbay.
+    for id <- [46_483, 69_204, 46_889, 67_516, 69_629, 36_506, 69_870], do: assert(id in attackers, "#{id} is missing")
+
+    # Captain Hugo (his escort), the Xenobite Eggs that hatch, Space Madness's Panicked Workers (its spawns).
+    for id <- [68_860, 69_695, 69_132, 69_133, 46_062, 46_063], do: refute(id in attackers, "#{id} is no attacker")
+  end
+
   # The owner on vm1: "in STL the first two NPCs are floating 4 m off the ground". The lair has no
   # terrain under any spawn (its map is a structure, so the client cannot lower a unit onto ground and
   # draws it at the sent height). Both intro units stood at their WorldLocation2 markers' heights
@@ -277,7 +288,7 @@ defmodule BezgelorData.InstancesTest do
     # mission's own 23591, whose 4106 never holds, so the client kept the door drawn shut).
     # In the zone: outpost_m13_bridge_door_test.
     # The barracks gate on the surface (map prop 2502137) stands closed from the start; its Door Controls
-    # (41221) appear with phase 8, when "search the mine" (1439) opens, and open it (Scripts.OutpostM13).
+    # (41221) appear with phase 8, when the ten datachrons (656) are in, and open it (Scripts.OutpostM13).
     assert [
              %{
                "creature_id" => 22_494,
@@ -349,6 +360,55 @@ defmodule BezgelorData.InstancesTest do
     assert Enum.all?(hive, &(&1["phase"] == 2))
     assert %{23_514 => 17, 23_536 => 2, 23_500 => 12} == Enum.frequencies_by(hive, & &1["creature_id"])
     refute Enum.any?(m13["spawns"], &(&1["creature_id"] in [29_612, 29_703]))
+  end
+
+  describe "a spawn that stands in for an earlier one of the same person (`replaces`)" do
+    # The client has a Creature2 for each part of one person; the earlier part has to leave when the next one comes
+    # (reports 2901, 3129: Captain Hugo ran for the ship and also stayed behind at the Creche's door).
+    defp named(instance) do
+      for s <- instance["spawns"] || [], s["name"] && is_list(s["position"]), do: s
+    end
+
+    defp normal(%{"normal" => id}), do: id
+    defp normal(id), do: id
+
+    test "names a creature of the same name which an earlier phase of the document brings in" do
+      replacing = for i <- Instances.all(), s <- named(i), s["replaces"], do: {i, s}
+      assert replacing != []
+
+      for {i, s} <- replacing do
+        assert Enum.any?(named(i), fn earlier ->
+                 normal(earlier["creature_id"]) == s["replaces"] and earlier["name"] == s["name"] and
+                   earlier["phase"] < s["phase"]
+               end),
+               "#{i["slug"]}: #{s["id"]} replaces #{s["replaces"]}, which no earlier phase spawns under its name"
+      end
+    end
+
+    test "is said of every friendly person two phases put on the same spot" do
+      unsaid =
+        for i <- Instances.all(),
+            {_who, spawns} <- Enum.group_by(named(i), &{&1["name"], &1["event"], &1["variant"]}),
+            a <- spawns,
+            b <- spawns,
+            a["role"] in ["npc", nil] and b["role"] in ["npc", nil],
+            (a["phase"] || 0) < (b["phase"] || 0),
+            normal(a["creature_id"]) != normal(b["creature_id"]),
+            Enum.zip(a["position"], b["position"])
+            |> Enum.all?(fn {p, q} -> abs(p - q) < 1.0 end),
+            b["replaces"] != normal(a["creature_id"]),
+            do: {i["slug"], b["id"], a["id"]}
+
+      assert unsaid == []
+    end
+
+    test "reaches the spawn list" do
+      hugo = Instances.get("fragment-zero") |> Instances.phase_spawns(:normal, 7)
+      assert [%{creature_id: 68_854, replaces: 68_886}] = hugo
+
+      assert [%{replaces: 68_886}] =
+               Instances.get("fragment-zero") |> Instances.phase_spawns(:veteran, 7)
+    end
   end
 
   test "validation names what is missing" do

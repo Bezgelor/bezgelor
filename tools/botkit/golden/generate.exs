@@ -230,8 +230,8 @@ character = %W.ServerCharacterList.CharacterEntry{
   yaw: 0.5,
   path: 2,
   gear_mask: 0xFFFFFFFF,
-  labels: [1, 2],
-  values: [3, 4],
+  costume_items: [1, 2],
+  costume_dyes: [3, 4],
   bones: [0.5, 0.25],
   last_logged_out_days: -1.5
 }

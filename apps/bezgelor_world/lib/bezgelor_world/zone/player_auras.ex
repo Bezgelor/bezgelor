@@ -34,11 +34,12 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerUnitStealth
   }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
-  alias BezgelorWorld.Zone.PlayerResources
+  alias BezgelorWorld.Zone.{PlayerResources, ZoneAuras}
   alias BezgelorProtocol.Packets.World.Housing.ServerShowActionBar
 
   @stat_interrupt_armor 21
   @diminishing_cc DiminishingReturns.ruled()
+  @resting_spells Map.keys(DiminishingReturns.rests())
   @stun 0
   @stun_directions [1, 2, 4, 8]
   # GameFormula 1108 in client build 16042. The zone samples at the same 250 ms cadence.
@@ -56,8 +57,9 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
           {map(), outbound(), map()}
   def apply(info, guid, aura, now, stack_count \\ nil)
 
-  def apply(info, guid, %{cc_state: cc} = aura, now, stack_count) when cc in @diminishing_cc do
-    case DiminishingReturns.apply_aura(Map.get(info, :cc_dr, %{}), aura, now) do
+  def apply(info, guid, %{cc_state: cc, spell4_id: spell} = aura, now, stack_count)
+      when cc in @diminishing_cc or spell in @resting_spells do
+    case DiminishingReturns.apply_to_player(Map.get(info, :cc_dr, %{}), aura, now) do
       {:ok, aura, history} ->
         add(Map.put(info, :cc_dr, history), guid, aura, now, stack_count)
 
@@ -136,7 +138,8 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
   longer meets (`unit` is its spell unit), removed with reason `:persistence`.
   The caster-persistence prerequisites are in the same list, and for a player's
   aura on itself the caster is the player: a Power Charge stack (gate 903, in
-  combat) goes when the player leaves combat.
+  combat) goes when the player leaves combat. A zone aura (`Zone.ZoneAuras`) goes too when
+  the player has left its zones.
   """
   @spec check_persistence(map(), non_neg_integer(), map()) :: {map(), outbound(), map()}
   def check_persistence(info, guid, unit) do
@@ -146,14 +149,19 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     # unit held, the condition failed at once and the stacks stayed.
     failing = fn a ->
       checked = Map.put_new(unit, :prerequisite_other, Map.get(a, :caster_guid))
-      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked)))
+
+      Enum.any?(Map.get(a, :persistence, []), &(not Prerequisite.met?(&1, checked))) or
+        ZoneAuras.left?(a, unit)
     end
 
-    if Enum.any?(Map.values(auras(info)), &(Map.get(&1, :persistence, []) != [])),
+    if Enum.any?(Map.values(auras(info)), &conditional?/1),
       do: remove(info, guid, failing, :persistence),
       else: {info, [], %{}}
   end
 
+  @doc "Does the aura last on a condition `check_persistence/3` checks?"
+  @spec conditional?(map()) :: boolean()
+  def conditional?(aura), do: Map.get(aura, :persistence, []) != [] or ZoneAuras.zone_aura?(aura)
 
   @doc "Periodic auras due a tick: `{info, due}`."
   @spec advance_ticks(map(), integer()) :: {map(), [map()]}
@@ -272,7 +280,11 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         _ -> []
       end
 
-    {info, packets ++ stealth ++ armor ++ plane_change(before, after_auras), changes}
+    # Whatever the events: `expire/3` comes here every tick, and an absorb's deadline can pass while its aura lasts
+    # (a weaker recast keeps the earlier one).
+    {info, absorb} = PlayerResources.show_absorb(info, guid, now)
+
+    {info, packets ++ stealth ++ armor ++ absorb ++ plane_change(before, after_auras), changes}
   end
 
   # The holder's client draws the Void's sky while it is told that it sees plane 4

@@ -42,6 +42,16 @@ defmodule BezgelorWorld.Storefront.RetailCatalogTest do
     assert_in_delta discount, 37.891, 0.01
   end
 
+  test "the Housewarming Party Bundle is sold for Protobucks and for Omnibits, each marked down by 25.1 %", %{catalog: c} do
+    offer = c.offers[2572]
+    assert offer.name == "Housewarming Party Bundle"
+    assert offer.premium_price == 1190 and offer.alternative_price == 595
+    assert {2, protobucks} = offer.discounts[11]
+    assert {2, omnibits} = offer.discounts[6]
+    assert_in_delta protobucks, 25.1, 0.01
+    assert_in_delta omnibits, 25.1, 0.01
+  end
+
   test "a group of several offers keeps them together (the Fortune Coin packs)", %{catalog: c} do
     packs = for o <- Map.values(c.offers), o.group.id == 1533, do: o.id
     assert 1534 in packs and 1535 in packs

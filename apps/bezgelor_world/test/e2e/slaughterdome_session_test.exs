@@ -23,8 +23,8 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
   A second test takes the player's own way in: both queue for the open 2v2 arena
   with the client's queue message (match type 6), the finder makes a short 1v1
   after the fill timeout, both accept, are taken in; Beta leaves the match under
-  way with the Leave button: it is a deserter (the penalty message, out of the
-  arena queue for 15 minutes), Alpha wins by forfeit.
+  way with the Leave button: Alpha wins by forfeit, with no reward since the fight had
+  only begun, and Beta can queue again at once (an open arena has no deserters).
   """
   use BezgelorDb.DataCase
 
@@ -32,7 +32,7 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Instances, TestClient}
-  alias BezgelorWorld.Matching.{Core, Manager}
+  alias BezgelorWorld.Matching.Manager
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -252,7 +252,11 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     assert elem(ea.position, 2) < -40.0, "Red starts at the south end: #{inspect(ea.position)}"
     assert elem(eb.position, 2) > 40.0, "Blue starts at the north end: #{inspect(eb.position)}"
 
-    doors = Instance.creatures_in_range(key, @red_door, 120.0, true) |> Enum.filter(&(&1.entity.creature_id in [35_295, 35_296]))
+    doors =
+      key
+      |> Instance.creatures_in_range(@red_door, 120.0, true)
+      |> Enum.filter(&(&1.entity.creature_id == 35_296))
+
     assert length(doors) == 2, "both forcefield doors: #{inspect(Enum.map(doors, & &1.entity.creature_id))}"
 
     # -- the public events: 205 (the arena) and 209 (its 2v2 sub event) took both players
@@ -332,7 +336,7 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     Enum.each([a, b], &TestClient.close/1)
   end
 
-  test "the player's own way: queue for the open 2v2, a short 1v1 after the fill timeout, accept, enter; Beta deserts and is closed out of the queue", ctx do
+  test "the player's own way: queue for the open 2v2, a short 1v1 after the fill timeout, accept, enter; Beta leaves, Alpha wins by forfeit and Beta can queue again", ctx do
     [pa, pb] = ctx.players
     a = enter(ctx.port, pa)
     b = enter(ctx.port, pb)
@@ -370,28 +374,31 @@ defmodule BezgelorWorld.E2E.SlaughterdomeSessionTest do
     [instance] = Enum.filter(Instances.list(), &(&1.world_id == @slaughterdome))
     assert eventually(fn -> Instance.pvp_info(instance.key).state == :in_progress end, 15_000)
 
-    # Beta presses Leave while the match is under way: a deserter (the penalty message), out of the match.
+    # Beta presses Leave while the match is under way: out of the match, with no penalty.
     b = TestClient.send_packet(b, :client_matching_match_leave, <<>>)
-    {b, _} = TestClient.expect(b, :server_matching_penalty_updated, 15_000)
     {b, _} = TestClient.expect(b, :server_matching_match_left, 30_000)
     {b, 426} = change_world(b)
-    assert Core.penalty_times(Manager.state(), cid_b, System.monotonic_time(:millisecond)) != []
+    assert Manager.state().penalties[cid_b] == nil
+    refute Enum.any?(b.inbox, &match?({:server_matching_penalty_updated, _}, &1))
 
     # Alpha's side is the only one left: it wins by forfeit.
     {a, <<w, _::binary>>} = TestClient.expect(a, :server_matching_match_pvp_finished, 30_000)
     assert Bitwise.band(w, 3) == 0, "Red won"
     assert Bitwise.band(Bitwise.bsr(w, 2), 7) == 1, "by forfeit"
 
-    # The deserter cannot queue for the arena again.
+    # Beta can queue for the arena again at once.
     b = TestClient.send_packet(b, :client_matching_queue, queue_payload(@map))
-    {b, <<result::little-16>>} = TestClient.expect(b, :server_matching_queue_result_announce, 15_000)
-    assert Bitwise.band(result, 0x3F) == BezgelorWorld.Matching.Result.code(:unable_to_queue)
+    {b, _} = TestClient.expect(b, :server_matching_queue_join, 15_000)
+    assert [%{match_type: 6}] = Manager.state().entries |> Map.values() |> Enum.filter(&Enum.any?(&1.members, fn m -> m.cid == cid_b end))
 
     a = TestClient.send_packet(a, :client_matching_match_leave, <<>>)
     {a, _} = TestClient.expect(a, :server_matching_match_left, 30_000)
     {a, 426} = change_world(a)
     _ = Manager.sync()
     assert Manager.snapshot().matches == []
+
+    # The fight had only begun: the forfeit gives no reward.
+    assert get_in(BezgelorWorld.Quest.MemoryStore.dump(cid_a), [:currency, 5]) in [nil, 0]
     Enum.each([a, b], &TestClient.close/1)
   end
 end

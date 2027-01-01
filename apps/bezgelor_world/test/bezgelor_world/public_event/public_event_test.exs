@@ -35,7 +35,9 @@ defmodule BezgelorWorld.PublicEventTest do
         assert %{world_id: w} = Data.template(id), "event #{id}"
         # (the expeditions: 3404 Evil from the Ether, 1319 Outpost M-13; the battlegrounds 797 Walatiki Temple and 3449 Halls of the Bloodsworn; the arena 1535 the Slaughterdome; the world bosses Scorchwing and Gargantua 1061, Mechathorn 1421, Sulak 1068 and Renhakul 3335 (King Plush is in Eastern, Zoetic in Western); the adventures 1323 Crimelords of Whitevale, 1149 the Hycrest Insurrection, 1181 the Malgrave Trail, 1233 the Siege of Tempest Refuge and 1393 War of the Wilds; the dungeons 382 Stormtalon's Lair and 1336 Ruins of Kel Voreth and 1263 Skullcano and 1271 Sanctuary of the Swordmaiden; the raids 1462 Genetic Archives and 1333 Datascape; 3173 Protogames Academy and 2980 Ultimate Protogames)
         # (and the adventure 3176 the Bay of Betrayal; the shiphands 3180 Fragment Zero, 1232 Infestation, 1627 Rage Logic, 2149 Space Madness, 2188 Deep Space Exploration and 2183 the Gauntlet; 2997 the Crimson Badlands map, where Aggregor the Dust Eater's generated event is; 3094 the SuperMall, entered by the Winterfest teleporters)
-        assert w in [22, 51, 382, 426, 797, 870, 990, 1061, 1068, 1149, 1181, 1232, 1233, 1263, 1271, 1319, 1323, 1333, 1336, 1387, 1393, 1421, 1462, 1535, 1627, 2149, 2183, 2188, 2980, 2997, 3032, 3040, 3094, 3173, 3176, 3180, 3335, 3404, 3449], "event #{id} in world #{w}"
+        # (and 1229, the residences: the Dueling Pit of the plug of that name)
+        # (and 2189, Exo-Lab X39: The Strain, the event of Straining to be Heard)
+        assert w in [22, 51, 382, 426, 797, 870, 990, 1061, 1068, 1149, 1181, 1229, 1232, 1233, 1263, 1271, 1319, 1323, 1333, 1336, 1387, 1393, 1421, 1462, 1535, 1627, 2149, 2183, 2188, 2189, 2980, 2997, 3032, 3040, 3094, 3173, 3176, 3180, 3335, 3404, 3449], "event #{id} in world #{w}"
         assert d.start.kind in [:proximity, :timer, :zone, :script]
       end
     end
@@ -95,6 +97,23 @@ defmodule BezgelorWorld.PublicEventTest do
       assert {:reward, _, 1, 3, 100} = Enum.find(out, &match?({:reward, _, 1, _, _}, &1))
       assert {:reward, _, 2, 0, 10} = Enum.find(out, &match?({:reward, _, 2, _, _}, &1))
       assert mine.reward_tier == 3
+    end
+
+    test "a script names who is rewarded: a member it leaves out gets nothing, one who has left all the same",
+         %{event: e} do
+      {e, _} = PublicEvent.join(e, @player, 2_000)
+      {e, _} = PublicEvent.join(e, @other, 2_000)
+      {e, _} = PublicEvent.leave(e, @player.guid, :left_area)
+      {e, []} = PublicEvent.reward_only(e, %{1 => @player.guid})
+      e = %{e | thresholds: [0, 50, 100]}
+      {won, out} = PublicEvent.finish(e, :success, 3_000)
+
+      assert for({:reward, _, _, _, _} = r <- out, do: r) == [{:reward, @player.guid, 1, 1, 0}]
+      assert [%{reward_tier: 0}] = packets(out, World.ServerPublicEventEnd)
+      assert PublicEvent.summary(won, 3_000).medals == %{1 => 1, 2 => 0}
+
+      {_lost, out} = PublicEvent.finish(e, :failure, 3_000)
+      assert for({:reward, _, _, _, _} = r <- out, do: r) == []
     end
 
     test "a member who leaves gets ServerPublicEventLeave (LeftArea) and no End", %{event: e} do

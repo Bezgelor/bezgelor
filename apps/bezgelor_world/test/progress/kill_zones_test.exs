@@ -162,6 +162,14 @@ defmodule BezgelorWorld.Progress.KillZonesTest do
     end
   end
 
+  # The Exiles (903) and The Dominion (914) get their share from hand-ins only
+  # (`Reputation.with_main_share/2`): a recorded kill of 2014 shows the settlement's line and none of theirs.
+  test "no place's kills pay a main faction" do
+    places = Store.list_kill_reputation_places()
+    assert length(places) > 20
+    assert for(%{name: name, factions: factions} <- places, f <- factions, f in [903, 914], do: {name, f}) == []
+  end
+
   describe "a kill pays the zone it happens in" do
     # Dominion NPC (170): an enemy of OPERATION: Galeras (261) and The Whitevale Frontier (905)
     test "one creature faction pays each zone's own settlement, and nothing in a city" do

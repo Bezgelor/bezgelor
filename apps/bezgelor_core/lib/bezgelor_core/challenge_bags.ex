@@ -12,6 +12,8 @@ defmodule BezgelorCore.ChallengeBags do
           {:crafter | :hoard, 1..5}
           | {:runecrafting, pos_integer(), Range.t(), Range.t(), Range.t()}
           | {:cache, [pos_integer()]}
+          | {:signs, Range.t(), Range.t()}
+          | {:fragments, pos_integer(), Range.t()}
 
   # Item2 and TradeskillMaterial: ore, leather and cloth in each quality
   # (good, excellent, superb). Hoards use the third group only.
@@ -49,14 +51,15 @@ defmodule BezgelorCore.ChallengeBags do
     83_758 => {:runecrafting, 78_099, 4..6, 5..8, @with_fusion},
     83_759 => {:runecrafting, 78_100, 5..7, 6..10, @with_fusion},
     83_760 => {:runecrafting, 78_101, 6..8, 8..12, @with_fusion},
-    # The runecrafting bags no reward hands out. Pure and Divine keep the Superb
-    # bag's share of one basic rune of their tier (TradeskillSchematic2: 10 and
-    # 12 fragments, 20 and 24 signs): 3/4 to all of its fragments, 1/2 to 3/4 of
-    # its signs. The Gladiator's Superb bag rolls as the Superb bag (no PvP rune
-    # material exists) and the Runecrafting Starter Bag of the first runecrafting
-    # system, whose signs are retired, as the Lesser bag.
-    83_761 => {:runecrafting, 78_102, 8..10, 10..15, @with_fusion},
-    83_762 => {:runecrafting, 78_103, 9..12, 12..18, @with_fusion},
+    # The bags of the Glory vendors. Divine: eight of them opened in a retail
+    # recording gave 12 to 15 fragments and 10 to 20 signs each, and two of the
+    # eight a Set Focus (`@set_foci`). Pure: the same shares of one basic rune of
+    # its tier (TradeskillSchematic2: 10 fragments and 20 signs, against 12 and 24).
+    83_761 => {:runecrafting, 78_102, 10..12, 8..17, @with_fusion},
+    83_762 => {:runecrafting, 78_103, 12..15, 10..20, @with_fusion},
+    # The Gladiator's Superb bag rolls as the Superb bag (no PvP rune material
+    # exists) and the Runecrafting Starter Bag of the first runecrafting system,
+    # whose signs are retired, as the Lesser bag.
     85_146 => {:runecrafting, 78_101, 6..8, 8..12, @with_fusion},
     29_663 => {:runecrafting, 78_096, 1..3, 2..4, @elemental},
     # Lesser elemental runes, then the named Greater, Refined and High Fusion
@@ -67,8 +70,20 @@ defmodule BezgelorCore.ChallengeBags do
     84_739 => {:cache, Enum.to_list(81_010..81_036) ++ Enum.to_list(81_214..81_219)}
   }
 
+  # The Set Focus, Minor or Major, a bag of these fragments (Pure, Divine) may hold.
+  @set_foci %{78_102 => [78_108, 78_114], 78_103 => [78_109, 78_115]}
+  @focus_chance 0.25
+
   @spec rule(non_neg_integer()) :: rule() | nil
   def rule(id), do: Map.get(@rules, id)
+
+  @doc "The Set Foci a runecrafting bag may hold, by the bag's fragment."
+  @spec set_foci() :: %{pos_integer() => [pos_integer()]}
+  def set_foci, do: @set_foci
+
+  @doc "Is it one of the runecrafting bags?"
+  @spec runecrafting?(non_neg_integer()) :: boolean()
+  def runecrafting?(id), do: match?({:runecrafting, _, _, _, _}, rule(id))
 
   @doc """
   Every Item2 ID this module names: the bags and all they can give. The IDs are
@@ -83,7 +98,7 @@ defmodule BezgelorCore.ChallengeBags do
           if kind == :hoard, do: superb, else: good ++ excellent ++ superb
 
         {_bag, {:runecrafting, fragment, _, _, pool}} ->
-          [fragment | Enum.to_list(pool)]
+          [fragment | Enum.to_list(pool)] ++ Map.get(@set_foci, fragment, [])
 
         {_bag, {:cache, runes}} ->
           runes
@@ -115,10 +130,21 @@ defmodule BezgelorCore.ChallengeBags do
 
   def roll({:runecrafting, fragment, fragments, signs, pool}, rand) do
     stack = {fragment, pick(fragments, rand)}
-    [stack | draws(pick(signs, rand), fn -> pick(pool, rand) end)]
+
+    [stack | draws(pick(signs, rand), fn -> pick(pool, rand) end)] ++
+      focus(@set_foci[fragment], rand)
   end
 
   def roll({:cache, runes}, rand), do: [{pick(runes, rand), 1}]
+
+  # The two halves of a runecrafting bag on their own (no challenge reward; `BezgelorWorld.Crafting.LootBags`)
+  def roll({:signs, count, pool}, rand),
+    do: draws(pick(count, rand), fn -> pick(pool, rand) end)
+
+  def roll({:fragments, fragment, count}, rand), do: [{fragment, pick(count, rand)}]
+
+  defp focus(nil, _rand), do: []
+  defp focus(foci, rand), do: if(rand.() < @focus_chance, do: [{pick(foci, rand), 1}], else: [])
 
   defp draws(count, draw) do
     1..count |> Enum.frequencies_by(fn _ -> draw.() end) |> Enum.sort()

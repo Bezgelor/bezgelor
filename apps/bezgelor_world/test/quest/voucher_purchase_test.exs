@@ -64,14 +64,18 @@ defmodule BezgelorWorld.Quest.VoucherPurchaseTest do
     assert [{currency, price}] =
              Enum.filter(Vendor.buy_price(@item), fn {_, price} -> price > 0 end)
 
-    state = %{
-      session_data: %{
-        character_id: character.id,
-        world_id: world,
-        instance_id: 1,
-        entity_guid: guid
-      }
-    }
+    state =
+      BezgelorWorld.VendorStand.beside(
+        %{
+          session_data: %{
+            character_id: character.id,
+            world_id: world,
+            instance_id: 1,
+            entity_guid: guid
+          }
+        },
+        vendor_unit
+      )
 
     payload = <<index::little-32, 1::little-32>>
     assert {:ok, ^state} = VendorPurchaseHandler.handle(payload, state)

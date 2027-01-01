@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Progress.Engine do
     ServerTitleUpdate
   }
 
+  alias BezgelorData.Housing
   alias BezgelorWorld.Lore.Events, as: LoreEvents
 
   alias BezgelorWorld.Progress.{
@@ -254,6 +255,15 @@ defmodule BezgelorWorld.Progress.Engine do
   defp core_event(state, {:reputation_gain, faction, amount, source, opts}, _now),
     do: reputation_gain(state, faction, amount, source, opts)
 
+  # What a quest gives that no table has (`Quest.Info.unlisted_reputations/1`), for a character without any amount with
+  # the faction: at the hand-in, and at a zone change for who handed it in before. Retail had a condition for the
+  # latter (Prerequisites 28614: reputation with 1240 below 0 and 6424 completed).
+  defp core_event(state, {:reputation_owed, faction, amount}, _now) do
+    if Map.has_key?(state.reputation, faction),
+      do: {state, [], []},
+      else: reputation_gain(state, faction, amount, :quest, [])
+  end
+
   # Achievements made of achievements (type 7) for a character that completed the parts
   # before the rule existed: every completed one is counted once (idempotent).
   defp core_event(state, {:achievement_sync}, now) do
@@ -391,10 +401,15 @@ defmodule BezgelorWorld.Progress.Engine do
          []}
 
       true ->
+        opts = Keyword.put(opts, :from, starting_amount(state, faction))
         {amounts, change} = Reputation.apply_delta(state.reputation, faction, amount, opts)
         apply_reputation_change(%{state | reputation: amounts}, change, source)
     end
   end
+
+  # What the character counts from with a faction it has no amount with.
+  defp starting_amount(state, faction),
+    do: Reputation.starting_amount(faction, state.character[:faction_id])
 
   defp apply_reputation_change(state, nil, _source), do: {state, [], []}
 
@@ -460,15 +475,38 @@ defmodule BezgelorWorld.Progress.Engine do
   def probes({:emote, creature_id, emote_id}), do: [{:emote, creature_id, emote_id, 1}]
   def probes({:reputation_level, faction, level}), do: [{:reputation, faction, level, 1}]
   def probes({:title_count, count}), do: [{:title_count, 0, 0, count}]
-  # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id
-  def probes({:activate, creature_id, _idx, _mode}), do: [{:interact, creature_id, 0, 1}]
+
+  # an object used (a lockbox, a datacube, a journal): objectId = its Creature2 id, or a TargetGroup that holds it
+  def probes({:activate, creature_id, _idx, _mode}),
+    do:
+      [{:interact, creature_id, 0, 1}] ++
+        for(group <- Targets.groups(creature_id), do: {:use_group, group, 0, 1})
+
   # the whole zone map revealed: objectId = MapZone id
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
   # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
   def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
-  def probes({:item_acquired, item_id}), do: [{:item_acquired, item_id, 0, 1}]
+  # (a plug's kit is also the plug collected, type 140)
+  def probes({:item_acquired, item_id}),
+    do: [{:item_acquired, item_id, 0, 1}] ++ for(plug <- Housing.kit_plugs(item_id), do: {:plug_kit, plug, 0, 1})
+
+  # a multi-kill (`Zone.KillChains`): objectId = CombatReward id (4 Double Kill, 5 Triple Kill, ...)
+  def probes({:combat_reward, id}), do: [{:combat_reward, id, 0, 1}]
   # an item used up (ItemConsume, type 80): objectId = Item2
   def probes({:item_consumed, item_id}), do: [{:item_consume, item_id, 0, 1}]
+  # a spell the player cast, once a cast (Zone.Instance sends it for the spells an achievement counts): objectId = Spell4
+  def probes({:spell_cast, spell4_id}), do: [{:spell_cast, spell4_id, 0, 1}]
+  # plugs the owner has placed, and how many different ones in all: a house also counts by its size (HousingPlotType),
+  # and a plug that was placed was collected
+  def probes({:housing_plugs, plug_ids, different}) do
+    [{:housing_plugs, 0, 0, different}] ++
+      for(id <- plug_ids, %{housingPlotTypeId: type} <- [Housing.plug(id)], do: {:house_type, type, 0, 1}) ++
+      for(id <- plug_ids, do: {:plug_kit, id, 0, 1})
+  end
+
+  def probes({:housing_neighbour}), do: [{:housing_neighbour, 0, 0, 1}]
+  def probes({:housing_visitors, count}), do: [{:housing_visitors, 0, 0, count}]
+  def probes({:housing_decor_bought, count}), do: [{:housing_decor_bought, 0, 0, count}]
   # an achievement completed counts for the achievements that list it (type 7)
   def probes({:achievement_completed, id}), do: [{:achievement, id, 0, 1}]
   def probes({:tradeskill_tier, tier_id}), do: [{:tradeskill_tier, tier_id, 0, 1}]
@@ -707,7 +745,8 @@ defmodule BezgelorWorld.Progress.Engine do
 
   # An explicit setting: any amount within the stored bounds, above the gain cap too.
   def command(state, {:set_reputation, faction, amount}, now) do
-    delta = Reputation.clamp(amount) - Map.get(state.reputation, faction, 0.0)
+    held = Map.get(state.reputation, faction) || starting_amount(state, faction)
+    delta = Reputation.clamp(amount) - held
     change_reputation(state, faction, delta, [uncapped: true], now)
   end
 
@@ -720,7 +759,11 @@ defmodule BezgelorWorld.Progress.Engine do
         # The client holds a running total, so undo it with a delta.
         effects = [
           {:delete_reputation, faction},
-          {:send, %ServerReputationUpdate{faction_id: faction, value: -old}},
+          {:send,
+           %ServerReputationUpdate{
+             faction_id: faction,
+             value: starting_amount(state, faction) - old
+           }},
           {:log, :info, "[Reputation] #{state.name}: reputation with #{faction} reset"}
         ]
 

@@ -222,31 +222,32 @@ defmodule BezgelorWorld.Tradeskills.Rules do
   # -- talents (the tech tree) ----------------------------------------------------
 
   @doc """
-  ClientTradeskillPickTalent: pick TradeskillBonus `bonus_id` in its talent
-  tier (the tier is found from the bonus, so the message's tier number is
-  only checked when it disagrees). A tier unlocks when the tradeskill's
-  talent points reach its `pointsToUnlock` (points are not spent, as the
-  client's TradeskillTalents.lua compares them); one pick per tier, changed
-  only by a reset. Returns `{:ok, entry}` or `{:error, reason}`.
+  ClientTradeskillPickTalent: pick TradeskillBonus `bonus_id` in talent tier
+  `tier`, the client's number for it, counted from 0 in
+  `BezgelorData.Tradeskills.talent_tiers/1` order. The tier must offer the
+  bonus. The tier can't be told from the bonus: the four circuit tradeskills
+  offer seven of theirs in two or three tiers each, a separate pick in every one.
+  A tier unlocks when the tradeskill's talent points reach its
+  `pointsToUnlock` (points are not spent, as the client's
+  TradeskillTalents.lua compares them); one pick per tier, changed only by a
+  reset. Returns `{:ok, entry}` or `{:error, reason}`.
   """
-  @spec pick_talent(tradeskill(), non_neg_integer()) :: {:ok, tradeskill()} | {:error, atom()}
-  def pick_talent(%{tradeskill_id: ts} = entry, bonus_id) do
+  @spec pick_talent(tradeskill(), non_neg_integer(), non_neg_integer()) :: {:ok, tradeskill()} | {:error, atom()}
+  def pick_talent(%{tradeskill_id: ts} = entry, tier, bonus_id) do
     tiers = Data.talent_tiers(ts)
+    row = Enum.at(tiers, tier)
 
-    case Enum.find_index(tiers, &(bonus_id in Data.tier_bonuses(&1))) do
-      nil ->
-        {:error, :unknown_talent}
+    if row != nil and bonus_id in Data.tier_bonuses(row) do
+      talents = pad(Map.get(entry, :talents, []), length(tiers))
 
-      index ->
-        tier = Enum.at(tiers, index)
-        talents = pad(Map.get(entry, :talents, []), max(length(tiers), index + 1))
-
-        cond do
-          not entry.active -> {:error, :not_active}
-          Map.get(entry, :talent_points, 0) < tier.pointsToUnlock -> {:error, :not_enough_points}
-          Enum.at(talents, index) != 0 -> {:error, :tier_already_picked}
-          true -> {:ok, %{entry | talents: List.replace_at(talents, index, bonus_id)}}
-        end
+      cond do
+        not entry.active -> {:error, :not_active}
+        Map.get(entry, :talent_points, 0) < row.pointsToUnlock -> {:error, :not_enough_points}
+        Enum.at(talents, tier) != 0 -> {:error, :tier_already_picked}
+        true -> {:ok, %{entry | talents: List.replace_at(talents, tier, bonus_id)}}
+      end
+    else
+      {:error, :unknown_talent}
     end
   end
 

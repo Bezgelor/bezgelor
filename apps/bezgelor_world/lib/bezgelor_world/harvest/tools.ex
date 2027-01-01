@@ -67,8 +67,11 @@ defmodule BezgelorWorld.Harvest.Tools do
   """
   @spec node_pulse?(map(), map(), non_neg_integer()) :: boolean()
   def node_pulse?(%{entity_type: 5, creature_id: creature_id}, %{type: :player, character_id: cid}, spell4_id) do
+    read = fn -> BezgelorDb.Inventory.get_items(cid, :equipped) end
+
     with %{tradeskill_id: tradeskill} <- BezgelorWorld.Zone.Harvest.gathering_node(creature_id),
-         tool when is_integer(tool) <- equipped_tool(BezgelorDb.Inventory.get_items(cid, :equipped)),
+         {:ok, equipped} <- BezgelorWorld.Zone.Harvest.stored(cid, read),
+         tool when is_integer(tool) <- equipped_tool(equipped),
          true <- matches?(tool, tradeskill) do
       match?(%{spell4IdOnActivate: ^spell4_id}, Store.get_item_special(tool))
     else
@@ -115,6 +118,13 @@ defmodule BezgelorWorld.Harvest.Tools do
   @spec tool_spell?(non_neg_integer()) :: boolean()
   def tool_spell?(spell4_id), do: MapSet.member?(tool_spells(), spell4_id)
 
+  @doc "Build the tool spell set now, not at the first gathering node."
+  @spec warm() :: :ok
+  def warm do
+    tool_spells()
+    :ok
+  end
+
   defp tool_spells do
     case :persistent_term.get({__MODULE__, :tool_spells}, nil) do
       nil ->
@@ -126,7 +136,7 @@ defmodule BezgelorWorld.Harvest.Tools do
               into: MapSet.new(),
               do: spell
 
-        :persistent_term.put({__MODULE__, :tool_spells}, spells)
+        if MapSet.size(spells) > 0, do: :persistent_term.put({__MODULE__, :tool_spells}, spells)
         spells
 
       spells ->

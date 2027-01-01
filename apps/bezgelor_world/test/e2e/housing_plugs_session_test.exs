@@ -239,7 +239,7 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
     client = TestClient.send_packet(client, :client_housing_decor_update, decor_update(rid, bdecor.id, buff_info, {60.0, -700.0, -110.0}))
     {client, _} = TestClient.expect(client, :server_housing_residence_decor)
 
-    :ok = Instance.player_moved(key, player, {-30_465.0, -1221.0, -30_464.0}, {0.0, 0.0, 0.0})
+    :ok = Instance.player_moved(key, player, {1482.4, -811.4, 1444.5}, {0.0, 0.0, 0.0})
     assert poll(fn -> match?({:ok, %{^player => %{spells: [^buff_spell]}}}, Housing.call_zone(rid, :interior)) end, 10_000)
     {client, _} = TestClient.collect(client, 500)
 

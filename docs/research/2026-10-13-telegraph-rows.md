@@ -52,6 +52,13 @@ telegraph code; they would be server-side, or unused.
 So 0x40 means "never drawn". The ally/enemy question in the issue has a plain answer: rows have no
 ally or enemy bit; the client colours and hides telegraphs by the caster's relation to the viewer.
 
+Update (2026-12-26): the colour of some circles does not depend on the caster. FUN_14054cf70 first tests
+bit 0x1 of the spell's Spell4Base `telegraphFlagsEnum` (copied by FUN_14055e180, kept on the telegraph at
++0x8c). Set (942 bases), the row decides for everybody: `telegraphSubtypeEnum` 1 and 3 are drawn green, 0
+and 2 red. Clear, the caster's relation to the viewer counts as well: a friendly caster's circle has a
+colour setting of its own. Bit 0x2 skips the finer display options for an enemy's telegraph. The Proximity
+Mine Arming (72840: 1, row 12171 of subtype 1) is green whoever casts it.
+
 ### Where the client places a drawn row (2026-12-05)
 
 FUN_140546e60 runs every frame while the spell lives and spawns each row once (spawned rows are

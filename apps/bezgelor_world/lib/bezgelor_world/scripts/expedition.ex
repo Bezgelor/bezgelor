@@ -29,6 +29,12 @@ defmodule BezgelorWorld.Scripts.Expedition do
   creature level), and opening of the doors among them (they are spawned
   open: designed, so no door can lock a group in; the capture says nothing
   about how the retail doors worked).
+
+  A spawn that `replaces` a creature takes that creature's part: the client has
+  a Creature2 for each part of one person (Captain Hugo who is talked to at the
+  door and Captain Hugo at the ship, a captive and the same person freed), so
+  the one it names leaves as the phase begins and one person never stands in
+  two places.
   """
   @spec phase_actions(non_neg_integer(), non_neg_integer(), :normal | :veteran) :: [tuple()]
   def phase_actions(world_id, phase, difficulty \\ :normal) do
@@ -60,9 +66,37 @@ defmodule BezgelorWorld.Scripts.Expedition do
         {:spawn, s.creature_id, s.position, opts}
       end
 
+    replaced =
+      for id <- spawns |> Enum.map(& &1.replaces) |> Enum.uniq(),
+          is_integer(id),
+          do: {:despawn, {:creature_id, id}}
+
     if Enum.any?(spawns, &(&1.entity_type == 4)),
-      do: spawn_actions ++ [{:door, {:spawned, :doors}, :open}],
-      else: spawn_actions
+      do: replaced ++ spawn_actions ++ [{:door, {:spawned, :doors}, :open}],
+      else: replaced ++ spawn_actions
+  end
+
+  @doc """
+  The difficulty of the run a script is in (`:normal` or `:veteran`, Prime included): what `phase_actions/3`
+  must be given, or a veteran run gets the normal creatures and their level.
+  """
+  @spec difficulty(BezgelorWorld.Script.Context.t() | map()) :: :normal | :veteran
+  def difficulty(ctx) do
+    instance = BezgelorWorld.Script.Context.instance(ctx)
+    if ((instance && instance[:difficulty]) || 0) == 1, do: :veteran, else: :normal
+  end
+
+  @doc """
+  The level the creatures of `world_id` have in this run (the instance document's, by difficulty): for the
+  creatures a script brings in itself, so that a veteran run has none of the normal level.
+  """
+  @spec creature_level(non_neg_integer(), BezgelorWorld.Script.Context.t() | map()) ::
+          pos_integer() | nil
+  def creature_level(world_id, ctx) do
+    levels = (Instances.for_world(world_id) || %{})["level"] || %{}
+
+    if(difficulty(ctx) == :veteran, do: levels["veteran_creature_level"]) ||
+      levels["normal_creature_level"]
   end
 
   @doc "The position of the first spawn of a creature in a phase (where a script puts something related)."

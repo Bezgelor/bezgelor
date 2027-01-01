@@ -9,26 +9,32 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   What it does, in the order of a match:
 
     * **load**: the two Moodie Totems (Creature2 10459 Red, 10416 Blue) stand
-      at the bases; they and every mask are invulnerable objects;
+      at the bases; they and every mask are invulnerable objects. Each of the map's
+      four team-start door props has a door unit bound to it (`active_prop_id`); the
+      units stand shut, and in progress they are sent open;
     * **initialized**: public event 217 starts (objectives 775 and 776, "Red/Blue
       Team Moodie Masks Collected", 5 each; every member joins the team of its
       temporary faction): the client's tracker and scoreboard; and its sub event
       366 ("Complete the Battleground", world 797) with objective 1392 "Prepare for
       Battle", as the Slaughterdome's sub events do;
     * **preparation**: "Prepare for Battle" (1392) shows during the countdown;
-    * **in progress**: "Prepare for Battle" is done and 1383 ("Participate in the
+    * **in progress**: the door units are sent open, "Prepare for Battle" is done and 1383 ("Participate in the
       Smash and Grab", the client's text) is active; the first neutral mask (3009)
       appears; a timer drives the mask timeouts. Activating a mask or a totem (the client's 3 second cast,
       range 5) picks it up, steals the enemy's, recovers a dropped mask or
       scores at the team's own totem. A carrier gets the carrier spell (Sprint and
       Dash disabled); a carrier who dies or leaves drops the mask where they were;
     * **time expired**: the team with more masks wins (a draw if level);
-    * **finish**: both public events end (the scoreboard is shown); the group
-      finder announces the result and pays the rewards.
+    * **finish**: both public events end (the scoreboard is shown) and the doors
+      open, if they were not open yet; the group finder announces the result and pays the rewards.
 
   Every step reaches the client's MatchTracker as a LuaEvent
   (`Mask.lua_events/1`; `PvP_CTF_*` in LuaEvent.tbl) and the event stream
   (`pvp.objective`).
+
+  A press on one of the five scoring units that scores nothing writes one line
+  for the match (`refused/5`): its instance, the player's team, the unit and the
+  reason, once a player and match, with no player's name in it.
   """
   use BezgelorWorld.Script, map: 797
 
@@ -47,6 +53,8 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   @totem %{0 => 10459, 1 => 10416}
   # A dropped mask: Creature2 3010 "Red Team Moodie Mask", 3011 "Blue Team Moodie Mask".
   @dropped %{0 => 3010, 1 => 3011}
+  # What a player presses to score.
+  @pressed [@neutral] ++ Map.values(@totem) ++ Map.values(@dropped)
   @neutral_aura 39857
   # The thief of Red's mask carries 1490, of Blue's 1488 (the instance data's carrier_spells).
   @stolen_aura %{0 => 1490, 1 => 1488}
@@ -72,7 +80,17 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       {:set_flags, {:spawned, :totems}, @invulnerable}
     ]
 
-    {actions, %{mask: Mask.new(spawns), done: false, result: nil}}
+    doors =
+      for %{"position" => [x, y, z]} = d <- doors() do
+        {:spawn, d["creature_id"], {x / 1, y / 1, z / 1},
+         door: true,
+         tag: :doors,
+         yaw: d["yaw"] * :math.pi() / 180,
+         active_prop_id: d["active_prop_id"],
+         display_info: d["display_info"]}
+      end
+
+    {actions ++ doors, %{mask: Mask.new(spawns), done: false, result: nil, refused: MapSet.new()}}
   end
 
   @impl true
@@ -86,6 +104,7 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
     {mask, events} = Mask.start(s.mask, Context.now(ctx))
 
     sub = [
+      {:door, {:spawned, :doors}, :open},
       {:public_event, :advance, @sub_event, {@prepare, 1}},
       {:public_event, :activate, @sub_event, @fight}
     ]
@@ -113,8 +132,13 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
     s = state(ctx)
     result = if winner == :draw or reason == :cancelled, do: :failure, else: :success
 
-    {[{:cancel_timer, :tick}, {:public_event, :complete, @sub_event, result}, {:public_event, :complete, @event, result}],
-     %{s | done: true, result: {winner, reason}}}
+    # (a match given up in the preparation never opened the doors: who stayed must not stand behind them)
+    {[
+       {:cancel_timer, :tick},
+       {:door, {:spawned, :doors}, :open},
+       {:public_event, :complete, @sub_event, result},
+       {:public_event, :complete, @event, result}
+     ], Map.merge(s, %{done: true, result: {winner, reason}, refused: MapSet.new()})}
   end
 
   @impl true
@@ -134,13 +158,26 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
   @impl true
   def on_activate(player, unit, kind, ctx) when kind in [:activate, :plain] do
     s = state(ctx)
-    now = Context.now(ctx)
 
     cond do
-      s.done -> :ok
-      player.team == nil -> :ok
-      Context.distance(player.position, unit.position) > Rules.mask().range + @range_slack -> [{:log, :debug, "#{player.name} is too far from #{unit.creature_id}"}]
-      true -> interact(s, player, unit.creature_id, now, ctx)
+      s.done ->
+        :ok
+
+      player.team == nil ->
+        :ok
+
+      # A press on anything else (a door, a prop) is not a mask press: nothing of it is read.
+      unit.creature_id not in @pressed ->
+        :ok
+
+      true ->
+        distance = Context.distance(player.position, unit.position)
+
+        if distance > Rules.mask().range + @range_slack do
+          refused(s, player, unit.creature_id, "too far (#{Float.round(distance, 1)} m)", ctx)
+        else
+          interact(s, player, unit.creature_id, Context.now(ctx), ctx)
+        end
     end
   end
 
@@ -157,7 +194,7 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
 
   # -- interactions ------------------------------------------------------------------------
 
-  defp interact(s, player, creature_id, now, _ctx) do
+  defp interact(s, player, creature_id, now, ctx) do
     guid = player.guid
     team = player.team
 
@@ -176,17 +213,32 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
         creature_id in Map.values(@dropped) ->
           owner = Enum.find([0, 1], &(@dropped[&1] == creature_id))
           Mask.pickup_dropped(s.mask, guid, team, owner, now)
-
-        true ->
-          {:error, :not_a_mask}
       end
 
     case result do
       {:error, reason} ->
-        [{:log, :debug, "#{player.name}: #{creature_id} refused (#{reason})"}]
+        refused(s, player, creature_id, reason, ctx)
 
       {mask, events} ->
         {Enum.flat_map(events, &translate(&1, mask)) ++ win(mask, events), %{s | mask: mask, done: s.done or mask.winner != nil}}
+    end
+  end
+
+  # A press on a mask or a totem that did nothing: a line in the server's log says why, so that a match in which nobody scored
+  # can be explained. One line a player and match, the first refusal, so that clicking cannot fill the log; no name in it.
+  defp refused(s, player, creature_id, reason, ctx) do
+    # (a match that was running when the scripts were loaded again has a state without the set)
+    seen = Map.get(s, :refused, MapSet.new())
+
+    if player.guid in seen do
+      :ok
+    else
+      {_world, instance} = Context.zone(ctx)
+
+      line =
+        "instance #{instance}, team #{player.team}: press on creature #{creature_id} refused, #{reason}"
+
+      {[{:log, :info, line}], Map.put(s, :refused, MapSet.put(seen, player.guid))}
     end
   end
 
@@ -276,4 +328,6 @@ defmodule BezgelorWorld.Scripts.WalatikiTemple do
       _ -> raise "walatiki-temple instance data missing"
     end
   end
+
+  defp doors, do: BezgelorData.Instances.get("walatiki-temple")["doors"] || []
 end

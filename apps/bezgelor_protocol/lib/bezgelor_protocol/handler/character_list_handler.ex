@@ -13,7 +13,14 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
   3. ServerAccountEntitlements
   4. ServerAccountTier
   5. ServerMaxCharacterLevelAchieved
-  6. ServerCharacterList
+  6. ServerPendingAccountItemsAdd (only when the account has pending items)
+  7. ServerCharacterList
+
+  The pending items are sent here because this is where the client can claim them: it
+  draws the account's pending list at character select, and names a row by its transaction
+  id when it claims one (`ClientPendingAccountItemClaim`). Nothing is claimed, credited or
+  deleted here; the list is read and sent as it is, the 100 oldest items at most (the next ones
+  follow at a later character list, when some of these are claimed).
 
   This matches NexusForever's CharacterListManager. ServerPremiumRewards
   (ServerRewardPropertySet) is not sent here: NexusForever sends it after the
@@ -23,7 +30,12 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
   @behaviour BezgelorProtocol.Handler
 
-  @compile {:no_warn_undefined, [BezgelorWorld.Account.Currencies, BezgelorWorld.Account.Unlocks]}
+  @compile {:no_warn_undefined,
+            [
+              BezgelorWorld.Account.Currencies,
+              BezgelorWorld.Account.GiveBack,
+              BezgelorWorld.Account.Unlocks
+            ]}
 
   alias BezgelorProtocol.Packets.World.{
     ClientCharacterList,
@@ -32,7 +44,9 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     ServerAccountEntitlements,
     ServerAccountTier,
     ServerMaxCharacterLevelAchieved,
-    ServerCharacterList
+    ServerCharacterList,
+    ServerPendingAccountItemsAdd,
+    PendingAccountItem
   }
 
   alias BezgelorProtocol.{Appearance, PacketReader, PacketWriter}
@@ -50,6 +64,8 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
   # (CharacterCreation.tbl entitlementIdRequired: Chua Warrior 61, Aurin Engineer 62). Without
   # the entitlement the client shows the yellow 'must be purchased first' banner on the class.
   @combination_entitlements [61, 62]
+  # The most pending items one character list sends.
+  @pending_items 100
 
   @doc """
   The entitlements a Signature account holds beyond its slots: the race and class combinations
@@ -85,19 +101,22 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
   """
   @spec account_entitlements(integer(), boolean()) :: %{non_neg_integer() => non_neg_integer()}
   def account_entitlements(account_id, has_signature) do
-    granted =
-      %{
-        # BaseCharacterSlots: the client adds this to the base 2.
-        @slot_entitlement => character_slots(has_signature) - @base_slots,
-        # EconomyParticipation (15): the commodity exchange, auction house and CREDD refuse a
-        # guest account without it (Lua `MarketplaceCommodity`); every account here is a full one.
-        15 => 1
-      }
-      |> Map.merge(combination_entitlements(has_signature))
-
     account_id
     |> BezgelorDb.Entitlements.list_account()
-    |> Map.merge(granted, fn _id, stored, tier -> max(stored, tier) end)
+    |> Map.merge(tier_entitlements(has_signature), fn _id, stored, tier -> max(stored, tier) end)
+  end
+
+  @doc "What the tier alone gives an account, without a stored count."
+  @spec tier_entitlements(boolean()) :: %{non_neg_integer() => non_neg_integer()}
+  def tier_entitlements(has_signature) do
+    %{
+      # BaseCharacterSlots: the client adds this to the base 2.
+      @slot_entitlement => character_slots(has_signature) - @base_slots,
+      # EconomyParticipation (15): the commodity exchange, auction house and CREDD refuse a
+      # guest account without it (Lua `MarketplaceCommodity`); every account here is a full one.
+      15 => 1
+    }
+    |> Map.merge(combination_entitlements(has_signature))
   end
 
   @doc """
@@ -109,6 +128,22 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
   def account_slots(account_id) do
     has_signature = Authorization.has_permission?(account_id, "account.signature")
     @base_slots + Map.get(account_entitlements(account_id, has_signature), @slot_entitlement, 0)
+  end
+
+  # The pending items message, or nothing when the account has none.
+  defp pending_items_packet(account_id) do
+    case BezgelorDb.AccountItems.pending(account_id, limit: @pending_items) do
+      [] ->
+        []
+
+      pending ->
+        [
+          {:server_pending_account_items_add,
+           encode_packet(%ServerPendingAccountItemsAdd{
+             items: Enum.map(pending, &PendingAccountItem.from_row/1)
+           })}
+        ]
+    end
   end
 
   defp slot_entitlement_max do
@@ -159,6 +194,9 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
       has_signature = Authorization.has_permission?(account_id, "account.signature")
       account_tier = if has_signature, do: 1, else: 0
 
+      # Once per account: the Multi-Claim account items an older version deleted.
+      BezgelorWorld.Account.GiveBack.once(account_id)
+
       # Build all the pre-character-list packets
       # The account layer (BezgelorWorld.Account): currency balances and the
       # unlocked dyes. NexusForever CharacterListManager sends them here.
@@ -181,6 +219,11 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
       tier = %ServerAccountTier{tier: account_tier}
       max_level_packet = %ServerMaxCharacterLevelAchieved{level: max_level}
 
+      # The pending items the client may claim at the selection screen. Sent only when there are
+      # some: the client clears its list when the message arrives, so an empty one would say the
+      # same thing as no message, and an account with none gets none.
+      pending_packet = pending_items_packet(account_id)
+
       # Build gear visuals for each character, with its worn costume over them
       # (NexusForever CharacterListManager), and the costume's visibility mask.
       gear_by_character =
@@ -188,7 +231,7 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
         |> Enum.map(fn char -> {char.id, get_gear_visuals(char.id, char.class)} end)
         |> Map.new()
 
-      characters = Enum.map(characters, &with_costume_gear_mask/1)
+      costume_by_character = Map.new(characters, &{&1.id, Appearance.worn_costume(&1.id)})
 
       # The creation rows the client may offer (its IsCharacterCreationStartAllowed
       # checks this set): every enabled CharacterCreation row (CreationStart).
@@ -196,20 +239,22 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
 
       character_list =
         characters
-        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character})
+        |> ServerCharacterList.from_characters(remaining_slots, %{gear: gear_by_character, costumes: costume_by_character})
         |> Map.put(:enabled_character_creation_ids, enabled_ids)
 
       log_sent(account_id, account_tier, total_slots, length(characters), account_entitlements, enabled_ids)
 
       # Send all packets as encrypted world packets
-      responses = [
-        {:server_account_currency_set, encode_packet(currency_set)},
-        {:server_generic_unlock_account_list, encode_packet(unlock_list)},
-        {:server_account_entitlements, encode_packet(entitlements)},
-        {:server_account_tier, encode_packet(tier)},
-        {:server_max_character_level_achieved, encode_packet(max_level_packet)},
-        {:server_character_list, encode_packet(character_list)}
-      ]
+      responses =
+        [
+          {:server_account_currency_set, encode_packet(currency_set)},
+          {:server_generic_unlock_account_list, encode_packet(unlock_list)},
+          {:server_account_entitlements, encode_packet(entitlements)},
+          {:server_account_tier, encode_packet(tier)},
+          {:server_max_character_level_achieved, encode_packet(max_level_packet)}
+        ] ++
+          pending_packet ++
+          [{:server_character_list, encode_packet(character_list)}]
 
       {:reply_multi_world_encrypted, responses, state}
     end
@@ -261,6 +306,12 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     PacketWriter.to_binary(writer)
   end
 
+  defp encode_packet(%ServerPendingAccountItemsAdd{} = packet) do
+    writer = PacketWriter.new()
+    {:ok, writer} = ServerPendingAccountItemsAdd.write(packet, writer)
+    PacketWriter.to_binary(writer)
+  end
+
   defp encode_packet(%ServerCharacterList{} = packet) do
     writer = PacketWriter.new()
     {:ok, writer} = ServerCharacterList.write(packet, writer)
@@ -275,22 +326,20 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     |> apply_worn_costume(character_id)
   end
 
-  # The worn costume lies over the gear (BezgelorProtocol.Appearance).
+  # The worn costume lies over the gear (BezgelorProtocol.Appearance). In this message the client
+  # takes a dye as it is, without the colour set behind it, so a partly dyed piece is filled in here.
   defp apply_worn_costume(visuals, character_id) do
     visuals
     |> Enum.map(&{&1.slot, &1.display_id, &1.colour_set_id, &1.dye_data})
     |> Appearance.apply_costume(Appearance.worn_costume(character_id))
     |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
-      %ItemVisual{slot: slot, display_id: display_id, colour_set_id: colour_set_id, dye_data: dye_data}
+      %ItemVisual{
+        slot: slot,
+        display_id: display_id,
+        colour_set_id: colour_set_id,
+        dye_data: Appearance.fill_dye(dye_data, colour_set_id)
+      }
     end)
-  end
-
-  # NexusForever lists the costume's visibility mask as the gear mask.
-  defp with_costume_gear_mask(character) do
-    case Appearance.worn_costume(character.id) do
-      %{visibility_mask: mask} -> %{character | gear_mask: mask}
-      nil -> character
-    end
   end
 
   defp plain_gear_visuals(character_id, class_id) do
@@ -300,9 +349,14 @@ defmodule BezgelorProtocol.Handler.CharacterListHandler do
     # Visible equipped items, keyed by the item's ItemSlot
     gear_from_inventory =
       equipped_items
-      |> BezgelorProtocol.EquippedSlot.visuals()
-      |> Enum.map(fn {slot, display_id} ->
-        %ItemVisual{slot: slot, display_id: display_id, colour_set_id: 0, dye_data: 0}
+      |> BezgelorProtocol.EquippedSlot.coloured_visuals()
+      |> Enum.map(fn {slot, display_id, colour_set_id, dye_data} ->
+        %ItemVisual{
+          slot: slot,
+          display_id: display_id,
+          colour_set_id: colour_set_id,
+          dye_data: dye_data
+        }
       end)
 
     # If we have gear with display_ids, use that; otherwise fall back to class defaults

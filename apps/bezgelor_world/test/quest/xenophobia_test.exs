@@ -7,11 +7,14 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
   archived Jabbithole page of the quest lists the five units the client marked for it ("NPCs
   involved", each with the target frame's active-quest icon): Ridgepaw Sniffer 56489, Spineridge
   Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all
-  spawned in the Corrupted Installation (WorldZone 2127). A kill of any of them can leave samples.
+  spawned in the Corrupted Installation (WorldZone 2127) and Spineridge Nest (2128). A kill of any of them can
+  leave samples. The group's own members do not count: among them are Trooper Spinel 50303 and Trooper Jens 50304,
+  Exiles at Camp Quick in Western Grimvault, whose deaths gave a Dominion player samples (GitHub 3493).
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.{Info, KillDrops, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
 
   @spineridge_agent 38_079
@@ -26,6 +29,9 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
     @ridgepaw_sniffer,
     @ridgepaw_hunter
   ]
+  # The members TargetGroup 7090 lists: a Dominion Scientist, a Turbine Engine and the troopers of quest 8945.
+  @listed [50_243, 50_302, 50_303, 50_304, 50_305]
+  @grimvault 1061
   @accepted 1
 
   defp objective(quest_id, objective_id) do
@@ -49,7 +55,11 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
     }
 
     # What the kill leaves for a collecting step is a draw and can be nothing: asked for a fixed number of times.
-    bags = Enum.find_value(1..200, [], fn _ -> with [] <- PlayerQuests.kill_drops(player, creature_id, nil), do: nil end)
+    bags =
+      Enum.find_value(1..200, [], fn _ ->
+        with [] <- PlayerQuests.kill_drops(player, creature_id, nil), do: nil
+      end)
+
     {player, _out} = PlayerQuests.creature_killed(player, creature_id)
 
     player =
@@ -69,6 +79,44 @@ defmodule BezgelorWorld.Quest.XenophobiaTest do
   test "Dominion Xenophobia: a kill of each marked unit advances objective 14171" do
     objective = objective(7896, 14_171)
     for creature_id <- @marked, do: assert(matches?(objective, creature_id), "#{creature_id}")
+  end
+
+  test "a kill of a unit the group lists advances neither quest and leaves no samples" do
+    for {quest_id, objective_id} <- [{8040, 14_538}, {7896, 14_171}], creature_id <- @listed do
+      refute matches?(objective(quest_id, objective_id), creature_id), "#{creature_id}"
+      assert kill(quest_id, creature_id) == [0], "#{quest_id}: #{creature_id}"
+    end
+  end
+
+  test "each quest's marked area holds more units than its samples, and none the group lists" do
+    {:ok, %{creature_spawns: captured}} = BezgelorData.Store.get_creature_spawns(@grimvault)
+    spawns = captured ++ DesignedSpawns.for_world(@grimvault)
+
+    for {quest_id, objective_id} <- [{8040, 14_538}, {7896, 14_171}] do
+      objective = objective(quest_id, objective_id)
+      {:ok, marker} = BezgelorData.get_world_location(hd(objective.locations))
+      assert marker.worldId == @grimvault
+
+      inside =
+        for %{creature_id: id, position: [x, _y, z]} <- spawns,
+            id in @marked or id in @listed,
+            :math.sqrt(:math.pow(x - marker.position0, 2) + :math.pow(z - marker.position2, 2)) <=
+              marker.radius,
+            do: id
+
+      assert length(inside) >= objective.count
+      assert Enum.all?(inside, &(&1 in @marked))
+    end
+  end
+
+  test "each marked unit leaves one sample, whatever is drawn" do
+    for {quest_id, objective_id} <- [{8040, 14_538}, {7896, 14_171}],
+        creature_id <- @marked,
+        random <- [0.0, 0.5, 0.99] do
+      assert KillDrops.bags(objective(quest_id, objective_id), creature_id, fn -> random end) == [
+               1
+             ]
+    end
   end
 
   test "a kill of a Spineridge Agent progresses Xenophobia" do

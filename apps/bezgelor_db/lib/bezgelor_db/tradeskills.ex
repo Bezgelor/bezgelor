@@ -6,9 +6,10 @@ defmodule BezgelorDb.Tradeskills do
   `BezgelorWorld.Tradeskills` and `BezgelorWorld.Crafting`; this module only
   stores rows.
 
-  Writes are upserts of absolute values or atomic increments, so a retried
-  write is harmless; the craft itself runs in one transaction with the
-  inventory (`BezgelorWorld.Crafting`).
+  Writes are upserts of absolute values or atomic increments; the craft itself
+  runs in one transaction with the inventory (`BezgelorWorld.Crafting`). What
+  play adds to or takes from the satchel is an increment (`change_satchel/2`):
+  loot does not wait for a craft, so neither may write a total over the other's.
   """
 
   import Ecto.Query
@@ -176,7 +177,12 @@ defmodule BezgelorDb.Tradeskills do
   @spec satchel(integer()) :: %{non_neg_integer() => pos_integer()}
   def satchel(character_id) do
     BezgelorDb.WriteBehind.flush(character_id, [:satchel])
+    stored_satchel(character_id)
+  end
 
+  @doc "The satchel as the database has it now, without waiting for queued loot."
+  @spec stored_satchel(integer()) :: %{non_neg_integer() => pos_integer()}
+  def stored_satchel(character_id) do
     CharacterSupplySatchel
     |> where([s], s.character_id == ^character_id and s.amount > 0)
     |> select([s], {s.material_id, s.amount})
@@ -184,7 +190,73 @@ defmodule BezgelorDb.Tradeskills do
     |> Map.new()
   end
 
-  @doc "Set satchel amounts (absolute): `%{material_id => amount}`."
+  @doc """
+  Add to (or, below 0, take from) satchel slots: `%{material_id => change}`. Returns the new
+  amounts, `%{material_id => amount}`. Taking runs in the caller's transaction, which is rolled
+  back with `:stale_satchel` when a slot holds less than is taken.
+
+  The limit of a slot is the caller's: two that both add up to it leave the slot above it, and the
+  surplus stays (`BezgelorWorld.SupplySatchel.save/4`).
+  """
+  @spec change_satchel(integer(), %{non_neg_integer() => integer()}) :: %{
+          non_neg_integer() => non_neg_integer()
+        }
+  def change_satchel(character_id, changes) do
+    {takes, gains} =
+      changes
+      |> Enum.reject(fn {_material_id, change} -> change == 0 end)
+      |> Enum.split_with(fn {_material_id, change} -> change < 0 end)
+
+    takes
+    |> Map.new(fn {material_id, change} ->
+      {material_id, take!(character_id, material_id, -change)}
+    end)
+    |> Map.merge(gain(character_id, gains))
+  end
+
+  defp gain(_character_id, []), do: %{}
+
+  defp gain(character_id, gains) do
+    t = now()
+
+    rows =
+      for {material_id, change} <- gains,
+          do: %{
+            character_id: character_id,
+            material_id: material_id,
+            amount: change,
+            inserted_at: t,
+            updated_at: t
+          }
+
+    {_, slots} =
+      Repo.insert_all(CharacterSupplySatchel, rows,
+        on_conflict:
+          from(s in CharacterSupplySatchel,
+            update: [set: [amount: s.amount + fragment("EXCLUDED.amount"), updated_at: ^t]]
+          ),
+        conflict_target: [:character_id, :material_id],
+        returning: [:material_id, :amount]
+      )
+
+    Map.new(slots, &{&1.material_id, &1.amount})
+  end
+
+  defp take!(character_id, material_id, n) do
+    CharacterSupplySatchel
+    |> where(
+      [s],
+      s.character_id == ^character_id and s.material_id == ^material_id and s.amount >= ^n
+    )
+    |> select([s], s.amount)
+    |> Repo.update_all(inc: [amount: -n], set: [updated_at: now()])
+    |> case do
+      {1, [amount]} -> amount
+      {0, _} -> Repo.rollback(:stale_satchel)
+    end
+  end
+
+  @doc "Set satchel amounts (absolute): `%{material_id => amount}`. Play uses `change_satchel/2`."
   @spec put_satchel(integer(), %{non_neg_integer() => non_neg_integer()}) :: :ok
   def put_satchel(_character_id, amounts) when map_size(amounts) == 0, do: :ok
 
@@ -250,7 +322,8 @@ defmodule BezgelorDb.Tradeskills do
   @doc "Lock the character's row for the rest of the transaction (serialises crafts of one character)."
   @spec lock_character!(integer()) :: :ok
   def lock_character!(character_id) do
-    Repo.query!("SELECT id FROM characters WHERE id = $1 FOR UPDATE", [character_id])
+    # As `Characters.lock_for_write/1`: a row that only refers to the character (a new item) needn't wait for it.
+    Repo.query!("SELECT id FROM characters WHERE id = $1 FOR NO KEY UPDATE", [character_id])
     :ok
   end
 end

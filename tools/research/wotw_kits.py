@@ -69,7 +69,7 @@ def hp_of(slug_n, slug_v=None):
     v = JH[slug_v][0] if slug_v and slug_v in JH and JH[slug_v][0] else None
     if n is None and v is None:
         return None
-    return {N: {'health': n or int(round(v * RATIO)), 'damage_scale': 0.08}, V: {'health': v or int(round(n / RATIO))}}
+    return {N: {'health': n or int(round(v * RATIO)), 'damage_scale': 1.0}, V: {'health': v or int(round(n / RATIO))}}
 
 
 def trash_kit(tid, cid, slug_n, slug_v=None, note=None, **kw):
@@ -88,7 +88,7 @@ def all_kits():
     table = unit_table()
     for tid, cid, sn, sv in pages:
         h = table[tid]['health']
-        k = trash_kit('wotw-' + tid.replace('_', '-'), cid, sn, sv, leash=45.0, hp={N: {'health': h['normal'], 'damage_scale': 0.08}, V: {'health': h['veteran']}},
+        k = trash_kit('wotw-' + tid.replace('_', '-'), cid, sn, sv, leash=45.0, hp={N: {'health': h['normal'], 'damage_scale': 1.0}, V: {'health': h['veteran']}},
                       note='Creature2 %d "%s" (%s); ability list: archived Jabbithole %s (reference); spells and telegraphs from the Spell4 rows (derived); first casts and repeats are ours (guess)' % (cid, cname(cid), tid, sn))
         # the Moodies' tier rows have no veteran creature rows (derived): the normal row serves both difficulties, the tuning gives the veteran health
         k['creature_id'] = {N: cid} if not vet_of(cid) else k['creature_id']
@@ -111,8 +111,8 @@ def all_kits():
         out.append(trash_kit(tid, cid, slug, None, leash=60.0, hp={N: {'health': JH[slug][1]}, V: {'health': JH[slug][1]}},
                              note='Creature2 %d "%s" (the veteran decoy, Quick Slash only); archived Jabbithole %s (reference)' % (cid, cname(cid), slug)))
     # the intro's warriors (Panzara / Flint, "Intro Version"): the champions' kit, hostile in the intro
-    out.append(trash_kit('wotw-intro-panzera', 26961, 'panzera-32', 'panzera-32-veteran', leash=45.0, hp={N: {'health': 41912, 'damage_scale': 0.08}, V: {'health': 115855}},
+    out.append(trash_kit('wotw-intro-panzera', 26961, 'panzera-32', 'panzera-32-veteran', leash=45.0, hp={N: {'health': 41912, 'damage_scale': 1.0}, V: {'health': 115855}},
                          note='Creature2 26961 "Panzara - Tank Warrior (Intro Version)": the Dominion Warrior of "The Short Straw" (event 170, objective 515); Panzera\'s kit (archived Jabbithole panzera-32, reference)'))
-    out.append(trash_kit('wotw-intro-flint', 27102, 'flint-32', 'flint-32-veteran', leash=45.0, hp={N: {'health': 42944, 'damage_scale': 0.08}, V: {'health': 113265}},
+    out.append(trash_kit('wotw-intro-flint', 27102, 'flint-32', 'flint-32-veteran', leash=45.0, hp={N: {'health': 42944, 'damage_scale': 1.0}, V: {'health': 113265}},
                          note='Creature2 27102 "Flint - Tank-Warrior (Dominion Intro Version)": the Exile Warrior of "The Short Straw" (event 171, objective 550); Flint\'s kit (archived Jabbithole flint-32, reference)'))
     return out

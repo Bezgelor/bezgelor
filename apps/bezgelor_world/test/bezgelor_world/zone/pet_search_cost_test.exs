@@ -60,6 +60,51 @@ defmodule BezgelorWorld.Zone.PetSearchCostTest do
     assert built == 0
   end
 
+  test "an Aggressive pet leaves a foe alone that is there for another player" do
+    entity = %Entity{
+      guid: @owner,
+      type: :player,
+      position: {100.0, 0.0, 100.0},
+      rotation: {0.0, 0.0, 0.0},
+      level: 20
+    }
+
+    state = %{
+      zone_creatures: Creatures.new(1),
+      creature_casters: %{},
+      entities: %{@owner => entity},
+      player_info: %{@owner => %{connection: self(), character: %{faction_id: 166}, pets: %{}}}
+    }
+
+    spec = %{
+      effect: %{dataBits00: @artillerybot, durationTime: 0},
+      spell4_id: @artillerybot_summon,
+      cast_root: 1
+    }
+
+    state = Pets.summon(state, @owner, spec)
+    [pet] = Map.keys(state.player_info[@owner].pets)
+    {{:ok, foe}, cs} = Creatures.spawn(state.zone_creatures, 2, {100.0, 0.0, 96.0})
+    cs = Creatures.update(cs, foe, &%{&1 | entity: %{&1.entity | faction: 171}})
+    now = System.monotonic_time(:millisecond)
+
+    follows = fn only_for ->
+      cs =
+        Creatures.update(
+          cs,
+          foe,
+          &Map.put(&1, :spawn_def, Map.put(&1[:spawn_def] || %{}, :only_for, only_for))
+        )
+
+      state = Pets.order(%{state | zone_creatures: cs}, @owner, {:stance, 0, @aggressive}, now)
+      {state, _casts} = Pets.tick(state, now + 250)
+      match?({^foe, _, _, _}, state.zone_creatures.creatures[pet][:target_seen])
+    end
+
+    assert follows.(@owner)
+    refute follows.(@owner + 1)
+  end
+
   test "a Defensive pet with nothing fighting its owner asks no range query" do
     entity = %Entity{
       guid: @owner,

@@ -17,6 +17,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
   alias BezgelorDb.{Accounts, Repo}
   alias BezgelorProtocol.TcpListener
   alias BezgelorWorld.DayOne.{Bot, SettlerPlan}
+  alias BezgelorWorld.Zone.Instance
 
   @moduletag :database
   @moduletag timeout: 900_000
@@ -51,7 +52,13 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     saved_realm = Application.fetch_env(:bezgelor_realm, :realm_id)
     Application.put_env(:bezgelor_realm, :realm_id, realm.id)
 
+    # The bot's level is set by a command and read from the database again when it enters the next world, so it has to
+    # be saved there. In the tests' memory store it was lost, and the bot stood in Galeras at level 3.
+    saved_store = Application.fetch_env(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
+
     on_exit(fn ->
+      restore(:bezgelor_world, :quest_store, saved_store)
       restore(:bezgelor_realm, :realm_id, saved_realm)
       restore(:bezgelor_world, :gm_commands_for_all, saved_gm)
     end)
@@ -105,11 +112,17 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
   end
 
   # The bot, at a place of a world a little way from `at`, the way a run arrives before its mission.
-  defp bot_at(port, world, {x, y, z}) do
+  defp bot_at(port, world, {x, y, z}, level \\ 15) do
     s = entered_bot(port)
     {s, _} = Bot.sweep_pump(s, 500)
+
+    # Galeras' creatures are level 14 and 15 and stand beside the hubs' resources. A run reaches them at
+    # their level; a level 3 character dies to the first two.
+    s = Bot.sweep_setup_chat(s, "character level #{level}")
+    {s, _} = Bot.sweep_pump(s, 1_500)
     s = Bot.sweep_teleport(s, world, {x, y, z})
     {s, _} = Bot.sweep_pump(s, 1_500)
+    assert {:ok, %{level: ^level}} = Instance.get_entity({s.world, s.instance}, s.guid)
     s
   end
 
@@ -130,7 +143,8 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
     # Mission 651 (EXPANSION: Icefury, hub 47) in Northern Wilds: one contribution, the one improvement
     # (group 10) costs 8 of item 14400, which the zone's nodes give. The depot (18716) stands at
     # {4531.9, -724.3, -5336.7}; the bot starts 90 m from it.
-    s = bot_at(ctx.port, 426, {4531.9, -724.3, -5246.7})
+    # Northern Wilds' creatures are of the level the bot starts at.
+    s = bot_at(ctx.port, 426, {4531.9, -724.3, -5246.7}, 3)
     refute Bot.sweep_path_completed?(s, 651)
 
     s = Bot.sweep_path_mission(s, 651)
@@ -180,7 +194,7 @@ defmodule BezgelorWorld.E2E.BotSettlerPathSessionTest do
 
   test "Civil service: the bot gathers for a build, makes it and its task is done", ctx do
     # Mission 2140 (CIVIL SERVICE: Pioneers and Prospectors, Galeras): six tasks at depots of hubs that cost
-    # two items, both with nodes since 1.2.1. All six take a level 3 bot longer than a test may, so this
+    # two items, both with nodes since 1.2.1. All six take the bot longer than a test may, so this
     # asks for the first.
     s = bot_at(ctx.port, 51, {4584.2, -827.6, -2567.4})
     assert Bot.sweep_path_flags(s, 2140) == 0

@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.MechathornTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{Mechathorn, WorldBoss}
 
   @boss 44_195
@@ -29,9 +29,11 @@ defmodule BezgelorWorld.Script.MechathornTest do
     assert boss.encounter.auto_attack == [82_942, 82_943]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_962, 83_112, 65_457, 66_733, 66_731, 66_640]
     assert [%{spell4_id: 83_112, hazard: %{linger_ms: 4_000}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
-    assert %{"normal" => %{damage_scale: 0.35}} = boss.encounter.tuning
+    # 1.0 in its document, lower while it is held
+    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
     assert [{Mechathorn, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
-    assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 1421)
+    # (the only world boss of Farside; the map has scripts of its quests too)
+    assert [{WorldBoss, %{slug: @slug}}] = for({WorldBoss, _} = script <- Registry.lookup(:map, 1421), do: script)
 
     # The plates (objective 2654 stays in the data): six, 25 m round the anchor.
     assert %{objective_id: 2654, radius: 2.5, positions: plates} = boss.plates

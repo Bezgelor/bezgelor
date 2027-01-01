@@ -230,9 +230,22 @@ defmodule BezgelorWorld.Zone.EntityCommandClientRulesTest do
     assert bad_packets(near, 51) == []
   end
 
-  # Thermock Hold's two Plainswatch patrols (21776, 53 and 75 m from the landing) walk 1052 and 1713 path points
-  # a lap: SetPositionPath counts its points in 10 bits (at most 1023), so the client read 28 and 689 of them and
+  # Thermock Hold's two Plainswatch patrols (21776, 53 and 75 m from the landing) walked 1052 and 1713 path points
+  # a lap until they took the table's times: SetPositionPath counts its points in 10 bits (at most 1023), so the client read 28 and 689 of them and
   # took the next point's bytes for the speed (-255.0, -26.6): the message failed as the lap started in view.
+  test "a path of more points than the count holds is sent whole from end to end" do
+    path =
+      for i <- 0..1_712, do: {20.0 * :math.cos(i / 10), 0.0, 20.0 * :math.sin(i / 10)}
+
+    {_, commands} = decode(CreatureMovement.encode(1, CreatureMovement.path_commands(path, 3.0)))
+    assert failures(commands, 51) == []
+    assert [%{points: sent, speed: speed}] = for({:set_position_path, p} <- commands, do: p)
+    assert length(sent) == 1_023
+    assert_in_delta speed, 3.0, 0.01
+    assert dist(hd(sent), hd(path)) < 0.01
+    assert dist(List.last(sent), List.last(path)) < 0.01
+  end
+
   test "the patrols round the landing start paths the client reads whole" do
     cs = loaded(51, System.monotonic_time(:millisecond))
 
@@ -242,11 +255,11 @@ defmodule BezgelorWorld.Zone.EntityCommandClientRulesTest do
       |> Enum.filter(&(dist(&1.entity.position, @whitevale_landing) <= @view))
 
     patrols = Enum.filter(near, & &1.ai.patrol_enabled)
-    assert Enum.count(patrols, &(&1.entity.creature_id == 21_776)) == 2
+    paths = for c <- patrols, segment <- patrol_segments(c.ai, c.entity.position, 6), do: {c, segment}
+    assert paths != []
 
     bad =
-      for c <- patrols,
-          {path, speed} <- patrol_segments(c.ai, c.entity.position, 6),
+      for {c, {path, speed}} <- paths,
           {_, commands} =
             decode(
               CreatureMovement.encode(c.entity.guid, CreatureMovement.path_commands(path, speed))

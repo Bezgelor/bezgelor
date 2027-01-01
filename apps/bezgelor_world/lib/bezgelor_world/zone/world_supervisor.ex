@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Zone.WorldSupervisor do
   `BezgelorWorld.Zone.InstanceSupervisor` and registered in
   `BezgelorWorld.WorldRegistry` by world id. It is the failure domain of a
   world: an instance that keeps crashing takes down its world's supervisor
-  (and that world's other instances), never another world. It is `:temporary`:
+  (and that world's other instances), never another world. A raid's instance is
+  not started again here (`InstanceSupervisor.start_instance/3`). It is `:temporary`:
   the next entry starts it again. It stops itself when its last instance stops
   (`InstanceSupervisor.stop_instance/2`), so an instanced world that nobody is
   in leaves no process behind.
