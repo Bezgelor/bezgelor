@@ -522,9 +522,26 @@ class Unseen(unittest.TestCase):
 
     def test_the_committed_file_has_none_of_them(self):
         zones = {z["world_id"]: z["creature_spawns"] for z in js.json.loads(js.OUT.read_text())["zone_spawns"]}
-        for world, rows in js.UNSEEN.items():
-            have = {(s["creature_id"], s["position"][0], s["position"][2]) for s in zones[world]}
-            self.assertEqual([row for row in rows if row[:3] in have], [])
+        for table in (js.UNSEEN, js.HOLDOUT_ATTACKERS):
+            for world, rows in table.items():
+                have = {(s["creature_id"], s["position"][0], s["position"][2]) for s in zones[world]}
+                self.assertEqual([row for row in rows if row[:3] in have], [])
+
+    def test_both_tables_are_read_without_a_word(self):
+        """The importer itself names no table: the recordings' rows and the attackers of the defence fights both go."""
+        for table in (js.UNSEEN, js.HOLDOUT_ATTACKERS):
+            unit, x, z = table[1421][0][:3]
+            zone = {"world_id": 1421, "object_spawns": [], "creature_spawns": [
+                {"id": 1, "creature_id": unit, "position": [float(x), 3.0, float(z)]}]}
+            self.assertEqual(js.leave_out_unseen(zone), {unit: 1})
+
+    def test_every_attacker_names_its_fight_and_what_it_rests_on(self):
+        """A recording of the place before the fight, or the client's text and our own holdout: then the row says that none was found."""
+        for world, rows in js.HOLDOUT_ATTACKERS.items():
+            self.assertEqual(len(rows), len({row[:3] for row in rows}))
+            for unit, x, z, fight, basis in rows:
+                self.assertRegex(fight, r"^[MQ]\d+/[MQ]\d+ \w")
+                self.assertRegex(basis, r"^(recording: .*youtube\.com/watch\?v=[\w-]{11}&t=\d+|client text and our own holdout, no recording found)", (unit, x, z))
 
 
 if __name__ == "__main__":
