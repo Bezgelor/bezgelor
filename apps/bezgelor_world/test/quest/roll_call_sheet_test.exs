@@ -71,6 +71,29 @@ defmodule BezgelorWorld.Quest.RollCallSheetTest do
     muster_all(second, recruits, index)
   end
 
+  # GitHub #4059: a mustered recruit vanished at once and was back a minute later, and the squad stood there for good.
+  test "the mustered recruits stay until the signal, and then leave with their sergeant",
+       %{zone: zone, index: index} do
+    player = add_player(zone)
+    guid = player.state.session_data.entity_guid
+    recruits = recruits(zone)
+
+    sergeant =
+      Enum.find(Instance.creatures_in_range(zone, @pos, 30.0), &(&1.entity.creature_id == 18_651))
+
+    assert sergeant, "Sergeant Renzig is not at East Gate"
+    squad = [sergeant.entity.guid | Enum.map(recruits, &elem(&1, 1))]
+
+    muster_all(player, recruits, index)
+    hidden = Instance.hidden_units(zone, guid)
+    for unit <- squad, do: refute(MapSet.member?(hidden, unit), "gone after the roll call")
+
+    # Kriton's Command Post is signaled: every step is done.
+    {:ok, _} = Instance.quest_command(zone, guid, {:complete, @quest})
+    hidden = Instance.hidden_units(zone, guid)
+    for unit <- squad, do: assert(MapSet.member?(hidden, unit), "still there after the signal")
+  end
+
   # `{creature_id, guid, QuestChecklistIdx}` of the three recruits the zone spawned at East Gate.
   defp recruits(zone) do
     for creature_id <- @recruits do

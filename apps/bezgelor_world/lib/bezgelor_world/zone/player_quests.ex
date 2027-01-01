@@ -3329,6 +3329,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # has been entered. The chopper on the roof stays too (ours), for a player who comes back to it from the middle of its scene.
   def kept_when_used?(creature_id) when creature_id in [20_626, 52_811], do: true
 
+  # The recruits of "Unlikely Heroes" (4944) stand where they were mustered until the squad is sent off (ours): who they are
+  # waiting with and the next step's tower are beside them. Their gate takes them away then (`Zone.VisibilityGates`).
+  def kept_when_used?(creature_id) when creature_id in [19_197, 19_199, 19_201], do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.
