@@ -169,7 +169,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   # 1:32), with which a player calls another when the first is gone (`BezgelorWorld.Scripts.JourneyToWoodhaven`).
   # Life Signs Detected (Farside; Exile 6151, Dominion 6455; GitHub #923): the holographic life sign detector, Spell4 32680,
   # described "Q6151", which leads the way (`BezgelorWorld.Scripts.LifeSignsDetected`). Two recordings have its button over the
-  # four steps (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:22 to 12:25), the second, of a later client, on the completed quest too.
+  # four steps (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:24 to 12:25), the second, of a later client, on the completed quest too.
   # The Anti-Gravity of the Situation (Farside; Exile 8668, Dominion 8729): the anti-grav grenades, Spell4 43688 "Q8668" and
   # 44246 "Q8729" (vepsji3-5TI 0:10 to 8:25, the Exiles').
   # No table grants these three either, and every step can be done without them.

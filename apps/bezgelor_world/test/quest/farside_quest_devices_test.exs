@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   Two devices that quests of Farside give the player and no table grants (GitHub #923), in both factions' quests:
 
     * the holographic life sign detector (Spell4 32680) of "Life Signs Detected" (Exile 6151, Dominion 6455). Recordings
-      (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:22 to 12:25): its button over the quest's steps; a ball of light (28044)
+      (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:24 to 12:25): its button over the quest's steps; a ball of light (28044)
       runs ahead from where the player stands, and leaves a beam of light twice a second (its own spell 40387), for 10 s;
     * the anti-grav grenades (43688, 44246) of "The Anti-Gravity of the Situation" (Exile 8668, Dominion 8729). Recording
       (vepsji3-5TI 0:10 to 8:25): the button over the steps; a throw at a Dragoon bursts at its feet.

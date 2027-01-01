@@ -862,6 +862,9 @@ LEVEL_APART = 20.0      # two places one over the other, this far apart in heigh
 # max z), why).
 WRONG_ROWS = [
     (1421, 9875, None, None, "a crate by the holdout markers of 7744 and 7745 (13,523 health; 9875 is level 1)"),
+    (1421, 28044, None, None, "\"Life Sign Detection Visual - Q6151\": the ball of light a player's life sign detector (32680) sends "
+     "ahead of them for 10 s (BezgelorWorld.Scripts.LifeSignsDetected): 27 of the 42 places lie within 10 m of its way, and a "
+     "recording of that way shows none standing (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1338)"),
     (1421, 10470, [(29787, (4349.4, -709.6, -5615.4)), (29788, (4025.8, -722.5, -5275.1)),
                    (53949, (5888.1, -496.6, -4846.6)), (53950, (5353.5, -496.6, -4451.4))], None,
      "the archive's terminals are all named \"Transmat Terminal\"; 10470 is the Northern Wilds' and binds nowhere. The four "

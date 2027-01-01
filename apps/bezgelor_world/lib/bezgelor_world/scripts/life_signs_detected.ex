@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Scripts.LifeSignsDetected do
   32680, which the quest puts on the tracker (`BezgelorWorld.Quest.Abilities`, `@quest_line_devices`). Its only row is a
   RavelSignal to retail's server script; its cast does no step.
 
-  In two recordings of the live game (BLIwDKDgPAk 21:48 to 21:58 for the Exiles, vMWZsFVgT8c 4:26 on for the Dominion) a ball
+  In two recordings of the live game (BLIwDKDgPAk 21:48 to 21:58 for the Exiles, vMWZsFVgT8c 4:27 on for the Dominion) a ball
   of light comes up where the player stands and runs ahead of them for 10 s, and leaves a beam of light on the ground every half
   second. The ball is Creature2 28044 "Life Sign Detection Visual - Q6151". The beams are the spell of the same name, 40387:
   twenty visuals 500 ms apart, 3 s each. They are target visuals, so the ball casts it on itself.

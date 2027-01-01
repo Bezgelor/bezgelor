@@ -9372,8 +9372,8 @@ first; everything after them is ours and gives way to any recording of the event
   (`@whole_gates`). Status: derived, the detonation designed.
 - **The life sign detector** (2027-01-01, GitHub #923; Life Signs Detected, Exile 6151, Dominion 6455), Spell4 32680.
   - Its button on the quest's own line from the accept on: reference (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1260, and
-    https://www.youtube.com/watch?v=vMWZsFVgT8c&t=262 for the Dominion). That it stays until the hand-in is the second
-    recording's (12:07 to 12:25); the first, of an older client, has no button on the finished quest.
+    https://www.youtube.com/watch?v=vMWZsFVgT8c&t=264 for the Dominion). That it stays until the hand-in is the second
+    recording's (12:08 to 12:25); the first, of an older client, has no button on the finished quest.
   - What a use does: reference. A ball of light comes up at the player and runs ahead for 10 s, with a beam of light every half
     second (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1308). Creature2 28044 and its spell 40387, both tagged with the quest,
     are that ball and those beams.
@@ -9384,6 +9384,10 @@ first; everything after them is ours and gives way to any recording of the event
   - Designed: a straight line over the ground from the player to the nearest point of the way, as the recordings show no use far
     from it but one in the base; only the player who used it sees the ball (the recordings show one player alone); at the end of
     the way it stands still until its time is up.
+  - No ball stands in the world: reference for one place of 42. The archive's sightings of 28044 were 42 standing units
+    (`WRONG_ROWS` in `tools/spawn_importer/jabbithole_spawns.py` leaves them out). The first recording looks at one of them,
+    (4152, -6481), with no detector in use, and nothing is there (https://www.youtube.com/watch?v=BLIwDKDgPAk&t=1338); for the
+    others it follows from what the unit is.
   Where: `BezgelorWorld.Scripts.LifeSignsDetected`, `Quest.Abilities` `@quest_line_devices`. Status: as marked at each point.
 - **The anti-grav grenades** (2027-01-01, GitHub #923; The Anti-Gravity of the Situation, Exile 8668, Dominion 8729), Spell4
   43688 and 44246. The button on the quest's own line from the accept through every step: reference for the Exiles
