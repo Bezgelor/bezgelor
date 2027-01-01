@@ -178,8 +178,9 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
   @ship_doors [
     {"the Fist of Azrion Entry Console", 38_466, {691.1, -1009.3, -4120.0},
      {1533.38, -1529.92, -4261.98}},
+    # (WorldLocation2 46051: the steps' own marker 32779 lies under the edge of a wrecked hull, #3926)
     {"the Fist of Azrion Exit Console", 38_467, {1535.6, -1529.7, -4266.8},
-     {691.09, -1009.31, -4120.0}},
+     {688.03, -1008.9, -4120.31}},
     {"the Widowmaker Entry Console", 46_791, {804.7, -1044.6, -4141.8},
      {2030.7, -1530.09, -4262.52}},
     {"the Widowmaker Exit Console", 46_792, {2035.6, -1529.7, -4266.8},

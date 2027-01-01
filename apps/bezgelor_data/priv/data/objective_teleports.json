@@ -717,10 +717,10 @@
    "quest": null,
    "label": "The Fist of Azrion, the way back: the Fist of Azrion Exit Console",
    "to": {
-    "world_location": 32779
+    "world_location": 46051
    },
    "provenance": "derived",
-   "derived": "WorldLocation2 32779, the marker of the steps 'Enter the Fist of Azrion' (14321) and of those at its exit, 2.4 m from the entry console (Creature2 38466). Spell4 49873 is Activate only. No quest gate, so nobody is kept inside."
+   "derived": "WorldLocation2 46051, which no quest names, on the open deck 2.7 m from the entry console (Creature2 38466). Not 32779, 3.1 m from it, the marker of the steps 'Enter the Fist of Azrion' (14321) and of those at its exit: it lies under the edge of a wrecked hull, where a player cannot get out. Spell4 49873 is Activate only. No quest gate, so nobody is kept inside."
   },
   {
    "creature": 46791,
