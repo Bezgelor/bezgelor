@@ -1,6 +1,6 @@
 defmodule BezgelorPortalWeb.OidcController do
   @moduledoc """
-  Signing in to the registered site with a Bezgelor account: OpenID Connect's authorisation code
+  Signing in to a registered site with a Bezgelor account: OpenID Connect's authorisation code
   flow with PKCE (docs/design/openid-provider.md, `BezgelorPortal.Oidc`).
 
     * `GET /oauth/authorize` checks the request. A wrong client id or redirect address gets an
@@ -8,7 +8,7 @@ defmodule BezgelorPortalWeb.OidcController do
       `error`. A signed-in account gets a code at once. Anyone else goes to the sign-in page: the
       checked request waits in the session, encrypted, for 10 minutes, and the sign-in (with its
       2-step code) comes back to `GET /oauth/continue`, a fixed address with nothing in it.
-    * `GET /oauth/consent` asks an account the first time, naming what the site receives. The answer
+    * `GET /oauth/consent` asks an account the first time on each site, naming what it receives. The answer
       is a `POST` with a CSRF token. Yes is recorded at once (`BezgelorDb.Oidc.consent/3`), so an
       abandoned sign-in does not ask again; no goes back to the site as `access_denied`.
     * An account whose address nobody has confirmed (`Accounts.email_confirmed?/1`) is asked to do so
@@ -53,10 +53,10 @@ defmodule BezgelorPortalWeb.OidcController do
     provider = conn.assigns.provider
 
     with :ok <- RateLimiter.check_oidc_authorize(client_ip(conn)),
-         :ok <- registered(provider, params) do
+         {:ok, client} <- registered(provider, params) do
       case check_request(params) do
         {:ok, request} -> answer(conn, request)
-        {:error, error} -> send_back(conn, provider.redirect_uri, error, params["state"])
+        {:error, error} -> send_back(conn, client.redirect_uri, error, params["state"])
       end
     else
       {:error, :rate_limited} ->
@@ -86,8 +86,8 @@ defmodule BezgelorPortalWeb.OidcController do
     case waiting(conn) do
       {:ok, request} when account != nil ->
         render(conn |> put_view(html: BezgelorPortalWeb.OidcHTML), :consent,
-          page_title: "Continue to #{conn.assigns.provider.client_name}",
-          site: conn.assigns.provider.client_name,
+          page_title: "Continue to #{site_name(conn, request)}",
+          site: site_name(conn, request),
           host: URI.parse(request.redirect_uri).host,
           email: if("email" in String.split(request.scope), do: account.email),
           question: question(conn)
@@ -162,12 +162,24 @@ defmodule BezgelorPortalWeb.OidcController do
     |> redirect(to: ~p"/dashboard")
   end
 
-  # The registered site and its one address, compared as they are.
-  defp registered(%{client_id: id, redirect_uri: uri}, %{"client_id" => id, "redirect_uri" => uri}),
-       do: :ok
+  # A registered site and its own one address, compared as they are.
+  defp registered(provider, params) do
+    case Oidc.client(provider, params["client_id"]) do
+      {:ok, client} ->
+        if params["redirect_uri"] == client.redirect_uri,
+          do: {:ok, client},
+          else: {:error, :redirect_uri}
 
-  defp registered(%{client_id: id}, %{"client_id" => id}), do: {:error, :redirect_uri}
-  defp registered(_provider, _params), do: {:error, :client_id}
+      :error ->
+        {:error, :client_id}
+    end
+  end
+
+  # The name of the site a checked request is from.
+  defp site_name(conn, request) do
+    {:ok, client} = Oidc.client(conn.assigns.provider, request.client_id)
+    client.name
+  end
 
   # From here on a mistake is told to the site.
   defp check_request(params) do
@@ -229,7 +241,7 @@ defmodule BezgelorPortalWeb.OidcController do
         conn
         |> keep_waiting(request)
         |> AuthController.put_return_to(~p"/oauth/continue")
-        |> say_why()
+        |> say_why(request)
         |> redirect(to: ~p"/login")
 
       account ->
@@ -259,14 +271,15 @@ defmodule BezgelorPortalWeb.OidcController do
   defp unconfirmed(conn, _account, %{prompt: "none"} = request),
     do: send_back(conn, request.redirect_uri, "interaction_required", request.state)
 
-  defp unconfirmed(conn, account, _request), do: confirm_page(conn, account, false)
+  defp unconfirmed(conn, account, request),
+    do: confirm_page(conn, account, site_name(conn, request), false)
 
-  defp confirm_page(conn, account, sent?) do
+  defp confirm_page(conn, account, site, sent?) do
     conn
     |> put_view(html: BezgelorPortalWeb.OidcHTML)
     |> render(:confirm_email,
       page_title: "Confirm your email address",
-      site: conn.assigns.provider.client_name,
+      site: site,
       email: account.email,
       sent?: sent?
     )
@@ -281,7 +294,8 @@ defmodule BezgelorPortalWeb.OidcController do
     else
       with :ok <- RateLimiter.check_oidc_mail(account.id),
            {:ok, _mail} <- Notifier.deliver_verification_email(account) do
-        confirm_page(conn, account, true)
+        # This page names no site.
+        confirm_page(conn, account, nil, true)
       else
         {:error, :rate_limited} ->
           error_page(conn, :too_many_requests, :rate_limited)
@@ -297,10 +311,10 @@ defmodule BezgelorPortalWeb.OidcController do
   end
 
   # On the sign-in page: where this sign-in leads, unless the page has to say why it was refused.
-  defp say_why(conn) do
+  defp say_why(conn, request) do
     if Phoenix.Flash.get(conn.assigns.flash, :account_refused),
       do: conn,
-      else: put_flash(conn, :info, "Sign in to continue to #{conn.assigns.provider.client_name}.")
+      else: put_flash(conn, :info, "Sign in to continue to #{site_name(conn, request)}.")
   end
 
   defp ask(conn, %{prompt: "none"} = request),
@@ -316,13 +330,13 @@ defmodule BezgelorPortalWeb.OidcController do
     )
   end
 
-  # The waiting request, for at most 10 minutes and only while it is still the registered site's.
+  # The waiting request, for at most 10 minutes and only while its site is registered with that address.
   defp read_pending(provider, pending) when is_binary(pending) do
     with {:ok, %{client_id: id, redirect_uri: uri} = request} <-
            Phoenix.Token.decrypt(BezgelorPortalWeb.Endpoint, @pending_salt, pending,
              max_age: @pending_max_age
            ),
-         :ok <- registered(provider, %{"client_id" => id, "redirect_uri" => uri}) do
+         {:ok, _client} <- registered(provider, %{"client_id" => id, "redirect_uri" => uri}) do
       {:ok, request}
     else
       _ -> :error
@@ -374,16 +388,16 @@ defmodule BezgelorPortalWeb.OidcController do
     # The body only: what is in the address does not count.
     params = conn.body_params
 
-    with :ok <- client(conn, provider, params),
+    with {:ok, client} <- client(conn, provider, params),
          :ok <- grant_type(params),
          {:ok, row} <- take_code(params["code"]),
-         :ok <- bound(row, provider, params),
+         :ok <- bound(row, client, params),
          {:ok, account} <- code_account(row) do
       subject = Store.subject(account.id)
-      Logger.info("[OIDC] signed in to #{provider.client_id}: account #{account.id}")
+      Logger.info("[OIDC] signed in to #{client.id}: account #{account.id}")
 
       json(conn, %{
-        "id_token" => Oidc.id_token(provider, account, subject, row.nonce, row.scope),
+        "id_token" => Oidc.id_token(provider, client, account, subject, row.nonce, row.scope),
         # The standard wants one in the answer. Nothing accepts it: there is no userinfo.
         "access_token" => Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false),
         "token_type" => "Bearer",
@@ -409,12 +423,12 @@ defmodule BezgelorPortalWeb.OidcController do
     with {id, secret} <- Plug.BasicAuth.parse_basic_auth(conn),
          {:ok, id} <- form_decode(id),
          {:ok, secret} <- form_decode(secret),
-         true <- Oidc.client?(provider, id, secret),
+         {:ok, client} <- Oidc.authenticate(provider, id, secret),
          true <- Map.get(params, "client_id", id) == id do
-      :ok
+      {:ok, client}
     else
       _ ->
-        # Only failures count: every exchange of the site comes from its one address.
+        # Only failures count: all of a site's exchanges come from its one address.
         with :ok <- RateLimiter.count_oidc_client_failure(client_ip(conn)), do: {:error, :client}
     end
   end
@@ -439,9 +453,9 @@ defmodule BezgelorPortalWeb.OidcController do
   defp take_code(_), do: {:error, {"invalid_request", :code}}
 
   # The code is used up by now, whatever the answer.
-  defp bound(row, provider, params) do
+  defp bound(row, client, params) do
     cond do
-      row.client_id != provider.client_id ->
+      row.client_id != client.id ->
         {:error, {"invalid_grant", :client_id}}
 
       row.redirect_uri != params["redirect_uri"] ->
