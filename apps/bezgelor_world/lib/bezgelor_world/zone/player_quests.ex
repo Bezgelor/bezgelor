@@ -3530,8 +3530,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end)
   end
 
-  # SummonVehicle (Spell4Effects effectType 6).
+  # SummonVehicle, SummonMount and Proxy (Spell4Effects effectType 6, 36 and 26; a Proxy casts the spell of its
+  # `dataBits00`).
   @effect_summon_vehicle 0x06
+  @effect_summon_mount 0x24
+  @effect_ride_proxy 0x1A
 
   # A unit that gives the player a vehicle stays usable while the quest it served is unfinished:
   # the quest's other steps are done from the vehicle, so a pilot who left it (or was put off it)
@@ -3539,6 +3542,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # SummonVehicle of 22404) counts for "Get on the bike" (6492) only; the rockets that kill the Murgh
   # (6424) and destroy the huts (6540) are its own, and once spent the bike went out of view for good
   # (#1093, #1735). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
+  #
+  # So is one that gives a mount, or whose activate spell hands the ride to another spell: the Hoverboard Projector
+  # of "Navigating Nexus" (73419) casts 86744, whose Proxy casts the board's SummonMount 85562. Its use counts for
+  # its own step, and the ride through the rings is the step after it (#2416).
   #
   # The Delivery Worker's Uniforms of Dicey Deliveries (9758, 9759) likewise: the gifts are the buttons
   # of the uniform's bar, and one use counts both of its steps (21177 and 18733 / 21178 and 18730), so a
@@ -3568,21 +3575,26 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp vehicle_unit?(creature_id) do
     with {:ok, creature} <- BezgelorData.Store.get_creature_full(creature_id) do
-      Enum.any?(0..3, fn i ->
-        case Map.get(creature, :"spell4IdActivate0#{i}") do
-          id when is_integer(id) and id > 0 ->
-            id
-            |> BezgelorData.Store.get_spell4_effects()
-            |> Enum.any?(&(Map.get(&1, :effectType) == @effect_summon_vehicle))
-
-          _ ->
-            false
-        end
-      end)
+      Enum.any?(0..3, fn i -> gives_ride?(Map.get(creature, :"spell4IdActivate0#{i}"), 1) end)
     else
       _ -> false
     end
   end
+
+  # Does the spell summon a vehicle or a mount, itself or through `proxies` steps of a Proxy effect?
+  defp gives_ride?(spell4_id, proxies) when is_integer(spell4_id) and spell4_id > 0 do
+    spell4_id
+    |> BezgelorData.Store.get_spell4_effects()
+    |> Enum.any?(fn row ->
+      case Map.get(row, :effectType) do
+        type when type in [@effect_summon_vehicle, @effect_summon_mount] -> true
+        @effect_ride_proxy when proxies > 0 -> gives_ride?(Map.get(row, :dataBits00), proxies - 1)
+        _ -> false
+      end
+    end)
+  end
+
+  defp gives_ride?(_spell4_id, _proxies), do: false
 
   # A kill objective that counts the unit and can be advanced now keeps the unit in the player's
   # view, however the unit was used before: the confrontation of 6591 spends Pyrius Octavian (51440)

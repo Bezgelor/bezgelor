@@ -18287,7 +18287,16 @@ stated.
   behaviour was not captured. Four Creature2 rows have such an activate spell (17195; the public
   event Securitybot 50772; 67460 and 70572, test and placeholder units); the rule reaches a unit only
   once a quest recorded it as used. No switch. Where: `zone/player_quests.ex` `unit_usable?/3`, `ride_kept?/4`.
-  Status: designed.
+  Status: designed. Extended (2026-12-22, GitHub #2416) to a unit whose activate spell summons a mount (SummonMount,
+  effectType 36) or has a Proxy (26) that casts such a spell: the Hoverboard Projector 73419 of "Navigating Nexus"
+  (10527 Exile, 10532 Dominion) casts 86744, whose Proxy casts the board's SummonMount 85562, and went out of view
+  once its own step was counted, with the ride through the rings still to do. The client offers it whenever the
+  player is off the board and the jump step is done: its `prerequisiteIdAnimState` 41799 is "not under 85562" (41795)
+  and the step (43010), and its row names no quest step of its own (`questAnimStateId` 0; WildStar64 0x14046c4d0).
+  Of the placed units the bike 17195, the projector and the Hoverboard Dispenser 74780 fit; no quest step names the
+  dispenser. When the ride ends, the casts whose lasting auras end with it finish at once, so that the client no
+  longer holds the player under 85562 (`zone/instance.ex` `finish_ride_casts/3`). Status of the extension: derived
+  from the client data.
 - **Storm the Gates (4670): the Mark IX Rocket Bike stays selectable** (2026-12-15, 1.2.4 test, T2-Q-STORM-BIKE).
   Testers could neither select nor use the bike at Skywatch (17195, activate spell 39310). Its row is uiFlags 0xAF
   (0x80 set) with questAnimStateId 4670 and questAnimObjectiveIndex 0: the client (WildStar64 0x14046c4d0,

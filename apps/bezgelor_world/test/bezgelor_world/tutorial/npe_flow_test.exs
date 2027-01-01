@@ -441,6 +441,68 @@ defmodule BezgelorWorld.Tutorial.NpeFlowTest do
     _ = cast_id
   end
 
+  # The ride through the rings is the step after the projector's, so a player who got off takes a board again
+  # (GitHub #2416, report 2895). The projector went out of view with its own step counted.
+  test "a player who leaves the hoverboard takes another from the projector", %{
+    id: id,
+    zone: zone
+  } do
+    for quest <- [10_527, 10_532] do
+      MemoryStore.reset(id)
+      assert {:ok, %{objectives: objectives}} = BezgelorWorld.Quest.Info.get(quest)
+      index = Enum.find_index(objectives, &(&1.type == 12 and &1.data == 73_419))
+      assert is_integer(index)
+      before = List.duplicate(1, index) ++ List.duplicate(0, length(objectives) - index)
+      MemoryStore.save_quest(id, %{id: quest, state: 1, flags: 0, objectives: before, reset: nil})
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {57.4, -847.1, -504.7},
+          character: [level: 1],
+          health: 100_000
+        )
+
+      collect_packets(100)
+      projector = unit(zone, 73_419, {55.9, -848.9, -501.2})
+
+      for ride <- 1..2 do
+        Instance.activate_unit(zone, guid, projector)
+
+        assert eventually(fn -> mounted?(zone, guid) end, 5_000),
+               "ride #{ride} of quest #{quest}: no board"
+
+        assert eventually(fn -> Enum.at(quest(id, quest).objectives, index) == 1 end, 3_000)
+
+        Instance.dismount(zone, guid)
+        assert eventually(fn -> not mounted?(zone, guid) end, 3_000)
+
+        # The client offers the projector to a player who is not under the board's spell (prerequisite 41795), so
+        # the spell's end reaches it with the ride's.
+        packets = collect_packets(200)
+
+        boards =
+          for {:server_spell_start, p} <- packets, {cast, 85_562} <- [spell_start(p)], do: cast
+
+        assert boards != [], "ride #{ride} of quest #{quest}: the board's spell did not start"
+        finished = for {:server_spell_finish, <<cast::little-32, _::binary>>} <- packets, do: cast
+
+        assert boards -- finished == [],
+               "ride #{ride} of quest #{quest}: the board's spell did not end"
+      end
+
+      # The quest's later steps are still to do: it is the ride that is taken again, not the step.
+      assert %{state: 1} = quest(id, quest)
+      Instance.leave(zone, guid)
+      _ = Instance.info(zone)
+    end
+  end
+
+  defp mounted?({world_id, instance_id}, guid) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
+    get_in(state.player_info, [guid, :mount]) != nil
+  end
+
   test "Dominion: Artemis Zin replaces Dorian, the Dominion lane is populated, Levian Bay departure",
        %{id: id, zone: zone} do
     guid = enter(zone, connection(), id: id, position: @start, character: [faction_id: 166, race: 12, level: 1])
