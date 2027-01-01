@@ -1651,7 +1651,9 @@ ACTIVATE_GROUP = (14, 23)
 # "Jump on the Airshroom" (Gotta Bounce 6385 and 8027: 9811, 14506; #3227): `data` 32685 is the Airshroom's launch spell;
 # the Creature2 of that number is a Glitchbyte Leecher of Celestion, a foe, which stood beside the mushroom. The
 # Airshrooms (28417) themselves are captured Platform units, which the zone places (speed_pads.json).
-NOT_UNIT_DATA = {9811, 14506, 16585, 16586, 16587, 17753, 17874, 18821}
+# "Release a mapjabbit in ..." (Indigenous Mapping 6963: 12863, 12893, 12894; #1644): `data` 36553 is the spell "Release
+# Mapjabbit", which does the steps; the Creature2 of that number is the Savage Coast Radar Dish of Reclaim the Power (7496).
+NOT_UNIT_DATA = {9811, 12863, 12893, 12894, 14506, 16585, 16586, 16587, 17753, 17874, 18821}
 
 # The same for ActivateEntity and type 10 objectives whose `data` is the number of a nameless "[PH]" creature or a test unit:
 # objective -> the TargetGroup of its units, or None when nothing is to be placed.
@@ -1663,7 +1665,14 @@ NOT_UNIT_DATA = {9811, 14506, 16585, 16586, 16587, 17753, 17874, 18821}
 #    the four Exile Captives in its reward-pane group.
 #  * "Follow the Golden Jabbit" (16257 of Clean Room, 8993; `data` 1, the test unit "Generic Creature") has the jabbit's
 #    group there, which is the `data` of the same step in the Dominion's quest (16514 of Science Without Bounds, 9003).
-PLACEHOLDER_DATA = {12933: None, 7121: None, 7942: 2420, 16257: 8312}
+#  * The three clues of Hot on the Icy Trail (7217, 7423 and 7424 of 5079; `data` 2366, 2367 and 2368, a world event's
+#    quest giver, an object and a robot of Galeras) are the Suspicious Snow Lopps 22098, 22116 and 22117 of their groups.
+#  * "Defuse the Explosives" (17873 of The Game's Afoot, 9185; `data` 54749, Agent Lex, who gives no quest) has the
+#    Explosives 57124 there.
+# A `data` outside its group is not always wrong: the Loving Mutation 46525 (15813, 15826) and Emcee Devin 53682 (18164)
+# are the units their steps speak of.
+PLACEHOLDER_DATA = {12933: None, 7121: None, 7942: 2420, 16257: 8312,
+                    7217: 7604, 7423: 7606, 7424: 7607, 17873: 8701}
 
 
 # Units a step's quest ability is refused on, so no unit is placed for the step on them. Rowsdower at Stake 7000:
