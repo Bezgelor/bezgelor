@@ -7888,7 +7888,9 @@ first; everything after them is ours and gives way to any recording of the event
   activation (not a conversation) the unit is destroyed in the player's view
   and the connection keeps it in a hidden set the creature view sync honours,
   only while nothing can use it: no unfinished objective in their log, no open
-  path mission target, no quest it gives that they have not taken, no unfinished
+  path mission target (since 2027-01-01, issue 4217, a unit that has counted for a Demolition or Rescue mission that only counts
+  its units, PathSoldierActivate mode 0, is spent too, as the Lopp Burrows of 2303 are in a recording of the live game; a
+  checklist's units stay, which the client draws done), no quest it gives that they have not taken, no unfinished
   quest holdout that starts with it (the consoles of 4853, the charge of 6900), no console of
   "Terminated!" (5696) and no panel of "Symptoms May Include" (7754) and none of the four units of "Closing the Circuit" (4825;
   `PlayerQuests.kept_when_used?/1`: they stay in the recordings, as Corporal Maxog of 5530 does, and a cast on one is

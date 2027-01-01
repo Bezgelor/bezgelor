@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Scripts.RescuedTreasureSeekers do
   alias BezgelorWorld.Script.Context
 
   @mission 2303
+  @burrow 39_625
   @lopp 39_630
 
   @lines [368_846, 368_848, 368_850, 368_854]
@@ -192,6 +193,9 @@ defmodule BezgelorWorld.Scripts.RescuedTreasureSeekers do
     {next, points} = Map.fetch!(@legs, leg)
     points ++ follow(next)
   end
+
+  @doc "Is `creature_id` the burrow? This script takes a dug up one from the digger's view and brings it back."
+  def burrow?(creature_id), do: creature_id == @burrow
 
   @impl true
   def on_activate(%{guid: player} = digger, %{guid: burrow, position: at}, :activate, ctx) do
