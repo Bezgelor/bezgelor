@@ -132,15 +132,13 @@ defmodule BezgelorWorld.Loot.Roller do
 
   @doc """
   The gear a won stage of the veteran adventure in `world` gives its group, to be shared by its loot rules: as many pieces as
-  a group's boss (two, and as often as not a third) or the adventure's own number (`AdventureLoot.pieces/1`), of the
-  adventure's own items (`BezgelorData.AdventureLoot`).
+  a group's boss (two, and as often as not a third), of the adventure's own items (`BezgelorData.AdventureLoot`).
   """
   @spec stage(term(), [Loot.looter()], map(), (-> float())) :: [drop()]
   def stage(world, looters, config, rand) do
     tier = Config.tier(config, :group_boss)
     gm = config |> Map.get(:multipliers, %{}) |> Map.get(:gear, 1.0)
-    pieces = AdventureLoot.pieces(world) || length(qualities(tier, gm, rand))
-    adventure_items(world, pieces, looters, rand, :stage)
+    adventure_items(world, length(qualities(tier, gm, rand)), looters, rand, :stage)
   end
 
   @doc """

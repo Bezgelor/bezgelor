@@ -126,13 +126,21 @@ defmodule BezgelorData.AdventureLootTest do
     refute AdventureLoot.stage?(@crimelords, main)
   end
 
-  test "War of the Wilds and Bay of Betrayal have one stage, the adventure itself" do
-    for world <- [@war_of_the_wilds, @bay_of_betrayal] do
-      main = doc(world)["main_event"]
-      assert AdventureLoot.stages(world) == [main]
-      assert AdventureLoot.stage?(world, main)
-      assert AdventureLoot.main?(world, main)
-    end
+  test "Bay of Betrayal has one stage, the adventure itself; War of the Wilds has control points to hold, and no event" do
+    main = doc(@bay_of_betrayal)["main_event"]
+    assert AdventureLoot.stages(@bay_of_betrayal) == [main]
+    assert AdventureLoot.stage?(@bay_of_betrayal, main)
+    assert AdventureLoot.main?(@bay_of_betrayal, main)
+
+    main = doc(@war_of_the_wilds)["main_event"]
+    assert AdventureLoot.stages(@war_of_the_wilds) == []
+    refute AdventureLoot.stage?(@war_of_the_wilds, main)
+    assert AdventureLoot.main?(@war_of_the_wilds, main)
+    # (the group has the first from the start; all can be reached)
+    held = AdventureLoot.held(@war_of_the_wilds)
+    totems = length(doc(@war_of_the_wilds)["places"]["totems"])
+    assert length(held) == 3 and Enum.all?(held, &(&1 in 2..totems))
+    for world <- [0 | @worlds -- [@war_of_the_wilds]], do: assert(AdventureLoot.held(world) == [])
 
     for trial <- [672, 674, 675, 676, 695],
         do: refute(AdventureLoot.stage?(@bay_of_betrayal, trial))

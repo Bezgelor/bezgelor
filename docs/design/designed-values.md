@@ -7641,18 +7641,20 @@ table or NF data has drop rates) and **to tune**.
     Loot Unit"); the 102 are three items of the Siege's two Warbots. The other bosses looked up have signs, cloth and junk
     there, or nothing. The patch notes of 16 July 2014 name "reward points" in adventures that give their items when completed.
     That these are the ends of the stages is our reading: in the Malgrave Trail and Crimelords the units stood where stages
-    end, in the Siege mostly at the base; in War of the Wilds they are spread over the map, which we cannot explain.
+    end, in the Siege mostly at the base; in War of the Wilds they are spread over the map, as its control points are.
   - *What a stage is.* The Siege's five rounds, the Malgrave Trail's five destinations, Crimelords' six rounds and its
-    finale; not introductions, votes, road events, camps or the missions between rounds. War of the Wilds and Bay of
-    Betrayal pay once, for the victory: the server has no other stage of the first, and the unit of the second stood in
-    Calidor's room.
+    finale; not introductions, votes, road events, camps or the missions between rounds. Bay of
+    Betrayal pays once, for the victory: its unit stood in Calidor's room.
+  - *War of the Wilds pays when the group first holds 3, 7 and 11 control points*, and nothing for the victory. A recording
+    of a veteran gold run (https://www.youtube.com/watch?v=EzGrs6XBaJQ) shows a roll for one of its items the moment the
+    count becomes 3 (3:08), 7 (13:52) and 11 (24:21), the Caretaker speaking each time. At the end one more of its items is
+    rolled for; whether it was the victory's or the medal's cannot be seen, and we take it for the medal's. It is one run, of
+    before the 2015 change. That a control point lost and retaken pays nothing more is ours.
   - *Bay of Betrayal's fights.* Creatures and the rival teams are recorded with its items too. The rival teams and the group
     minibosses keep the chance of gear they had, and it is now one of these; Calidor's are the victory's. The adventure
     has no normal version and gives them however it was entered.
   - *How many.* The notes give "at least 2" on normal difficulty; no number was found for veteran. Ours is what an
-    adventure's boss gave until now. War of the Wilds gives six for its victory, our choice too: it has the longest list (96)
-    and its units were spread over the map, so it probably had more than one reward, and six is still below what the
-    three adventures with more stages give.
+    adventure's boss gave until now. The recording shows one item each time, with the older items.
   - *Which items.* 299, all blue: 240 of item level 68 and 70 in the four older adventures, 59 of 70 in Bay of Betrayal. They
     are unbroken runs of Item2 ids. 216 are recorded in their adventure; the other 83 lie in the same runs, and we give
     them to it. The older versions of 2014, some purple, are left out: the update of 3 February 2015 changed the rewards.
@@ -7663,7 +7665,7 @@ table or NF data has drop rates) and **to tune**.
     What is no stage still gives it.
 
   Where: `BezgelorData.AdventureLoot`, `Loot.Roller.stage/4`, `Loot.Place.adventure_fight/3`, `Zone.Loot.stage_won/3`. Status: reference
-  (which items, that bosses give none), designed (the stages, two or three, equal chances, the 83).
+  (which items, that bosses give none, War of the Wilds' three numbers), designed (the other stages, two or three, equal chances, the 83).
 - **The medal of a veteran adventure gives the group more of the adventure's own items: one for bronze, two for silver, three
   for gold** (2026-12-30, issue 3782), beside the last stage's and drawn as those are. It takes the place of each member's
   open-world item, which silver gave one time in four and gold always; money and experience stay. Basis: the patch notes

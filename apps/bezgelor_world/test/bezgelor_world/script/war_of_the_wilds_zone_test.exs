@@ -191,10 +191,10 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
     statics = for id <- [25_952, 25_956, 25_958], do: {:creature, [id], Encounter, spec(id, abilities: [], stationary: true)}
 
     zone =
-      start_zone(
+      start_zone([
         scripts: [{:map, :all, Driver, nil}, {:map, :all, Adventure, nil}, {:public_event, events, Event, nil}, {:spell, Spells.__script__().ids, Spells, nil}] ++ statics ++ Keyword.get(opts, :extra, []),
         instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}
-      )
+      ] ++ Keyword.take(opts, [:world_id, :instance_id]))
 
     Keyword.get(opts, :before, fn _zone -> :ok end).(zone)
     player = join(zone, position: @base, character: [faction_id: faction])
@@ -950,6 +950,60 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       assert of_ids(zone, [52_470]) != []
       champs = for {_k, c} <- map_state(zone).champions, do: c.cid
       assert Enum.any?(champs, &(&1 in [52_436, 52_429, 52_432, 52_438, 52_431]))
+      assert script_errors(zone) == []
+    end
+  end
+
+  # -- the gear of a veteran group ------------------------------------------------------------------------------------------------
+
+  # (a player of the tests has no class, and so no gear)
+  defp pid(zone), do: GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+  defp as_warrior(zone, player), do: :sys.replace_state(pid(zone), &put_in(&1.player_info[player].character[:class], 1))
+  defp gear(zone), do: for(%{drop: %{source: :stage} = drop} <- Instance.loot_list(pid(zone)).drops, do: drop.item_id)
+
+  # (the gear goes by the world)
+  defp real_world(difficulty), do: adventure_zone(difficulty: difficulty, world_id: 1393, instance_id: 900_000 + System.unique_integer([:positive]))
+
+  defp take_to(zone, i, side \\ :skeech) do
+    signal(zone, "#{if side == :skeech, do: "capture", else: "moodie"}_#{i}")
+    step_until(zone, fn -> map_state(zone).nodes[i].owner == side end, "#{side} hold #{i}")
+  end
+
+  describe "the gear" do
+    test "a veteran group gets two or three of the adventure's items when it first holds 3, 7 and 11 control points, and none for taking them again or for the victory" do
+      {zone, player} = real_world(1)
+      as_warrior(zone, player)
+      begin_war(zone)
+      own = for i <- BezgelorData.AdventureLoot.items_for(1393, 1), do: i.id
+
+      # (the group holds the first from the start, so point n makes n held)
+      for n <- 2..13 do
+        before = length(gear(zone))
+        take_to(zone, n)
+        assert (length(gear(zone)) - before) in if(n in [3, 7, 11], do: [2, 3], else: [0]), "#{n} control points"
+      end
+
+      total = gear(zone)
+      assert Enum.all?(total, &(&1 in own))
+
+      # down to ten, and eleven again
+      for n <- 11..13, do: take_to(zone, n, :moodie)
+      take_to(zone, 11)
+      assert length(gear(zone)) == length(total)
+
+      signal(zone, "win")
+      step_until(zone, fn -> map_state(zone).phase == :won end, "won")
+      step_until(zone, fn -> map_state(zone).complete end, "finished")
+      assert length(gear(zone)) == length(total)
+      assert script_errors(zone) == []
+    end
+
+    test "on normal difficulty the control points give nothing" do
+      {zone, player} = real_world(0)
+      as_warrior(zone, player)
+      begin_war(zone)
+      for n <- 2..13, do: take_to(zone, n)
+      assert gear(zone) == []
       assert script_errors(zone) == []
     end
   end

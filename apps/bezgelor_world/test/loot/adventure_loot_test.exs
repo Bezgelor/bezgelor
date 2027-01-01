@@ -32,7 +32,6 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
 
   # {world, a stage's event}
   @stages [
-    {@war_of_the_wilds, 158},
     {@siege, 57},
     {@crimelords, 111},
     {@malgrave, 103},
@@ -263,16 +262,13 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
 
   # -- stages -----------------------------------------------------------------------------
 
-  # {how many a won stage of the adventure may give}
-  defp pieces(@war_of_the_wilds), do: [6]
-  defp pieces(_world), do: [2, 3]
-
-  test "a won stage gives two or three items of that adventure, and War of the Wilds' victory six" do
+  # (War of the Wilds' stages are no events: war_of_the_wilds_zone_test.exs)
+  test "a won stage gives two or three items of that adventure" do
     for {world, event} <- @stages do
       zone = zone(world)
       join(zone, "Aone#{world}", @warrior)
       gear = play(zone, event)
-      assert length(gear) in pieces(world), "world #{world}: #{length(gear)}"
+      assert length(gear) in [2, 3], "world #{world}: #{length(gear)}"
       usable = ids(AdventureLoot.items_for(world, @warrior))
       for %{drop: drop} <- gear, do: assert(%{count: 1, quality: 4} = drop)
       assert Enum.all?(item_ids(gear), &(&1 in usable))
@@ -293,7 +289,8 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
           {@crimelords, 308},
           {@siege, 78},
           {@malgrave, 28},
-          {@bay_of_betrayal, 674}
+          {@bay_of_betrayal, 674},
+          {@war_of_the_wilds, 158}
         ] do
       zone = zone(world)
       join(zone, "Aone#{event}", @warrior)
@@ -445,9 +442,6 @@ defmodule BezgelorWorld.Loot.AdventureLootTest do
     assert count.(config, 0.49) == 3
     assert count.(config, 0.51) == 2
     assert count.(put_in(config, [:multipliers], %{gear: 0.0}), 0.0) == 2
-    # War of the Wilds' six never change.
-    for r <- [0.0, 0.49, 0.51],
-        do: assert(length(Roller.stage(@war_of_the_wilds, [@warrior], config, fn -> r end)) == 6)
   end
 
   test "each player who can roll is drawn as often, and each item they can equip is as likely" do

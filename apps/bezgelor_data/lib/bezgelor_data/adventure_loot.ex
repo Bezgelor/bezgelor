@@ -8,8 +8,8 @@ defmodule BezgelorData.AdventureLoot do
   all came from an invisible unit of the adventure, one of the "reward points" of the patch notes of 16 July 2014, which we
   take for the end of a stage. In Bay of Betrayal creatures and the rival teams are recorded with them too.
 
-  The Hycrest Insurrection has no such items. Which event is a stage is read from each adventure's own events; War of the Wilds
-  and Bay of Betrayal have one, the adventure itself. docs/design/designed-values.md ("Loot").
+  The Hycrest Insurrection has no such items. Which event is a stage is read from each adventure's own events; Bay of Betrayal
+  has one, the adventure itself. War of the Wilds has none: its stages are numbers of control points held. docs/design/designed-values.md ("Loot").
   """
 
   alias BezgelorData.{Loot, Store}
@@ -22,12 +22,13 @@ defmodule BezgelorData.AdventureLoot do
 
   # `main`: the public events that end the adventure. `stages`: those won on the way (a group plays one of each line).
   @adventures %{
-    # `pieces`: its one stage gives more than another adventure's (designed).
+    # `held`: its stages are no events, but the first time the group holds so many control points (a recording shows a roll
+    # at each of the three).
     @war_of_the_wilds => %{
       items: [60_831..60_900, 80_111..80_136],
       main: [158],
       stages: [],
-      pieces: 6
+      held: [3, 7, 11]
     },
     # The rounds, one event for each division that can attack and each side.
     @siege => %{
@@ -91,26 +92,23 @@ defmodule BezgelorData.AdventureLoot do
   @doc "Is winning the public event `event_id` winning a stage of the adventure in `world_id`?"
   @spec stage?(term(), term()) :: boolean()
   def stage?(world_id, event_id) do
-    case @adventures[world_id] do
-      %{stages: [], main: main} -> event_id in main
-      %{stages: stages} -> event_id in stages
-      nil -> false
-    end
+    event_id in stages(world_id)
   end
 
-  @doc "The public events of the adventure's stages."
+  @doc "The public events of the adventure's stages; none for War of the Wilds (`held/1`)."
   @spec stages(term()) :: [pos_integer()]
   def stages(world_id) do
     case @adventures[world_id] do
+      %{held: _} -> []
       %{stages: [], main: main} -> main
       %{stages: stages} -> stages
       nil -> []
     end
   end
 
-  @doc "How many items a won stage of the adventure gives, or nil for as many as a group's boss."
-  @spec pieces(term()) :: pos_integer() | nil
-  def pieces(world_id), do: @adventures |> Map.get(world_id, %{}) |> Map.get(:pieces)
+  @doc "The numbers of control points whose holding, the first time, is a stage of the adventure; none for most."
+  @spec held(term()) :: [pos_integer()]
+  def held(world_id), do: @adventures |> Map.get(world_id, %{}) |> Map.get(:held, [])
 
   @doc "Is the public event `event_id` the adventure itself, whose end earns the medal?"
   @spec main?(term(), term()) :: boolean()

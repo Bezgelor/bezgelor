@@ -554,11 +554,11 @@ defmodule BezgelorWorld.Zone.Loot do
   @doc """
   The players `guids` won a stage of a veteran adventure: its gear (`Roller.stage/4`) drops once for their group, which shares
   it by its loot rules. It lies beside the player who has the most of the others near. Of players in several parties the
-  largest one gets it.
+  largest one gets it. `stage` is its public event, or a name when it is none (`{:adventure_gear, who, stage}` of a script).
   """
-  @spec stage_won(map(), non_neg_integer(), [non_neg_integer()]) :: map()
-  def stage_won(state, event_id, guids),
-    do: adventure_gear(state, guids, "Stage #{event_id}", &Roller.stage(state.zone_id, &1, &2, Seed.rand({:stage, event_id})))
+  @spec stage_won(map(), non_neg_integer() | String.t(), [non_neg_integer()]) :: map()
+  def stage_won(state, stage, guids),
+    do: adventure_gear(state, guids, "Stage #{stage}", &Roller.stage(state.zone_id, &1, &2, Seed.rand({:stage, stage})))
 
   @doc "The players `guids` finished a veteran adventure with `medal` (0 to 3): its gear drops as a stage's does (`stage_won/3`)."
   @spec adventure_medal(map(), [non_neg_integer()], 0..3) :: map()

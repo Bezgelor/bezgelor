@@ -270,6 +270,8 @@ defmodule BezgelorWorld.Script.Actions do
       GiveItemToPlayer spell effect: a collect step counts them)
     * `{:leave_loot, player, who, drops}` - `who` leaves loot where it stands, for the player alone, to be picked up as a
       kill's is: `drops` is a list of `{:item, item_id, count}` and `{:credits, copper}`
+    * `{:adventure_gear, who, stage}` - the players won a stage (any name) of a veteran adventure that is no public event:
+      the adventure's own gear drops once for their group (`Zone.Loot.stage_won/3`); nothing on normal difficulty
     * `{:take_item, player, item_id, count}` - up to `count` of the item leave the player's bags (an event's own item at
       its end: `BezgelorWorld.Scripts.AssaultOnKelVoreth`)
     * `{:give_credits, player, amount}` - credits (copper), as a public event's reward pays them
@@ -475,7 +477,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door ride_route advance_objective reset_objective fail_quest quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect creation_effects_end fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot take_item give_credits mail stand_state
+            set_max_health set_damage_scale talking_head use_unit spent give_item leave_loot adventure_gear take_item give_credits mail stand_state
             keep_stand_state keep_scale keep_display plug unplug
             bring_in award touch settle pose face turn mount dismount halt_platform launch_platform residence_keeps)a
 
