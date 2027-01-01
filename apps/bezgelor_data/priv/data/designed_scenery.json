@@ -18243,6 +18243,110 @@
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26751,
+   "entity_type": 0,
+   "position": [
+    -2564.256,
+    -967.053,
+    -5136.166
+   ],
+   "rotation": [
+    -1.681133,
+    0.0,
+    0.0
+   ],
+   "area_id": 1307,
+   "display_info": 23310,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The artillery of the Explorer's 'VISTA: Artillery Support' (path mission 1364, Levian Bay; GitHub #1935), which the visibility prerequisite 19755 shows to a player whose mission is complete. No capture has it. The Dominion Cannon (26751) stands at WorldLocation2 41661 and faces as it does: no table names that location, and it is 2.5 m from the vista's own (20145).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 48425,
+   "entity_type": 0,
+   "position": [
+    -2568.5,
+    -964.06,
+    -5129.5
+   ],
+   "rotation": [
+    -1.681133,
+    0.0,
+    0.0
+   ],
+   "area_id": 1307,
+   "display_info": 30354,
+   "outfit_info": 9003,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 6,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The artillery of the Explorer's 'VISTA: Artillery Support' (path mission 1364, Levian Bay; GitHub #1935), which the visibility prerequisite 19755 shows to a player whose mission is complete. No capture has it. Jabbithole's users saw a Levian Mortar Soldier here (https://datacube.nexus/#/creatures/23517, whole metres); the height is the floor's of the client's map. Which of the two soldiers it was (48425, 48426) is not recorded.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 48426,
+   "entity_type": 0,
+   "position": [
+    -2563.2,
+    -968.1,
+    -5138.9
+   ],
+   "rotation": [
+    -1.681133,
+    0.0,
+    0.0
+   ],
+   "area_id": 1307,
+   "display_info": 26285,
+   "outfit_info": 9003,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 6,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The artillery of the Explorer's 'VISTA: Artillery Support' (path mission 1364, Levian Bay; GitHub #1935), which the visibility prerequisite 19755 shows to a player whose mission is complete. No capture has it. The other Levian Mortar Soldier (48426). The place is ours: free floor round the cannon, facing as it does: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 48427,
+   "entity_type": 0,
+   "position": [
+    -2567.4,
+    -965.86,
+    -5135.2
+   ],
+   "rotation": [
+    -1.681133,
+    0.0,
+    0.0
+   ],
+   "area_id": 1307,
+   "display_info": 30967,
+   "outfit_info": 9003,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 5,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The artillery of the Explorer's 'VISTA: Artillery Support' (path mission 1364, Levian Bay; GitHub #1935), which the visibility prerequisite 19755 shows to a player whose mission is complete. No capture has it. The Levian Mortar Captain (48427). The place is ours: free floor round the cannon, facing as it does: guess",
+   "provenance": "guess"
   }
  ]
 }
