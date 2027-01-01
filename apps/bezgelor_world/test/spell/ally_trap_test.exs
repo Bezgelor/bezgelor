@@ -63,6 +63,10 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
   @by_trap {1010.0, 10.0, 1002.0}
   @far {1060.0, 10.0, 1000.0}
 
+  # Where Rejuvenator's activator lies for a Medic at @owner_at who faces -z, and beside it.
+  @activator_at {1000.0, 10.0, 985.0}
+  @by_activator {1002.0, 10.0, 985.0}
+
   # More than regeneration restores while a test waits, less than any of the heals.
   @heal_floor 800
   @injured 1_000
@@ -96,8 +100,16 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
     eventually(fn -> traps(zone) != [] end, 3_000, "no trap was placed")
   end
 
-  # A trap put where its owner stands (Rejuvenator, the Rupture orb).
+  # A trap put where its owner stands (the Rupture orb, the Health Probe).
   defp drop(zone, owner, spell4_id), do: cast(zone, owner, {:spell4, spell4_id}, owner, 5)
+
+  # Rejuvenator's activator lies 15 m ahead of the Medic (`RejuvenatorActivatorTest`): placed, then `walkers`
+  # ({guid, position}) go to it.
+  defp deploy(zone, medic, spell4_id, walkers) do
+    drop(zone, medic, spell4_id)
+    eventually(fn -> waiting?(zone) end, 3_000, "no activator waits")
+    for {guid, position} <- walkers, do: move(zone, guid, position)
+  end
 
   defp traps(zone), do: zone |> zone_state() |> Traps.traps() |> Map.values()
   defp waiting?(zone), do: match?([_], Enum.reject(traps(zone), &Map.get(&1, :spent, false)))
@@ -273,7 +285,7 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
       party([4401, 4402])
       for guid <- [medic, member, outside], do: set_player_health(zone, guid, @injured)
 
-      drop(zone, medic, @rejuvenator)
+      deploy(zone, medic, @rejuvenator, [{medic, @activator_at}, {member, @by_activator}])
 
       eventually(
         fn -> @field_heal in auras(zone, medic) and @field_heal in auras(zone, member) end,
@@ -294,7 +306,7 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
       assert Groups.group_id(4401) == nil
       set_player_health(zone, medic, @injured)
 
-      drop(zone, medic, @rejuvenator)
+      deploy(zone, medic, @rejuvenator, [{medic, @activator_at}])
 
       eventually(
         fn -> @field_heal in auras(zone, medic) end,
@@ -311,7 +323,7 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
       member = enter(zone, 4402, 1, {1002.0, 10.0, 1000.0})
       party([4401, 4402])
 
-      drop(zone, medic, @rejuvenator_t4)
+      deploy(zone, medic, @rejuvenator_t4, [{member, @by_activator}])
       eventually(fn -> @interrupt_armor in auras(zone, member) end, 2_000, "no Interrupt Armor")
 
       eventually(
@@ -333,7 +345,7 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
       for guid <- [medic, member], do: set_player_health(zone, guid, 100)
       flush_sent()
 
-      drop(zone, medic, @rejuvenator_t8)
+      deploy(zone, medic, @rejuvenator_t8, [{medic, @activator_at}, {member, @by_activator}])
 
       # The field stands 8 s and casts its heal every 500 ms; the last one runs 3 s more.
       Process.sleep(8_000)
@@ -394,7 +406,7 @@ defmodule BezgelorWorld.Spell.AllyTrapTest do
       set_player_health(zone, medic, 100)
       flush_sent()
 
-      drop(zone, medic, @rejuvenator_t8)
+      deploy(zone, medic, @rejuvenator_t8, [{medic, @activator_at}])
       eventually(fn -> @field_heal_t8 in auras(zone, medic) end, 2_000, "the field did not heal")
 
       # The field stands 8 s. The closing heals of its last casts, up to 3 s old, then all come due while

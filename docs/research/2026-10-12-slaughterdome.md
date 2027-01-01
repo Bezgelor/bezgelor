@@ -73,9 +73,10 @@ not exist for it.
 * **The match** (`Matching.Pvp`): unchanged states (initialized 10 s, preparation 30 s,
   in progress 30 min, finished); the setup carries `rules`, `pool`, `respawn_ms`,
   `team_size`; an entering member's pool is sent by the zone right after its state
-  (`{:send_pool, cid}`); a member who leaves the match under way is a deserter (15
-  minutes out of the arena queue, `ServerMatchingPenaltyUpdated`) and the zone is told
-  (`{:left, cid}`); a side with nobody left forfeits (existing rule). Arena rewards:
+  (`{:send_pool, cid}`); the zone is told who leaves the match under way
+  (`{:left, cid}`; an open arena has no deserters, `Pvp.Rules.deserter_penalty?/1`); a
+  side with nobody left forfeits (existing rule), and a forfeit before the fight or in
+  its first 3 minutes gives no reward (`Pvp.Rules.pays?/3`). Arena rewards:
   `Pvp.Rules.arena_rewards/1`.
 * **The rules** (`Pvp.Deathmatch`, pure; `Zone.PvpHooks`): a death marks the player dead
   and, if the team has respawns, schedules the automatic respawn after `respawn_ms`
@@ -88,7 +89,7 @@ not exist for it.
   match (`completed`). At the time limit the team with more respawns plus living
   players wins, a draw if level. A dead member who logs out and in is alive again.
 * **The map script** (`Scripts.TheSlaughterdome`, `map: 1535`): the two forcefield
-  doors (35295, 35296) at the retail places stand closed and open when the fight
+  doors (both 35296; the capture's 35295 would stay drawn shut) at the retail places stand closed and open when the fight
   begins; public event 205 ("Arena") and the sub event of the game size start with the
   match; "Prepare for Battle" is active during the preparation and done when the fight
   begins, "Participate in the Arena" is active in the fight; at the end the winner's
@@ -102,8 +103,8 @@ not exist for it.
 * **Rewards** (designed): Prestige 60 win / 40 draw / 20 loss, +3 per kill, +1 per
   assist, halved below half the match, and the battleground experience formula.
 * **Exit and lockout**: no lockout; the Leave button (`ClientMatchingMatchLeave`) takes the
-  player back to where it queued from; leaving under way is desertion (15 minutes out of
-  the arena queue); a finished match closes after GameFormula 656 (300 s); the dead are
+  player back to where it queued from; leaving under way was desertion (15 minutes out of
+  the arena queue) and since 2026-12-25 costs nothing in an open arena; a finished match closes after GameFormula 656 (300 s); the dead are
   brought back where they fell when the match ends.
 * **Instance data** (`priv/data/instances/the-slaughterdome.json`, kind `pvp`): starts,
   doors, eight unassigned `WorldLocation2` rows (anchors), the sizes with their pools and
@@ -172,7 +173,7 @@ A second character (or a second client) is needed; both of the same faction is f
    Arena Victory/Defeat banner. Prestige (60 + 3 per kill for the winner, 20 for the loser)
    shows in the currencies.
 6. Leave with the Leave button: you return to where you queued from. Leaving during a match
-   instead gives the deserter notice and blocks the arena queue for 15 minutes.
+   does the same, and you can queue again at once.
 7. Admin: `/admin/matching` shows the match with its respawn pool.
 
 ## Left over (GitHub issues)

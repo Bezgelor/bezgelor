@@ -25,14 +25,16 @@ defmodule BezgelorProtocol.Teleport do
   **Within the open world the player is in** (`in_world?/2`) the player is not
   removed: NexusForever re-adds it (steps 4 to 6); the client has a move within a
   world without the teardown of ServerChangeWorld. The server takes control, sends the
-  player's own unit an entity command that puts it at the destination,
+  unit the player controls (a rider's is the mount) an entity command that puts it at the destination,
   ServerLoadingScreen (the client's loading screen for the world it is in, without
   the world change), and gives control back (`relocate/2`). A location with
   `loading_screen: false` goes without ServerLoadingScreen (an entry of
-  `BezgelorWorld.ObjectiveTeleports` can ask for it). The client's movement is
+  `BezgelorWorld.ObjectiveTeleports` can ask for it), and with `turn_camera: true` the camera still goes behind the
+  player (a script that has made the screen black). The client's movement is
   then ignored until it acknowledges that control (0x0635,
   `BezgelorProtocol.Handler.MovementControlAckHandler`): what it sent before came from
-  where it stood. Instanced worlds and a mounted player keep the full world change.
+  where it stood. Instanced worlds and a mounted player keep the full world change; over a
+  teleporter pad the player's own mount is moved in place, with the player on it.
 
   A world change after login sends the map entry **without ServerPlayerCreate**
   (as NexusForever, which sends it when there is no previous map): the client keeps the character across
@@ -86,6 +88,7 @@ defmodule BezgelorProtocol.Teleport do
   alias BezgelorProtocol.Handler.MovementHandler
 
   alias BezgelorProtocol.Packets.World.{
+    ServerGameCameraRotation,
     ServerGenericError,
     ServerLoadingScreen,
     ServerMovementControl,
@@ -96,6 +99,8 @@ defmodule BezgelorProtocol.Teleport do
 
   # MapDefines: GridSize 512 * WorldGridCount 128 / 2 (BaseMap.IsValidPosition).
   @map_radius 512 * 128 / 2
+  # How far the camera looks down on an in-world arrival (radians). Our choice.
+  @arrival_pitch -0.2
   # BezgelorWorld.Instances: the open world's instance id.
   @open_world 1
 
@@ -103,7 +108,8 @@ defmodule BezgelorProtocol.Teleport do
           required(:world_id) => non_neg_integer(),
           required(:position) => {float(), float(), float()},
           optional(:rotation) => {float(), float(), float()} | nil,
-          optional(:zone_id) => non_neg_integer() | nil
+          optional(:zone_id) => non_neg_integer() | nil,
+          optional(:keep_mount) => boolean()
         }
 
   @type packets :: [{atom(), binary()}]
@@ -313,7 +319,9 @@ defmodule BezgelorProtocol.Teleport do
 
     # The character as stored (level, xp, money may have changed since login);
     # the destination is saved first so a disconnect while loading logs in there.
-    character = reload_character(session)
+    # When what was earned is still not written by then, the character is read as it was before it, and the next zone
+    # would write that experience over the new one: the connection ends before the client can enter.
+    character = reload_character(session, fn -> send(self(), {:disconnect, :zone_not_loaded}) end)
     character = save_location(character, spawn)
 
     # The unit of the world left behind is gone (`leave_map/2`); the one in the next world has another id.
@@ -343,7 +351,8 @@ defmodule BezgelorProtocol.Teleport do
       cooldown_auras: spell_state.cooldown_auras,
       cooldown_windows: Map.get(spell_state, :cooldown_windows, %{}),
       # The persistent buffs (`BezgelorWorld.Spell.CarriedBuffs`): their time runs on too.
-      carried_buffs: Map.get(spell_state, :carried_buffs, [])
+      carried_buffs: Map.get(spell_state, :carried_buffs, []),
+      buffs_unread: Map.get(spell_state, :buffs_unread, false)
     }
 
     state = put_in(state.session_data[:pending_teleport], pending)
@@ -375,7 +384,8 @@ defmodule BezgelorProtocol.Teleport do
   @doc """
   Does a teleport to `location` (as `BezgelorWorld.Instances.destination/2`
   returned it) stay in the open world the player is in, so the player is moved in
-  place (`relocate/2`) rather than through ServerChangeWorld? A mounted player,
+  place (`relocate/2`) rather than through ServerChangeWorld? A mounted player (but one whose trip
+  carries `keep_mount: true`: over a teleporter pad on its own mount, `BezgelorWorld.Zone.TeleporterHooks`),
   instanced worlds and a location with `world_change: true` (a death wake:
   `BezgelorWorld.Zone.DeathHooks`) take the full world change.
   """
@@ -387,7 +397,7 @@ defmodule BezgelorProtocol.Teleport do
       location[:instance] == nil and
       (location[:instance_id] || 1) == @open_world and
       (session[:instance_id] || 1) == @open_world and
-      session[:mount_guid] == nil
+      (session[:mount_guid] == nil or location[:keep_mount] == true)
   end
 
   # In-world teleport. ServerChangeWorld (0x1403b6de0) tears down the world-bound
@@ -401,6 +411,8 @@ defmodule BezgelorProtocol.Teleport do
   defp relocate(state, location) do
     session = state.session_data
     guid = session.entity_guid
+    # The unit the client moves: a rider's is the mount, and the rider sits on it.
+    unit = session[:mount_guid] || guid
     key = {session.world_id, session[:instance_id] || @open_world}
     entity = session[:entity]
     position = location.position
@@ -409,7 +421,7 @@ defmodule BezgelorProtocol.Teleport do
     zone_id =
       if location[:zone_id] not in [nil, 0], do: location.zone_id, else: session[:zone_id] || 0
 
-    command = CreatureMovement.encode(guid, relocate_commands(position, rotation))
+    command = CreatureMovement.encode(unit, relocate_commands(position, rotation))
 
     zone_cast(fn ->
       BezgelorWorld.Zone.Instance.relay_from_player(key, guid, :server_entity_command, command)
@@ -481,13 +493,26 @@ defmodule BezgelorProtocol.Teleport do
         do: [],
         else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
 
+    # The camera goes behind the player, as in a recording of the live game (docs/design/designed-values.md);
+    # without this it kept the way it looked before.
+    turned =
+      if (screen != [] or location[:turn_camera] == true) and location[:rotation] != nil,
+        do: [
+          {:server_game_camera_rotation,
+           encode(%ServerGameCameraRotation{yaw: elem(rotation, 0) / 1, pitch: @arrival_pitch})}
+        ],
+        else: []
+
+    # A camera that a fall has left behind follows the player again.
+    {camera, session_data} = BezgelorProtocol.FixedCamera.arrived(state.session_data)
+
     {:ok,
      [control_remove(), {:server_entity_command, command}] ++
        screen ++
        [
          {:server_movement_control,
-          encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-       ], state}
+          encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: unit})}
+       ] ++ turned ++ camera, %{state | session_data: session_data}}
   end
 
   @doc """
@@ -530,7 +555,7 @@ defmodule BezgelorProtocol.Teleport do
   end
 
   @doc """
-  The entity commands that put the player's own unit at `position` facing
+  The entity commands that put a unit at `position` facing
   `rotation` while the server holds its control: off any platform it stands on,
   then the client derives the state (ground snapping), then the facing and the
   position, without blending.
@@ -824,6 +849,8 @@ defmodule BezgelorProtocol.Teleport do
       cooldown_auras: Map.get(pending, :cooldown_auras, %{}),
       cooldown_windows: Map.get(pending, :cooldown_windows, %{}),
       carried_buffs: Map.get(pending, :carried_buffs, []),
+      # The player has others that are only in the table (`BezgelorDb.CharacterBuffs`): the next entry reads them.
+      buffs_unread: Map.get(pending, :buffs_unread, false),
       charges: Map.get(pending, :charges, %{})
     }
   end
@@ -850,9 +877,11 @@ defmodule BezgelorProtocol.Teleport do
 
       _ ->
         # Only the forced return from a failed entry can leave with a
-        # transfer still pending. A vanished source otherwise has no spells.
+        # transfer still pending. A vanished source otherwise has no spells, but the persistent buffs are written down.
         previous_spec = get_in(session, [:pending_teleport, :previous_spec])
-        left_map(state, same_instance?, session[:entity], carried_spell_state(session), previous_spec)
+        spell_state = carried_spell_state(session)
+        spell_state = if session[:pending_teleport], do: spell_state, else: %{spell_state | buffs_unread: true}
+        left_map(state, same_instance?, session[:entity], spell_state, previous_spec)
     end
   end
 
@@ -879,7 +908,8 @@ defmodule BezgelorProtocol.Teleport do
         :mount_guid,
         :visible_creatures,
         :last_view_sync,
-        :zone_key
+        :zone_key,
+        :zone_move_state
       ])
       |> Map.put(:entity, entity)
 
@@ -892,10 +922,11 @@ defmodule BezgelorProtocol.Teleport do
     :exit, _ -> :error
   end
 
-  defp reload_character(session) do
+  # `not_written` is called when that is not written in time, and when the character cannot be read.
+  defp reload_character(session, not_written \\ fn -> :ok end) do
     # The zone left behind may still be writing the character (experience, quest
     # progress: BezgelorDb.WriteBehind); the next zone starts from what it wrote.
-    BezgelorDb.WriteBehind.flush(session[:character_id])
+    if BezgelorDb.WriteBehind.flush(session[:character_id]) != :ok, do: not_written.()
 
     case session[:account_id] &&
            Characters.get_character(session[:account_id], session[:character_id]) do
@@ -903,7 +934,10 @@ defmodule BezgelorProtocol.Teleport do
       _ -> session[:character]
     end
   rescue
-    _ -> session[:character]
+    error ->
+      Logger.warning("Could not read the character for a teleport: #{Exception.message(error)}")
+      not_written.()
+      session[:character]
   end
 
   defp save_location(character, spawn) do

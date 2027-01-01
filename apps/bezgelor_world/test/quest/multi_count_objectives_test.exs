@@ -9,8 +9,8 @@ defmodule BezgelorWorld.Quest.MultiCountObjectivesTest do
       harness took that console for used. The server is right to refuse; the harness now
       waits the cooldown out and reads its own activation's outcome
       (`DayOne.Bot.activation_of/4`);
-    * a used unit's next life: the five designed Skeech Burrows of "Collapse
-      $m(creature=26640)" (Skeech Incursion 5960) are exactly the objective's count, so a
+    * a used unit's next life: the designed Skeech Burrows of "Collapse
+      $m(creature=26640)" (Skeech Incursion 5960) were exactly the objective's count (now one more), so a
       press that failed left it short for good. The server counts a unit again once its
       respawn period has run since the use; the harness now does too
       (`DayOne.Knowledge.unit_reuse_window/2`).
@@ -108,9 +108,9 @@ defmodule BezgelorWorld.Quest.MultiCountObjectivesTest do
   end
 
   describe "a used unit's next life (Skeech Incursion 5960)" do
-    test "the designed burrows are exactly the count, and the harness's reuse window is the server's period" do
+    test "the designed burrows cover the count, and the harness's reuse window is the server's period" do
       burrows = for s <- DesignedSpawns.for_world(1387), s.creature_id == 26_640, do: s
-      assert length(burrows) == objective(5960, 9032).count
+      assert length(burrows) >= objective(5960, 9032).count
 
       # The server keeps a used unit's record for its spawn's respawn period; the harness
       # waits the same before it uses the unit again.

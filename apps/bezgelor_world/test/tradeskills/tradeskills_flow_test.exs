@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.Tradeskills, as: P
   alias BezgelorWorld.{Crafting, Inventory, SupplySatchel, Tradeskills}
+  alias BezgelorWorld.Handler.TradeskillHandler
   alias BezgelorWorld.SupplySatchel.Moves
+  alias BezgelorWorld.Tradeskills.Modifiers
 
   @mining 13
   @relic_hunter 18
@@ -145,6 +147,23 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert SupplySatchel.load(cid) == %{11 => 2}
     end
 
+    test "a work order refused while earlier changes are saved takes nothing and says so", %{character: c, cid: cid} do
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 2)
+      Db.put_satchel(cid, satchel)
+      give(cid, 14_426, 5)
+      order = %{schematic_id: 2958, station_unit_id: 1, count: 1}
+      before = {count(cid, 14_426), SupplySatchel.load(cid)}
+      BezgelorWorld.MetLocks.next("inventory_items")
+
+      assert {:ok, [%P.ServerCraftingFinish{pass: false, schematic_id: 2958}, %BezgelorProtocol.Packets.World.Chat.ServerChat{}]} =
+               TradeskillHandler.run(ctx(c), :client_crafting_craft_item_auto_craft, order)
+
+      assert {count(cid, 14_426), SupplySatchel.load(cid)} == before
+      assert {:ok, packets} = TradeskillHandler.run(ctx(c), :client_crafting_craft_item_auto_craft, order)
+      assert Enum.any?(packets, &match?(%P.ServerCraftingFinish{pass: true}, &1))
+      assert {count(cid, 14_426), SupplySatchel.load(cid), count(cid, 14_978)} == {0, %{}, 5}
+    end
+
     test "unknown schematics, stations and counts", %{character: c, cid: cid} do
       assert {:error, :unknown_schematic} = Crafting.auto_craft(ctx(c), %{schematic_id: 999_999, station_unit_id: 1, count: 1})
       # A Weaponsmith schematic the character doesn't know
@@ -216,7 +235,7 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert Tradeskills.modifiers(cid) == []
 
       Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 3})
-      assert {:ok, packets} = Tradeskills.pick_talent(c, @weaponsmith, 359)
+      assert {:ok, packets} = Tradeskills.pick_talent(c, @weaponsmith, 0, 359)
       assert %P.ServerProfessionModifiers{modifiers: mods} = Enum.find(packets, &match?(%P.ServerProfessionModifiers{}, &1))
       assert Enum.sort(Enum.map(mods, & &1.type)) == [8, 13]
       assert Enum.all?(Tradeskills.modifiers(cid), &(&1.bonus_id == 359))
@@ -230,6 +249,27 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert {:ok, packets} = Tradeskills.reset_talents(c, @weaponsmith)
       assert %P.ServerProfessionModifiers{modifiers: []} = Enum.find(packets, &match?(%P.ServerProfessionModifiers{}, &1))
       assert Tradeskills.modifiers(cid) == []
+    end
+
+    test "a talent offered by several tiers is picked in the tier the client names", %{character: c, cid: cid} do
+      # Weaponsmith: 306, 308 and 303 are the talents of the 6, 15 and 24 point tiers. The client
+      # numbers tiers from 0 (CraftingLib.PickTradeskillTalent sends nTalentTier - 1).
+      {:ok, _} = Tradeskills.learn(c, @weaponsmith, 0)
+      Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 24})
+      pick = &TradeskillHandler.run(ctx(c), :client_tradeskill_pick_talent, %{tradeskill_id: @weaponsmith, tier: &1, bonus_id: &2})
+
+      assert {:ok, _} = pick.(1, 306)
+      # the fifth tier: a talent of its own row, one the second tier also offers
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: talents}}, _]} = pick.(4, 308)
+      assert Enum.take(talents, 5) == [0, 306, 0, 0, 308]
+      # the eighth: the talent already picked in the second tier, a second time
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: talents}} = update, modifiers]} = pick.(7, 306)
+      assert Enum.take(talents, 8) == [0, 306, 0, 0, 308, 0, 0, 306]
+      encodes!([update, modifiers])
+
+      # both picks of 306 count (type 9, charge precision)
+      assert cid |> Tradeskills.modifiers() |> Modifiers.sum(9, @weaponsmith) == 2.0
+      assert Enum.count(modifiers.modifiers, &(&1.type == 9)) == 2
     end
 
     test "world entry sends the modifiers after the professions", %{cid: cid} do
@@ -472,6 +512,13 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
   end
 
   describe "supply satchel moves" do
+    test "the admin tool sets a slot to the amount, up or down", %{cid: cid} do
+      for amount <- [40, 5, 0] do
+        assert :ok = Tradeskills.Admin.set_satchel(cid, 81_821, amount)
+        assert Map.get(SupplySatchel.load(cid), 165, 0) == amount
+      end
+    end
+
     test "to the satchel and back", %{character: c, cid: cid} do
       give(cid, 81_821, 30)
       [item] = cid |> Inventory.load() |> Inventory.items() |> Enum.filter(&(&1.item_id == 81_821))
@@ -504,9 +551,9 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
 
     test "pick and reset talents through the database", %{character: c, cid: cid} do
       {:ok, _} = Tradeskills.learn(c, @weaponsmith, 0)
-      assert {:error, :not_enough_points} = Tradeskills.pick_talent(c, @weaponsmith, 360)
+      assert {:error, :not_enough_points} = Tradeskills.pick_talent(c, @weaponsmith, 0, 360)
       Db.put_tradeskill(cid, @weaponsmith, %{talent_points: 3})
-      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: [360 | _]}} = u, %P.ServerProfessionModifiers{}]} = Tradeskills.pick_talent(c, @weaponsmith, 360)
+      assert {:ok, [%P.ServerProfessionUpdate{profession: %{talents: [360 | _]}} = u, %P.ServerProfessionModifiers{}]} = Tradeskills.pick_talent(c, @weaponsmith, 0, 360)
       encodes!([u])
       assert {:error, :insufficient_funds} = Tradeskills.reset_talents(c, @weaponsmith)
       # Resetting costs crafting vouchers (the tier's respecCost: 100 for the Weaponsmith's first tier)

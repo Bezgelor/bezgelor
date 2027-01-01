@@ -1607,13 +1607,6 @@
       85474
      ],
      "moo_spell": 85472,
-     "on_spawn": [
-      {
-       "flags": {
-        "delay_proxies": true
-       }
-      }
-     ],
      "abilities": [
       {
        "name": "Charging",
@@ -1713,13 +1706,6 @@
       85474
      ],
      "moo_spell": 85472,
-     "on_spawn": [
-      {
-       "flags": {
-        "delay_proxies": true
-       }
-      }
-     ],
      "abilities": [
       {
        "name": "Charging",

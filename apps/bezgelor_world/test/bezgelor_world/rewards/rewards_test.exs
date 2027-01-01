@@ -5,9 +5,10 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{AccountItems, DailyLogins, RewardTracks, Titles, TwoFactor}
+  alias BezgelorDb.{AccountItems, DailyLogins, Repo, RewardTracks, Titles, TwoFactor, WriteBehind}
   alias BezgelorDb.Entitlements, as: EntitlementsDb
   alias BezgelorDb.Inventory, as: StoredInventory
+  alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.Account.{Currencies, EntitlementEffects, TwoStepReward}
@@ -261,6 +262,18 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       assert length(bag_item_ids(ctx.character_id)) == 3
     end
 
+    test "many days claimed at once: a reward that comes again joins its new stack", %{ctx: ctx} do
+      DailyLogins.set(ctx.account_id, %{total_days: 60, claimed_through: 0, last_login_on: Date.utc_today()})
+
+      {packets, _} = DailyLogin.claim(ctx)
+      for %module{} = packet <- packets, do: {:ok, _} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+
+      told = for %World.ServerItemAdd{} = p <- packets, do: {p.guid, p.item_id, p.stack_count}
+      stored = for row <- StoredInventory.get_items(ctx.character_id, :bag), do: {row.id, row.item_id, row.quantity}
+      assert Enum.sort(told) == Enum.sort(stored)
+      assert Enum.any?(told, fn {_guid, _item, count} -> count > 1 end)
+    end
+
     test "a multi-redeem milestone stays in the account inventory for any character to take", %{ctx: ctx} do
       DailyLogins.set(ctx.account_id, %{total_days: 10, claimed_through: 9, last_login_on: Date.utc_today()})
 
@@ -291,6 +304,93 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       {_packets, _} = DailyLogin.claim(%{ctx | character_id: nil})
 
       assert Enum.map(AccountItems.list(ctx.account_id), & &1.account_item_id) == [180, 612]
+    end
+
+    @tag :capture_log
+    test "rewards the bags can't store leave every day waiting, and a second claim gives them", %{ctx: ctx} do
+      waiting(ctx, 7, 0)
+      refuse_writes!("inventory_items", "character_id", ctx.character_id)
+      watch_claims()
+
+      assert {packets, []} = DailyLogin.claim(ctx)
+      assert_refused(packets, 7, 0)
+      assert bag_item_ids(ctx.character_id) == []
+      assert AccountItems.list(ctx.account_id) == []
+      refute_received {[:bezgelor | _], _}
+
+      # Once the database stores again.
+      Repo.query!("DROP TRIGGER test_refuse_write ON inventory_items")
+      assert {packets, [:items_changed]} = DailyLogin.claim(ctx)
+      assert %World.ServerAccountOperationResult{operation: 16, result: 0} = List.last(packets)
+      assert length(bag_item_ids(ctx.character_id)) == 7
+
+      # The gains and the claim go on the event stream once.
+      for _ <- 1..7, do: assert_received({[:bezgelor, :item, :acquired], %{source: :account_item, amount: 1}})
+      assert_received {[:bezgelor, :reward, :daily_claimed], %{from_day: 1, to_day: 7}}
+      refute_received {[:bezgelor | _], _}
+    end
+
+    @tag :capture_log
+    test "a milestone the account inventory can't store keeps the days before it waiting too", %{ctx: ctx} do
+      # Days 8 and 9 go to the bags, day 10 to the account inventory.
+      waiting(ctx, 10, 7)
+      refuse_writes!("account_items", "account_id", ctx.account_id)
+
+      assert {packets, []} = DailyLogin.claim(ctx)
+      assert_refused(packets, 10, 7)
+      assert bag_item_ids(ctx.character_id) == []
+      assert AccountItems.list(ctx.account_id) == []
+    end
+
+    test "a bag slot another writer filled meanwhile: the reward goes to the next one", %{ctx: ctx} do
+      cid = ctx.character_id
+      WriteBehind.open_session(cid)
+      on_exit(fn -> WriteBehind.close_session(cid) end)
+      # The server holds the bags as empty.
+      assert Inventory.items(Inventory.load(cid)) == []
+      Repo.insert!(%InventoryItem{character_id: cid, item_id: 1131, slot: 0})
+      waiting(ctx, 1, 0)
+
+      assert {_packets, [:items_changed]} = DailyLogin.claim(ctx)
+      assert Enum.sort(for i <- StoredInventory.get_items(cid), do: {i.slot, i.item_id}) == [{0, 1131}, {1, 83_615}]
+      assert AccountItems.list(ctx.account_id) == []
+    end
+
+    defp waiting(ctx, total, claimed) do
+      DailyLogins.set(ctx.account_id, %{total_days: total, claimed_through: claimed, last_login_on: Date.utc_today()})
+    end
+
+    # The client hears that the days still wait, then GenericFail.
+    defp assert_refused(packets, total, claimed) do
+      assert [
+               %World.ServerDailyLoginUpdate{login_days_total: ^total, claimed_days: ^claimed},
+               %World.ServerAccountOperationResult{operation: 16, result: 1}
+             ] = packets
+    end
+
+    # Every insert and update of `table` for this `id` fails in the database.
+    defp refuse_writes!(table, column, id) do
+      Repo.query!("""
+      CREATE OR REPLACE FUNCTION test_refuse_write() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'refused by the test'; END $$ LANGUAGE plpgsql
+      """)
+
+      Repo.query!("""
+      CREATE TRIGGER test_refuse_write BEFORE INSERT OR UPDATE ON #{table}
+      FOR EACH ROW WHEN (NEW.#{column} = #{id}) EXECUTE FUNCTION test_refuse_write()
+      """)
+    end
+
+    # The items gained and the days claimed, as `{event, metadata}` messages.
+    defp watch_claims do
+      test = self()
+      name = "daily-claims-#{System.unique_integer([:positive])}"
+      events = Enum.map([:item_acquired, :reward_daily_claimed], &Bezgelor.Events.Taxonomy.telemetry_event/1)
+
+      # `[:bezgelor, :reward, :daily_claimed]` is also a counter of its own, without the days.
+      forward = fn event, _, meta, _ -> if meta != %{}, do: send(test, {event, meta}) end
+      :telemetry.attach_many(name, events, forward, nil)
+      on_exit(fn -> :telemetry.detach(name) end)
     end
 
     # The Failed Craft filler (Item2 81889, one per slot) until no slot is free.

@@ -23,6 +23,14 @@ defmodule BezgelorWorld.Spell.ForcedAction do
       do (`Spell.CooldownModifier.matches?/3`): selector 0, the Spell4Base 63050. dataBits01 is
       10: a Rive of the fifth tier and up has two damage rows and up to 5 foes. The whole of the
       next Rive crits and the buff goes with it (`next_crits/2`).
+    * The Empower of the Medic's Surgical (rows 212457 and 212458 of 79275): "Gamma Rays and Triage have
+      a 100% chance to Critically hit" (text 533151) for its 2 s. dataBits04 is 2 and dataBits05 a spell
+      group: 745 (Gamma Rays and its side beams), 746 (Triage). No cast uses the buff up; dataBits01
+      (100, more hits than 2 s can hold) is not counted (`group_crits/2`).
+    * The marker of the Medic's Fusion Probe (rows 231975 and 231980 of 88570), at its last tier
+      (Prerequisite 44547): Crisis Wave and Flash "have a `$(eff=231975.data03pct)` chance to critically
+      heal while you have an active" probe (text 769874). As Surgical's: the groups are 780 (Crisis Wave)
+      and 781 (Flash), and dataBits01 is 999, no limit.
 
   Other rows are not enabled here.
   """
@@ -35,6 +43,12 @@ defmodule BezgelorWorld.Spell.ForcedAction do
   # other rows hold a small number of hits: no limit within the buff's few seconds.
   @preparation_buffs [50_237 | Enum.to_list(60_148..60_155)]
   @unlimited 999
+
+  # Medic - Surgical - Empower (79275): Gamma Rays' group and Triage's.
+  @surgical_rows [212_457, 212_458]
+
+  # Medic - Fusion Probe - Active Probe Fluff (88570): Crisis Wave's group and Flash's.
+  @fusion_probe_rows [231_975, 231_980]
 
   @doc "The rule carried by a supported effect row, or nil."
   def rule(%{
@@ -90,6 +104,36 @@ defmodule BezgelorWorld.Spell.ForcedAction do
       ) do
     if (Map.get(effect, :dataBits02) || 0) == 0 and (Map.get(effect, :dataBits04) || 0) == 0,
       do: {:next_cast_crit, {0, 63_050}}
+  end
+
+  def rule(
+        %{
+          id: id,
+          effectType: 24,
+          dataBits00: 1,
+          dataBits01: 100,
+          dataBits03: @certainty,
+          dataBits04: 2,
+          dataBits05: group
+        } = effect
+      )
+      when id in @surgical_rows do
+    if (Map.get(effect, :dataBits02) || 0) == 0, do: {:group_crit, group}
+  end
+
+  def rule(
+        %{
+          id: id,
+          effectType: 24,
+          dataBits00: 1,
+          dataBits01: @unlimited,
+          dataBits03: @certainty,
+          dataBits04: 2,
+          dataBits05: group
+        } = effect
+      )
+      when id in @fusion_probe_rows do
+    if (Map.get(effect, :dataBits02) || 0) == 0, do: {:group_crit, group}
   end
 
   def rule(_effect), do: nil
@@ -158,6 +202,20 @@ defmodule BezgelorWorld.Spell.ForcedAction do
         uniq: true,
         do: buff
   end
+
+  @doc "The spell groups whose every cast crits while the live auras last (Surgical's Empower, Fusion Probe's marker)."
+  @spec group_crits(map(), integer()) :: [non_neg_integer()]
+  def group_crits(auras, now) do
+    for {_id, %{forced_action: {:group_crit, group}} = aura} <- auras,
+        not Auras.expired?(aura, now),
+        uniq: true,
+        do: group
+  end
+
+  @doc "Is `spell4_id` in one of `groups` (`group_crits/2`)?"
+  @spec group_crit?([non_neg_integer()], non_neg_integer()) :: boolean()
+  def group_crit?(groups, spell4_id),
+    do: Enum.any?(groups, &CooldownModifier.matches?(2, &1, spell4_id))
 
   @doc "The chance (0.0 to 1.0) that an attack of a unit with `auras` is deflected, on top of its victim's own."
   @spec deflected_chance(map()) :: float()

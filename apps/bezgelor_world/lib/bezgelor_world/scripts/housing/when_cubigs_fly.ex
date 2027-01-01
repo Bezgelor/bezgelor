@@ -43,6 +43,7 @@ defmodule BezgelorWorld.Scripts.Housing.WhenCubigsFly do
 
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.Plot
 
   @challenge 990
   @bigpig 45_439
@@ -105,7 +106,7 @@ defmodule BezgelorWorld.Scripts.Housing.WhenCubigsFly do
   def watch_ms, do: 1_000
 
   @impl true
-  def on_load(_ctx), do: {[{:timer, :watch, watch_ms()}], %{}}
+  def on_load(_ctx), do: {[{:timer, :watch, watch_ms()}], %{runners: []}}
 
   @impl true
   def on_activate(%{guid: player}, _unit, :activate, ctx) do
@@ -119,32 +120,44 @@ defmodule BezgelorWorld.Scripts.Housing.WhenCubigsFly do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
   @impl true
   def on_timer({:started, player}, _data, ctx) do
+    s = Context.state(ctx)
+
     with %{} <- Context.challenge(ctx, player, @challenge),
          [] <- bigpigs(ctx),
          {_, _, _} = at <- spawn_spot(ctx) do
       Logger.debug("[Cubigs] the Bigpig comes on plot #{inspect(plot(ctx))}")
 
-      [
-        {:spawn, @bigpig, at,
-         keep_height: true, tag: :bigpig, script_data: Context.spawn_data(ctx)}
-      ]
+      {[
+         {:spawn, @bigpig, at,
+          keep_height: true, tag: :bigpig, script_data: Context.spawn_data(ctx)}
+       ], %{s | runners: [player | s.runners]}}
     else
       _ -> :ok
     end
   end
 
   def on_timer(:watch, _data, ctx) do
+    s = Context.state(ctx)
+    runners = for p <- Plot.runners(ctx, @challenge, s.runners), do: p.guid
+
     gone =
-      if bigpigs(ctx) != [] and runners(ctx) == [] do
+      if bigpigs(ctx) != [] and runners == [] do
         Logger.debug("[Cubigs] the Bigpig goes from plot #{inspect(plot(ctx))}")
         [{:despawn, {:spawned, :bigpig}}]
       else
         []
       end
 
-    gone ++ [{:timer, :watch, watch_ms()}]
+    {gone ++ [{:timer, :watch, watch_ms()}], %{s | runners: runners}}
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
@@ -160,17 +173,6 @@ defmodule BezgelorWorld.Scripts.Housing.WhenCubigsFly do
       %{position: {_, _, _} = at} -> if PlugChallenges.inside?(area, at), do: at
       _ -> nil
     end)
-  end
-
-  # The living players on the plot who run the challenge.
-  defp runners(ctx) do
-    area = area(ctx)
-
-    for p <- Context.players(ctx),
-        p.alive?,
-        PlugChallenges.inside?(area, p.position),
-        Context.challenge(ctx, p.guid, @challenge) != nil,
-        do: p.guid
   end
 
   defp area(ctx), do: (Context.spawn_data(ctx) || %{})[:area]

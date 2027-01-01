@@ -10,9 +10,11 @@ defmodule BezgelorWorld.Mail.ServiceTest do
 
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Repo
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerMailAvailable
   alias BezgelorWorld.Mail
   alias BezgelorWorld.Mail.Service
+  alias BezgelorWorld.MailWire
 
   @moduletag :database
   @single 1
@@ -47,6 +49,54 @@ defmodule BezgelorWorld.Mail.ServiceTest do
         [available(payload) | inbox_packets()]
     after
       50 -> []
+    end
+  end
+
+  # Every ServerMailAvailable payloads that arrived, in order, each decoded whole.
+  defp inbox_mails do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_mail_available, payload}} ->
+        [MailWire.decode_available(payload) | inbox_mails()]
+    after
+      50 -> []
+    end
+  end
+
+  defp payload_size(packet) do
+    {:ok, writer} = ServerMailAvailable.write(packet, PacketWriter.new())
+    writer |> PacketWriter.to_binary() |> byte_size()
+  end
+
+  # 700 mails stored straight in the tables, with `attachments_for` items each.
+  defp seed_many(receiver, sender, count, attachments_for, extra \\ %{}) do
+    now = DateTime.utc_now()
+
+    for id <- 1..count do
+      attachments =
+        for i <- 1..attachments_for.(id) do
+          %{item_id: 1000 + i, quantity: i, max_stack: 10}
+        end
+
+      {:ok, mail} =
+        Db.insert_mail(
+          Map.merge(
+            %{
+              recipient_id: receiver.character.id,
+              sender_type: 0,
+              sender_id: sender.character.id,
+              sender_name: sender.character.name,
+              subject: "Mail #{id}",
+              message: "m",
+              create_time: now,
+              deliver_at: now,
+              expires_at: DateTime.add(now, 30 * 86_400, :second)
+            },
+            extra
+          ),
+          attachments
+        )
+
+      mail
     end
   end
 
@@ -281,6 +331,131 @@ defmodule BezgelorWorld.Mail.ServiceTest do
       assert DateTime.diff(returned.expires_at, DateTime.utc_now()) > 29 * 86_400
       assert [{true, 1, [id]}] = inbox_packets()
       assert id == gift.id
+    end
+  end
+
+  describe "a very full inbox" do
+    @full 700
+
+    test "login sends every mail once with its attachments, in parts, one chime", %{
+      receiver: r,
+      sender: s
+    } do
+      mails = seed_many(r, s, @full, fn id -> rem(id, 10) + 1 end)
+      assert :ok = Service.login(r.character.id, self())
+      packets = inbox_mails()
+
+      assert length(packets) > 1
+      # The same parts the packet's split makes, measured on the encoded form.
+      parts =
+        ServerMailAvailable.split(
+          Enum.map(mails, &Mail.Rules.to_wire(&1, DateTime.utc_now())),
+          true
+        )
+
+      assert length(packets) == length(parts)
+      assert Enum.all?(parts, &(payload_size(&1) <= ServerMailAvailable.limits().bytes))
+
+      new_flags = Enum.map(packets, &elem(&1, 0))
+      assert Enum.count(new_flags, & &1) == 1
+      assert hd(new_flags)
+
+      arrived = Enum.flat_map(packets, &elem(&1, 1))
+      assert Enum.map(arrived, & &1.id) == Enum.map(mails, & &1.id)
+
+      for {%{id: id, attachments: arrived_attachments}, mail} <- Enum.zip(arrived, mails) do
+        assert arrived_attachments ==
+                 Enum.map(mail.attachments, &{&1.item_id, &1.quantity}) |> Enum.sort(),
+               "mail #{id}"
+      end
+
+      assert MapSet.new(mails, & &1.id) == Service.known(r.character.id)
+    end
+
+    test "an ordinary inbox of 20 mails is one message", %{receiver: r, sender: s} do
+      mails = seed_many(r, s, 20, fn _ -> 1 end)
+      assert :ok = Service.login(r.character.id, self())
+      assert [{true, arrived}] = inbox_mails()
+      assert Enum.map(arrived, & &1.id) == Enum.map(mails, & &1.id)
+    end
+
+    test "re-entry sends all again without a chime; opening a mailbox sends nothing", %{
+      receiver: r,
+      sender: s
+    } do
+      mails = seed_many(r, s, @full, fn _ -> 1 end)
+      assert :ok = Service.login(r.character.id, self())
+      first = inbox_mails()
+      assert length(first) > 1
+
+      assert :ok = Service.login(r.character.id, self())
+      again = inbox_mails()
+      assert length(again) == length(first)
+      assert Enum.all?(again, fn {new, _} -> not new end)
+      assert Enum.flat_map(again, &elem(&1, 1)) |> Enum.map(& &1.id) == Enum.map(mails, & &1.id)
+
+      Service.mailbox_opened(r.character.id)
+      Service.sync()
+      assert inbox_mails() == []
+    end
+
+    test "mail stored and pushed while the login is under way arrives exactly once", %{
+      receiver: r,
+      sender: s
+    } do
+      online(r)
+      mails = seed_many(r, s, @full, fn _ -> 1 end)
+      test = self()
+
+      login =
+        Task.async(fn ->
+          result = Service.login(r.character.id, test)
+          send(test, {:login_done, result})
+          result
+        end)
+
+      # Stored and pushed from the test process while the login call is still in the service.
+      stored = seed_many(r, s, 20, fn _ -> 1 end)
+      Service.push(r.character.id, Enum.map(stored, & &1.id))
+
+      assert :ok = Task.await(login, 60_000)
+      assert_receive {:login_done, :ok}
+      Service.sync()
+
+      ids = inbox_mails() |> Enum.flat_map(&elem(&1, 1)) |> Enum.map(& &1.id)
+      assert Enum.sort(ids) == Enum.sort(Enum.map(mails ++ stored, & &1.id))
+      assert length(ids) == length(Enum.uniq(ids))
+    end
+
+    test "a delivery pass of 700 due mails is complete, once, in parts, one chime", %{
+      receiver: r,
+      sender: s
+    } do
+      online(r)
+      Service.login(r.character.id, self())
+      inbox_mails()
+
+      earlier = DateTime.add(DateTime.utc_now(), -10, :minute)
+
+      mails =
+        seed_many(r, s, @full, fn _ -> 1 end, %{
+          deliver_at: DateTime.add(earlier, 1, :hour),
+          delivery_time: 1
+        })
+
+      Service.sync()
+      assert inbox_mails() == []
+
+      Service.tick(DateTime.add(earlier, 2, :hour))
+      packets = inbox_mails()
+
+      assert length(packets) > 1
+      assert Enum.count(packets, fn {new, _} -> new end) == 1
+      assert hd(packets) |> elem(0)
+
+      ids = Enum.flat_map(packets, &elem(&1, 1)) |> Enum.map(& &1.id)
+      assert ids == Enum.map(mails, & &1.id)
+      assert MapSet.new(ids) == Service.known(r.character.id)
     end
   end
 

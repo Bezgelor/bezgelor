@@ -27,10 +27,27 @@ defmodule BezgelorWorld.CreatureProperties do
   and Aethros (137,250) exactly. The 14 is in no client table; it is fitted from
   the captures (docs/design/semantic-registry.md, "Creature max health").
 
-  Of these defaults only BaseHealth and Stamina take their override: the other
-  override properties (interrupt armor, move speed, recharge times, ...) are not
-  yet checked against retail and keep the default (#240). `own_value/2` gives
-  any override; a Combat challenge kill reads XpMultiplier (131) with it.
+  Of these defaults BaseHealth, Stamina, the shield's five properties and the interrupt armor
+  (threshold 44, its recharge time 45 and recharge count 46) take their override. Shields:
+  `Zone.CreatureShield`; the captured shields of both captured creatures with their own
+  ShieldCapacityMax are that value. Interrupt armor: the threshold's override is what the archived
+  Jabbithole pages show (docs/research/2026-12-22-interrupt-armor-overrides.md).
+
+  Of the overrides of armor (42) only 0 counts (`honoured/1`). In retail combat logs the
+  Phageborn Plasma Leech (own 0) and the Terminite Genetic Mutation (own 0) take as much
+  more damage as a missing armor gives, against creatures with the table's armor in the
+  same fight. An own armor above 0 is held until a retail log shows one that is followed:
+  the one the logs hold, the Ultimate Symbiote's, is not.
+  Measurements: docs/research/2026-12-22-creature-armor-overrides.md.
+
+  XpMultiplier (131) takes its override too: a level 6 Dominion Ultrabot, a Superior
+  (1.75) with 0.4 of its own, paid 48 XP in a retail recording where a level 6
+  Dominion Swordsman (Challenger, 1.0) paid the same player 120
+  (docs/research/2026-12-22-creature-xp-overrides.md). A kill in an adventure pays by the
+  table's (`table_value/3`, `BezgelorWorld.KillExperience`).
+
+  The other override properties (move speed, regen, ...) are not yet checked against retail
+  and keep the default (#240). `own_value/2` gives any override.
   """
 
   alias BezgelorData.{Derived, Store}
@@ -39,6 +56,16 @@ defmodule BezgelorWorld.CreatureProperties do
   @move_speed_multiplier 100
   @base_health 7
   @stamina 40
+  @shield_capacity_max 41
+  @armor 42
+  @interrupt_armor_threshold 44
+  @interrupt_armor_recharge_time 45
+  @interrupt_armor_recharge_count 46
+  @xp_multiplier 131
+  @shield_mitigation_max 175
+  @shield_regen_pct 176
+  @shield_tick_time 177
+  @shield_reboot_time 178
   @static 0x01
 
   # Retail max health adds this much per point of (multiplied or overridden)
@@ -56,14 +83,27 @@ defmodule BezgelorWorld.CreatureProperties do
   }
 
   # Creature2OverrideProperties columns honoured so far (see the moduledoc).
-  @verified_overrides [@base_health, @stamina]
+  @verified_overrides [
+    @base_health,
+    @stamina,
+    @shield_capacity_max,
+    @armor,
+    @interrupt_armor_threshold,
+    @interrupt_armor_recharge_time,
+    @interrupt_armor_recharge_count,
+    @xp_multiplier,
+    @shield_mitigation_max,
+    @shield_regen_pct,
+    @shield_tick_time,
+    @shield_reboot_time
+  ]
 
   @doc """
   Every default property (`%{property_id => value}`) for a Creature2 id at a level.
 
   Worked out once and kept until the data is loaded again or this module is (`BezgelorData.Derived`):
   every creature unit asks for them, and working the 200 out takes 100 us or more. Creatures whose level,
-  archetype, difficulty, tier and own health and stamina are the same share one kept map.
+  archetype, difficulty, tier and own verified values are the same share one kept map.
   """
   @spec properties(non_neg_integer(), non_neg_integer()) :: %{non_neg_integer() => float()}
   def properties(creature_id, level) do
@@ -75,7 +115,7 @@ defmodule BezgelorWorld.CreatureProperties do
   # What `compute/2` reads of a creature: two creatures with the same profile have the same properties.
   defp profile(creature_id, level) do
     creature = creature(creature_id)
-    own = Map.take(overrides(creature_id), @verified_overrides)
+    own = honoured(creature_id)
 
     {level, creature[:archetype_id], creature[:difficulty_id], creature[:tier_id], own,
      Map.has_key?(@no_stamina_health, creature_id)}
@@ -86,11 +126,11 @@ defmodule BezgelorWorld.CreatureProperties do
   def compute(creature_id, level) do
     {row, multipliers} = sources(creature_id, level)
     last_row = level_row(last_level())
-    overrides = overrides(creature_id)
+    own = honoured(creature_id)
 
     props =
       Map.new(0..(@property_count - 1), fn property ->
-        {property, own(property, overrides) || value(property, row, last_row, multipliers)}
+        {property, own[property] || value(property, row, last_row, multipliers)}
       end)
 
     Map.put(props, @base_health, with_stamina(creature_id, props[@base_health], props[@stamina]))
@@ -116,15 +156,21 @@ defmodule BezgelorWorld.CreatureProperties do
   def base_health_row(creature_id, level), do: raw_property(creature_id, level, @base_health)
 
   defp raw_property(creature_id, level, property) do
-    case own(property, overrides(creature_id)) do
-      nil ->
-        row_level = if property >= @move_speed_multiplier, do: last_level(), else: level
-        {row, multipliers} = sources(creature_id, row_level)
-        value(property, row, row, multipliers)
-
-      v ->
-        v
+    case honoured(creature_id)[property] do
+      nil -> table_value(creature_id, level, property)
+      v -> v
     end
+  end
+
+  @doc """
+  What the client's rows give a Creature2 id for a property at a level (CreatureLevel x archetype x difficulty x tier),
+  whatever its own value is.
+  """
+  @spec table_value(non_neg_integer(), non_neg_integer(), non_neg_integer()) :: float()
+  def table_value(creature_id, level, property) do
+    row_level = if property >= @move_speed_multiplier, do: last_level(), else: level
+    {row, multipliers} = sources(creature_id, row_level)
+    value(property, row, row, multipliers)
   end
 
   defp with_stamina(creature_id, base_health, _stamina) when is_map_key(@no_stamina_health, creature_id),
@@ -140,10 +186,14 @@ defmodule BezgelorWorld.CreatureProperties do
   @spec own_value(non_neg_integer(), non_neg_integer()) :: float() | nil
   def own_value(creature_id, property), do: Map.get(overrides(creature_id), property)
 
-  # The creature's own value for a property (Creature2OverrideProperties), nil
-  # when it has none or the property's override is not honoured yet.
-  defp own(property, overrides) when property in @verified_overrides, do: Map.get(overrides, property)
-  defp own(_property, _overrides), do: nil
+  # The creature's own values (Creature2OverrideProperties) that replace its defaults. An own armor above 0 is not one
+  # of them: retail logs show that an own 0 is followed, and that the Ultimate Symbiote's 3000 (56185, table 5550) is
+  # not, with 0.88 to 1.12 times (median 0.97) the damage of the Genetic Symbiote in seven raids where 3000 would give
+  # 1.2 (https://www.wildstarlogs.com/reports/mWFZzAg9xDKGBLqv#fight=20). Designed (docs/design/designed-values.md).
+  defp honoured(creature_id) do
+    own = Map.take(overrides(creature_id), @verified_overrides)
+    if Map.get(own, @armor, 0.0) > 0, do: Map.delete(own, @armor), else: own
+  end
 
   defp overrides(creature_id) do
     case Store.get(:creature_overrides, creature_id) do

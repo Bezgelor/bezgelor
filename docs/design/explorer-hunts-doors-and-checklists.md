@@ -8,7 +8,7 @@ doors came back unsupported and one activate checklist (3205) stuck; counts belo
 each mission in the world of its episode, from `ExplorerPlan` (tests in `explorer_plan_test.exs`). A hunt is counted
 under the first gap the plan meets (start creature, then clues in order), so its other gaps are not in the counts.
 
-## Scavenger hunts (13): 30 of 56 can be played
+## Scavenger hunts (13): 43 of 56 can be played
 
 The server starts a hunt on activating its start creature and solves a clue on a kill (CreatureDrop, type 0), an
 activation (ActivateCreature, type 1) or a search within the clue's radius (Dig, type 2) (`Zone.PathHooks.hunt_unit/7`,
@@ -24,6 +24,21 @@ hostile unit that the client offers no use for. With them right, 30 can, the 12 
 311, 700, 792, 816, 843, 879, 881, 1132, 1140, 1156, 1189, 1309, 1325, 1338, 1385, 1689, 1701, 1716, 1746, 1843, 1853, 1949,
 1954, 1956, 2094, 3059, 3062, 3165, 3169 and 3234.
 
+**Clues whose row leaves the unit out (2026-12-23).** Eight activate clues have creature 0 and target group 0 while a unit
+made for the hunt stands at their place. The server now takes that unit (`Path.Explorer.clue_units/0`, listed with its basis
+in designed-values.md), which makes six more hunts playable: 787, 815, 880, 1483, 2082 and 2311. 796 and 831 have their
+unit too but still lack another one (796 the Secured Chest of its first clue, 831 its start creature).
+
+**A clue's unit from an archived page (2026-12-23).** The second clue of 713 names no unit either, and none stood there. The
+archived Jabbithole page of the Slush Crate names the hunt and shows where players saw the crate, so six crates (22310)
+stand inside the clue's circle, and 713 can be played.
+
+**Farside (counted 2026-12-23).** World 1421 has its units since 2026-12-14 (`creature_spawns_jabbithole.json`), but this
+note still listed its five hunts as without a start creature. They can be played: 1583, 2274, 2310, 2356 and 2959.
+
+**The Chua Stink Bomb (2026-12-28, GitHub #3873).** The third clue of 3209 "Delaying DRED Disaster!" gets its unit; no capture
+and no archived page has it, so it stands on the free ground nearest to the middle of its clue's circle.
+
 **A started hunt stays started (2026-12-15).** The client reads a hunt as Started from state flag bit 30 of the mission
 (GetMissionState `0x14056b410`), fires PlayerPathExplorerScavengerHuntStarted when the bit comes on (`0x14056b690`), and shows the
 clue list, the clues' proximity and the dig button only for a started hunt. The server sent no such bit and forgot the hunt when
@@ -31,26 +46,26 @@ the player left the zone. It now saves and sends the bit and sends the open clue
 change is started again at its start creature; its solved clues are kept.
 
 Two activate clues (792 clue 0, 881 clue 0) name objects without an activate spell ("Disturbed Snow Mound", "Submerged Locker"). The
-server credits a plain use of them (ClientActivateUnit); whether the client offers one has not been tested.
+server credits a plain use of them (ClientActivateUnit). By its code the client offers one to an Explorer on every unit of an
+open clue (WildStar64.exe `0x140571850`); it has not been tried in a client.
 
 The rest cannot be finished, each counted under its first gap:
 
-* **Start creature without a spawn (11 hunts):** 831, 868, 1583, 2234, 2268, 2274, 2310, 2356, 2959, 3090, 3092. 831 also has a
-  clue that names no creature.
-* **Clues that name no creature (10 hunts):** 713, 787, 796, 815, 880, 1483, 2082, 2311, 2536, 3135. Eight have an activate clue with
-  creature 0 and target group 0, only a minimap place and a radius. Several of these have a spawned unit whose description names the
-  mission ("Security Crate", m796; "Dominion Lockbox", m880; "Chompacabra Mound", m2082), which the clue row does not
-  link. 2536 and 3135 have a kill clue whose target group names a faction (type 3), which `target_group_creatures/1` does not read.
-* **Clue creatures without a spawn (5 hunts):** 2204, 2335, 2382, 3094, 3209.
+* **Start creature without a spawn (6 hunts):** 831, 868, 2234, 2268, 3090, 3092.
+* **Clues that name no creature (3 hunts):** 796, 2536, 3135. 796 has an activate clue with creature 0 and target
+  group 0 whose unit stands nowhere in its world. 2536 and 3135 have a kill clue whose target group names a faction
+  (type 3), which `target_group_creatures/1` does not read.
+* **Clue creatures without a spawn (4 hunts):** 2204, 2335, 2382, 3094.
 
-## Doors (12): 19 of 36 can be played
+## Doors (12): 19 of 36 could be played (2026-12-15)
 
-Activating or killing one of a door's creatures (target groups, surface entrances) completes it
-(`Path.Explorer.door_targets/1`; over the wire 788, 794, 793).
+Activating or killing one of a door's targets completes it (`Path.Explorer.door_targets/1`). A door without targets can
+complete in its inside zone (`Path.Explorer.door_inside?/2`, 2026-12-27); `door_by_entrance?/2` says when the use of its
+entrance completes it.
 
 * **8 doors name no creature**: no activate or kill group, and entrance rows whose surface creature is 0 (entrance types 1 and 3
-  by place only), e.g. 704 (door 4) and 1339 (door 36). The server credits a door only by a creature, so there is nothing
-  to use. The interior of an entrance (`creature2IdMicro`, `worldZoneIdInsideMicro`) is not modelled either.
+  by place only), e.g. 704 (door 4) and 1339 (door 36). There is nothing to use; the zone inside
+  (`worldZoneIdInsideMicro`) can complete such a door (`Path.Explorer.door_inside?/2`). `creature2IdMicro` is not modelled.
 * **9 doors name creatures with no spawn** in the episode's world.
 
 ## Activate checklists (17): units counted once

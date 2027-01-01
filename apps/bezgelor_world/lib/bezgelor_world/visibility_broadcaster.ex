@@ -14,12 +14,12 @@ defmodule BezgelorWorld.VisibilityBroadcaster do
   require Logger
 
   @doc """
-  Broadcast raw client movement to other players in the zone.
+  Broadcast client movement to other players in the zone.
 
   The client sends ClientEntityCommand packets for movement. We relay
-  these to other players so they see the movement. The packet is forwarded
-  as-is since it contains all the movement commands. The mover is not sent
-  its own movement back.
+  these to other players so they see the movement: the same commands, with their
+  times on the entity clock (`BezgelorProtocol.Handler.EntityCommandHandler`). The
+  mover is not sent its own movement back.
   """
   @spec broadcast_player_movement(
           non_neg_integer(),

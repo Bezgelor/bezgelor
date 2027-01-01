@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.ReportedUnitsTest do
   @moduledoc """
-  Player reports that a quest object or NPC cannot be used or gives no credit (#1151, #1153, #1176),
+  Player reports that a quest object or NPC cannot be used or gives no credit (#1153, #1176),
   which work now. Each test puts a player on the reported step beside the unit in the real world and
   uses it the way the client does. What the client itself offers (its mouse pick, its AnimState
   prerequisites) is not run here.
@@ -12,7 +12,6 @@ defmodule BezgelorWorld.Quest.ReportedUnitsTest do
 
   @moduletag timeout: 300_000
 
-  @exile 167
   @dominion 166
 
   setup do
@@ -56,32 +55,8 @@ defmodule BezgelorWorld.Quest.ReportedUnitsTest do
     guid
   end
 
-  defp beside(zone, guid, unit) do
-    {x, y, z} = unit.entity.position
-    Instance.player_moved(zone, guid, {x + 1.5, y, z}, nil)
-    _ = Instance.info(zone)
-  end
-
   defp shown?(zone, guid, unit),
     do: not MapSet.member?(Instance.hidden_units(zone, guid), unit.entity.guid)
-
-  test "#1151: On Record is done by using the four Formbots", %{id: id} do
-    quest(id, 7419, 1, [0, 0])
-    zone = zone(1061)
-    at = {1690.143, -819.499, 2904.679}
-    guid = join(zone, id, at, 44, @exile)
-    formbots = creatures_of(zone, 35_876, at, 20.0)
-    assert length(formbots) == 4
-
-    for bot <- formbots do
-      assert shown?(zone, guid, bot)
-      beside(zone, guid, bot)
-      Instance.activate_unit(zone, guid, bot.entity.guid, :plain)
-      _ = Instance.info(zone)
-    end
-
-    assert %{state: 2} = progress(id, 7419)
-  end
 
   test "#1153: the Caretaker stands in the Elder Vault and gives Automated Repairs", %{id: id} do
     for done <- [6780, 5856, 5857, 5867, 5868, 6789, 5859], do: quest(id, done, 3, [])

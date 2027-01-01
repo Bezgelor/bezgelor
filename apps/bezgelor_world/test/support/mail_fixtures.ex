@@ -72,6 +72,31 @@ defmodule BezgelorWorld.MailFixtures do
     item
   end
 
+  @doc """
+  Crafted armour in the player's bags (Item2 81698: bound only when worn, four rune slots) with a circuit, a rune in
+  its first slot and two imbuements done: `crafted_state/0`.
+  """
+  def give_crafted(p) do
+    p |> give(81_698, 1) |> Ecto.Changeset.change(crafted_state()) |> BezgelorDb.Repo.update!()
+  end
+
+  def crafted_state do
+    %{
+      circuit: %{
+        "props" => [34, 32, 33, 0, 0],
+        "groups" => [4, 1, 1, 0, 0],
+        "charges" => [1, 0, 0, 0, 0],
+        "mults" => [1.0625, 1.0, 1.0],
+        "apsp" => 0,
+        "apsp_max" => 1,
+        "core" => 82_657,
+        "level" => 76
+      },
+      runes: %{"slots" => [4, 2, 1, 6], "installed" => [78_240, 0, 0, 0]},
+      imbuement_progress: 2
+    }
+  end
+
   def credits(p), do: DbInventory.get_currency(p.character.id, :gold)
   def bag_items(p), do: DbInventory.get_items(p.character.id, :bag)
 

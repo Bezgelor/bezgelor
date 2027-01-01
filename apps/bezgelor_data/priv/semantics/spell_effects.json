@@ -367,7 +367,14 @@
       ],
       "hypotheses": [],
       "next_experiment": "",
-      "special_cases": []
+      "special_cases": [
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@delay_is_first_tick",
+         "ids": [60755], "issue": "#2911",
+         "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@lands_with_the_first",
+         "ids": [75924, 46801, 46802, 86857, 52952, 39998], "issue": "#1783",
+         "reason": "Area spells whose Damage row has a delayTime 1.25 to 3.5 s after the spell's first row keep landing with it. The server chooses an area row's targets when the spell goes off, so a target that has walked out would be hit: the first four hit during or after a throw the server does not make, the last two are Soldier tools."}
+      ]
     },
     "threatMultiplier": {
       "name": "threatMultiplier",
@@ -1589,6 +1596,7 @@
         "apps/bezgelor_world/test/spell/vital_test.exs",
         "apps/bezgelor_world/test/spell/caster_test.exs",
         "apps/bezgelor_world/test/spell/kinetic_rage_stack_test.exs",
+        "apps/bezgelor_world/test/combat/whiplash_invigorate_test.exs",
         "apps/bezgelor_world/test/spell/max_health_restore_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -1599,6 +1607,20 @@
           "ids": [210352],
           "issue": "#618",
           "reason": "Build 16042 tooltip 679906 specifies five Kinetic Energy per Kinetic Rage stack per tick. The child uses the current caster-specific application count."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/transfusion.ex",
+          "match": "@cost_row",
+          "ids": [147780],
+          "issue": "#2911",
+          "reason": "Transfusion's cost has no dataBits01 or dataBits05: its amount is its parameter alone (-0.25 Support Power), the tooltip's \"Sacrifice $(spell=60902.lasData00sdmg) health\". The other rows with parameters are not read this way without evidence for theirs."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@verified_stack_vital_ticks",
+          "ids": [181092],
+          "issue": "#2911",
+          "reason": "Text 574709 gives Invigorate's (70831, cast by Tier 8 Whiplash and Shred) Suit Power per tick \"per stack\". The other periodic rows with a stack cap above 1 keep one application's amount."
         }
       ],
       "next_experiment": "Read the 1004 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -1966,16 +1988,40 @@
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.SupportEffects (ForcedMove)"
+        "BezgelorWorld.Spell.SupportEffects (ForcedMove)",
+        "BezgelorWorld.Spell.TravellingField"
       ],
       "tests": [
+        "apps/bezgelor_world/test/spell/electro_drill_zone_test.exs",
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
         "apps/bezgelor_world/test/spell/forced_move_blink_test.exs",
         "apps/bezgelor_world/test/spell/whirlwind_pull_test.exs",
-        "apps/bezgelor_world/test/spell/late_root_pull_test.exs"
+        "apps/bezgelor_world/test/spell/late_root_pull_test.exs",
+        "apps/bezgelor_world/test/spell/portable_black_hole_test.exs"
       ],
       "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@retrorockets",
+          "ids": [
+            40471
+          ],
+          "issue": "#3778",
+          "reason": "Fire Retrorockets (40471) is used in the flight out of the XAS cannon, for which the client names no position: a move of the server's copy would start at the cannon (a client test showed it). The client flies its kind 4 row; the other kind 4 rows on their caster are moved as before. A server that follows a client-flown move would replace the entry"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@thrown_away",
+          "ids": [
+            39279,
+            70394,
+            41355,
+            36374
+          ],
+          "issue": "#3265",
+          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of E.D.P. Attack (Player) (36374, #2474) are flown by the player's client; recordings show the first and the last, the other two are read from their names and rows. No column read so far tells them from the other rows of these kinds"
+        },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
           "match": "@ahead_pulls",
@@ -1985,6 +2031,53 @@
           ],
           "issue": "#2911",
           "reason": "Tier 8 Whirlwind's pull (53596) and Collapse's (72356) are kind 3 rows on their target. Texts 516891 and 320951 give the direction toward the caster. The other kind 3 pulls (the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@pulls_to_primary",
+          "ids": [
+            88035
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's Large Pull is a kind 9 row, and kind 9 brings a unit to the caster. Text 767162 says the hole pulls, and the hole is at the foe the pull is cast at. No column read so far tells a pull to the cast's primary target from one to the caster; a rule that does would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@fields_at_target",
+          "ids": [
+            63072
+          ],
+          "issue": "#2911",
+          "reason": "Portable Black Hole's hole (88034 and its tiers) damages the foes in it each second for its 6 s (text 767162), and its own pull brings foes in after its rows chose their targets; it looks for who is inside while it stands. Other Aura spells placed at their target are not shown to be fields that stay there"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@fetching_spells",
+          "ids": [
+            79640
+          ],
+          "issue": "#3491",
+          "reason": "The Grapply Hook of All Broke Up (9958) pulls a unit that is no foe of the caster (a recording shows it); no column read so far tells such a pull from one that moves foes only"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@fetched",
+          "ids": [
+            70247,
+            70248,
+            70249
+          ],
+          "issue": "#3491",
+          "reason": "Gizmo's Torso, Leg and Arm, the units the Grapply Hook brings; its cast group names none, and nothing else it is cast at may move"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/travelling_field.ex",
+          "match": "@bases",
+          "ids": [
+            63032
+          ],
+          "issue": "#2911",
+          "reason": "Electro-Drill - Aura (Spell4Base 63032) moves its own positional unit: a kind 3 row aimed at the primary target, 30 m in 4000 ms (230309), with the damage area on that unit. Other Aura spells with a positional unit are not shown to travel; a rule for kind 3 on a spell's own positional unit would replace the list"
         }
       ],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
@@ -2230,9 +2323,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "@scene_spells",
-          "ids": [57750, 62968],
+          "ids": [28992, 57750, 62968],
           "issue": "#268",
-          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks. Their crowd control row lands on the player that casts it, and no persistence prerequisite takes either off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
+          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks, and the blow of The Emissary (28992, issue #3576). Their crowd control row lands on the player that casts it, and no persistence prerequisite takes them off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
@@ -2240,6 +2333,20 @@
           "ids": [45013, 45014, 45015, 47135, 75581],
           "issue": "#1020",
           "reason": "\"Housing - 1x1 Tiki Lounge - Packs a Punch\", \"- Blackout\" and \"- Disorient\", and \"Housing - 1x2 Hobo Train - Blind Drunk\": the only effect of each is a crowd control of 8 s or 4 s on its target, and the two plugs have no enemy to cast it. It is what a drink does to the player who drinks it. 75581 \"Ghastly Distraction\" of the Containment Unit is what collecting its Shade Trap puts on the collector: a Disorient of 18 s on the target of a spell the player casts."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@quest_holds",
+          "ids": [31105],
+          "issue": "#2061",
+          "reason": "Designed: \"Q3751_Knockdown\" (6 s) is what the crate of Citizen Concerns does to the player who delivers it; the quest's script has the player cast it. No unit has it as its activate spell, so the rule for those does not take it, and no column of the client's tables marks a quest's own spell (docs/design/designed-values.md)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@race_holds",
+          "ids": [36772],
+          "issue": "#3262",
+          "reason": "Designed: \"Ch511 - Disable\" (6 s) holds the rider for the countdown of Ravenok Racer; the race's script has the player cast it. Its row is aimed at the primary target, and no column of the client's tables says that it lands on the player who casts it (docs/design/designed-values.md)."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
@@ -2994,15 +3101,27 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_groups",
          "ids": [707], "issue": "#2936",
          "reason": "Stack groups kept per caster: Fatal Wounds (707, WildStar Logs show four Stalkers' copies ticking together) and Bolster (2410, whose cast prerequisite limits only its own caster)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_spells",
+         "ids": [77045], "issue": "#2911",
+         "reason": "Annihilation's Tier 8 mark (77045, group 1267) is kept per caster: its condition 40089 asks for the Medic's own mark (tooltip 514800, your Annihilation), so another Medic's field must not replace it. The other spells of the group are unchanged."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@tick_on_landing",
          "ids": [40935], "issue": "#2936",
          "reason": "Fatal Wounds' proxy 40935 deals its first tick as it lands (WildStar Logs; its row's delayTime is 0)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
-         "ids": [29487, 40784], "issue": "#1240",
-         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
+         "ids": [29487, 40784, 64892], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@own_burns",
+         "ids": [40706], "issue": "#3778",
+         "reason": "Powder Burns (40706), which the XAS Retrofitted Cannon's row 108602 puts on the player it fires, takes 5 % of that player's maximum health a second for 10 s; a retail recording shows its icon and its ticks. 41 spells have a Damage row with a tickTime aimed at their own caster, and no recording read so far shows another of them on a player, so the others still do no damage. A rule for all of them would replace the list."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pet_sparing_spells",
+         "ids": [47271], "issue": "#2911",
+         "reason": "Experiment X-89's Shattering Shockwave (47271) does the class pets that can be hurt, an Engineer's bots and an Esper's Geist, no damage: the patch notes of 2014-07-31 say that it no longer damages pets. No client row says so, so the Damage row leaves them out for the spells in this list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
          "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
          "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pulse_round_player_spells",
+         "ids": [35859], "issue": "#359",
+         "reason": "The pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider; no Spell4Telegraph row, AoE constraints 263: 90 degrees ahead, 8 m, 10 targets), takes its telegraph-flag targets round the rider. It hit nobody without it. A rule for every player self-cast with no telegraph and no point would remove the entry."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex", "match": "@melee_proxy_roots",
          "ids": [15997, 37482], "issue": "#618",
          "reason": "All nine build 16042 Smackdown ranks with melee base 37482 proxy their main hit through school-zero base 15997. Only this verified root-child pair inherits Melee Damage."},
@@ -3025,7 +3144,14 @@
           "match": "@shield_pierce_effects",
           "ids": [179055],
           "issue": "#2911",
-          "reason": "Bolt Caster's Tier 8 row for 30 to 70 Volatility is the only Damage row whose tooltip (489703) prints dataBits05, as the percentage of shields pierced. The other 768 nonzero rows, 706 of them 1.0, are not classified as pierce."
+          "reason": "Bolt Caster's Tier 8 row for 30 to 70 Volatility is the only Damage row whose tooltip (489703) prints dataBits05, as the percentage of shields pierced."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex",
+          "match": "@shield_pierce_bases",
+          "ids": [20686, 20688, 22175, 55352, 20728, 20729],
+          "issue": "#2911",
+          "reason": "Charged Shot's Tier 4 tooltip (506145) says that C1, C2 and C3 pierce the shield. The Damage rows of those stages, normal and surged (Spell4Thresholds), hold 1.0, 0.75 and 0.5 in dataBits05 from Tier 4 on (30 rows) and nothing below it. The other 738 nonzero rows, 696 of them 1.0, are not classified as pierce."
         }
       ],
       "next_experiment": "Compare per-row armor pierce (dataBits04) and its interaction with rating-based pierce against verified retail damage. Check final rounding separately.",
@@ -3191,7 +3317,7 @@
         },
         "dataBits05": {
           "name": "shield pierce",
-          "meaning": "A float share of the target's shields pierced, read for the one tooltip-confirmed Damage row (179055). The field's use in the other rows (1.0 in 706 of 769) and the retail formula are not established.",
+          "meaning": "A float share of the target's shields pierced, read for the tooltip-confirmed Damage rows: Bolt Caster's 179055 and Charged Shot's stages from Tier 4 on. The field's use in the other rows (1.0 in 696 of 738) and the retail formula are not established.",
           "status": "hypothesis",
           "hypotheses": [
             {
@@ -3199,10 +3325,11 @@
               "confidence": "medium",
               "evidence": [
                 "Tooltip 489703 prints it as the percentage of shields pierced",
+                "Tooltip 506145 says that Charged Shot's three stages pierce the shield from Tier 4 on; their rows hold the field from that rank on and not below it",
                 "Its neighbour dataBits04 is the armor pierce"
               ],
               "counter_evidence": [
-                "706 of 769 nonzero rows hold 1.0, and no tooltip prints the field for them."
+                "706 of 769 nonzero rows hold 1.0, and no tooltip prints the field for them (tooltip 506145 prints its amounts from the spell, not from this field)."
               ]
             }
           ],
@@ -3223,16 +3350,30 @@
             "BezgelorWorld.Spell.DamageCalculator.apply_shield/2"
           ],
           "tests": [
-            "apps/bezgelor_world/test/spell/bolt_caster_shield_pierce_test.exs"
+            "apps/bezgelor_world/test/spell/bolt_caster_shield_pierce_test.exs",
+            "apps/bezgelor_world/test/spell/charged_shot_shield_pierce_test.exs"
           ],
           "special_cases": [],
           "next_experiment": "Compare the shield and health parts of a retail Bolt Caster hit in the band with one outside it, then identify the meaning of the remaining fractional and 1.0 rows."
         },
         "dataBits06": {
           "name": "dataBits06",
-          "meaning": "Not established.",
-          "status": "unknown",
-          "hypotheses": [],
+          "meaning": "10000: the hit is always critical. The other ten values (1 to 28273, 31 rows) are not established.",
+          "status": "hypothesis",
+          "hypotheses": [
+            {
+              "statement": "The chance of a critical hit that the row itself brings, of 10000: a row with 10000 always crits.",
+              "confidence": "medium",
+              "evidence": [
+                "25 of the 26 rows with 10000 take 110 % or more of the target's maximum health, and their 24 spells are named for bursting it (Gib Death, Generic Target Gib, Road Kill)",
+                "The client bursts a body only for a killing blow that is critical and above 5 % of the maximum health (its check at 0x1405d7f3a, GameFormula 487)",
+                "Retail recordings of quest 7191 show all three grazers killed by 64892 burst, under 114855 to 144771 damage: 1.9 to 2.5 times 300 % of the grazer's health"
+              ],
+              "counter_evidence": [
+                "The other ten values (1 to 28273) do not read as such a chance, and nothing says what they are."
+              ]
+            }
+          ],
           "evidence": [
             {
               "kind": "data-correlation",
@@ -3240,10 +3381,14 @@
               "note": "57 of 29445 rows non-zero, 11 distinct values, 0 look like floats; top values: 10000 x26, 3 x16, 5 x3, 10 x3, 11 x2"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.DamageCalculator.calculate/4"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/damage_calculator_test.exs"
+          ],
           "special_cases": [],
-          "next_experiment": ""
+          "next_experiment": "Find a retail recording of a spell with one of the other values (71666, 48032) and count its critical hits."
         },
         "dataBits07": {
           "name": "dataBits07",
@@ -3444,7 +3589,15 @@
         "apps/bezgelor_world/test/semantics/effect_differential_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/transfusion.ex",
+          "match": "@heal_row",
+          "ids": [147773],
+          "issue": "#2911",
+          "reason": "Transfusion's heal is held by its caster persistence prerequisite 24396 (health at least 30%), which is the Medic's (tooltip 534308: \"while you have more than 30% health\"). It is asked of the Medic at each heal tick, not of the healed ally."
+        }
+      ],
       "next_experiment": "Read the 683 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
       "columns": {
         "dataBits00": {
@@ -3737,6 +3890,20 @@
           "ids": [137162, 137224, 137226, 217981, 219304, 221395],
           "issue": "#618",
           "reason": "Build 16042 tooltips 551308, 551343, 679906, 726693 and 739364 express these changes as a percentage bonus per stack. Add the bonus rather than compounding the multiplier."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
+          "match": "@support_power_rows",
+          "ids": [220114, 129904, 129905],
+          "issue": "#2911",
+          "reason": "The amount is the first parameter (type 13), a share of the caster's Support Power: the tank stance's Strikethrough (tooltip 733241) and Healing Salve Tier 8's Maximum Health (tooltip 508690 prints 129904's input0pct; 129905 is the same row of the surged cast). The other modifier rows with parameter 13 are not checked against their tooltips yet."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
+          "match": "@base_value_rows",
+          "ids": [86849, 142959, 142961, 142963, 142965, 142967, 142969, 142971, 142973],
+          "issue": "#2911",
+          "reason": "Stim Drone's Boost, Tier 0 to 8: the amount is the row's base value (Assault Power, Support Power and level parameters). Tooltips 324048 and 511251 to 511258 print it for the Maximum Health and for the heal beside it, whose row has the same parameters. The other modifier rows with these parameters are not checked against their tooltips yet."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
@@ -4269,6 +4436,7 @@
         "apps/bezgelor_world/test/combat/decimate_deflect_test.exs",
         "apps/bezgelor_world/test/combat/fissure_refund_test.exs",
         "apps/bezgelor_world/test/combat/multi_heal_dual_shock_test.exs",
+        "apps/bezgelor_world/test/combat/crisis_wave_multi_heal_test.exs",
         "apps/bezgelor_world/test/combat/affinity_heal_taken_test.exs",
         "apps/bezgelor_world/test/combat/telegraph_rows_test.exs",
         "apps/bezgelor_world/test/pvp/combat_state_zone_test.exs",
@@ -4312,8 +4480,8 @@
          "ids": [46707, 58450], "issue": "#708",
          "reason": "Filter only the always-present Warrior and Engineer On Start Glance listeners, leaving other effects eligible under the generic trigger."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@multi_heal_rows",
-         "ids": [141665, 141551], "issue": "#708",
-         "reason": "Direct Multi-Heals feed Dual Shock readiness and Armor Coating. Both require spell group 248; Dual Shock checks the active bar, and Armor Coating targets the healed unit."},
+         "ids": [141665, 141551, 97524], "issue": "#708",
+         "reason": "Direct Multi-Heals feed Dual Shock readiness and Armor Coating. Both require spell group 248; Dual Shock checks the active bar, and Armor Coating targets the healed unit. Crisis Wave's Tier 4 listener (97524, group 497: its own ranks) refunds an Actuator (#2588)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "defp enabled?(%{spell4_id: 70_634}",
          "ids": [70634, 179699], "issue": "#708",
          "reason": "Enable only the Stalker On Start listener for Decimate's incoming deflect cooldown reset."},
@@ -4375,8 +4543,8 @@
          "ids": [59033, 57346], "issue": "#2590",
          "reason": "Proc trigger 236 (the holder's cast was interrupted) is read for Concerted Effort and Payback; boss and trash rows stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@interrupted_foe_amps",
-         "ids": [61174], "issue": "#2590",
-         "reason": "Proc trigger 206 (interrupted a foe) is read for Shock & Awe, \"Interrupting or Stunning a foe\"."},
+         "ids": [61174, 75261], "issue": "#2590",
+         "reason": "Proc trigger 206 (interrupted a foe) is read for Shock & Awe, \"Interrupting or Stunning a foe\", and for the Esper's On Start row 194025, Tier 8 Incapacitate's \"If foes are casting, apply a Blind\" (#2911)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@stunned_foe_amps",
          "ids": [61174], "issue": "#2590",
          "reason": "Proc trigger 156 (stunned a foe) is read for Shock & Awe, \"Interrupting or Stunning a foe\"."},
@@ -4385,10 +4553,13 @@
          "reason": "Proc trigger 27 (a spell landed) is read on a hit for the three AMPs whose tooltip says \"landing a hit\" or \"landing a Finisher\"; the item specials and rune sets stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@counted_hit_amps",
          "ids": [57424, 57777], "issue": "#1203",
-         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for both twice; the two landings are one hit to them."},
+         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for each role; the two landings are one hit to them."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@heal_landed_amps",
          "ids": [41593, 57073, 58910, 58946, 58965, 60677], "issue": "#2590",
          "reason": "Proc trigger 27 is read on a direct heal or shield heal for the AMPs whose rows name heals only."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@purge_landed_procs",
+         "ids": [79746], "issue": "#2911",
+         "reason": "Proc trigger 27 is read on a purge that took a buff for Dematerialize's Tier 4 proc, \"Purging a buff builds 1 Actuator\" (text 512951), whose row names the purge (79747)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@damage_type_amps",
          "ids": [57178, 43211, 56609, 58962, 59148], "issue": "#2590",
          "reason": "Proc triggers 229 to 234 (dealt or took physical, technology or magic damage) are read for the five AMPs whose tooltips name the type."},
@@ -4399,11 +4570,11 @@
          "ids": [43207], "issue": "#2590",
          "reason": "Proc trigger 50 (took a critical direct hit) is read for Reflexive Actions, \"Taking critical damage restores ... Dash Token\"."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@shield_depleted_amps",
-         "ids": [57191, 82323, 82325], "issue": "#2590",
-         "reason": "Proc trigger 115 (a hit took the last shield) is read for the Esper's Feedback, \"When your shields become depleted\", and for the item specials Volatile Discharge and Protective Discharge an imbuement gives, \"When your shields are destroyed\" (texts 702684, 702687)."},
+         "ids": [57191, 82323, 82325, 83298], "issue": "#2590",
+         "reason": "Proc trigger 115 (a hit took the last shield) is read for the Esper's Feedback, \"When your shields become depleted\", for the item specials Volatile Discharge and Protective Discharge an imbuement gives, \"When your shields are destroyed\" (texts 702684, 702687), and for the Defense the Medic's Invigorating Shields gives, \"When your Shields are depleted, restore ... health\" (text 732584)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@actuators_consumed_amps",
-         "ids": [58882], "issue": "#2590",
-         "reason": "Proc trigger 103 (spent the class resource) is read for Core Damage, \"Consuming an Actuator grants an Empower\"."},
+         "ids": [58882, 58919], "issue": "#2590",
+         "reason": "Proc trigger 103 (spent the class resource) is read for Core Damage, \"Consuming an Actuator grants an Empower\", and Running on Empty, \"While at 0 Actuators ...\" (its row checks that none is left)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@killed_player_amps",
          "ids": [59014, 56655], "issue": "#2590",
          "reason": "Proc trigger 2 (killed a player) is read for Antigen Isolation and Headhunter, whose tooltips say so; the PvP item set stays off."},
@@ -4423,11 +4594,33 @@
          "ids": [98635, 98755, 136686, 137100, 222259, 222261, 222263, 222265, 222267], "issue": "#2590",
          "reason": "The Engineer's AMPs that act between 30 and 70 Volatility and Volatile Injection's Empower from tier 4 (#2911), on trigger 87, each under prerequisite 38897; a buff already on is not cast again."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_proxy_bases",
-         "ids": [28614, 22861, 179953, 70663], "issue": "#2588",
-         "reason": "Personal Defense Unit and Restrictor (Tier 8 row 179953 casting 70663) have caster-aimed proxies whose children aim at the primary target; for these bases the caster is passed on as that target."},
+         "ids": [28614, 22861, 179953, 70663, 21812], "issue": "#2588",
+         "reason": "Personal Defense Unit, Restrictor (Tier 8 row 179953 casting 70663) and Projected Spirit (21812, #2911) have caster-aimed proxies whose children aim at the primary target; for these bases the caster is passed on as that target."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@proxied_fields_at_caster",
+         "ids": [63010], "issue": "#2911",
+         "reason": "Locus of Power's field (87948, 88378, 88379), which the pressed 63009 proxies at the Esper, lies where they stand (text 766988); other proxied Aura spells with a positional unit are not shown to be placed fields."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aoe_targets.ex", "match": "@caster_areas",
+         "ids": [63010, 63239], "issue": "#2911",
+         "reason": "Locus of Power's field and its tier 8 collapse are for the casting Esper alone (texts 766988 and 768389; mechanics 69 and 29 count the caster); other areas keep their mechanic's disposition."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@once_per_cast_lines",
+         "ids": [22180], "issue": "#2911",
+         "reason": "Projected Spirit's line heal (36696 and its tiers) stays where the dash began, and one cast takes the Esper and each ally once, at most its 5 allies in all (text 292646, \"restoring ... health to yourself and\" its AoE target count of allies); no other live player spell has a Multiphase line on its caster cast with a dash."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@laid_fields",
+         "ids": [22866], "issue": "#2911",
+         "reason": "Restrictor's field (38287 and its ranks) is laid where the Medic stood before the blink, and its periodic Proxy row casts the Snare at the foes in it at each tick (text 306769, \"leave behind a field\"); other spells with a periodic Proxy are not shown to be fields laid this way."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@probe_fields",
+         "ids": [25601, 35779], "issue": "#2911",
+         "reason": "Field Probes' fields for allies (41404 and its tiers) and for foes (55046 and its tiers) cast Beacon and Wound at the units in them at each tick of their periodic Proxy rows for their 10 s (its tooltip, \"Create a field\"); other fields with a periodic Proxy still tick on the units they took at the cast."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@shows_its_wait",
+         "ids": [28343],
+         "issue": "#3742",
+         "reason": "The Covert-A-Tron waits half a second for its Proxy row on the player, and three recordings have the spell's icon over the player's health for about that long; the Go lists the row with that time. Other spells with a delayed Proxy on their caster are not shown to have it."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex", "match": "@self_links",
          "ids": [60002, 70662], "issue": "#2588",
          "reason": "Triage Tier 8 (60002) grants the Efficiency of 70662 per its tier text; no live row casts 70662 (only the deprecated 76734 does), so it is cast with the caster as its target (designed)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex", "match": "@self_tier_links",
+         "ids": [35468, 49855], "issue": "#2911",
+         "reason": "Jolt (Spell4Base 35468) grants the Threaten of 49855 from displayed Tier 4 up per its tier text (516913); no live row casts 49855 for it, so it is cast with the caster as its target (designed)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_proxy_rows",
          "ids": [209364, 209365, 79535, 180595, 180596, 180597, 180598, 180599, 70756], "issue": "#2588",
          "reason": "Mending Probes - T8 Proxy (79535) rows aim at the primary target; when the saved holder is the casting Medic the proxies pass the caster on as their target, so Recently Saved and the detonation land. The rows of Mending Probes - Detonate Holder (70756), which Flash casts at each holder, do the same for the Medic's own probes (#2911)."},
@@ -4444,8 +4637,8 @@
          "ids": [147326, 58932], "issue": "#2783",
          "reason": "The Medic AMP Emergency (58932) aims its Proc row at the allies of one cast made when the AMP goes on, so nobody who came later had it. The row stays on the Medic and the zone keeps its proc on the allies within 15 m, as the tooltip says; the other lasting Proc rows aimed at telegraph targets are not AMPs'."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex", "match": "@attack_intervals",
-         "ids": [41906], "issue": "#3069",
-         "reason": "The Figment's attack 41906 lands once a second, which only its AMP's tooltip (text 364188, row 94422 \"per second\") says; no table holds the interval."},
+         "ids": [41906, 34521, 34429, 35503, 49983], "issue": "#3069",
+         "reason": "The Figment's attack 41906 lands once a second, which only its AMP's tooltip (text 364188, row 94422 \"per second\") says; no table holds the interval. The Engineer's bots attack as often as their summons' tooltips say (#2911): Artillerybot 34521 and Diminisherbot 34429 every 2 s, Bruiserbot 35503 twice every 2 s (dataBits03 of its SummonPet row), Repairbot 49983 every 3 s."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@took_heal_rows",
          "ids": [212306, 80247], "issue": "#2911",
          "reason": "Proc trigger 21 (a heal taken) is also read for the Wound of Ripsaw's Tier 8 (80247), whose tooltip (text 569376) damages a foe that heals the Wounded foe, once every 3 s for each Wounded foe."},
@@ -6156,9 +6349,25 @@
         "apps/bezgelor_world/test/spell/forced_action_test.exs",
         "apps/bezgelor_world/test/combat/sentinel_deflect_test.exs",
         "apps/bezgelor_world/test/combat/rive_guaranteed_crit_test.exs",
+        "apps/bezgelor_world/test/combat/amp_surgical_test.exs",
+        "apps/bezgelor_world/test/combat/fusion_probe_marker_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
+          "match": "@fusion_probe_rows",
+          "ids": [231975, 231980],
+          "issue": "#2911",
+          "reason": "Build 16042 text 769874: Crisis Wave and Flash have a 100% chance to critically heal while the Medic has an active Fusion Probe. dataBits04 2 and dataBits05 name the spell groups 780 and 781. No cast uses the marker up (dataBits01 is 999)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
+          "match": "@surgical_rows",
+          "ids": [212457, 212458],
+          "issue": "#2911",
+          "reason": "Build 16042 text 533151: Gamma Rays and Triage have a 100% chance to critically hit while Surgical's Empower lasts (2 s). dataBits04 2 and dataBits05 name the spell groups 745 and 746. No cast uses the buff up (dataBits01 is 100)."
+        },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
           "match": "146_910",
@@ -6506,10 +6715,34 @@
           77240,
           21650,
           21677,
-          77226
+          77226,
+          19028,
+          55281,
+          19778,
+          79695,
+          25579,
+          41385,
+          47793,
+          79737,
+          25735,
+          79746,
+          26061,
+          79268
          ],
           "issue": "#2911",
-          "reason": "Arcane Missiles, Rapid Fire and True Shot put on the Tier 4 and Tier 8 passives that no client row casts; a rule would need the client's link from an ability's tier to its passive"
+          "reason": "Arcane Missiles, Rapid Fire, True Shot, Meditate, Crisis Wave, Collider, Dematerialize and Quantum Cascade put on the Tier 4 and Tier 8 passives that no client row of theirs casts, and Whirlwind (19778) its Swiftness (79695) at every tier (texts 251682, 452850 to 452860); a rule would need the client's link from an ability's tier to its passive"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@while_channeling",
+          "ids": [
+            55281,
+            79268,
+            42872,
+            79695
+          ],
+          "issue": "#2911",
+          "reason": "Meditate's Tier 4 damage reduction (55281) lasts 5 s but ends with the channel, which only its tooltips say (\"Damage taken while channeling\"); the Spellslinger's passives outlast their casts, so the rule needs the spell named. Its own caster persistence (43670: type 191 equal to 0, casting nothing) is not asked, as it fails for the whole channel. Quantum Cascade's Tier 8 Empower (79268, until removed) ends with its channel too, as its tooltip says (514901, \"while channeling\"), and so do Tier 8 Frenzy's Defense (42872, until removed; 514857) and Whirlwind's Swiftness (79695, 3 s against a channel of 2.5 s)"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6546,10 +6779,16 @@
           "match": "@links",
           "ids": [
             26468,
-            25951
+            25951,
+            16336,
+            42568,
+            63021,
+            88570,
+            63022,
+            88590
           ],
           "issue": "#238",
-          "reason": "Pulse Blast and Volatile Injection cast spells only their tooltips name (42148, 78061); a rule casting a tooltip's unreachable effects would replace the list"
+          "reason": "Pulse Blast, Volatile Injection and Triage cast spells only their tooltips name (42148, 78061, 42568); a rule casting a tooltip's unreachable effects would replace the list. Fusion Probe's launch (63021) casts its marker (88570) and its detonation (63022) the marker's removal (88590), which its rows' prerequisites (44532, 44533) ask for and no client row casts (#2911); a rule would need the client's link between them"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6567,10 +6806,11 @@
           "match": "@conditional_links",
           "ids": [
             19031,
+            63025,
             87530
           ],
           "issue": "#2911",
-          "reason": "Bolster (19031) casts the Psi Point (87530) its tooltips promise with the greater Support Power, when 87530's own cast prerequisite (43986) holds; no client row casts it, so a rule would need the client's link"
+          "reason": "Bolster (19031) and Epiphany's heal (63025) cast the Psi Point (87530) their tooltips promise, when 87530's own cast prerequisite (43986: the greater Support Power, in combat) holds; no client row casts it, so a rule would need the client's link"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6586,15 +6826,30 @@
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@tier_links",
           "ids": [
+            20325,
+            79822,
             23959,
             31034,
             83946,
             78232,
             26010,
-            70508
+            70508,
+            25739,
+            77128,
+            34372,
+            70075,
+            34347,
+            70549,
+            18309,
+            18310,
+            18311,
+            55309,
+            77319,
+            27143,
+            56076
           ],
           "issue": "#2911",
-          "reason": "Regenerative Pulse (23959, surged 31034) opens its cooldown window (83946) from Tier 4 and grants Spell Power (78232) at Tier 8. Disruptive Module (26010) grants Shield Mitigation (70508) from Tier 4. Only tier texts 506197, 506198 and 491707 link the abilities to these spells."
+          "reason": "Gate (20325) grants Swiftness (79822) from Tier 4. Mortar Strike (25739) casts 77128 from Tier 4. Regenerative Pulse (23959, surged 31034) opens its cooldown window (83946) from Tier 4 and grants Spell Power (78232) at Tier 8. Disruptive Module (26010) grants Shield Mitigation (70508) from Tier 4. Void Pact (34372) halves Assault and Support cooldowns (70075) from Tier 4. Thresher (34347) halves its own next Volatility costs (70549) from Tier 4. The four hits of Relentless Strikes (18309, 18310, 18311, 55309) cast the counter (77319) of its Tier 8 Kinetic Boost. The Diminisherbot's Strobe - Base (27143) casts its pull (56076) at Tier 8. Only tier texts 506206, 491672, 506197, 506198, 491707, 508353, 491714, 509188 and 491783 link the abilities to these spells."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6637,6 +6892,26 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@end_links",
+          "ids": [
+            49493,
+            58814
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Flash Freeze's Root (49493) casts its Snare (58814) at the foe when it ends, by its time or early, which only the tier's text (506217) says; no client row casts it, so a rule would need the client's link between the two"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@after_move_channel",
+          "ids": [
+            47609,
+            21308
+          ],
+          "issue": "#2911",
+          "reason": "Shield Boost's move (47609) casts the channel that restores the shield (21308) in its own tier, from where the Repairbot then stands; only the tooltips (284889, 490474-490481) name the channel, no client row casts it"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@absorb_end_links",
           "ids": [
             57044,
@@ -6657,6 +6932,18 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@kill_links",
+          "ids": [
+            59362,
+            59371,
+            59380,
+            59421
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Impale (59362) casts its Suit Power (59421) when one of its damage spells (59371, 59380) kills a foe, once for each press; only its tier text (510648) says so and no client row casts 59421, so a rule would need the client's link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@channel_end_buffs",
           "ids": [
             32921,
@@ -6664,6 +6951,31 @@
           ],
           "issue": "#2050",
           "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full or the player ends it early, which only its tooltips say (463323, 514962-514976); no row casts it"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@hit_links",
+          "ids": [
+            27668,
+            27669,
+            52216,
+            52217,
+            38940,
+            23700,
+            42872
+          ],
+          "issue": "#2911",
+          "reason": "A landed hit of Quick Draw's damage spells (27668, 27669, 52216, 52217) casts its Swiftness (38940) from Tier 4, and one of Frenzy's (23700) its Defense (42872) at Tier 8 (text 514857). Only their tooltips say so and no reachable client row casts either, so a rule would need the client's link from an ability's tier to its buff"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@channel_hit_buffs",
+          "ids": [
+            59832,
+            42872
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Frenzy's Defense (42872) has no duration of its own and its tooltip (514857) gives it \"while channeling\", so it is taken off when the channel (59832) ends; no client row links the two"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
@@ -6682,6 +6994,16 @@
           ],
           "issue": "#238",
           "reason": "False Retreat's Return (Spell4Base 23592) aims its one Proxy row at the caster's own marker, the creature its first press summons (designed; player reports 672, 1715); no table links the Return to the marker, so a rule would need the client's own link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@unused_tap_links",
+          "ids": [
+            23587,
+            70718
+          ],
+          "issue": "#2911",
+          "reason": "False Retreat (Spell4Base 23587) casts \"False Retreat - T4 Cooldown\" (70718) from displayed Tier 4 up when its second press goes unused, which only the tier's text (515284) says; no client row casts it, so a rule would need the client's link between the two"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6716,6 +7038,28 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@casings",
+          "ids": [
+            63078,
+            88041,
+            63193,
+            88308
+          ],
+          "issue": "#2911",
+          "reason": "Magnum (Spell4Base 63078, surged 63193) throws its void casing, Magnum - Recharge (88041, surged 88308), which only its tooltip (767524) says; no client row casts it, so a rule would need the client's link between the two (designed)"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@casing_bases",
+          "ids": [
+            63079,
+            63194
+          ],
+          "issue": "#2911",
+          "reason": "The Spell4Bases of Magnum's void casing (88041, surged 88308): its cast time is the casing's flight, so it is no cast of the shooter's to interrupt and their own dash does not stop it, and its AoE prerequisite (44293) is read although a player casts it (designed); no column read tells a flight from a cast"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@unaimed",
           "ids": [
             26865,
@@ -6733,6 +7077,16 @@
           ],
           "issue": "#238",
           "reason": "The two of `@bot_commands` whose command is cast at the unit the button took, Blitz (21192) and Barrage (34051), as tooltips 281281 and 465895 say; Strobe's stays on the caster"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@field_channels",
+          "ids": [
+            32710,
+            20559
+          ],
+          "issue": "#238",
+          "reason": "Barrage's channel (32710) is cast at the invisible unit its hit (20559, the same tier) names in creature2IdPositionalAoe, placed where the target stands, so the area stays there; only the tooltip (465895) names the two spells together, no client row links the channel to the hit"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6843,6 +7197,41 @@
           "match": "@area_rows",
           "issue": "#2911",
           "reason": "Mental Boon's 45 area rows (76609, 76778 to 76781, 133538 to 133577) have no tickTime and their spell in dataBits01 alone; the tooltip and the spells' labels settle what they cast. 136 other rows have that shape, and a rule for all of them would need evidence for theirs."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/annihilation.ex",
+          "match": "@mark_row",
+          "ids": [228840],
+          "issue": "#2911",
+          "reason": "Annihilation's Tier 8 field (60071) marks the foes it hits with 77045, named in dataBits01 alone of a Proxy row without a tickTime. The Tier 8 damage asks for that mark (prerequisite 40089) and no other row casts it, which settles this row; the other rows of the shape have no such evidence yet."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/transfusion.ex",
+          "match": "@area_spell",
+          "ids": [77769, 203516],
+          "issue": "#2911",
+          "reason": "Transfusion's area spell has no telegraph and an AoE angle of 0, and its one place is for \"a party member within 15m who has less than 80% health\" (tooltip 534308): it is the circle round the Medic, and the row's target prerequisite and the group are asked before the place is given."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [29287],
+          "issue": "#303",
+          "reason": "Living Fireball's hit (Siege of Tempest Refuge) never waits for its Proxy row's delayTime of 3 s: it has no telegraph of its own and hits the marked player wherever they stand. Not needed if the hit is shown to miss who has left the drawn circle."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [75610],
+          "issue": "#303",
+          "reason": "Laveka's Absorb Healing End Bomb (Redmoon Terror) never waits for its Proxy row's delayTime of 10 s: the text of its debuff 75608 (749242) says it comes only if the debuff is not removed in that time, and the server has no healing absorption (effect type 144) to remove it by. Not needed once it has."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@at_once_by_name",
+          "ids": [48608],
+          "issue": "#303",
+          "reason": "The Operants' Chest Burst (Initialization Core Y-83) never waits for its Proxy row's delayTime of 40 s: the encounter's script times the burst at 40 s itself and calls it off for a player who was cleansed. Not needed once the script leaves the burst to the spell."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -7081,19 +7470,33 @@
           "next_experiment": ""
         },
         "dataBits09": {
-          "name": "dataBits09",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "stacks",
+          "meaning": "The stacks the proxied spell's lasting effects land with, up to its stack group's cap; 0 and 1 are one.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 26",
               "note": "59 of 16929 rows non-zero, 6 distinct values, 0 look like floats; top values: 1 x44, 3 x9, 5 x2, 25 x2, 2 x1"
+            },
+            {
+              "kind": "client-table",
+              "source": "en-US ability tooltips (texts.json)",
+              "note": "The nine rows with 3 are Steadfast's, one a tier, and cast Evasion (87860, stack cap 14): text 451998 grants as many stacks of 87860. Its second row, with 1, asks for the Furor rune set, which \"builds an additional $(spell=82535.lasdata09) stack\" (text 708866)"
+            },
+            {
+              "kind": "data-correlation",
+              "source": "Spell4Effects.tbl, Spell4.tbl, Spell4StackGroup.tbl",
+              "note": "Rows above 1 whose spell puts on a stacking aura stay within its cap: 84321 \"Stacking Debuff\" 5 of 20, 85643 \"Astral Shield - Stacking Buff\" 25 of 30. The other three (70704, 87714, 87779) cast spells without one"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.Caster (proxied_spell)"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/proxy_stack_count_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         }
@@ -7886,7 +8289,7 @@
     },
     "33": {
       "name": "DistributedDamage",
-      "meaning": "Damage shared among the targets hit (by name); its value uses the client's formula with dataBits00/01. Our caster deals it as a Damage split evenly between the units the row hits (designed split).",
+      "meaning": "Damage shared among the targets hit (by name); its value uses the client's formula with dataBits00/01. Our caster deals it as a Damage split evenly between the units the row hits (designed split), each up to the share in dataBits03.",
       "status": "probable",
       "hypotheses": [],
       "evidence": [
@@ -8003,9 +8406,9 @@
           "next_experiment": ""
         },
         "dataBits03": {
-          "name": "dataBits03",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "target_cap",
+          "meaning": "The most of the row's total damage one target takes, a float share (0.7 = 70%). Our caster deals each unit the smaller of an even share and this; 1.0 and more caps nothing. Whether the values of 25.0 to 100.0 are percentages is not established.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -8017,10 +8420,19 @@
               "kind": "client-table",
               "source": "en-US ability tooltips (texts.json) referencing this column with $(eff=N.dataNN<suffix>), evaluated by the client's token evaluator FUN_1404de8d0",
               "note": "4 tooltip references (pct 4). pct = a float printed x100 as a percentage. text 569619 (effect 221158): \"When you attack, you have a $(eff=177297.data02pct) chance to deal an additional $(eff=221158.input0pct) physical damage distributed to $(spell=83670.\""
+            },
+            {
+              "kind": "client-table",
+              "source": "en-US ability tooltips (texts.json)",
+              "note": "All 4 references print it as the cap: \"each target will take no more than $(eff=230673.data03pct) of the total damage\" (Tier 8 Rive, 0.7) and, three times, \"Each foe can only take up to $(eff=221158.data03pct) of the total damage\" (0.2)"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.Caster.dispatch_effect/6"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/distributed_damage_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
@@ -8454,6 +8866,15 @@
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@forms",
+            "ids": [
+              33217
+            ],
+            "issue": "#3918",
+            "reason": "The Spirit Vind (Creature2 33217, CreationTypeEnum 3, UnitVehicle 417) of Sylvan Test of Spirit is ridden with ActionBarShortcutSet 333, which its form's spell 36424 names, in the vehicle slot; recordings show the bar in the class bar's place and \"You're dismounted\" at the end."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@vehicle_bars",
             "ids": [
               22404
@@ -8478,6 +8899,16 @@
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@held_vehicles",
+            "ids": [
+              33486,
+              36772
+            ],
+            "issue": "#3262",
+            "reason": "Runt, the ravenok of Ravenok Racer, and the spell that holds its rider for the countdown: the client moves the ravenok, so the hold and the rider's speed are sent for it too. No client table joins the two (docs/design/designed-values.md)."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@flying_vehicles",
             "ids": [
               54444,
@@ -8489,13 +8920,34 @@
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@closed_taxis",
+            "ids": [
+              27757
+            ],
+            "issue": "#3901",
+            "reason": "The starship of Light the Sky (6181, 6518), a taxi whose rider sits unseen in it: the packets of its rockets name the ship. No client table says whether a taxi's rider is seen."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@fighting_vehicles",
             "ids": [
               38378,
-              40233
+              40233,
+              24340,
+              46129
             ],
             "issue": "#963",
-            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) take the hits meant for their pilot, as recordings of both quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+            "reason": "The Flank Tanks of Gates of Fire (7664, 8054) and the hoverbikes of Road Kill (5535, 5722; #3729) take the hits meant for their pilot, as recordings of the quests show, and fight with the stats of their Creature2 rows, which is derived; no client table says either of a vehicle."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@rented_vehicles",
+            "ids": [
+              24340,
+              46129
+            ],
+            "issue": "#3729",
+            "reason": "The hoverbikes of Road Kill (5535, 5722) can be left by the exit on their bar, are gone without a wreck when their health is, and leave their parking place empty, as recordings of both quests show; no client table tells them from the Flank Tanks, which do none of it."
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
@@ -9475,7 +9927,18 @@
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@pet_openers",
+          "ids": [
+            55895,
+            36737
+          ],
+          "issue": "#2911",
+          "reason": "The Geist that Tier 8 (55895) summons casts Enrage (36737, row 85699, mode 1) at its owner as it appears and takes 75% of the owner's threat; only the tier's text (508581) names the row, no client row casts the spell, so a rule would need the client's link from a summon to its pet's opening spell"
+        }
+      ],
       "next_experiment": "Implement with the threat table (Code Red).",
       "columns": {
         "dataBits00": {
@@ -12912,9 +13375,9 @@
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@round_player_spells",
-          "ids": [32900],
+          "ids": [32900, 42792],
           "issue": "#3209",
-          "reason": "Derived: Detonate's area (constraints 169) lies round the player who presses it, whatever they have targeted."
+          "reason": "Derived: the area of Detonate (constraints 169) and of the tool of quest 8214 lies round the player who presses it, whatever they have targeted."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
@@ -16755,19 +17218,28 @@
           "next_experiment": ""
         },
         "dataBits04": {
-          "name": "dataBits04",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "name": "reboot",
+          "meaning": "1: the shield reboots, whatever the row restores: its recharge starts without waiting for ShieldRebootTime.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 118",
               "note": "21 of 262 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x21"
+            },
+            {
+              "kind": "client-table",
+              "source": "en-US ability tooltips (texts.json) of the spells of rows 231544 and 124320",
+              "note": "Row 231544 (Analyze Weakness Tier 4) has no other data: \"Killing a marked target heals you ... and reboots your shield.\" Text 472929 (effect 124320): \"Restore $(eff=124320.input0) shield every $(eff=124320.ticktimeMS)s for $(eff=124320.durationMS)s and reboot your Shield.\" The texts found for some of the 19 other rows with the flag do not mention a reboot. That a reboot ends the wait and restores nothing by itself is our reading."
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.SupportEffects.shield_heal_actions/5"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/combat/shield_reboot_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
@@ -18723,9 +19195,16 @@
     },
     "146": {
       "name": "ActivateSpellCooldown",
-      "meaning": "Named ActivateSpellCooldown by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
-      "hypotheses": [],
+      "meaning": "Starts the cooldown of the caster's ability dataBits01 (a Spell4Base), as a press of it does.",
+      "status": "hypothesis",
+      "hypotheses": [
+        {
+          "statement": "The row starts the named ability's cooldown: the enum name, and its one row (231973 of 88590 \"Fusion Probe - Remove Fluff\"), which names Fusion Probe (63410) as the first press's ModifySpellCooldown row 231891 does (dataBits00 0, dataBits01 63410) when it cuts that cooldown to 1 s for the second press. Without it a probe that detonates by itself leaves the ability with no cooldown, against its tooltip.",
+          "confidence": "medium",
+          "evidence": [],
+          "counter_evidence": []
+        }
+      ],
       "evidence": [
         {
           "kind": "client-decompile",
@@ -18744,12 +19223,15 @@
           "note": "1 rows in 1 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorWorld.Spell.SupportEffects (ActivateSpellCooldown)"
+      ],
       "tests": [
+        "apps/bezgelor_world/test/spell/fusion_probe_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 1 spells.",
+      "next_experiment": "Find the client code that reads the type (the effect factory 0x140718120, case 0x92), or a retail capture of its spell 88590; read dataBits02 (1).",
       "columns": {
         "dataBits01": {
           "name": "dataBits01",
@@ -19066,6 +19548,7 @@
       "apps/bezgelor_world/lib/bezgelor_world/spell/interrupt_armor.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/effect_coverage.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+      "apps/bezgelor_world/lib/bezgelor_world/spell/travelling_field.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",
       "apps/bezgelor_world/lib/bezgelor_world/spell/cast_method.ex",
       "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex",

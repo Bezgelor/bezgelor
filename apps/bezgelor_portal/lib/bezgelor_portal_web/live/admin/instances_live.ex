@@ -4,7 +4,7 @@ defmodule BezgelorPortalWeb.Admin.InstancesLive do
 
   - every zone instance (open worlds are instance 1; instanced worlds have one
     per group or player), its players and creatures, the players in one, and
-    kicking a player;
+    kicking a player with `server.kick_players`;
   - the instanced maps (F4, `BezgelorWorld.Instances`): per world, each
     instance's kind, difficulty, owner (the group and its leader, or the
     player: the map lock), the players inside, the characters saved to it
@@ -13,7 +13,8 @@ defmodule BezgelorPortalWeb.Admin.InstancesLive do
   - sending an online player into an instance (its group's or its own, or a
     given instance) with `characters.teleport`.
 
-  Resets and teleports are written to the audit log (`instance.reset`,
+  Each action's key is checked on the server for every event (`BezgelorPortalWeb.AdminEvents`).
+  Kicks, resets and teleports are written to the audit log (`server.kick_player`, `instance.reset`,
   `instance.teleport_player`). A character's lockouts are on its page
   (`CharacterInstancesComponent`).
   """
@@ -243,6 +244,7 @@ defmodule BezgelorPortalWeb.Admin.InstancesLive do
                 <td>{p.account_id}</td>
                 <td>
                   <button
+                    :if={"server.kick_players" in @permissions}
                     class="btn btn-ghost btn-xs text-error"
                     phx-click="kick"
                     phx-value-account={p.account_id}

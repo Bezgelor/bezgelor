@@ -15,7 +15,9 @@ defmodule BezgelorWorld.Loot.Seed do
       (`member_index` is the member's place in the party, ordered by unit id);
     * `{:decide, creature_id, item_id}`: the draw that breaks a tied roll;
     * `{:event_reward, public_event_id, class_id}` and `{:challenge_reward, challenge_id, class_id}`:
-      the gear of a reward (`BezgelorWorld.PublicEvent.Rewards.loot/5`).
+      the gear of a reward (`BezgelorWorld.PublicEvent.Rewards.loot/5`);
+    * `{:event_decor, public_event_id, class_id}` and `{:challenge_decor, challenge_id, class_id}`:
+      its housing decor (`BezgelorWorld.Loot.DecorFinds`).
 
   The seed can be set only in a build made with `MIX_ENV=test`, as `BezgelorCore.TimeScale` is:
   `@test_build` is evaluated when this module is compiled, and in every other build `seed/0` is nil

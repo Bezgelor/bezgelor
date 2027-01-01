@@ -66,6 +66,10 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   its kin), records of kind "trampoline", launch any player who steps on
   one with the spell of their record. They work whether or not the Maintenance Platform Control
   (61394) beside the first was used (designed-values.md, "The vista and challenge trampolines").
+  So do the Primal Air Vortices of the Bloodtalon Perch in Deradune (25225), whose spell (31082) aims
+  at the units in its circle: the rider is the one in it (`Spell.Caster`, "The Primal Air Vortices").
+  None of them launches a player who is still on the loading screen (`Zone.Arrival`) or whom a taxi or a
+  vehicle carries, whose ride moves them.
 
   **Mushrooms.** The Airshrooms of Wilderrun (28047, 28417) and the Jumpshrooms (37703, 37681, 51462, 70184) are one
   mushroom (display 26872): a player who lands on the middle of the cap is thrown up by the spell of the mushroom's own
@@ -120,7 +124,13 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     * the Fireflies of Nature's Nightlight (30974, quest 6680): a player who jumps through a swarm
       casts Firefly Flourish (35740) at it (`targets_unit`). The spell's own rows give the player 15 s
       of JumpHeight and MoveSpeedMultiplier (not a hoverboard rider, prerequisite 38811) and take the swarm away 250 ms later (DespawnUnit on the
-      target); `activates` counts the swarm for the quest and for the challenge Chasing Fireflies (493).
+      target); `activates` counts the swarm for the quest and for the challenge Chasing Fireflies (493);
+    * the Pure Loftite Crystals of Shardspire Canyon (35884, A Purer Form 7434 and Upstairs Management 7432):
+      a crystal gives the high jump of its own spell (39926, 30 s), counts, breaks and goes, quest or no quest.
+      Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`).
+
+  A unit that both counts and goes (`activates` and `despawn`) is a thing to pick up, not a creature
+  (`pickup?/1`): it cannot be attacked and is sent at its captured height (`Zone.SceneProps.mark/2`).
   """
 
   require Logger
@@ -129,7 +139,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
-  alias BezgelorWorld.Zone.{Creatures, Discoveries, PlayerChallenges}
+  alias BezgelorWorld.Zone.{Arrival, Creatures, Discoveries, PlayerChallenges}
 
   # The shortest interval between two casts of one pad on one player, for a
   # spell whose own effects name no duration (the holoring's tier proxy).
@@ -165,6 +175,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           prerequisite_id: non_neg_integer() | nil,
           center_height: float(),
           activates: boolean(),
+          call_id: non_neg_integer() | nil,
           targets_unit: boolean(),
           jump_to: non_neg_integer() | nil
         }
@@ -263,6 +274,14 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       :error -> nil
     end
   end
+
+  @doc "Is `creature_id` a unit a player takes by touching it: its record both counts it and removes it?"
+  @spec pickup?(non_neg_integer()) :: boolean()
+  def pickup?(creature_id), do: match?(%{activates: true, despawn: true}, record(creature_id))
+
+  @doc "The communicator calls (CommunicatorMessages ids) that the touch of a unit rings (`call_id`)."
+  @spec calls() :: [non_neg_integer()]
+  def calls, do: for(%{call_id: id} <- Store.list_speed_pads(), is_integer(id), do: id)
 
   @doc "Is `spell4_id` the spell of some pad's record (`spells_at` included)?"
   @spec pad_spell?(non_neg_integer() | nil) :: boolean()
@@ -509,12 +528,25 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     for pad <- pads,
         Map.get(pad, :on_foot, false) or Map.get(info, :mount) != nil,
         open?(state, pad),
+        launches?(pad, info),
         path_matches?(Map.get(pad, :path), info),
         meets?(Map.get(pad, :prerequisite_id), state, guid, info),
         located = located(state, pad, now),
         located != nil,
         do: located
   end
+
+  @doc """
+  May `pad` fire for the player of `info`, by where they are: a trampoline launches neither one who is still
+  arriving nor one whom a taxi or a vehicle carries. Every other kind fires as before.
+  """
+  @spec launches?(map(), map()) :: boolean()
+  def launches?(%{kind: "trampoline"}, info) do
+    not Arrival.arriving?(info) and Map.get(info, :taxi) == nil and
+      Map.get(info, :vehicle) == nil
+  end
+
+  def launches?(_pad, _info), do: true
 
   # The record's `prerequisite_id`, read from the player's quests and challenges.
   defp meets?(nil, _state, _guid, _info), do: true
@@ -672,6 +704,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         prerequisite_id: Map.get(record, :prerequisite_id),
         center_height: height,
         activates: Map.get(record, :activates) == true,
+        call_id: Map.get(record, :call_id),
         targets_unit: Map.get(record, :targets_unit) == true,
         jump_to: nil
       }

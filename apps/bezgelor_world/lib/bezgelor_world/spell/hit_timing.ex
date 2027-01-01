@@ -4,8 +4,8 @@ defmodule BezgelorWorld.Spell.HitTiming do
   results it times (0x1405d77a0).
 
   On ServerSpellGo the client shows a Damage, Heal, DistanceDependentDamage, DistributedDamage,
-  HealShields or DamageShields result after a delay (the EffectInfo DelayTime, which we send as
-  0, plus its own part):
+  HealShields or DamageShields result after a delay (the EffectInfo DelayTime, in which we send how
+  much later than the Go the row is due, `Spell.Caster` `target_infos/5`, plus its own part):
 
     * a Spell4Effects row with flags 0x1 waits for the spell's first missile
       (`BezgelorWorld.Spell.Missile`), and, when that missile has a `modelEventIdDelayedBy`, for
@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Spell.HitTiming do
         nil
 
       Bitwise.band(Map.get(effect, :flags, 0) || 0, @flag_missile) != 0 ->
-        missile_timing(Missile.timing(effect, spell4), spell4, caster_unit)
+        effect |> Missile.timing(spell4) |> served_by(spell4, caster_unit) |> missile_timing(spell4, caster_unit)
 
       true ->
         case animation_ms(spell4, caster_unit, @hit_event) do
@@ -92,6 +92,16 @@ defmodule BezgelorWorld.Spell.HitTiming do
       %{} = missile -> missile
       nil -> nil
       _ -> Store.spell4_timing_missile(spell4_id)
+    end
+  end
+
+  # A rocket of the vehicle its caster sits in (`Missile.vehicle_speed/2`).
+  defp served_by(nil, _spell4, _caster_unit), do: nil
+
+  defp served_by(missile, spell4, caster_unit) do
+    case Missile.vehicle_speed(caster_unit, Map.get(spell4, :id, 0)) do
+      nil -> missile
+      speed -> Map.merge(missile, %{speedMps: speed, homing: true})
     end
   end
 

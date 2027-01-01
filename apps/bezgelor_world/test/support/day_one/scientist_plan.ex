@@ -97,7 +97,7 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
         do: {creature, length(Map.get(spawns, creature, []))}
   end
 
-  @doc "How the mission's targets were found: the archive, `derived`, or `guess (name holds 'X')`."
+  @doc "How the mission's targets were found: the archive, `derived`, `derived (list by hand)`, or `guess (name holds 'X')`."
   @spec basis(map()) :: String.t()
   def basis(%{id: id}), do: PathData.scan_basis(id) || "unknown"
 

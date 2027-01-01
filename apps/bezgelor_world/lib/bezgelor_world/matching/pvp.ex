@@ -40,6 +40,9 @@ defmodule BezgelorWorld.Matching.Pvp do
   inside for `Pvp.Rules.forfeit_grace_ms/0`, forfeits. A player who leaves a match
   that is under way is a **deserter**: closed out of the battleground queue for
   `Pvp.Rules.deserter_ms/0` and told the time (ServerMatchingPenaltyUpdated).
+  An open arena is practice and has no deserters (`Pvp.Rules.deserter_penalty?/1`), and one
+  that ends by forfeit before the fight or early in it gives no reward (`Pvp.Rules.pays?/3`);
+  the zone is told so with the end (`{:finish, winner, reason, :unpaid}`).
   """
 
   alias BezgelorWorld.Matching.{Core, Messages, Rules}
@@ -74,6 +77,7 @@ defmodule BezgelorWorld.Matching.Pvp do
       expiring_at: nil,
       winner: nil,
       reason: nil,
+      pays?: true,
       empty_since: %{0 => nil, 1 => nil},
       stats: %{},
       announced?: false,
@@ -164,7 +168,19 @@ defmodule BezgelorWorld.Matching.Pvp do
     if match.pvp.state == :finished or match.status != :in_progress do
       {state, []}
     else
-      pvp = %{match.pvp | state: :finished, since: now, ends_at: nil, winner: winner, reason: reason}
+      # (`started_at` is when the fight began: the preparation does not count)
+      fought_ms = match.pvp.started_at && now - match.pvp.started_at
+      pays? = PvpRules.pays?(match.match_type, reason, fought_ms)
+
+      pvp = %{
+        match.pvp
+        | state: :finished,
+          since: now,
+          ends_at: nil,
+          winner: winner,
+          reason: reason,
+          pays?: pays?
+      }
 
       match = %{
         match
@@ -178,12 +194,15 @@ defmodule BezgelorWorld.Matching.Pvp do
       state = put(state, match)
       cids = Map.keys(match.members)
 
+      ended =
+        if pays?, do: {:finish, winner, reason}, else: {:finish, winner, reason, :unpaid}
+
       # The announcement (state, result, MatchFinished) waits for the zone's report:
       # the scoreboard (PublicEventEnd) must be on the client's screen before
       # MatchPvpFinished, or the client draws no victory banner
       # (PublicEventStats.lua OnPVPMatchFinished returns if the window is closed).
       effects = [
-        zone(match, {:finish, winner, reason}),
+        zone(match, ended),
         {:log, :info, "match #{match.id} (#{match.map_name}) finished: #{inspect(winner)} (#{reason}); closing in #{div(Rules.close_after_finish_ms(), 1000)} s"},
         {:telemetry, [:bezgelor, :matching, :match_finished], %{count: length(cids), duration_ms: now - (pvp.started_at || now)},
          %{match_type: match.match_type, map_id: match.map_id, result: if(winner == :draw, do: :failure, else: :success), match_id: match.id, characters: cids}},
@@ -217,7 +236,7 @@ defmodule BezgelorWorld.Matching.Pvp do
       end)
 
     rewards =
-      for {cid, m} <- match.members do
+      for {cid, m} <- match.members, pvp.pays? do
         s = Map.get(stats, cid, %{})
 
         result =
@@ -241,8 +260,13 @@ defmodule BezgelorWorld.Matching.Pvp do
         {:pvp_reward, match.id, cid, Map.put(reward, :result, result)}
       end
 
+    unpaid =
+      if pvp.pays?,
+        do: [],
+        else: [{:log, :info, "match #{match.id} ended by an early forfeit: no reward"}]
+
     _ = now
-    {state, announcements ++ rewards}
+    {state, announcements ++ rewards ++ unpaid}
   end
 
   @doc """
@@ -250,7 +274,7 @@ defmodule BezgelorWorld.Matching.Pvp do
   deaths, assists, damage, healed, objectives}`), after it ended the map's event:
   the members are told the result (MatchPvpFinished, MatchFinished) and the
   rewards are paid (`{:pvp_reward, match_id, cid, reward}` effects; the Manager
-  turns them into the zone's reward actions).
+  turns them into the zone's reward actions), if the match pays (`Pvp.Rules.pays?/3`).
   """
   def report(state, match, stats, now) do
     if match.pvp.announced?, do: {state, []}, else: announce(state, match, stats, now)
@@ -317,12 +341,16 @@ defmodule BezgelorWorld.Matching.Pvp do
 
   @doc """
   A member left the match (`reason` as `Match.leave_member/6`): a deserter
-  while the match is under way, and a side with nobody left forfeits. `match` is
+  while the match is under way (but in an open arena), and a side with nobody left forfeits. `match` is
   the match as it was before the member was removed.
   """
   def left(state, match, cid, reason, now) do
     under_way? = match.pvp.state in [:preparation, :in_progress]
-    deserter? = under_way? and reason in [:left, :exited, :kicked, :left_group]
+
+    deserter? =
+      under_way? and reason in [:left, :exited, :kicked, :left_group] and
+        PvpRules.deserter_penalty?(match.match_type)
+
     member = match.members[cid]
 
     {state, penalty} =
@@ -352,8 +380,11 @@ defmodule BezgelorWorld.Matching.Pvp do
         {state, []}
       end
 
-    # An arena counts its living players: the zone is told who is gone for good.
-    gone = if match.pvp.rules == :pool and under_way?, do: [zone(match, {:left, cid})], else: []
+    # An arena counts its living players: the zone is told who is gone for good, before the fight too.
+    gone =
+      if match.pvp.rules == :pool and match.pvp.state != :finished,
+        do: [zone(match, {:left, cid})],
+        else: []
 
     {state, gone ++ penalty ++ forfeit}
   end

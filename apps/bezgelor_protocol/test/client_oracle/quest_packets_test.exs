@@ -57,6 +57,17 @@ defmodule BezgelorProtocol.ClientOracle.QuestPacketsTest do
       end
     end
 
+    test "a challenge's spell on the challenge tracker (reason 4, source = challenge)" do
+      for add <- [true, false] do
+        accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{
+          spell4_id: 35_155,
+          reason: ServerQuestSpellShortcut.reason_challenge(),
+          source_id: 457,
+          add: add
+        })
+      end
+    end
+
     test "quest and path reasons, the largest Spell4 id" do
       accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{spell4_id: 0x3FFFF, reason: 1, source_id: 0xFFFF_FFFF})
       accepts(ServerQuestSpellShortcut, %ServerQuestSpellShortcut{spell4_id: 1, reason: 0, source_id: 1, add: false})

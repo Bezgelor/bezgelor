@@ -30,7 +30,7 @@ INTRO = """<!-- Generated from apps/bezgelor_world/priv/release_notes.json by to
 # Release notes
 
 What changed in Bezgelor and in the Field Kit add-on, release by release, newest first. The Field
-Kit's News tab and the `/c news` command in the game show the latest of these.
+Kit's News tab and the `/c news` command in the game show the latest of these. Dates are in UTC.
 """
 
 # The same sections, in the same order, as BezgelorWorld.BugReport.ReleaseNotes.Parser.

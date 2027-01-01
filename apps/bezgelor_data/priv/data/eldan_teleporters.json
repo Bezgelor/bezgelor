@@ -100,12 +100,12 @@
    }
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way in: the trigger is the portal, 4 units round the prop's centre, at the height of the door's marker 24552 (the default pad radius; the trigger is a guess), and a player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, the way out, inside its trigger.",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table joins the door or the pad to a destination (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way in: the trigger is 5 units round a point 4 units behind the door, at the height of its marker 24552, so that its edge lies in the opening over the opening's width (a guess): in the recordings the screen fades once the player is in the opening. It carries nobody through the shut door, and without the effects of the Eldan pads (`plain`), which the recordings do not show here. A player arrives on the exit marker 24295 (derived, as tools/teleporters/generate.py reads zone exits), 5 units from the Drain Exit pad, as in two recordings of the live game (youtube sS__6KsjlCk at 0:57.5, jI__2rhHVUw at 2:23:05).",
    "from": {
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
      -2.8531,
@@ -118,12 +118,13 @@
    "from_marker": 24552,
    "id": "water-temple:in",
    "name": "The Water Temple: in through the lake-bed door",
+   "plain": true,
    "provenance": "guess",
    "quests": [
     6785,
     6794
    ],
-   "radius": 4.0,
+   "radius": 5.0,
    "reverse": "water-temple:out",
    "rule": "designed",
    "to": {
@@ -148,7 +149,7 @@
    "to_marker": 24295
   },
   {
-   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table moved a player through either (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned open (Zone.Creatures @portal_doors). The way out: the trigger is the Drain Exit pad (31719, captured at -2526.502, -861.012, -2947.482), 11.25 units round it, the pad display's hitRadius (26221: 15.0) times the unit's modelScale (0.75), the rule of the temple's other pads (the trigger is a guess); the exit marker 24295, where the way in lands, is 5 units from it. A player arrives on the door's marker 24552, in the portal's trigger, which an arrival does not fire.",
+   "basis": "The Water Temple (WorldZone 402) of \"Boon of Hydris\" (6785) and \"The Sunken Temple\" (6794) is a building 100 m under the hill beside Lake Larallen, with no tunnel to it (the map's props: STR_Exolab_002 at -2519, -860, -2921). Its directions (QuestDirection 2212 to 2216) send a player anywhere else to WorldLocation2 24552, at the Eldan Door (Creature2 31358) on the lake bed, whose frame holds a portal of the map (prop 1608899, instance_portal_flat_GRY.m3, where the capture's 'MicroEntrance - watertemple entrance FX', 31863, stands), and the zone's exit marker (WorldZone 402 worldLocation2IdExit) is WorldLocation2 24295, beside the 'Drain Exit from micro' pad (31719). No table joins the door or the pad to a destination (issue 1029). Hand-written (rule designed, kept by the generator); the door is spawned shut and opens for who has something to do inside (BezgelorWorld.Scripts.WaterTempleDoor, GitHub #3715). The way out: the trigger is the bright disc in the middle of the Drain Exit pad (31719, captured at -2526.502, -861.012, -2947.482), 2 units round it: in a recording of the live game (youtube jI__2rhHVUw at 2:32:03) the player walks over the pad and is carried off the disc. They arrive in the lake in front of the shut door, looking away from it, at the height of the lake bed (the same recording at 2:32:06): on WorldLocation2 24566, which the step 11479 of 6785 names, 15 units before the door (reference: the Teleport effect of the client's Spell4 35515, \"Activate Teleport - Ellevar - T1E1 - Q6794\", names it).",
    "from": {
     "position": [
      -2526.502,
@@ -171,29 +172,29 @@
     6785,
     6794
    ],
-   "radius": 11.25,
+   "radius": 2.0,
    "reverse": "water-temple:in",
    "rule": "designed",
    "to": {
     "arrival": [
-     -2649.159,
-     -858.142,
-     -3147.411
+     -2652.124,
+     -864.565,
+     -3160.977
     ],
     "position": [
-     -2648.986,
+     -2648.259,
      -858.142,
-     -3146.133
+     -3142.863
     ],
     "rotation": [
-     0.2114,
+     0.2038,
      0.0,
      0.0
     ],
     "world_id": 22,
     "zone_id": 77
    },
-   "to_marker": 24552
+   "to_marker": 24566
   },
   {
    "basis": "QuestDirection 30 lists a door (WorldLocation2 24941, zone 1772 Exo-Lab A37) after the entries of Exo-Lab A37 - Main Augmentation Area; WorldZone 1352 exits at WorldLocation2 20223 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on its map marker.",
@@ -466,6 +467,112 @@
     "zone_id": 1325
    },
    "to_marker": 19281
+  },
+  {
+   "basis": "QuestDirection 180, 183, 184, 194, 195 lists a door (WorldLocation2 26637, zone 1803 Exo-Lab 729) after the entries of Kinetic Enhancement Lab; WorldZone 4037 exits at WorldLocation2 43408 (the pad inside); both ends are the map markers (no captured pad unit within 30). Both are in Exo-Lab 729 and 147 units apart in height: two floors, so the door is a pad and not a doorway (rule lab_floors). The outside marker has the default facing; a player arrives there facing as WorldLocation2 26536 beside it does. The inside marker has the default facing; a player arrives there facing as WorldLocation2 26535 beside it does. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "rotation": [
+     -1.3963,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 1803
+   },
+   "from_marker": 26637,
+   "id": "wl26637-wl43408:in",
+   "name": "Kinetic Enhancement Lab: in",
+   "provenance": "derived",
+   "quests": [
+    7075,
+    7076,
+    7077,
+    7078,
+    7090,
+    7091,
+    7100,
+    7101
+   ],
+   "reverse": "wl26637-wl43408:out",
+   "rule": "lab_floors",
+   "to": {
+    "arrival": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "position": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 4037
+   },
+   "to_marker": 43408
+  },
+  {
+   "basis": "QuestDirection 180, 183, 184, 194, 195 lists a door (WorldLocation2 26637, zone 1803 Exo-Lab 729) after the entries of Kinetic Enhancement Lab; WorldZone 4037 exits at WorldLocation2 43408 (the pad inside); both ends are the map markers (no captured pad unit within 30). Both are in Exo-Lab 729 and 147 units apart in height: two floors, so the door is a pad and not a doorway (rule lab_floors). The outside marker has the default facing; a player arrives there facing as WorldLocation2 26536 beside it does. The inside marker has the default facing; a player arrives there facing as WorldLocation2 26535 beside it does. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -28718.658,
+     -833.941,
+     -29653.527
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 4037
+   },
+   "from_marker": 43408,
+   "id": "wl26637-wl43408:out",
+   "name": "Kinetic Enhancement Lab: out",
+   "provenance": "derived",
+   "quests": [
+    7075,
+    7076,
+    7077,
+    7078,
+    7090,
+    7091,
+    7100,
+    7101
+   ],
+   "reverse": "wl26637-wl43408:in",
+   "rule": "lab_floors",
+   "to": {
+    "arrival": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "position": [
+     -28700.035,
+     -686.622,
+     -29594.979
+    ],
+    "rotation": [
+     -1.3963,
+     0.0,
+     0.0
+    ],
+    "world_id": 1658,
+    "zone_id": 1803
+   },
+   "to_marker": 26637
   },
   {
    "basis": "QuestDirection 2, 5, 8 lists a door (WorldLocation2 19336, zone 1311 Surfskitter Cave) after the entries of The Elder Vault; WorldZone 1309 exits at WorldLocation2 20473 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 4 units from the marker; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker. A player arrives on the map marker of the pad.",
@@ -990,6 +1097,108 @@
     "zone_id": 1880
    },
    "to_marker": 19426
+  },
+  {
+   "basis": "QuestDirection 53, 58, 509, 510, 2027, 2028 lists a door (WorldLocation2 21036, zone 1424 Ravenous Ravine) after the entries of Derelict Silo E23; WorldZone 1430 exits at WorldLocation2 21001 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1195363 outside, prop 1190383 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "rotation": [
+     0.6301,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1424
+   },
+   "from_marker": 21036,
+   "id": "wl21036-wl21001:in",
+   "name": "Derelict Silo E23: in",
+   "provenance": "derived",
+   "quests": [
+    6152,
+    6156,
+    6157,
+    6456,
+    6460,
+    6461
+   ],
+   "reverse": "wl21036-wl21001:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "position": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "rotation": [
+     -3.1386,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1430
+   },
+   "to_marker": 21001
+  },
+  {
+   "basis": "QuestDirection 53, 58, 509, 510, 2027, 2028 lists a door (WorldLocation2 21036, zone 1424 Ravenous Ravine) after the entries of Derelict Silo E23; WorldZone 1430 exits at WorldLocation2 21001 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1195363 outside, prop 1190383 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     5579.933,
+     -455.392,
+     -12065.568
+    ],
+    "rotation": [
+     -3.1386,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1430
+   },
+   "from_marker": 21001,
+   "id": "wl21036-wl21001:out",
+   "name": "Derelict Silo E23: out",
+   "provenance": "derived",
+   "quests": [
+    6152,
+    6156,
+    6157,
+    6456,
+    6460,
+    6461
+   ],
+   "reverse": "wl21036-wl21001:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "position": [
+     4455.539,
+     -596.169,
+     -7207.727
+    ],
+    "rotation": [
+     0.6301,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 1424
+   },
+   "to_marker": 21036
   },
   {
    "basis": "QuestDirection 600 lists a door (WorldLocation2 21761, zone 1415 Mystwood Forest) after the entries of Exo-Lab 71: The Arboretum; WorldZone 2569 exits at WorldLocation2 21760 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 5 units from the marker; the inside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 4 units from the marker. A player arrives on the map marker of the pad.",
@@ -1752,6 +1961,192 @@
    "to_marker": 25453
   },
   {
+   "basis": "QuestDirection 529 lists a door (WorldLocation2 37247, zone 2035 Adaptation Research Annex) after the entries of Primary Security Matrix E2400; WorldZone 2400 exits at WorldLocation2 37248 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45342 \"q7922 exile jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 18, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "closed_by": 18,
+   "from": {
+    "position": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2035
+   },
+   "from_marker": 37247,
+   "id": "wl37247-wl37248:in",
+   "name": "Primary Security Matrix E2400: in",
+   "provenance": "derived",
+   "quests": [
+    7922
+   ],
+   "reverse": "wl37247-wl37248:out",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "position": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2400
+   },
+   "to_marker": 37248
+  },
+  {
+   "basis": "QuestDirection 529 lists a door (WorldLocation2 37247, zone 2035 Adaptation Research Annex) after the entries of Primary Security Matrix E2400; WorldZone 2400 exits at WorldLocation2 37248 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45342 \"q7922 exile jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 18, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1459.0,
+     -1059.497,
+     -1487.638
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2400
+   },
+   "from_marker": 37248,
+   "id": "wl37247-wl37248:out",
+   "name": "Primary Security Matrix E2400: out",
+   "provenance": "derived",
+   "quests": [
+    7922
+   ],
+   "reverse": "wl37247-wl37248:in",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "position": [
+     1302.532,
+     -931.813,
+     -1196.455
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2035
+   },
+   "to_marker": 37247
+  },
+  {
+   "basis": "QuestDirection 530 lists a door (WorldLocation2 37249, zone 2036 Primal Energy Lab) after the entries of Primary Security Matrix D2401; WorldZone 2401 exits at WorldLocation2 37250 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45343 \"q7997 dominion jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 19, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "closed_by": 19,
+   "from": {
+    "position": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2036
+   },
+   "from_marker": 37249,
+   "id": "wl37249-wl37250:in",
+   "name": "Primary Security Matrix D2401: in",
+   "provenance": "derived",
+   "quests": [
+    7997
+   ],
+   "reverse": "wl37249-wl37250:out",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "position": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2401
+   },
+   "to_marker": 37250
+  },
+  {
+   "basis": "QuestDirection 530 lists a door (WorldLocation2 37249, zone 2036 Primal Energy Lab) after the entries of Primary Security Matrix D2401; WorldZone 2401 exits at WorldLocation2 37250 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45343 \"q7997 dominion jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 19, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1539.444,
+     -1059.497,
+     -1487.922
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2401
+   },
+   "from_marker": 37250,
+   "id": "wl37249-wl37250:out",
+   "name": "Primary Security Matrix D2401: out",
+   "provenance": "derived",
+   "quests": [
+    7997
+   ],
+   "reverse": "wl37249-wl37250:in",
+   "rule": "quest_pad",
+   "to": {
+    "arrival": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "position": [
+     1440.722,
+     -937.056,
+     -1790.57
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2036
+   },
+   "to_marker": 37249
+  },
+  {
    "basis": "QuestDirection 400, 401, 402, 2071, 2072, 2073 lists a door (WorldLocation2 30508, zone 2174 Overgrown Passage) after the entries of Primal Kinesis Lab 9; WorldZone 2162 exits at WorldLocation2 32466 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
    "from": {
     "position": [
@@ -1842,6 +2237,98 @@
     "zone_id": 2174
    },
    "to_marker": 30508
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33429, zone 4262 Bio-Mech Facility Alpha) after the entries of The Divergence; WorldZone 2299 exits at WorldLocation2 33438 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the platform of Bio-Mech Facility Alpha to the south pad of the Divergence (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4262
+   },
+   "from_marker": 33429,
+   "id": "wl33429-wl33438:in",
+   "name": "The Divergence: in",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33429-wl33438:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "position": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "rotation": [
+     0.0303,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 33438
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33429, zone 4262 Bio-Mech Facility Alpha) after the entries of The Divergence; WorldZone 2299 exits at WorldLocation2 33438 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 1:46), from the platform of Bio-Mech Facility Alpha to the south pad of the Divergence (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1279.371,
+     -1019.042,
+     -5335.951
+    ],
+    "rotation": [
+     0.0303,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "from_marker": 33438,
+   "id": "wl33429-wl33438:out",
+   "name": "The Divergence: out",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33429-wl33438:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "position": [
+     -1023.562,
+     -1199.869,
+     -4095.991
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4262
+   },
+   "to_marker": 33429
   },
   {
    "basis": "QuestDirection 480, 483 lists a door (WorldLocation2 33448, zone 947 Murkmire) after the entries of Integral Functions Lab; WorldZone 2324 exits at WorldLocation2 33449 (the pad inside); both ends are the map markers (no captured pad unit within 30). A player arrives on its map marker.",
@@ -1938,6 +2425,98 @@
     "zone_id": 947
    },
    "to_marker": 33448
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33463, zone 2299 The Divergence) after the entries of Phagelab Level 1; WorldZone 2336 exits at WorldLocation2 33464 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the north-east pad of the Divergence to the first level of the Phagelab, where the step \"Enter the Phagelabs\" is done (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "rotation": [
+     2.5245,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "from_marker": 33463,
+   "id": "wl33463-wl33464:in",
+   "name": "Phagelab Level 1: in",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33463-wl33464:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "position": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "rotation": [
+     -0.8125,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2336
+   },
+   "to_marker": 33464
+  },
+  {
+   "basis": "QuestDirection 492 lists a door (WorldLocation2 33463, zone 2299 The Divergence) after the entries of Phagelab Level 1; WorldZone 2336 exits at WorldLocation2 33464 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game takes this pad (https://www.youtube.com/watch?v=Lrd1_zXyoVw, 2:36), from the north-east pad of the Divergence to the first level of the Phagelab, where the step \"Enter the Phagelabs\" is done (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     -817.471,
+     -1018.576,
+     -5340.237
+    ],
+    "rotation": [
+     -0.8125,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2336
+   },
+   "from_marker": 33464,
+   "id": "wl33463-wl33464:out",
+   "name": "Phagelab Level 1: out",
+   "provenance": "derived",
+   "quests": [
+    8164
+   ],
+   "reverse": "wl33463-wl33464:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "position": [
+     -1259.833,
+     -1019.134,
+     -5369.799
+    ],
+    "rotation": [
+     2.5245,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2299
+   },
+   "to_marker": 33463
   },
   {
    "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",
@@ -2748,7 +3327,8 @@
    }
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2387.875,
@@ -2766,7 +3346,7 @@
    "from_marker": 24444,
    "id": "cr31897-wl24444-wl24445:in",
    "name": "Boon of Hydris: across",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],
@@ -2795,7 +3375,8 @@
    "to_marker": 24445
   },
   {
-   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. The pairing is a guess; no table names the destination. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A player arrives on its map marker.",
+   "basis": "Creature2 31897 \"Eldan Teleporter - Ellevar - T1E1 - Q6794 - JBN\" has two captured spawns in world 22 (NexusForever world database), 114 units apart, one at WorldLocation2 24444 and one at 24445, both markers the directions of quest 6794 point at: a pad pair between those places. Its trigger is 5.25 units round the pad unit: the pad display's hitRadius times the unit's modelScale. A recording of the live game shows both ways, each a cut without a loading picture (youtube sS__6KsjlCk, 3:06 and 3:45). A player arrives on its map marker.",
+   "cut": true,
    "from": {
     "position": [
      -2495.157,
@@ -2813,7 +3394,7 @@
    "from_marker": 24445,
    "id": "cr31897-wl24444-wl24445:out",
    "name": "Boon of Hydris: back",
-   "provenance": "guess",
+   "provenance": "reference",
    "quests": [
     6794
    ],
@@ -3302,6 +3883,742 @@
     "zone_id": 2039
    },
    "to_marker": 32435
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32445) and the one on the ledge over it (32443), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406737 and 2406736. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "rotation": [
+     -0.6109,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "from_marker": 32445,
+   "id": "farside-shady-ledge:in",
+   "name": "Bio-Dome 4: up to Shady Ledge",
+   "provenance": "guess",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-shady-ledge:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "position": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "rotation": [
+     -1.8326,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "to_marker": 32443
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32445) and the one on the ledge over it (32443), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406737 and 2406736. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3940.411,
+     -716.854,
+     -1222.621
+    ],
+    "rotation": [
+     -1.8326,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "from_marker": 32443,
+   "id": "farside-shady-ledge:out",
+   "name": "Shady Ledge: down into Bio-Dome 4",
+   "provenance": "guess",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-shady-ledge:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "position": [
+     3988.254,
+     -935.0,
+     -1251.408
+    ],
+    "rotation": [
+     -0.6109,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "to_marker": 32445
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32441) and the one on the ledge over it (32439), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406734 and 2406733. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "rotation": [
+     3.0543,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "from_marker": 32441,
+   "id": "farside-sikabis-station:in",
+   "name": "Bio-Dome 4: up to Sikabis Station",
+   "provenance": "guess",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-sikabis-station:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "position": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "rotation": [
+     -1.2217,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "to_marker": 32439
+  },
+  {
+   "basis": "The pad on the floor of Bio-Dome 4 (WorldLocation2 32441) and the one on the ledge over it (32439), 218 to 219 units apart in height, their marker numbers two apart. The pads of Bio-Dome 3 (32457 and 32430, 32462 and 32435) stand 216 to 217 units apart in height. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2406734 and 2406733. No direction and no recording names the trip: the pairing is a guess. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3953.135,
+     -719.147,
+     -1866.788
+    ],
+    "rotation": [
+     -1.2217,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "from_marker": 32439,
+   "id": "farside-sikabis-station:out",
+   "name": "Sikabis Station: down into Bio-Dome 4",
+   "provenance": "guess",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-sikabis-station:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "position": [
+     3977.22,
+     -937.782,
+     -1835.014
+    ],
+    "rotation": [
+     3.0543,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2029
+   },
+   "to_marker": 32441
+  },
+  {
+   "basis": "QuestDirection 842 sends a player in WorldZone 2025 to WorldLocation2 41358 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 841 sends a player in the complex to 41361 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572143 and 2572147. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "rotation": [
+     0.7362,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "from_marker": 41358,
+   "id": "farside-alpha-woodview:in",
+   "name": "Alpha Complex: in from Camp Woodview",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-woodview:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "position": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "rotation": [
+     -2.0962,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41361
+  },
+  {
+   "basis": "QuestDirection 842 sends a player in WorldZone 2025 to WorldLocation2 41358 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 841 sends a player in the complex to 41361 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572143 and 2572147. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2546.788,
+     -721.901,
+     -1141.727
+    ],
+    "rotation": [
+     -2.0962,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41361,
+   "id": "farside-alpha-woodview:out",
+   "name": "Alpha Complex: out to Camp Woodview",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-woodview:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "position": [
+     1933.805,
+     -721.702,
+     -1135.962
+    ],
+    "rotation": [
+     0.7362,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2038
+   },
+   "to_marker": 41358
+  },
+  {
+   "basis": "QuestDirection 841 sends a player in WorldZone 2026 to WorldLocation2 41360 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 842 sends a player in the complex to 41359 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582128 and 2582126. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "rotation": [
+     -0.8369,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "from_marker": 41360,
+   "id": "farside-alpha-shady-ledge:in",
+   "name": "Alpha Complex: in from Shady Ledge",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-shady-ledge:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "position": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "rotation": [
+     1.8544,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41359
+  },
+  {
+   "basis": "QuestDirection 841 sends a player in WorldZone 2026 to WorldLocation2 41360 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 842 sends a player in the complex to 41359 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582128 and 2582126. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     3426.98,
+     -721.901,
+     -1157.739
+    ],
+    "rotation": [
+     1.8544,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41359,
+   "id": "farside-alpha-shady-ledge:out",
+   "name": "Alpha Complex: out to Shady Ledge",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-shady-ledge:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "position": [
+     4040.839,
+     -718.476,
+     -1151.394
+    ],
+    "rotation": [
+     -0.8369,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2027
+   },
+   "to_marker": 41360
+  },
+  {
+   "basis": "QuestDirection 844 sends a player in WorldZone 2025 to WorldLocation2 41363 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 843 sends a player in the complex to 41366 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572150 and 2572160. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35947).",
+   "from": {
+    "position": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "rotation": [
+     2.3433,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "from_marker": 41363,
+   "id": "farside-alpha-silvos:in",
+   "name": "Alpha Complex: in from Silvos Overlook",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-silvos:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "position": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "rotation": [
+     -1.2313,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41366
+  },
+  {
+   "basis": "QuestDirection 844 sends a player in WorldZone 2025 to WorldLocation2 41363 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 843 sends a player in the complex to 41366 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2572150 and 2572160. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35949).",
+   "from": {
+    "position": [
+     2545.542,
+     -720.772,
+     -1932.178
+    ],
+    "rotation": [
+     -1.2313,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41366,
+   "id": "farside-alpha-silvos:out",
+   "name": "Alpha Complex: out to Silvos Overlook",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-silvos:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "position": [
+     1934.758,
+     -715.327,
+     -1932.758
+    ],
+    "rotation": [
+     2.3433,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2039
+   },
+   "to_marker": 41363
+  },
+  {
+   "basis": "QuestDirection 843 sends a player in WorldZone 2026 to WorldLocation2 41365 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 844 sends a player in the complex to 41364 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582288 and 2582130. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35946).",
+   "from": {
+    "position": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "rotation": [
+     -2.3808,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "from_marker": 41365,
+   "id": "farside-alpha-sikabis:in",
+   "name": "Alpha Complex: in from Sikabis Station",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-sikabis:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "position": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "rotation": [
+     1.3869,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 41364
+  },
+  {
+   "basis": "QuestDirection 843 sends a player in WorldZone 2026 to WorldLocation2 41365 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 844 sends a player in the complex to 41364 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2582288 and 2582130. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 35950).",
+   "from": {
+    "position": [
+     3434.109,
+     -721.901,
+     -1938.324
+    ],
+    "rotation": [
+     1.3869,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 41364,
+   "id": "farside-alpha-sikabis:out",
+   "name": "Alpha Complex: out to Sikabis Station",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-sikabis:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "position": [
+     4049.78,
+     -720.554,
+     -1936.242
+    ],
+    "rotation": [
+     -2.3808,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2028
+   },
+   "to_marker": 41365
+  },
+  {
+   "basis": "QuestDirection 2181 sends a player in WorldZone 2086 to WorldLocation2 41368 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2142 sends a player in the complex to 44154 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317314 and 2232239. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 30602).",
+   "from": {
+    "position": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2086
+   },
+   "from_marker": 41368,
+   "id": "farside-alpha-walkers-landing:in",
+   "name": "Alpha Complex: in from Walker's Landing",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-walkers-landing:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "position": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "rotation": [
+     1.3829,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 44154
+  },
+  {
+   "basis": "QuestDirection 2181 sends a player in WorldZone 2086 to WorldLocation2 41368 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2142 sends a player in the complex to 44154 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317314 and 2232239. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2994.814,
+     -710.693,
+     -1043.76
+    ],
+    "rotation": [
+     1.3829,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 44154,
+   "id": "farside-alpha-walkers-landing:out",
+   "name": "Alpha Complex: out to Walker's Landing",
+   "provenance": "derived",
+   "quests": [
+    7946
+   ],
+   "reverse": "farside-alpha-walkers-landing:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "position": [
+     5898.729,
+     -495.985,
+     -4892.004
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2086
+   },
+   "to_marker": 41368
+  },
+  {
+   "basis": "QuestDirection 2182 sends a player in WorldZone 2087 to WorldLocation2 41367 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2143 sends a player in the complex to 44179 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317297 and 1964095. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker. The marker has no facing of its own; the player faces as the pad's other marker does (WorldLocation2 30603).",
+   "from": {
+    "position": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2087
+   },
+   "from_marker": 41367,
+   "id": "farside-alpha-virtues-landing:in",
+   "name": "Alpha Complex: in from Virtue's Landing",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-virtues-landing:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "position": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "rotation": [
+     -1.7058,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "to_marker": 44179
+  },
+  {
+   "basis": "QuestDirection 2182 sends a player in WorldZone 2087 to WorldLocation2 41367 for a place in the Alpha Complex (WorldZone 2040) or beyond, and QuestDirection 2143 sends a player in the complex to 44179 for a place on that side: each pad is the way to the other. The client's map has a teleporter pad (PRP_Floor_Pod_Teleport_002) under both markers, props 2317297 and 1964095. No table names the trip as a teleport. Report 4348 (issue 3952). Hand-written (rule designed). A player arrives on the map marker.",
+   "from": {
+    "position": [
+     2988.322,
+     -710.694,
+     -2041.088
+    ],
+    "rotation": [
+     -1.7058,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2040
+   },
+   "from_marker": 44179,
+   "id": "farside-alpha-virtues-landing:out",
+   "name": "Alpha Complex: out to Virtue's Landing",
+   "provenance": "derived",
+   "quests": [
+    8012
+   ],
+   "reverse": "farside-alpha-virtues-landing:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "position": [
+     5361.75,
+     -496.395,
+     -4503.254
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1421,
+    "zone_id": 2087
+   },
+   "to_marker": 41367
   },
   {
    "basis": "QuestDirection 579, 913, 2280, 2281 list Sim Core G-33 (WorldZone 2534) and then WorldLocation2 38355, the way in for a player in any other zone, which stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\" (0 units sideways from the marker): the door. WorldZone 2534 exits at WorldLocation2 38356 (the pad inside). The trigger outside is the captured pad unit (rule sim_core_pads). A player arrives on its map marker.",
@@ -3915,6 +5232,56 @@
    "to_marker": 19143
   },
   {
+   "band": 90.0,
+   "basis": "Under the bridge and the platform of the Genesis Chamber is a pit with water in it (the client's map: the platform's underside at -771.5, the pit from about -790 down), with no way out of it: players drowned there and woke at the lab's entrance, the whole lab away (reports 3246 and 3249). No recording shows a fall. A player who falls below the platform is carried to the chamber's own pad.",
+   "from": {
+    "position": [
+     0.0,
+     -880.0,
+     130.0
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "from_marker": null,
+   "id": "exo-lab-prime-genesis-chamber:pit",
+   "name": "Exo-Lab Prime: out of the pit under the Genesis Chamber",
+   "one_way": "The bottom of a fall: nothing leads down into it.",
+   "provenance": "guess",
+   "quests": [
+    8869,
+    8870
+   ],
+   "radius": 300.0,
+   "reverse": null,
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -0.354,
+     -749.763,
+     -3.995
+    ],
+    "position": [
+     -0.102,
+     -753.001,
+     -3.447
+    ],
+    "rotation": [
+     -2.9947,
+     0.0,
+     0.0
+    ],
+    "world_id": 2173,
+    "zone_id": 2633
+   },
+   "to_marker": 38984
+  },
+  {
    "basis": "The lab-side teleporter Creature2 48309 has no activate spell. The Genesis Chamber entry objective 1755 points to WorldLocation2 38959 (QuestDirection 629), beside pod prop 4304 of the lab layout. The far side is the Genesis Chamber exit marker 38984, beside pod prop 15 of the chamber layout. Walk in using the ordinary Eldan pad rule.",
    "from": {
     "position": [
@@ -4244,13 +5611,13 @@
    "to_marker": 20223
   },
   {
-   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it; no spawn of world 2173 is captured. Its position is our choice: WorldLocation2 51206 (world 2173, WorldZone 2598, the instance zone the portals arrive in, 5.9 m from the spot where report 2130 stood). The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51). The retail exit is not verified.",
+   "basis": "Creature2 48308 \"W2173 - Instance Exit Teleporter - DEN1\" is in the client (no spells, no InstancePortal) and no table places it. The client's map draws one Eldan teleporter pod at the entrance, under WorldLocation2 38712 (the exit location of WorldZone 2593, on the pod's top), and a recording shows the player arrive standing on it (https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s). The way out on the same pod is taken from the pads in this file that work both ways; no recording shows a player leave by it. The destination is not a table entry: a step onto the pad runs Instances.exit_instance/2, which returns the player to the location saved when they entered (character_instance_returns), whichever portal that was (quest 8870 in world 22, quest 8869 in world 51).",
    "exit": "instance",
    "from": {
     "position": [
-     -0.103,
-     -149.63,
-     -294.338
+     0.0,
+     -147.97,
+     -304.185
     ],
     "rotation": [
      0.0,
@@ -4260,11 +5627,37 @@
     "world_id": 2173,
     "zone_id": 2598
    },
-   "from_marker": 51206,
+   "from_marker": 38712,
    "id": "exo-lab-prime:exit",
    "name": "Exo-Lab Prime: out of the Drusera instance (saved return)",
    "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",
    "provenance": "guess",
+   "quests": [],
+   "rule": "designed",
+   "to": null
+  },
+  {
+   "basis": "The map draws one Eldan teleporter pod in the lab (prop 7704), under WorldLocation2 38927, where the player arrives and which WorldZone 2660 names as its exit. Objective 1912 of PublicEvent 448 sends the player out of the lab, and a recording shows the player run back to this pod (https://www.youtube.com/watch?v=FD5bjh9uK10, 17:52). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     -3.612,
+     6.761,
+     164.803
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 2189,
+    "zone_id": 2661
+   },
+   "from_marker": 38927,
+   "id": "exo-lab-x39:exit",
+   "name": "Exo-Lab X39: out of the Drusera instance (saved return)",
+   "one_way": "An exit out of the Drusera instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry); no pad leads back in.",
+   "provenance": "derived",
    "quests": [],
    "rule": "designed",
    "to": null
@@ -4455,6 +5848,940 @@
     "zone_id": 2076
    },
    "to_marker": 32354
+  },
+  {
+   "basis": "QuestDirection 845, 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41219, zone 2877 The Nursery) after the entries of Nursery Checkpoint; WorldZone 2858 exits at WorldLocation2 41222 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "rotation": [
+     -2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2877
+   },
+   "from_marker": 41219,
+   "id": "wl41219-wl41222:in",
+   "name": "Nursery Checkpoint: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9015,
+    9016,
+    9017
+   ],
+   "reverse": "wl41219-wl41222:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "position": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "to_marker": 41222
+  },
+  {
+   "basis": "QuestDirection 845, 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41219, zone 2877 The Nursery) after the entries of Nursery Checkpoint; WorldZone 2858 exits at WorldLocation2 41222 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2454.864,
+     -1248.619,
+     -6596.11
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "from_marker": 41222,
+   "id": "wl41219-wl41222:out",
+   "name": "Nursery Checkpoint: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9015,
+    9016,
+    9017
+   ],
+   "reverse": "wl41219-wl41222:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "position": [
+     2393.166,
+     -991.763,
+     -6339.915
+    ],
+    "rotation": [
+     -2.0944,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2877
+   },
+   "to_marker": 41219
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41223, zone 2858 Nursery Checkpoint) after the entries of Nursery Observation Rooms; WorldZone 2859 exits at WorldLocation2 41226 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "from_marker": 41223,
+   "id": "wl41223-wl41226:in",
+   "name": "Nursery Observation Rooms: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41223-wl41226:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "position": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "to_marker": 41226
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41223, zone 2858 Nursery Checkpoint) after the entries of Nursery Observation Rooms; WorldZone 2859 exits at WorldLocation2 41226 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2602.426,
+     -1259.403,
+     -6616.674
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "from_marker": 41226,
+   "id": "wl41223-wl41226:out",
+   "name": "Nursery Observation Rooms: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41223-wl41226:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "position": [
+     2455.169,
+     -1244.621,
+     -6293.958
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2858
+   },
+   "to_marker": 41223
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854 lists a door (WorldLocation2 41227, zone 2859 Nursery Observation Rooms) after the entries of Transfusion Chamber; WorldZone 2860 exits at WorldLocation2 41229 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "from_marker": 41227,
+   "id": "wl41227-wl41229:in",
+   "name": "Transfusion Chamber: in",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41227-wl41229:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "position": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41229
+  },
+  {
+   "basis": "QuestDirection 847, 848, 849, 850, 851, 852, 853, 854 lists a door (WorldLocation2 41227, zone 2859 Nursery Observation Rooms) after the entries of Transfusion Chamber; WorldZone 2860 exits at WorldLocation2 41229 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2471.637,
+     -1257.741,
+     -7441.828
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41229,
+   "id": "wl41227-wl41229:out",
+   "name": "Transfusion Chamber: out",
+   "provenance": "derived",
+   "quests": [
+    9014,
+    9016,
+    9017
+   ],
+   "reverse": "wl41227-wl41229:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "position": [
+     2503.058,
+     -1246.273,
+     -6892.296
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2859
+   },
+   "to_marker": 41227
+  },
+  {
+   "basis": "QuestDirection 848 lists a door (WorldLocation2 41245, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Fire; WorldZone 2861 exits at WorldLocation2 41251 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "rotation": [
+     -0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41245,
+   "id": "wl41245-wl41251:in",
+   "name": "Chamber of Primal Fire: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41245-wl41251:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "position": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2861
+   },
+   "to_marker": 41251
+  },
+  {
+   "basis": "QuestDirection 848 lists a door (WorldLocation2 41245, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Fire; WorldZone 2861 exits at WorldLocation2 41251 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2189.261,
+     -1257.741,
+     -6862.658
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2861
+   },
+   "from_marker": 41251,
+   "id": "wl41245-wl41251:out",
+   "name": "Chamber of Primal Fire: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41245-wl41251:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "position": [
+     2489.259,
+     -1260.001,
+     -7260.583
+    ],
+    "rotation": [
+     -0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41245
+  },
+  {
+   "basis": "QuestDirection 849 lists a door (WorldLocation2 41246, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Air; WorldZone 2862 exits at WorldLocation2 41252 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41246,
+   "id": "wl41246-wl41252:in",
+   "name": "Chamber of Primal Air: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41246-wl41252:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "position": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2862
+   },
+   "to_marker": 41252
+  },
+  {
+   "basis": "QuestDirection 849 lists a door (WorldLocation2 41246, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Air; WorldZone 2862 exits at WorldLocation2 41252 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     1900.516,
+     -1257.741,
+     -7154.0
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2862
+   },
+   "from_marker": 41252,
+   "id": "wl41246-wl41252:out",
+   "name": "Chamber of Primal Air: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41246-wl41252:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "position": [
+     2458.567,
+     -1260.302,
+     -7297.635
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41246
+  },
+  {
+   "basis": "QuestDirection 850 lists a door (WorldLocation2 41247, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Logic; WorldZone 2863 exits at WorldLocation2 41253 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41247,
+   "id": "wl41247-wl41253:in",
+   "name": "Chamber of Primal Logic: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41247-wl41253:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "position": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2863
+   },
+   "to_marker": 41253
+  },
+  {
+   "basis": "QuestDirection 850 lists a door (WorldLocation2 41247, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Logic; WorldZone 2863 exits at WorldLocation2 41253 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2189.404,
+     -1157.385,
+     -7432.011
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2863
+   },
+   "from_marker": 41253,
+   "id": "wl41247-wl41253:out",
+   "name": "Chamber of Primal Logic: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41247-wl41253:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "position": [
+     2490.02,
+     -1260.302,
+     -7334.359
+    ],
+    "rotation": [
+     -2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41247
+  },
+  {
+   "basis": "QuestDirection 853 lists a door (WorldLocation2 41250, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Water; WorldZone 2866 exits at WorldLocation2 41254 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41250,
+   "id": "wl41250-wl41254:in",
+   "name": "Chamber of Primal Water: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41250-wl41254:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "position": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2866
+   },
+   "to_marker": 41254
+  },
+  {
+   "basis": "QuestDirection 853 lists a door (WorldLocation2 41250, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Water; WorldZone 2866 exits at WorldLocation2 41254 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2737.413,
+     -1256.844,
+     -7150.504
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2866
+   },
+   "from_marker": 41254,
+   "id": "wl41250-wl41254:out",
+   "name": "Chamber of Primal Water: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41250-wl41254:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "position": [
+     2562.694,
+     -1260.001,
+     -7260.151
+    ],
+    "rotation": [
+     0.7854,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41250
+  },
+  {
+   "basis": "QuestDirection 852 lists a door (WorldLocation2 41249, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Earth; WorldZone 2865 exits at WorldLocation2 41255 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41249,
+   "id": "wl41249-wl41255:in",
+   "name": "Chamber of Primal Earth: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41249-wl41255:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "position": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2865
+   },
+   "to_marker": 41255
+  },
+  {
+   "basis": "QuestDirection 852 lists a door (WorldLocation2 41249, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Earth; WorldZone 2865 exits at WorldLocation2 41255 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2977.785,
+     -1257.741,
+     -7441.826
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2865
+   },
+   "from_marker": 41255,
+   "id": "wl41249-wl41255:out",
+   "name": "Chamber of Primal Earth: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41249-wl41255:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "position": [
+     2593.602,
+     -1260.302,
+     -7297.24
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41249
+  },
+  {
+   "basis": "QuestDirection 851 lists a door (WorldLocation2 41248, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Life; WorldZone 2864 exits at WorldLocation2 41256 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "rotation": [
+     2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41248,
+   "id": "wl41248-wl41256:in",
+   "name": "Chamber of Primal Life: in",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41248-wl41256:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "position": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2864
+   },
+   "to_marker": 41256
+  },
+  {
+   "basis": "QuestDirection 851 lists a door (WorldLocation2 41248, zone 2860 Transfusion Chamber) after the entries of Chamber of Primal Life; WorldZone 2864 exits at WorldLocation2 41256 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2737.313,
+     -1255.833,
+     -7719.714
+    ],
+    "rotation": [
+     -1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2864
+   },
+   "from_marker": 41256,
+   "id": "wl41248-wl41256:out",
+   "name": "Chamber of Primal Life: out",
+   "provenance": "derived",
+   "quests": [
+    9016
+   ],
+   "reverse": "wl41248-wl41256:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "position": [
+     2563.113,
+     -1260.13,
+     -7333.839
+    ],
+    "rotation": [
+     2.3562,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41248
+  },
+  {
+   "basis": "QuestDirection 854 lists a door (WorldLocation2 41244, zone 2860 Transfusion Chamber) after the entries of Genesis Chamber; WorldZone 2867 exits at WorldLocation2 41266 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "from_marker": 41244,
+   "id": "wl41244-wl41266:in",
+   "name": "Genesis Chamber: in",
+   "provenance": "derived",
+   "quests": [
+    9017
+   ],
+   "reverse": "wl41244-wl41266:out",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "position": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2867
+   },
+   "to_marker": 41266
+  },
+  {
+   "basis": "QuestDirection 854 lists a door (WorldLocation2 41244, zone 2860 Transfusion Chamber) after the entries of Genesis Chamber; WorldZone 2867 exits at WorldLocation2 41266 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2539.044,
+     -1177.847,
+     -8573.819
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2867
+   },
+   "from_marker": 41266,
+   "id": "wl41244-wl41266:out",
+   "name": "Genesis Chamber: out",
+   "provenance": "derived",
+   "quests": [
+    9017
+   ],
+   "reverse": "wl41244-wl41266:in",
+   "rule": "zone_chain",
+   "to": {
+    "arrival": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "position": [
+     2526.112,
+     -1258.152,
+     -7297.238
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2860
+   },
+   "to_marker": 41244
   }
  ]
 }

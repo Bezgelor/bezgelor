@@ -21,7 +21,9 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   KillCreature = 2 and Quest = 3 are).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{ExpeditionLoot, Store}
+  alias BezgelorWorld.Instances.Rules
+  alias BezgelorWorld.Loot.PrimeCopy
 
   @exp_reason_public_event 17
   @credits 1
@@ -74,15 +76,16 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   @doc """
   A gear item for the reward (`:event` or `:challenge`, by tier), from the
   loot framework's open-world gear (`BezgelorWorld.Loot.Roller.gear_item/5`):
-  `[{:item, item_id, 1}]` or `[]`.
+  `[{:item, item_id, 1}]` or `[]`. Its item level is an ordinary creature's, except in a raid or at a Prime level
+  (`place`, `BezgelorWorld.Loot.Place.of_reward/2`).
   """
-  @spec loot(:event | :challenge, 0..3, pos_integer(), BezgelorData.Loot.looter(), (-> float())) :: [tuple()]
-  def loot(kind, tier, level, looter, rand \\ &:rand.uniform/0) do
+  @spec loot(:event | :challenge, 0..3, pos_integer(), BezgelorData.Loot.looter(), (-> float()), :world | :uncapped) :: [tuple()]
+  def loot(kind, tier, level, looter, rand \\ &:rand.uniform/0, place \\ :world) do
     {p, upgrade} = Map.get(if(kind == :event, do: @event_gear, else: @challenge_gear), min(tier, 3), {0.0, 0.0})
 
     if p > 0 and rand.() < p do
       quality = if rand.() < upgrade, do: 4, else: 3
-      profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1)}
+      profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1), place: place}
 
       case BezgelorWorld.Loot.Roller.gear_item(profile, quality, BezgelorWorld.Loot.Config.get(), List.wrap(looter), rand) do
         %{id: id} -> [{:item, id, 1}]
@@ -94,6 +97,44 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   rescue
     _ -> []
   end
+
+  # Item level of an expedition's own items on veteran, for now at every Prime level (`Loot.PrimeCopy`).
+  @expedition_level 65
+
+  @doc """
+  The item of a finished veteran expedition, at any Prime level: one of the expedition's own that the looter can equip
+  (`BezgelorData.ExpeditionLoot`), each as likely, whatever the medal. `kind` is the content the event completes
+  (`Quest.ContentSteps.content_kind/2`) and `instance` the zone's. `[{:item, item_id, 1, attrs}]`, or `[]` for
+  everything else: the reward is `loot/6`'s then.
+  """
+  @spec expedition_item(
+          atom() | nil,
+          0..3,
+          non_neg_integer(),
+          map() | nil,
+          BezgelorData.Loot.looter(),
+          (-> float())
+        ) :: [tuple()]
+  def expedition_item(
+        :expedition,
+        tier,
+        world_id,
+        %{difficulty: difficulty},
+        looter,
+        rand
+      )
+      when tier >= 1 do
+    with :veteran <- Rules.difficulty_name(difficulty),
+         [_ | _] = items <- ExpeditionLoot.items_for(world_id, looter),
+         %{id: id} = Enum.at(items, trunc(rand.() * length(items))),
+         {:ok, attrs} <- PrimeCopy.attrs(id, @expedition_level, rand) do
+      [{:item, id, 1, attrs}]
+    else
+      _ -> []
+    end
+  end
+
+  def expedition_item(_kind, _tier, _world_id, _instance, _looter, _rand), do: []
 
   defp actions(difficulty_id, level) do
     {xp, credits} = quest_like(difficulty_id, level)

@@ -35,6 +35,202 @@
    "basis": "A recording of the released game, read at 2 to 10 frames a second: Ghost Ravenstorm, WildStar - Questing - Malgrave - Aristar Windwalker (captured 2016 to 2018), https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=6880 (1:54:40 to 1:56:20), a Dominion character. The holdout starts as the Deactivated Probe (36163) is investigated; three Flamedancer Probes, then a Flamedancer Executioner and two Probes, then a Flamedancer Defender and two Probes, then an Eldan Execution, a Neutralization and a Termination Probe. The names are read from the length of the name plates and from the quest's mark, which the client gives to the creatures of TargetGroup 8807 (37490, 36140, 36141, 36144) and not to the Executioner (37492) and the Defender (37493); the Creature2 rows are described \"Q7372 Holdout\". The fourth wave came 15.3 s after the third was dead, with 5 s left on the window's clock; the second and the third came when the clock ran out, 12.7 s and 13.3 s after the wave before was dead. Every wave appears at the same three places in front of the machine, 8 to 11.5 m from the probe: WorldLocation2 28385 (north), 28383 (middle) and 28384 (south), three rows in a row that no quest step names; who comes from which is as in the recording. The Flamedancer ones appear in a burst of green light with sparks that follow them: Spell4 29569, \"Exo-Lab - Teleport In - Fluff Spell\", plays the two visuals (11757, 11770) of the Probe's own Creature2ActionSet 979, \"Teleport In\"; the tall beam it draws as well does not show in the recording (360 lines). The client draws the arrival of the Eldan ones by itself (Creature2ActionSet 3217, whose action 7425 is described \"Envelop_DeRez_Reverse_GRN.m3 (In/Birth)\"): seen in the game client, a burst of green light round each as it appears (2026-12-21). The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 18396,
+   "quest_id": 9614,
+   "name": "A Rose Forgotten",
+   "start": {
+    "on": "use",
+    "creature_id": 63334,
+    "goes": true
+   },
+   "place": [
+    5544.12,
+    -883.87,
+    -4829.79
+   ],
+   "ring": 16585,
+   "first_wave_ms": 1000,
+   "clear_pause_ms": 4500,
+   "points": {
+    "east": [
+     5572.11,
+     -883.16,
+     -4844.7
+    ],
+    "south": [
+     5529.45,
+     -887.32,
+     -4800.32
+    ],
+    "west": [
+     5517.17,
+     -884.71,
+     -4854.31
+    ]
+   },
+   "waves": [
+    [
+     [
+      54916,
+      1,
+      "east"
+     ],
+     [
+      54916,
+      1,
+      "south"
+     ],
+     [
+      54916,
+      1,
+      "west"
+     ]
+    ],
+    [
+     [
+      54914,
+      2,
+      "east"
+     ],
+     [
+      54914,
+      2,
+      "south"
+     ],
+     [
+      54914,
+      2,
+      "west"
+     ]
+    ],
+    {
+     "boss": 63558,
+     "spawns": [
+      [
+       63558,
+       1,
+       "east"
+      ]
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "message": 7132,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "waves": "reference",
+    "points": "derived",
+    "first_wave_ms": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference"
+   },
+   "provenance": "reference",
+   "basis": "A recording of the released game, an Exile (wH6_A-pAxMw, https://www.youtube.com/watch?v=wH6_A-pAxMw&t=5814, 1:36:54 to 1:37:51), read at 2 to 4 frames a second. The recorder walks up to a run another player had begun: the window's announcement and the call 7132 come as they do. The holdout is round the last of Doctor Rose's journals (WorldLocation2 46708), not at the step's markers, which are the areas of the device. Its start by reading the journal is derived: the step's reward pane (TargetGroup 10902) names the journal, and it stays in view through the fight and goes at the victory. First wave: three Highland Brightplumes (54916, 23.5 thousand health); second: five to seven Highland Hooks (54914, 29.3 thousand) at once, six here; third, announced as the boss's: Bonebreaker (63558, 'Q9614/Q9615 Holdout Boss', 46.5 thousand), whose death is the victory. A Highland Grabber that comes in with him is taken for the captured one that stands 21 m from where he appears: it fights on after the victory, which no attacker of a holdout does, and Jabbithole's users saw crowds of Hooks and Brightplumes round the journal and no Grabber. The clocks of the window (0:32 of the wave's 45 s at 1:37:06, 9:19 of the event's 10 min at 1:37:33) put the first wave 1 s after the start; a wave comes 4.3 and 4.7 s after the last death of the one before. The points are WorldLocation2 46773 to 46775, three rows in a row that no other table names, 30 to 37 m round the journal; Jabbithole's sightings of Bonebreaker lie on the line from 46773 to the journal. How the others share the points is not seen."
+  },
+  {
+   "objective_id": 18400,
+   "quest_id": 9615,
+   "name": "A Rose Forgotten",
+   "start": {
+    "on": "use",
+    "creature_id": 63334,
+    "goes": true
+   },
+   "place": [
+    5544.12,
+    -883.87,
+    -4829.79
+   ],
+   "ring": 16585,
+   "first_wave_ms": 1000,
+   "clear_pause_ms": 4500,
+   "points": {
+    "east": [
+     5572.11,
+     -883.16,
+     -4844.7
+    ],
+    "south": [
+     5529.45,
+     -887.32,
+     -4800.32
+    ],
+    "west": [
+     5517.17,
+     -884.71,
+     -4854.31
+    ]
+   },
+   "waves": [
+    [
+     [
+      54916,
+      1,
+      "east"
+     ],
+     [
+      54916,
+      1,
+      "south"
+     ],
+     [
+      54916,
+      1,
+      "west"
+     ]
+    ],
+    [
+     [
+      54914,
+      2,
+      "east"
+     ],
+     [
+      54914,
+      2,
+      "south"
+     ],
+     [
+      54914,
+      2,
+      "west"
+     ]
+    ],
+    {
+     "boss": 63558,
+     "spawns": [
+      [
+       63558,
+       1,
+       "east"
+      ]
+     ]
+    }
+   ],
+   "lines": [
+    {
+     "message": 7148,
+     "at_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "guess",
+    "waves": "guess",
+    "points": "guess",
+    "first_wave_ms": "guess",
+    "clear_pause_ms": "guess",
+    "ring": "guess",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "The Dominion's twin of 18396, not on a recording: the same journal, event, attackers (54916, 54914 and Bonebreaker 63558) and places (each unit's Creature2 row names both quests), with the Dominion's row of the call (7148)."
+  },
+  {
    "objective_id": 13601,
    "quest_id": 7372,
    "name": "Heresy Cubed",
@@ -1197,6 +1393,57 @@
    },
    "provenance": "guess",
    "basis": "Recording of the retail quest, BezScemy, Wildstar F2P MMO - Chua Medic Gameplay Part 9 (2016), https://www.youtube.com/watch?v=witCtMjHAUY&t=2288 (38:08 to 39:07), read at 4 frames a second: examining the poisoned spirit-walker starts it with a cutscene (BezgelorWorld.Cinematic.TreacherousTerritory); the attackers of each of the four waves, 6.9 to 7.1 s from a wave's last kill to the next wave (7 s here), the High Priest's two lines 0.4 s and 5 s after the victory, and his vanishing in blue 9.1 s after it. He stands at WorldLocation2 23423, a row no other table names: Jabbithole's users saw him 1 m from it (-2924, -3642, https://datacube.nexus/#/creatures/4114), and the cutscene's camera ends looking at it. The attackers come from the three rows beside him, 23424, 23425 and 23426, which no other table names either: the recording shows them come from his side; which of them comes from which point is our choice. That he goes at once when the holdout is lost is our choice too. The blue is VisualEffect 14956, 14954 and 14952, the \"Vanish\" of his own Creature2ActionSet 867. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 7425,
+   "quest_id": 5078,
+   "name": "Breaking and Entering",
+   "start": {
+    "on": "use",
+    "creature_id": 20025
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "vigor": true,
+   "levels": [23, 23],
+   "loot": false,
+   "through": [4519.0, -913.0, -789.5],
+   "points": {
+    "door": [4515.44, -915.32, -798.27]
+   },
+   "waves": [
+    [[22128, 2, "door"]],
+    [[22128, 2, "door"]],
+    [[22128, 2, "door"]]
+   ],
+   "cries": [
+    {"on": "fight", "creature_ids": [22128], "text_ids": [314950, 314951, 314952, 314953], "chance": 40},
+    {"on": "death", "creature_ids": [22128], "text_ids": [314954, 314955, 314956], "chance": 50},
+    {"on": "kill", "creature_ids": [22128], "text_ids": [314958, 314959, 314960], "chance": 60}
+   ],
+   "lines": [
+    {
+     "creature_id": 19935,
+     "text_id": 408302,
+     "at_ms": 0,
+     "talking_head": true
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "levels": "reference",
+    "loot": "reference",
+    "through": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "vigor": "reference",
+    "cries": "reference",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Three recordings of the live game: Kirsti, https://www.youtube.com/watch?v=NuFSMnbOvRQ&t=593 (2014-11-10, alone), Kaos Sverige, https://www.youtube.com/watch?v=pMD7xT6GlF4&t=2192 (2015-03-07, a group of two) and Menelamdir, https://www.youtube.com/watch?v=hVUE_kVAb2I&t=956 (November 2018, alone), read at 4 to 6 frames a second. Using the Data Terminal (20025) does its own step and starts the holdout at once: in the same frame Avra Darkos calls (text 408302, a datachron window with her portrait and a [Datachron] line) and the player has the holdout's Vigor (Spell4 33794), then the golden ring fades in. The first wave comes 1 s after the start (the event's), each next one 10 s after the last kill (four times), the victory with the last kill. Each of the three waves is two Snowshadow Saboteurs, for the group of two as well. They are 22128: Minions of level 23 with 7.9k health and no shield, which is this row's 7911; the other rows of that name and rank have 5.9k and a shield. All that were seen are of level 23, though the row goes to 25. Their kills give experience (181 at level 23 in the first recording, shown in the second too) and no loot: no loot line follows any of them in the first and the third, while the saboteurs of the quest before leave some in the first. They run in through the house's door, each time seen first at its western jamb 0.5 to 0.75 s after the announcement; the point is WorldLocation2 15368, the middle one of three rows in line before the house (15039, 15368, 15470) that no table names and where nobody stands, and `through` is the open doorway, at both of which the client looked as the recordings do. The cries are Creature2ActionText 310 with its chances; its fourth line at a death (314957) has no text and is left out."
   },
   {
    "objective_id": 8314,
@@ -2910,6 +3157,816 @@
    },
    "provenance": "reference",
    "basis": "Two recordings of the live game: Kirsti, https://www.youtube.com/watch?v=O73R1erF2sA&t=581 (2015, an Exile aboard the Widowmaker) and BezScemy, https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=76 (2017, a Dominion character aboard the Fist of Azrion). The holdout starts as the Luring Flare is used: \"Holdout starting!\", three dots. 3 s later at least four Starblight Pests come together (four are taken), then three Starblight Skulkers side by side, then one Starblight Desolator with 2:00 on the clock; the step is done as it dies. A wave that is beaten early brings the next about 7 s after its last death (1:33 to 1:39.9, with 10 s left on the bar); in the other recording the bar ran out. The bar's 30 s are the event's own. The names are read from the name plates and are the creatures of the step's TargetGroup 7124 (46443, 46454, 46470, 46473); the fourth of them, the Triturator, is in neither recording. The place is WorldLocation2 29999 (20 m), the client's own circle there, inside at the exit: the step's marker shows the ship's door outside. The points are of WorldLocation2 29990 to 29992, 40036 and 40037, a run of rows round the platform that no quest step names. Which wave comes from which mirrors the Widowmaker's: the first from 40037, the second from 29990, the third from 40036: a guess."
+  },
+  {
+   "objective_id": 15320,
+   "quest_id": 8584,
+   "name": "Welcoming Committee",
+   "start": {
+    "on": "use",
+    "creature_id": 43565
+   },
+   "place": [-403.22, -954.97, -3737.97],
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "levels": [47, 47],
+   "points": {
+    "34797": [-378.95, -954.97, -3749.99],
+    "34800": [-412.59, -953.95, -3760.22],
+    "34801": [-426.19, -954.97, -3727.11],
+    "34802": [-393.14, -954.97, -3711.34],
+    "35581": [-395.69, -954.97, -3762.1],
+    "35582": [-379.22, -954.97, -3725.49],
+    "35583": [-414.59, -954.97, -3715.53]
+   },
+   "waves": [
+    [
+     [
+      51887,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ]
+    ],
+    [
+     [
+      51887,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ],
+     [
+      51888,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ]
+    ],
+    [
+     [
+      51887,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ],
+     [
+      51888,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ]
+    ],
+    [
+     [
+      51889,
+      1,
+      [
+       "34797",
+       "34800",
+       "34801",
+       "34802",
+       "35581",
+       "35582",
+       "35583"
+      ]
+     ]
+    ]
+   ],
+   "deliveries": {
+    "creatures": [43530, 43530, 43530, 43530, 43530, 43043],
+    "splines": [12988, 16444, 16445, 16446],
+    "first_ms": 7000,
+    "every_ms": 10000,
+    "speed": 3.0,
+    "machine": {
+     "creature_id": 29952,
+     "display_info": 25042,
+     "comes": 16504,
+     "opens_ms": 3400,
+     "leaves": 16507,
+     "gone_ms": 3300
+    }
+   },
+   "field_provenance": {
+    "start": "derived",
+    "place": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "levels": "reference",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "deliveries": "guess"
+   },
+   "provenance": "guess",
+   "basis": "No recording of this quest is known. The quest's own text (396643) says that the players activate a platform for the construct spawner and protect it until its delivery of constructs is complete. From the client's tables: the Dominion step 15320 is of type 25 and names PathSoldierEvent 490 (kind 2, Timed: won by lasting 150 s; the first wave after 7 s, the next at most 20 s after the last; four waves); the Platform Control Panel 43565 (\"Q8584 - Platform Control Panel\", 3 s to activate) starts it, the one that stands beside the pod (captured); the attackers are the three rows \"Q8584 Q8992 - Augmented ... - Holdout\" (51887 Wired Pumera, 51888 Wired Ravenok, 51889 Wired Malverine), shared with the twin quest 8992; the constructs are \"Q8584 Q8992 - Facility Protector\" (43530) and \"- Facility Custodian\" (43043). We take their ways to be Spline2 12988, 16444, 16445, 16446, four rows that begin in the Spawner Pod (43013, captured) and that no table names; of the spots on the archived Jabbithole pages (Datacube creatures 16396 and 13291, both quests together) 15 of 16 of the Custodian lie within 3 m of the two quests' ways, and 18 of 88 of the Protector more than 8 m from them (up to 20 m). The place is the pod's, which the players defend; the attackers' points are seven WorldLocation2 rows 24 to 29 m round it (34797, 34800, 34801, 34802, 35581, 35582, 35583). From Jabbithole too: all three attackers were seen at level 47 only, with an interrupt armor of 1 (Pumera) and 2 (Malverine), as the client's tables give it, and their common drops were counted about 3 to 2 to 1 (Pumera, Ravenok, Malverine: 204, 151 and 72 Annihilite Ingots; Datacube creatures 13282, 13267, 13277). Our guess: that the four waves hold three, two and one of them, after that ratio, how they fall into the waves and the order of them, that each comes from any of the seven points, that a construct comes out every 10 s from 7 s after the start, five Protectors and then a Custodian (the archive has 88 spots of the one and 16 of the other), the ways taken in turn, that they walk (3 m/s, walkLand of their models), and that they fight nobody and cannot be hurt, although the Protector's archived page lists three spells that do damage (Extermination, Acrobatic Dash, Acrobatic Slam). The pause of 9 s after a beaten wave is the one recorded for \"We Built This Sentry\" (8574) in the same region. The pod comes in as the holdout starts and leaves as it ends: the panel's activation is named \"Teleporting Spawner Pod\" (texts 403175 and 476818), and its model (PRP_Floor_Pod_Spawner_000) has an animation for the arrival, the opening and the leaving. The captured unit 43013 is not visible in the client, whose row holds it in the animation State_Dead whatever StandState it is sent. Creature2 29952 has the same model without that; that it stands in for the pod is our choice. The VisualEffects 16504 and 16507 play the arrival and the leaving, as for the Construct Spawner 33415 of another holdout (Creature2ActionSet 1138); opening after 3.4 s, as the arrival ends, is a guess; it is taken away 3.3 s after the end, the length of its leaving animation. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16210,
+   "quest_id": 8992,
+   "name": "Welcoming Committee",
+   "start": {
+    "on": "use",
+    "creature_id": 51909
+   },
+   "place": [-403.22, -954.97, -4455.19],
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "levels": [47, 47],
+   "points": {
+    "41145": [-413.82, -954.42, -4437.89],
+    "41146": [-395.47, -954.97, -4428.54],
+    "41147": [-381.2, -954.97, -4439.59],
+    "41148": [-379.35, -954.97, -4468.07],
+    "41149": [-402.12, -954.97, -4483.53],
+    "41150": [-420.57, -954.97, -4474.92],
+    "41151": [-423.54, -954.61, -4455.71]
+   },
+   "waves": [
+    [
+     [
+      51887,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ]
+    ],
+    [
+     [
+      51887,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ],
+     [
+      51888,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ]
+    ],
+    [
+     [
+      51887,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ],
+     [
+      51888,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ]
+    ],
+    [
+     [
+      51889,
+      1,
+      [
+       "41145",
+       "41146",
+       "41147",
+       "41148",
+       "41149",
+       "41150",
+       "41151"
+      ]
+     ]
+    ]
+   ],
+   "deliveries": {
+    "creatures": [43530, 43530, 43530, 43530, 43530, 43043],
+    "splines": [16453, 16454, 16455, 16456],
+    "first_ms": 7000,
+    "every_ms": 10000,
+    "speed": 3.0,
+    "machine": {
+     "creature_id": 29952,
+     "display_info": 25042,
+     "yaw": 0.5047724,
+     "comes": 16504,
+     "opens_ms": 3400,
+     "leaves": 16507,
+     "gone_ms": 3300
+    }
+   },
+   "field_provenance": {
+    "start": "derived",
+    "place": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "levels": "reference",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "deliveries": "guess"
+   },
+   "provenance": "guess",
+   "basis": "No recording of this quest is known. The quest's own text (476795) says that the players activate a platform for the construct spawner and protect it until its delivery of constructs is complete. From the client's tables: the Exile step 16210 is of type 25 and names PathSoldierEvent 565 (kind 2, Timed: won by lasting 150 s; the first wave after 7 s, the next at most 20 s after the last; four waves); the Platform Control Panel 51909 (\"Q8992 - Platform Control Panel\", 3 s to activate) starts it, the one that stands beside the pod (captured; Creature2 51906 has the same description and is not among the captured spawns); the attackers are the three rows \"Q8584 Q8992 - Augmented ... - Holdout\" (51887 Wired Pumera, 51888 Wired Ravenok, 51889 Wired Malverine), shared with the twin quest 8584; the constructs are \"Q8584 Q8992 - Facility Protector\" (43530) and \"- Facility Custodian\" (43043). We take their ways to be Spline2 16453, 16454, 16455, 16456, four rows that begin in the Spawner Pod (51907, captured) and that no table names; of the spots on the archived Jabbithole pages (Datacube creatures 16396 and 13291, both quests together) 15 of 16 of the Custodian lie within 3 m of the two quests' ways, and 18 of 88 of the Protector more than 8 m from them (up to 20 m). The place is the pod's, which the players defend; the attackers' points are seven WorldLocation2 rows 20 to 29 m round it (41145, 41146, 41147, 41148, 41149, 41150, 41151). From Jabbithole too: all three attackers were seen at level 47 only, with an interrupt armor of 1 (Pumera) and 2 (Malverine), as the client's tables give it, and their common drops were counted about 3 to 2 to 1 (Pumera, Ravenok, Malverine: 204, 151 and 72 Annihilite Ingots; Datacube creatures 13282, 13267, 13277). Our guess: that the four waves hold three, two and one of them, after that ratio, how they fall into the waves and the order of them, that each comes from any of the seven points, that a construct comes out every 10 s from 7 s after the start, five Protectors and then a Custodian (the archive has 88 spots of the one and 16 of the other), the ways taken in turn, that they walk (3 m/s, walkLand of their models), and that they fight nobody and cannot be hurt, although the Protector's archived page lists three spells that do damage (Extermination, Acrobatic Dash, Acrobatic Slam). The pause of 9 s after a beaten wave is the one recorded for \"We Built This Sentry\" (8574) in the same region. The pod comes in as the holdout starts and leaves as it ends: the panel's activation is named \"Teleporting Spawner Pod\" (texts 403175 and 476818), and its model (PRP_Floor_Pod_Spawner_000) has an animation for the arrival, the opening and the leaving. The captured unit 51907 is not visible in the client, whose row holds it in the animation State_Dead whatever StandState it is sent. Creature2 29952 has the same model without that; that it stands in for the pod is our choice. The VisualEffects 16504 and 16507 play the arrival and the leaving, as for the Construct Spawner 33415 of another holdout (Creature2ActionSet 1138); it is turned as the captured pod is (0.505); opening after 3.4 s, as the arrival ends, is a guess; it is taken away 3.3 s after the end, the length of its leaving animation. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 16011,
+   "quest_id": 8914,
+   "name": "Experiment Extermination",
+   "start": {
+    "on": "use",
+    "creature_id": 49616
+   },
+   "ring": 16585,
+   "clear_pause_ms": 8000,
+   "points": {
+    "north": [2250.1, -1660.1],
+    "west": [2233.1, -1653.8],
+    "east": [2271.7, -1639.5]
+   },
+   "waves": [
+    [
+     [49610, 1, "east"],
+     [49610, 1, "west"],
+     [49610, 1, "north", 15000],
+     [49610, 1, "west", 15000],
+     [49610, 1, "north", 30000],
+     [49610, 1, "east", 30000]
+    ],
+    [
+     [49611, 1, "east"],
+     [49611, 1, "north"],
+     [49610, 1, "north", 15000],
+     [49610, 1, "west", 30000]
+    ],
+    {
+     "boss": 49612,
+     "spawns": [
+      [49612, 1, "west"],
+      [49610, 1, "north", 12000],
+      [49610, 1, "east", 12000]
+     ]
+    }
+   ],
+   "at_health": [
+    [49612, 70, 47658],
+    [49612, 33, 47662]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "at_health": "derived"
+   },
+   "provenance": "reference",
+   "basis": "A recording of the released game, read at 1 to 8 frames a second: Kirsti, Let's Play WildStar [Part 91] - Running to Wilderrun (2015), https://www.youtube.com/watch?v=ARysIPJ9RPw&t=1516 (25:16 to 27:23). Inspecting the Animal Carcass (49616, a cast of 2 s) starts it: \"Holdout starting!\", and the first wave 1.5 s later. The attackers are the creatures of the step's TargetGroup 7141, described \"Q8914\", by their name plates and models. First wave: two Lab Slank Specimens (49610), two more 15 s and two more 30 s after it; second: two Chemically Infused Embryos (49611), one Slank after 15 s and one after 30 s; third, \"BOSS!\": the Failed Experiment (49612), two Slanks about 12 s after it. A wave comes 8.1 and 8.0 s after the last death of the one before. The Failed Experiment's death is the victory: the two Slanks, at 6 and 5.5 thousand of their 8.7 thousand health, are gone with it. The client's PathSoldierEventWave has three rows for each of the three waves, which fits the three groups; a third group of the last wave had not come when it was won, 25.4 s after it began, and is not in this record. The points are the three unnamed WorldLocation2 rows 39484 (north), 39485 (west) and 39486 (east), 18 to 25 m round the marker (39476); who comes from which is read from where they come into view: seen for most, and for the first pair, the Slank of the second wave's second group and the Failed Experiment from where they first stand near the player. The spells are \"Q8914 - Modify Unit Size and Stats 1\" and \"2\" (47658, 47662: 1.3 times the size within 1.2 s, and more); the Failed Experiment grows twice, first between 16.0 and 15.4 thousand of its 22.3 thousand health and then between 7.7 and 7.1 thousand: 70 and 33 % are taken. The ring is Creature2 16585, \"Soldier Holdout Ring - Global Soldier Holdout Unit\"."
+  },
+  {
+   "objective_id": 13498,
+   "quest_id": 7464,
+   "name": "Stop the Scouts",
+   "start": {
+    "on": "use",
+    "creature_id": 36313
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9800,
+   "points": {
+    "28546": [-22076.73, -964.78, -28394.61],
+    "28548": [-22082.66, -963.53, -28399.52],
+    "28549": [-22071.53, -965.2, -28393.6],
+    "28550": [-22084.27, -964.55, -28395.48]
+   },
+   "waves": [
+    [[36353, 1, "28550"], [36353, 1, "28546"]],
+    [[36360, 1, "28550"], [36353, 1, "28546"]],
+    [[36353, 1, "28550"], [36353, 1, "28546"], [36353, 1, "28548"]],
+    [[36353, 1, "28548"], [36360, 1, "28546"]],
+    {"boss": 36361, "spawns": [[36361, 1, "28549"]]}
+   ],
+   "props": {
+    "creature_id": 36393,
+    "at": [[-22086.9, -964.6, -28394.2], [-22075.4, -965.0, -28393.3]],
+    "turns": [[225, 0, 4], [132, 0, -20]],
+    "stand": 4,
+    "open": 5,
+    "opens_ms": 3000,
+    "shuts_ms": 1000,
+    "gone_ms": 1600
+   },
+   "lines": [
+    {"on": "start", "panel": 329999, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "props": "derived",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "A recording of the live game, read at 2 to 10 frames a second: Kaos Sverige, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=24 (2015-01-21, an Exile; 0:24 to 1:42). Before that (0:21 to 0:24) nobody stands on the ground between the alarm and the cliff. Using the Perimeter Alarm (36313, a cast of 1 s) starts it: \"Holdout starting!\" stands in the window within 0.2 s, the story panel says that the alarm reports incoming Dominion scouts (text 329999), and two Chua Drills (36393, \"Q7464 Flavor\") stand north of the alarm within 0.3 s; they open their hatches 3 s after the start. The first wave comes 5.0 s after the start (the event's own time). By their name plates: two Crimson Infiltrators (36353); a Commando (36360) and an Infiltrator; three Infiltrators; an Infiltrator and a Commando; the Crimson Lieutenant (36361) alone, with \"BOSS!\" in the window. The next wave comes 9.5 s, 10.1 s, 10.0 s and 9.7 s after the last kill, the victory with the Lieutenant's death. The drills shut 1 s after that and are gone 0.6 s later. The player's buffs show no Vigor. The attackers appear at four places, WorldLocation2 28546, 28548, 28549 and 28550, rows that no table names: with the recording's camera worked out from the palms and shrubs of the client's map behind them, each name plate lies within 0.3 m of its row. The two drills stand on no row; their places (to about 2 m) and how they are turned and lean are worked out from the same picture and laid beside it in the game client. The ring is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 13506,
+   "quest_id": 7468,
+   "name": "Stop the Scouts, Dominion",
+   "start": {
+    "on": "use",
+    "creature_id": 36314
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9800,
+   "points": {
+    "28552": [-22491.33, -941.22, -27712.21],
+    "28553": [-22488.27, -941.47, -27724.28],
+    "28554": [-22485.37, -940.97, -27701.98]
+   },
+   "waves": [
+    [[36363, 1, "28552"], [36363, 1, "28553"]],
+    [[36364, 1, "28552"], [36363, 1, "28553"]],
+    [[36363, 1, "28552"], [36363, 1, "28553"], [36363, 1, "28554"]],
+    [[36363, 1, "28554"], [36364, 1, "28553"]],
+    {"boss": 36365, "spawns": [[36365, 1, "28553"]]}
+   ],
+   "props": {
+    "creature_id": 13747,
+    "at": [[-22491.05, -941.28, -27712.31], [-22488.2, -941.47, -27724.19], [-22485.42, -940.96, -27701.93]],
+    "turns": [-72, 237, -36],
+    "open": 0,
+    "opens_ms": 3000,
+    "gone_ms": 1600
+   },
+   "lines": [
+    {"on": "start", "panel": 330000, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "guess",
+    "props": "guess",
+    "lines": "derived"
+   },
+   "provenance": "guess",
+   "basis": "No recording of it is known: it mirrors its Exile twin (7464, step 13498), whose recording is Kaos Sverige, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=24 (2015-01-21). From the client: the Perimeter Alarm of this side (36314), the first wave's time (5 s) and the most between two (40 s), five waves (its ten PathSoldierEventWave rows number them 0 to 4, twice), its attackers' rows (36363, 36364 and 36365, \"Q7468 Target - Holdout\") and the story panel's text 330000, which has Exile drop pods coming in. Each attacker takes the place of the one of the twin with the same difficulty: a Skirmisher an Infiltrator's, an Infiltrator a Commando's, the Officer the Lieutenant's. Where the twin has two drills there are the drop pods the text names: which unit that was is not known, so it is the Granok NPC Drop Pod (13747), which in the game client falls, opens and stands open as the attackers come; the Megatech Drop Pod of Crimson Isle (31860) has a model the client does not draw there. That they start to fall 3 s after the start, when the twin's drills open, is a guess. They stand at three places west of the alarm that the client marks twice each and no table names, WorldLocation2 28555, 28556 and 28593; the attackers come from 28552, 28553 and 28554, the same three. Who comes from which is a guess, and so are the pause and the ring, taken from the twin."
+  },
+  {
+   "objective_id": 12996,
+   "quest_id": 7068,
+   "name": "Frozen Dinners, Dominion",
+   "start": {
+    "on": "use",
+    "creature_id": 34062
+   },
+   "ring": 16585,
+   "first_wave_ms": 100,
+   "clear_pause_ms": 5000,
+   "vigor": true,
+   "points": {
+    "west": [-28136.63, -723.89, -29298.19],
+    "east": [-28087.21, -730.52, -29271.9],
+    "south": [-28132.65, -725.98, -29249.35]
+   },
+   "waves": [
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]]
+   ],
+   "defenders": {
+    "creature_id": 34061,
+    "at": [
+     [-28126.52, -728.26, -29283.01],
+     [-28120.39, -728.46, -29283.03],
+     [-28121.94, -728.22, -29277.54]
+    ],
+    "yaws": [235.0, 0.0, 135.0],
+    "attacked": {
+     "share": 0.023,
+     "every_ms": 2000
+    }
+   },
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "derived",
+    "first_wave_ms": "guess",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "defenders": "guess",
+    "vigor": "reference"
+   },
+   "provenance": "guess",
+   "basis": "The holdout of 7069 on the same flare: both steps name the event (339) and the place (WorldLocation2 26472). Three recordings of the live game: GreenyNeko, https://www.youtube.com/watch?v=zbDXfX1LDOo&t=1174 (2018, an Exile), Kaos Sverige, https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=1397 (2015, an Exile) and smiley, https://www.youtube.com/watch?v=cBKy5jQSTUQ&t=1845. The first was read at 2 frames a second. Using the Signal Flare starts it: within half a second the three crates fade in round the flare, \"Incoming!\" stands there with 0:29 on the clock, and three Rime Hide Scroungers (33997, by their name plates) come from three sides; three more in each of the four waves, the next 5 s after the last kill, three times. The third recording's window shows four waves too. The victory comes with the last kill. The Scroungers go for the crates (the first hits a crate 2 to 3 s after it came) until the player hurts them; a hit takes a crate from 32.7k to 31.9k and to 31.2k, a share of 0.023; the 2 s between two hits are a guess, as in the other holdouts. The crates are Creature2 34061, \"stolen supplies - frozen dinners holdout\", at the three WorldLocation2 rows round the flare that no table names (26467, 26468, 26469), where the archive saw them, turned as those rows say. The Scroungers' points are the rows before them, 26464, 26465 and 26466, 21 to 37 m from the flare. The player's buffs show the holdout's Vigor (Spell4 33794) from the use to the victory. The ring is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 12998,
+   "quest_id": 7069,
+   "name": "Frozen Dinners",
+   "start": {
+    "on": "use",
+    "creature_id": 34062
+   },
+   "ring": 16585,
+   "first_wave_ms": 100,
+   "clear_pause_ms": 5000,
+   "vigor": true,
+   "points": {
+    "west": [-28136.63, -723.89, -29298.19],
+    "east": [-28087.21, -730.52, -29271.9],
+    "south": [-28132.65, -725.98, -29249.35]
+   },
+   "waves": [
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]],
+    [[33997, 1, "west"], [33997, 1, "east"], [33997, 1, "south"]]
+   ],
+   "defenders": {
+    "creature_id": 34061,
+    "at": [
+     [-28126.52, -728.26, -29283.01],
+     [-28120.39, -728.46, -29283.03],
+     [-28121.94, -728.22, -29277.54]
+    ],
+    "yaws": [235.0, 0.0, 135.0],
+    "attacked": {
+     "share": 0.023,
+     "every_ms": 2000
+    }
+   },
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "derived",
+    "first_wave_ms": "guess",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "defenders": "guess",
+    "vigor": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Three recordings of the live game: GreenyNeko, https://www.youtube.com/watch?v=zbDXfX1LDOo&t=1174 (2018, an Exile), Kaos Sverige, https://www.youtube.com/watch?v=ZkX6_zUPNNc&t=1397 (2015, an Exile) and smiley, https://www.youtube.com/watch?v=cBKy5jQSTUQ&t=1845. The first was read at 2 frames a second. Using the Signal Flare starts it: within half a second the three crates fade in round the flare, \"Incoming!\" stands there with 0:29 on the clock, and three Rime Hide Scroungers (33997, by their name plates) come from three sides; three more in each of the four waves, the next 5 s after the last kill, three times. The third recording's window shows four waves too. The victory comes with the last kill. The Scroungers go for the crates (the first hits a crate 2 to 3 s after it came) until the player hurts them; a hit takes a crate from 32.7k to 31.9k and to 31.2k, a share of 0.023; the 2 s between two hits are a guess, as in the other holdouts. The crates are Creature2 34061, \"stolen supplies - frozen dinners holdout\", at the three WorldLocation2 rows round the flare that no table names (26467, 26468, 26469), where the archive saw them, turned as those rows say. The Scroungers' points are the rows before them, 26464, 26465 and 26466, 21 to 37 m from the flare. The player's buffs show the holdout's Vigor (Spell4 33794) from the use to the victory. The ring is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
+   "objective_id": 13690,
+   "quest_id": 7488,
+   "name": "Electrical Disturbance",
+   "start": {
+    "on": "use",
+    "creature_id": 36382,
+    "after_ms": 2750
+   },
+   "clear_pause_ms": 10000,
+   "vigor": true,
+   "points": {
+    "28615": [-22770.23, -941.15, -28483.25],
+    "28616": [-22766.07, -941.22, -28483.46],
+    "28617": [-22765.25, -941.22, -28479.19],
+    "28618": [-22769.14, -941.22, -28480.08],
+    "28619": [-22774.15, -941.22, -28480.99],
+    "28620": [-22779.07, -941.22, -28483.8],
+    "28621": [-22777.65, -941.19, -28487.39],
+    "28622": [-22774.64, -941.09, -28484.63]
+   },
+   "waves": [
+    [
+     [36146, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36146, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36222, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36142, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36148, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ],
+    [
+     [36143, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]],
+     [36147, 1, ["28615", "28616", "28617", "28618", "28619", "28620", "28621", "28622"]]
+    ]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "vigor": "reference"
+   },
+   "provenance": "guess",
+   "basis": "A recording of the live game, read at 2 to 10 frames a second: Kaos Sverige, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=276 (2015-01-21, an Exile; 4:36 to 5:46). Using the World Destroyer Control Panel (36382) does its own step; \"Holdout starting!\" stands in the window 2.75 s later, and the first wave comes 2.8 s after that (the event's 3 s). By their name plates: a Scalper (36146) and a Butcher (36147); a Scalper, a Tank (36222) and a Tick (36142); a Deadshot (36148) and a Butcher; an Exorcist (36143) and a Butcher. They are the station's own Scarhide, with the mark of \"Scarhide Extermination\" (7484), for which each counts. The next wave comes 9.95 s, 10.0 s and 10.1 s after the last kill, the victory with the last kill. The player's buffs show the holdout's Vigor (Spell4 33794) from \"Holdout starting!\" to the victory. No ring shows on the ground, so the record has none; a second recording (illpoet13, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=425, 2014-12-02) shows none either. They come in within 10 m of a player at the foot of the stairs. The points are the eight WorldLocation2 rows there that no table names (28615 to 28622); the Jabbithole archive saw an Exorcist at 28615, a Deadshot at 28618 and a Tank at 28619. Who comes from which is not read from the recording: each comes from any of them."
+  },
+  {
+   "objective_id": 13820,
+   "quest_id": 7443,
+   "name": "Supply Drop, western drop zone",
+   "world": 2997,
+   "place": [-22140.934, -991.0, -28025.637],
+   "start": {
+    "on": "use",
+    "creature_id": 36985,
+    "after_ms": 6000
+   },
+   "also_does": [13539, 13770, 13814, 13816],
+   "flyover": {
+    "creature_id": 36552,
+    "spline": 11151,
+    "speed": 25
+   },
+   "ring": 16585,
+   "look": [4, 3],
+   "clear_pause_ms": 0,
+   "points": {
+    "29238": [-22168.58, -992.54, -28043.2],
+    "29239": [-22143.32, -991.8, -28057.35],
+    "29240": [-22107.08, -991.09, -28035.9]
+   },
+   "waves": [
+    [[36401, 1, "29239"], [36399, 1, "29239", 5000]],
+    {
+     "delay_ms": 4500,
+     "spawns": [[36400, 1, "29239"], [36400, 1, "29240"], [36401, 1, "29238"]]
+    },
+    [[36401, 1, "29238"], [36399, 1, "29239"]]
+   ],
+   "items": {
+    "creature_id": 37015,
+    "at": [[-22142.566, -990.895, -28024.535], [-22141.768, -991.208, -28028.09], [-22138.576, -991.035, -28024.225]],
+    "yaws": [0.0, -119.8, -33.4],
+    "thieves": [36401],
+    "carry": 40060,
+    "exit": [-22107.08, -991.09, -28035.9]
+   },
+   "lines": [{"on": "used", "creature_id": 36498, "text_id": 341850, "at_ms": 200, "talking_head": true}],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "reference",
+    "look": "derived",
+    "items": "guess",
+    "flyover": "derived",
+    "lines": "reference",
+    "also_does": "derived"
+   },
+   "provenance": "reference",
+   "basis": "Recordings of the live game: A, Kaos Sverige, https://www.youtube.com/watch?v=vJ6zW65HGVA&t=1083 (2015-01-21, an Exile; 18:03 to 19:02), read at 2 to 10 frames a second, and C, illpoet13, https://www.youtube.com/watch?v=XrEiFKCtpe0&t=914 (2014-12-02, an Exile; 15:14 to 16:44). Both are at the western flare: the map's pit trap, spiral tower and canopies beside it stand only there. The client's spell 40058 on that flare says \"Point 2\", its crates (37015) \"Holdout 2\", and event 388 has the three waves and the \"Items left\" of A's window. Lighting the flare (a cast of 2 s) does its step; the giver calls 0.2 s later, the cargo ship (36552) crosses over the flare 6 to 7 s after the use, and at 6.0 s \"Holdout starting!\" stands in the window, with the ring, and the three crates come down in beams. The first wave comes 4.9 s after that (the event's 5 s), the next each time as the last attacker dies. By their name plates: a Scavenger (36401) and, 5 s later, a Raider (36399); two Junkers (36400) and a Scavenger, about 4.5 s after the wave is announced; a Scavenger and a Raider. The Scavengers alone go for the crates: each has one over his head within half a second of reaching it, does not fight, and runs east with it, in A in the waves 2 and 3 and in C, though those of A came from the north-west. Killed, he leaves it where he fell, in a beam. In the waves 2 and 3 he takes the crate the one before him had dropped. The victory comes with the last kill. The flare burns from the start to the victory: its model (PRP_Flare_GroundFlare_Red_HOLDOUT) burns in State0 and is a stick in State1. The points are the WorldLocation2 rows 29238 to 29240, 32 to 35 m from the flare, the crates' places the rows 29241 to 29243, turned as those say; no table names either. The ship's way is Spline2 11151, which crosses the flare; its speed brings it over the flare when A has it there. No recording shows a crate carried off to the end: that he is gone with it at 29240, and that the last crate loses the holdout, are ours. The player's buffs show no Vigor."
+  },
+  {
+   "objective_id": 13816,
+   "quest_id": 7443,
+   "name": "Supply Drop, eastern drop zone",
+   "world": 2997,
+   "place": [-22003.797, -994.001, -27950.812],
+   "start": {
+    "on": "use",
+    "creature_id": 36412,
+    "after_ms": 6000
+   },
+   "also_does": [13539, 13770, 13814, 13820],
+   "flyover": {
+    "creature_id": 36552,
+    "spline": 10996,
+    "speed": 26
+   },
+   "ring": 16585,
+   "look": [4, 3],
+   "clear_pause_ms": 0,
+   "points": {
+    "28635": [-22009.88, -994.06, -27987.7],
+    "28636": [-21977.62, -993.71, -27971.62],
+    "28637": [-22010.68, -994.45, -27915.66]
+   },
+   "waves": [
+    [[36401, 1, "28635"], [36399, 1, "28635", 5000]],
+    {
+     "delay_ms": 4500,
+     "spawns": [[36400, 1, "28635"], [36400, 1, "28636"], [36401, 1, "28637"]]
+    },
+    [[36401, 1, "28637"], [36399, 1, "28635"]],
+    [[36402, 1, "28636"], [36401, 1, "28637"]]
+   ],
+   "defenders": {
+    "creature_id": 36403,
+    "at": [[-22005.891, -994.24, -27947.619], [-22005.91, -994.228, -27953.1], [-22001.285, -993.868, -27951.422]],
+    "yaws": [-18.0, 39.4, 239.0],
+    "arrive": {
+     "from": [[-22005.891, -974.741, -27947.58], [-22006.447, -974.741, -27953.941], [-22001.67, -974.741, -27951.719]],
+     "speed": 20
+    },
+    "attacked": {
+     "share": 0.023,
+     "every_ms": 2000
+    }
+   },
+   "lines": [{"on": "used", "creature_id": 36498, "text_id": 331975, "at_ms": 200, "talking_head": true}],
+   "field_provenance": {
+    "start": "guess",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "look": "derived",
+    "defenders": "guess",
+    "flyover": "guess",
+    "lines": "derived",
+    "also_does": "derived"
+   },
+   "provenance": "guess",
+   "basis": "No recording shows the holdout of the eastern flare. From the client: event 374 (Defend, 4 waves, 30 s, first 5 s) is the one the step names, the spell 40037 of the flare 36412 is the first of the two, and the crates 36403 (\"Holdout\", faction 1078, which the Dregs are hostile to) are the ones of the first. The crates' places are the WorldLocation2 rows 28639 to 28641, turned as those say, and they come down to them along Spline2 10987, 10999 and 10998; the attackers' points are 28635 to 28637, 33 to 37 m from the flare, and the ship's way is Spline2 10996. The archive saw all four kinds of Dreg there, the Meatfiend (36402) nowhere else. A guess after the western one: the times, and the waves, of which the fourth is ours, with the Meatfiend in it. The share of a crate's health a hit costs and the 2 s between two are those of \"Frozen Dinners\" (7068)."
+  },
+  {
+   "objective_id": 13818,
+   "quest_id": 7442,
+   "name": "Supply Drop, Dominion, western drop zone",
+   "world": 2997,
+   "place": [-22140.934, -991.0, -28025.637],
+   "start": {
+    "on": "use",
+    "creature_id": 36985,
+    "after_ms": 6000
+   },
+   "also_does": [13538, 13769, 13817, 13819],
+   "flyover": {
+    "creature_id": 36552,
+    "spline": 11151,
+    "speed": 25
+   },
+   "ring": 16585,
+   "look": [4, 3],
+   "clear_pause_ms": 0,
+   "points": {
+    "29238": [-22168.58, -992.54, -28043.2],
+    "29239": [-22143.32, -991.8, -28057.35],
+    "29240": [-22107.08, -991.09, -28035.9]
+   },
+   "waves": [
+    [[36401, 1, "29239"], [36399, 1, "29239", 5000]],
+    {
+     "delay_ms": 4500,
+     "spawns": [[36400, 1, "29239"], [36400, 1, "29240"], [36401, 1, "29238"]]
+    },
+    [[36401, 1, "29238"], [36399, 1, "29239"]]
+   ],
+   "items": {
+    "creature_id": 37015,
+    "at": [[-22142.566, -990.895, -28024.535], [-22141.768, -991.208, -28028.09], [-22138.576, -991.035, -28024.225]],
+    "yaws": [0.0, -119.8, -33.4],
+    "thieves": [36401],
+    "carry": 40060,
+    "exit": [-22107.08, -991.09, -28035.9]
+   },
+   "lines": [{"on": "used", "creature_id": 36494, "text_id": 341851, "at_ms": 200, "talking_head": true}],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "reference",
+    "look": "derived",
+    "items": "guess",
+    "flyover": "derived",
+    "lines": "reference",
+    "also_does": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The holdout of 7443 on the same flare: both quests name the same units, events and places. A recording of the live game, https://www.youtube.com/watch?v=rqEOnaL9mio&t=295 (a Dominion player; 4:55 to 5:05), shows its start for a Dominion player: Gaetus Cricus calls with these words, the ship is over the flare, the three crates come down in beams, the ring and the burning flare are there, and the first Dregs come 5 to 6 s later. The rest, with the waves and the thieves, is that of 7443 (objective 13820), whose recordings are an Exile's: a guess for the Dominion."
+  },
+  {
+   "objective_id": 13819,
+   "quest_id": 7442,
+   "name": "Supply Drop, Dominion, eastern drop zone",
+   "world": 2997,
+   "place": [-22003.797, -994.001, -27950.812],
+   "start": {
+    "on": "use",
+    "creature_id": 36412,
+    "after_ms": 6000
+   },
+   "also_does": [13538, 13769, 13817, 13818],
+   "flyover": {
+    "creature_id": 36552,
+    "spline": 10996,
+    "speed": 26
+   },
+   "ring": 16585,
+   "look": [4, 3],
+   "clear_pause_ms": 0,
+   "points": {
+    "28635": [-22009.88, -994.06, -27987.7],
+    "28636": [-21977.62, -993.71, -27971.62],
+    "28637": [-22010.68, -994.45, -27915.66]
+   },
+   "waves": [
+    [[36401, 1, "28635"], [36399, 1, "28635", 5000]],
+    {
+     "delay_ms": 4500,
+     "spawns": [[36400, 1, "28635"], [36400, 1, "28636"], [36401, 1, "28637"]]
+    },
+    [[36401, 1, "28637"], [36399, 1, "28635"]],
+    [[36402, 1, "28636"], [36401, 1, "28637"]]
+   ],
+   "defenders": {
+    "creature_id": 36403,
+    "at": [[-22005.891, -994.24, -27947.619], [-22005.91, -994.228, -27953.1], [-22001.285, -993.868, -27951.422]],
+    "yaws": [-18.0, 39.4, 239.0],
+    "arrive": {
+     "from": [[-22005.891, -974.741, -27947.58], [-22006.447, -974.741, -27953.941], [-22001.67, -974.741, -27951.719]],
+     "speed": 20
+    },
+    "attacked": {
+     "share": 0.023,
+     "every_ms": 2000
+    }
+   },
+   "lines": [{"on": "used", "creature_id": 36494, "text_id": 331974, "at_ms": 200, "talking_head": true}],
+   "field_provenance": {
+    "start": "guess",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "look": "derived",
+    "defenders": "guess",
+    "flyover": "guess",
+    "lines": "derived",
+    "also_does": "derived"
+   },
+   "provenance": "guess",
+   "basis": "The holdout of 7443 on the same flare (objective 13816), with the giver's own words. No recording shows the holdout of the eastern flare. From the client: event 374 (Defend, 4 waves, 30 s, first 5 s) is the one the step names, the spell 40037 of the flare 36412 is the first of the two, and the crates 36403 (\"Holdout\", faction 1078, which the Dregs are hostile to) are the ones of the first. The crates' places are the WorldLocation2 rows 28639 to 28641, turned as those say, and they come down to them along Spline2 10987, 10999 and 10998; the attackers' points are 28635 to 28637, 33 to 37 m from the flare, and the ship's way is Spline2 10996. The archive saw all four kinds of Dreg there, the Meatfiend (36402) nowhere else. A guess after the western one: the times, and the waves, of which the fourth is ours, with the Meatfiend in it. The share of a crate's health a hit costs and the 2 s between two are those of \"Frozen Dinners\" (7068)."
   }
  ]
 }

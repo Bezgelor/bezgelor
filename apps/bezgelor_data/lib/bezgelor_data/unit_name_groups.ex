@@ -19,10 +19,9 @@ defmodule BezgelorData.UnitNameGroups do
 
   The reading does not hold for every group: 790 members being Creature2 ids is about what chance
   gives (69 % of the ids below the largest member, 68,917, are Creature2 rows), and some groups list
-  creatures that have nothing to do with their objective. Where an archived page records the units
-  the client marked for such an objective, those units count for the group: besides its members
-  (`@recorded_units`), or in their place where the objective's own text names them too
-  (`@stated_units`). `units/1` gives the creatures a group stands for.
+  creatures that have nothing to do with their objective. Where the objective's own text and an archived
+  page both name the units the client marked for it, those units count for the group in the place of its
+  members (`@stated_units`). `units/1` gives the creatures a group stands for.
 
   The reading fails where the group lists a unit name id that is not the creature's id. "The
   Calmwater Ritual" (5853), objective 8895 (TalkToTargetGroup, group 2787), lists 25575, a
@@ -36,39 +35,17 @@ defmodule BezgelorData.UnitNameGroups do
   group sends one of the ids the group lists, in the order of the list; without it its kill counts and the client
   does not mark it for that step. A recording of "Neurotoxin Samples" (5348) shows the mark on the Toxic Fraz and
   the Toxic Frizlet (https://www.youtube.com/watch?v=JaUbqyEfnLE&t=744). A creature whose id the units of
-  `@stated_units` send does not send it; the members of the groups in `@recorded_units` still send their own.
+  `@stated_units` send does not send it.
   """
 
   alias BezgelorData.Store
 
   @type_9 9
 
-  # Type 9 group => the creatures an archived page records the client marking for the objective that
-  # uses it (reference; docs/design/designed-values.md, Quests).
-  #
-  # 7090, "Xenophobia" (8040 objective 14538, 7896 objective 14171): its members are a Dominion
-  # Scientist of the Illium instances 50243, a Turbine Engine 50302 and the Grimvault troopers of quest
-  # 8945 (50303-50305). The Jabbithole page xenophobia-8040 (snapshot 2016-04-11T16:12:33Z) lists five
-  # "NPCs involved", each with the target frame's active-quest icon: Ridgepaw Sniffer 56489, Spineridge
-  # Agent 38079, Spineridge Operative 38083, Ridgepaw Hunter 56490 and Spineridge Watcher 38082, the
-  # "Spineridge Agents and their minions" of the text, all spawned in the Corrupted Installation.
-  #
-  # 2362, "Kill Truthbound cultists" (5397 objective 7941): its members are a Settler Depot 23051, a
-  # Gallow Miner 22890, a Deradune Soldier holdout 22807, a Moodie 22809 and three deleted creatures.
-  # The Jabbithole page purging-the-truthbound-5397 (snapshot 2016-04-09T03:53:42Z) lists, with the
-  # active-quest icon and the zone Whitevale, the Truthbound Sentinel, Evocator, Vindicator and Convert
-  # (its other rows are the Truthbound Ascendancy instance's, of quest 5398). Their Whitevale Tract 2
-  # rows are spawned in the Truthbound Encampment, the objective's marker: Convert 22456, 23656, 23657,
-  # Evocator 22458, 23658, Vindicator 22460, 23660 and Sentinel 23519.
-  @recorded_units %{
-    7090 => [56_489, 38_079, 38_083, 56_490, 38_082],
-    2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519]
-  }
-
   # Type 9 group => the creatures that take the place of its members, because the objective's text and
   # its archived Jabbithole page both name them and the members are units of something else. Only for
   # type 9, where reading the members as creature ids is our own choice: a type 1 group that disagrees
-  # with a text is kept. Each group is used by the one objective named here.
+  # with a text is kept. Each group is used by the objectives named here and by no other.
   @stated_units %{
     # "Toxin Feeders" (5347 objective 7898) and "Neurotoxin Samples" (5348 objective 7911): Toxic Fraz
     # and Toxic Frizlet, at the markers, not Blackfrost Security 22680 and Blackfrost Analyst 22681,
@@ -78,6 +55,20 @@ defmodule BezgelorData.UnitNameGroups do
     # "Yeti Extermination" (4536 objective 6176): Icemaw Alpha, Mauler and Frostclaw, not the three
     # "Cave Entrance" discovery units 16040-16042.
     1584 => [16_630, 16_631, 16_632],
+    # "Xenophobia" (8040 objective 14538, 7896 objective 14171), "Spineridge Agents and their minions": the
+    # five "NPCs involved" of the Jabbithole page xenophobia-8040 (snapshot 2016-04-11T16:12:33Z), each with
+    # the target frame's active-quest icon, all spawned in the Corrupted Installation and Spineridge Nest:
+    # Ridgepaw Sniffer, Spineridge Agent, Spineridge Operative, Ridgepaw Hunter and Spineridge Watcher. Not
+    # a Dominion Scientist of the Illium instances 50243, a Turbine Engine 50302 and the troopers of quest
+    # 8945 (50303-50305), Exiles in the Silverwaste of Western Grimvault, 1.8 km and more from the markers.
+    7090 => [56_489, 38_079, 38_083, 56_490, 38_082],
+    # "Kill Truthbound cultists" (5397 objective 7941): the Truthbound Convert (22456, 23656, 23657), Evocator
+    # (22458, 23658), Vindicator (22460, 23660) and Sentinel 23519 of Whitevale, spawned in and around the
+    # Truthbound Encampment. The Jabbithole page purging-the-truthbound-5397 (snapshot
+    # 2016-04-09T03:53:42Z) lists them with the active-quest icon (its other rows are the Truthbound
+    # Ascendancy instance's, of quest 5398). Not a Settler Depot 23051, a Gallow Miner 22890, a Deradune
+    # Soldier holdout 22807, a Moodie 22809 and three deleted creatures.
+    2362 => [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519],
     # "Securing the Area" (3797 objective 4918) kills through group 1177, a group of groups. Its type 1
     # groups 1891 and 6406 list the Rootbrutes and yetis of the text and the page. The type 9 groups
     # beside them add only units of other content (a Captive Exile Soldier 12537 the player frees for
@@ -88,14 +79,14 @@ defmodule BezgelorData.UnitNameGroups do
   }
 
   @doc """
-  The creatures TargetGroup `group` (a row of type 9) stands for: its stated units where it has some
-  recorded, else its members and the units recorded besides them.
+  The creatures TargetGroup `group` (a row of type 9) stands for: its stated units where it has some,
+  else its members.
   """
   @spec units(map()) :: [non_neg_integer()]
   def units(%{id: id} = group) do
     case @stated_units do
       %{^id => units} -> units
-      _ -> listed(group) ++ Map.get(@recorded_units, id, [])
+      _ -> listed(group)
     end
   end
 
@@ -133,8 +124,8 @@ defmodule BezgelorData.UnitNameGroups do
   def name_id(_creature_id), do: 0
 
   @doc """
-  creature id => unit name id, for the creatures that stand in for a type 9 group's members (`@stated_units`,
-  `@recorded_units`): the ids the group lists, handed out in the order of both lists and from the start again where
+  creature id => unit name id, for the creatures that stand in for a type 9 group's members (`@stated_units`):
+  the ids the group lists, handed out in the order of both lists and from the start again where
   the creatures are more. Any listed id makes the client match. Which id belongs to
   which creature is a guess; in groups 2351, 6209 and 1584 both lists run in consecutive numbers.
   """
@@ -146,7 +137,7 @@ defmodule BezgelorData.UnitNameGroups do
 
         map =
           for %{type: @type_9, id: id} = group <- groups,
-              units = Map.get(@stated_units, id) || Map.get(@recorded_units, id, []),
+              units = Map.get(@stated_units, id, []),
               ids = listed(group),
               ids != [],
               {unit, name_id} <- Enum.zip(units, Stream.cycle(ids)),

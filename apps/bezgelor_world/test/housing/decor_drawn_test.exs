@@ -13,6 +13,7 @@ defmodule BezgelorWorld.Housing.DecorDrawnTest do
 
   # HousingDecorInfo rows: a T-2 Holo-Target, a chair, a door that opens, a mannequin.
   @holo_target 1782
+  @microphone 2464
   @chair 48
   @door 26
   @mannequin 726
@@ -67,7 +68,7 @@ defmodule BezgelorWorld.Housing.DecorDrawnTest do
     usable = for %{creature2IdActiveProp: c} = d <- Data.decor_list(), c > 0, own.(d) != nil, do: d
     by = Enum.group_by(usable, &Props.drawn_by/1)
 
-    assert Enum.sort(Enum.map(by.unit_alone, & &1.creature2IdActiveProp)) == Enum.to_list(65_803..65_807)
+    assert Enum.sort(Enum.map(by.unit_alone, & &1.creature2IdActiveProp)) == Enum.to_list(65_803..65_807) ++ [72_513]
     for d <- by.unit ++ by.unit_alone, do: assert(Props.unit_display(d) == own.(d), "decor #{d.id}")
 
     for d <- by.decor,
@@ -75,6 +76,25 @@ defmodule BezgelorWorld.Housing.DecorDrawnTest do
 
     assert Props.unit_display(Data.decor(@chair)) == @invisible_man
     assert Props.unit_display(Data.decor(@door)) == @invisible_ground
+  end
+
+  test "the microphone unit draws the model at the chosen size, even on a resize without a move" do
+    sizes = [{0.2, 0.0666}, {1.0, 0.333}, {8.0, 2.664}]
+
+    Enum.reduce(sizes, home([]), fn {scale, expected}, state ->
+      mic = decor(1, @microphone, scale: scale)
+      state = put_in(state.housing.residence.decor, %{1 => mic}) |> HousingProps.reconcile()
+      guid = HousingProps.unit_of(state, 1)
+      unit = Creatures.view_state(state.zone_creatures.creatures[guid])
+      packet = BezgelorProtocol.Packets.World.ServerEntityCreate.from_creature(unit)
+
+      assert packet.display_info == 27_637
+      assert_in_delta packet.scale, expected, 0.000001
+      assert packet.quest_checklist_idx == 7
+      assert sent(state) == %{1 => 0.01}
+      assert map_size(state.zone_creatures.creatures) == 1
+      state
+    end)
   end
 
   test "the units stand with those looks" do

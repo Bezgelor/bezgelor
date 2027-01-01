@@ -279,15 +279,6 @@ case config_env() != :test && String.trim(System.get_env("CREATURE_INDEX_CHECK_E
     end
 end
 
-# CREATURE_TICK_CULL (on or off): the creature tick looks only at the creatures that can act (on), or at every
-# creature as 1.2.0 did (off, the default). config.exs reads it when the release is built; this reads it at start.
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_TICK_CULL", ""))) do
-  value when value in [false, ""] -> :ok
-  value when value in ["on", "off"] -> config :bezgelor_world, creature_tick_cull: value == "on"
-  value -> raise "CREATURE_TICK_CULL is not on or off: #{inspect(value)}"
-end
-
 # ZONE_SLOW_TICK_MS: a zone tick that takes this many milliseconds or longer is logged with the time of each of
 # its parts (`[ZoneSlow] zone W/I: tick took ...`, BezgelorWorld.Zone.TickPhases); off turns it off. Unset keeps
 # the default, 40. A running server can change it with
@@ -372,20 +363,6 @@ player_view =
 
 if player_view != [], do: config(:bezgelor_world, player_view: player_view)
 
-# CREATURE_CHASE_TERRAIN (on or off): a chasing creature's leg follows the ground where it rises over the straight
-# line (BezgelorWorld.Zone.ChaseTerrain). Off unless on. Needs the terrain files (BEZGELOR_TERRAIN_DIR).
-case config_env() != :test &&
-       String.downcase(String.trim(System.get_env("CREATURE_CHASE_TERRAIN", ""))) do
-  value when value in [false, ""] ->
-    :ok
-
-  value when value in ["on", "off"] ->
-    config :bezgelor_world, creature_chase_terrain: value == "on"
-
-  value ->
-    raise "CREATURE_CHASE_TERRAIN is not on or off: #{inspect(value)}"
-end
-
 # LOGOUT_COUNTDOWN_SECONDS: how long a logout outside a capital or a residence waits. Unset keeps
 # the game's 30 seconds; 0 lets a testing server switch characters at once.
 case config_env() != :test && String.trim(System.get_env("LOGOUT_COUNTDOWN_SECONDS", "")) do
@@ -409,6 +386,9 @@ end
 #   GAME_MAX_CONNECTIONS_PER_IP  realm or world connections one address may hold at once (32)
 #   GAME_AUTH_TIMEOUT_SECONDS    time a realm or world connection has to authenticate (15)
 #   GAME_IDLE_TIMEOUT_SECONDS    silence after which a realm or world connection closes (180)
+#   GAME_INACTIVITY_WARNING_SECONDS  time without input after which a player is told of the logout (1500)
+#   GAME_INACTIVITY_LOGOUT_SECONDS   time without input after which a player is logged out (1800)
+#   GAME_SEND_TIMEOUT_SECONDS    longest a send to a realm or world client that reads nothing waits (30)
 #   STS_MAX_CONNECTIONS          connections the login listener accepts (4096)
 #   STS_MAX_CONNECTIONS_PER_IP   login connections one address may hold at once (32)
 #   STS_IDLE_TIMEOUT_SECONDS     silence after which a login connection closes (90)
@@ -424,6 +404,9 @@ connection_limits =
         {"GAME_MAX_CONNECTIONS_PER_IP", :game, :max_per_ip, 1},
         {"GAME_AUTH_TIMEOUT_SECONDS", :game, :auth_deadline_ms, 1_000},
         {"GAME_IDLE_TIMEOUT_SECONDS", :game, :idle_timeout_ms, 1_000},
+        {"GAME_INACTIVITY_WARNING_SECONDS", :game, :inactivity_warning_ms, 1_000},
+        {"GAME_INACTIVITY_LOGOUT_SECONDS", :game, :inactivity_logout_ms, 1_000},
+        {"GAME_SEND_TIMEOUT_SECONDS", :game, :send_timeout_ms, 1_000},
         {"STS_MAX_CONNECTIONS", :sts, :max_connections, 1},
         {"STS_MAX_CONNECTIONS_PER_IP", :sts, :max_per_ip, 1},
         {"STS_IDLE_TIMEOUT_SECONDS", :sts, :idle_timeout_ms, 1_000},
@@ -446,6 +429,14 @@ connection_limits =
           raise "#{name} is not a positive whole number: #{inspect(value)}"
       end
   end
+
+# A player is told of the logout before it comes (the values unset: `BezgelorProtocol.ConnectionLimits`).
+warning = get_in(connection_limits, [:game, :inactivity_warning_ms]) || 1_500_000
+logout = get_in(connection_limits, [:game, :inactivity_logout_ms]) || 1_800_000
+
+if warning >= logout do
+  raise "GAME_INACTIVITY_LOGOUT_SECONDS (1800 unless set) is not more than GAME_INACTIVITY_WARNING_SECONDS (1500 unless set)"
+end
 
 if connection_limits != [], do: config(:bezgelor_protocol, :connection_limits, connection_limits)
 

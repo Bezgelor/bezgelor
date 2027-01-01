@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
         character: [
           active_path: @scientist,
           world_zone_id: zone_id,
+          faction_id: Keyword.get(opts, :faction, 167),
           level: Keyword.get(opts, :level, 50)
         ]
       )
@@ -138,6 +139,83 @@ defmodule BezgelorWorld.Zone.ScanMissionMarkersTest do
     assert BezgelorWorld.Path.Missions.needed_for(BezgelorData.Paths.mission(3122)) == 4
     refute flags(zone, guid, 3122).completed
     scan(zone, guid, console, fn -> flags(zone, guid, 3122).completed end)
+  end
+
+  defp hidden?(zone, guid, unit), do: unit in Instance.hidden_units(zone, guid)
+
+  # "Hoogle Stones" (3184, #3400): shown to Scientists only (prerequisite 2966).
+  # (Five real scans of 3.2 s, each with 5 s of cooldown.)
+  @tag timeout: 240_000
+  test "five Hoogle Stones finish the mission, and only a Scientist sees them" do
+    at = {3639.447, -843.9, -2002.741}
+    {zone, guid} = scientist_at(51, 2545, at, 9_103_184)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+
+    stones =
+      for creature <- [54_358, 54_359],
+          c <- creatures_of(zone, creature, at, 400.0),
+          do: {c.entity.guid, c.entity.position}
+
+    assert length(stones) == 18
+    refute Enum.any?(stones, fn {unit, _} -> hidden?(zone, guid, unit) end)
+
+    for {{unit, {x, y, z}}, n} <- stones |> Enum.take(5) |> Enum.with_index(1) do
+      Instance.player_relocated(zone, guid, {x, y + 1.0, z + 3.0}, nil)
+      scan(zone, guid, unit, fn -> flags(zone, guid, 3184).objective_flags >= n * 20 end)
+    end
+
+    assert flags(zone, guid, 3184).completed
+
+    soldier =
+      enter(zone, connection(),
+        id: 9_103_185,
+        position: at,
+        character: [active_path: 0, world_zone_id: 2545, level: 50]
+      )
+
+    hides? = fn {unit, _} -> hidden?(zone, soldier, unit) end
+    assert eventually(fn -> Enum.all?(stones, hides?) end, 5_000)
+  end
+
+  # "Forgotten Filtration" (1693, Dominion): four units for five scans.
+  test "the fourth scan of Forgotten Filtration completes it" do
+    place = {-2836.46, -889.0, -3266.26}
+    {zone, guid} = scientist_at(22, 77, place, 9_101_693, faction: 166)
+    valve = unit(zone, 31_370, place)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+    advance(zone, guid, 1693, {:add, 60})
+    refute flags(zone, guid, 1693).completed
+    scan(zone, guid, valve, fn -> flags(zone, guid, 1693).completed end)
+  end
+
+  # Quest 5546 buys from these merchants, whose gate (8411) names the scan mission 1103.
+  test "a Scientist who completed mission 1103 still sees the merchants of Wigwalli" do
+    {:ok, defs, _} = BezgelorWorld.Zone.Creatures.world_spawn_defs(51)
+    [x, y, z] = Enum.find(defs, &(&1.creature_id == 24_370)).position
+    {zone, guid} = scientist_at(51, 227, {x, y, z}, 9_101_103)
+
+    merchants =
+      for id <- [24_370, 25_047, 25_050],
+          c <- creatures_of(zone, id, {x, y, z}),
+          do: c.entity.guid
+
+    assert length(merchants) == 3
+    advance(zone, guid, 1103, :complete)
+    assert flags(zone, guid, 1103).completed
+    refute Enum.any?(merchants, &hidden?(zone, guid, &1))
+  end
+
+  # "Power Outage" (3156): a wire is gone for the scientist who scanned it (prerequisite 23245).
+  test "a scanned Sparking Wire goes, and the others stay" do
+    place = {4688.0, -746.85, -2815.37}
+    {zone, guid} = scientist_at(51, 1020, place, 9_103_156)
+    wire = unit(zone, 53_027, place)
+    other = unit(zone, 53_027, {4683.18, -739.29, -2828.7})
+    refute hidden?(zone, guid, wire)
+    Instance.path_mission(zone, guid, {:request_scanbot, 1})
+    scan(zone, guid, wire, fn -> flags(zone, guid, 3156).objective_flags == 0b1000000 end)
+    assert eventually(fn -> hidden?(zone, guid, wire) end, 5_000)
+    refute hidden?(zone, guid, other)
   end
 
   # Measure the packets delivered to the connection in the original window. Checking the

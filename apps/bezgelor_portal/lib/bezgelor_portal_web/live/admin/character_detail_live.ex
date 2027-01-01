@@ -787,12 +787,12 @@ defmodule BezgelorPortalWeb.Admin.CharacterDetailLive do
             name="name"
             value={@form["name"]}
             minlength="3"
-            maxlength="24"
+            maxlength={BezgelorDb.Schema.Character.name_length_range().last}
             class="input input-bordered"
             required
           />
           <label class="label">
-            <span class="label-text-alt">3-24 characters, letters and numbers only</span>
+            <span class="label-text-alt">3-29 characters, letters and numbers only</span>
           </label>
         </div>
         <div class="form-control">

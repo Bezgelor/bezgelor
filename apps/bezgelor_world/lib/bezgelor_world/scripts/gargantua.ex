@@ -57,12 +57,13 @@ defmodule BezgelorWorld.Scripts.Gargantua do
   @bubble_offset 30.0
   @bubble_ms 30_000
   @bubble_tick_ms 2_000
-  @bubble_power 1.0
+  @bubble_power {82_938, 1.0}
   @euthanize_ms 27_000
   @spores_cast_ms 3_000
   @spores_ms 30_000
-  @spores_power 1.0
-  @isolation_delay_ms 2_000
+  @spores_power {82_917, 1.0}
+  # Forlorn Rage's row for the tracking circle (82940) comes 1 s after it goes off, the circle follows for 2 s.
+  @isolation_delay_ms 3_000
   @isolation_ms 7_100
   @lethargic_ms 10_000
   @sweep_ms 1_000
@@ -186,7 +187,7 @@ defmodule BezgelorWorld.Scripts.Gargantua do
     end
   end
 
-  # The tracking circle follows the victim for 2 s; then the barrier closes round him.
+  # From 1 s on the tracking circle follows the victim for 2 s; then the barrier closes round him.
   defp after_cast(@forlorn_rage, result, ctx) do
     case aimed(result, @forlorn_rage, ctx) do
       %{guid: victim} -> [{:timer, {:isolate, victim}, @isolation_delay_ms}]
@@ -319,13 +320,13 @@ defmodule BezgelorWorld.Scripts.Gargantua do
 
   # -- helpers -------------------------------------------------------------------------
 
-  # The player a result aimed `spell` at (a view), or nil.
+  # The unit a result aimed `spell` at (a view), or nil.
   defp aimed(result, spell, ctx) do
     target = result |> BossKit.actions_of() |> Enum.find_value(fn {:cast, _, ^spell, t} -> t; _ -> nil end)
     guid = if is_list(target), do: List.first(target), else: target
-    # (an ability aimed at his `target` carries `:target`: the player he is fighting)
+    # (an ability aimed at his `target` carries `:target`: the player he is fighting, or a pet, a Tier 8 Geist)
     guid = if guid == :target, do: (Context.owner(ctx) || %{})[:target], else: guid
-    if is_integer(guid), do: Context.player(ctx, guid)
+    if is_integer(guid), do: Context.unit(ctx, guid)
   end
 
   # What to take away when the fight ends: the Vein, the barriers, the zones and the slow.

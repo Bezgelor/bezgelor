@@ -98,6 +98,14 @@ def build():
       'every class and every path. What exists beyond, and how well it is tested, is on the '
       '[roadmap](roadmap.md).' % max_level)
     w('')
+    played_on = sorted({s['meta']['date'] for _f, s in sweeps.values() if s['meta'].get('date')})
+    checked_on = re.search(r'\d{4}-\d{2}-\d{2}', os.path.basename(audit_file)).group(0)
+    if played_on:
+        span = played_on[0] if len(played_on) == 1 else '%s to %s' % (played_on[0], played_on[-1])
+        w('**How old the numbers are.** The play-through below is of %s and the data check of %s. Releases after those '
+          'dates have repaired quests that this page still counts as open: see the '
+          '[release notes](../players/release-notes.md).' % (span, checked_on))
+        w('')
     w('Two kinds of test feed it:')
     w('')
     w('* **The data check** reads every quest in these zones and asks whether the server has everything the '
@@ -191,7 +199,7 @@ def build():
     w('')
     w('The tests only find what they know to look for. If something in the game does not work as you remember '
       'it, or as the quest text says, please open an issue on '
-      '[GitHub](https://github.com/jrimmer/bezgelor/issues): where you were, what you did and what happened. '
+      '[GitHub](https://github.com/Bezgelor/bezgelor/issues): where you were, what you did and what happened. '
       'Every report helps.')
     w('')
     w('For the release bar, the platforms and how to help test, see [testing status](testing-status.md).')

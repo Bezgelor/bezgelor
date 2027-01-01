@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Handler.AccountHandler do
   message has its own module, registered in `BezgelorWorld.HandlerRegistration`:
 
     * `Take` - ClientAccountItemTake (0x0839)
-    * `Claim` - ClientPendingAccountItemClaim (0x0233)
+    * `Claim` - ClientPendingAccountItemClaim (0x0233): works at the character list and in
+      the world, because the client claims a pending item before it chooses a character
     * `GiftReturn`, `GiftByIdentity`, `GiftToFriend` - ClientAccountItemGiftReturn
       (0x07C6), ClientAccountItemGiftByIdentity (0x03F2),
       ClientAccountItemGiftToAccountFriend (0x03F1): refused (no gifting)
@@ -34,13 +35,44 @@ defmodule BezgelorWorld.Handler.AccountHandler do
 
   defmodule Claim do
     @moduledoc false
+    # A claim works at the character list too (the client's pending items are drawn there, and it
+    # claims one before it has a character), so the message runs with the account alone when the
+    # player is not in the world, as the storefront's account messages do.
     @behaviour BezgelorProtocol.Handler
+
+    alias BezgelorProtocol.Packets.World.ClientAccount
+    alias BezgelorWorld.Account.Items
+    alias BezgelorWorld.Appearance.Session
+
+    require Logger
 
     @impl true
     def handle(payload, state) do
-      Session.run(:client_pending_account_item_claim, ClientAccount, payload, state, fn ctx, %{transaction_id: id} ->
-        Items.claim(ctx, id)
-      end)
+      run(:client_pending_account_item_claim, payload, state)
+    end
+
+    defp run(opcode, payload, state) do
+      session = state.session_data
+
+      with {:ok, request} <- ClientAccount.read(opcode, payload),
+           account_id when is_integer(account_id) <- session[:account_id] do
+        ctx =
+          if Map.get(session, :in_world, false) and is_integer(session[:character_id]),
+            do: Session.ctx(state),
+            else: %{account_id: account_id, character_id: nil, character: nil, session: session}
+
+        Logger.metadata(account_id: account_id, character_id: ctx.character_id)
+        {packets, effects} = Items.claim(ctx, request.transaction_id)
+        Session.finish(state, packets, effects)
+      else
+        {:error, reason} ->
+          Logger.warning("[AccountItem] could not read #{opcode}: #{inspect(reason)}")
+          {:ok, state}
+
+        _ ->
+          Logger.debug("[AccountItem] #{opcode} without an account")
+          {:ok, state}
+      end
     end
   end
 

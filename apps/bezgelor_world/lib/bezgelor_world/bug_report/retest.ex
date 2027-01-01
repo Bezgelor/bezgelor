@@ -15,7 +15,7 @@ defmodule BezgelorWorld.BugReport.Retest do
   | `:awaiting_deploy` | status `fixed`, the fix is not in this server yet |
   | `:works` | the player said it works, after the fix |
   | `:reopened` | the player said it is still broken, after the fix (until the bead is fixed again) |
-  | `nil` | anything else |
+  | `nil` | anything else, and a report its player withdrew |
 
   A verdict counts only for the fix it answered (`verdict_at` after `fixed_at`): a bead reopened
   by a player and fixed again asks the player again.
@@ -35,7 +35,10 @@ defmodule BezgelorWorld.BugReport.Retest do
 
   @doc "Where a report stands in the retest queue (see the module doc)."
   @spec state(BugReport.t() | map(), keyword()) :: state()
-  def state(report, opts \\ []) do
+  def state(report, opts \\ [])
+  def state(%{status: "withdrawn"}, _opts), do: nil
+
+  def state(report, opts) do
     current = verdict_current?(report)
 
     cond do

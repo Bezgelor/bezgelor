@@ -54,7 +54,7 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     spot: 45_986,
     key: 83_766,
     # {unit, about where, where it leads}
-    ways: [{62_142, {3871.6, -892.5, -3067.9}, 45_985}]
+    ways: [{62_142, {3871.6, -892.5, -3067.9}, 46_297}]
   }
   @dominion %{
     faction: 166,
@@ -71,8 +71,8 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     spot: 46_200,
     key: 83_765,
     ways: [
-      {62_188, {-3458.5, -879.9, -1054.0}, 45_974},
-      {62_186, {-3153.8, -1034.4, -1781.6}, 45_975}
+      {62_188, {-3458.5, -879.9, -1054.0}, 45_956},
+      {62_186, {-3153.8, -1034.4, -1781.6}, 46_291}
     ]
   }
 

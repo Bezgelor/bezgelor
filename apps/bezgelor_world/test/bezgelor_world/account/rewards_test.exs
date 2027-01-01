@@ -18,8 +18,19 @@ defmodule BezgelorWorld.Account.RewardsTest do
     assert Rewards.costume_cap(1, %{account: %{}, character: %{3 => 8}}) == 12
   end
 
-  test "an account entitlement doesn't count as the character one" do
-    assert Rewards.costume_cap(0, %{account: %{3 => 5}, character: %{}}) == 4
+  test "a disabled entitlement counts as none" do
+    # Entitlement 10 (BaseCharacterProgressionCaps) is disabled (flags 3); no property uses it.
+    assert Rewards.values(0, %{account: %{10 => 1}, character: %{10 => 1}}) ==
+             Rewards.values(0, @none)
+  end
+
+  test "an entitlement's account and character counts are added" do
+    assert Rewards.costume_cap(0, %{account: %{3 => 5}, character: %{}}) == 9
+    assert Rewards.costume_cap(0, %{account: %{3 => 4}, character: %{3 => 2}}) == 10
+  end
+
+  test "an entitlement's counts are capped at its maximum" do
+    assert Rewards.costume_cap(0, %{account: %{3 => 8}, character: %{3 => 8}}) == 12
   end
 
   test "the costume cap never exceeds the client's 12" do

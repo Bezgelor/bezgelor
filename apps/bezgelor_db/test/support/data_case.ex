@@ -202,6 +202,26 @@ defmodule BezgelorDb.DataCase do
     {account, create_character!(account.id, overrides)}
   end
 
+  # Rows that name a character and outlive it: no foreign key takes them along.
+  @outlive_a_character [{"mail_log", "recipient_id"}, {"mail_log", "sender_id"}, {"write_receipts", "writer_id"}]
+
+  @doc """
+  Deletes an account that a test committed outside the sandbox: with its characters, and with the rows that name one of
+  them in the tables without a foreign key.
+  """
+  def delete_account!(account_id) do
+    %{rows: ids} = Repo.query!("SELECT id FROM characters WHERE account_id = $1", [account_id])
+    ids = List.flatten(ids)
+    # First, as this waits for a transaction that is still changing the character: what it commits is found below.
+    Repo.query!("DELETE FROM characters WHERE id = ANY($1)", [ids])
+
+    for {table, column} <- @outlive_a_character,
+        do: Repo.query!("DELETE FROM #{table} WHERE #{column} = ANY($1)", [ids])
+
+    Repo.query!("DELETE FROM accounts WHERE id = $1", [account_id])
+    :ok
+  end
+
   @doc """
   Extracts errors from a changeset as a map of field => [error messages].
   """

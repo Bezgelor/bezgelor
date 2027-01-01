@@ -19,7 +19,9 @@ defmodule BezgelorWorld.TeleportersTest do
     "squirg-cave:out" =>
       "the way into the Squirg Cave is the floor of a 44 m funnel no player can climb out of: the way out lands on the rim",
     "water-temple:in" =>
-      "the way into the Water Temple lands on WorldZone 402's exit marker 24295, 5 m from the Drain Exit pad and inside its trigger"
+      "the way into the Water Temple lands on WorldZone 402's exit marker 24295, 5 m from the Drain Exit pad, as in two recordings of the live game",
+    "water-temple:out" =>
+      "the drain sets the player down in the lake in front of the temple's door, which is shut, as in a recording of the live game"
   }
 
   # Exo-Lab 79 ("Terminite Mound containing Exo-Lab 79"): the door in the hillside and the pad inside.
@@ -142,7 +144,9 @@ defmodule BezgelorWorld.TeleportersTest do
         assert back.position == t.to_pad
         assert back.to_pad == t.position
         assert back.world_id == t.to.world_id
-        assert t.provenance in ["derived", "guess"]
+        assert t.provenance in ["reference", "derived", "guess"]
+        # (a pair a recording shows names it)
+        if t.provenance == "reference", do: assert(t.basis =~ "youtube")
       end
     end
 
@@ -497,6 +501,50 @@ defmodule BezgelorWorld.TeleportersTest do
         {fired, _state} = Teleporters.step(pads, {x, y, z}, state)
         assert fired.id == from.id
         assert near.(fired.to.position, to.position) < 0.5
+      end
+    end
+
+    # Issue 3940 ("Timely Observations", 7090 and 7091: "nothing appears in the quest area"): the lab's units stand 150 m
+    # under the quest's marker, and nothing led down. The client's directions send a player in the upper hall of Exo-Lab
+    # 729 (WorldZone 1803) to 26637 for places in the Kinetic Enhancement Lab, whose exit marker is 43408. The client's
+    # map has a teleport pod (PRP_Floor_Pod_Teleport_002) under each of the two markers.
+    test "the pad in the upper hall of Exo-Lab 729 carries a player into the Kinetic Enhancement Lab and back" do
+      pads = Teleporters.for_world(1658)
+      door = Teleporters.get("wl26637-wl43408:in")
+      assert door, "no pad from WorldLocation2 26637 (the upper hall) to 43408 (the lab)"
+      assert door.rule == "lab_floors" and door.provenance == "derived"
+
+      assert 1791 in zone_chain(door.to.world_zone),
+             "the arrival is not in the Kinetic Enhancement Lab (WorldZone 1791)"
+
+      {:ok, hall} = BezgelorProtocol.Teleport.world_location(26_637)
+      {:ok, lab} = BezgelorProtocol.Teleport.world_location(43_408)
+      assert close?(door.position, hall.position, 0.01)
+      assert close?(door.to.position, lab.position, 0.01)
+
+      {nil, state} = Teleporters.step(pads, offset(hall.position, 12.0), nil)
+      assert {%{id: "wl26637-wl43408:in"}, _} = Teleporters.step(pads, hall.position, state)
+
+      back = Teleporters.get(door.reverse)
+      assert close?(back.to.position, hall.position, 0.01)
+
+      # Both markers have the default facing; the ones beside them (26535, 26536) are the facings of the recording: into
+      # the lab, where 43408's own faces the wall 12 m away, and along the hall.
+      for {to, beside} <- [{door.to, 26_535}, {back.to, 26_536}] do
+        {:ok, %{rotation: {yaw, _, _}}} = BezgelorProtocol.Teleport.world_location(beside)
+        assert_in_delta elem(to.rotation, 0), yaw, 0.001
+      end
+
+      {nil, state} = Teleporters.step(pads, lab.position, nil)
+      {nil, state} = Teleporters.step(pads, offset(lab.position, 12.0), state)
+      assert {%{id: "wl26637-wl43408:out"}, _} = Teleporters.step(pads, lab.position, state)
+    end
+
+    test "every quest of the Kinetic Enhancement Lab names its pads" do
+      # They'll Thank You Later, Eldan Eradication, Timely Observations and Extra Investigations, one per faction.
+      for quest <- [7075, 7076, 7077, 7078, 7090, 7091, 7100, 7101] do
+        ids = quest |> Teleporters.for_quest() |> Enum.map(& &1.id) |> Enum.sort()
+        assert {quest, ids} == {quest, ["wl26637-wl43408:in", "wl26637-wl43408:out"]}
       end
     end
 

@@ -15,6 +15,10 @@ defmodule BezgelorWorld.Progress.ReputationOverrides do
   (`Zone.CreatureCombat.aggro_target/3`, `peaceful?/2`); the player can still attack them, as a
   yellow unit can be attacked (docs/design/designed-values.md, "The Coldburrow Skeech after the
   Xenobreeder").
+
+  A standing a quest gives keeps units from starting a fight the same way (`peaceful?/2`), but needs no override:
+  the Torine of Wilderrun (Faction2 1240) after "The Deathbringer's Sword" (6424, `Quest.Info.unlisted_reputations/1`).
+  The client tracks 1240, so ServerReputationUpdate and the list of ServerPlayerCreate carry it.
   """
 
   alias BezgelorProtocol.Packets.World.{ServerReputationOverrideAdd, ServerStoryPanelCustomShow}
@@ -37,6 +41,10 @@ defmodule BezgelorWorld.Progress.ReputationOverrides do
   def panel(faction), do: Map.get(@panels, faction)
 
   @factions @kills |> Map.values() |> List.flatten() |> Enum.map(&elem(&1, 0)) |> Enum.uniq()
+
+  # The factions a quest's hand-in makes neutral (`Quest.Info.unlisted_reputations/1`).
+  @quest_factions [1240]
+  @standings @factions ++ @quest_factions
 
   @doc "The `{faction, amount}` standings creature `creature_id` dying gives the credited players."
   @spec for_kill(non_neg_integer()) :: [{non_neg_integer(), float()}]
@@ -65,8 +73,8 @@ defmodule BezgelorWorld.Progress.ReputationOverrides do
   """
   @spec peaceful?(map() | nil, non_neg_integer() | nil) :: boolean()
   def peaceful?(reputation, unit_faction) when is_map(reputation) and is_integer(unit_faction) do
-    Enum.any?(@factions, &Map.has_key?(reputation, &1)) and
-      Faction.reputation_disposition(unit_faction, Map.take(reputation, @factions)) in [:neutral, :friendly]
+    Enum.any?(@standings, &Map.has_key?(reputation, &1)) and
+      Faction.reputation_disposition(unit_faction, Map.take(reputation, @standings)) in [:neutral, :friendly]
   end
 
   def peaceful?(_reputation, _unit_faction), do: false
