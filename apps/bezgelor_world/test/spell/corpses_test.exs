@@ -84,6 +84,46 @@ defmodule BezgelorWorld.Spell.CorpsesTest do
                uiFlags: 0x20
              })
     end
+
+    test "a creature named for feeding on corpses is alive" do
+      refute SceneProps.row_corpse?(%{description: "Scrab Corpse Feeder - Crimson Isle - Scrab - Standard 1"})
+      assert SceneProps.row_corpse?(%{description: "Corpse Rider - Algoroc"})
+      assert SceneProps.row_corpse?(%{description: "Scrab Corpse - Crimson Isle"})
+    end
+  end
+
+  describe "the Scrab Corpse Feeders (Creature2 25029) of Bloodstone Canyon, Crimson Isle" do
+    alias BezgelorData.Store
+    alias BezgelorWorld.Spell.Unit
+    alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
+
+    @crimson_isle 870
+    @corpse_feeder 25_029
+    @dominion 166
+
+    # Issues 3888 and 4216: taken for corpses by their name, they ignored players and no hit reached them.
+    test "every captured one can be hit and starts a fight with a player beside it" do
+      {:ok, zone} = Store.get_creature_spawns(@crimson_isle)
+      spawns = Enum.filter(zone.creature_spawns, &(&1.creature_id == @corpse_feeder))
+      assert spawns != [], "no captured spawn of the Scrab Corpse Feeder"
+
+      for spawn <- spawns do
+        {1, cs} = Creatures.load_spawns(Creatures.new(@crimson_isle), spawns: [spawn])
+        [c] = Map.values(cs.creatures)
+
+        assert Unit.attackable?(Unit.from_creature(c))
+
+        player = %{
+          alive?: true,
+          position: c.entity.position,
+          hit_radius: 0.5,
+          level: 3,
+          faction: @dominion
+        }
+
+        assert CreatureCombat.aggro_target(c, %{7 => player}, c.entity.position) == 7
+      end
+    end
   end
 
   describe "Lieutenant Jareus (Creature2 25031), Outbreak Fen" do
