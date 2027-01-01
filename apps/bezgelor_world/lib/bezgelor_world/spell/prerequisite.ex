@@ -278,6 +278,13 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       on a unit that carries an `:item` - the achievements for salvaging items of
       some family, category and level hold such a prerequisite as their objective.
       NexusForever names none of them.
+    * 136 and 146 ("Item tradeskill level requirement not met"), on a unit that carries an `:item` as
+      well. 136 (client 0x1404a0d90) compares the item's ItemQuality id with `objectId`, by any comparison
+      (4 is excellent). 146 (0x1404a0f90) takes the tradeskill of the TradeskillTier row `objectId`, finds
+      the highest of its tiers whose `itemLevelMin` the item's level reaches (1 when it reaches none) and
+      compares that tier with the row's own; `value` isn't read, and a missing row fails. The level here is
+      the item's required level, 1 without one, and its power level for an item with flag 1 (the client's
+      item constructor, 0x1404447ac).
     * 60 the unit's stacks of the aura Spell4 `objectId` that the other unit (`met?/3`)
       put on it, compared with `value` (stacks < 2, = 2, ...). Only that caster's
       applications count. With no other unit, Equal fails and NotEqual holds.
@@ -388,6 +395,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_item_family 133
   @type_item_category 134
   @type_item_level 137
+  @type_item_quality 136
+  @type_item_tradeskill_tier 146
   @type_health 40
   @type_spell_stack 59
   @type_spell_stack_by_other 60
@@ -630,6 +639,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_item_family,
                    @type_item_category,
                    @type_item_level,
+                   @type_item_quality,
+                   @type_item_tradeskill_tier,
                    @type_health,
                    @type_creature_difficulty,
                    @type_difficulty,
@@ -1510,6 +1521,21 @@ defmodule BezgelorWorld.Spell.Prerequisite do
 
   defp condition_met?({@type_item_level, comparison, _object_id, value}, %{item: item}),
     do: compare_value(comparison, item.power_level || 0, value)
+
+  # Item quality (136): the ItemQuality id against `objectId`.
+  defp condition_met?({@type_item_quality, comparison, quality, _value}, %{item: item}),
+    do: compare_value(comparison, Map.get(item, :quality_id) || 0, quality)
+
+  # Item tradeskill level (146): the tier an item of this level has in the row's tradeskill.
+  defp condition_met?({@type_item_tradeskill_tier, comparison, tier_id, _value}, %{item: item}) do
+    case BezgelorData.Tradeskills.tier_row(tier_id) do
+      %{tradeSkillId: tradeskill_id, tier: tier} ->
+        compare_value(comparison, item_tradeskill_tier(item, tradeskill_id), tier)
+
+      nil ->
+        false
+    end
+  end
 
   # Health (40): the health percentage (FUN_1404a4d90) against `value`.
   defp condition_met?({@type_health, comparison, _object_id, value}, %{
@@ -2511,6 +2537,24 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       true -> false
       nil -> (Map.get(unit, :health) || 1) <= 0
     end
+  end
+
+  # The highest tier of the tradeskill that the item's level reaches, 1 below them all.
+  defp item_tradeskill_tier(item, tradeskill_id) do
+    level = item_tier_level(item)
+
+    tradeskill_id
+    |> BezgelorData.Tradeskills.tiers()
+    |> Enum.filter(&(&1.itemLevelMin <= level))
+    |> Enum.map(& &1.tier)
+    |> Enum.max(fn -> 1 end)
+  end
+
+  # The level the client keeps on an item for this: the required level, or the power level with flag 1.
+  defp item_tier_level(item) do
+    if Bitwise.band(Map.get(item, :flags) || 0, 1) == 1,
+      do: Map.get(item, :power_level) || 0,
+      else: max(Map.get(item, :required_level) || 0, 1)
   end
 
   # A property the unit does not list has the default of its UnitProperty2 row.
