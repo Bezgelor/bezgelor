@@ -4848,7 +4848,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4781.0,
-      -987.5,
+      -987.0,
       -1713.0
      ],
      "rotation": [
@@ -4963,7 +4963,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4690.0,
-      -974.5,
+      -974.1,
       -1948.0
      ],
      "rotation": [
@@ -11265,7 +11265,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3123.0,
-      -716.5,
+      -714.9,
       -2019.0
      ],
      "rotation": [
@@ -11311,7 +11311,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3160.0,
-      -725.5,
+      -724.9,
       -2018.0
      ],
      "rotation": [
@@ -126219,7 +126219,7 @@
      "quest_checklist_idx": 0,
      "position": [
       3997.0,
-      -720.5,
+      -720.1,
       -5790.0
      ],
      "rotation": [
@@ -140571,7 +140571,7 @@
      "quest_checklist_idx": 0,
      "position": [
       4079.0,
-      -725.5,
+      -725.1,
       -1961.0
      ],
      "rotation": [
@@ -156646,7 +156646,7 @@
      "creature_id": 40033,
      "position": [
       4442.0,
-      -930.5,
+      -930.0,
       -1857.0
      ],
      "rotation": [
@@ -156736,7 +156736,7 @@
      "creature_id": 40033,
      "position": [
       4482.0,
-      -946.5,
+      -945.9,
       -1883.0
      ],
      "rotation": [
@@ -156781,7 +156781,7 @@
      "creature_id": 40033,
      "position": [
       4512.0,
-      -942.5,
+      -941.9,
       -1928.0
      ],
      "rotation": [

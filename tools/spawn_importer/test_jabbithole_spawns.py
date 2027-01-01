@@ -109,6 +109,25 @@ class CloseUnits(unittest.TestCase):
                                 (key, p))
 
 
+class RaiseSunk(unittest.TestCase):
+    def test_only_the_unit_at_that_place_gets_the_height(self):
+        def spawn(unit, z):
+            return {"creature_id": unit, "position": [1.0, 5.0, z]}
+        zone = {"world_id": 9, "creature_spawns": [spawn(1, 2.0), spawn(1, 3.0)], "object_spawns": [spawn(2, 2.0), spawn(3, 2.0)]}
+        sunk = {(9, 1): {(1.0, 2.0): 5.5}, (9, 2): {(1.0, 2.0): 6.0}, (22, 3): {(1.0, 2.0): 7.0}}
+        self.assertEqual(js.raise_sunk(zone, sunk), 2)
+        self.assertEqual([s["position"] for s in zone["creature_spawns"] + zone["object_spawns"]],
+                         [[1.0, 5.5, 2.0], [1.0, 5.0, 3.0], [1.0, 6.0, 2.0], [1.0, 5.0, 2.0]])
+        self.assertEqual(js.raise_sunk(zone, sunk), 0)
+
+    def test_the_committed_file_has_every_height(self):
+        have = {(zone["world_id"], s["creature_id"], *s["position"]) for zone in js.json.loads(js.OUT.read_text())["zone_spawns"]
+                for s in zone["creature_spawns"] + zone["object_spawns"]}
+        for (world, unit), heights in js.SUNK.items():
+            for (x, z), y in heights.items():
+                self.assertIn((world, unit, x, y, z), have)
+
+
 class RightRows(unittest.TestCase):
     TABLES = {"creatures": {600: {"factionId": 219}}, "displays": lambda unit: [{"displayInfoId": 6, "weight": 1}]}
 

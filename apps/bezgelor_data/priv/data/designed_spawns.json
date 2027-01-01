@@ -77059,9 +77059,9 @@
    "creature_id": 29882,
    "entity_type": 10,
    "position": [
-    3575.536,
-    -737.508,
-    -5365.05
+    3575.54,
+    -737.96,
+    -5366.05
    ],
    "rotation": [
     0.0,
@@ -77076,7 +77076,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 6499,
    "role": "activate",
-   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1)",
+   "basis": "objective 10071 marker WorldLocation2 23104 (activate of 1); corrected by hand: on the floor a metre from its place beside the marker, which hung 2.1 m over it",
    "provenance": "derived"
   },
   {

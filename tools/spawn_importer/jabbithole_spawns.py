@@ -115,7 +115,8 @@ units per captured spawn there):
      recordings of the live game show nobody standing, with what does stand there; `clear_places` leaves out the rest.
 
   9. `floor_heights.py`, a tool of its own (it needs the client's map): the height of a creature that stands within 0.6 m
-     of a floor is that floor's. Run it after a new import.
+     of a floor is that floor's. Run it after a new import. `SUNK` has the heights of the Dominion's units of step 5 f it
+     does not reach (`raise_sunk`, after step 6).
 
   10. The client writes some names with their plural ("Shard of Aggregor{p:Shards of Aggregor}", text 326933). The extract
      compared whole names, so those creatures have no Creature2 row in it and step 4 left them out. `PLURAL_NAMES` has
@@ -1017,6 +1018,30 @@ SAME_PLACE = 1.5    # a spawn this near (seen from above) is the unit of that pl
 LEVEL_APART = 20.0      # two places one over the other, this far apart in height, are two (the Charge Targets of a wall)
 
 
+# Step 9 is for creatures, and for a floor within 0.6 m. These are the other units rule f gave the Dominion that lay under
+# their floor: {(world, Creature2): {(x, z): the client's floor there}} (tools/placement_check/geometry.py).
+SUNK = {
+    (1421, 29138): {(3997.0, -5790.0): -720.1},                                     # a Soldier's beacon
+    (1421, 40033): {(4442.0, -1857.0): -930.0, (4482.0, -1883.0): -945.9, (4512.0, -1928.0): -941.9},     # Lost Relic
+    (1421, 43880): {(4781.0, -1713.0): -987.0},                                     # Pell Barrel
+    (1421, 45271): {(3123.0, -2019.0): -714.9, (3160.0, -2018.0): -724.9},          # Fire Mote, on the ramps of the hall
+    (1421, 49451): {(4079.0, -1961.0): -725.1},                                     # Scientist Microscope
+    (1421, 54207): {(4690.0, -1948.0): -974.1},                                     # DATACUBE: Problematic Prototype
+}
+
+
+def raise_sunk(zone, sunk=SUNK):
+    """Puts the spawns of SUNK on their floor (`zone` is changed in place). Returns how many it moved."""
+    moved = 0
+    for s in zone["creature_spawns"] + zone["object_spawns"]:
+        x, y, z = s["position"]
+        floor = sunk.get((zone["world_id"], s["creature_id"]), {}).get((x, z), y)
+        if floor != y:
+            s["position"] = [x, floor, z]
+            moved += 1
+    return moved
+
+
 # Step 7: the units step 3 took the wrong Creature2 row of the archive's name for: (world, wrong row, the right one or
 # None when it is no standing unit or [(unit, place)] when several share the name, the part of the world as (min z,
 # max z), why).
@@ -1696,6 +1721,8 @@ def finish(zone, tables):
         print("world %d: %d spawn(s) out of places where nobody stands" % (zone["world_id"], cleared))
     for unit, n in add_close_units(zone, displays=tables["displays"]):
         print("world %d: %d %s: %d place(s) step 2 had merged" % (zone["world_id"], unit, tables["name"](unit), n))
+    if raised := raise_sunk(zone):
+        print("world %d: %d spawn(s) put on their floor" % (zone["world_id"], raised))
     for unit, n in add_plural_names(zone, tables):
         print("world %d: %d %s: %d place(s), its name has a plural" % (zone["world_id"], unit, tables["name"](unit), n))
     for units, n, moved in share_places(zone):
