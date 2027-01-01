@@ -40,6 +40,12 @@ defmodule BezgelorWorld.Zone.PassThrough do
   game (https://www.youtube.com/watch?v=Tqs8uenz6b4, 23:44 to 23:57) a jump over one shard takes it and leaves the one
   2.7 m from it, which a column of 4.0 m would take as well.
 
+  A unit that a collection step has the player touch (`BezgelorWorld.Quest.ObjectiveRules.touched_unit?/1`: the Loftite
+  Crystals of "Denser than Diamonds", 6184 and 6545) is taken where its model hangs (`body_trigger/1`): a crystal's is 2.3
+  to 5.6 m over its spawn point, and on a recording of the live game a rider who passes over one leaves it
+  (https://www.youtube.com/watch?v=0TpuU-roO4M&t=1104). It breaks at the touch of any player, with the step open or not
+  (`breaks?/1`), as the one the rider there touches before the quest is taken does (&t=1086).
+
   A step longer than 20 m in one update is a relocation (a teleport, a projector),
   not a run: only where it ends counts.
 
@@ -65,7 +71,10 @@ defmodule BezgelorWorld.Zone.PassThrough do
   radius, and the player's own height above and below it.
   """
 
+  alias BezgelorData.Store
+  alias BezgelorWorld.Quest.ObjectiveRules
   alias BezgelorWorld.Spell.Unit
+  alias BezgelorWorld.Zone.SpeedPads
 
   # The player's own hit radius plus 1.0 m of slack, added to the unit's.
   @reach 2.0
@@ -85,9 +94,25 @@ defmodule BezgelorWorld.Zone.PassThrough do
   @touch_ring 1.0
   @player_radius 1.0
 
+  # The crystals that float over their spawn points, by the display group they wear: their tip and top over it at scale 1.
+  # The first from the vertices of the client's model (PRP_Floating_EldanPowerCrystal_000.m3, display 22275); the second
+  # (_001.m3, display 23182) as the crystal 35884, which wears it at 0.9, was measured in the client.
+  @floating_crystals %{24_862 => {2.9, 6.9}, 25_769 => {3.0, 7.1}}
+  @player_height 1.9
+
   @doc "Is creature `creature_id` a unit taken by touch, for everybody (see the moduledoc)?"
   @spec taken_by_touch?(non_neg_integer()) :: boolean()
   def taken_by_touch?(creature_id), do: Map.has_key?(@taken_by_touch, creature_id)
+
+  @doc """
+  Does a touch break `creature_id`, for everybody: a pickup of the speed pads (`BezgelorWorld.Zone.SpeedPads.pickup?/1`) or a
+  unit that a collection step has the player touch (`BezgelorWorld.Quest.ObjectiveRules.touched_unit?/1`)? It is no target
+  and hangs at its own height (`BezgelorWorld.Zone.SceneProps.mark/2`); taken, it dies, and its remains leave when the break
+  is over (`BezgelorWorld.Zone.Creatures.despawn_unit/2`).
+  """
+  @spec breaks?(non_neg_integer() | nil) :: boolean()
+  def breaks?(creature_id),
+    do: SpeedPads.pickup?(creature_id) or ObjectiveRules.touched_unit?(creature_id)
 
   @doc "Is a touch of `creature_id` counted only while an objective (an event's, a challenge's, a quest's) credits the unit?"
   @spec gated?(non_neg_integer()) :: boolean()
@@ -150,6 +175,37 @@ defmodule BezgelorWorld.Zone.PassThrough do
         _ ->
           false
       end
+  end
+
+  @doc """
+  The trigger of a unit that a collection step has the player touch (`BezgelorWorld.Quest.ObjectiveRules.touched_unit?/1`)
+  and how far over the spawn point its centre is: `{lift, trigger}`. The floating crystals hang over their spawn points, so
+  theirs is a column about the crystal itself: from the feet of a player whose head meets its tip to those of one who
+  stands on its top, and across the crystal's hit radius plus the player's own. Any other unit has a sphere about its
+  spawn point.
+  """
+  @spec body_trigger(non_neg_integer()) ::
+          {float(), {:sphere, float()} | {float(), float()}}
+  def body_trigger(creature_id) do
+    case floating_body(creature_id) do
+      {tip, top} ->
+        low = tip - @player_height
+        {(low + top) / 2, {hit_radius(creature_id) + @player_radius, (top - low) / 2}}
+
+      nil ->
+        {0.0, {:sphere, radius(creature_id)}}
+    end
+  end
+
+  # The crystal's tip and top over the spawn point, at the creature's own scale.
+  defp floating_body(creature_id) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id),
+         {tip, top} <- @floating_crystals[Map.get(creature, :creature2DisplayGroupId)] do
+      scale = Map.get(creature, :modelScale) || 1.0
+      {tip * scale, top * scale}
+    else
+      _ -> nil
+    end
   end
 
   @doc "The hit radius of `creature_id` plus `reach/0`: the radius of a column, and of a means target's sphere (see the moduledoc)."

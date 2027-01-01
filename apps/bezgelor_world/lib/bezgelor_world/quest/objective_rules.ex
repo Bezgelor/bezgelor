@@ -292,6 +292,60 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  # -- units taken by touch ---------------------------------------------------------
+
+  @doc """
+  Is `creature_id` a unit a collection step has the player touch: one in the reward pane of a VirtualCollect (32) objective
+  that holds only units a client gives its player nothing else to do to? Friendly To All, with nothing to press, cast, talk
+  to or collect, and with every spell aimed at it refused (Creature2 `flags` bit 0, `BezgelorData.UnitFlags`). So the step is
+  done by going into them (derived). In the client tables that is
+
+    * the Loftite Crystal 28229 and the Pure Loftite Crystal 28233 of "Denser than Diamonds" (6184 and 6545, TargetGroup
+      8172; GitHub #4527), which a recording of the live game shows taken so
+      (https://www.youtube.com/watch?v=0TpuU-roO4M&t=1100, 18:20 to 19:41);
+    * the Primal Air Anomaly 59392 of "Heartbreaker" (7770, 18078), as another shows
+      (https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=584, 9:59).
+
+  A step that a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is left to it. The unit is one a
+  player passes through (`pass_through_unit?/1`), where its model hangs (`BezgelorWorld.Zone.PassThrough.body_trigger/1`).
+  A touch breaks it for everybody, with the step open or not (`BezgelorWorld.Zone.PassThrough.breaks?/1`), and its kill
+  counts nothing. docs/design/designed-values.md, Quests.
+  """
+  @spec touched_unit?(non_neg_integer()) :: boolean()
+  def touched_unit?(creature_id), do: MapSet.member?(touched_units(), creature_id)
+
+  @doc "Every `touched_unit?/1`, built once from the client tables."
+  @spec touched_units() :: MapSet.t()
+  def touched_units do
+    case :persistent_term.get({__MODULE__, :touched_units}, nil) do
+      nil ->
+        objectives = Store.list(:quest_objectives)
+
+        units =
+          objectives
+          |> Enum.reject(&BezgelorWorld.Script.Registry.owned_objective?(&1.id))
+          |> virtual_collect_units(&only_touched?/1)
+
+        # Static data not loaded yet (a test without the Store): don't cache.
+        if objectives != [], do: :persistent_term.put({__MODULE__, :touched_units}, units)
+        units
+
+      units ->
+        units
+    end
+  end
+
+  defp only_touched?(creature_id),
+    do: gatherable?(creature_id) and not own_prompt?(creature_id) and refuses_spells?(creature_id)
+
+  # The client refuses a spell at such a unit unless the spell names it (0x1403b2240, `BezgelorData.UnitFlags`).
+  defp refuses_spells?(creature_id) do
+    case BezgelorData.UnitFlags.shown(creature_id) do
+      {flags, _ui_flags} -> Bitwise.band(flags, 1) != 0
+      nil -> false
+    end
+  end
+
   # Two Creature2 rows that read the same name ("Wrathbone" for 67944 and 71226): the form of a
   # creature at another difficulty or tier. Without a resolvable name they are not the same.
   defp same_name?(a, b) do
@@ -835,13 +889,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Build the lookup tables below now (each reads a client table whole), not in the zone that first
-  needs them: the touch and press collectables, the animation stand-ins, the inert steps, the expedition
+  needs them: the touch and press collectables, the units only touched, the animation stand-ins, the inert steps, the expedition
   success objectives, the emote commands, the units a quest talks to and the steps a fight does.
   """
   @spec warm() :: :ok
   def warm do
     touch_collectables()
     press_collectables()
+    touched_units()
     anim_unit_steps()
     ride_steps()
     inert_steps()
@@ -2134,10 +2189,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         # A unit that drops the item as loot (`looted?/1`) is left to the loot, as for the text units.
         # The TargetGroup can also be a FactionIdGroup ("Collect Ancient Embers from Flamewalker Pell", 17755 of 9284:
         # faction 1115; the souls of Arcterra, 19165, 19166 and 19322).
-        in_group?.(tg) or virtual_text_names?(objective, creature_id) or
-          (not looted?(objective) and creature_id in virtual_collect_reference(objective).kill) or
-          (BezgelorWorld.Quest.Relations.faction_group?(tg) and
-             tg in BezgelorWorld.Quest.Relations.faction_groups(creature_id))
+        # A unit that is only touched is not fought (`touched_unit?/1`).
+        not touched_unit?(creature_id) and
+          (in_group?.(tg) or virtual_text_names?(objective, creature_id) or
+             (not looted?(objective) and creature_id in virtual_collect_reference(objective).kill) or
+             (BezgelorWorld.Quest.Relations.faction_group?(tg) and
+                tg in BezgelorWorld.Quest.Relations.faction_groups(creature_id)))
 
       # data 0 + TargetGroup: escort/kill/talk targets as often as objects. A step that says to
       # defeat its own unit counts that unit's kill (`defeat_step?/1`).
@@ -2595,6 +2652,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
           |> build_pass_through_units()
           |> MapSet.union(means_targets())
           |> MapSet.union(MapSet.new(@jump_crystals))
+          |> MapSet.union(touched_units())
 
         # Static data not loaded yet (a test without the Store): don't cache.
         if objectives != [], do: :persistent_term.put({__MODULE__, :pass_through_units}, units)

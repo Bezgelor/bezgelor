@@ -14209,10 +14209,10 @@ defmodule BezgelorWorld.Zone.Instance do
         |> pass_through_activity(guid, unit_id)
 
       cond do
-        # A unit taken by touch (`PassThrough.taken_by_touch?/1`) is taken for everybody. The
+        # A unit taken by touch (`PassThrough.taken_by_touch?/1`, `breaks?/1`) is taken for everybody. The
         # crystal grants its boost before this step. Consume the spawn after quest and
         # challenge credit so another movement packet cannot collect the same fragment.
-        PassThrough.taken_by_touch?(creature_id) ->
+        PassThrough.taken_by_touch?(creature_id) or PassThrough.breaks?(creature_id) ->
           state = apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
 
           # A plushie is taken for good (an instance's unit does not come back): no later step looks at it.
@@ -14273,7 +14273,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp inert_unit_spent?(state, guid, unit_id, creature_id) do
     unit_done?(state, guid, unit_id, creature_id) or
       case Creatures.get(state.zone_creatures, unit_id, now()) do
-        %{} = creature -> Map.get(creature, :despawned, false)
+        # (a thing that a touch broke is dead until it comes back)
+        %{} = creature -> Map.get(creature, :despawned, false) or (PassThrough.breaks?(creature_id) and AI.dead?(creature.ai))
         # Gone from the zone (a despawn with no respawn): nothing left to credit.
         nil -> true
       end
@@ -15506,13 +15507,20 @@ defmodule BezgelorWorld.Zone.Instance do
     inert =
       for {_guid, c} <- state.zone_creatures.creatures,
           %Entity{creature_id: creature_id, guid: unit_id, position: position} = c.entity,
-          trigger = inert_unit_trigger(creature_id),
+          {lift, trigger} <- [placed_trigger(creature_id)],
           trigger != nil,
-          spawn_position = Map.get(c, :spawn_position) || position,
-          do: {spawn_position, {unit_id, creature_id, trigger}}
+          {x, y, z} = Map.get(c, :spawn_position) || position,
+          do: {{x, y + lift, z}, {unit_id, creature_id, trigger}}
 
     # Set together, so that the squares never describe another list.
     Map.merge(state, %{inert_units: inert, inert_unit_squares: PassThrough.index(inert)})
+  end
+
+  # The unit's trigger, and how far over its spawn point the trigger's centre is.
+  defp placed_trigger(creature_id) do
+    if ObjectiveRules.touched_unit?(creature_id),
+      do: PassThrough.body_trigger(creature_id),
+      else: {0.0, inert_unit_trigger(creature_id)}
   end
 
   # Collect the Algoroc crystal at the same distance that grants its jump boost.

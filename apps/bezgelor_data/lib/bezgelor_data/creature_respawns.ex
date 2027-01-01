@@ -5,7 +5,8 @@ defmodule BezgelorData.CreatureRespawns do
   20306 and 58829 are read from recordings, and that of 33721 is chosen. A creature
   without an entry has none. Read once.
 
-  The delay of the Freebot Miner 59261 is chosen too, between two looks of a recording.
+  The delay of the Freebot Miner 59261 is chosen too, between two looks of a recording, and that of the Loftite
+  Crystal 28229, above the 85 s after which a recording still shows one gone.
   """
 
   @file_name "creature_respawns.json"
