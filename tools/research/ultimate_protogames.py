@@ -827,6 +827,20 @@ def ev(oid, cat, text, name, basis, **kw):
     return rule(oid, cat, 'event', text, 'derived (objective) / guess (how it is counted)', 'client objective %d: %s. %s' % (oid, text, basis), name=name, **kw)
 
 
+# The Escaped Patient: a ring of 20 m through the hall, 12 m north of the anchor; every metre of it is walkable on the client's floors.
+HOSPITAL_INTERN = {
+    'waves': [{'creature': 62451, 'text': 627260}, {'creature': 62468, 'text': 628264}, {'creature': 62470, 'text': 628266}, {'creature': 62472, 'text': 628265}],
+    'escaped_text': 627261, 'panel_ms': 5000, 'faction': 1322, 'speed': 5.0, 'stays_ms': 60000,
+    'way': [[-24991.9, -960.1, -11070.6], [-24981.9, -960.3, -11067.9], [-24974.6, -960.2, -11060.6], [-24971.9, -958.6, -11050.6],
+            [-24974.6, -956.9, -11040.6], [-24981.9, -957.1, -11033.3], [-24991.9, -957.0, -11030.6], [-25001.9, -957.5, -11033.3],
+            [-25009.3, -958.0, -11040.6], [-25011.9, -958.2, -11050.6], [-25009.3, -959.0, -11060.6], [-25001.9, -959.1, -11067.9]],
+    'provenance': 'guess',
+    'basis': ('Derived: Creature2 67452 "[UP] e2674 - Creature - Protostar Intern", the texts 627260 and 628264-628266 (a fire, water, air or earth attuned intern "is trying to escape!"), '
+              '627261 ("has escaped!") and the 60 s of objective 2887. Guesses: that the intern comes with one of the first four waves, drawn for each run, and is attuned to that wave\'s element; '
+              'the way, a ring through the hall at 5 m/s, which is measured on the client\'s floors'),
+}
+
+
 def rooms():
     R = {}
     marauders = [61822, 62266, 62267, 62270]
@@ -867,7 +881,7 @@ def rooms():
     # -- the event rooms (three of these are drawn)
     R['elemental_hospital'] = dict(
         name='Master the Elements (Elemental Hospital)', kind='event', objective=2674, extra_main=[], zone=4343, start=plus(A(41714), 6.0, 0.0),
-        bosses=[{'enc': 'elemental_master', 'phase': 4}], mode='clear', gap_ms=6000, first_ms=8000, radius=14.0, center=A(41714),
+        bosses=[{'enc': 'elemental_master', 'phase': 4}], intern=HOSPITAL_INTERN, mode='clear', gap_ms=6000, first_ms=8000, radius=14.0, center=A(41714),
         waves=[
             {'spawn': [(62451, 3), (62452, 2)], 'what': 'fire'},
             {'spawn': [(62468, 3), (62469, 2)], 'what': 'water'},
@@ -882,7 +896,7 @@ def rooms():
             within(2888, 'challenge', 'Quick Visit: defeat the Elemental Master in under 3 minutes', 180000, 'engage:elemental_master', 'boss:elemental_master', 'from the pull'),
             within(2890, 'optional', 'Chronophobia: complete the event in under 10 minutes', 600000, 'room', 'room', 'from the first wave'),
             unbuilt(2886, 'challenge', 'Claustrophobic Skip: complete the next wave without taking any telegraph damage', 'telegraph hits by wave are not tracked'),
-            unbuilt(2887, 'challenge', 'Escaped Patient: stop the Protostar Intern from escaping and deliver a punishment', 'the escaping intern (Creature2 67452) has no route in any table'),
+            ev(2887, 'challenge', 'Escaped Patient: stop the Protostar Intern from escaping and deliver a punishment', 'intern_stopped', 'The intern (67452) killed within the 60 s (derived, failureTimeMs) after they come with one of the first four waves', n=1),
             unbuilt(2891, 'optional', 'Atychiphobia: complete the event without buffing a creature with Elemental Overload', 'the beacon carrying (Porta-Beacon 62274 and its shields) is not built'),
             unbuilt(2892, 'optional', 'Toxophobia: complete the event without breathing in any toxic air', 'the room hazard Toxic Air (72234) has no cloud positions'),
         ])

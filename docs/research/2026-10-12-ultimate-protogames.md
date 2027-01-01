@@ -16,7 +16,7 @@ basis of each choice and a client test checklist. Every placement, ability, rule
 | Bev-O-Rage | 2 | the Anti-Theft shield (a 75 s cast), the obstacle course |
 | Slimy Feast | 2 | Hangry buffs; the food rule is ours |
 | Hut-Hut | 2 | the football: a damage threshold stands in for scoring |
-| Elemental Master (and five waves) | 2 | beacons, the intern, toxic air |
+| Elemental Master (and five waves, and the escaping intern) | 2 | beacons, toxic air |
 | Gatekeeper and Warden | 2 (kits guessed) | all the stealth |
 | Mondo's Monstrosity (and 80 crates) | 2 | the crates' random contents, the edge |
 | Bubbles (and six Squirg waves) | 2 | the 55 s channel of Call of the Squirg, Jump Jump |
@@ -24,7 +24,7 @@ basis of each choice and a client test checklist. Every placement, ability, rule
 | Ruffles (Pest Control) | 2 | Another Jabbit, Damage Control |
 | H.M.S. Phineas | 1-2 | the Cosmic Kick is a kill |
 | Proto-Plunge | 0 | needs the Power Plunge jump action; not drawn |
-| Medals (event 594 by points, optionals and challenges per room) | 2 | all points and thresholds are ours; 44 of the 72 optional and challenge objectives of the ten rooms are built to be earned (the other 28 fail at the room's start; the other 12 of the table are Proto-Plunge's, 2889 "[DELETE]" and ones no room owns, such as 5182 "Guide the rookie") |
+| Medals (event 594 by points, optionals and challenges per room) | 2 | all points and thresholds are ours; 45 of the 72 optional and challenge objectives of the ten rooms are built to be earned (the other 27 fail at the room's start; the other 12 of the table are Proto-Plunge's, 2889 "[DELETE]" and ones no room owns, such as 5182 "Guide the rookie") |
 | Loot (group boss tier) | 1 | no dungeon tables; Jabbithole drops are noted for #250 |
 
 ## Sources used
@@ -88,6 +88,7 @@ failed, food, ink shield, going all the way, run started, `room <key>` done / fa
   measured under it, the wall and the eight gates as the client is told of them, the player's place at each transfer of a whole
   run, after a wipe, after entering during a run (by a login and by the portal) and after its end, a move that the client lost,
   and a tester's way to a room by its name.
+* `apps/bezgelor_world/test/bezgelor_world/script/elemental_hospital_test.exs` (3): the intern comes with one wave, is stopped or escapes.
 * `apps/bezgelor_world/test/e2e/ultimate_protogames_session_test.exs`: a headless client enters, finds the Start Button and the
   exit in the lobby, presses the button, goes to Bev-O-Rage's room, pulls him, sees Carbonated Destruction as a spell start, interrupts
   it, takes him through his four phases, kills him (objective 2680, the room scored, loot on the floor, no lockout).
