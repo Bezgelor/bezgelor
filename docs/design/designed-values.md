@@ -12757,6 +12757,17 @@ first; everything after them is ours and gives way to any recording of the event
   server; guess). Not sent: the greeting 3561, which the recording does not have. Where: `scripts/on_record.ex`,
   `tools/designed_spawns/generate.py` ONE_UNIT_COUNTS. Test: `test/quest/on_record_test.exs`. Status: reference where
   the recording shows it, designed for the rest.
+- **Trial of Justice's lines** (2027-01-01, GitHub #1525). In "Trial of Justice" (6343, Wilderrun, Dominion) nobody said
+  a word, and a no on a Judgment Panel counted for nothing. Derived: the lines are LocalizedText rows that no table of the
+  client names, each with its case or its answer in its words: the announcements 442864, 442866 and 442867; the accused
+  when questioned (442876; 443068 and 443072; 443078 and 443077); Gallus and the accused on a yes (443422 and 443402,
+  443420 and 443418, 443399 and 443416) and on a no (443421 and 443404, 443419 and 443417, 443401 and 443415). Gallus
+  has an answer to a no ("I shall respect your judgment"), so a no is a judgment and counts. Ours: the announcements come
+  on the Datachron channel, as the quest is taken and 8 s after a judgment; 4 s between two lines; Salios' two lines in
+  this order; the others are said to everyone in range (NPCSay); a window closed with its X or left for its 60 s is taken
+  for a no, because the client sends the same answer; an answer of no from farther than 5 m from the panel does not
+  count, for the client closes the window of a player who walks away. Where: `scripts/trial_of_justice.ex`. Test:
+  `test/quest/trial_of_justice_test.exs`. Status: derived (the lines), designed (the rest).
 - **Logical Security's questions** (2026-12-20, GitHub #2744). "Answer all of the security questions correctly" (Logical
   Security 9282 and 9839, The Defile, QuestObjectives 17753 and 18821) had nothing that asked them. Once the player has
   talked to the Caretaker (57123), the five questions now open one after the other in the client's yes/no window.
