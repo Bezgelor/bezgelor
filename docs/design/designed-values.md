@@ -9359,7 +9359,17 @@ first; everything after them is ours and gives way to any recording of the event
   - They stand in the code and not in `designed_spawns.json`, as the fires of `BurnedUnits` do: each has to have the index that the
     zone gives its drill, and the gate, not a spawn rule, says who sees it. No quest counts them, and they cannot be used or
     attacked.
-  Where: `BezgelorWorld.Quest.RiggedDrills`, `Zone.Creatures`, `Zone.VisibilityGates` (`@whole_gates`). Status: derived.
+  - The detonation: in the recording both drills in view burst into flames 0.25 s after the cast bar of "Detonate" (43977) ends,
+    and lightning strikes them a second later (https://www.youtube.com/watch?v=vepsji3-5TI&t=1420). The spell has no look of
+    that kind, only a RavelSignal to retail's server script. Ours: the client's Spell4VisualGroup 8823, its four effects (21058 to
+    21061) sent for each drill. No table names the group; it lies between those of the spells 43968 (8822) and 43978 (8824),
+    and played on the drills it looks as in the recording. Designed: that the live game used this group, that all six drills play it
+    and not only the two in view, and that everybody within **155 m** of a drill sees it, also without the quest. The recording
+    shows one player alone. The group lifts its shock (21058) 10 m; ours stands at the drill.
+  - The drill's own look does not change, and a second player's bombs are their own: when the live game's drills were whole again
+    for others is not shown.
+  Where: `BezgelorWorld.Quest.RiggedDrills`, `Scripts.WieldTheLightning`, `Zone.Creatures`, `Zone.VisibilityGates`
+  (`@whole_gates`). Status: derived, the detonation designed.
 - **A quest given up goes back to Mentioned without its checklist bits** (2027-01-01). A quest that a communicator call
   delivers stays in the log as Mentioned when it is given up, and kept the bits of the units used for it, which units with a
   gate on their own bit went on showing (the bombs above). `QuestLog.abandon/2` now drops them, as `fail/2` does. Status:
