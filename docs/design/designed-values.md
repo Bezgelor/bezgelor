@@ -12757,6 +12757,21 @@ first; everything after them is ours and gives way to any recording of the event
   server; guess). Not sent: the greeting 3561, which the recording does not have. Where: `scripts/on_record.ex`,
   `tools/designed_spawns/generate.py` ONE_UNIT_COUNTS. Test: `test/quest/on_record_test.exs`. Status: reference where
   the recording shows it, designed for the rest.
+- **Lines of silent talks** (2027-01-01, GitHub #1285). Steps that went by without a word, though the client has the
+  lines (LocalizedText that no table names, so that the server has to send them). Gargantuan Tale (6998): Lukadat (32970)
+  says 423798, Immuyak (32975) 423801 and Arrluk (32971) 423788. Unlikely Heroes (4944): the recruits 18876, 18878 and
+  18879 say 167361, 167360 and 167350 at the talk, Sergeant Renzig (18651) says 167368 as he hands over the roll call, and
+  with the Roll Call Sheet he calls each recruit (167373, 167374, 167372), who answers (19197 with 167375, 19199 with
+  167376, 19201 with 167377). Trial of Devotion (6342): the priest beside the statue, Visello (49414) or Servilia (49415),
+  recites the five lines 445938 to 445942 or 445943 to 445947 once the player has meditated. Basis: who says a line is
+  read from the line itself (derived); which of the two lines is Immuyak's and which Arrluk's, and which of the two same
+  litanies is whose, is a guess. Reference for the litany (a recording of the retail quest,
+  https://www.youtube.com/watch?v=zzzW24AIrSA from 2460 s): said in the chat and over the head, 6 s apart. Ours (guess):
+  a recruit speaks once to a player; the call and its answer come at once, because the recruit is gone for the player
+  right after; a priest who is reciting does not begin again for a second player; who did a step farther than 15 m from
+  the speaker, or meditated farther than 10 m from a priest, hears nothing. Where: `scripts/spoken_steps.ex`,
+  `scripts/trial_of_devotion.ex`. Tests: `test/quest/silent_talks_test.exs`, `test/quest/roll_call_sheet_test.exs`.
+  Status: derived and guess as said, not checked in a client.
 - **Logical Security's questions** (2026-12-20, GitHub #2744). "Answer all of the security questions correctly" (Logical
   Security 9282 and 9839, The Defile, QuestObjectives 17753 and 18821) had nothing that asked them. Once the player has
   talked to the Caretaker (57123), the five questions now open one after the other in the client's yes/no window.
