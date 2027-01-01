@@ -140,6 +140,31 @@ defmodule BezgelorWorld.Path.FarsideSideMissionsTest do
     end
   end
 
+  # Until 2027-01-01 the mission asked for the other side's four as well: who had found all of their own waited for good.
+  test "a player who has found every cube of their side before is done when they come back", %{
+    zone: zone
+  } do
+    saved = %{mission_id: 2241, completed: false, state_flags: 2}
+    at = location(19_326)
+
+    for {found, done} <- [{15, true}, {14, false}] do
+      {id, _guid} =
+        player(zone, at, @exile, @scientist, @domes, Map.put(saved, :objective_flags, found))
+
+      assert %{completed: ^done, objective_flags: ^found} = MemoryStore.dump(id).missions[2241]
+    end
+  end
+
+  test "an admin completes it for a player who is away with the cubes of their side" do
+    {_account, %{id: id}} =
+      account_with_character(level: 50, faction_id: @exile, world_id: @farside)
+
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    assert BezgelorWorld.Path.Admin.complete(id, 2241) == :ok
+    assert %{completed: true, objective_flags: 15} = MemoryStore.dump(id).missions[2241]
+  end
+
   for {mission, faction} <- [{3117, @dominion}, {2989, @exile}] do
     test "Civil Service: Farside of the Moon (#{mission}) is done at its side's own depots", %{
       zone: zone
@@ -174,12 +199,13 @@ defmodule BezgelorWorld.Path.FarsideSideMissionsTest do
     end
   end
 
-  defp player(zone, at, faction, path, world_zone) do
+  defp player(zone, at, faction, path, world_zone, saved \\ nil) do
     {_account, %{id: id}} =
       account_with_character(level: 50, faction_id: faction, world_id: @farside)
 
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
+    if saved, do: :ok = MemoryStore.save_mission(id, saved)
 
     guid =
       enter(zone, connection(),
@@ -194,7 +220,8 @@ defmodule BezgelorWorld.Path.FarsideSideMissionsTest do
   end
 
   defp press(zone, guid, unit) do
-    assert [%{entity: %{guid: target, position: at}}] =
+    # "Cerebral Enhancement", which is for both sides, stands in each half.
+    assert [%{entity: %{guid: target, position: at}} | _] =
              creatures_of(zone, unit, {4000.0, -900.0, -1500.0}, 20_000.0)
 
     Instance.player_relocated(zone, guid, at, nil)

@@ -15569,10 +15569,16 @@ See `docs/research/2026-10-11-path-missions.md`. NF handles none of these
 messages; everything below is ours.
 
 - **Needed counts where the client computes them:** a DatacubeDiscovery needs
-  the zone's Datacube type-0 rows that some Creature2 holds; flag types
+  the zone's Datacube type-0 rows that some Creature2 holds and that are for
+  both sides or the player's own (`datacubeFactionEnum`); flag types
   (Holdout, Door, Cartography, Experimentation) need 1. Basis: client
-  `GetNumNeeded` for the rest. Where: `path/missions.ex` `needed_for/1`.
-  Status: designed (datacube count to check in client).
+  `GetNumNeeded` (0x14056d330) for all but the flag types; for the cubes it is
+  the size of a list per side, which the loader 0x1404a8d30 fills, and a cube
+  that is not on the player's list counts nothing (0x1404a7b30). On Farside
+  (2241) that is 15 of the 19 for each side; until 2027-01-01 the server asked
+  for all 19. A mission saved with all of its side's cubes is completed at the
+  next map entry. Where: `path/missions.ex` `needed_for/1`. Status: derived, the
+  flag types designed.
 - **Holdout attackers:** the Creature2 rows whose designer description is
   tagged `M<mission id>`; a wave does not stack the ones before it: the first
   half of the waves sends the easy version of each kind (creatures sharing a

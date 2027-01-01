@@ -306,8 +306,9 @@ defmodule BezgelorWorld.Path.Missions do
   counts, clue counts, PowerMap collectQuantity, PathSettlerHub /
   PathSettlerInfrastructure missionCount, non-empty Mayor / SpecimenSurvey /
   FieldStudy texts and Sheriff quests, ScanChecklist checklistCount; 100 for
-  Scan (percent). Designed: a DatacubeDiscovery needs the zone's datacubes
-  (Datacube type 0) that have a creature; flag types need 1.
+  Scan (percent); for a DatacubeDiscovery the zone's datacubes (Datacube type 0)
+  of the player's side (`BezgelorData.Paths.for_player/2`), all of them for a row
+  without one. Designed: flag types need 1.
   """
   @spec needed_for(map()) :: pos_integer()
   def needed_for(%{pathMissionTypeEnum: type, objectId: object} = row) do
@@ -354,7 +355,7 @@ defmodule BezgelorWorld.Path.Missions do
           texts(PathData.row(:field_study, object), "localizedTextIdChecklist", 0..7)
 
         type == @datacube ->
-          length(BezgelorWorld.Path.Scientist.zone_datacubes(object))
+          length(BezgelorWorld.Path.Scientist.zone_datacubes(object, Map.get(row, :side, 0)))
 
         true ->
           1

@@ -223,7 +223,8 @@ defmodule BezgelorWorld.Path.Admin do
       nil ->
         {:error, :not_found}
 
-      _character ->
+      character ->
+        row = PathData.for_player(row, character.faction_id)
         progress = Missions.new(row)
         progress = if op == :complete, do: Missions.complete(progress, row), else: progress
         Store.impl().save_mission(character_id, progress)
