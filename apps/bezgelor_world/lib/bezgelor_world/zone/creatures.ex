@@ -4727,7 +4727,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   #
   # A creature is filed in every cell its position can be in until its stored
   # state changes (and every change goes through put/2): where it stands, or the
-  # bounding box of the leg it is walking (CreatureCombat.current_position/2 only
+  # bounding box of the leg it is walking, all its points (CreatureCombat.current_position/2 only
   # ever returns a point of that leg). A query visits the cells within `range`
   # (x/z) and applies the same exact test as a full scan, so it returns the same
   # creatures.
@@ -4811,6 +4811,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # AI.current_position/2.
   defp grid_cells_of(creature_state) do
     case Map.get(creature_state, :move) do
+      # (A way through points can lead far from both its ends; one that comes back has them at one place.)
+      %{points: [_ | _] = points} ->
+        grid_box_cells(points)
+
       %{from: from, to: to} ->
         grid_box_cells([from, to])
 

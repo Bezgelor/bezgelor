@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Path.TrackingTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Path.{MemoryStore, Tracking}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   @mission 1173
   # Its PathExplorerPowerMap row (objectId): what the messages of a run name, both ways.
@@ -920,6 +921,29 @@ defmodule BezgelorWorld.Path.TrackingTest do
       assert eventually(fn -> done?(id, 3145) end, 3_000)
       assert script_state(zone, "PathTracking").runs == %{}
       refute_received {:sent, @waiting, _, _}
+    end
+
+    # Its way leads 400 m from the start and ends there again.
+    test "the Lopp stays in the view of a player who keeps beside it, all the way", %{lopp: plan} do
+      [%{points: points, speed: speed}] = plan.legs
+
+      {{:ok, lopp}, cs} =
+        Creatures.spawn_dynamic(Creatures.new(@world), %{
+          creature_id: plan.creature_id,
+          position: Tuple.to_list(plan.start)
+        })
+
+      cs = Creatures.update(cs, lopp, &CreatureCombat.script_path(&1, points, speed, 0))
+      known = MapSet.new([lopp])
+
+      for second <- 0..div(plan.fly_ms, 1_000) do
+        now = second * 1_000
+        beside = CreatureCombat.current_position(cs.creatures[lopp], now)
+
+        assert {second, {[], []}} ==
+                 {second,
+                  Creatures.view_diff_index(cs, beside, 200.0, 220.0, known, MapSet.new(), now)}
+      end
     end
 
     test "two lines are bubbles only", %{id: id, zone: zone, lopp: plan} do
