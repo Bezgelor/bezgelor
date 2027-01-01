@@ -10936,6 +10936,9 @@ defmodule BezgelorWorld.Zone.Instance do
     info
     |> Map.get(:auras, %{})
     |> BezgelorWorld.Spell.Auras.delay_deaths()
+    # A save goes before an on-death effect (mode 2), whichever was put on first: a death that is prevented is none
+    # ("Taking damage that kills you", "Upon dying"). The effect stays on for the death that does come.
+    |> Enum.sort_by(&(&1.delay_death.mode == 2))
     |> Enum.find(
       &(not spent?(info, &1, now) and
           BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))

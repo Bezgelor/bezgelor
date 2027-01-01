@@ -3604,6 +3604,16 @@ Within each area the most gameplay-relevant entries come first.
   The client is sent nothing when the save leaves, and the one removal of the whole
   buff as its time runs out. Where: `zone/instance.ex` `use_up_save/3`.
   Status: derived, unconfirmed.
+- **A death save goes before an on-death effect** (2027-01-01). A player can hold both kinds of DelayDeath: a save (modes 0
+  and 1) and an effect of mode 2 that goes off as they die, by an AMP (the Spellslinger's Final Salvo 56710, the Esper's
+  Cheat Death 57227 and From the Grave 57806) or a PvP chest rune (Self-Destruct 82097, Greater Good 82100). The one put on
+  first went off, and an AMP's is on from the login: the player died with the save unused, also a Spellslinger's own
+  Homeward Bound. Now a save goes first, whichever was put on first, and the effect stays on for the next death. Basis: the
+  tooltips. The effects are for "damage that kills you", "upon dying", "upon death"; the saves are for damage that "would
+  kill you", and "prevent death". The tables name no order: dataBits04 and dataBits05 read as a limit, so many times in so
+  many ms (To the Pain 300000 and 1). No event of our WildStar Logs reports is one of these effects, so none shows both.
+  Not changed: a save put on while Cheat Death holds the death does not stop it, and of two on-death effects only the one
+  put on first goes off. Where: `zone/instance.ex` `save_or_hold/7`. Status: derived (tooltips), unconfirmed by a recording.
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
