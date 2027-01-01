@@ -19,9 +19,9 @@
    "creature_id": 24701,
    "entity_type": 10,
    "position": [
-    -2386.918,
-    -928.915,
-    -1504.648
+    -2390.5,
+    -929.72,
+    -1525.5
    ],
    "rotation": [
     0.0,
@@ -33,20 +33,20 @@
    "faction1": 219,
    "faction2": 219,
    "level": 1,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 1093 location WorldLocation2 18189 (5 of 5)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 1 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 24701,
    "entity_type": 10,
    "position": [
-    -2378.033,
-    -928.701,
-    -1493.059
+    -2377.5,
+    -928.81,
+    -1517.5
    ],
    "rotation": [
     0.0,
@@ -58,20 +58,20 @@
    "faction1": 219,
    "faction2": 219,
    "level": 1,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 1093 location WorldLocation2 18189 (5 of 5)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 2 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 24701,
    "entity_type": 10,
    "position": [
-    -2370.922,
-    -929.75,
-    -1531.27
+    -2375.5,
+    -924.78,
+    -1472.5
    ],
    "rotation": [
     0.0,
@@ -83,20 +83,20 @@
    "faction1": 219,
    "faction2": 219,
    "level": 1,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 1093 location WorldLocation2 9438 (5 of 5)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 3 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 24701,
    "entity_type": 10,
    "position": [
-    -2364.922,
-    -929.796,
-    -1531.27
+    -2350.5,
+    -929.12,
+    -1511.5
    ],
    "rotation": [
     0.0,
@@ -108,20 +108,45 @@
    "faction1": 219,
    "faction2": 219,
    "level": 1,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 1093 location WorldLocation2 9438 (5 of 5)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 4 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
    "creature_id": 24701,
    "entity_type": 10,
    "position": [
-    -2288.507,
-    -922.886,
-    -1380.057
+    -2337.5,
+    -927.24,
+    -1508.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1277,
+   "display_info": 23504,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 5 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 24701,
+   "entity_type": 10,
+   "position": [
+    -2287.5,
+    -924.19,
+    -1375.5
    ],
    "rotation": [
     0.0,
@@ -133,11 +158,61 @@
    "faction1": 219,
    "faction2": 219,
    "level": 1,
-   "respawn_time_ms": 0,
+   "respawn_time_ms": 300000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "path mission 1093 location WorldLocation2 19193 (5 of 5)",
-   "provenance": "derived"
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 6 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 24701,
+   "entity_type": 10,
+   "position": [
+    -2264.5,
+    -924.81,
+    -1337.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1281,
+   "display_info": 23504,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 7 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 24701,
+   "entity_type": 10,
+   "position": [
+    -2259.5,
+    -925.72,
+    -1343.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1281,
+   "display_info": 23504,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Jabbithole's database (Datacube creature 12475): a place its users saw this unit path mission 1093 counts, 8 of the 8 the capture lacks; the height is the client's floor",
+   "provenance": "reference"
   },
   {
    "world_id": 22,

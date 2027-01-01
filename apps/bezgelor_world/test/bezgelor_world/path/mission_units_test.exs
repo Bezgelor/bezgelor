@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
     * Report 3533 (#3057): "RESCUE OP: Buried Treasure Seekers" (2303) counts six Lopp Burrows and the capture has five.
       The same gap was in the cages of "Exotic Extraterrestrials" (1563, 1676), the Meteor Mashers of "Meteor
       Demolisher" (1533, 1603), the album of "Lingering Night" (1851) and the panels of "Ikthian Probe Data" (3162).
+      "Blow up the Bugs" (1093) had its five devices on the client's markers, one of them at Sallec Farmstead (#4503).
     * 57 Soldier missions of both factions have a beacon for each, shown to that faction only
       (`BezgelorWorld.Zone.VisibilityGates`). The world data has one of the two.
   """
@@ -60,6 +61,17 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
       {3355, -4865},
       {3323, -4916},
       {3389, -4927}
+    ],
+    # Listening Device, 12475
+    {22, 24_701} => [
+      {-2390, -1525},
+      {-2377, -1517},
+      {-2375, -1472},
+      {-2350, -1511},
+      {-2337, -1508},
+      {-2287, -1375},
+      {-2264, -1337},
+      {-2259, -1343}
     ],
     # Photo Album, 7968
     {51, 34_284} => [{3657, -2702}],

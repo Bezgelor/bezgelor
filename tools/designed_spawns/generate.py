@@ -60,7 +60,7 @@ where the quest says they are, from the client's own tables:
   * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
     the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
-    (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, data panels of 3162), provenance reference;
+    (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, panels of 3162, bugs of 1093), provenance reference;
   * the scan targets of the Scientist missions the capture has too few of, some of them shown to Scientists only, where
     the Jabbithole archive saw them (scan_units.py: the Hoogle Statues of 3184, twelve more missions), provenance
     as given there;
@@ -1119,8 +1119,20 @@ def spawn_target(o, count):
 # Path mission targets the capture has too few of, at the places the Jabbithole archive saw the others: mission ->
 # (creature, area id, how the archive is cited, places). A place is (position, facing, prop): x and z are the middle of
 # the archive's square metre and y the client's own floor there, or, for a unit that is a prop of the client's map, the
-# prop's own place, facing and id (ActivePropId).
+# prop's own place, facing and id (ActivePropId). A place in another area than the first ones has its own area id after these.
 SIGHTED_MISSION_UNITS = {
+    # "DEMOLITION: Blow up the Bugs" (Auroria; GitHub #4503) counts five Listening Devices; the capture has none. The
+    # archive has eight: five at Greenfield Estate, two of them by the barn and one in the house, and three at Sallec Farmstead.
+    1093: (24701, 1277, 'Datacube creature 12475', [
+        ((-2390.5, -929.72, -1525.5), 0.0, None),
+        ((-2377.5, -928.81, -1517.5), 0.0, None),
+        ((-2375.5, -924.78, -1472.5), 0.0, None),
+        ((-2350.5, -929.12, -1511.5), 0.0, None),
+        ((-2337.5, -927.24, -1508.5), 0.0, None),
+        ((-2287.5, -924.19, -1375.5), 0.0, None, 1281),
+        ((-2264.5, -924.81, -1337.5), 0.0, None, 1281),
+        ((-2259.5, -925.72, -1343.5), 0.0, None, 1281),
+    ]),
     # "RESCUE OP: Buried Treasure Seekers" (Wilderrun) counts six Lopp Burrows; the capture has the five in the north of
     # Crushstone Cavern. The archive has eight: those five and three in the south. A recording of the live game
     # (youtube.com/watch?v=PQ_c7IiRzyk, 2015, 1:13:12) marks two more burrows while the sixth is dug up, so eight stood
@@ -3673,7 +3685,8 @@ def main():
         locs = [w for w in locs if w and w['worldId'] in spawn_worlds]
         ids = list(dict.fromkeys([row.get('creature2Id', 0)] + members(row.get('targetGroupId', 0))))
         ids = [i for i in ids if i in creatures and i not in NOT_OPEN_WORLD]
-        if not ids or any(i in any_spawned or i in designed_ids for i in ids):
+        # (The places of SIGHTED_MISSION_UNITS come below.)
+        if not ids or mid in SIGHTED_MISSION_UNITS or any(i in any_spawned or i in designed_ids for i in ids):
             continue
         ids = [i for i in ids if i not in designed_ids]
         if not ids:
@@ -3689,7 +3702,7 @@ def main():
         n = max(count if checklist else min(count, MAX_SPAWNS_PER_OBJECTIVE), len(ids))
         # A mission with fewer locations than units stands several units on one location, so a unit after the first
         # on its location is a repeat: the 40 m same-creature spacing (NEARBY) refused it, and the mission stood short
-        # of its count (Blow up the Bugs 1093: 3 Listening Devices on 3 locations for a count of 5, report 392). The
+        # of its count (3 Listening Devices on the 3 locations of Blow up the Bugs 1093 for a count of 5, report 392). The
         # 1 m rule still keeps them apart.
         for j in range(n):
             cid = ids[j % len(ids)]
@@ -3770,8 +3783,8 @@ def main():
     # Missions that count more units than the capture has, where the Jabbithole archive saw the others.
     for mid, (cid, area, cited, spots) in sorted(SIGHTED_MISSION_UNITS.items()):
         w = wl[path_mission_rows[mid]['worldLocation2Id00']]
-        for i, (pos, yaw, prop) in enumerate(spots):
-            if not place(w['worldId'], cid, pos, area or w['worldZoneId'], 0, 'activate',
+        for i, (pos, yaw, prop, *own) in enumerate(spots):
+            if not place(w['worldId'], cid, pos, (own[0] if own else area) or w['worldZoneId'], 0, 'activate',
                          "Jabbithole's database (%s): a place its users saw this unit path mission %d counts, %d of the "
                          '%d the capture lacks; %s' % (cited, mid, i + 1, len(spots),
                                         "on the map's own prop there" if prop else "the height is the client's floor"),

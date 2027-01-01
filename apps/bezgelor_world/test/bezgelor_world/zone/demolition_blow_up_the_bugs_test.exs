@@ -6,8 +6,10 @@ defmodule BezgelorWorld.Zone.DemolitionBlowUpTheBugsTest do
 
   The mission is PathSoldierActivate 45: 5 Listening Devices (Creature2 24701), checklist mode
   (`soldierActivateModeEnum` 1), so each device counts once. No capture has the devices; they are
-  designed spawns on the mission's three locations (WorldLocation2 9438, 18189, 19193), and the
-  generator placed only one per location, so three devices stood for a mission that needs five.
+  designed spawns. They stood on the mission's three locations (WorldLocation2 9438, 18189, 19193), first
+  one on each, which is less than the mission needs, then five. They stand on the archive's eight places now.
+
+  GitHub #4503: a player at Sallec Farmstead found one device there and no more.
 
   Through the real Auroria zone (world 22, its static and designed spawns): press the beacon, then
   use every Listening Device that stands at the mission's places; the mission completes.
@@ -43,6 +45,14 @@ defmodule BezgelorWorld.Zone.DemolitionBlowUpTheBugsTest do
       %{id: @mission} = update -> update
       _ -> await_mission(timeout)
     end
+  end
+
+  test "three of the devices stand at Sallec Farmstead, five at Greenfield Estate" do
+    zone = start_zone(world_id: 22, instance_id: 810_000 + System.unique_integer([:positive]))
+
+    # The mission's location at Sallec Farmstead (WorldLocation2 19193, radius 67.3) and the one at Greenfield (18189, 92).
+    assert length(creatures_of(zone, @device, {-2288.5, -922.9, -1380.1}, 67.3)) == 3
+    assert length(creatures_of(zone, @device, {-2374.9, -928.5, -1504.6}, 92.0)) == 5
   end
 
   test "a Dominion Soldier finds five Listening Devices and completes Blow up the Bugs" do

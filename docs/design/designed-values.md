@@ -14009,6 +14009,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   Checked by `test/bezgelor_world/path/mission_units_test.exs` for the activation missions of the ten worlds it
   loads; 2450, whose target 48878 has no Creature2 row, has none of its units. Status: reference (the
   places), derived (the heights, the panels' props).
+- **The Listening Devices of "DEMOLITION: Blow up the Bugs" stand where players saw them** (1093, Auroria; 2027-01-01, #4503).
+  The mission counts five, and the capture has none. The five on the client's markers had one at Sallec Farmstead, and four
+  170 m away at Greenfield Estate. The archive has eight (Datacube creature 12475): five at Greenfield, three at Sallec
+  (`SIGHTED_MISSION_UNITS`). The heights are the client's own floor: two lie in farmhouses, 0.5 and 0.7 m over the ground.
+  Respawn 300 s. Status: reference (the places, to a metre), derived (the heights).
 - **A designed unit on a client marker faces as the marker does** (2026-12-24). `tools/designed_spawns` puts many units
   exactly on a WorldLocation2 row and left them all facing 0, though the row has a facing. Now such a unit takes the
   row's (`face_as_markers`), unless the tool gives it one of its own: a correction by hand, a map prop, the unit beside
@@ -14205,7 +14210,7 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   (the 40 m same-creature spacing does not apply to a location's second unit):
   "DEMOLITION: Blow up the Bugs" (1093) needs 5 Listening Devices and has 3
   locations, and stood 3 devices, one per location, until 2026-12-14 (player
-  report 392); 39 units of 10 missions were added. The audit's zones are covered, the levelling
+  report 392; its devices have the archive's places since 2027-01-01); 39 units of 10 missions were added. The audit's zones are covered, the levelling
   zones and the capitals (the tool's `LEVELLING_ZONES` and `CAPITAL_ZONES`).
   Only quests the coverage sweep covers are placed (their own zone, or a
   giver or receiver spawned in one of its zones); the old arkship and other
