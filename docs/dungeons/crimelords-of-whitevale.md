@@ -53,7 +53,9 @@ reference [WOA]).
 | 24 | Retaliation: which gang is responsible? (90 s) | Darkspur Cartel / Redmoon Marauders / Protostar Corporation |
 | 28-33 | What's Next? (60 s) | pairs of Vengeance / Alliance / Criminal Enterprise / War in the Streets |
 | 34-37 | Which Gang? (60 s) | pairs of Rocktown Rollers / Sons of Ravok / Geargrinders |
-| 38 | Rematch? (90 s) | return home / return to the fight (the Octagon) |
+
+Vote 38 "Rematch?" (the Octagon) is not this adventure's: it belongs to the public event 335 "Rematch?" of the Greylight Grapplefest
+(world 1898), whose objective 1274 asks the group to decide whether it will try the event again (derived).
 
 Vote categories (reference, [JH]): Vengeance (pursue the chosen gang), War in the
 Streets (attack an enemy organisation), Criminal Enterprise (money and
@@ -1160,17 +1162,19 @@ Built to **Level 2** (`docs/research/2026-10-13-crimelords-of-whitevale.md`; cli
 | The 42 events | `public_event_dungeons.json`: each sub-event is a chain of steps (objectives, creatures, credit by kill / activation / conversation / presence, counts, deadlines); variants for districts, gangs and prisons |
 | Goonbot, Onghr, Cap'n Barugh, Tragg, Overbot, Haggar, Bad Cop Skarn, Kozrek, Ma and Pa Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice: Galixio's list and the Meatlocker), the Hackerbot | encounter scripts from the archived ability lists and health (reference), phases where a source names them, waves, mines and hounds |
 | Trash | 32 kits (`trash[]`) for the gang creatures of the events: the archived ability lists; nine base-population packs and eight citizens |
+| Notoriety | `.Notoriety`: the client's window with the bar (0 to 100) and the three gangs' loyalty; won events raise it, deaths and a slow defence of the Null Point lower it (the amounts are guesses) |
 | Medals | bronze / silver / gold = the objectives 5225-5227 held unless the adventure is lost, an hour passes, someone dies (1000 points each) |
 
 Not built (labelled in the data, filed as enhancement issues): the Hoverbikes (mounting, the ride, the theft), carrying (crates, parts,
 loot), the CSI minigames (hacking, disabling, reviving), the escort of the hostages and of First Mate Barugh, the finding objectives
 (Deserters, Assassination, hostages), the poison gas and the blizzard's cold, the gates between the contractors' rooms, Cap'n Barugh's
-Blazing Sword chase and veteran laser, Overbot's Power Surge shield, Kozrek's antidote, notoriety, the rookie challenge (5186), the
-Octagon rematch (vote 38) and the vendors and upgrade depots of the hub, and every position that is not an anchor of the tables.
+Blazing Sword chase and veteran laser, Overbot's Power Surge shield, Kozrek's antidote, the police and the notoriety they take, the
+vendors and upgrade depots of the hub, and every position that is not an anchor of the tables.
 
 ## Open questions
 
-1. The scoring formula (notoriety) and medal thresholds (built: three held objectives, 1000 points each).
+1. The scoring formula (how much an event, a death or a slow defence is worth in notoriety) and medal thresholds (built: three held
+   objectives, 1000 points each, which do not read the notoriety).
 2. Which "What's Next?" vote is offered when (28-33 are the six pairs; the rule that
    picks the pair is not documented; built as six rounds, see "Implementation status").
 3. Positions: the city is large (475 WorldLocation2 rows); most are unreferenced.

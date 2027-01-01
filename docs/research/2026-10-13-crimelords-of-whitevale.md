@@ -18,7 +18,7 @@ Whitevale"). The generator is `tools/research/crimelords.py` (with `crimelords_b
 | Goonbot, Captain Onghr, Cap'n Barugh, Tragg, Overbot, Haggar the Hammer | 2 | cadences and thresholds are guesses; Barugh's Blazing Sword chase and laser, Overbot's shield, Onghr's tether are not built (#265) |
 | Bad Cop Skarn (and the K-9 hound), Kozrek, "Ma" and "Pa" Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice), the Hackerbot | 2 | the archived ability lists with guessed cadences; the antidote, stealth, gates and barrels are not built (#265) |
 | Gang trash (32 kits) | 2 | cadences are guesses |
-| Medals | 2 | the three objectives are our reading of 5225-5227 (guess); notoriety is not built (#266) |
+| Medals | 2 | the three objectives are our reading of 5225-5227 (guess) and do not read the notoriety, whose amounts are guesses |
 | Loot (group boss tier) | 1 | no dungeon tables exist in the client; Catalog data is #217 |
 | Veteran | 2 | health from the archived veteran pages; Tragg's is a guess |
 
@@ -95,7 +95,7 @@ See the client-test issue #262.
 ## Issues
 
 Client test: #262. Leftovers (enhancement): #263 bikes and carrying, #264 CSI minigames, escorts and finding objectives, #265 boss
-mechanics beyond the ability lists, #266 notoriety, the rookie challenge, the rematch and the hub, #267 Level 3. The registry lint
+mechanics beyond the ability lists, #266 the police and the hub, #267 Level 3. The registry lint
 (#242) finds no per-id objective references in the new scripts: the chains and credit are data.
 
 Entrance (2026-12): the group now arrives at WorldLocation2 32423 (zone 2244, the Blood Scions Clubhouse, facing 34.3 degrees),
