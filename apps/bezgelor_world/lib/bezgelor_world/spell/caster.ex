@@ -6884,8 +6884,9 @@ defmodule BezgelorWorld.Spell.Caster do
     circle = if telegraphs == [] and missed == nil, do: circle_at_proxy_target(cast, unit, world)
 
     # A chain (Chain Lightning) goes on from the unit it hit to another one: that unit is not one of those its
-    # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`).
-    chain? = circle != nil and AoeTargets.chain?(cast.spell4)
+    # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`). Nor is the foe Ricochet's bounce starts from
+    # (`AoeTargets.bounce?/1`).
+    chain? = circle != nil and (AoeTargets.chain?(cast.spell4) or AoeTargets.bounce?(cast))
     circle = if chain?, do: Map.put(circle, :chained_from, cast.target_id), else: circle
 
     # A script's cast with `around: radius` and no telegraph (Wrathbone's Ground and Pound, whose rows hurt

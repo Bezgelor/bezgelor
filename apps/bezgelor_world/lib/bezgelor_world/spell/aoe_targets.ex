@@ -107,7 +107,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   # Effect types that harm (Damage, DistanceDependentDamage, Transference) and that heal (Heal,
   # Absorption, HealShields); Proxy rows are followed into the spell they cast.
-  @harm_effects [0x08, 0x0C, 0x05]
+  @effect_damage 0x08
+  @harm_effects [@effect_damage, 0x0C, 0x05]
   @heal_effects [0x0A, 0x1D, 0x76]
   @effect_proxy 0x1A
   # UnitPropertyModifier and Proc, the rows of a buff (`ally_buff?/1`).
@@ -455,6 +456,24 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     do: id |> area_proxies() |> Enum.any?(&(&1 != id and id in area_proxies(&1)))
 
   def chain?(_spell4), do: false
+
+  @doc """
+  Is the cast a hit that goes on from the unit another spell just hit to "additional targets"? Both spells deal damage to
+  their telegraph targets alone, and a Proxy row of the first (`:parent_spell4_id`), aimed at those same targets, casts
+  the second at each of them: Ricochet (41429 casts 41811; its tiers; the Levian Bay copy 76443 and 76444). The first
+  spell's own damage is that unit's share. A second spell whose damage names its primary target too (Esper Crush's) is no
+  such cast.
+  """
+  @spec bounce?(map()) :: boolean()
+  def bounce?(%{spell4: %{id: id}, parent_spell4_id: parent}) when is_integer(parent) and parent > 0,
+    do: id in area_proxies(parent) and hurts_area_alone?(parent) and hurts_area_alone?(id)
+
+  def bounce?(_cast), do: false
+
+  defp hurts_area_alone?(spell4_id) do
+    flags = for %{effectType: @effect_damage} = row <- Store.get_spell4_effects(spell4_id), do: Map.get(row, :targetFlags)
+    flags != [] and Enum.all?(flags, &(&1 == @target_telegraph))
+  end
 
   # The Spell4 ids a spell's Proxy rows aimed at its telegraph targets alone cast.
   defp area_proxies(spell4_id) do
