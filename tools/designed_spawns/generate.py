@@ -1555,7 +1555,10 @@ TRAINING_ROOM = {70966, 70967, 70968, 70975, 71382, 71386}
 # "Expedition: Infestation" (10127) at its start and is the receiver the client names for the open world's calls to it
 # (5346, 7583). No receiver location in Quest2, so he was guessed beside the callers' givers in worlds 51 and 22, where
 # retail has nobody (a community tester on retail). The instance spawns him (instances/infestation.json).
-EXPEDITION_NPCS = {71764}
+# Freight Supervisor Lola's "Instance Version" (71762) the same: all four "Expedition: Lost in the Ring" quests (9837, 9838,
+# 9873, 9874) are handed in to her on Fragment Zero (WorldLocation2 50722, world 3180), where the instance has her. Outside
+# stands the giver 68637, captured at all four places. The guess beside the giver was a second Lola 5 m away (#3795).
+EXPEDITION_NPCS = {71762, 71764}
 # A dungeon's quest NPCs: the Toric Antevian hologram (47082) takes in "[Dungeon] Into the Flames" (9446) inside the
 # Ruins of Kel Voreth (WorldLocation2 45073, world 1336), where the dungeon's script spawns him. The quest's alternate
 # receiver location, WorldLocation2 45075 in Auroria, 26 m from the dungeon's portal, is the client's marker for a
@@ -2725,8 +2728,8 @@ def main():
 
     def handed_in_instance(q, cid):
         # The quest is done in an instance's map: its receiver location and an objective's marker are there, and the
-        # instance spawns the receiver. (An expedition's way-in quest, handed in inside, has its steps outside: "Lost in
-        # the Ring" 9837's receiver 71762 beside its giver stays.)
+        # instance spawns the receiver. (An expedition's way-in quest, handed in inside, has its steps outside: its
+        # receiver is in EXPEDITION_NPCS.)
         inside = lambda ws: any(w['worldId'] in instance_worlds for w in ws)
         return cid in instance_spawned and inside(receiver_locations_anywhere(q)) and \
             inside([m for o in quest_objectives(q) for m in markers(o)])

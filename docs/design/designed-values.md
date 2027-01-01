@@ -13619,6 +13619,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   area, not a place to stand (Indigestion 7966 and 8046: 160 units), and is left alone. Basis: the markers and the
   17 captured givers; that the giver also stands at her capture spot meanwhile is our reading (one creature, two
   places, as for a receiver out of view). Status: designed.
+- **Freight Supervisor Lola's instance version stands on Fragment Zero only** (2027-01-01, #3795). "Expedition: Lost in the
+  Ring" (9837, 9838, 9873, 9874) is given by the captured Lola (68637) and handed in to 71762, whose place in all four
+  rows is WorldLocation2 50722 in the expedition's own map (world 3180), where the instance has her. A guess had put a
+  second copy of her beside the giver in Algoroc and in Deradune. Basis: the client's receiver location; Jabbithole's users
+  saw one Lola at a place. Status: derived.
 - **A designed unit the rules place out of reach is stood by hand on the spot the data gives** (2026-12-08,
   production reports 1004, 1818, 708 and 1703). The generator's `CORRECTED_PLACES` stands a placed unit, named by
   world, creature and quest, on a given position after every rule has run, so no other placement moves with it; its
