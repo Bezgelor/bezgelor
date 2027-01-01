@@ -65,4 +65,17 @@ defmodule BezgelorDb.Modules do
       conflict_target: [:module, :realm_id, :key]
     )
   end
+
+  @doc """
+  Run the Ecto migrations in `path` in the Postgres schema `prefix` (created if missing), which also holds their
+  `schema_migrations`: a module's own tables (`Bezgelor.Modules.Migrate`). Running it again does nothing when
+  everything has run. The migrator's table lock is not used: only the module registry migrates, one module at a
+  time.
+  """
+  @spec migrate(Path.t(), String.t()) :: :ok
+  def migrate(path, prefix) do
+    Repo.query!(~s(CREATE SCHEMA IF NOT EXISTS "#{prefix}"))
+    Ecto.Migrator.run(Repo, path, :up, all: true, prefix: prefix, log: false, migration_lock: false)
+    :ok
+  end
 end

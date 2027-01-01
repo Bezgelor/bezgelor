@@ -100,6 +100,14 @@ defmodule BezgelorWorld.Progress.Effects do
 
   defp effect({:log, level, message}, _ctx), do: Logger.log(level, message)
 
+  # Hook achievement_completed: one persistent_term read when no module subscribes.
+  defp effect({:module_event, :achievement_completed, attrs}, _ctx) do
+    if Bezgelor.Hooks.event?(:achievement_completed),
+      do: Bezgelor.Hooks.emit(:achievement_completed, struct!(Bezgelor.Hooks.AchievementCompleted, attrs))
+
+    :ok
+  end
+
   defp effect({:tradeskill_reward, achievement_id}, ctx) do
     for packet <- BezgelorWorld.Tradeskills.achievement_reward(ctx.character_id, achievement_id),
         do: effect({:send, packet}, ctx)

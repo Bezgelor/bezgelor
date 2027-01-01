@@ -34,6 +34,7 @@ under `apps/`. They are built and started together.
 | `bezgelor_module_api` | The interface a server module is written against: the module behaviour, its settings, and the hooks (payloads that a module may filter or receive as events). It depends on nothing else, and core never depends on a module | `apps/bezgelor_module_api/lib/bezgelor/hooks.ex` |
 | `bezgelor_modules` | The registry that starts the modules compiled into a build, enables them per realm, builds the hook table, and runs a module's migrations and event process | `apps/bezgelor_modules/lib/bezgelor/modules.ex` |
 | `bezgelor_mod_xp_rates` | A server module: a realm-wide experience multiplier | `apps/bezgelor_mod_xp_rates/lib/bezgelor_mod/xp_rates.ex` |
+| `bezgelor_mod_account_achievements` | A server module: an achievement one character completes counts for the account's other characters | `apps/bezgelor_mod_account_achievements/lib/bezgelor_mod/account_achievements.ex` |
 
 ## One server, one program
 

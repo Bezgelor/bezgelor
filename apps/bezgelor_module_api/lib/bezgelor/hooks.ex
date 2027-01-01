@@ -27,8 +27,11 @@ defmodule Bezgelor.Hooks do
   @max_errors 10
   @window_ms 60_000
 
-  @typedoc "`hook => [{module, id, priority}]`, sorted by priority."
-  @type table :: %{atom() => [{module(), atom(), integer()}]}
+  @typedoc """
+  `hook => [{module, id, priority}]`, sorted by priority, for filters; `{:event, hook} => [{id, process_name}]`
+  for events.
+  """
+  @type table :: %{(atom() | {:event, atom()}) => [tuple()]}
 
   @doc "The hook API version modules are written against."
   @spec api_version() :: String.t()
@@ -37,6 +40,59 @@ defmodule Bezgelor.Hooks do
   @doc "Is any enabled module filtering `hook`?"
   @spec any?(atom()) :: boolean()
   def any?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), hook)
+
+  @doc "Is any enabled module subscribed to the event `hook`?"
+  @spec event?(atom()) :: boolean()
+  def event?(hook), do: Map.has_key?(:persistent_term.get(@key, %{}), {:event, hook})
+
+  @doc "How many unread messages a module's event process may hold before events for it are dropped."
+  @spec mailbox_limit() :: pos_integer()
+  def mailbox_limit, do: 10_000
+
+  @doc "The registered name of the process that receives module `id`'s events."
+  @spec event_server(atom()) :: atom()
+  def event_server(id), do: :"bezgelor_module_events_#{id}"
+
+  @doc "A module's current settings (what a filter sees as `ctx.settings`)."
+  @spec settings(atom()) :: map()
+  def settings(id), do: :persistent_term.get({@settings_key, id}, %{})
+
+  @doc """
+  Tell the modules subscribed to the event `hook` that it happened. The emitter does a table read and a `send/2`
+  and never waits: each module handles the event in its own process. A module whose mailbox is over
+  `mailbox_limit/0` misses the event, counted as `[:bezgelor, :module, :event_dropped]`.
+  """
+  @spec emit(atom(), struct()) :: :ok
+  def emit(hook, payload) do
+    case Map.get(table(), {:event, hook}) do
+      nil -> :ok
+      entries -> Enum.each(entries, &deliver(&1, hook, payload))
+    end
+  end
+
+  defp deliver({id, name}, hook, payload) do
+    with pid when is_pid(pid) <- Process.whereis(name),
+         {:message_queue_len, len} <- Process.info(pid, :message_queue_len) do
+      if len >= mailbox_limit() do
+        :telemetry.execute([:bezgelor, :module, :event_dropped], %{count: 1}, %{
+          module: id,
+          hook: hook
+        })
+      else
+        send(pid, {:bezgelor_event, hook, payload})
+      end
+    end
+
+    :ok
+  end
+
+  @doc """
+  Record an error of module `id`'s handler for `hook` (the event process calls this): ten in a minute switch the
+  module off for that hook, as for a filter.
+  """
+  @spec handler_failed(atom(), atom(), Exception.kind(), term(), Exception.stacktrace()) :: :ok
+  def handler_failed(id, hook, kind, reason, stacktrace),
+    do: failed(id, hook, kind, reason, stacktrace)
 
   @doc "Replace the dispatch table (`Bezgelor.Modules` only)."
   @spec put_table(table()) :: :ok

@@ -32755,6 +32755,19 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   entry.** Why: the zone's records are keyed by unit id. Where:
   `BezgelorWorld.Zone.ReturningPlayer`. Status: designed.
 
+## Server modules (#2252)
+
+- **A module's event process drops events once 10,000 messages wait for it, and counts each drop.** Where:
+  `Bezgelor.Hooks.mailbox_limit/0`. Status: designed.
+- **Account-wide achievements shares completions only, never in-progress counts, and by default never realm
+  firsts, class-specific, path or PvP achievements.** Where: `BezgelorMod.AccountAchievements` (`exclude`).
+  Status: designed.
+- **Shared achievements grant their title too, and the completions already on a realm are read once when the module
+  is first enabled, 1,000 rows at a time.** Where: `BezgelorMod.AccountAchievements` (`share_titles`,
+  `backfill_on_enable`), `Backfill`. Status: designed.
+- **An achievement an account granted does not count towards a realm first, and does not appear in the
+  first-completions list.** Where: `BezgelorDb.Achievements` (`source`). Status: designed.
+
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 
 | Spell4 | Where it holds | Provenance | Basis |

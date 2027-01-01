@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Progress.Store do
   @doc "What is saved of the character. Raises (or exits) when it cannot be read."
   @callback load(character_id :: integer()) :: loaded()
   @callback save_achievements(character_id :: integer(), rows :: [map()]) :: :ok
+  @callback save_account_grants(character_id :: integer(), rows :: [map()]) :: :ok
   @callback delete_achievement(character_id :: integer(), achievement_id :: integer()) :: :ok
   @callback save_titles(character_id :: integer(), rows :: [map()]) :: :ok
   @callback save_active_title(character_id :: integer(), title_id :: integer()) :: :ok
@@ -116,6 +117,10 @@ defmodule BezgelorWorld.Progress.DbStore do
   @impl true
   def save_achievements(character_id, rows),
     do: safely("save achievements", fn -> Achievements.save_all(character_id, rows) end)
+
+  @impl true
+  def save_account_grants(character_id, rows),
+    do: safely("save account grants", fn -> Achievements.save_account_grants(character_id, rows) end)
 
   @impl true
   def delete_achievement(character_id, id),
@@ -244,9 +249,28 @@ defmodule BezgelorWorld.Progress.MemoryStore do
   @impl true
   def save_achievements(character_id, rows) do
     update(character_id, fn d ->
-      %{d | achievements: Enum.reduce(rows, d.achievements, &Map.put(&2, &1.achievement_id, &1))}
+      # as the database does, a row an account granted keeps its source when it is saved again
+      keep = fn row, acc ->
+        case acc do
+          %{source: source} -> Map.put(row, :source, source)
+          _ -> row
+        end
+      end
+
+      %{d | achievements: Enum.reduce(rows, d.achievements, &Map.put(&2, &1.achievement_id, keep.(&1, Map.get(&2, &1.achievement_id))))}
     end)
   end
+
+  @impl true
+  def save_account_grants(character_id, rows) do
+    update(character_id, fn d ->
+      %{d | achievements: Enum.reduce(rows, d.achievements, &Map.put(&2, &1.achievement_id, Map.put(&1, :source, "account")))}
+    end)
+  end
+
+  @doc "Was the achievement given to the character by an account grant?"
+  def account_granted?(character_id, achievement_id),
+    do: match?(%{source: "account"}, Map.get(data(character_id).achievements, achievement_id))
 
   @impl true
   def delete_achievement(character_id, id),
@@ -317,7 +341,10 @@ defmodule BezgelorWorld.Progress.MemoryStore do
     @table
     |> :ets.tab2list()
     |> Enum.any?(fn {id, d} ->
-      id != character_id and match?(%{date_completed: %DateTime{}}, Map.get(d.achievements, achievement_id))
+      case Map.get(d.achievements, achievement_id) do
+        %{date_completed: %DateTime{}} = row -> id != character_id and Map.get(row, :source) != "account"
+        _ -> false
+      end
     end)
   end
 

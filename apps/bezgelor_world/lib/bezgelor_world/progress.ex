@@ -124,7 +124,7 @@ defmodule BezgelorWorld.Progress do
   defp prepare_tracker(connection, character, deadline, request, retry?) do
     args = %{
       connection: connection,
-      character: Map.take(character, [:id, :name, :level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id])
+      character: Map.take(character, [:id, :name, :level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id, :account_id])
     }
 
     result =

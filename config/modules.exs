@@ -3,5 +3,6 @@
 # portal; a module that is not listed is not part of the release (also list its app under `releases` in
 # the root mix.exs). Read by apps/bezgelor_modules/mix.exs and config/config.exs.
 [
-  xp_rates: [app: :bezgelor_mod_xp_rates, module: BezgelorMod.XpRates]
+  xp_rates: [app: :bezgelor_mod_xp_rates, module: BezgelorMod.XpRates],
+  account_achievements: [app: :bezgelor_mod_account_achievements, module: BezgelorMod.AccountAchievements]
 ]

@@ -30,6 +30,7 @@ defmodule Bezgelor.MixProject do
           bezgelor_module_api: :permanent,
           bezgelor_modules: :permanent,
           bezgelor_mod_xp_rates: :permanent,
+          bezgelor_mod_account_achievements: :permanent,
           bezgelor_protocol: :permanent,
           bezgelor_auth: :permanent,
           bezgelor_realm: :permanent,

@@ -13,11 +13,16 @@ This page covers what exists today (hook API 1.0.0). It grows with the hooks.
 |---|---|
 | `apps/bezgelor_module_api` | `Bezgelor.Module` (the behaviour), the hook payload structs, `Bezgelor.Hooks` (the dispatch the game calls) and the settings schema. A module depends on this app. |
 | `apps/bezgelor_modules` | The registry `Bezgelor.Modules`: which modules are compiled in, which a realm has enabled, their settings, and the dispatch table. |
-| `apps/bezgelor_mod_*` | The modules themselves. `bezgelor_mod_xp_rates` is the first. |
+| `apps/bezgelor_mod_*` | The modules themselves: `bezgelor_mod_xp_rates` and `bezgelor_mod_account_achievements`. |
 | `config/modules.exs` | The manifest: the modules compiled into this build. |
 
-Hooks in 1.0.0: **`xp_award`** (a filter, called from `PlayerQuests.grant_xp/3` before the entitlement and
-rested bonuses; GM grants are never offered).
+Hooks in 1.0.0:
+
+| Hook | Kind | Called from |
+|---|---|---|
+| `xp_award` | filter, warm | `PlayerQuests.grant_xp/3`, before the entitlement and rested bonuses; GM grants are never offered |
+| `progress_loaded` | filter, cold | `BezgelorWorld.Progress.Tracker`, once per login, after the character's progression is read. A filter may add `grants`: achievements the character is given as completed (`Bezgelor.Hooks.ProgressLoaded`) |
+| `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
 
@@ -47,8 +52,40 @@ end
 2. Add it to `config/modules.exs`, and to the `applications` of the release in the root `mix.exs`.
 3. Enable it in the admin portal, or from a console: `Bezgelor.Modules.enable(:xp_rates)`.
 
-Optional callbacks: `settings/0`, `filter/3`, `on_enable/1`, `on_disable/1`, `on_settings_changed/2`, and
-`child_spec/1` for a module's own processes (started under `Bezgelor.Modules.Supervisor`).
+Optional callbacks: `settings/0`, `filter/3`, `handle_event/3`, `migrations_path/0`, `on_enable/1`, `on_disable/1`,
+`on_settings_changed/2`, and `child_spec/1` for a module's own processes (started under
+`Bezgelor.Modules.Supervisor`).
+
+## Events
+
+A module that lists `event: [hook]` in `hooks/0` and defines `handle_event/3` gets its own process
+(`Bezgelor.Modules.EventServer`). `Bezgelor.Hooks.emit/2` sends it the event and returns at once: the game never
+waits for a module.
+
+```elixir
+def hooks, do: [filter: [progress_loaded: 50], event: [:achievement_completed]]
+
+@impl true
+def handle_event(:achievement_completed, %Bezgelor.Hooks.AchievementCompleted{} = event, state) do
+  # anything: database writes, calls to other processes
+  {:ok, state}
+end
+```
+
+* `state` is a map the module owns; it starts as `%{id: module_id}`. Read the module's settings with
+  `Bezgelor.Hooks.settings(id)`.
+* A raise is caught and counted like a filter's: ten in a minute switch the module off for that hook.
+* A module whose process has 10,000 messages waiting misses further events, counted as
+  `[:bezgelor, :module, :event_dropped]`.
+* Events never change what happened. A module that wants to act afterwards writes to its own tables, or uses the
+  contexts GM commands use.
+
+## A module's own tables
+
+`migrations_path/0` (default `priv/migrations` of the module's app) names a directory of Ecto migrations. They run
+when the module is enabled, in the Postgres schema `mod_<id>` (created if missing), which also holds the module's
+`schema_migrations`. Give the module's Ecto schemas `@schema_prefix "mod_<id>"`. A module reads core data through the
+`bezgelor_db` contexts and never changes a core table; removing a module's data is dropping its schema.
 
 ## Rules for filters
 
@@ -76,6 +113,15 @@ has is listed as failed and cannot be enabled.
 
 ## Not yet
 
-The admin page and the player portal's list of active modules, the command registry, the events and
-contributions hook kinds, the module test kit and `mix bezgelor.module.check`, and the other hooks. See the
+The admin page and the player portal's list of active modules, the command registry, the contributions hook
+kind, the module test kit and `mix bezgelor.module.check`, and the other hooks. See the
 issue [#2252](https://github.com/jrimmer/bezgelor/issues/2252) for the stage plan.
+
+## Account-wide achievements
+
+`bezgelor_mod_account_achievements`: a completion on one character counts for every character of the account on the
+realm. It shares completions only, not progress towards an achievement. Settings: `exclude` (categories never
+shared: `realm_first`, `class`, `path`, `pvp`; all four by default), `share_titles` (on) and `backfill_on_enable`
+(on: the completions already on the realm are read once, the first time the module is enabled). A character that is
+online when another completes something has it at its next login. The shared rows are stored with the source
+`account`, so a realm-first check does not count them.

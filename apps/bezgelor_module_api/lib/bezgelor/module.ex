@@ -26,6 +26,8 @@ defmodule Bezgelor.Module do
   | `hooks/0` | enable | `[filter: [hook: priority]]`; lower priority runs first |
   | `settings/0` | boot | schema: `type` (`:float`, `:integer`, `:boolean`, `:string`), `default`, `min`, `max`, `doc` |
   | `filter/3` | per call | `filter(hook, payload, ctx) :: payload`; pure and fast (see `Bezgelor.Hooks`) |
+  | `handle_event/3` | async | `handle_event(hook, payload, state) :: {:ok, state}`, in the module's own process; `hooks/0` lists `event: [hook]` |
+  | `migrations_path/0` | enable | the directory of the module's Ecto migrations (default `priv/migrations` of its app), run in the Postgres schema `mod_<id>` |
   | `child_spec/1` | enable | the module's own processes, if any |
   | `on_enable/1`, `on_disable/1`, `on_settings_changed/2` | runtime | no restart for any of these |
   """
@@ -34,14 +36,16 @@ defmodule Bezgelor.Module do
   @type hook :: atom()
   @type setting_spec :: keyword()
 
-  @callback hooks() :: [filter: [{hook(), integer()}]]
+  @callback hooks() :: [filter: [{hook(), integer()}], event: [hook()]]
   @callback settings() :: [{atom(), setting_spec()}]
   @callback filter(hook(), struct(), map()) :: struct()
+  @callback handle_event(hook(), struct(), state :: map()) :: {:ok, map()}
+  @callback migrations_path() :: Path.t()
   @callback on_enable(realm_id :: integer()) :: :ok
   @callback on_disable(realm_id :: integer()) :: :ok
   @callback on_settings_changed(realm_id :: integer(), settings :: map()) :: :ok
 
-  @optional_callbacks settings: 0, filter: 3, on_enable: 1, on_disable: 1, on_settings_changed: 2
+  @optional_callbacks settings: 0, filter: 3, handle_event: 3, migrations_path: 0, on_enable: 1, on_disable: 1, on_settings_changed: 2
 
   @required_info [:id, :name, :version, :hook_api, :summary]
 

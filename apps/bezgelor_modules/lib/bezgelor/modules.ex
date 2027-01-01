@@ -219,7 +219,8 @@ defmodule Bezgelor.Modules do
     Hooks.put_settings(mod.id, mod.settings)
 
     try do
-      pids = start_children(mod)
+      Bezgelor.Modules.Migrate.up(mod.module, mod.id)
+      pids = start_children(mod) ++ start_event_server(mod)
       if function_exported?(mod.module, :on_enable, 1), do: mod.module.on_enable(realm_id)
       %{mod | status: :enabled, pids: pids, off: []}
     rescue
@@ -249,20 +250,49 @@ defmodule Bezgelor.Modules do
     end
   end
 
-  # The table lists each enabled module's filters, minus the hooks core switched off for errors.
+  defp start_event_server(mod) do
+    if events(mod) != [] and function_exported?(mod.module, :handle_event, 3) do
+      spec = {Bezgelor.Modules.EventServer, module: mod.module, id: mod.id}
+
+      case DynamicSupervisor.start_child(Bezgelor.Modules.Supervisor, spec) do
+        {:ok, pid} -> [pid]
+        {:error, reason} -> raise "event process did not start: #{inspect(reason)}"
+      end
+    else
+      []
+    end
+  end
+
+  defp events(mod), do: Keyword.get(mod.module.hooks(), :event, [])
+
+  # The table lists each enabled module's filters and event subscriptions, minus the hooks core switched off
+  # for errors.
   defp rebuild(state) do
     table =
       state.modules
       |> Map.values()
       |> Enum.filter(&(&1.status == :enabled))
       |> Enum.flat_map(fn mod ->
-        for {hook, priority} <- Keyword.get(mod.module.hooks(), :filter, []),
-            hook not in mod.off do
-          {hook, {mod.module, mod.id, priority}}
-        end
+        filters =
+          for {hook, priority} <- Keyword.get(mod.module.hooks(), :filter, []),
+              hook not in mod.off do
+            {hook, {mod.module, mod.id, priority}}
+          end
+
+        events =
+          for hook <- events(mod),
+              hook not in mod.off,
+              function_exported?(mod.module, :handle_event, 3) do
+            {{:event, hook}, {mod.id, Hooks.event_server(mod.id)}}
+          end
+
+        filters ++ events
       end)
       |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-      |> Map.new(fn {hook, entries} -> {hook, Enum.sort_by(entries, &elem(&1, 2))} end)
+      |> Map.new(fn
+        {{:event, _} = key, entries} -> {key, entries}
+        {hook, entries} -> {hook, Enum.sort_by(entries, &elem(&1, 2))}
+      end)
 
     Hooks.put_table(table)
     state
