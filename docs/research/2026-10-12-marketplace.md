@@ -110,7 +110,12 @@ default (the Lua refuses "guest" accounts without it).
   quantity), stat multipliers (the counted words) and rune slot types: the
   auction window (`0x1406a1530`) works the item's stats out of them. It has no
   place for the runes in the slots, so a listing shows them empty. The
-  threshold data is sent as zero.
+  threshold data is sent as zero. So is the last word: the auction window never
+  reads it, and it draws an item whose level belongs to the copy at the level of
+  its Item2 row (`0x140445210`, where the item messages use `0x140445320`).
+* **The rune slot filter** holds the element as `Item.CodeEnumRuneType` numbers
+  it (Air 7, Water 8, Earth 9, Fire 10, Logic 11, Life 12, Fusion 13, registered
+  at `0x1404158f3`) and a minimum from 1 to 8 (`0x14075f770`). The window sends 1.
 * The windows open by themselves on interaction (0x4B commodity, 0x4C
   auction); the server answers requests (`docs/community/lua-api/server-feature-guide.md`,
   Marketplace). The Listings window opens from the menu anywhere, so the
@@ -242,11 +247,13 @@ makes them fail.
 
 ## Open questions (for the client)
 
-1. **Does the mail from sender type 2 show its sender?** We mail from the system
-   senders "Commodities Exchange" and "Auction House" as GM mail so the name
-   resolves with the existing player-info answer. The client also has types
-   4 and 5; if it composes its own text for them, switching
-   (`Settings.mail_sender_*`, `Mailer`) is a few lines.
+1. **Does the mail from sender types 4 and 5 show its sender?** The client's code
+   says so: it takes the name from the sender's identity, else from the creature,
+   and looks at the type for neither (`0x1406b3506` to `0x1406b3606`); subject and
+   body are the sent text or text ids for every type. So the mail keeps the system
+   senders "Commodities Exchange" and "Auction House", whose names resolve with the
+   player-info answer. To confirm in the client. `Mail.lua` gives only type 2 the
+   GM mark and a place above all other mail.
 2. **`OwnerCharacterId` and `TopBidderCharacterId`** are the character's database
    id; if the client compares them with a different identity form, "own
    auction" and "top bidder" labels will be wrong (the checklist checks both).
@@ -271,8 +278,8 @@ makes them fail.
   the account-currency layer and the storefront; its Lua is in
   `MarketplaceCREDD`. Filed as a follow-up.
 * A GM command to fill the books with test orders (use two accounts).
-* Auction-house sorting by a property uses the item's *base* properties, not
-  its circuit, runes or imbuements.
+* Auction-house filters and sorting by a property do not count the runes and
+  imbuements of a listed item, which the client does not show either.
 
 ## Client test checklist
 

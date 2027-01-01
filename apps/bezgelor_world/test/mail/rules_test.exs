@@ -452,6 +452,17 @@ defmodule BezgelorWorld.Mail.RulesTest do
       assert Rules.system_sender_row(12_345) == nil
     end
 
+    test "the exchange's and the auction house's mail carries the identity that names them" do
+      for type <- [4, 5] do
+        m = mail(%{sender_type: type, sender_id: Rules.system_identity(3)})
+        wire = Rules.to_wire(m, @now)
+        assert wire.sender_type == type
+        assert wire.sender == {1, Rules.system_identity(3)}
+        assert wire.from_creature_id == 0
+        refute Rules.returnable?(m)
+      end
+    end
+
     test "localized text ids replace the text" do
       wire = Rules.to_wire(mail(%{text_entry_subject: 77, text_entry_message: 78}), @now)
 

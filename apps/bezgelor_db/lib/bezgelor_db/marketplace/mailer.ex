@@ -7,9 +7,9 @@ defmodule BezgelorDb.Marketplace.Mailer do
   payout or a payout without its order.
 
   The mail comes from a named system sender ("Commodities Exchange", "Auction
-  House") as a GM mail from the sender's system identity (the same identity the
-  mail system gives every named sender, answered by `ClientPlayerInfoRequest`),
-  cannot be returned, and expires after `Settings.mail_days`. A mail holds
+  House") with the client's own sender types for the two, and from the sender's
+  system identity (the same identity the mail system gives every named sender,
+  answered by `ClientPlayerInfoRequest`). It cannot be returned, and expires after `Settings.mail_days`. A mail holds
   at most 10 attachments (the client's limit), so more items go in several
   mails. Call inside a transaction.
   """
@@ -21,8 +21,8 @@ defmodule BezgelorDb.Marketplace.Mailer do
 
   # MailFlag.NotReturnable
   @not_returnable 0x08
-  # SenderType.GMMail
-  @sender_gm 2
+  # SenderType.CommodityAuction and ItemAuction
+  @sender_types %{commodity: 4, auction: 5}
   @system_identity_base 0x4000_0000_0000_0000
   @max_attachments 10
   @credits 1
@@ -60,7 +60,7 @@ defmodule BezgelorDb.Marketplace.Mailer do
 
         attrs = %{
           recipient_id: recipient_id,
-          sender_type: @sender_gm,
+          sender_type: Map.fetch!(@sender_types, kind),
           sender_id: @system_identity_base + sender.id,
           sender_name: sender_name,
           subject: subject,
@@ -82,7 +82,7 @@ defmodule BezgelorDb.Marketplace.Mailer do
             at: now,
             event: "sent",
             mail_id: mail.id,
-            sender_type: @sender_gm,
+            sender_type: attrs.sender_type,
             sender_id: attrs.sender_id,
             sender_name: sender_name,
             recipient_id: recipient_id,

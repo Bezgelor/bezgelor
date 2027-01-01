@@ -15,8 +15,9 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   import Bitwise, only: [band: 2]
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Runes, Store}
   alias BezgelorDb.Marketplace.Settings
+  alias BezgelorDb.Schema.MarketAuction
   alias BezgelorWorld.Account.Rewards
   alias BezgelorWorld.ItemProperties
 
@@ -32,6 +33,10 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   # MarketplaceLib.kAuctionSearchPageSize (a literal in the client: 30)
   @page_size 30
+
+  # A rune slot filter names the element by `Item.CodeEnumRuneType` (Air 7 to Fusion 13; the client,
+  # 0x14075f770, sends the value it gets from Lua); a stored slot has 1 to 7 (`BezgelorData.Runes`).
+  @rune_type_offset 6
 
   # ItemFlags.Depreciated
   @flag_depreciated 0x4000
@@ -228,9 +233,11 @@ defmodule BezgelorWorld.Marketplace.Rules do
   can decide (quality, level, buyout) and, for the rest (property range, rune
   slots, equippable by) and for the property sort, functions over the auction.
 
-  A property filter or sort uses the item's base properties
-  (`BezgelorWorld.ItemProperties`); a rune slot filter matches nothing but a
-  minimum of 0 (counting the slots of the listed item is not built).
+  A property filter or sort uses what the listed copy gives when it is worn
+  (`BezgelorWorld.ItemProperties`): the stats its maker chose and its own level
+  count. Its runes and imbuements do not: a listing has no place for them, so the
+  client shows the item without. A rune slot filter counts the copy's slots of that
+  element, with a rune in them or not.
   """
   @spec search_opts(map()) :: keyword()
   def search_opts(request) do
@@ -261,7 +268,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
     base =
       if request.sort == :property,
-        do: Keyword.put(base, :sort_key, fn auction -> property_value(auction.item_id, request.sort_property) end),
+        do: Keyword.put(base, :sort_key, &property_value(&1, request.sort_property)),
         else: base
 
     base ++ db
@@ -269,15 +276,25 @@ defmodule BezgelorWorld.Marketplace.Rules do
 
   defp post_filters(filters) do
     Enum.flat_map(filters, fn
-      {:property_min, property, value} -> [fn a -> property_value(a.item_id, property) >= value end]
-      {:property_max, property, value} -> [fn a -> property_value(a.item_id, property) <= value end]
-      {:rune_slot, _kind, min} when min > 0 -> [fn _ -> false end]
+      {:property_min, property, value} -> [&(property_value(&1, property) >= value)]
+      {:property_max, property, value} -> [&(property_value(&1, property) <= value)]
+      {:rune_slot, kind, min} when min > 0 -> [&(rune_slots(&1, kind - @rune_type_offset) >= min)]
       {:equippable_by, race, class, faction, level} -> [fn a -> equippable_by?(a.item_id, race, class, faction, level) end]
       _ -> []
     end)
   end
 
-  defp property_value(item_id, property), do: Map.get(ItemProperties.properties(item_id), property, 0.0)
+  defp property_value(%MarketAuction{} = auction, property) do
+    shown = %{MarketAuction.attachment(auction) | runes: nil, imbuement_progress: 0}
+    [shown] |> ItemProperties.sum() |> Map.get(property, 0.0)
+  end
+
+  # A listing without stored slots has those its item always has, if any.
+  defp rune_slots(%MarketAuction{runes: %{"slots" => slots}}, element),
+    do: Enum.count(slots, &(&1 == element))
+
+  defp rune_slots(%MarketAuction{item_id: item_id}, element),
+    do: Enum.count(Runes.fixed_sockets(item_id) || [], &(&1 == element))
 
   @doc "Could a character of this race, class and faction at this level equip the item? 0 means any."
   @spec equippable_by?(non_neg_integer(), integer(), integer(), integer(), integer()) :: boolean()
