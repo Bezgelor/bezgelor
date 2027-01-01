@@ -7003,8 +7003,22 @@ defmodule BezgelorWorld.Zone.Instance do
     # A hit on a Warrior's Tether Anchor counts for nothing, as one on a class pet does.
     anchor? = TetherAnchors.owner(state, target_guid) != nil
 
+    damage = Creatures.damage(state.zone_creatures, target_guid, attacker_guid, amount, now())
+
+    # Record the killing blow before credit_kill can drop or hand over a boss item.
+    with {{:ok, done, %{remaining_health: left} = info}, _} when not anchor? <- damage do
+      # (`left`, not the amount: a creature that gives up keeps some of its health)
+      RunHooks.hit(state, attacker_guid, target_guid, max(before - left, 0), source, detail)
+
+      cond do
+        done == :killed -> RunHooks.fell(state, target_guid, attacker_guid, :killed)
+        Map.get(info, :yielded, false) -> RunHooks.fell(state, target_guid, attacker_guid, :yielded)
+        true -> :ok
+      end
+    end
+
     {result, state} =
-      case Creatures.damage(state.zone_creatures, target_guid, attacker_guid, amount, now()) do
+      case damage do
         {{:ok, :killed, info} = result, zone_creatures} ->
           # Loot.damaged: the first player to hit a creature tags it.
           state = tag(%{state | zone_creatures: zone_creatures}, target_guid, attacker_guid)
@@ -7048,17 +7062,6 @@ defmodule BezgelorWorld.Zone.Instance do
           target_guid,
           min(amount, before)
         )
-
-    with {:ok, done, %{remaining_health: left} = info} when not anchor? <- result do
-      # (`left`, not the amount: a creature that gives up keeps some of its health)
-      RunHooks.hit(state, attacker_guid, target_guid, max(before - left, 0), source, detail)
-
-      cond do
-        done == :killed -> RunHooks.fell(state, target_guid, attacker_guid, :killed)
-        Map.get(info, :yielded, false) -> RunHooks.fell(state, target_guid, attacker_guid, :yielded)
-        true -> :ok
-      end
-    end
 
     state =
       if anchor?,
