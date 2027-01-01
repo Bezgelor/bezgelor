@@ -1781,6 +1781,17 @@
      ],
      "issue": "#3743",
      "reason": "Designed: the WorldZone in which a server-started call without one rings. Avra Darkos' call for \"Freedom at Snowshadow\" (5315) rings in the Junction Snowshadow Cave, where the quest's prisoners are. The client's row names no zone and what retail's script waited for is not known; a quest's own zone is the rule for the quests whose giver waits for a call (Communicator.call_zone/1)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/communicator.ex",
+     "match": "@touch_calls",
+     "ids": [
+      28229,
+      2827,
+      2983
+     ],
+     "issue": "#4527",
+     "reason": "The calls that offer \"Denser than Diamonds\" (6184, 6545) ring at the touch of a Loftite Crystal, as two recordings of the live game show. Their rows are started by the server and name neither a zone nor the unit, so no rule finds them."
     }
    ],
    "next_experiment": "Client test: watch the tracker of 'Burn Skeech' while activating (count or checklist?).",

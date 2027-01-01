@@ -8014,6 +8014,10 @@ first; everything after them is ours and gives way to any recording of the event
   - It is no target, and the height it hangs at is sent with it, as a scene prop's is (`Zone.SceneProps.mark/2`). Nobody can hurt
     it: before, the quest made it a unit to kill, so an area spell of a player hurt it and its kill counted. What the
     live game did with an area spell over one is not known. Status: derived.
+  - Spigo's call that offers the quest (CommunicatorMessages 2827 for 6184, 2983 for 6545; started by the server, without a zone)
+    rings at the touch and no longer on entering the quest's zone. In the first recording it rings 0.15 s after the rider's first
+    touch, in Fatalis Fields for 87 s by then with the same quest log; in the second 0.3 to 0.4 s after the touch, there for 20 s. Where:
+    `Quest.Communicator` `@touch_calls`. Status: reference (the touch), designed (the 10 s between two calls).
 - **A quest collectable with a prompt of its own is pressed** (issue #3753): a CollectableUnit (Creature2 CreationTypeEnum
   8) with no activate spell, activation prompt or datacube, but with a `genericStringGroupsIdInteractContext`, in the reward
   pane of a VirtualCollect objective that holds only such units (`ObjectiveRules.press_collectable?/1`). One creature in the

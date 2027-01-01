@@ -105,6 +105,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Traps
   alias BezgelorWorld.Zone.TremorRidgeCages
   alias BezgelorWorld.Zone.VisibilityGates
+  alias BezgelorWorld.Quest.Communicator
   alias BezgelorWorld.Quest.ObjectiveRules
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Zone.Arrival
@@ -10596,9 +10597,7 @@ defmodule BezgelorWorld.Zone.Instance do
         state
 
       call_id ->
-        update_quests(state, guid, fn info, entity ->
-          PlayerQuests.touch_call(info, call_id, %{unit: player_unit(entity, info)})
-        end)
+        ring_touch_call(state, guid, call_id)
     end
   end
 
@@ -14206,6 +14205,7 @@ defmodule BezgelorWorld.Zone.Instance do
           )
         )
         |> touched(guid, unit_id, creature_id)
+        |> ring_unit_calls(guid, creature_id)
         |> pass_through_activity(guid, unit_id)
 
       cond do
@@ -14243,6 +14243,16 @@ defmodule BezgelorWorld.Zone.Instance do
     if PassThrough.touch_only?(creature_id),
       do: ScriptHooks.unit_used(state, guid, :touch, unit_id, &script_effect/2),
       else: state
+  end
+
+  # The communicator calls that a touch of the unit rings (`Communicator.unit_calls/1`), each for who meets its conditions.
+  defp ring_unit_calls(state, guid, creature_id),
+    do: Enum.reduce(Communicator.unit_calls(creature_id), state, &ring_touch_call(&2, guid, &1))
+
+  defp ring_touch_call(state, guid, call_id) do
+    update_quests(state, guid, fn info, entity ->
+      PlayerQuests.touch_call(info, call_id, %{unit: player_unit(entity, info)})
+    end)
   end
 
   # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective
