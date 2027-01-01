@@ -10960,10 +10960,26 @@ defmodule BezgelorWorld.Zone.Instance do
             {update_player_info(state, guid, fn info ->
                saves = Map.put(Map.get(info, :death_saves, %{}), aura.spell4_id, %{at: now, caster: aura.caster_guid})
                Map.merge(info, %{death_held_until: now + d.hold_ms, death_saves: saves})
-             end), 1}
+             end)
+             |> use_up_save(guid, aura), 1}
         end
     end
   end
+
+  # A save of mode 1 (Astral Infusion's two rows, 205008 and 205009) is used up as it goes off: that one aura leaves, and
+  # the hold it gave stays. Nothing in the tables ends it otherwise: no condition of its own (dataBits03), no row that
+  # takes it off, and a time longer than its hold, so it saved again and again for its 5 s. The other auras of its cast
+  # (the healing, the Defense) go on, and with them the buff the client shows (`AuraPackets.for_events/3` tells it a
+  # cast is gone only when nothing of it is left).
+  defp use_up_save(state, guid, %{delay_death: %{mode: 1}, effect_unique_id: id}) do
+    change_player_auras(
+      state,
+      guid,
+      &PlayerAuras.remove(&1, guid, {:effect_unique_id, id}, :removed, whole_application: false)
+    )
+  end
+
+  defp use_up_save(state, _guid, _aura), do: state
 
   # A DelayDeath goes off on `guid`: the aura's caster casts the spell on it (a Medic's Mending
   # Probes casts its heal on the ally), and the combat log names the holder. `placed` puts the
