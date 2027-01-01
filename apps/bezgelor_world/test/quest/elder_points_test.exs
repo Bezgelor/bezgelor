@@ -109,12 +109,58 @@ defmodule BezgelorWorld.Quest.ElderPointsTest do
   defp balance(id), do: Inventory.elder_points(id, ElderPoints.week_start())
   defp gems(id), do: Inventory.get_currency(id, :elder_gems)
 
+  defp set_week(id, weekly) do
+    Inventory.add_elder_points(id, 0, ElderPoints.week_start(), ElderPoints.rules())
+
+    Repo.update_all(
+      from(c in "character_currencies", where: c.character_id == ^id),
+      set: [elder_points: 0, elder_points_week_count: weekly]
+    )
+  end
+
   defp achieved(id),
     do:
       DbStore.save_quest(id, %{id: @quest, state: 2, flags: 2, objectives: [3, 1000], reset: nil})
 
   defp turn_in(info),
     do: PlayerQuests.complete(info, @quest, 0, false, %{visible_creatures: [@brightland]})
+
+  # Weekly Elder Gem Questing Bonus: gems as a reward of its own, and no experience.
+  test "gems a quest gives as a reward are neither Elder Points nor held by the weekly limit",
+       %{id: id, per_gem: per_gem, limit: limit} do
+    weekly_bonus = 9816
+
+    [reward] =
+      for r <- Store.get_quest_rewards(weekly_bonus),
+          r.quest2RewardTypeId == 3 and r.objectId == ElderPoints.elder_gems(),
+          do: r.objectAmount
+
+    hand_in = fn ->
+      DbStore.save_quest(id, %{
+        id: weekly_bonus,
+        state: 2,
+        flags: 2,
+        objectives: [1000],
+        reset: nil
+      })
+
+      {_info, out} = PlayerQuests.finish(info(id), weekly_bonus)
+      Repo.delete_all(from(h in "quest_history", where: h.character_id == ^id))
+      out
+    end
+
+    # Less than the reward left to earn this week, then nothing left.
+    for weekly <- [limit - per_gem, limit] do
+      earned = gems(id) || 0
+      set_week(id, weekly)
+      out = hand_in.()
+
+      assert gems(id) == earned + reward
+      assert balance(id) == %{points: 0, weekly: weekly}
+      refute :server_elder_points in names(out)
+      refute :server_elder_points_limit_reached in names(out)
+    end
+  end
 
   test "a quest handed in at level 50 pays its experience as Elder Points", %{id: id} do
     achieved(id)
