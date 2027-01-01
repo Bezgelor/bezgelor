@@ -8363,6 +8363,18 @@ first; everything after them is ours and gives way to any recording of the event
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **The spirits of Spirits To Tend** (#1362): a Primal Water Vessel (Creature2 30493) of "Spirits To Tend" (6593) lets a
+  spirit out when it is used; before, the use counted and nothing came.
+  - Read from the client: the quest asks to "summon the spirits from the primal water vessels and befriend them" and
+    warns "There is a chance they might attack"; 47696 "Young Hydroguard - Q6593 Friendly Companion" is on a faction
+    friendly to the Dominion, 30533 "Stormseeker Hydroguard - Q6593" on a hostile one. Neither has a spawn or a spell
+    that summons it.
+  - Designed: one use in three lets out the hostile one, which attacks the player who used the vessel; if nobody
+    kills it, it is gone after 5 minutes (not in a fight: it is looked at again every 10 s) or when that player leaves
+    the zone. Otherwise the friendly one comes out and goes along, as the dagun of Release the Hounds does, until the
+    hand-in; with one along, the next stands by its vessel for 6 s, for that player alone; each comes out where the
+    vessel stood; a use of the same vessel within its respawn time (300 s) lets none out.
+  Where: `Scripts.SpiritsToTend`. Status: reference (which creatures, that some attack), guess (the designed values).
 - **The Freebot Miners of Calming the Storm** (2026-12-29, #1399): how the miners (Creature2 59261) of "Rescue cycloned
   Freebot Miners" (7771, QuestObjective 18073, Wilderrun, both factions) are freed is read off [a recording of the retail
   quest](https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=58) (2015, one player, at a tenth of a second; three releases, at
