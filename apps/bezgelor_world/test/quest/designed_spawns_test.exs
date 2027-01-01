@@ -14,6 +14,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   @poxbrew_cage_props [6_545_530_479_236, 6_549_825_446_532, 6_554_120_413_828]
 
+  # {world, designed unit, the captured unit it stands on}: Judge Kain's hologram on his projector (4784), the Mini
+  # Holo Elderoot over the Espernetic Interface (6302).
+  @on_its_base [{51, 21_348, 21_349}, {990, 72_021, 28_080}]
+
   test "Northern Wilds gets Scientist Lusk (12484), Bartol Sunward (12737) and the Signal Flares" do
     ids = DesignedSpawns.creature_ids(426)
     for id <- [12_484, 12_737, 12_521, 13_150, 13_151], do: assert(id in ids, "creature #{id}")
@@ -28,6 +32,29 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     [x, _y, z] = beacon.position
     # objective 13569's marker, WorldLocation2 28609
     assert :math.sqrt(:math.pow(x - -22_446.363, 2) + :math.pow(z - -28_440.229, 2)) < 12.0
+  end
+
+  test "Judge Kain's and Elderoot's holograms stand on their projectors (#1342, #3917)" do
+    # The captured unit each belongs to; the 1 m rule between units had set them 3 m aside.
+    for {world, id, base_id} <- @on_its_base do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(world)
+      assert [%{position: [x, y, z]}] = for(d <- defs, d.creature_id == id, do: d)
+
+      assert [%{position: [bx, by, bz]}] =
+               for(d <- defs, d.creature_id == base_id, d[:designed] != true, do: d)
+
+      aside = :math.sqrt((x - bx) ** 2 + (z - bz) ** 2)
+      assert aside < 0.7, "#{id} stands #{Float.round(aside, 2)} m beside #{base_id}"
+      assert_in_delta y, by, 0.8
+    end
+  end
+
+  test "Judge Kain's hologram faces the hall, not the wall behind him (#1342)" do
+    # The hall is on his +z side. A yaw of 0 looks along -z.
+    assert [%{rotation: [yaw, _pitch, _roll]}] =
+             for(s <- DesignedSpawns.for_world(51), s.creature_id == 21_348, do: s)
+
+    assert_in_delta abs(yaw), :math.pi(), 0.01
   end
 
   test "Freedom at Snowshadow's energy cages stand where the cages are (#2597)" do
@@ -237,7 +264,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not exo_lab_cage_pair?(world, a, b),
           not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
-          not blackheart_hut_pair?(world, a, b) do
+          not blackheart_hut_pair?(world, a, b),
+          not on_its_base_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -305,6 +333,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   # place once the quest is achieved. Their gates exclude each other.
   defp blackheart_hut_pair?(22, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [28_280, 28_337]
   defp blackheart_hut_pair?(_world, _a, _b), do: false
+
+  defp on_its_base_pair?(world, %{creature_id: a}, %{creature_id: b}),
+    do: {world, a, b} in @on_its_base or {world, b, a} in @on_its_base
 
   defp overlaps_within(defs, radius) do
     defs

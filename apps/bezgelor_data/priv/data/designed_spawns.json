@@ -26829,12 +26829,12 @@
    "creature_id": 21348,
    "entity_type": 0,
    "position": [
-    4084.242,
-    -1051.852,
-    -3953.646
+    4081.2422,
+    -1051.8519,
+    -3953.6455
    ],
    "rotation": [
-    0.0,
+    -3.141593,
     0.0,
     0.0
    ],
@@ -26846,7 +26846,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4784,
    "role": "giver",
-   "basis": "quest 4784 giver at the receiver location of the quest it follows, 5234 (WorldLocation2 16479)",
+   "basis": "quest 4784 giver at the receiver location of the quest it follows, 5234 (WorldLocation2 16479); corrected by hand: stood on the marker itself, over his captured projector (21349), as the captured holograms stand on theirs, and turned half round to face the hall",
    "provenance": "derived"
   },
   {
@@ -51509,12 +51509,12 @@
    "creature_id": 72021,
    "entity_type": 0,
    "position": [
-    -392.283,
-    -884.96,
-    -3258.846
+    -395.283,
+    -884.9603,
+    -3258.8459
    ],
    "rotation": [
-    0.0,
+    1.551109,
     0.0,
     0.0
    ],
@@ -51526,7 +51526,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6302,
    "role": "receiver",
-   "basis": "quest 6302 receiver location (WorldLocation2 21407): the copy shown for this hand-in (visibility prerequisite 38934 names the quest) has none within 10 m of it",
+   "basis": "quest 6302 receiver location (WorldLocation2 21407): the copy shown for this hand-in (visibility prerequisite 38934 names the quest) has none within 10 m of it; corrected by hand: stood on the marker itself, over the captured Espernetic Interface (28080) it speaks through, facing as that does",
    "provenance": "derived"
   },
   {

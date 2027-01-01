@@ -667,6 +667,18 @@ CORRECTED_PLACES = {
     (51, 22734, 5361): ((2238.633, -988.067, -313.9),
                         "stood where the players of reports 408, 2404 and 2440 stood, 5 m above the marker inside the "
                         "wrecked tank, within his 1.0 m rescue reach"),
+    # A hologram stands on its projector, as the captured ones do (Artemis Zin 40628 on 45456, Emperor Myrcalus 74957 on
+    # 74956, Marshal Yatish 59143 on 59147). The 1 m rule had set these two 3 m aside from a marker their projector is on.
+    # "The Justice Assembly" (4784), Gallow's Chronicle House: Judge Kain's hologram (21348) on the captured Judge Kain
+    # Hologram Base (21349), 0.6 m from WorldLocation2 16479, turned to the hall, which had his back (#1342).
+    (51, 21348, 4784): ((4081.2422, -1051.8519, -3953.6455),
+                        "stood on the marker itself, over his captured projector (21349), as the captured holograms stand on "
+                        "theirs, and turned half round to face the hall", -3.141593),
+    # "Waking Elderoot" (6302): Mini Holo Elderoot (72021) over the captured Espernetic Interface (28080); the marker's height
+    # is the top of the interface's pad in the client's collision mesh. It faces as the interface does (#3917).
+    (990, 72021, 6302): ((-395.283, -884.9603, -3258.8459),
+                         "stood on the marker itself, over the captured Espernetic Interface (28080) it speaks through, facing "
+                         "as that does", 1.551109),
     (51, 25413, 5578): ((3966.749, -1191.766, -140.5911),
                         "stood on the captured Wooden Stake (25412) in the room inside the Fortune's Fool where "
                         "QuestDirection 214 leads (WorldLocation2 17981); the marker is the hull door outside, 200 m "
