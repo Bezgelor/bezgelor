@@ -24862,6 +24862,277 @@
   },
   {
    "world_id": 51,
+   "creature_id": 16631,
+   "entity_type": 0,
+   "position": [
+    2559.5,
+    -871.47,
+    -4752.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3337 and 28600): where its users saw this unit; the height is the floor's of the client's map",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16631,
+   "entity_type": 0,
+   "position": [
+    2628.5,
+    -851.84,
+    -4799.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3337 and 28600): where its users saw this unit; the height is the floor's of the client's map",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16631,
+   "entity_type": 0,
+   "position": [
+    2777.5,
+    -853.95,
+    -4971.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1689,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "Jabbithole's database (Datacube creatures 3337 and 28600): where its users saw this unit; the height is the floor's of the client's map",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2565.7,
+    -871.956,
+    -4738.688
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4046 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4046,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2624.717,
+    -852.275,
+    -4795.468
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4053 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4053,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2636.787,
+    -869.818,
+    -4748.258
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4045 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4045,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2653.14,
+    -877.875,
+    -4705.508
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4047 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4047,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2682.198,
+    -873.908,
+    -4804.85
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4043 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4043,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2715.973,
+    -872.99,
+    -4800.713
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4044 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4044,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
+   "creature_id": 16632,
+   "entity_type": 0,
+   "position": [
+    2724.032,
+    -872.012,
+    -4811.645
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1688,
+   "display_info": 21335,
+   "faction1": 743,
+   "faction2": 743,
+   "level": 7,
+   "respawn_time_ms": 60000,
+   "quest_id": 4536,
+   "role": "kill",
+   "basis": "goes along Spline2 4042 of the client, on which Jabbithole's users saw this unit (Datacube creatures 3272 and 28466); its mode and pace are those of the captured ones",
+   "provenance": "derived",
+   "patrol_path_id": 4042,
+   "patrol_mode": 1,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 51,
    "creature_id": 16941,
    "entity_type": 0,
    "position": [

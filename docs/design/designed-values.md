@@ -13068,6 +13068,16 @@ first; everything after them is ours and gives way to any recording of the event
   the cavern (12371-12374), and the captured vein stands 0.3 m from the first. The top-ups now stand on the other
   three. Where: `tools/designed_spawns/generate.py` `direction_spots`. Status: derived; the points' heights are the
   client's, the floor under them not checked in a client.
+- **The yetis in the back of Icemaw Cavern** (2027-01-01, GitHub #1068; Yeti Extermination 4536). The captures have five
+  Icemaw Frostclaws (16632), all in the front, and no Mauler (16631). The client has thirteen splines in the cavern:
+  the captured Frostclaws go along 4040, 4041, 4052 and 4063, which the sightings of the Jabbithole archive follow there
+  (Datacube creatures 3272 and 28466). Its sightings in the back follow seven more: 4042 to 4047 and 4053. One
+  Frostclaw goes along each of them, there and back at 3 m/s, as the captured ones on open splines do. A Mauler stands at each of the three
+  places with the archive's sightings of them (3337 and 28600), on the client's floor. Left out: 4048, seen with one
+  Frostclaw and four Alphas, and 4049, where the archive saw the Alpha 71 times. They come back after 60 s, as the other
+  designed kill targets do, not after the 300 s of the captured five. Where: `tools/designed_spawns/generate.py`
+  (`SIGHTED_ROUNDS`, `SIGHTED_ROOM_UNITS`). Status: derived (the Frostclaws' ways), reference (the Maulers' places), designed
+  (one unit for each way and place, the return time).
 - **Quest steps whose data is another creature's number** (2026-12-20). Five steps had designed props of a creature that
   only shares a number with the step's `data`. Two need nothing: "Escape the blast" (12933, quest 6901) is a place, and
   the Whistlewind Canimids of 7121 (quest 4985) are captured. Three have their own units now: the Exile Captives of
