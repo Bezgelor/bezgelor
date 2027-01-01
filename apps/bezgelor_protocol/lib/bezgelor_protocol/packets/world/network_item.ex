@@ -3,7 +3,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   Shared item wire structures (NexusForever `Network.World.Message.Model.Shared`).
 
   ```
-  Item:          Guid u64, Unknown0 u64, ItemId 18, ItemLocation, StackCount u32,
+  Item:          Guid u64, MakerCharacterId u64, ItemId 18, ItemLocation, StackCount u32,
                  Charges u32, RandomCircuitData u64, RandomGlyphData u32,
                  ThresholdData u64, Durability f32, DyeData u32, Flags 8,
                  Unknown4C u32, ExpirationTimeLeft u32, Unknown54 u32,
@@ -27,6 +27,12 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   `IsSoulbound` (0x140418cb0) returns its bit 0x01 for an item that can bind. That 0x44 holds
   the dye is NexusForever's name moved to the first field, not checked in the client; nothing
   sends an item dye in this record (costume dyes have their own messages).
+
+  MakerCharacterId is NexusForever's Unknown0: the item construction above copies it from offset
+  0x08 to item +0x70, and the function that gets the name for the item's maker (0x14056ad30)
+  reads it there, as a character of the player's own realm, and asks for the name with
+  ClientPlayerInfoRequest type 9 (Maker) when it doesn't know it. 0: no "Maker's Mark" line
+  (text 479319).
 
   Locations (InventoryLocation): Equipped 0 (bag index = EquippedItem),
   Inventory 1 (one flat bag), PlayerBank 2, Ability 4.
@@ -115,6 +121,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   @doc """
   Write an `Item`. Keys: `:guid`, `:item_id`, `:location`, `:bag_index`,
   `:stack_count`, `:charges`, `:durability` (0.0-1.0, or 0-100), and optional
+  `:maker_character_id`,
   `:random_circuit_data`, `:random_glyph_data`, `:threshold_data`, `:dye_data`,
   `:flags` (ItemFlags, as in ServerItemFlags), `:expiration_time_left` (ms),
   `:core_item_id`, `:microchips`, `:glyphs`, `:effective_item_level`.
@@ -126,7 +133,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
     writer
     |> PacketWriter.write_uint64(item[:guid] || 0)
-    |> PacketWriter.write_uint64(0)
+    |> PacketWriter.write_uint64(item[:maker_character_id] || 0)
     |> PacketWriter.write_bits(item[:item_id] || 0, 18)
     |> write_location(item[:location] || :inventory, item[:bag_index] || 0)
     |> PacketWriter.write_uint32(item[:stack_count] || 1)
@@ -244,8 +251,18 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     }
     |> Map.merge(circuit_fields(Map.get(item, :circuit)))
     |> Map.merge(rune_fields(item))
+    |> Map.merge(maker_fields(item))
     |> mark_circuit_present()
   end
+
+  # The crafter shows on an item made with a talent that gives a maker's mark: its circuit data holds
+  # the crafter's name then (`BezgelorWorld.Crafting.Circuit.crafted_data/3`). Gear made without one
+  # has a crafter too, and shows none.
+  defp maker_fields(%{crafted_by: id, circuit: %{"maker" => name}})
+       when is_integer(id) and is_binary(name),
+       do: %{maker_character_id: id}
+
+  defp maker_fields(_item), do: %{}
 
   @doc """
   The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
@@ -257,6 +274,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     %{item_id: item_id}
     |> Map.merge(circuit_fields(circuit))
     |> Map.merge(if(runes, do: rune_fields(item), else: %{}))
+    |> Map.merge(maker_fields(item))
     |> mark_circuit_present()
   end
 

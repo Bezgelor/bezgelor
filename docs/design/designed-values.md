@@ -22977,6 +22977,12 @@ schematic materials and outputs, the grid's variant rule, harvest node
 prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
 85) are not listed.
 
+- **A crafted item that does not stack remembers its crafter** (`crafted_by`, #2312): gear, bags and the like, from a
+  circuit, a grid or an auto-craft; in a mail, the guild bank, the auction house, a trade and a vendor's buyback too. What
+  stacks has none, so that its stacks still go together, and neither has the scrap of a failed craft. Items made before
+  this have none. The "Maker's Mark" line is on gear made with a talent that gives it (TradeskillBonus type 13; text
+  506417 "Crafted items have a maker's mark"). Where: `BezgelorWorld.Crafting` `output_attrs/3`, `NetworkItem`. Status:
+  reference (the talents, the client's field, WildStar64 0x14056ad30), designed (what has a crafter).
 - **Relearn cooldown 24 hours after a swap; a character's first swap has
   none.** The client reads the cooldown (seconds) and shows days; no table
   holds its length. Basis: retail accounts (one swap a day; the first switch

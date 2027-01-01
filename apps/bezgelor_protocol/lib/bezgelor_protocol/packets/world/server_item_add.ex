@@ -19,6 +19,7 @@ defmodule BezgelorProtocol.Packets.World.ServerItemAdd do
     :stack_count,
     :durability,
     charges: 0,
+    maker_character_id: 0,
     random_circuit_data: 0,
     random_glyph_data: 0,
     threshold_data: 0,

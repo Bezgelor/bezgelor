@@ -755,7 +755,8 @@ defmodule BezgelorWorld.Vendor do
             :gem_ids,
             :circuit,
             :runes,
-            :imbuement_progress
+            :imbuement_progress,
+            :crafted_by
             | ScaledItems.fields()
           ]),
         sold_at: System.monotonic_time(:millisecond)

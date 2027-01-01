@@ -442,7 +442,8 @@ defmodule BezgelorWorld.Marketplace do
       # (`item_level` and `item_quality` are the listing's search fields.)
       copy_level: Map.get(stored, :item_level),
       copy_quality: Map.get(stored, :item_quality),
-      prime_tier: Map.get(stored, :prime_tier)
+      prime_tier: Map.get(stored, :prime_tier),
+      crafted_by: Map.get(stored, :crafted_by)
     }
     |> Map.merge(Rules.search_fields(item.item_id))
   end

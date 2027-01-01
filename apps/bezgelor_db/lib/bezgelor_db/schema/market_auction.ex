@@ -37,6 +37,9 @@ defmodule BezgelorDb.Schema.MarketAuction do
     field :copy_quality, :integer
     field :prime_tier, :integer
 
+    # The character that crafted it, as in `inventory_items`
+    field :crafted_by, :integer
+
     field :item_family, :integer, default: 0
     field :item_category, :integer, default: 0
     field :item_type, :integer, default: 0
@@ -61,7 +64,7 @@ defmodule BezgelorDb.Schema.MarketAuction do
   @fields [
     :seller_id, :item_id, :quantity, :max_stack, :durability, :max_durability, :bound, :charges,
     :random_seed, :enchant_id, :gem_ids, :circuit, :runes, :imbuement_progress,
-    :copy_level, :copy_quality, :prime_tier, :item_family, :item_category, :item_type, :item_quality,
+    :copy_level, :copy_quality, :prime_tier, :crafted_by, :item_family, :item_category, :item_type, :item_quality,
     :item_level, :min_bid, :buyout, :current_bid, :top_bidder_id, :bid_count, :fee_paid, :status,
     :listed_at, :expires_at, :closed_at
   ]
@@ -95,7 +98,8 @@ defmodule BezgelorDb.Schema.MarketAuction do
       imbuement_progress: a.imbuement_progress,
       item_level: a.copy_level,
       item_quality: a.copy_quality,
-      prime_tier: a.prime_tier
+      prime_tier: a.prime_tier,
+      crafted_by: a.crafted_by
     }
   end
 end

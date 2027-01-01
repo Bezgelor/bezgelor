@@ -73,7 +73,8 @@ defmodule BezgelorWorld.Inventory do
     :imbuement_progress,
     :item_level,
     :item_quality,
-    :prime_tier
+    :prime_tier,
+    :crafted_by
   ]
   @locations %{equipped: @equipped, bag: @inventory, bank: @bank}
 
@@ -925,7 +926,8 @@ defmodule BezgelorWorld.Inventory do
         charges: Map.get(stored, :charges),
         durability: Map.get(stored, :durability) || 100,
         circuit: Map.get(stored, :circuit),
-        runes: Map.get(stored, :runes)
+        runes: Map.get(stored, :runes),
+        crafted_by: Map.get(stored, :crafted_by)
       }),
       :no_reason
     )

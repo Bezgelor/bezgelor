@@ -602,7 +602,7 @@ defmodule BezgelorWorld.Crafting do
         with {:ok, plan} <- Materials.plan(all_needs, bags, satchel, &SupplySatchel.material_id/1),
              {:ok, satchel2} <- take_satchel(satchel, plan.satchel),
              model = Enum.reduce(plan.bags, model, fn {item, n}, m -> Inventory.remove_count(m, item, n, :craft) end),
-             {:ok, model} <- create_output(model, output_item, output_count, Map.get(order, :attrs, %{})),
+             {:ok, model} <- create_output(model, output_item, output_count, output_attrs(cid, output_item, order)),
              {:ok, currency_packets, balance} <- pay(cid, Map.get(order, :credits, 0)),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
@@ -908,6 +908,16 @@ defmodule BezgelorWorld.Crafting do
         error -> {:halt, error}
       end
     end)
+  end
+
+  # The state of what a craft makes. An item that doesn't stack remembers who crafted it; one that does, such as a
+  # potion, doesn't: its stacks would no longer go together. Nor does what is left of a failed craft.
+  defp output_attrs(cid, output_item, order) do
+    attrs = Map.get(order, :attrs, %{})
+
+    if Map.get(order, :result, :pass) == :pass and not Inventory.item_info(output_item).stackable?,
+      do: Map.put(attrs, :crafted_by, cid),
+      else: attrs
   end
 
   defp create_output(model, 0, _count, _attrs), do: {:ok, model}
