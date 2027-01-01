@@ -369,6 +369,42 @@ defmodule BezgelorWorld.Tradeskills.ZoneHarvestTest do
       assert Enum.any?(near, &(&1.entity.creature_id == @companion))
     end
 
+    test "a node that digs itself out and runs leaves no prompt behind, and comes back with one", ctx do
+      # Every dug-in node runs (test_helper.exs fixes the draw at none).
+      BezgelorWorld.Zone.Creatures.put_scurry_roll(0.0)
+      on_exit(fn -> BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0) end)
+
+      a = gatherer(ctx, "Chaser")
+      equip_granted(a.cid, 12_631)
+      {node, companion, spawn_def} = spawned_node(ctx, @iron_node)
+
+      # The press makes it stand up; it runs 1.2 s later.
+      Instance.activate_unit(ctx.zone, a.guid, companion, :cast, 9)
+      wait_until_gone(ctx, companion)
+      assert Instance.get_creature(ctx.zone, node) != nil
+
+      # It is broken where it ran to (this world has no terrain to run on, so the test moves it).
+      {x, y, z} = @position
+
+      :ok =
+        Instance.update_creature(ctx.zone, node, fn c ->
+          %{c | entity: %{c.entity | position: {x + 15.0, y, z}}}
+        end)
+
+      Instance.damage_creature(ctx.zone, node, a.guid, 10_000)
+      wait_until_gone(ctx, node)
+
+      prompts = fn ->
+        for c <- Instance.creatures_in_range(ctx.zone, @position, 30.0), c.entity.creature_id == @companion, do: c
+      end
+
+      assert prompts.() == []
+
+      send(ctx.pid, {:harvest_respawn, spawn_def})
+      sync(ctx.pid)
+      assert length(prompts.()) == 1
+    end
+
     test "a press without the tool starts no gathering cast and tells the player why", ctx do
       a = gatherer(ctx, "Toolless")
       {node, companion, _} = spawned_node(ctx, @iron_node)
