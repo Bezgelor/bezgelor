@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
   Consoles between zones that asked "are you sure?" and then did nothing (player reports 157, 1157,
   1217, 1306, 1317):
 
-    * the ship controls between the starting zones (Everstar Grove to the Northern Wilds 70663,
+    * the ship controls between the starting zones (Everstar Grove to the Northern Wilds 70663 and back 70172,
       Crimson Isle to Levian Bay 70173 and back 70174) are instance portals whose rows name no map:
       `transport_ships.json` now gives each the other zone's arrival;
     * the Escape Tunnel of First Strike Mine (69892) and the zone exits that only a quest step used
@@ -63,6 +63,8 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
     for {name, world, creature, at, faction, to_world} <- [
           {"Everstar Grove to the Northern Wilds", 990, 70_663, {-772.9, -904.6, -2273.5}, 167,
            426},
+          {"the Northern Wilds to the Everstar Grove", 426, 70_172, {4139.2, -662.8, -5174.5},
+           167, 990},
           {"Crimson Isle to Levian Bay", 870, 70_173, {-8263.0, -994.6, -233.0}, 166, 1387},
           {"Levian Bay to Crimson Isle", 1387, 70_174, {-3841.0, -980.2, -6050.0}, 166, 870}
         ] do
@@ -98,10 +100,11 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
       assert {:ok, %{to: wilds}} = Instances.portal(70_663)
       assert wilds.world_id == 426
       assert wilds.position == {4110.71, -658.6249, -5145.48}
-    end
 
-    test "the Northern Wilds console back to the Everstar Grove still waits (its spell crashed the client)" do
-      assert {:error, :unknown_destination} = Instances.portal(70_172)
+      # Where a new Aurin or Mordesh starts, beside the console to the Northern Wilds.
+      assert {:ok, grove} = Teleport.world_location(37_015)
+      assert {:ok, %{to: ^grove}} = Instances.portal(70_172)
+      assert dist(grove.position, {-776.62, -904.57, -2274.66}) < 10.0
     end
   end
 
