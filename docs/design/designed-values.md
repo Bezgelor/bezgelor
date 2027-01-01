@@ -32049,6 +32049,21 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   messages and are not touched. Why: on production (1.1.4, 2026-12-07) zone 1061/1 ticked 22,500 creatures four
   times a second with no player, at a p95 of 54 ms, about a fifth of a core.
 
+## Creatures that walk side by side (2027-01-01)
+
+- **Units captured side by side on one route keep their places beside it** (GitHub #4258, #2541). The captured routes
+  (`entity_splines.json`) give 531 units a place beside their spline (`fx`, `fy`, `fz`): the Red Ember Nipper (27414) goes 2 m
+  ahead and 2 m to the left of the Red Ember Bomber (27421) captured at the same point, the Megatech Hound (25676) 4 m behind
+  its Houndmaster (25677) and 2 m to the right. The server had read the three numbers and never used them, so such units
+  walked inside each other. The numbers: reference (the captures). What they mean: reference (the client's curve, 0x1407a5460,
+  adds the formation vector of a SetPositionSpline to the place on the route: x along the right of the route, y up, z behind,
+  by the direction of the nodes over the ground also on the way back).
+- **All units of such a route follow the client's own spline** (`Zone.Creatures.patrol_opts/4`, `Store.walked_in_formation?/2`;
+  798 units on 516 routes), in the captured mode and speed, and no longer the spline's nodes as waypoints: as waypoints the
+  outer one of a pair has a longer round and falls back a little every time. Status: derived.
+- A unit that comes home from a fight sets out again from its captured place on the route, and is put beside it as it does.
+  Not checked in a client.
+
 ## Creature range queries (2026-12-09)
 
 - **A zone's creatures are filed in a 40 m grid for `in_range/5`** (`Zone.Creatures`, designed; how retail's server

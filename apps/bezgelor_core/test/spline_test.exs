@@ -49,6 +49,48 @@ defmodule BezgelorCore.SplineTest do
     end
   end
 
+  describe "in_formation/2" do
+    test "a unit goes beside the route: to the right, and behind" do
+      # (the route runs along +x, where the right is +z)
+      for type <- [0, 1] do
+        beside = Spline.in_formation(spline(8, type: type), {2.0, 0.5, 4.0})
+        assert {x, 0.5, z} = Spline.position_at(beside, 5_000)
+        assert_in_delta x, x_at(spline(8, type: type), 5) - 4.0, 0.001
+        assert_in_delta z, 2.0, 0.001
+      end
+    end
+
+    test "the other way round on the other side, and all the same on the way back" do
+      # -2 and -2: to the left and ahead. 5 s out of 10 s, then 5 s of the way back: the client takes the nodes' direction.
+      beside = Spline.in_formation(spline(1), {-2.0, 0.0, -2.0})
+
+      for ms <- [5_000, 15_000] do
+        assert {x, _, z} = Spline.position_at(beside, ms)
+        assert_in_delta x, 17.0, 0.001
+        assert_in_delta z, -2.0, 0.001
+      end
+    end
+
+    test "both ends of the route, and a pause on one" do
+      beside = Spline.in_formation(spline(0, first_delay: 2.0), {0.0, 0.0, 3.0})
+      assert_in_delta x_at(beside, 1), -3.0, 0.001
+      assert_in_delta x_at(beside, 60), 27.0, 0.001
+    end
+
+    test "it starts in step with the unit on the route, whose place it was captured at" do
+      beside = Spline.in_formation(spline(8), {2.0, 0.0, 4.0})
+      captured_at = {12.0, 0.0, 0.0}
+
+      assert Spline.elapsed_nearest(beside, captured_at) ==
+               Spline.elapsed_nearest(spline(8), captured_at)
+    end
+
+    test "no distance is on the route" do
+      assert Spline.in_formation(spline(2), {0, 0.0, 0}) == spline(2)
+      assert Spline.in_formation(spline(2), nil) == spline(2)
+    end
+  end
+
   describe "new/5" do
     test "needs the two control nodes plus at least two travelled nodes" do
       assert {:error, :too_few_nodes} = Spline.new(1, Enum.take(nodes(), 3), 0, 2, 3.0)

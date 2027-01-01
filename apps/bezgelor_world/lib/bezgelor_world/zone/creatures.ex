@@ -4157,6 +4157,24 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # Units captured side by side on one route (a hound ahead of its handler): each follows the client's spline, which keeps them
+  # in step and places each one beside the route. As waypoints they walked inside each other.
+  defp patrol_opts(
+         %{spline_config: %{spline_id: spline_id, mode: mode, speed: speed} = config} = spawn_def,
+         world_id,
+         position,
+         walk
+       )
+       when is_integer(spline_id) do
+    with true <- Store.walked_in_formation?(world_id, spline_id),
+         [_ | _] = opts <- table_spline_opts(spline_id, position, mode, speed) do
+      beside = {Map.get(config, :fx, 0), Map.get(config, :fy, 0), Map.get(config, :fz, 0)}
+      Keyword.update!(opts, :patrol_spline, &Spline.in_formation(&1, beside))
+    else
+      _ -> patrol_opts(Map.delete(spawn_def, :spline_config), world_id, position, walk)
+    end
+  end
+
   defp patrol_opts(spawn_def, world_id, position, walk) do
     waypoints = Map.get(spawn_def, :patrol_waypoints)
 
