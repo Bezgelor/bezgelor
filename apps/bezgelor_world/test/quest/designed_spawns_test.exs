@@ -237,7 +237,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not exo_lab_cage_pair?(world, a, b),
           not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
-          not blackheart_hut_pair?(world, a, b) do
+          not blackheart_hut_pair?(world, a, b),
+          not elder_voice_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -305,6 +306,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   # place once the quest is achieved. Their gates exclude each other.
   defp blackheart_hut_pair?(22, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [28_280, 28_337]
   defp blackheart_hut_pair?(_world, _a, _b), do: false
+
+  # Following the Elder Voices (5119): the last voice (22243) leads to where Frostfist (20254) stands. It has no body to
+  # see, only a sound.
+  defp elder_voice_pair?(51, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [20_254, 22_243]
+  defp elder_voice_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs

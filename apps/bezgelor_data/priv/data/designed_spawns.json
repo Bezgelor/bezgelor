@@ -32184,6 +32184,81 @@
    "creature_id": 22243,
    "entity_type": 0,
    "position": [
+    4611.048,
+    -927.585,
+    -93.189
+   ],
+   "rotation": [
+    -1.784372,
+    0.0,
+    0.0
+   ],
+   "area_id": 138,
+   "display_info": 32925,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 5119,
+   "role": "activate",
+   "basis": "WorldLocation2 15034, a point of the client for this unit; no player sees it, so it may stand on another",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22243,
+   "entity_type": 0,
+   "position": [
+    4842.138,
+    -923.55,
+    -127.429
+   ],
+   "rotation": [
+    1.521147,
+    0.0,
+    0.0
+   ],
+   "area_id": 1100,
+   "display_info": 32925,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 5119,
+   "role": "activate",
+   "basis": "WorldLocation2 15032, a point of the client for this unit; no player sees it, so it may stand on another",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22243,
+   "entity_type": 0,
+   "position": [
+    5068.488,
+    -946.368,
+    -30.961
+   ],
+   "rotation": [
+    0.758084,
+    0.0,
+    0.0
+   ],
+   "area_id": 1100,
+   "display_info": 32925,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 30,
+   "respawn_time_ms": 60000,
+   "quest_id": 5119,
+   "role": "activate",
+   "basis": "WorldLocation2 15031, a point of the client for this unit; no player sees it, so it may stand on another",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 22243,
+   "entity_type": 0,
+   "position": [
     5196.647,
     -969.123,
     -115.67

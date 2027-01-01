@@ -56,7 +56,8 @@ where the quest says they are, from the client's own tables:
   * units of a quest where the archive saw them, when no capture has any (SIGHTED_QUEST_UNITS: the holes of Components
     for Life 8994 and Perfect Blemishes 9002, the wisps of 9009), provenance reference;
   * the same inside buildings, with the height of the client's floor (SIGHTED_ROOM_UNITS: the elementals of 9016), and
-    units with a WorldLocation2 of their own that no objective names (OWN_POINTS);
+    units with a WorldLocation2 of their own that no objective names (OWN_POINTS), or that several steps name in turn
+    (UNSEEN_POINTS: the song of 5119);
   * the hidden units a quest's device finds, where the archive saw them (SIGHTED_HIDDEN_UNITS: the listening devices of 5074,
     the hidden saboteurs of 5075), provenance reference;
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
@@ -1401,6 +1402,14 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
+]
+# The same for a unit no player sees, one that only sounds: it may stand on another. "Following the Elder Voices" (5119;
+# GitHub #3182) has the player follow a song from Snowfade Grounds to Thermock Lake, three steps that each name the voice
+# and mark one point.
+UNSEEN_POINTS = [
+    (5119, 22243, 'activate', 1100, 15031),   # out of Snowfade Grounds
+    (5119, 22243, 'activate', 1100, 15032),   # towards the lake
+    (5119, 22243, 'activate', 138, 15034),    # near the shore, where Frostfist stands
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -3053,6 +3062,13 @@ def main():
     for _ in range(6):
         if one_pass() == 0:
             break
+
+    # After the rules, which leave a marker alone where the step's unit stands already.
+    for qid, cid, role, area, mark in UNSEEN_POINTS:
+        m = wl[mark]
+        place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
+              'WorldLocation2 %d, a point of the client for this unit; no player sees it, so it may stand on another' % mark,
+              RESPAWN_MS, repeat=True, twin=True)
 
     # The quest creatures no placed giver reaches (the audit's `giver_no_spawn`,
     # `receiver_no_spawn` and `target_no_spawn`): place them now, and let another pass
