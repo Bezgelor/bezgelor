@@ -158,7 +158,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
         # (no step is done where they stand: the markers are 160 m wide, so they have done the first two)
         before = objectives(p)
         other = join(zone, other(side), nil, p.at)
-        for q <- [p, other], do: packets_so_far(zone, q.guid)
+        for q <- [p, other], do: packets(zone, q)
 
         press(zone, p, @detector)
         assert eventually(fn -> match?([_], orbs(zone, p)) end, 5_000)
@@ -169,7 +169,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
         # Its own spell, the beams, goes out with it, and lists the orb as its target: they are target visuals, which
         # the client plays on no other unit.
         assert eventually(fn -> beams?(zone, p, orb.entity.guid) end, 3_000)
-        sent = packets_so_far(zone, other.guid)
+        sent = packets(zone, other)
 
         refute orb.entity.guid in for(
                  {:server_entity_create, <<guid::little-32, _::binary>>} <- sent,
@@ -227,7 +227,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
 
     test "a player without the quest has no detector", %{zone: zone} do
       p = join(zone, hd(@detectors), nil, {4393.0, -676.1, -6679.0})
-      packets_so_far(zone, p.guid)
+      packets(zone, p)
       press(zone, p, @detector)
       assert casts(zone, p) == []
       assert orbs(zone, p) == []
@@ -244,13 +244,13 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
         %{entity: %{guid: guid, position: {x, y, z}, max_health: full}} = target
         disable_deflection(zone, guid)
         p = join(zone, side, [0, 0, 0], {x + 12.0, y, z})
-        packets_so_far(zone, p.guid)
+        packets(zone, p)
 
         press(zone, p, side.spell, target)
         assert eventually(fn -> stunned?(zone, guid, side.spell) end, 5_000)
 
         # (Spell4Effects: 0.45 of the target's own health, before its armor; part of it goes into its shield)
-        assert [raw] = raw_hits(packets_so_far(zone, p.guid), guid)
+        assert [raw] = raw_hits(packets(zone, p), guid)
         assert_in_delta raw / full, 0.45, 0.01
         assert eventually(fn -> Instance.get_creature(zone, guid).entity.health < full end, 3_000)
       end
@@ -265,7 +265,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
             {hd(@detectors), @detector, 1472}
           ] do
         p = join(zone, %{side | area: area}, [0, 0, 0, 0], {4393.0, -676.1, -6679.0})
-        packets_so_far(zone, p.guid)
+        packets(zone, p)
         press(zone, p, spell)
         assert casts(zone, p) == []
         assert orbs(zone, p) == []
@@ -292,8 +292,10 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
     on_exit(fn -> MemoryStore.reset(id) end)
     if progress, do: MemoryStore.save_quest(id, entry(side.quest, progress, @accepted))
 
+    {client, connection} = client()
+
     guid =
-      enter(zone, connection(),
+      enter(zone, connection,
         id: id,
         position: at,
         health: 100_000_000,
@@ -305,7 +307,37 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
         ]
       )
 
-    Map.merge(side, %{id: id, at: at, guid: guid})
+    Map.merge(side, %{id: id, at: at, guid: guid, client: client})
+  end
+
+  # A client whose packets are told from those of the other players in the test.
+  defp client do
+    {test, client} = {self(), make_ref()}
+    {client, connection(spawn_link(fn -> relay(test, client) end))}
+  end
+
+  defp relay(test, client) do
+    receive do
+      message -> send(test, {client, message})
+    end
+
+    relay(test, client)
+  end
+
+  # Everything the player's client has been sent and the test has not read yet, each accepted by the client.
+  defp packets(zone, p), do: packets_until(p.client, mark_packets(zone, p.guid))
+
+  defp packets_until(client, marker) do
+    receive do
+      {^client, {:connection_message, ^marker}} ->
+        []
+
+      {^client, {:sent, opcode, data, verdict}} ->
+        assert verdict == :ok, "#{opcode} rejected by the client: #{inspect(verdict)}"
+        [{opcode, data} | packets_until(client, marker)]
+    after
+      60_000 -> flunk("the client does not answer")
+    end
   end
 
   defp entry(quest, objectives, state),
@@ -354,7 +386,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   end
 
   # The casts the player's client has been told of since the test last looked: `{caster, spell}`.
-  defp casts(zone, p), do: zone |> packets_so_far(p.guid) |> casts()
+  defp casts(zone, p), do: zone |> packets(p) |> casts()
 
   defp casts(packets) do
     for {:server_spell_start, data} <- packets do
@@ -365,7 +397,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
 
   # Has the player's client been told, since the test last looked, that the orb cast its beams on itself?
   defp beams?(zone, p, orb) do
-    packets = packets_so_far(zone, p.guid)
+    packets = packets(zone, p)
 
     casts =
       for {:server_spell_start, data} <- packets,
