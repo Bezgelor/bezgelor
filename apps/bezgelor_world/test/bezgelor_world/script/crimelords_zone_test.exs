@@ -484,7 +484,7 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
     # The hostage held captive, the same person on the way out and outside: one of them at a time.
     for {event, captive, freed} <- [{308, 38_621, 42_897}, {320, 38_619, 42_896}, {321, 38_618, 42_895}] do
       test "event #{event}: get in, find, free, bring out and talk outside; the person is there once" do
-        {event, captive, freed} = unquote({event, captive, freed})
+        {event, captive, freed} = unquote(Macro.escape({event, captive, freed}))
         zone = adventure_zone()
         player = join(zone, position: {4650.0, -934.0, -230.0})
         [[get_in], [find], [free], [protect], [talk]] = (variant = played(zone, event))["chain"]
