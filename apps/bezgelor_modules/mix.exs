@@ -23,7 +23,7 @@ defmodule BezgelorModules.MixProject do
 
   def application do
     [
-      extra_applications: [:logger],
+      extra_applications: [:logger] ++ if(Mix.env() == :test, do: [:ex_unit], else: []),
       mod: {Bezgelor.Modules.Application, []}
     ]
   end

@@ -32789,6 +32789,10 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   is at most 200.** Where: `BezgelorMod.AuctionBot`, `Pricing`. Status: designed.
 - **The buyer's limit is the fair price (the value times the multiplier) for `fair` and 60% of it for `stingy`.** The
   character is named "Exchange Agent". Where: `BezgelorMod.AuctionBot.Pricing`. Status: designed.
+- **`mix bezgelor.module.check` times each filter 2,000 times per fixture payload and compares the 99th percentile
+  with the hook's budget: 50 µs for warm hooks, 5 ms for the cold ones `instance_created` and `progress_loaded`.**
+  The budgets are the design's (3.5); the run count and the percentile are ours. Where:
+  `Mix.Tasks.Bezgelor.Module.Check`. Status: designed.
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

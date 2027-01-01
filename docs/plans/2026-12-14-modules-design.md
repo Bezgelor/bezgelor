@@ -421,8 +421,9 @@ How it is enforced:
   100 ns for two clock reads); hot filters are timed one call in 100. The portal shows p50, p99 and errors per
   module and hook.
 * **Self-limiting.** A filter over 10 times its budget at p99 for a minute is disabled for that hook and flagged.
-* **Checked before shipping.** `mix bezgelor.module.check` benchmarks each declared filter against recorded
-  payloads (the method of `scripts/bench_tick_overhead.exs`) and fails over budget.
+* **Checked before shipping.** `mix bezgelor.module.check` benchmarks each declared filter against the payload
+  fixtures (the method of `scripts/bench_tick_overhead.exs`) and fails over budget. The fixtures are written by hand
+  until recorded ones exist (3.10).
 
 ### 3.6 Settings, migrations, admin and per-realm enable
 
@@ -460,9 +461,10 @@ Modules act through a narrow API, not by reaching into zone state:
 * act in the **market as a module character** (`Module.Api.Market.place_order/2`, `post_auction/2`, `bid/2`,
   `buy/2`) through the same `BezgelorDb.Marketplace` transactions players use, so fees, mail, expiry, the
   `market.*` events and the admin market pages all work unchanged, and every row carries the module as source;
-* **mint** items and credits only through `Module.Api.mint/3`, which counts against a per-module daily cap set in
-  its settings and emits `item.acquired` and `currency.changed` with `source: {:module, id}`, so the economy
-  dashboards show exactly what a module put in.
+* **mint** items and credits only against a per-module daily cap set in its settings, with `item.acquired` and
+  `currency.changed` emitted for every mint, so the economy dashboards show exactly what a module put in. As built
+  (settled 2026-12-17): the market call that sells an item (`Module.Api.Market.place_order/2`, `post_auction/2`)
+  creates it inside the order's own transaction, and `Module.Api.mint/3` mints credits only (section 5.4).
 
 ### 3.8 Versioning
 
@@ -494,13 +496,20 @@ Modules act through a narrow API, not by reaching into zone state:
 * `Bezgelor.ModuleCase` (ExUnit): enable the module with given settings in a sandboxed database, call a filter
   with a fixture payload, deliver an event and assert on the module's effects, and assert that a disabled module
   leaves the value unchanged.
-* `Bezgelor.ModuleCase.zone/2`: start a real zone instance with the module enabled (the `TestHelpers` already
-  used by the world suite), for end-to-end checks such as "a solo player's dungeon boss has the scaled health".
-* **Payload fixtures** per hook API version, recorded from real play, shipped with core; a module's CI runs its
+* **Payload fixtures** per hook API version, shipped with core (`Bezgelor.Hooks.Fixtures`); a module's CI runs its
   filters against them.
 * `mix bezgelor.module.check`: manifest, hook API compatibility, settings schema, migrations apply and roll back,
   filter budgets (3.5).
 * Official modules run in `scripts/test_all.sh` (a `modules` group).
+
+**As built (settled 2026-12-17):**
+
+* There is no `ModuleCase.zone/2`. A module's zone checks (such as "a solo player's dungeon boss has the scaled
+  health") use the `BezgelorWorld.TestHelpers` the world suite already uses, in the world app's tests.
+* The payload fixtures are written by hand, one or more per hook. Payloads recorded from real play replace them
+  once a bot plays the game and can record them.
+* The check task's timing (runs per payload, the 99th percentile, the budget per hook) is our choice, recorded in
+  `docs/design/designed-values.md`.
 
 ### 3.11 dred.bezgelor.com: the catalogue
 
@@ -755,7 +764,8 @@ ranges from fair to stingy). For solo and small realms, where the market is empt
 
 WildStar has two markets, and both exist in Bezgelor (`BezgelorWorld.Marketplace`): the **commodity exchange**
 (buy and sell orders for stackable goods: crafting materials, runes, consumables) and the **auction house**
-(single items, bids and buyouts). The bot serves both.
+(single items, bids and buyouts). In v1 the seller serves the commodity exchange only and the buyer both markets
+(see "As built" below).
 
 **Hooks:** `market_listed`, `market_traded` (events). **API:** module characters, the market API, `mint/3`.
 
@@ -799,9 +809,14 @@ per-faction one would not; and `BezgelorDb.Marketplace` has no faction column. T
 
 **As built (differences from the sketch above):**
 
-* Items are minted by the market call that sells them (`place_order`, `post_auction`), inside the order's own
+* Items are created by the market call that sells them (`place_order`, `post_auction`), inside the order's own
   transaction, so an item never exists outside an order or a listing and a refused order counts nothing against the
-  cap. `mint/3` takes credits (a buyer's money, a listing fee). A module character has no bag to hold an item in.
+  cap. `mint/3` mints credits only (a buyer's money, a listing fee). A module character has no bag to hold an item
+  in. Settled 2026-12-17.
+* The seller sells commodities only in v1: it keeps the commodities named in its settings stocked on the commodity
+  exchange. The buyer buys from both markets (an auction at its buyout, a commodity sell order in full), limited by
+  the `markets` setting. Listing gear on the auction house, with target stock by level band, is a later item.
+  Settled 2026-12-17.
 * The calls take the module's context (`%{module: id, settings: map}`) and the character, and the daily caps are
   the settings `mint_items_per_day` and `mint_credits_per_day`; a module with no cap in its settings mints nothing.
 * The economy events carry `source: :module` and `module: id` (two fields, not a tuple).

@@ -5,7 +5,8 @@ rule, a bot. Operators compile the modules they want into their build and switch
 admin portal. A module that is switched off is never called, and a call site that no module uses costs one
 `:persistent_term` read.
 
-This page covers what exists today (hook API 1.0.0). It grows with the hooks.
+This page covers what exists today (hook API 1.0.0). It grows with the hooks. To write a module, start with
+[Writing a server module](authoring.md).
 
 ## What is there
 
@@ -52,7 +53,7 @@ defmodule BezgelorMod.XpRates do
 end
 ```
 
-1. Create `apps/bezgelor_mod_<name>` with a `mix.exs` like the XP rates module's (it depends on
+1. Run `mix bezgelor.gen.module <name>`, which creates `apps/bezgelor_mod_<name>` (it depends on
    `bezgelor_module_api` and `bezgelor_core`).
 2. Add it to `config/modules.exs`, and to the `applications` of the release in the root `mix.exs`.
 3. Enable it in the admin portal, or from a console: `Bezgelor.Modules.enable(:xp_rates)`.
@@ -119,7 +120,8 @@ has is listed as failed and cannot be enabled.
 ## Not yet
 
 The admin page and the player portal's list of active modules, the command registry, the contributions hook
-kind, the module test kit and `mix bezgelor.module.check`, and the other hooks. See the
+kind, `Bezgelor.ModuleCase.zone/2` (zone checks use `BezgelorWorld.TestHelpers`), payload fixtures recorded from
+real play (the fixtures are written by hand), and the other hooks. See the
 issue [#2252](https://github.com/jrimmer/bezgelor/issues/2252) for the stage plan.
 
 ## Account-wide achievements
