@@ -139,6 +139,13 @@ units per captured spawn there):
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
 
+  13. Players set up Crafting Stations of their own, and the archive has them under the name of the lasting ones. Of the 16
+      captured stations 14 stand in a camp: at least two units of one faction within 20 m. A station of the archive stays
+      where that is so (`leave_out_set_up`).
+
+  14. The archive saw a unit that patrols all along its way, and step 2 made a unit of each place. `WALKERS` has the units whose
+      places lie on a Spline2 of the client that no other spawn uses: `walk` keeps one for each spline, which walks it.
+
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
 chosen by its weight from the spawn's position (two runs give the same file).
@@ -149,7 +156,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8, 10, 11, 13 and 14 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -222,6 +229,10 @@ TRANSIENT_UNITS = {
     51075: "an Engineer's bot",
     33854: "an Esper's lantern",
     12014: "a Scientist's scanbot",
+    # The archive has them on the very places of the Discoveries of three worlds, and the captures of the other worlds
+    # have 246 Discoveries and neither of the two.
+    36953: "what a Discovery turned up",
+    18874: "what a Discovery turned up",
 }
 
 # Creature2 creation types as the captures carry them as entity types (tools/designed_spawns/generate.py).
@@ -1258,6 +1269,58 @@ def leave_out_transients(zone, tables):
             for c in sorted(reasons)]
 
 
+# Step 13: what players set up under the name of a lasting unit, and the camp that tells the two apart.
+SET_UP = (21793,)          # Crafting Station
+CAMP_REACH = 20.0
+CAMP_UNITS = 2
+
+
+def leave_out_set_up(zone, set_up=SET_UP):
+    """Step 13 on `zone` (changed in place). Returns how many spawns are left out."""
+    def in_camp(s):
+        near = collections.Counter(o["faction1"] for o in zone["creature_spawns"]
+                                   if o["faction1"] in (DOMINION, EXILE)
+                                   and d2(o["position"], s["position"]) <= CAMP_REACH ** 2)
+        return any(n >= CAMP_UNITS for n in near.values())
+
+    gone = {id(s) for s in zone["creature_spawns"] if s["creature_id"] in set_up and not in_camp(s)}
+    zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if id(s) not in gone]
+    return len(gone)
+
+
+# Step 14: world, unit -> for each that walks: where its spawn is (x, z), its Spline2, the client's spline mode (1 there and
+# back, 2 round and round) and its pace in m/s. The pace is a guess, the most common one of captured patrols.
+WALKERS = {
+    # Dusty Crusher, "[BAM] dusty crusher - cipc D6 patrol": seven of its ten places lie within 3 m of spline 11001, one
+    # 35 m beside it, and the two others 6 and 23 m from the start of 11002. Both splines wait 10 s at each end.
+    (2997, 36104): [(-22402.0, -27795.0, 11001, 1, 3.0), (-21877.0, -27911.0, 11002, 1, 3.0)],
+    # SCS Prime, whom "Destroy SCS Prime" (objective 18403) asks for once: six of its seven places lie within 6 m of the
+    # ring 19915.
+    (2979, 59316): [(-65.0, 16.0, 19915, 2, 3.0)],
+}
+
+
+def walk(zone, walkers=WALKERS):
+    """Step 14 on `zone` (changed in place). Returns (unit, spawns left out) for each that changed."""
+    done = []
+    for (world, unit), ways in walkers.items():
+        if world != zone["world_id"]:
+            continue
+        mine = [s for s in zone["creature_spawns"] if s["creature_id"] == unit]
+        stay = {(x, z): (spline, mode, pace) for x, z, spline, mode, pace in ways}
+        gone = set()
+        for s in mine:
+            way = stay.get((s["position"][0], s["position"][2]))
+            if way:
+                s["patrol_path_id"], s["patrol_mode"], s["patrol_speed"] = way
+            else:
+                gone.add(id(s))
+        zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if id(s) not in gone]
+        if gone:
+            done.append((unit, len(gone)))
+    return done
+
+
 def client_tables():
     """The client tables step 5 reads, from BEZGELOR_DATA_DIR or the default place."""
     data_home = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "bezgelor"
@@ -1311,7 +1374,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11, 13 and 14 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1328,13 +1391,17 @@ def finish(zone, tables):
     for units, n, moved in share_places(zone):
         print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
               % (zone["world_id"], list(units), n, moved))
+    if n := leave_out_set_up(zone):
+        print("world %d: %d station(s) players had set up left out" % (zone["world_id"], n))
+    for unit, n in walk(zone):
+        print("world %d: %d %s walks: %d spawn(s) left out" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11, 13 and 14, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

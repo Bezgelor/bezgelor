@@ -43,8 +43,10 @@ Step 8 leaves out the creatures at places where recordings show nobody (`clear_p
 has no Creature2 row for because the client's name carries its plural (`add_plural_names`, `PLURAL_NAMES`).
 Step 11 thins out units that shared their places and got a spawn each, and puts those that stay on their spots
 (`share_places`, `SHARED_PLACES`). Step 12, which runs before step 5, leaves out what an ability makes for a while: tether
-anchors, mines, vortexes (`leave_out_transients`).
-`--share-only` runs step 12, steps 5 to 8, 10 and 11 on the file as it is.
+anchors, mines, vortexes, and what a Discovery turned up (`leave_out_transients`). Step 13 leaves out the Crafting Stations
+players had set up away from any camp (`leave_out_set_up`). Step 14 keeps one unit for each way of a patrol and lets it walk the
+client's spline there (`walk`, `WALKERS`).
+`--share-only` runs step 12, steps 5 to 8, 10, 11, 13 and 14 on the file as it is.
 
 The archive's heights are whole metres too, so a creature is up to half a metre off its floor. `floor_heights.py` (step 9) puts
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit
