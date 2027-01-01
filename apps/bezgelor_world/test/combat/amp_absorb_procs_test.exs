@@ -256,23 +256,13 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
     )
   end
 
-  test "Defense Protocol: a deflected tick leaves the absorb intact and grants no Defense", ctx do
+  test "Defense Protocol: a tick is not deflected, also by who deflects every attack", ctx do
     engineer = absorb_tick(ctx, 1.0)
-    assert absorb_left(ctx, engineer) == 1
-
-    # Give a delayed proc the same window as the landed tick.
-    deadline = System.monotonic_time(:millisecond) + 2_000
-
-    eventually(
-      fn ->
-        refute has?(ctx, engineer, @defense)
-        System.monotonic_time(:millisecond) >= deadline
-      end,
-      2_000
-    )
+    assert absorb_left(ctx, engineer) == 0, "the tick did not destroy the absorb"
+    eventually(fn -> has?(ctx, engineer, @defense) end, 2_000, "no Defense after a tick destroyed the absorb")
   end
 
-  # The Engineer in this fight normally deflects one tick in twenty. Exercise both outcomes through the zone.
+  # A tick on an Engineer of the given deflect chance, through the zone.
   defp absorb_tick(ctx, deflect) do
     slinger = holder(ctx, 997, nil, @spellslinger)
     engineer = holder(ctx, 998, @defense_protocol, @engineer)

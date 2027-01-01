@@ -8513,10 +8513,6 @@ defmodule BezgelorWorld.Zone.Instance do
                 periodic_proc_source(aura, source)
               )
 
-            # A deflected tick can fire defender procs without opening creature combat.
-            {:avoided, defender, caster, source}, state when not evading? ->
-              avoidance_procs(state, defender, caster, periodic_proc_source(aura, source))
-
             # A player or a friendly creature (a HoT on M.A.C. of the Combat Training Room).
             {:heal, _target, _amount} = heal, state ->
               apply_state_action(state, aura.caster_guid, heal)

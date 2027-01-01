@@ -418,7 +418,8 @@ defmodule BezgelorWorld.Spell.Caster do
             cooldown_links: %{},
             pulsed: %{},
             pressed_at: nil,
-            stray_releases: %{}
+            stray_releases: %{},
+            fields_entered: %{}
 
   @type t :: %__MODULE__{
           global_cooldowns: %{channel() => integer()},
@@ -435,7 +436,9 @@ defmodule BezgelorWorld.Spell.Caster do
           pulsed: %{pos_integer() => integer()},
           # when the last cast began that the player started (not a proc's, a proxy's or a script's)
           pressed_at: integer() | nil,
-          stray_releases: %{non_neg_integer() => integer()}
+          stray_releases: %{non_neg_integer() => integer()},
+          # who is in a field that strikes at each tick: until when they count as inside, and whether they deflected it
+          fields_entered: %{{pos_integer(), pos_integer()} => %{pos_integer() => {integer(), boolean()}}}
         }
 
   @typedoc """
@@ -3222,6 +3225,8 @@ defmodule BezgelorWorld.Spell.Caster do
         # goes off: Gamma Rays' side beams go off with it, before the Empower that same cast may grant.
         group_crit? = ForcedAction.group_crit?(Map.get(unit, :group_crits, []), spell4.id)
 
+        {caster, field_deflects} = field_deflects(caster, cast_id, cast, unit, targets, world, now)
+
         params = %{
           opener: opener,
           cast_id: cast_id,
@@ -3250,7 +3255,7 @@ defmodule BezgelorWorld.Spell.Caster do
           # (a field's tick, and whether this is a tick after its first: `field_row/3`)
           field:
             if(Map.get(cast, :field) == true,
-              do: %{tick: field_tick(spell4), again: Map.get(cast, :went, false)}
+              do: %{tick: field_tick(spell4), again: Map.get(cast, :went, false), deflected: field_deflects}
             )
         }
 
@@ -3261,6 +3266,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
         {targets, effect_actions, proxies} =
           execute_effects(spell4, effect_caster, targets, world, params)
+
+        # (who deflected the field as they came in, and takes nothing else of it, is not shown struck)
+        targets = Enum.reject(targets, &(&1.effects == [] and Map.get(field_deflects, &1.unit.guid) == :before))
 
         proxies =
           if Map.get(cast, :carried_rows) do
@@ -7471,37 +7479,79 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Damage over time is deflected as it is put on, or not at all: the units (guids) that deflect this execution's
-  # (`ticks_deflected/2`). Such a unit takes no aura, and nothing that follows it (`after_burn?/2`); on any other each
+  # (`ticks_deflected/1`). Such a unit takes no aura, and nothing that follows it (`after_burn?/2`); on any other each
   # tick lands.
   defp deflected_burns(rows, spell4, caster_unit, targets, world) do
-    opts = if random = Map.get(world, :random), do: [random: random], else: []
+    for unit <- rolled_units(Enum.filter(rows, &burn_row?/1), spell4, caster_unit, targets),
+        deflects?(unit, caster_unit, world),
+        do: unit.guid
+  end
 
+  defp deflects?(unit, caster_unit, world) do
+    opts = if random = Map.get(world, :random), do: [random: random], else: []
+    DamageCalculator.deflected?(attacker(caster_unit), unit, opts)
+  end
+
+  # The units that `rows`, damage that ticks, strike and that may deflect it.
+  defp rolled_units(rows, spell4, caster_unit, targets) do
     struck =
       for row <- rows,
-          burn_row?(row),
           caster_apply?(row, caster_unit),
           %{unit: unit} = t <- targets,
           Bitwise.band(t.flags, Map.get(row, :targetFlags) || 0) != 0,
-          ticks_deflected(spell4, caster_unit) == :once,
+          ticks_deflected(spell4) == :once,
           can_apply_periodic_damage?(unit, caster_unit),
           not outside?(t, row.targetFlags) and not immune?(unit, row.effectType, caster_unit) and
             not spell_immune?(unit, spell4, caster_unit) and target_apply?(row, t, caster_unit),
           do: unit
 
-    for unit <- Enum.uniq_by(struck, & &1.guid),
-        DamageCalculator.deflected?(attacker(caster_unit), unit, opts),
-        do: unit.guid
+    Enum.uniq_by(struck, & &1.guid)
   end
 
-  # How damage that ticks is deflected, for what a player or a player's pet casts, by its base's `spell4HitResultId`:
+  # A field that strikes at each of its ticks (`field_step/2`) is deflected as a unit enters it, or not at all
+  # (`ticks_deflected/1`): who deflects it takes nothing of its damage until they have left it and come in again. In
+  # retail's logs the ticks of a field that was deflected begin again only after a gap. `%{guid => :now | :before}`: who
+  # deflects it at this tick, and who did as they came in. A unit that was not struck for two ticks has left. The
+  # ticks of an aura its unit always carries are casts of one id (`aura_tick?/1`), so this is kept with the caster.
+  defp field_deflects(caster, cast_id, %{field: true, spell4: spell4}, unit, targets, world, now) do
+    rows = spell4.id |> Store.get_spell4_effects() |> Enum.filter(&periodic_damage_row?/1)
+
+    if rows == [] or ticks_deflected(spell4) != :once do
+      {caster, %{}}
+    else
+      key = {cast_id, spell4.id}
+      until = now + 2 * field_tick(spell4)
+      inside = caster.fields_entered |> Map.get(key, %{}) |> Map.filter(fn {_guid, {until, _}} -> until >= now end)
+
+      struck =
+        for %{guid: guid} = victim <- rolled_units(rows, spell4, unit, targets), into: %{} do
+          case inside do
+            %{^guid => {_until, deflected?}} -> {guid, {deflected?, :before}}
+            _ -> {guid, {deflects?(victim, unit, world), :now}}
+          end
+        end
+
+      known = Map.merge(inside, Map.new(struck, fn {guid, {deflected?, _}} -> {guid, {until, deflected?}} end))
+
+      fields =
+        caster.fields_entered
+        |> Map.filter(fn {_key, units} -> Enum.any?(units, fn {_guid, {until, _}} -> until >= now end) end)
+        |> Map.put(key, known)
+
+      {%{caster | fields_entered: fields}, for({guid, {true, at}} <- struck, into: %{}, do: {guid, at})}
+    end
+  end
+
+  defp field_deflects(caster, _cast_id, _cast, _unit, _targets, _world, _now), do: {caster, %{}}
+
+  # How damage that ticks is deflected, by its base's `spell4HitResultId`:
   # `:never`, neither as it is put on nor at a tick, where that row of Spell4HitResults has flag 0x20 (3, 8, 9, 12) and for
   # 10 (Pyrokinetic Flame, which retail made "Cannot be Deflected (unless Blinded)"; 6 has the same flag and is deflected);
   # else `:once`, as it is put on. From retail's logs (docs/design/designed-values.md, "Damage over time is deflected by its
-  # hit result"). A creature's is rolled at each tick (`:each_tick`).
+  # hit result").
   @never_deflected_results [3, 8, 9, 10, 12]
-  defp ticks_deflected(spell4, caster_unit) do
+  defp ticks_deflected(spell4) do
     cond do
-      not Faction.player_side?(caster_unit) -> :each_tick
       hit_result(spell4) in @never_deflected_results -> :never
       true -> :once
     end
@@ -7617,7 +7667,8 @@ defmodule BezgelorWorld.Spell.Caster do
         Bitwise.band(Map.get(row, :flags) || 0, 0x2) != 0
 
     cond do
-      periodic_damage_row?(row) or probe_tick?(row, spell4) -> [Map.put(row, :tickTime, 0)]
+      periodic_damage_row?(row) -> [Map.merge(row, %{tickTime: 0, field_tick: true})]
+      probe_tick?(row, spell4) -> [Map.put(row, :tickTime, 0)]
       periodic_area_proxy?(row) -> [Map.merge(row, %{dataBits00: row.dataBits01, dataBits01: 0, tickTime: 0})]
       not telegraph? and again? -> []
       telegraph? and lasting? and tick > 0 -> [Map.put(row, :durationTime, 2 * tick)]
@@ -8289,16 +8340,20 @@ defmodule BezgelorWorld.Spell.Caster do
           end
 
         after_burn? = after_burn?(effect, spell4)
-        burn_rolled? = after_burn? and ticks_deflected(spell4, caster_unit) == :once
+        burn_rolled? = after_burn? and ticks_deflected(spell4) == :once
+        # (`field_deflects/7`)
+        field_tick? = Map.get(effect, :field_tick, false)
+        field_deflects = if field_tick?, do: params.field.deflected, else: %{}
 
         targets
         |> Enum.with_index()
         |> caster_last(type, effect)
         |> Enum.reduce({targets, actions, proxies}, fn {t, index}, acc ->
           if Bitwise.band(t.flags, flags) != 0 and target_apply?(effect, t, caster_unit) and
-               not (after_burn? and t.unit.guid in calc_opts[:deflected_burns]) do
-            # (the burn's roll was this row's too)
-            calc_opts = if burn_rolled?, do: Keyword.put(calc_opts, :no_deflect_roll, true), else: calc_opts
+               not (after_burn? and t.unit.guid in calc_opts[:deflected_burns]) and
+               Map.get(field_deflects, t.unit.guid) != :before do
+            # (the burn's roll was this row's too, and a field's is made as a unit enters it)
+            calc_opts = if burn_rolled? or field_tick?, do: Keyword.put(calc_opts, :no_deflect_roll, true), else: calc_opts
 
             opts =
               defer_hit_at_impact(
@@ -8314,8 +8369,10 @@ defmodule BezgelorWorld.Spell.Caster do
 
             on_impact(
               acc,
-              type
-              |> apply_effect(effect, effect_id, t, index, spell4, caster_unit, opts, acc)
+              if(is_map_key(field_deflects, t.unit.guid),
+                do: deflected_row(effect, effect_id, t, index, spell4, caster_unit, opts, acc),
+                else: apply_effect(type, effect, effect_id, t, index, spell4, caster_unit, opts, acc)
+              )
               |> closing_row(closing_ms, t, caster_unit, spell4, params[:cast_id]),
               timing,
               t,
@@ -9326,12 +9383,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     cond do
       t.unit.guid in Keyword.get(opts, :deflected_burns, []) ->
-        info = %{entry: effect, effect_unique_id: effect_id, dropped: true, deflected: true}
-        source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
-        told? = Enum.any?(t.effects, &Map.get(&1, :deflected, false))
-        told = if told?, do: [], else: deflect_actions(t.unit, caster_unit, spell4, source)
-
-        {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ told, proxies}
+        deflected_row(effect, effect_id, t, index, spell4, caster_unit, opts, acc)
 
       can_apply_periodic_damage?(t.unit, caster_unit) or own_burn?(t.unit, caster_unit, spell4) ->
         info = %{entry: effect, effect_unique_id: effect_id, time_remaining: effect.durationTime}
@@ -9359,6 +9411,17 @@ defmodule BezgelorWorld.Spell.Caster do
       true ->
         acc
     end
+  end
+
+  # A row of damage that ticks, deflected as it is put on or as its field is entered: one line in the log however many
+  # such rows the spell has.
+  defp deflected_row(effect, effect_id, t, index, spell4, caster_unit, opts, {targets, actions, proxies}) do
+    info = %{entry: effect, effect_unique_id: effect_id, dropped: true, deflected: true}
+    source = %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+    told? = Enum.any?(t.effects, &Map.get(&1, :deflected, false))
+    told = if told?, do: [], else: deflect_actions(t.unit, caster_unit, spell4, source)
+
+    {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions ++ told, proxies}
   end
 
   # Transference (5, the Stalker's Nano Virus): Damage that heals the caster
@@ -10751,8 +10814,7 @@ defmodule BezgelorWorld.Spell.Caster do
       a tick the client can attach to its cast goes as
       ServerSpellEffectResultAnnounce instead of the log (`announced?/2`).
       With `damage_allowed?: false`, the tick produces no actions.
-      A tick of a player's or a pet's is never deflected: that was rolled as the aura was put on, if at all
-      (`ticks_deflected/2`).
+      A tick is never deflected: that was rolled as the aura was put on, if at all (`ticks_deflected/1`).
     * heal over time (`:heal`, Mending Probes): the combat log and
       `{:heal, guid, amount}` (`SupportEffects.heal_target/6`);
     * periodic proxy (`:proxy`): `{:proxy_tick, caster_guid, request}`, the
@@ -10845,7 +10907,7 @@ defmodule BezgelorWorld.Spell.Caster do
       {caster_present?, opts} = Keyword.pop(opts, :caster_present, false)
       info = %{entry: p.effect, effect_unique_id: aura.effect_unique_id}
 
-      opts = [periodic: true, no_deflect_roll: ticks_deflected(p.spell4, p.caster) != :each_tick] ++ opts
+      opts = [periodic: true, no_deflect_roll: true] ++ opts
       {info, actions} = damage_target(victim, p.caster, p.effect, p.spell4, info, opts)
 
       actions =

@@ -2788,12 +2788,12 @@ Within each area the most gameplay-relevant entries come first.
   Intimidate" and listens to its caster's casts of group 629. Where: `spell/procs.ex`. Status: derived.
 - **Blunder (Dirty Tricks) adds its 15% to the deflect roll of its holder's attacks,** after Strikethrough has reduced
   the victim's own deflect, so Strikethrough does not reduce it. Basis: the tooltip ("Adds 15% chance to be Deflected");
-  the order is ours. Under the rule of the next entry the 15% no longer affects damage over time of hit results 3, 8, 9, 10
-  and 12, which is not rolled for a deflect; on any other it counts in the one roll made as the damage is put on. Blunder
-  sits on the creature that was taunted, and a creature's own damage over time is not under that rule yet: it still takes
-  the 15% at each tick. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
-- **Damage over time is deflected by its hit result: once, as it is put on, or never; no tick of it rolls.** For what a
-  player or a player's pet casts (a creature's rolls at each tick). Read from Spell4Base `spell4HitResultId`. **Once** (1,
+  the order is ours. Under the rule of the next entry the 15% no longer affects damage over time of hit results 3, 8, 9,
+  10 and 12, which is not rolled for a deflect, a creature's (Blunder sits on the creature that was taunted) as well as
+  a player's; on any other it counts in the one roll made as the damage is put on or as the field is entered. Where:
+  `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
+- **Damage over time is deflected by its hit result: once, as it is put on, or never; no tick of it rolls.** Whoever
+  casts it. Read from Spell4Base `spell4HitResultId`. **Once** (1,
   2, 4, 5, 6, 7, 11, or no value): the roll of a direct hit (the target's deflect less Strikethrough, then Blunder and
   Preparation) is made for each unit as the damage is put on it or as it enters the field, and decides for the whole of it:
   a unit that deflects it takes no aura, no tick and no blow that follows it (a Proxy or Damage row due as it has run out:
@@ -2808,20 +2808,27 @@ Within each area the most gameplay-relevant entries come first.
   where a roll for each makes 203. A start is a tick with none before it, so one put on a burn that still ran is not counted
   unless it was deflected: hence the excess at 1. The logs put spells of one name under one id, so a deflected direct hit
   can count as a start. Before that patch Venom was deflected (14, 3.3 expected).
+  Creatures' on players, in all the logs: damage over time of result 3 0 (51.6 expected; 4.6 from that patch on), 12 1
+  (2.1); fields of result 1 3 (2.4, the Corrupted Terrorantula's Toxic Web), 3 0 (1.0), 12 0 (0.4). That a creature's
+  field is rolled as it is entered rests on those three deflects of Toxic Web, all before 21 October 2015.
   Result 10: that patch made Pyrokinetic Flame, Dual Shock and Shield Surge "Cannot be Deflected (unless Blinded)", all of
   them 10; what Atomic Surge leaves was put on 614 times in all the logs without a deflect (8.3 expected). 6 has the same flag
   (0x02) and is deflected (Polarity Field: all its 16 in the logs, 17.0 expected), so the flag is not what is read. Not done:
   the deflect of a Blinded attacker's damage of result 10.
-  Results 2, 4, 5, 7, 8, 9 and no value are not in the logs for such damage: designed, by the flag. Before this each tick
-  rolled: of 600 Ignites on level 50 creatures (3.75 % deflect) 142 lost one or more single ticks. Ours: one line in the log
-  for a spell with several such rows; other rows of the same spell still land. Not clear from the logs: the type 151 aura
-  and the follow-ups of Ruin's tier 9 land also when its damage over time is deflected, and Nano Virus (60352) and the
-  surged Ignite of tier 9 (49158, 77138) roll for their direct hit and for their damage over time apart. Not under this
-  rule: Field Probes, whose fields do no damage (what the logs list under their name are the direct hits of the tier 4 proc,
-  60443), and Fusion Probe, whose ticks heal. Effect, at 3.75 % deflect: 0.03 % more damage for Spellslingers, 0.05 %
-  Engineer, 0.10 % Warrior, 0.12 % Esper and Stalker, 0.20 % Medic, by what never rolls now; what rolls once deals the same
-  on average. Where: `spell/caster.ex` `ticks_deflected/2`, `deflected_burns/5` and `after_burn?/2`,
-  `spell/damage_calculator.ex` `deflected?/3`. Status: derived.
+  Results 2, 4, 5, 7, 8, 9 and no value are not in the logs for such damage: designed, by the flag. Designed too: the
+  rule for a creature's damage over time of results 1 and 10, and for all that a creature casts on a creature; neither
+  is in the logs. Before this each tick rolled: of 600 Ignites on level 50 creatures (3.75 % deflect) 142 lost one or
+  more single ticks. Designed: a unit has left a field that strikes at each tick, or an aura a unit always carries, when
+  that has not struck it for two ticks. Ours: one line in the log for a spell with several such rows; other rows of the
+  same spell still land. Not clear from the logs: the type 151 aura and the follow-ups of Ruin's tier 9 land also when
+  its damage over time is deflected, and Nano Virus (60352) and the surged Ignite of tier 9 (49158, 77138) roll for
+  their direct hit and for their damage over time apart. Not under this rule: Field Probes, whose fields do no damage
+  (what the logs list under their name are the direct hits of the tier 4 proc, 60443), and Fusion Probe, whose ticks
+  heal. Effect, at 3.75 % deflect: 0.03 % more damage for Spellslingers, 0.05 % Engineer, 0.10 % Warrior, 0.12 % Esper
+  and Stalker, 0.20 % Medic, by what never rolls now; what rolls once deals the same on average. Players take about 0.5
+  % more from creatures at the base deflect of 5 % (9.8 % of that damage never rolls now). Where: `spell/caster.ex`
+  `ticks_deflected/1`, `field_deflects/7`, `deflected_burns/5` and `after_burn?/2`, `spell/damage_calculator.ex`
+  `deflected?/3`. Status: derived.
 - **Sentinel's Guard deflects a number of attacks, one deflect for each.** From its fifth rank the Guard carries a
   ForcedAction row (205420-205424) with a deflect (dataBits02 1) at a chance of 1.0 for dataBits01 attacks: 1, and 2 at
   the ninth rank. Basis: the tooltips ("automatically Deflect the next incoming attack", text 518317; "the amount of
