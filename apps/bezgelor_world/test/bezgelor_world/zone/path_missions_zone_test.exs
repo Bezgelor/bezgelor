@@ -1121,6 +1121,24 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       assert {37_585, 20} in hit
     end
 
+    # GitHub #4046: three health bars in the window, and one survivor to be seen.
+    test "Conquer the Coldburrow Skeech (33): three survivors, each in a place of their own" do
+      place = {4642.71, -727.96, -5724.67}
+      {zone, guid} = start(0, 9_100_033, @northern_wilds, position: place, faction_id: 167, level: 5)
+      Instance.path_mission(zone, guid, {:start_holdout, 33})
+      _ = await_packet(:server_path_soldier_holdout_status, 30_000)
+
+      stand = fn ->
+        for c <- Instance.creatures_in_range(zone, place, 40.0),
+            c.entity.creature_id in [13_142, 13_143, 13_144],
+            {x, _, z} = c.entity.position,
+            do: {c.entity.creature_id, round(x), round(z)}
+      end
+
+      assert eventually(fn -> length(stand.()) == 3 end, 10_000)
+      assert Enum.sort(stand.()) == [{13_142, 4651, -5722}, {13_143, 4643, -5711}, {13_144, 4646, -5719}]
+    end
+
     test "Mine, Freebot, Mine! (1286): three miners" do
       place = {-1879.58, -901.94, -1782.84}
       {zone, guid} = start(0, 9_101_286, 36, position: place, faction_id: 166, level: 16)

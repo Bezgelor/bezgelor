@@ -93,15 +93,23 @@ PLAYERS, FRIENDLY = 165, 8
 # 23638 "Exile Warbot" fights round the beacon of 1009, as an Exile). In the row's faction, which is friendly to every player,
 # nobody could aim at it.
 LIVE_FACTIONS = {23638: 171}
-# The client's points of four holdouts (WorldLocation2, rows that no table names; their ids follow the beacon's or each
+# The client's points of ten holdouts (WorldLocation2, rows that no table names; their ids follow the beacon's or each
 # other, one metre in radius): the one each wave comes in at, and those of the people it defends. Which wave comes in at
 # which point is a guess (the order of the rows); a holdout with fewer points than waves starts them again.
+# The last six are the other holdouts with several people to defend, who all stood on one spot without them: theirs are
+# the rows nearest to the beacon, the first ones where there are more rows than people (1721, 2248, 2349).
 # ITEMS and BURROWS have the points of four more.
 PLACES = {
     683: {"waves": [13917, 13918, 13919], "defend": [13920, 13921, 13922]},
     1286: {"waves": [19659, 19660, 19661], "defend": [19656, 19657, 19658]},
     3177: {"waves": [41992, 41993, 41994, 41995]},
     3224: {"waves": [43021, 43022, 43023, 43024]},
+    33: {"defend": [10119, 10120, 10121]},
+    1356: {"defend": [37865, 37866, 37867]},
+    1721: {"defend": [24097, 24098]},
+    1766: {"defend": [24741, 24742, 24743]},
+    2248: {"defend": [31437, 31438, 31439]},
+    2349: {"defend": [32029, 32030, 32031]},
 }
 # One creature row for several people: 1286's "Protect the Freebots" has one Freebot Miner and three places.
 SEVERAL = {1286: {26414: 3}}
@@ -219,8 +227,9 @@ def basis_of(mission):
         more.append("The units its tag leaves out are those Jabbithole's users saw round both beacons: Datacube creatures 21710, "
                     "21734 and 20454 (locations).")
     if mission in PLACES:
-        ids = ", ".join(str(i) for i in PLACES[mission]["waves"] + PLACES[mission].get("defend", []))
-        more.append(f"Places: WorldLocation2 {ids}; which wave has which is a guess.")
+        ids = ", ".join(str(i) for i in PLACES[mission].get("waves", []) + PLACES[mission].get("defend", []))
+        who = "which wave has which" if "waves" in PLACES[mission] else "that those it defends stand there, and who stands at which,"
+        more.append(f"Places: WorldLocation2 {ids}; {who} is a guess.")
     if mission in GROUNDS:
         more.append("The ground: Spell4 57841 and 57840, described with M3177.")
     if mission == 1009:
@@ -418,7 +427,7 @@ def main(db_dir, out_dir):
                     wave |= RECORDED[mid][i]
                 if mid in ITEMS:
                     wave["from"] = [place(p) for p in ITEMS[mid]["in"]]
-                if places:
+                if "waves" in places:
                     wave["at"] = place(places["waves"][i % len(places["waves"])])
             holdouts[mid] = {
                 "event": e["ID"], "type": e["pathSoldierEventType"],
@@ -460,7 +469,8 @@ def main(db_dir, out_dir):
             if "defend" in places:
                 holdouts[mid]["defend_places"] = [place(p) for p in places["defend"]]
             if places:
-                holdouts[mid]["field_provenance"] |= {"places": "derived", "place_of_each_wave": "guess"}
+                whose = "place_of_each_wave" if "waves" in places else "place_of_each_defended"
+                holdouts[mid]["field_provenance"] |= {"places": "derived", whose: "guess"}
             if mid in CLEAR_PAUSES:
                 holdouts[mid]["clear_pause_ms"] = CLEAR_PAUSES[mid]
                 holdouts[mid]["field_provenance"]["clear_pause_ms"] = "derived" if mid == 1570 else "reference"

@@ -335,6 +335,16 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
       end
     end
 
+    # GitHub #4046: on one spot, they look like one person with several health bars.
+    test "several people a holdout defends have a place each" do
+      several = for {mission, %{defend: [_, _ | _]} = plan} <- all_holdouts(), do: {mission, plan}
+      assert Enum.sort(for({mission, _} <- several, do: mission)) == [33, 683, 1286, 1356, 1721, 1766, 2248, 2349]
+
+      for {mission, plan} <- several do
+        assert length(Enum.uniq(plan.defend_places)) == length(plan.defend), "holdout #{mission}: #{inspect(plan.defend_places)}"
+      end
+    end
+
     test "the thieves' and the burrows' holdouts have the client's points, spells and the recorded waves (#3920)" do
       waves = fn mission -> for %{spawns: spawns} <- PathData.holdout(mission).waves, do: Enum.sort(spawns) end
       assert waves.(1743) == [[{31_473, 1}, {31_475, 2}], [{31_473, 2}, {31_475, 3}], [{31_473, 1}, {31_473, 1}, {31_475, 2}]]
