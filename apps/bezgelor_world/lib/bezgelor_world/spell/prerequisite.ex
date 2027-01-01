@@ -311,7 +311,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   """
 
   alias BezgelorCore.EntityId
-  alias BezgelorData.Store
+  alias BezgelorData.{Prerequisites, Store}
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Path.Missions
@@ -694,19 +694,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_map_type
                  ] ++ @type_quest_objective_progress)
 
-  # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
-  # 1.7.8.16042, FUN_1404a2090 and its float twin FUN_1404a2010, called as
-  # compare(comparison, actual, value)): 3 is "greater than" and 4 "greater than
-  # or equal", 5 "less than" and 6 "less than or equal". NexusForever's enum
-  # names 3 and 4 the other way round, and 5 and 6 likewise; the data agrees
-  # with the client (116 level conditions "4, 50" would be unreachable at the
-  # level cap read as "> 50"). See apps/bezgelor_data/priv/semantics/prerequisites.json.
+  # PrerequisiteComparison (`BezgelorData.Prerequisites.compare/3` has them all).
   @equal 1
   @not_equal 2
-  @greater 3
-  @greater_or_equal 4
-  @less 5
-  @less_or_equal 6
 
   @eval_and 0
   @eval_or 1
@@ -937,22 +927,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                   unit
                 )
 
-        case Bitwise.band(Map.get(entry, :flags, 0), 1) do
-          @eval_and -> kleene(results, false, true)
-          @eval_or -> kleene(results, true, false)
-        end
+        Prerequisites.join(results, Map.get(entry, :flags, 0))
 
       :error ->
         false
-    end
-  end
-
-  # `settles` is the value that decides the whole at once (false for AND, true for OR).
-  defp kleene(results, settles, otherwise) do
-    cond do
-      settles in results -> settles
-      :unknown in results -> :unknown
-      true -> otherwise
     end
   end
 
@@ -2516,11 +2494,5 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # A property the unit does not list has the default of its UnitProperty2 row.
   defp property(properties, id), do: Map.get(properties, id) || Store.unit_property_default(id)
 
-  defp compare_value(@equal, actual, value), do: actual == value
-  defp compare_value(@not_equal, actual, value), do: actual != value
-  defp compare_value(@greater_or_equal, actual, value), do: actual >= value
-  defp compare_value(@greater, actual, value), do: actual > value
-  defp compare_value(@less_or_equal, actual, value), do: actual <= value
-  defp compare_value(@less, actual, value), do: actual < value
-  defp compare_value(_comparison, _actual, _value), do: :unhandled
+  defp compare_value(comparison, actual, value), do: Prerequisites.compare(comparison, actual, value)
 end

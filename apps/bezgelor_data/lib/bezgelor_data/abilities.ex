@@ -26,14 +26,15 @@ defmodule BezgelorData.Abilities do
     * **AMP respec cost** - GameFormula 1118 and 1190, read in
       `FUN_1403d16c0` (`price/3`).
     * **LAS slot unlocks** - `ActionSlotPrereq`: slots 0 to 7 open at the
-      levels 1, 1, 1, 4, 5, 7, 9, 10 (prerequisite type 177 is the true
-      level); 8 (gadget) and 9 (path) need an item or a path, and 10 and 11
+      levels 1, 1, 1, 4, 5, 7, 9, 10 (`BezgelorData.Prerequisites.at_level/2`
+      reads each slot's prerequisite); 8 (gadget) and 9 (path) need an item or a path, and 10 and 11
       are never open (level 100).
   """
 
-  alias BezgelorData.Store
+  alias BezgelorData.{Prerequisites, Store}
 
   @max_specs 4
+  @level_cap 50
   # LAS slots: eight abilities, a gadget, a path ability and two unused ones.
   @las_slots 12
   # The action set message carries 48 slots: 12 LAS slots, three 12-slot bars.
@@ -166,10 +167,11 @@ defmodule BezgelorData.Abilities do
 
   @doc """
   When each LAS slot opens, from ActionSlotPrereq: `%{slot => level | :always | :never}`.
-  A prerequisite on the true level (type 177) names the level; slots whose
-  prerequisite needs an item or a path (the gadget and path slots) are
-  `:always` here (the gadget and path ability systems check their own
-  requirements); a level of 100 or more is `:never`.
+  The level is the first at which the slot's prerequisite is not refused
+  (`BezgelorData.Prerequisites.at_level/2`). Slots whose prerequisite needs an item
+  or a path (the gadget and path slots) are `:always` here (the gadget and path
+  ability systems check their own requirements); one that no level up to the cap
+  opens (level 100) is `:never`.
   """
   @spec slot_unlocks() :: %{non_neg_integer() => non_neg_integer() | :always | :never}
   def slot_unlocks do
@@ -179,24 +181,22 @@ defmodule BezgelorData.Abilities do
   end
 
   defp slot_unlock(prerequisite_id) do
-    with {:ok, entry} <- Store.get_prerequisite(prerequisite_id),
-         true <- Map.get(entry, :prerequisiteTypeId0) == 177,
-         # comparison 4 reads as "at least": the level-up unlock notices list the
-         # 4th slot at level 4 and the prerequisite says 4 (see designed values)
-         level when is_integer(level) <- Map.get(entry, :value0) do
-      if level >= 100, do: :never, else: level
-    else
-      _ -> :always
+    case Enum.find(1..@level_cap, &open_at?(prerequisite_id, &1)) do
+      nil -> :never
+      1 -> if Prerequisites.at_level(prerequisite_id, 1) == :unknown, do: :always, else: 1
+      level -> level
     end
   end
+
+  # (`:unknown`: it asks for more than a level, and the level does not refuse it)
+  defp open_at?(prerequisite_id, level), do: Prerequisites.at_level(prerequisite_id, level) != false
 
   @doc "Is LAS `slot` open for a character of `level`?"
   @spec slot_unlocked?(non_neg_integer(), non_neg_integer()) :: boolean()
   def slot_unlocked?(slot, level) do
-    case Map.get(slot_unlocks(), slot, :never) do
-      :always -> true
-      :never -> false
-      required -> level >= required
+    case Enum.find(Store.action_slot_prereqs(), &(&1.slotIndex == slot)) do
+      nil -> false
+      row -> open_at?(row.prerequisiteIdUnlock, level)
     end
   end
 
