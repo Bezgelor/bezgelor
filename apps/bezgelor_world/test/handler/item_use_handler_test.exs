@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     * 5735  - a quest clicky (no charges, stack 1), special 5642, cooldown 6 s: costs nothing
     * 6081  - Q3222's explosive (3 charges), special 3614, spell 7782, a 2 s cast without cooldown
     * 12402 - a quest item whose special needs prerequisite 624 (level at least 20)
+    * 50747 and 4101 - a pet and a mount, used only while their spell is not known
     * 1     - a shirt whose MaxCharges is 0xFFFFFFFF (not a charged item)
 
   The item is used up when the cast executes, not when it starts: a double press during
@@ -17,8 +18,21 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
   """
   use BezgelorDb.DataCase
 
+  import BezgelorWorld.TestHelpers, only: [wait_until: 1]
+
   alias BezgelorCore.{Entity, EntityId}
-  alias BezgelorDb.{Accounts, Achievements, Characters, Inventory, Realms, Repo}
+
+  alias BezgelorDb.{
+    AccountCurrencies,
+    Accounts,
+    Achievements,
+    Characters,
+    Collections,
+    Inventory,
+    Realms,
+    Repo
+  }
+
   alias BezgelorDb.Schema.InventoryItem
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ClientItemUse
@@ -315,6 +329,130 @@ defmodule BezgelorWorld.Handler.ItemUseHandlerTest do
     assert %{quantity: 1} = Inventory.get_item(character.id, items.levelled.id)
     refute_receive {:sent, :server_spell_start, _}, 200
   end
+
+  # A pet or mount item names its own spell in its prerequisite (type 214 NotEqual), so a second copy is
+  # refused and kept. 50747 Golden Dawngrazer (pet, Spell4 78178) and 4101 Grinder (mount, 18990) ask
+  # nothing else; the two loyalty track rewards are used under the account's Cosmic Reward Points too
+  # (type 270, one level down): 77693 Friendly Furrelope 38290 -> 39911 (4,000), 85110 Warpig of the
+  # Devoted 39777 -> 39253 (24,000).
+  for {item_id, kind, spell4_id} <- [{50_747, :pet, 78_178}, {4_101, :mount, 18_990}] do
+    test "#{kind} item #{item_id} teaches its spell and is gone, and a second copy is refused and kept",
+         ctx do
+      first = bag_item(ctx.character, unquote(item_id), 6)
+      second = bag_item(ctx.character, unquote(item_id), 7)
+
+      use_first_keep_second(
+        ctx.state,
+        ctx.character,
+        unquote(kind),
+        unquote(spell4_id),
+        first,
+        second
+      )
+    end
+  end
+
+  # Items whose own condition does not say "not known yet": 34025, 53824, 53858 and 73671 ask nothing, and
+  # 91367 names its unlock spell (62731) instead of its mount (62730).
+  for {item_id, kind, spell4_id} <- [
+        {34_025, :mount, 38_544},
+        {53_824, :pet, 78_550},
+        {53_858, :pet, 78_584},
+        {73_671, :pet, 79_557},
+        {91_367, :mount, 87_657}
+      ] do
+    test "#{kind} item #{item_id}, without a usable condition of its own, is refused and kept once known",
+         ctx do
+      first = bag_item(ctx.character, unquote(item_id), 6)
+      second = bag_item(ctx.character, unquote(item_id), 7)
+
+      use_first_keep_second(
+        ctx.state,
+        ctx.character,
+        unquote(kind),
+        unquote(spell4_id),
+        first,
+        second
+      )
+    end
+  end
+
+  test "an item whose mount is not in the data is refused and kept", ctx do
+    assert BezgelorData.Store.get(:spells, 65_447) == :error
+    item = bag_item(ctx.character, 40_686, 6)
+
+    assert [:server_generic_error, :server_spell_cast_result] = use_item(ctx.state, 414, 6)
+    assert %{quantity: 1} = Inventory.get_item(ctx.character.id, item.id)
+  end
+
+  # 49854 "This license permits use of one rented Velocirex for a period of 2 hours": a rental that ran out
+  # is renewed with another licence, although the mount is known.
+  test "a rental licence is used although its mount is known", ctx do
+    {:ok, _} = Collections.unlock_character_mount(ctx.character.id, 77_358, "test")
+    licence = bag_item(ctx.character, 49_854, 6)
+
+    assert [] = use_item(ctx.state, 413, 6)
+    assert_receive {:sent, :server_item_delete, _}, 4_000
+    assert Inventory.get_item(ctx.character.id, licence.id) == nil
+  end
+
+  for {item_id, prerequisite, points, kind, spell4_id} <- [
+        {77_693, 38_290, 4_000, :pet, 81_911},
+        {85_110, 39_777, 24_000, :mount, 83_476}
+      ] do
+    test "loyalty reward #{item_id} is used once with #{points} Cosmic Reward Points, and not below",
+         ctx do
+      %{character: character} = ctx
+      account_id = character.account_id
+      state = put_in(ctx.state, [:session_data, :account_id], account_id)
+
+      assert %{prerequisiteIdGeneric00: unquote(prerequisite)} =
+               BezgelorData.Store.get_item_special(unquote(item_id))
+
+      first = bag_item(character, unquote(item_id), 6)
+      second = bag_item(character, unquote(item_id), 7)
+
+      {:ok, _} = AccountCurrencies.add(account_id, 8, unquote(points) - 1, "test")
+      assert [:server_generic_error, :server_spell_cast_result] = use_item(state, 403, 6)
+      assert %{quantity: 1} = Inventory.get_item(character.id, first.id)
+      refute_received {:sent, :server_spell_start, _}
+
+      {:ok, unquote(points)} = AccountCurrencies.add(account_id, 8, 1, "test")
+      use_first_keep_second(state, character, unquote(kind), unquote(spell4_id), first, second)
+    end
+  end
+
+  defp bag_item(character, item_id, slot) do
+    {:ok, item} =
+      %InventoryItem{}
+      |> InventoryItem.changeset(%{
+        character_id: character.id,
+        item_id: item_id,
+        container_type: :bag,
+        bag_index: 0,
+        slot: slot,
+        quantity: 1,
+        max_stack: 1
+      })
+      |> Repo.insert()
+
+    item
+  end
+
+  defp use_first_keep_second(state, character, kind, spell4_id, first, second) do
+    assert [] = use_item(state, 411, first.slot)
+    assert_receive {:sent, :server_item_delete, _}, 4_000
+    assert Inventory.get_item(character.id, first.id) == nil
+    wait_until(fn -> collected(character, kind) == [spell4_id] end)
+
+    assert [:server_generic_error, :server_spell_cast_result] = use_item(state, 412, second.slot)
+    refute_receive {:sent, :server_item_delete, _}, 300
+    assert %{quantity: 1} = Inventory.get_item(character.id, second.id)
+    assert collected(character, kind) == [spell4_id]
+  end
+
+  defp collected(character, :pet), do: Collections.get_character_pets(character.id)
+  defp collected(character, :mount), do: Collections.get_character_mounts(character.id)
 
   # Blighthaven's tier point checks achievement 5697 == 0. A stale player unit
   # without that achievement must not allow a second redemption.

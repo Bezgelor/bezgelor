@@ -17,7 +17,9 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       (NexusForever's checks; race, class and the quest log (`:quests`) are on
       the units quest checks build).
 
-    * 214 SpellBaseId - the unit knows the Spell4Base `objectId` (`:abilities`).
+    * 214 SpellBaseId - the unit knows the Spell4Base `objectId` (`:abilities`, and `:collected_spells`:
+      the pet and mount spells of its collection, which the item use passes; 514 pet and mount items
+      ask it, all but one (91367) of the spell they teach).
     * 221 - the Spell4Base `objectId` is on the unit's Limited Action Set
       (`:action_set`). NexusForever doesn't handle it ("Spell221 ... could be
       SpellBase"). The LAS reading comes from the Warrior auto-attack (Spell4 55543):
@@ -808,6 +810,36 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   @doc """
+  Whether entry `id`, or one nested in it, asks if the player knows a spell (type 214): the caller then
+  reads the pet and mount spells of the character's collection and passes them as `:collected_spells`.
+  """
+  @spec reads_known_spells?(non_neg_integer() | nil) :: boolean()
+  def reads_known_spells?(id), do: names_type?(id, @type_spell_base_id, 0)
+
+  defp names_type?(id, type, depth) when is_integer(id) and id > 0 and depth < 8 do
+    case Store.get_prerequisite(id) do
+      {:ok, entry} ->
+        Enum.any?(0..2, fn i ->
+          case Map.get(entry, :"prerequisiteTypeId#{i}", 0) do
+            ^type ->
+              true
+
+            @type_other_prerequisite ->
+              names_type?(Map.get(entry, :"objectId#{i}", 0), type, depth + 1)
+
+            _ ->
+              false
+          end
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  defp names_type?(_id, _type, _depth), do: false
+
+  @doc """
   Does prerequisite `id` have a rule for every condition once IsCreature (38) is read in all of it, also outside
   `@checked_is_creature`? Its answer is `met_by_creature?/3`.
   """
@@ -1093,7 +1125,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :hunt_units,
         :recent_events,
         :script_counters,
-        :checklist_idx
+        :checklist_idx,
+        :collected_spells
       ]
     }
   end
@@ -1115,7 +1148,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   defp condition_met?({@type_spell_base_id, comparison, object_id, _value}, unit),
-    do: compare_membership(comparison, object_id, Map.get(unit, :abilities, []))
+    do:
+      compare_membership(
+        comparison,
+        object_id,
+        Map.get(unit, :abilities, []) ++ Map.get(unit, :collected_spells, [])
+      )
 
   defp condition_met?({@type_action_set_spell_base, comparison, object_id, _value}, unit),
     do: compare_membership(comparison, object_id, Map.get(unit, :action_set, []))
