@@ -184,7 +184,9 @@ defmodule BezgelorWorld.Zone.TravelConsolesTest do
 
     assert_receive {:teleport_to, location}, 6_000
     assert location.world_id == 22
-    assert location.world_zone == 484
+    # On the landing pad of Bloodfire Village, with the taxi kiosk (10892) and the console back (45366).
+    assert dist(location.position, {-5743.1, -971.8, -615.1}) < 15.0
+    assert dist(location.position, {-5745.6, -971.8, -612.2}) < 15.0
     refute_receive {:teleport_to, _}, 1_500
   end
 

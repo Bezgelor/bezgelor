@@ -38,6 +38,10 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
     creature.entity.guid
   end
 
+  # The Bloodfire Village Taxi Kiosk (Creature2 10892) on the landing pad.
+  defp landed_at_the_kiosk?(%{position: {x, _, z}}),
+    do: :math.sqrt((x + 5743.1) ** 2 + (z + 615.1) ** 2) < 15.0
+
   test "the Ship Controls on the dock launch the ship: the step is credited and the player goes to Deradune",
        %{id: id} do
     # At the last step: the station sabotaged (8249) and 8365 done.
@@ -52,7 +56,7 @@ defmodule BezgelorWorld.Zone.ExitUnitsTest do
 
     assert_receive {:teleport_to, location}, 6_000
     assert location.world_id == 22
-    assert location.world_zone == 484
+    assert landed_at_the_kiosk?(location)
     assert get_in(MemoryStore.dump(id), [:quests, 5594, :objectives]) |> Enum.at(2) == 1
   end
 

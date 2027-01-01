@@ -67,12 +67,15 @@ defmodule BezgelorWorld.ObjectiveTeleportsTest do
     assert_in_delta elem(entry.to.position, 2), -5188.83, 0.1
   end
 
+  # The Bloodfire Landing Pad, where the taxi kiosk and the console back to Crimson Isle stand (#3965): the client's
+  # arrival of its rides to Bloodfire Village (TaxiNode 68).
   test "launching the transport ship (8366) of Last Resistance takes the player to Deradune" do
     assert [entry] =
              ObjectiveTeleports.completed(log([{5594, [1, 1, 0]}]), log([{5594, [1, 1, 1]}]))
 
     assert entry.to.world_id == 22
-    assert entry.to.world_zone == 484
+    assert {:ok, pad} = BezgelorData.Store.get_world_location(25_280)
+    assert entry.to.position == {pad.position0, pad.position1, pad.position2}
   end
 
   # Reports 344, 533 and 567: "After interacting with the ship's console, the cutscene does not play, and the

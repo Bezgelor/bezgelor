@@ -16970,8 +16970,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   "Enter the Station" 5868 / 9206 to the Elder Vault hub pad's arrival (the one the Surfskitter Cave door uses,
   zone 2599), "Lost in the Fog" 5865 / 9255 to the Surfskitter Cave pad (WorldLocation2 19336, zone 1311, the way
   to Greyshore the objective names; QuestDirection 12's last entry, 19317, is the way into the vault, and landing
-  there sent players back in), "Last Resistance" 5594 / 8366 to Deradune (the client's "Teleport to Deradune from
-  Skymap", Spell4 39106, WorldLocation2 20092), and the Portal to Celestion (Creature2 32269, quest 6844) to the
+  there sent players back in), "Last Resistance" 5594 / 8366 to the landing pad of Bloodfire Village in Deradune
+  (WorldLocation2 25280, the client's TaxiNode 68; until 2026-12-31 the arrival of its "Teleport to Deradune from
+  Skymap", Spell4 39106, WorldLocation2 20092, 270 m from the taxi, #3965), and the Portal to Celestion (Creature2 32269, quest 6844) to the
   spot in Greenbough Glen (world 51, zone 1558, 883.349 -908.834 -3116.26, yaw -3.0928) chosen by the project: the
   saved position of a test character placed there on a test server (the quest's receiver location 23560, Glenview's
   Bulwark, zone 1569, lay 158 m away in another zone; a designed value with no retail source, not a capture). The portal
