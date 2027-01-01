@@ -16081,10 +16081,11 @@ messages; everything below is ours.
     depot (a taxi, group 1131), and eight groups with a structure have a point
     72 to 192 units away and 200 or more from every other depot (the
     sprinklers 2516, 2519 and 2556, the healing fields 2366 and 2367, the
-    Sanctuary 1042, the bank box 1460, the Aurin War Council 1453). For 39
-    groups the point is within 25 units of another depot and 66 to 2,874
+    Sanctuary 1042, the bank box 1460, the Aurin War Council 1453). For ten
+    groups the point is within 25 units of another depot and 166 to 2,874
     from their own: 56601 and 56602 name each other's, 29761 one 391 units off,
-    52347 one 904, Farside's 28999 to 29003 that of the depot's other place.
+    52347 one 904, Farside's 39264 one 2,874. (39 until 2027-01-01, when
+    Farside's depots had both sides' places.)
     Two of those were seen, both at their own depot: the mailbox of 1045, 6
     units from it (its point is 167 away), and the unit of 2465, 33 units from
     it (207). So the point of another depot is not taken. Basis: derived from

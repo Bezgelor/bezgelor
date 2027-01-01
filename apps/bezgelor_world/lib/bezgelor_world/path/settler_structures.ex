@@ -244,7 +244,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   # The group's display point where it is a place of its own and this depot's, else nil. However far it is,
   # the client names it. Some groups name a point beside another depot, though: 2488 to 2493 of 56601 and
-  # 56602 each other's, Farside's 28999 to 29003 that of the depot's other place. Players saw the units of
+  # 56602 each other's, 1685 of Farside's 39264 that of 39260, 2.9 km away. Players saw the units of
   # two such groups beside the depot they were built at (1045 and 2465, 6 and 33 units from it; their
   # points are 167 and 207 away), so the point of another depot is not taken.
   defp own_point(group, depot, world_id) do

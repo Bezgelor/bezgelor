@@ -716,7 +716,7 @@ class Sides:
 def own_places(world_id, tables, sides):
     """{Creature2: the places (x, z, radius) in the world the client's tables name for it}: the markers of the quest steps
     that count it, but for steps of the other side's quests, where it takes a quest in, its datacube's place, that of the
-    path mission whose beacon or experiment it is, and that of the challenge its description names."""
+    path mission whose beacon or experiment it is, that of the challenge its description names, and a Settler depot's."""
     creatures, found = tables["creatures"], collections.defaultdict(list)
     missions, experiments = tables.get("missions", {}), collections.defaultdict(list)
     for m in missions.values():
@@ -747,6 +747,8 @@ def own_places(world_id, tables, sides):
                 add(c, m.get("worldLocation2Id00"))
         for challenge in CHALLENGE_LABEL.findall(row.get("description") or ""):
             add(c, tables.get("challenges", {}).get(int(challenge), {}).get("worldLocation2IdIndicator"))
+    for group in tables.get("improvements", {}).values():
+        add(group.get("creature2IdDepot"), group.get("worldLocation2IdDisplayPoint"))
     return found
 
 
@@ -1061,6 +1063,11 @@ WRONG_ROWS = [
      "27982 is that of the Exiles' 6162"),
     (1421, 28802, None, (-5368.0, -5366.0), "the chest of the Exiles' 6167 at the marker (23104) of the Dominion's 6499, whose own "
      "four stand round it: the archive cannot tell them apart"),
+    (1421, 59135, 59137, (-2027.0, -2025.0), "Amita of the scene with Raju: \"Dominion\" in the client's description, 59135 is the "
+     "Exiles'. The scene stands once in each half, and no table gives it a place"),
+    (1421, 59136, 59138, (-2027.0, -2025.0), "Raju, the same"),
+    (1421, 38224, 38227, (-1734.0, -1732.0), "the Eldan Security Console in the Dominion's half: \"Dominion\" in the client's "
+     "description, 38224 is the Exiles'. No quest counts either, and the archive saw one only here"),
     (1421, 29824, [(29824, (3435.0, -724.5, -5661.0)), (28870, (3441.0, -723.2, -5674.0))], None,
      "the two beacons of \"RESCUE OP: Exotic Extraterrestrials\" stand 14 m apart, the Dominion's (mission 1676) and the Exiles' "
      "(1563), each on its own mission's marker; the archive saw one of the name on both places, and step 2 made one spawn of them"),
@@ -1647,6 +1654,7 @@ def client_tables():
             "locations": rows("world_locations.json"), "groups": rows("TargetGroup.json"), "displays": displays,
             "prerequisites": rows("prerequisites.json"), "missions": rows("path_missions.json"),
             "challenges": rows("challenges.json"), "cubes": rows("Datacube.json"),
+            "improvements": rows("PathSettlerImprovementGroup.json"),
             "name": lambda c: texts.get(str(creatures[c].get("localizedTextIdName") or 0))}
 
 

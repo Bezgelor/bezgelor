@@ -484,10 +484,11 @@ class Twins(OfOneName):
         self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
 
     def test_the_other_places_the_tables_name(self):
-        # A datacube's, a Soldier's beacon's mission's, an experiment's mission's and a challenge's place.
+        # A datacube's, a Soldier's beacon's mission's, an experiment's mission's, a challenge's and a depot's place.
         nobody = [dict(o, type=2, data=0) for o in self.STEPS]
         for of in (lambda n: {"datacubeId": n}, lambda n: {"pathMissionIdSoldier": n + 2},
-                   lambda n: {"pathScientistExperimentationId": n + 6}, lambda n: {"description": "Farside - Ch%d" % (n + 950)}):
+                   lambda n: {"pathScientistExperimentationId": n + 6}, lambda n: {"description": "Farside - Ch%d" % (n + 950)},
+                   lambda n: {"depot": n}):
             with self.subTest(of(1)):
                 zone, tables = self.twins((1, 10.0, 219), (1, 510.0, 219), steps=nobody,
                                           c1=dict(self.OWN["c1"], **of(1)), c2=dict(self.OWN["c2"], **of(2)))
@@ -497,6 +498,9 @@ class Twins(OfOneName):
                                       6: {"pathMissionTypeEnum": 22, "objectId": 8, "worldLocation2Id00": 5},
                                       7: {"pathMissionTypeEnum": 2, "objectId": 7, "worldLocation2Id00": 5}}
                 tables["challenges"] = {951: {"worldLocation2IdIndicator": 6}, 952: {"worldLocation2IdIndicator": 5}}
+                if "depot" in of(1):
+                    tables["improvements"] = {1: {"creature2IdDepot": 1, "worldLocation2IdDisplayPoint": 6},
+                                              2: {"creature2IdDepot": 2, "worldLocation2IdDisplayPoint": 5}}
                 self.assertEqual(js.share_twins(zone, tables), [(2, 1, "f", 1)])
                 self.assertEqual(self.units(zone), [(2, 10.0), (1, 510.0)])
 
