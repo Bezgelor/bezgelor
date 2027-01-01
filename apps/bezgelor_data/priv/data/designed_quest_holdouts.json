@@ -4189,6 +4189,156 @@
    "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=6450 (1:47:30 to 1:47:42): the Dominion's twin of \"Showdown With Harlock\" (6159). Using Paxton's flamethrower (43729, a cast of 2 s) starts it and Private Paxton (29321, \"BOSS!\") comes at once, from WorldLocation2 35772, as at the Exiles' place. That he speaks (text 404666) about 1 s later is taken from Harlock."
   },
   {
+   "objective_id": 9513,
+   "quest_id": 6179,
+   "name": "Element of Surprise",
+   "place": [3524.366, -844.94, -5937.993],
+   "start": {
+    "on": "use",
+    "creature_id": 27979
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "21515": [3548.127, -844.809, -5919.599],
+    "21516": [3543.497, -844.94, -5918.6],
+    "21517": [3551.842, -844.809, -5926.5],
+    "21518": [3550.316, -844.772, -5930.67],
+    "21519": [3548.043, -844.809, -5924.438]
+   },
+   "waves": [
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [29710, 2, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 1, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ],
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [28948, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 2, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ],
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [29710, 2, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 2, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ]
+   ],
+   "items": {
+    "creature_id": 28204,
+    "at": [
+     [3531.456, -844.94, -5937.052],
+     [3530.0, -844.94, -5939.556],
+     [3525.691, -844.94, -5933.137],
+     [3528.383, -844.94, -5932.67],
+     [3530.738, -844.94, -5934.077]
+    ],
+    "yaws": [213.4, -83.4, 69.5, 162.4, 46.3],
+    "thieves": [28950],
+    "carry": 33304,
+    "exit": [3564.555, -844.842, -5913.807]
+   },
+   "lines": [
+    {"on": "wave", "wave": 2, "creature_id": 27647, "text_id": 517590, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 3, "creature_id": 27647, "text_id": 517587, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 5, "creature_id": 27647, "text_id": 517590, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 6, "creature_id": 27647, "text_id": 517587, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 1, "creature_id": 28950, "text_id": 517485, "at_ms": 12000},
+    {"on": "wave", "wave": 2, "creature_id": 28950, "text_id": 517486, "at_ms": 10500},
+    {"on": "wave", "wave": 3, "creature_id": 28950, "text_id": 517489, "at_ms": 10500},
+    {"on": "wave", "wave": 4, "creature_id": 28950, "text_id": 517479, "at_ms": 10500},
+    {"on": "wave", "wave": 6, "creature_id": 28950, "text_id": 517476, "at_ms": 12000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "place": "derived",
+    "vigor": "reference",
+    "items": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 83] (2015), https://www.youtube.com/watch?v=0TpuU-roO4M&t=1922 (32:02 to 35:00). Opening the chest in the Main Hold (27979) does its own step and starts it: five Brilliant Loftite (28204) round the chest, the ring, the player's Vigor, \"Items left 5/5\" and 3:00 to go. 6 s later, the event's time, the first of three waves that come again until the time is over: a Darkspur Swindler (28120) and two Darkspur Chompers (29710), then 10 s after them one Darkspur Safecracker (28950); a Swindler and a Darkspur Mugger (28948), then two Safecrackers; a Swindler and two Chompers, then two Safecrackers. The rows of 28120, 28948 and 29710 do not name this quest (the first two name 6182, in the same hold); their name plates in the recording do. The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. It is fought round the chest, WorldLocation2 22645, 43 m from the step's marker. The crystals lie at 21520 to 21524, with the yaws of those rows, and a thief runs back to the gate, 22644. The points are the client's WorldLocation2 rows 21515 to 21519 round the place, which none of its tables names; the recording shows attackers come in from there, 27 to 30 m off before the far gate, so each comes from any of them (our choice). Spigo's two calls (texts 517590 and 517587, as a communicator window) come with the second and fifth, and the third and sixth wave; in the recording 1.5 s before the wave is announced, here with it. What the Swindler and the Mugger shout is in the client's Creature2ActionText, which the client says by itself; the Safecrackers have no such row, and their five lines are said here in the waves they were heard in, by every one of them who is there (two of them said the one of the second wave)."
+  },
+  {
+   "objective_id": 9988,
+   "quest_id": 6471,
+   "name": "Element of Surprise",
+   "place": [3348.146, -844.94, -5663.381],
+   "start": {
+    "on": "use",
+    "creature_id": 27979
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "22651": [3371.179, -844.809, -5644.964],
+    "22652": [3368.447, -844.772, -5641.481],
+    "22653": [3375.146, -844.94, -5654.714],
+    "22654": [3375.382, -844.809, -5650.429],
+    "22655": [3370.574, -844.809, -5649.145]
+   },
+   "waves": [
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [29710, 2, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 1, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ],
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [28948, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 2, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ],
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [29710, 2, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 2, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ]
+   ],
+   "items": {
+    "creature_id": 28204,
+    "at": [
+     [3352.925, -844.94, -5665.35],
+     [3349.448, -844.94, -5666.72],
+     [3351.875, -844.94, -5661.377],
+     [3345.826, -844.94, -5661.052],
+     [3348.458, -844.94, -5658.792]
+    ],
+    "yaws": [-113.5, 41.8, 76.8, 117.8, 193.1],
+    "thieves": [28950],
+    "carry": 33304,
+    "exit": [3389.961, -844.842, -5638.891]
+   },
+   "lines": [
+    {"on": "wave", "wave": 2, "creature_id": 29360, "text_id": 517596, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 3, "creature_id": 29360, "text_id": 517595, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 5, "creature_id": 29360, "text_id": 517596, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 6, "creature_id": 29360, "text_id": 517595, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 1, "creature_id": 28950, "text_id": 517485, "at_ms": 12000},
+    {"on": "wave", "wave": 2, "creature_id": 28950, "text_id": 517486, "at_ms": 10500},
+    {"on": "wave", "wave": 3, "creature_id": 28950, "text_id": 517489, "at_ms": 10500},
+    {"on": "wave", "wave": 4, "creature_id": 28950, "text_id": 517479, "at_ms": 10500},
+    {"on": "wave", "wave": 6, "creature_id": 28950, "text_id": 517476, "at_ms": 12000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "place": "derived",
+    "vigor": "reference",
+    "items": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recordings of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=2195 (36:35 to 39:40), and Kaos Sverige, WildStar - Dominion Female Draken Warrior - Leveling Up #3 (2015), https://www.youtube.com/watch?v=N3V1Ofdd7SE&t=8575 (2:22:55 to 2:26): the Dominion's twin of the Exiles' 6179, in the other hold: the chest at WorldLocation2 23106, the crystals at 22660 to 22664, the gate at 22665 and the attackers' points 22651 to 22655. The ring, the crystals, the 180 s and Spigo's calls (texts 517596 and 517595) are seen; who comes in each wave (28120, 29710, 28948, 28950), and what the thieves say, is read in the Exiles' recording."
+  },
+  {
    "objective_id": 9480,
    "quest_id": 6164,
    "name": "To the Dishonor",

@@ -11871,6 +11871,13 @@ first; everything after them is ours and gives way to any recording of the event
     (`@return_range`), or at the accept within 60 m of it. Who gives the quest stands 64 m (Exile) and 69 m (Dominion)
     from it, so it begins as the player arrives.
   Where: `designed_quest_holdouts.json`, `designed_spawn_moves.json`. Status: derived, the designed ones as named.
+- **Quest holdout "Element of Surprise" (2027-01-01):** 6179 (step 9513, event 228) and 6471 (9988, 270), Farside, run as
+  the quest holdouts above, by the recordings their records name.
+  - Derived: where each attacker comes from, out of the client's points round the chest (WorldLocation2 rows that none of its
+    tables names). The Dominion's fight has the Exiles' waves.
+  - Designed: a line that the recording has up to 2 s before a wave is announced is said with the announcement, and the
+    thieves' five lines are said in the waves they were heard in, each time the same.
+  Where: `designed_quest_holdouts.json`. Status: derived, the designed ones as named.
 - **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
   "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
   to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with
