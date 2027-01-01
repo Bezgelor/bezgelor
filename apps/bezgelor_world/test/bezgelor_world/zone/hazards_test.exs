@@ -111,6 +111,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   for {creature_id, name, faction} <- [
         {36_198, "Eldan Security Beam of Exo-Lab 71", 167},
         {33_874, "Eldan Security Beam of Celestion", 167},
+        {32_602, "Eldan Security Beam of Levian Bay", 166},
         {31_507, "Snap Trap", 167},
         {49_808, "Wilderrun Trap", 166},
         {39_679, "Strain Mine of the Boiling Cauldron", 166},
@@ -242,7 +243,11 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   end
 
   # The beam of each place, and the spell that draws its circle and hits whoever is in it.
-  for {creature_id, name, base} <- [{36_198, "Exo-Lab 71", 83_281}, {33_874, "Celestion", 35_997}] do
+  for {creature_id, name, base} <- [
+        {36_198, "Exo-Lab 71", 83_281},
+        {33_874, "Celestion", 35_997},
+        {32_602, "Levian Bay", 35_997}
+      ] do
     test "the security beam of #{name} shows its circle before it hits, once, to who sees it and who comes later",
          %{
            zone: zone,
@@ -300,18 +305,32 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     end
   end
 
-  # Celestion's beam takes 15 % of the maximum health a hit, once a second (designed), where its spell says every 250 ms.
-  test "the security beam of Celestion hits once a second", %{zone: zone, world_id: w} do
-    enter(zone, 167, self())
-    full = health(zone)
-    guid = hazard(w, 33_874, {1000.5, 10.0, 1000.0})
-    CreatureViewers.add(guid, self())
+  # These two take 15 % of the maximum health a hit, once a second (designed), where their spell says every 250 ms.
+  for {creature_id, name} <- [{33_874, "Celestion"}, {32_602, "Levian Bay"}] do
+    test "the security beam of #{name} hits once a second", %{zone: zone, world_id: w} do
+      enter(zone, 167, self())
+      full = health(zone)
+      guid = hazard(w, unquote(creature_id), {1000.5, 10.0, 1000.0})
+      CreatureViewers.add(guid, self())
 
-    # (a hit can be deflected)
-    assert hurt_within?(zone, full, 20_000), "no damage"
-    left = health(zone)
-    Process.sleep(500)
-    assert health(zone) >= left, "hit again within half a second"
+      # (a hit can be deflected)
+      assert hurt_within?(zone, full, 20_000), "no damage"
+      left = health(zone)
+      assert left >= full * 0.8, "a touch cost #{full - left} of #{full}"
+      Process.sleep(500)
+      assert health(zone) >= left, "hit again within half a second"
+    end
+  end
+
+  # (a beam that stands still would hurt where no player saw one in the original game)
+  test "every captured beam of Levian Bay has a path" do
+    beams =
+      for zone <- BezgelorData.Store.get_all_spawn_zones(),
+          %{creature_id: 32_602} = spawn <- zone.creature_spawns,
+          do: spawn
+
+    assert length(beams) >= 26
+    assert Enum.all?(beams, &(is_integer(&1.patrol_path_id) and &1.patrol_path_id > 0))
   end
 
   # The Exo-Lab 71 beam asks for a hold every 250 ms, the interval of its own spell's periodic row (Spell4 83281 ->
@@ -417,6 +436,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   @named_by_base %{
     49_808 => {"Wilderrun - Wilderrun Trap", "Wilderrun Trap"},
     33_874 => {"Eldan Security Beam", "Eldan Security Beam"},
+    32_602 => {"Eldan Security Beam", "Eldan Security Beam"},
     34_017 => {"Exile Mine", "Mine Detonation"},
     34_018 => {"Dominion Mine", "Mine Detonation"},
     36_198 => {"Eldan Security Beam", "Eldan Security Beam"},
