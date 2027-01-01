@@ -92,7 +92,16 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
     # Shade's Eve Topiary - Uncut => Shade's Eve Topiary
     65_205 => 65_201,
     # Unbuilt Sleeping Pod => Sleeping Pod
-    67_626 => 67_625
+    67_626 => 67_625,
+    # Exile Barricade, Exile Barricade Tiered => Exile Barricade Built, Exile Barricade Built Tiered
+    30_221 => 31_601,
+    53_473 => 53_472,
+    # Imperial Sandbags ("Construction Gear") => Sandbag Wall
+    30_187 => 30_186,
+    # Fallow Patch ("Planting Seeds") => Spiral Sprigs, the one plant of the set nothing else becomes
+    33_861 => 33_864,
+    # Malgrave, Unbuilt shrine => Repaired shrine
+    35_524 => 35_525
   }
 
   @broken Map.keys(@pairs)

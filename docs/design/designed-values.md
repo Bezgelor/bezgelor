@@ -16205,6 +16205,15 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   Rod (51324) and the Minebots (37515 and others) are not broken objects (a quest door and a scan target) and are not
   covered. Where: `Scripts.SettlerRepairs` (`pairs/0`, `repaired_ms/0`); logs `[Repair]`. Status: guess (the
   pairs), designed (the duration and the Settler-only rule).
+- **Settler repairs: barricades, sandbags, a patch and a shrine** (2027-01-01, issue 993). Five more pairs by the rule of
+  the entry above: Unbuilt Barricade 30221 to Barricade 31601, Barricade Materials 53473 to Barricade 53472 (Creature2
+  descriptions "Exile Barricade" and "Exile Barricade Built", with "Tiered" in both or in neither), Construction Gear
+  30187 ("Imperial Sandbags") to Sandbag Wall 30186, Ruined Shrine 35524 to Lopp Shrine 35525 ("Unbuilt shrine",
+  "Repaired shrine"), and Fallow Patch 33861 to Spiral Sprigs 33864, the one plant of the set that no other object
+  becomes. The barricades and the sandbags are used with their own instant spells (70384, 70385) in place of
+  Activate. Still left out: Torch 26328 and 48185, Monitoring Station 26638 and Untended Purple Glowbulbs 31445, which
+  have no second form, and Destroyed Medical Station 34129 and 34130, whose built form no row names. Status: guess (the
+  pairs), designed (the duration).
 - **The Eldan Information Construct of Exo-Lab 71** (2026-12-04). The construct of the Everstar Grove's Exo-Lab 71
   (Creature2 25040, world 990) is named by no mission of the zone, so a scanbot never scanned it. A walkthrough video
   of the zone's Scientist missions shows the scan: the Caretaker reads the lab's progress report in the chat and

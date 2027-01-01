@@ -66,6 +66,45 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
     assert at_banner(zone, @repaired) == []
   end
 
+  # Issue 993: an Unbuilt Barricade at Tremor Ridge, Barricade Materials in the Crystal Shards, Construction Gear at the
+  # Glitterfur Caravan, a Fallow Patch in Celestion and the Ruined Shrine of Malgrave ended their use and nothing changed.
+  for {name, world, broken, built, at} <- [
+        {"an Unbuilt Barricade", 51, 30_221, 31_601, {3552.8, -1026.7, -4504.2}},
+        {"Barricade Materials", 51, 53_473, 53_472, {3626.504, -1071.22, -4332.869}},
+        {"Construction Gear", 22, 30_187, 30_186, {-2668.8, -793.1, -3766.3}},
+        {"a Fallow Patch", 51, 33_861, 33_864, {2683.186, -925.11, -2404.216}},
+        {"the Ruined Shrine", 1061, 35_524, 35_525, {1589.414, -977.2618, 4201.65}}
+      ] do
+    @tag skip: @needs_client_data
+    test "a Settler builds #{name}", %{id: id} do
+      {broken, built, at} = {unquote(broken), unquote(built), unquote(Macro.escape(at))}
+      {x, y, z} = at
+
+      zone =
+        start_zone(
+          world_id: unquote(world),
+          instance_id: 800_000 + System.unique_integer([:positive]),
+          scripts: [{:map, :all, SettlerRepairs, nil}]
+        )
+
+      guid =
+        enter(zone, connection(),
+          id: id,
+          position: {x + 1.0, y + 0.1, z + 1.0},
+          character: [active_path: @settler],
+          health: 10_000
+        )
+
+      collect_packets(200)
+      assert [%{entity: %{guid: unit}}] = creatures_of(zone, broken, at, 1.0)
+
+      Instance.activate_unit(zone, guid, unit)
+
+      assert eventually(fn -> creatures_of(zone, built, at, 1.0) != [] end, 3_000)
+      assert creatures_of(zone, broken, at, 1.0) == []
+    end
+  end
+
   @tag skip: @needs_client_data
   test "a player of another path does not repair it", %{id: id, zone: zone} do
     guid =
@@ -110,7 +149,12 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
     for {broken, repaired} <- pairs do
       assert {:ok, b} = BezgelorData.get_creature(broken)
       assert {:ok, r} = BezgelorData.get_creature(repaired)
-      assert hd(b.spells) == 1817, "#{broken} is used with Activate"
+      # the barricades and the sandbags have instant spells of their own (70384, 70385)
+      own = %{30_221 => 70_384, 53_473 => 70_384, 30_187 => 70_385}
+
+      assert hd(b.spells) == Map.get(own, broken, 1817),
+             "#{broken} is used with its activate spell"
+
       assert b.description =~ "Settler", "#{broken} is a Settler object"
       assert r.description =~ "Settler", "#{repaired} is a Settler object"
     end
