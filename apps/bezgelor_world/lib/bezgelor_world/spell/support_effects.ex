@@ -863,11 +863,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
         fetched?(effect, t.unit, caster_unit) ->
           target_move(mode, t.unit, caster_unit, distance)
 
-        # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
+        # (not one immune to crowd control, `immovable?/1`; nor a gathering
         # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577). A player's pet between
         # two players counts as its owner (`Zone.Pets.with_owner_side/2`).
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
-            not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
+            not immovable?(t.unit) and Map.get(t.unit, :entity_type) != 5 and
             (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
                BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
                Faction.units_hostile?(caster_unit, t.unit)) ->
@@ -897,6 +897,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
          actions ++ [{:forced_move, t.unit.guid, destination}], proxies}
     end
   end
+
+  # A script's `cc_immune` (Wrathbone), or infinite interrupt armor, which blocks every Knockback, Pushback and Pull
+  # state: a push or pull that comes without such a state (Portable Black Hole's) does not move the unit either.
+  defp immovable?(unit),
+    do: Map.get(unit, :cc_immune?, false) or (Map.get(unit, :interrupt_armor) || 0) < 0
 
   # A weighted pick among {spell4_id, weight}; equal chances when no weights.
   # A critical heal (combat result 1): the healer's procs on a critical (Spell.Procs trigger 145),

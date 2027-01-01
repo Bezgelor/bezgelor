@@ -2157,6 +2157,11 @@ Within each area the most gameplay-relevant entries come first.
   test spells 1120 (kind 0) and 1121 (kind 1) are named "Self Blink Forwards"
   and "Self Blink Backwards", and the Medic's Restrictor (kind 1, 12 m) reads
   "Blink backward" (GitHub #2911).
+- **Infinite interrupt armor holds a creature in its place** (GitHub #3755): a ForcedMove of another unit does not move
+  a creature whose interrupt armor is -1 (Creature2OverrideProperties 44: the Holo-Targets of Thayd and Illium, most
+  bosses). The armor already blocked the Knockback, Pushback and Pull states, but not a move that comes without one
+  (Portable Black Hole's 88035). Armor with points does not hold it. Where: `spell/support_effects.ex` `immovable?/1`.
+  Status: reference (who has -1), designed (that it stops such a move too).
 - **The field Restrictor leaves behind (Spell4Base 22866):** it is laid where
   the Medic stood and faced before the blink and stays there for the spell's
   duration (4 s at the first rank, 0.25 s more with each rank, 6 s at the last), with its positional unit
