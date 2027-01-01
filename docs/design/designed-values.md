@@ -11875,6 +11875,12 @@ first; everything after them is ours and gives way to any recording of the event
   the quest holdouts above, by the recordings their records name.
   - Derived: where each attacker comes from, out of the client's points round the chest (WorldLocation2 rows that none of its
     tables names). The Dominion's fight has the Exiles' waves.
+  - Derived: a thief walks out with his crystal at 1.2 m/s (`walks` in the record's `items`): a walk of 3.0 m/s, by his own
+    MoveSpeedMultiplier (0.8, Creature2OverrideProperties 28950) and that of the spell that draws the crystal over him
+    (33304, 0.5). His Creature2 row names no model, so the 3.0 is the common value (`walkLand` of 3,916 of the 4,328 rows
+    of Creature2ModelInfo) and not his own. A recording of 2015-10-29 has him at 1.24, 1.27 and 1.25 m/s in three
+    stretches, measured by the ground between the crystals. He runs in at 5.6 m/s (7.0, the default for a creature without
+    a model, by his 0.8); the recordings have about 8, which is 0.8 of the 10.0 of most models (`runLand`).
   - Designed: a line that the recording has up to 2 s before a wave is announced is said with the announcement, and the
     thieves' five lines are said in the waves they were heard in, each time the same.
   Where: `designed_quest_holdouts.json`. Status: derived, the designed ones as named.

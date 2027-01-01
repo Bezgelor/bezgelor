@@ -42,9 +42,10 @@ defmodule BezgelorData.QuestHoldouts do
     * `items` are what thieves carry off, in an event of a StopTheThieves kind (PathSoldierEventType 7 or 8: the window
       counts them, "Items left"): a unit `creature_id` at each of the places `at` (`[x, y, z]`), turned as `yaws` gives
       in degrees. `thieves` are the attackers who go for them (the others fight the players), `carry` is the Spell4 on
-      one who has an item (the client draws the item over his head), `exit` is where he runs with it (`[x, y, z]`; back
-      to where he came in without it). A thief who dies leaves it where he fell, one who gets away with it is beaten too
-      and the item is gone, and with the last item gone the holdout is lost;
+      one who has an item (the client draws the item over his head), `exit` is where he goes with it (`[x, y, z]`; back
+      to where he came in without it), at what the spell leaves of his speed, and with `walks` at a walk. A thief who dies
+      leaves it where he fell, one who gets away with it is beaten too and the item is gone, and with the last item gone the
+      holdout is lost;
     * `also_does` lists other steps of the quest the victory does: "Supply Drop" (7443) has two holdouts of which one is
       enough, each a hidden step of its own beside the step the player sees;
     * `flyover` is a unit `creature_id` that flies along a Spline2 row (`spline`) at `speed` (m/s) from the use or the
@@ -200,7 +201,8 @@ defmodule BezgelorData.QuestHoldouts do
               places: [%{at: {float(), float(), float()}, yaw: float()}],
               thieves: [pos_integer()],
               carry: pos_integer(),
-              exit: {float(), float(), float()} | nil
+              exit: {float(), float(), float()} | nil,
+              walks: boolean()
             }
             | nil,
           also_does: [pos_integer()],
@@ -602,7 +604,8 @@ defmodule BezgelorData.QuestHoldouts do
       places: for({place, yaw} <- Enum.zip(at, yaws), do: %{at: place(place), yaw: yaw}),
       thieves: thieves,
       carry: carry,
-      exit: i["exit"] && place(i["exit"])
+      exit: i["exit"] && place(i["exit"]),
+      walks: i["walks"] == true
     }
   end
 

@@ -4236,7 +4236,8 @@
     "yaws": [213.4, -83.4, 69.5, 162.4, 46.3],
     "thieves": [28950],
     "carry": 33304,
-    "exit": [3564.555, -844.842, -5913.807]
+    "exit": [3564.555, -844.842, -5913.807],
+    "walks": true
    },
    "lines": [
     {"on": "wave", "wave": 2, "creature_id": 27647, "text_id": 517590, "at_ms": 0, "talking_head": true},
@@ -4261,7 +4262,7 @@
     "lines": "derived"
    },
    "provenance": "derived",
-   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 83] (2015), https://www.youtube.com/watch?v=0TpuU-roO4M&t=1922 (32:02 to 35:00). Opening the chest in the Main Hold (27979) does its own step and starts it: five Brilliant Loftite (28204) round the chest, the ring, the player's Vigor, \"Items left 5/5\" and 3:00 to go. 6 s later, the event's time, the first of three waves that come again until the time is over: a Darkspur Swindler (28120) and two Darkspur Chompers (29710), then 10 s after them one Darkspur Safecracker (28950); a Swindler and a Darkspur Mugger (28948), then two Safecrackers; a Swindler and two Chompers, then two Safecrackers. The rows of 28120, 28948 and 29710 do not name this quest (the first two name 6182, in the same hold); their name plates in the recording do. The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. It is fought round the chest, WorldLocation2 22645, 43 m from the step's marker. The crystals lie at 21520 to 21524, with the yaws of those rows, and a thief runs back to the gate, 22644. The points are the client's WorldLocation2 rows 21515 to 21519 round the place, which none of its tables names; the recording shows attackers come in from there, 27 to 30 m off before the far gate, so each comes from any of them (our choice). Spigo's two calls (texts 517590 and 517587, as a communicator window) come with the second and fifth, and the third and sixth wave; in the recording 1.5 s before the wave is announced, here with it. What the Swindler and the Mugger shout is in the client's Creature2ActionText, which the client says by itself; the Safecrackers have no such row, and their five lines are said here in the waves they were heard in, by every one of them who is there (two of them said the one of the second wave)."
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 83] (2015), https://www.youtube.com/watch?v=0TpuU-roO4M&t=1922 (32:02 to 35:00). Opening the chest in the Main Hold (27979) does its own step and starts it: five Brilliant Loftite (28204) round the chest, the ring, the player's Vigor, \"Items left 5/5\" and 3:00 to go. 6 s later, the event's time, the first of three waves that come again until the time is over: a Darkspur Swindler (28120) and two Darkspur Chompers (29710), then 10 s after them one Darkspur Safecracker (28950); a Swindler and a Darkspur Mugger (28948), then two Safecrackers; a Swindler and two Chompers, then two Safecrackers. The rows of 28120, 28948 and 29710 do not name this quest (the first two name 6182, in the same hold); their name plates in the recording do. The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. It is fought round the chest, WorldLocation2 22645, 43 m from the step's marker. The crystals lie at 21520 to 21524, with the yaws of those rows, and a thief goes back to the gate, 22644, at a walk of 1.2 m/s: the walk of most models is 3.0 (28950 names none), his own row has 0.8 of its speed and the carry spell 33304 halves it (property 100 both). The film has about that. The points are the client's WorldLocation2 rows 21515 to 21519 round the place, which none of its tables names; the recording shows attackers come in from there, 27 to 30 m off before the far gate, so each comes from any of them (our choice). Spigo's two calls (texts 517590 and 517587, as a communicator window) come with the second and fifth, and the third and sixth wave; in the recording 1.5 s before the wave is announced, here with it. What the Swindler and the Mugger shout is in the client's Creature2ActionText, which the client says by itself; the Safecrackers have no such row, and their five lines are said here in the waves they were heard in, by every one of them who is there (two of them said the one of the second wave)."
   },
   {
    "objective_id": 9988,
@@ -4311,7 +4312,8 @@
     "yaws": [-113.5, 41.8, 76.8, 117.8, 193.1],
     "thieves": [28950],
     "carry": 33304,
-    "exit": [3389.961, -844.842, -5638.891]
+    "exit": [3389.961, -844.842, -5638.891],
+    "walks": true
    },
    "lines": [
     {"on": "wave", "wave": 2, "creature_id": 29360, "text_id": 517596, "at_ms": 0, "talking_head": true},
@@ -4336,7 +4338,7 @@
     "lines": "derived"
    },
    "provenance": "derived",
-   "basis": "Recordings of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=2195 (36:35 to 39:40), and Kaos Sverige, WildStar - Dominion Female Draken Warrior - Leveling Up #3 (2015), https://www.youtube.com/watch?v=N3V1Ofdd7SE&t=8575 (2:22:55 to 2:26): the Dominion's twin of the Exiles' 6179, in the other hold: the chest at WorldLocation2 23106, the crystals at 22660 to 22664, the gate at 22665 and the attackers' points 22651 to 22655. The ring, the crystals, the 180 s and Spigo's calls (texts 517596 and 517595) are seen; who comes in each wave (28120, 29710, 28948, 28950), and what the thieves say, is read in the Exiles' recording."
+   "basis": "Recordings of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=2195 (36:35 to 39:40), and Kaos Sverige, WildStar - Dominion Female Draken Warrior - Leveling Up #3 (2015), https://www.youtube.com/watch?v=N3V1Ofdd7SE&t=8575 (2:22:55 to 2:26): the Dominion's twin of the Exiles' 6179, in the other hold: the chest at WorldLocation2 23106, the crystals at 22660 to 22664, the gate at 22665 and the attackers' points 22651 to 22655. The ring, the crystals, the 180 s and Spigo's calls (texts 517596 and 517595) are seen; who comes in each wave (28120, 29710, 28948, 28950), and what the thieves say, is read in the Exiles' recording. In the second film a thief with a crystal goes 1.24, 1.27 and 1.25 m/s in three stretches where nothing holds him (2:23:16 to 2:23:19, 2:25:05 and 2:25:33), by the ground between the crystals, and runs in at about 8."
   },
   {
    "objective_id": 9480,
