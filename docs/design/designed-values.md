@@ -12944,6 +12944,10 @@ first; everything after them is ours and gives way to any recording of the event
   (flags 7 and 1539), so a kill before the step counted nothing. How retail's script freed him is not in the client tables. Where: `faction.ex`
   `held_kill_targets/1`, `quest/foes.ex`. Test: `test/quest/maintaining_honor_test.exs`. Status: designed (client
   check: Jarrok's name is not attackable in the cage and turns red when the cage opens).
+  Since 2027-01-01 (issue 3989) the required step before may also be an ActivateEntity (5) step that the kill of a unit
+  of its TargetGroup does. One unit more is held: the Silverscale Dreadnaught 26042 of "Primal Powers and Triton's Dread"
+  (5895, 5896), until Prime Gillsting 26037 is dead. As a kill target it kept faction 219, which the client shows
+  friendly, with no nameplate and no health. Test: `test/quest/primal_powers_dreadnaught_test.exs`.
 - **Captives freed by killing their captors are not kill targets** (2026-12-14, GitHub #2138). An ActivateEntity
   (5) objective whose `data` is a TargetGroup of units to kill and whose reward-pane TargetGroup marks other units
   ("Urgent Rescue" 4509, 6150: kill the Thundercall Pell of group 1572 to rescue the XAS Researchers 16605-16608 of

@@ -376,12 +376,16 @@ defmodule BezgelorWorld.Faction do
 
   # Friendly To All creatures held by an earlier quest step: every quest kill objective that names
   # one belongs to a quest for one side and is a sequential step after a required SucceedCSI step of
-  # that quest (`held_objectives/0`): the player frees it from an object first. "Maintaining One's
+  # that quest, or after the required kill of another unit (`held_objectives/0`): the player frees it from an
+  # object, or brings it on by that kill, first. "Maintaining One's
   # Honor" (3166, reports 607 and 1447): open the Mercenary Prison Cage (9885), then slay Firewalker
   # Jarrok (9799); the quest's summary (text 89781) says "When freed, he demanded a warrior's death
   # and attacked". The Astrovoid Prisoners of "Sim Core: Marvelous Mimicry" (8833) wait on the
   # Transimulator Interface the same way. Designed (2026-12-14): such a creature is no quest kill target, so it is at peace
   # while held, and once its step opens `Quest.Foes` turns it to Hates Player and it attacks.
+  # "Primal Powers and Triton's Dread" (5895, 5896, GitHub #3989): kill Prime Gillsting, then destroy its
+  # Silverscale Dreadnaught (26042). As a kill target the Dreadnaught kept its own faction, and the client shows a
+  # Friendly To All unit with no nameplate and no health.
   defp held_kill_targets(hits) do
     held_objectives = held_objectives()
 
@@ -394,7 +398,7 @@ defmodule BezgelorWorld.Faction do
   end
 
   # The kill objectives (by QuestObjective id) of one-side quests that are sequential steps after
-  # a required SucceedCSI step of the same quest.
+  # a required SucceedCSI step of the same quest, or a required ActivateEntity step a kill does.
   defp held_objectives do
     for q <- Store.list(:quests),
         quest_id = Map.get(q, :id) || Map.get(q, :ID),
@@ -406,11 +410,25 @@ defmodule BezgelorWorld.Faction do
         BezgelorWorld.Quest.Info.sequential?(objective),
         Enum.any?(
           Enum.take(info.objectives, index),
-          &(&1.type == @succeed_csi and not BezgelorWorld.Quest.Info.optional?(&1))
+          &((&1.type == @succeed_csi or done_by_kill?(&1)) and not BezgelorWorld.Quest.Info.optional?(&1))
         ),
         into: MapSet.new(),
         do: objective.id
   end
+
+  # An ActivateEntity step that the kill of a unit of its own TargetGroup does ("Kill Prime Gillsting", 8866).
+  defp done_by_kill?(%{type: @activate_entity, target_group: group} = objective) do
+    Enum.any?(
+      BezgelorData.Paths.target_group_creatures(group),
+      &BezgelorWorld.Quest.ObjectiveRules.matches?(
+        objective,
+        {:kill, &1},
+        BezgelorWorld.Quest.Relations.target_groups(&1)
+      )
+    )
+  end
+
+  defp done_by_kill?(_objective), do: false
 
   defp friendly_to_all_creature?(creature_id) do
     case Store.get_creature_full(creature_id) do
