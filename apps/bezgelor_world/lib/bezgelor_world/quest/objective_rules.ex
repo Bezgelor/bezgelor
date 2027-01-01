@@ -1145,6 +1145,36 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  # "Use the $(creature=36703) to burn the Central Tower in Palehusk Camp"
+  @use_tool ~r/\buse (?:the|an?) \$\(creature=(\d+)\)/i
+
+  @doc """
+  Is `creature_id` the unit an ActivateEntity (5) step says to use on a `data` unit that cannot be used itself?
+
+  "Persistent Problems" (7445, Crimson Badlands, GitHub #1618), 13722 and 13723: "Use the $(creature=36703) to burn
+  the Central Tower", "Use the $(creature=36705) to burn the Eastern Tower". Their `data` is the tower (36503, 36504),
+  which has no activate spell and stands nowhere; the torch beside it has one (40040, 40041), and its
+  `prerequisiteIdAnimState` (14176, 14177) names this very step. The Dominion's twin quest, 7444, has the same two
+  steps (13719, 13720) with the torch as `data`, and 7445's own first tower (13721) names its torch 36700 too.
+
+  The torches' prerequisite alone would not do. Read without the text (a unit with a spell whose prerequisite names the
+  step, on a step whose own units have none), it gives eight more units to ActivateEntity steps, among them the Arena
+  Switch 58351 to "Defeat the Elder Gorganoth" (9400, 17908) and Judge Kain's copies to "Defend Judge Kain" (4784, 6634).
+
+  Counts only when `data` is a creature with no activate spell, the text says "use the" another creature and that
+  creature has one. Of the client's ActivateEntity rows that is these two and 8930 (5835, "Use the $(creature=26359) in
+  Prosperity Junction"), whose TargetGroup counts its tool already. Provenance derived (docs/design/designed-values.md,
+  Quests).
+  """
+  @spec tool_use?(map(), non_neg_integer()) :: boolean()
+  def tool_use?(%{id: id, type: @activate_entity, data: data} = objective, creature_id)
+      when is_integer(id) and data not in [0, nil, creature_id] do
+    creature?(data) and spell_less_unit?(data) and not spell_less_unit?(creature_id) and
+      text_creature?(objective, creature_id, @use_tool)
+  end
+
+  def tool_use?(_objective, _creature_id), do: false
+
   # -- designed credit units --------------------------------------------------------------
 
   @recover_meadow_point_data 10_588
@@ -2152,7 +2182,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         data == creature_id
 
       {:activate, @activate_entity} ->
-        activate_names? or anim_stand_in?(objective, creature_id)
+        activate_names? or anim_stand_in?(objective, creature_id) or
+          tool_use?(objective, creature_id)
 
       {:activate, t} when t in [@activate_entity2, @succeed_csi] ->
         names_creature? or shuts_step?(objective, creature_id)

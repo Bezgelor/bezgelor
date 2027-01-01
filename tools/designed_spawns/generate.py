@@ -331,6 +331,29 @@ DIRECTION_RESPAWN_MS = {70247: 1_800_000, 70248: 1_800_000, 70249: 1_800_000}
 # level. In a recording of 7664 (nKEc9a2ni2E, 14:44 to 14:47) it points down at the point from the air, a chevron some
 # three times its own width above it: pitched down and 15 m over the point it looks the same (measured in the client).
 POINTED_DOWN = {54696: 15.0}
+# The units of two VirtualCollect steps that name no unit at all, neither in a column nor in the text. The unit's own row
+# names the step (Creature2 questAnimStateId the quest, questAnimObjectiveIndex the step), which is how the server counts it
+# (ObjectiveRules.anim_stand_in?/2). GitHub #1618. They come after every other rule, so they take no place from another
+# quest's unit. The places are ours (provenance guess).
+#
+# POINT_UNITS: one unit on each point: objective -> (unit, quest, [(WorldLocation2, metres beside it)], why).
+POINT_UNITS = {
+    # "Technological Advancement" (8438, Murkmire): the Eldan Data Fragments 42252 "throughout the Hexcomb Hive Cavern", on
+    # points of 1 m the client has in that cavern. Not the one the step's direction leads to (34313): the four hostile
+    # Champions of 8439 stand there. In the two chambers (33986, 33987) a banner of the quest stands on the point itself.
+    15091: (42252, 8438, [(34792, 0.0), (34312, 0.0), (33986, 3.0), (33987, 3.0)],
+            "a point of the quest's cavern, nobody saw where the fragments lay"),
+}
+# SPREAD_UNITS: so many units over a wide marker, each beside a unit it belongs to: objective -> (unit, the unit it stands
+# beside, quest, how many, why, the places whose first spot is inside a prop of the client's map).
+SPREAD_UNITS = {
+    # "Stinger Recovery" (8437, Murkmire): "Collect stingers from fallen Mindbreak corpses in Hexcomb Hive", 16. The Hexcomb
+    # Stinger 42209 and the corpse, 42208 "Hexcomb Hive flavor corpse". The marker 33058 is 158 m wide, on open ground.
+    15050: (42209, 42208, 8437, 20, 'the places in the hive are ours', {6}),   # 6: a hollow tree
+}
+SPREAD_SHARE = 0.8               # a spread keeps within this share of the marker's radius
+SPREAD_SLOPE = 1.0               # and off ground that rises or falls more than this over 2 m
+SPREAD_BESIDE = 1.5              # the unit stands this far beside the one it belongs to
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
@@ -3328,6 +3351,48 @@ def main():
         if cid not in spawned_ids[w['worldId']]:
             place_on(w['worldId'], cid, [w], 0, 1, qid, 'cast',
                      'objective %d marker (WorldLocation2 %d): %s' % (oid, w['ID'], why), 0)
+
+    def place_table_units():
+        for oid, (cid, qid, places, why) in sorted(POINT_UNITS.items()):
+            for lid, beside in places:
+                w = wl[lid]
+                spot = (w['position0'] + beside, w['position1'], w['position2'])
+                if not place(w['worldId'], cid, list(spot), w.get('worldZoneId', 0), qid, 'activate',
+                             'objective %d, WorldLocation2 %d: %s: guess' % (oid, lid, why), RESPAWN_MS):
+                    sys.exit('POINT_UNITS: no room for unit %d of quest %d at WorldLocation2 %d' % (cid, qid, lid))
+        for oid, (cid, host, qid, count, why, blocked) in sorted(SPREAD_UNITS.items()):
+            w = wl[objectives[oid]['worldLocationsIdIndicator00']]
+            world, zone = w['worldId'], w.get('worldZoneId', 0)
+
+            def level(x, z):
+                """The ground at (x, z), or None where there is none or it is steep."""
+                here = ground_height(world, x, z)
+                round_it = [ground_height(world, x + dx, z + dz) for dx, dz in ((2, 0), (-2, 0), (0, 2), (0, -2))]
+                if here is None or any(h is None or abs(h - here) > SPREAD_SLOPE for h in round_it):
+                    return None
+                return here
+
+            stood = 0
+            for k in range(count):
+                # Even over the marker's area: the k-th place of a spiral of the golden angle, or the nearest one on its
+                # ring that is level and free.
+                reach = SPREAD_SHARE * w['radius'] * math.sqrt((k + 0.5) / count)
+                for turn in range(k + 1 in blocked, PLACE_ATTEMPTS):
+                    angle = k * GOLDEN_ANGLE + turn * 2 * math.pi / PLACE_ATTEMPTS
+                    x, z = w['position0'] + reach * math.cos(angle), w['position2'] + reach * math.sin(angle)
+                    y, beside = level(x, z), level(x + SPREAD_BESIDE, z)
+                    text = 'objective %d, WorldLocation2 %d: %s (%d of %d): guess' % (oid, w['ID'], why, k + 1, count)
+                    if y is None or beside is None or not place(world, host, [x, y, z], zone, qid, 'scenery',
+                                                                   text, 0, repeat=True):
+                        continue
+                    if not place(world, cid, [x + SPREAD_BESIDE, beside, z], zone, qid, 'activate', text, RESPAWN_MS, repeat=True):
+                        sys.exit('SPREAD_UNITS: no room for unit %d beside %d' % (cid, host))
+                    stood += 1
+                    break
+            if stood < count:
+                sys.exit('SPREAD_UNITS: %d of %d units of objective %d placed' % (stood, count, oid))
+
+    place_table_units()
 
     # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
     # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the

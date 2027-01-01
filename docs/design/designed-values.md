@@ -12319,6 +12319,13 @@ first; everything after them is ours and gives way to any recording of the event
   controller and its optional hijack step, counts. Basis: the quest's text sends the player to a transport disc
   to escape. Without it the quest could not be completed and To the City of Illium (9877) never opened. Where:
   `quest/objective_rules.ex` (`@designed_credit_units`). Status: designed.
+- **A step that says to use one unit on another counts the use of the first** (2026-12-22, GitHub #1618). "Use the
+  $(creature=36703) to burn the Central Tower" ("Persistent Problems" 7445, objective 13722, and 13723 for the Eastern
+  Tower): `data` is the tower (36503, 36504), which has no activate spell and stands nowhere; the torch at the marker has
+  one (40040, 40041). An ActivateEntity step whose `data` creature has no activate spell counts the creature its text says
+  to "use", when that one has a spell. Two rows of the client's table gain a unit by it. Basis: the Dominion's twin quest
+  7444 has the same two steps (13719, 13720) with the torch in `data`, and the torches' animation prerequisites 14176 and
+  14177 name both quests' steps. Where: `quest/objective_rules.ex` `tool_use?/2`. Status: derived.
 - **A unit the client ties to a quest step stands in for that step's own units** (2026-12-01, reports 185, 189,
   194, 201, 251, 253). A unit with an activate spell whose Creature2 `questAnimStateId`/`questAnimObjectiveIndex`
   names an ActivateEntity or VirtualCollect objective counts for it when none of the objective's own units has an
@@ -13464,6 +13471,15 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     zPrix and Residence Renovation have no dates: they are off until `LIVE_EVENTS` or `/c holiday` turns them on. Status: designed.
   Where: `designed_live_events.json`, `BezgelorWorld.Quest.LiveEventGivers`, `BezgelorWorld.Zone.VisibilityGates`. Test:
   `test/live_events/event_quests_in_season_test.exs`.
+- **Units of two quests of Murkmire nobody could finish** (2026-12-22, GitHub #1618). Two VirtualCollect steps name no unit,
+  neither in a column nor in the text; the unit's own row names the step (`questAnimStateId` the quest,
+  `questAnimObjectiveIndex` the step), which is how the server counts it. *Hexcomb Stingers* 42209 ("Stinger Recovery" 8437,
+  "from fallen Mindbreak corpses", 16 wanted): 20, each 1.5 m beside a Mindbreak corpse 42208 ("Hexcomb Hive flavor corpse"),
+  spread evenly over 80% of the marker 33058 (158 m) on level ground, back after 60 s (`SPREAD_UNITS`). *Eldan Data
+  Fragments* 42252 ("Technological Advancement" 8438, 4 wanted): one at each of WorldLocation2 34792, 34312, 33986 and 33987 in
+  the cavern, 3 m beside the banner in the two chambers (`POINT_UNITS`); not at 34313, where the step's arrow leads, because
+  four Champions of quest 8439 stand there. Status: derived (which unit, and that the corpses belong to the stingers), guess
+  (every place, and 20).
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,
   4647-4649, 4651 and 4652 (Mammy and Pappy Yockum 17035/17044, Omah Verris 17036, the Wounded Farmhand 17031 and the
   test creature 17422) have every receiver location and objective marker in World 825,
