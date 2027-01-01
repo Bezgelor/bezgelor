@@ -27,6 +27,7 @@ defmodule Bezgelor.Runs.FeedCase do
     def place(_), do: "Stormtalon's Lair"
     def creature(id), do: "Creature #{id}"
     def ability(id), do: "Ability #{id}"
+    def item(id), do: "Item #{id}"
     def encounters(_), do: %{}
   end
 

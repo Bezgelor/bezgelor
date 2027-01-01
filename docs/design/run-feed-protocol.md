@@ -123,7 +123,7 @@ Introduce a player, guild, unit, or ability before you use it.
 - `started` is the time the run began, like `2026-12-30T20:12:11Z`.
 - `version` is your server's version, not the game client's. Runs are only compared within one version.
 - `fight` is a number you choose, new for each attempt. Several bosses can be in one fight, and two fights can overlap.
-- You don't have to hold back a `pull` until you're sure. Clients leave out a fight that's `reset` within 3 seconds and in which nobody died.
+- You don't have to hold back a `pull` until you're sure. Clients leave out a fight that's `reset` within 3 seconds and in which nobody died and no loot dropped.
 - A player's `guild` is the id from a `guild` event. `who` is explained under [Players and their data](#players-and-their-data).
 - `class` is one of `warrior`, `engineer`, `esper`, `medic`, `stalker`, and `spellslinger`. `role` is `tank`, `healer`, or `damage`.
 
@@ -138,6 +138,8 @@ Introduce a player, guild, unit, or ability before you use it.
 | `interrupt` | `from`, `to`, and optionally `ability` (the one that was interrupted) |
 | `health` | `of`: percent for each id, like `{"p1": 82, "u9": 41}`. At most once a second |
 | `phase` | `fight`, `name` |
+| `loot` | `fight`, `boss`, `drop`, `item`, `count`, and optionally `name` and `to` |
+| `award` | `drop`, `to`, `count` |
 | `alive` | `id`: a dead player is back |
 | `leave` | `id`: a player left the run |
 | `public` | `on`: the same as the line `public`, for a server that knows it while the run is going on |
@@ -150,6 +152,26 @@ Introduce a player, guild, unit, or ability before you use it.
 - Leave out `from` when you don't know it. Leave out numbers that are zero and flags that are false.
 - `type` is `physical`, `tech`, or `magic`.
 - A fall is a `hit` without `from` and with `"fall": true`, and a deadly one is a `death` with `"fall": true`.
+
+### Boss loot (optional)
+
+Include `loot` in `sends` if the server records boss drops. Use one `loot` per stack, even when several
+identical items drop. The `boss` is the unit reference of the defeated boss, and `fight` identifies the
+attempt, even if a new pull has started. Send the item table ID, optional display name, positive quantity,
+and a unique `drop` reference made for this run. Never send an inventory ID or the recipient's name.
+
+If the recipient is already known, put their player reference in `to`. Otherwise omit it and send an
+`award` when delivery succeeds. Each award accounts for part or all of the original count. The total must never exceed
+the stack size. A stack with `to` is already fully awarded. Never count an award as a second drop.
+For example, a roll can finish after the fight ends.
+
+```json
+{"t":45000,"e":"loot","fight":2,"boss":"u3","drop":"d1","item":12345,"name":"Sample Boots","count":1}
+{"t":52300,"e":"award","drop":"d1","to":"p2","count":1}
+```
+
+Send these events after the pull and before the run ends. A missing recipient means the award is unknown.
+Leave out credits, virtual quest progress, and later trades. A run has at most 4,000 drops and 8,000 awards.
 
 **`sends` says what your server can record**, like `["hit", "heal", "health"]`. If a kind isn't listed, the page says
 "not recorded" instead of showing a zero. That way a sender can start small and grow.

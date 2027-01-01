@@ -6,8 +6,8 @@ defmodule Bezgelor.Runs.Run do
   ## When it ends
 
     * an instance: nobody has been in it for 5 minutes, or the zone is gone;
-    * a world boss: a minute after it fell, or 5 minutes after the last hit on it, so that several
-      tries are one run;
+    * a world boss: a minute after it fell (up to three for outstanding loot), or 5 minutes after the last
+      hit on it, so that several tries are one run;
     * after 12 hours, when recording is switched off, or when the server stops.
 
   A run that nobody fought in never began, and nobody hears of it. If this process crashes, the run just
@@ -39,6 +39,7 @@ defmodule Bezgelor.Runs.Run do
   @most_bytes 900_000
   @empty_ms 5 * @minute
   @after_boss_ms @minute
+  @loot_ms 3 * @minute
   @boss_left_ms 5 * @minute
   @names_again_ms 10_000
   # A run that is over waits this long for the outbox.
@@ -142,7 +143,8 @@ defmodule Bezgelor.Runs.Run do
     Story.too_long?(story, now) or
       case about.kind do
         :bosses when story.boss_down != nil and story.boss_down >= story.boss_hit ->
-          now - story.boss_down >= @after_boss_ms
+          wait = if map_size(story.pending) > 0, do: @loot_ms, else: @after_boss_ms
+          now - story.boss_down >= wait
 
         :bosses when story.boss_hit != nil ->
           now - story.boss_hit >= @boss_left_ms

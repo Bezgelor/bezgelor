@@ -15,6 +15,7 @@ defmodule Bezgelor.Runs.StoryTest do
     def place(_), do: "Stormtalon's Lair"
     def creature(id), do: "Creature #{id}"
     def ability(id), do: "Ability #{id}"
+    def item(id), do: "Item #{id}"
 
     def encounters(%{kind: :instance}),
       do: %{
@@ -79,6 +80,90 @@ defmodule Bezgelor.Runs.StoryTest do
 
   defp only(events, kind), do: Enum.filter(events, &(&1.e == kind))
   defp kinds(events), do: Enum.map(events, & &1.e)
+
+  describe "boss loot" do
+    test "one stack, one reference, and only successful deliveries to known players" do
+      story =
+        Story.tell(story(), [
+          hit(1, @ann, @boss),
+          {:loot, 2, @wolf, 55, 444, 1},
+          {:loot, 3, @boss, 56, 444, 1},
+          {:fell, 4, @boss, :killed},
+          {:loot, 5, @boss, 123_456, 444, 3},
+          {:loot, 6, @boss, 123_456, 444, 3},
+          {:loot, 7, @boss, 654_321, 444, 1},
+          {:award, 7, 654_321, @bo, 1},
+          {:loot, 7, @boss, 654_321, 444, 1}
+        ])
+
+      all = events(story)
+      assert "loot" in hd(all).sends
+
+      assert [
+               %{fight: 1, boss: "u1", drop: "d1", item: 444, count: 3, name: "Item 444"} = first,
+               %{drop: "d2", item: 444, count: 1, to: "p2"}
+             ] = only(all, "loot")
+
+      refute Map.has_key?(first, :to)
+      refute Jason.encode!(all) =~ "123456"
+
+      {_, next} = Story.take(story)
+
+      notes = [
+        {:award, 8, 123_456, @ann, 1},
+        {:award, 9, 123_456, @bo, 3},
+        {:award, 10, 123_456, 999, 1},
+        {:award, 11, 123_456, @bo, 1},
+        {:award, 12, 123_456, @bo, 1}
+      ]
+
+      all = events(Story.tell(story, notes))
+
+      assert [%{drop: "d1", to: "p1", count: 1}, %{drop: "d1", to: "p2", count: 1}] =
+               only(all, "award")
+
+      assert Story.tell(next, notes).pending == %{}
+    end
+
+    test "a pickup on the next tick keeps its own time even in the same feed batch" do
+      all =
+        story()
+        |> Story.tell([
+          hit(0, @ann, @boss),
+          {:fell, 10, @boss, :killed},
+          {:loot, 12, @boss, 7, 555, 1}
+        ])
+        |> Story.tell([{:award, 300, 7, @bo, 1}])
+        |> events()
+
+      assert [%{t: 12, drop: "d1"} = drop] = only(all, "loot")
+      refute Map.has_key?(drop, :to)
+      assert [%{t: 300, drop: "d1", to: "p2"}] = only(all, "award")
+    end
+
+    test "two bosses in one pull keep separate loot even when the second dies later" do
+      all =
+        story()
+        |> Story.tell([
+          {:unit, 0, 201, 900, true},
+          {:unit, 0, 202, 901, true},
+          hit(1, @bo, 201),
+          {:fell, 2, 201, :killed},
+          {:loot, 2, 201, 88, 555, 2},
+          hit(3, @bo, 202),
+          {:fell, 4, 202, :killed},
+          {:loot, 4, 202, 89, 556, 1},
+          hit(5, @ann, @boss),
+          {:award, 6, 88, @ann, 2}
+        ])
+        |> events()
+
+      assert [%{fight: 1, boss: "u3", drop: "d1"}, %{fight: 1, boss: "u4", drop: "d2"}] =
+               only(all, "loot")
+
+      assert [%{drop: "d1", to: "p1", count: 2}] = only(all, "award")
+    end
+  end
 
   describe "the start" do
     test "walking in, being hurt by a fall and leaving makes no run" do

@@ -52,7 +52,9 @@ defmodule Bezgelor.Runs.Story do
     7 => "spellslinger"
   }
   @types %{1 => "physical", 2 => "tech", 3 => "magic"}
-  @sends ~w(hit heal miss interrupt health)
+  @sends ~w(hit heal miss interrupt health loot)
+  @most_drops 4_000
+  @most_awards 8_000
 
   @typedoc "What the zone says about the run (`BezgelorWorld.Zone.RunHooks`), and what names it."
   @type about :: %{
@@ -95,6 +97,10 @@ defmodule Bezgelor.Runs.Story do
             # encounter => %{n, units, left, fought?, quiet, hit, died?}
             fights: %{},
             fought: 0,
+            # Pickup guid => run-local drop reference and count still to account for.
+            pending: %{},
+            drops: MapSet.new(),
+            awards: 0,
             health: %{},
             # guid => {from, spell} of the last hit on a player
             struck: %{},
@@ -150,7 +156,15 @@ defmodule Bezgelor.Runs.Story do
   @doc "The notes of a bundle, oldest first."
   @spec tell(t(), [tuple()]) :: t()
   def tell(%{over?: true} = story, _notes), do: story
-  def tell(story, notes), do: Enum.reduce(notes, story, &note(&2, &1))
+  def tell(story, []), do: story
+
+  # Only combine a full grant with its stack in the same zone tick. A later pickup
+  # keeps its own time, even if we have not handed over the previous batch yet.
+  def tell(story, [{:loot, t, boss, id, item, count}, {:award, _, id, player, count} | rest]) do
+    story |> note({:loot, t, boss, id, item, count, player}) |> tell(rest)
+  end
+
+  def tell(story, [first | rest]), do: story |> note(first) |> tell(rest)
 
   @doc "Something is missing here: `lost` notes, or nil when nobody knows how many."
   @spec gap(t(), non_neg_integer() | nil) :: t()
@@ -272,6 +286,7 @@ defmodule Bezgelor.Runs.Story do
           creature: creature,
           boss?: boss?,
           fell?: false,
+          loot_fight: nil,
           said?: false
         })
   end
@@ -415,11 +430,13 @@ defmodule Bezgelor.Runs.Story do
   defp note(story, {:fell, t, guid, _how}) do
     case story.units do
       %{^guid => %{boss?: true} = unit} ->
-        story = put_in(story.units[guid], %{unit | fell?: true})
+        story = put_in(story.units[guid], %{unit | fell?: true, loot_fight: nil})
         story = %{story | boss_down: t, done?: story.done? or story.about.kind == :bosses}
 
         case Enum.find(story.fights, fn {_, fight} -> guid in fight.units end) do
           {key, fight} ->
+            story = put_in(story.units[guid].loot_fight, fight.n)
+
             if Enum.all?(fight.units, &story.units[&1].fell?),
               do: over(story, key, t, "won"),
               else: story
@@ -433,7 +450,77 @@ defmodule Bezgelor.Runs.Story do
     end
   end
 
+  defp note(story, {:loot, t, boss, id, item, count}),
+    do: note(story, {:loot, t, boss, id, item, count, nil})
+
+  defp note(story, {:loot, t, boss, id, item, count, recipient}) when item > 0 and count > 0 do
+    case story.units[boss] do
+      %{fell?: true, loot_fight: fight, ref: unit} when is_integer(fight) ->
+        cond do
+          MapSet.member?(story.drops, id) ->
+            story
+
+          MapSet.size(story.drops) >= @most_drops ->
+            gap(story, 1)
+
+          true ->
+            drops = MapSet.put(story.drops, id)
+            drop = "d#{MapSet.size(drops)}"
+
+            pending =
+              if recipient, do: story.pending, else: Map.put(story.pending, id, {drop, count})
+
+            fields = %{
+              fight: fight,
+              boss: unit,
+              drop: drop,
+              item: item,
+              count: count,
+              name: story.names.item(item),
+              to: recipient_ref(story, recipient)
+            }
+
+            say(%{story | pending: pending, drops: drops}, t, "loot", slim(fields))
+        end
+
+      _ ->
+        story
+    end
+  end
+
+  defp note(story, {:award, t, id, recipient, count}) when count > 0 do
+    with {drop, left} when count <= left <- story.pending[id] do
+      pending =
+        if count == left,
+          do: Map.delete(story.pending, id),
+          else: Map.put(story.pending, id, {drop, left - count})
+
+      story = %{story | pending: pending}
+
+      case recipient_ref(story, recipient) do
+        nil ->
+          story
+
+        _ when story.awards >= @most_awards ->
+          gap(story, 1)
+
+        to ->
+          say(%{story | awards: story.awards + 1}, t, "award", %{drop: drop, to: to, count: count})
+      end
+    else
+      _ -> story
+    end
+  end
+
   defp note(story, _unknown), do: story
+
+  # Never introduce somebody just because they picked up an item.
+  defp recipient_ref(story, guid) do
+    case story.players[guid] do
+      %{ref: ref, said: said} when not is_nil(said) -> ref
+      _ -> nil
+    end
+  end
 
   # -- the start -------------------------------------------------------------------------
 

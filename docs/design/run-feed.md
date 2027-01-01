@@ -55,8 +55,14 @@ portal, game ──names, who is anonymous──▶ main database ──▶ Run 
 | A hit on a creature or a player, a fall | where health really changes, so an evading creature makes none and a fully absorbed hit is 0 |
 | A heal; a miss; an interrupt | where each is applied |
 | A death, alive again, a boss that fell or gave up | next to the zone's own event hooks |
+| A boss item stack and its recipient | when the zone creates the drop and when delivery succeeds, including by mail |
 | In, out; a unit, the first time it is used | where the zone adds and removes players |
 | Health in percent, once a second | in another tick than the one in which all idle creatures act; only what changed |
+
+The feed gives each boss item stack its own reference within the run. A direct grant
+in the same tick goes on that event. Later deliveries refer to the stack, including partial deposits in a satchel.
+Only a player already in the run can appear as the recipient. A stack left on the ground has no recipient.
+Credits, virtual quest progress, and later trades stay out of the feed.
 
 In dungeons and expeditions everything is noted. In the open world a zone notes only a **world boss's fight**: a player
 is in it from the first hit on or from the boss's side, or from healing somebody who is, until a minute without either.
@@ -71,7 +77,7 @@ A pet's hits and heals are its owner's.
 
 - **It starts** at the first hit between a player and a creature.
 - **It ends** when nobody has been in the instance for 5 minutes or the instance is gone; a world boss's, a minute after
-  the boss fell or 5 minutes after the last hit on it; and after 12 hours. If its process crashes or the server is
+  the boss fell (up to 3 minutes for outstanding loot) or 5 minutes after the last hit on it; and after 12 hours. If its process crashes or the server is
   killed, it just stops, and clients see that it went quiet. An `end` made up later would claim more than we know.
 - **A boss fight** starts with the first hit between a boss and a standing player. It is `won` when all bosses of the
   encounter fell, `wiped` when nobody stands, `reset` when they have been out of combat for 3 seconds.

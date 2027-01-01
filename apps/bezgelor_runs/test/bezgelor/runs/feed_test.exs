@@ -416,6 +416,23 @@ defmodule Bezgelor.Runs.FeedTest do
     assert length(whos) == 40 * 5, "nobody can be found again in another copy"
   end
 
+  test "a copy assigns a drop and a delayed award to the right renamed players" do
+    {first, copy} = Copy.events(Copy.new(), plain(@told))
+    ids = Map.new(for %{"e" => "player"} = p <- first, do: {p["class"], p["id"]})
+
+    for {real, cls} <- [{"p1", "warrior"}, {"p2", "medic"}, {"p3", "esper"}] do
+      events = [
+        %{e: "loot", t: 10, fight: 1, boss: "u1", drop: "d1", item: 123, count: 1, to: real},
+        %{e: "loot", t: 10, fight: 1, boss: "u1", drop: "d2", item: 123, count: 2},
+        %{e: "award", t: 20, drop: "d2", count: 2, to: real}
+      ]
+
+      {[direct, pending, award], _} = Copy.events(copy, plain(events))
+      assert direct["to"] == ids[cls] and award["to"] == ids[cls]
+      assert pending["drop"] == award["drop"] and pending["boss"] == "u1"
+    end
+  end
+
   test "a copy of 200 players has 200 names" do
     players =
       for n <- 1..200,

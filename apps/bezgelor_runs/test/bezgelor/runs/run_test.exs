@@ -150,6 +150,35 @@ defmodule Bezgelor.Runs.RunTest do
     assert %{"e" => "end", "finished" => false} = left.id |> events() |> List.last()
   end
 
+  test "world boss loot can be awarded after a minute but cannot hold the run open forever", %{
+    now: now,
+    clock: clock
+  } do
+    start_feed()
+
+    [claimed, left] =
+      for _ <- 1..2 do
+        run(%{kind: :bosses, boss: 26_732, world_id: 51}, %{now: now})
+        |> tell(
+          @walk_in ++ [hit(0), {:fell, 1_000, 100, :killed}, {:loot, 1_000, 100, 15, 555, 1}]
+        )
+      end
+
+    soon(fn -> Enum.all?([claimed, left], fn r -> "loot" in kinds(events(r.id)) end) end)
+    :counters.put(clock, 1, 91_000)
+    send(left.pid, :second)
+    assert :sys.get_state(left.pid).over_at == nil
+    tell(claimed, [{:award, 91_000, 15, 1, 1}])
+    soon(fn -> not Process.alive?(claimed.pid) end)
+
+    assert [%{"e" => "award", "drop" => "d1", "to" => "p1"}, %{"e" => "end"}] =
+             Enum.take(events(claimed.id), -2)
+
+    :counters.put(clock, 1, 181_000)
+    soon(fn -> not Process.alive?(left.pid) end)
+    refute "award" in kinds(events(left.id))
+  end
+
   test "switched off, a run ends with a gap; world bosses have a switch of their own" do
     start_feed()
 

@@ -267,6 +267,38 @@ defmodule BezgelorWorld.Zone.RunHooks do
     end
   end
 
+  @doc "Item stacks from a creature kill. Only a boss we saw in this run can drop recorded loot."
+  @spec dropped(integer(), [map()]) :: :ok
+  def dropped(owner, entries) do
+    if key = loot_run(owner) do
+      for %{id: id, drop: %{kind: :item, item_id: item, count: count}} <- entries do
+        Notes.add(key, {:loot, Notes.now(), owner, id, item, count}, :keep)
+      end
+    end
+
+    :ok
+  end
+
+  @doc "Only what was actually delivered. The run knows which stack this is, even after another pull."
+  @spec awarded(map(), integer(), pos_integer()) :: :ok
+  def awarded(%{owner: owner, id: id}, recipient, count) do
+    if key = loot_run(owner),
+      do: Notes.add(key, {:award, Notes.now(), id, recipient, count}, :keep)
+
+    :ok
+  end
+
+  defp loot_run(owner) do
+    key =
+      case Notes.watching() do
+        {:instance, key, _} -> key
+        {:bosses, zone, _} -> Tuple.insert_at(zone, 2, owner)
+        nil -> nil
+      end
+
+    if key && Notes.known?(key) && Notes.seen(key)[owner] == :boss, do: key
+  end
+
   @doc "A player is in the zone (for a dungeon; in a world a player joins with the fight)."
   @spec entered(map(), integer()) :: :ok
   def entered(state, guid) do
@@ -347,18 +379,31 @@ defmodule BezgelorWorld.Zone.RunHooks do
 
   # Returns the runs that nobody is in any more.
   defp once_a_second(state, mode) do
-    over = if match?({:bosses, _, _}, mode), do: fights_left(), else: []
+    over = if match?({:bosses, _, _}, mode), do: fights_left(state), else: []
     for key <- Notes.keys(), do: health(state, key)
     over
   end
 
   # In a world, a player who has had nothing to do with the boss for a minute is out of the fight,
-  # and a fight nobody is in any more has no list.
-  defp fights_left do
+  # and the list can go once everyone is out and the boss has no items left to pick up.
+  defp fights_left(state) do
     now = Notes.now()
     for {guid, {key, at}} <- members(), now - at > @out_after_ms, do: leave(key, guid)
     going = MapSet.new(members(), fn {_guid, {key, _at}} -> key end)
-    Enum.reject(Notes.keys(), &MapSet.member?(going, &1))
+    left = Enum.reject(Notes.keys(), &MapSet.member?(going, &1))
+
+    # A roll can finish after the last participant left combat. Keep the list for the
+    # pickup, without keeping the players in combat or opening a new run.
+    if left == [] or map_size(state.loot.drops) == 0 do
+      left
+    else
+      owners =
+        for {_, %{owner: owner, drop: %{kind: :item}}} <- state.loot.drops,
+            into: MapSet.new(),
+            do: owner
+
+      Enum.reject(left, &MapSet.member?(owners, elem(&1, 2)))
+    end
   end
 
   # The health of the players and the bosses the run knows, in percent, when it changed; and which

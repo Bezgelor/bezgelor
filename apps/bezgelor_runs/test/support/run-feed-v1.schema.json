@@ -318,6 +318,36 @@
       "then": {
         "$ref": "#/$defs/end"
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "loot"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/loot"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "e": {
+            "const": "award"
+          }
+        },
+        "required": [
+          "e"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/award"
+      }
     }
   ],
   "$defs": {
@@ -977,6 +1007,79 @@
           "pattern": "^[^\\u0000-\\u001f\\u007f]*$"
         }
       }
+    },
+    "loot": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "fight",
+        "boss",
+        "drop",
+        "item",
+        "count"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "loot"
+        },
+        "fight": {
+          "$ref": "#/$defs/count"
+        },
+        "boss": {
+          "$ref": "#/$defs/ref"
+        },
+        "drop": {
+          "$ref": "#/$defs/ref"
+        },
+        "item": {
+          "$ref": "#/$defs/positive"
+        },
+        "count": {
+          "$ref": "#/$defs/positive"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        }
+      }
+    },
+    "award": {
+      "type": "object",
+      "required": [
+        "t",
+        "e",
+        "drop",
+        "to",
+        "count"
+      ],
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/time"
+        },
+        "e": {
+          "const": "award"
+        },
+        "drop": {
+          "$ref": "#/$defs/ref"
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        },
+        "count": {
+          "$ref": "#/$defs/positive"
+        }
+      }
+    },
+    "positive": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
     }
   }
 }

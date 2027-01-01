@@ -24374,7 +24374,10 @@ Nothing of this existed in the original game, so all of it is ours. "Protocol" i
 - **Notes waiting for one run:** 20,000. Past it a zone's bundle is dropped and counted. Where: config
   `:bezgelor_runs, :max_waiting`. Status: designed, to tune with the crowd test.
 - **A run ends** 5 minutes after the last player left; a world boss's 1 minute after the boss fell, or 5 minutes after the
-  last hit on it (several tries are one run). Where: `Runs.Run:@empty_ms, @after_boss_ms, @boss_left_ms`. Status: designed.
+  last hit on it (several tries are one run). Outstanding loot extends the first limit to **3 minutes** after the kill
+  to cover the usual pickup time. Where: `Runs.Run:@empty_ms, @after_boss_ms, @loot_ms, @boss_left_ms`. Status: designed.
+- **Boss loot per run:** up to 4,000 stacks and 8,000 later grants. Where: `Runs.Story:@most_drops, @most_awards`.
+  Status: protocol.
 - **A run lasts at most 12 hours and has at most 200 players.** Where: `Runs.Story:@longest_ms, @most_players`. Status:
   protocol.
 - **A boss fight is reset** when its bosses have been out of combat for 3 s; a boss that is never seen in combat, 30 s

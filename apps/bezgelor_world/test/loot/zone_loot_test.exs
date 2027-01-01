@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorProtocol.{ClientOracle, PacketReader}
-  alias BezgelorWorld.CreatureManager
+  alias BezgelorWorld.{CreatureManager, RunsCase}
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{DropLog, Settings}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -260,6 +260,78 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
   end
 
   # -- tests --------------------------------------------------------------------
+
+  test "the run feed links actual pickups to the original boss stacks and excludes money", ctx do
+    RunsCase.start_runs()
+    a = join(ctx.zone, player("Runner", level: 10), :a)
+    RunsCase.watch(ctx.zone, {:instance, [@snowstalker]})
+    boss = spawn_creature(ctx.world_id, @snowstalker)
+    kill(ctx.world_id, boss, a)
+
+    items =
+      for e <- drops(ctx.pid), e.drop.kind == :item, do: {e.id, e.drop.item_id, e.drop.count}
+
+    assert length(items) == 2
+    assert {:fell, _, ^boss, :killed} = RunsCase.note(ctx.zone, :fell)
+
+    got =
+      for _ <- items do
+        assert {:loot, _, ^boss, id, item, count} = RunsCase.note(ctx.zone, :loot)
+        {id, item, count}
+      end
+
+    assert Enum.sort(got) == Enum.sort(items)
+    Instance.loot(ctx.zone, a.guid, :vacuum)
+    for _ <- 1..3, do: packet(:a, :server_loot_grant)
+
+    awards =
+      for _ <- items do
+        assert {:award, _, id, recipient, count} = RunsCase.note(ctx.zone, :award)
+        assert recipient == a.guid
+        {id, count}
+      end
+
+    assert Enum.sort(awards) == Enum.sort(for {id, _, n} <- items, do: {id, n})
+    refute Enum.any?(RunsCase.notes(150), fn {_, event} -> elem(event, 0) in [:loot, :award] end)
+  end
+
+  test "a world boss pickup still reaches its run after the player leaves combat", ctx do
+    RunsCase.start_runs()
+    a = join(ctx.zone, player("Walker", level: 10), :a)
+    RunsCase.watch(ctx.zone, {:bosses, [@snowstalker]})
+    boss = spawn_creature(ctx.world_id, @snowstalker)
+    key = Tuple.insert_at(ctx.zone, 2, boss)
+    kill(ctx.world_id, boss, a)
+    assert {:loot, _, ^boss, id, _, _} = RunsCase.note(key, :loot)
+
+    RunsCase.in_zone(ctx.zone, fn _ ->
+      Process.put(:bezgelor_runs_members, %{a.guid => {key, Bezgelor.Runs.Notes.now() - 60_001}})
+    end)
+
+    assert {:leave, _, _} = RunsCase.note(key, :leave)
+    Instance.loot(ctx.zone, a.guid, {:loot_item, id})
+    assert {:award, _, ^id, recipient, _} = RunsCase.note(key, :award)
+    assert recipient == a.guid
+  end
+
+  test "a direct boss grant follows its own stack in the same zone tick", ctx do
+    RunsCase.start_runs()
+    {:ok, false} = Settings.set_pinatas(false)
+    a = join(ctx.zone, player("Sprinter", level: 10), :a)
+    RunsCase.watch(ctx.zone, {:instance, [@snowstalker]})
+    boss = spawn_creature(ctx.world_id, @snowstalker)
+    kill(ctx.world_id, boss, a)
+    assert {:fell, _, ^boss, :killed} = RunsCase.note(ctx.zone, :fell)
+
+    for _ <- 1..2 do
+      key = ctx.zone
+      assert_receive {:note, ^key, {:loot, _, ^boss, id, _, count}}, 5_000
+      assert_receive {:note, ^key, {:award, _, ^id, recipient, ^count}}, 5_000
+      assert recipient == a.guid
+    end
+
+    assert drops(ctx.pid) == []
+  end
 
   test "solo: a kill drops pinatas; clicking takes an item, walking over cash takes credits",
        ctx do

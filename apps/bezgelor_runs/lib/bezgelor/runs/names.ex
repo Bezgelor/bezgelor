@@ -1,6 +1,6 @@
 defmodule Bezgelor.Runs.Names do
   @moduledoc """
-  The names of places, bosses, creatures and abilities for the feed, from the game's tables and the
+  The names of places, bosses, creatures, items, and abilities for the feed, from the game's tables and the
   instance documents. Each is at most 80 characters without control characters, as the protocol
   wants, and something is always said: a creature without a name is called by its number.
   """
@@ -55,6 +55,15 @@ defmodule Bezgelor.Runs.Names do
            do: clean(name),
            else: (_ -> nil)
     end)
+  end
+
+  @doc "An item display name when the table is available. Clients can always show its ID."
+  @spec item(pos_integer()) :: String.t() | nil
+  def item(id) do
+    case BezgelorData.get_item(id) do
+      {:ok, %{name_text_id: text_id}} -> text(text_id)
+      _ -> nil
+    end
   end
 
   @doc "An ability's name, by its Spell4 id."
