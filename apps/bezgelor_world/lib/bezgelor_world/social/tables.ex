@@ -9,6 +9,7 @@ defmodule BezgelorWorld.Social.Tables do
   |---|---|---|
   | `:presence` | `{character_id, record}` | `Social.Presence` |
   | `:presence_names` | `{lower_name, character_id}` | `Social.Presence` |
+  | `:presence_accounts` | `{account_id, character_id}` for each online character | `Social.Presence` |
   | `:relations` | `{{owner_id, other_id}, type, friendship_id}` (online owners) | `Social.Friends` |
   | `:channel_members` | `{chat_id, %{type, name, members: %{character_id => flags}}}` | `Social.Chat` |
   | `:character_channels` | `{character_id, [chat_id]}` | `Social.Chat` |
@@ -19,6 +20,7 @@ defmodule BezgelorWorld.Social.Tables do
   @tables [
     presence: :set,
     presence_names: :set,
+    presence_accounts: :bag,
     relations: :ordered_set,
     channel_members: :set,
     character_channels: :set,
