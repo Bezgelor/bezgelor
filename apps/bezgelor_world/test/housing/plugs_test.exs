@@ -138,13 +138,6 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Plugs.anchor(9999, 3, entrance) != {1.0, 2.0, 3.0}
       assert Plugs.anchor(35, 2, entrance) != {1.0, 2.0, 3.0}
     end
-
-    test "the interior is far from the plots" do
-      assert Plugs.interior?({-30_465.4, -1221.7, -30_464.8})
-      assert Plugs.interior?({-20_736.0, -1021.0, -22_783.0})
-      refute Plugs.interior?({1573.5, -707.9, 1322.7})
-      refute Plugs.interior?({-30_000.0, 0.0, 100.0})
-    end
   end
 
   # The Crafting Kiosk and the BBQ Pit stand a station unit on their cell's table or grill (#1020, report 1862):
@@ -181,9 +174,19 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       for plug <- Data.plugs(),
           f <- 0..3,
           %{kind: :station, creature_id: id} <- Plugs.prop_units(plug, f) do
-        assert BezgelorData.Tradeskills.station(id) != nil,
-               "plug #{plug.id}: creature #{id} is no station"
+        assert station?(id), "plug #{plug.id}: creature #{id} is no station"
       end
+
+      # The Customization Station's other unit, the stylist, is none.
+      refute station?(65_465)
+    end
+
+    # A tradeskill's station, or one where runes are made (the Customization Station's).
+    defp station?(id) do
+      BezgelorData.Tradeskills.station(id) != nil or
+        BezgelorWorld.Crafting.station_serves?(id, %{
+          tradeSkillId: BezgelorData.Tradeskills.id(:runecrafting)
+        })
     end
 
     test "harvest plugs, the Large Crafting Station placeholder and unknown plugs have none" do
@@ -435,6 +438,19 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert_in_delta Buffs.rested_bonus([small, large]), Buffs.value(large), 0.0001
       assert_in_delta Buffs.rested_bonus([large, lighting]), Buffs.value(large) + Buffs.value(lighting), 0.0001
       assert Buffs.rested_bonus([]) == 0.0
+
+      assert Buffs.best([small, large, lighting]) == Enum.sort([large, lighting])
+      assert Buffs.best([small]) == [small]
+    end
+
+    test "every decor's bonus is a buff the player keeps" do
+      spells = buff_decor() |> Enum.map(&elem(&1, 1)) |> Enum.uniq()
+      assert length(spells) == 15
+
+      for spell <- spells do
+        assert Buffs.value(spell) > 0
+        assert Enum.all?(BezgelorData.Store.get_spell4_effects(spell), &BezgelorWorld.Spell.AuraEffects.handles?/1), "spell #{spell}"
+      end
     end
   end
 

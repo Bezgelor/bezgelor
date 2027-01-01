@@ -21,3 +21,12 @@ defmodule BezgelorWorld.Scripts.DeepSpaceExploration.Event do
   """
   use BezgelorWorld.Scripts.Shiphand.Phases, world: 2188, event: 447
 end
+
+defmodule BezgelorWorld.Scripts.DeepSpaceExploration.Doors do
+  @moduledoc """
+  Deep Space Exploration's doors that open for who comes near (issue 3748), on the Galactic Observer and the Steel
+  Serpent, as the instance document's `shiphand` block says (`BezgelorWorld.Scripts.Shiphand.Doors`). The others stand
+  open from the start.
+  """
+  use BezgelorWorld.Scripts.Shiphand.Doors, world: 2188
+end

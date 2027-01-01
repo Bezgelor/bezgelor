@@ -43,6 +43,10 @@ defmodule BezgelorProtocol.TaxiFlight do
   docs/design/designed-values.md ("Quest vehicles fly a route"). With a `let_off` the
   flight ends on the spline: the vehicle neither turns nor settles.
 
+  A quest vehicle that takes its rider in the air (`taken_in_air`: the whirl that catches who leaps from
+  Scourwind Peak, "What Goes Up..." 7414) sets off at once, with no takeoff, and keeps the heading of its
+  spline to the end.
+
   A quest vehicle with a guide (the tours of Thayd and Illium) explains its stops: each of the
   flight's `lines` (`{ms, LocalizedText id}`, from the start of its spline) goes to its rider as a
   ServerStoryTextUnit, said by the vehicle.
@@ -104,7 +108,7 @@ defmodule BezgelorProtocol.TaxiFlight do
   One leg of a flight: on the pad (`:hold`), a straight path (`:path`, the
   climb, a connection between hops or the descent: `landing: true`) or a hop's
   spline (`:spline`). `ms` is how long it lasts. A quest vehicle's last leg,
-  when its route has no descent, also has `turn`: the rotation it turns to
+  when its route has no descent, can also have `turn`: the rotation it turns to
   `turn_ms/0` before the leg ends.
   """
   @type leg ::
@@ -134,7 +138,7 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   @typedoc """
   A quest vehicle's rider let off in the air: ms from the start of its one spline, and the point. The vehicle gets
-  no command then, so it flies on along the spline.
+  no command then: it flies on along the spline, if any of it is left, until it is removed.
   """
   @type let_off :: %{ms: non_neg_integer(), position: position()}
 
@@ -144,6 +148,8 @@ defmodule BezgelorProtocol.TaxiFlight do
           optional(:origin) => map() | nil,
           optional(:lines) => [line()],
           optional(:let_off) => let_off() | nil,
+          optional(:taken_in_air) => boolean(),
+          optional(:descent_speed) => float(),
           optional(:vehicle) => map() | nil
         }
   @type packets :: [{atom(), binary()}]
@@ -202,7 +208,7 @@ defmodule BezgelorProtocol.TaxiFlight do
         do:
           flight
           |> Map.put(:pad, pad.position)
-          |> legs(takeoff_ms())
+          |> legs(if(flight[:taken_in_air], do: 0, else: takeoff_ms()))
           |> with_lines(flight[:lines] || []),
         else: splines |> Enum.map(&hop_leg/1) |> Enum.reject(&is_nil/1)
 
@@ -231,8 +237,9 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   A quest vehicle (`flight.vehicle.kind == :quest_vehicle`) with a destination
   rotation faces it on the descent; with no descent, its last leg turns to it
-  (`turn`). With a `let_off` the flight ends on the spline, at that moment: no
-  descent and no turn.
+  (`turn`), unless it took its rider in the air (`taken_in_air`). With a `let_off`
+  the flight ends on the spline, at that moment: no descent and no turn. `descent_speed`
+  is a descent's own speed, for `vertical_speed/0`.
   """
   @spec legs(map(), non_neg_integer()) :: [leg()]
   def legs(%{splines: [spline], let_off: %{ms: ms}, pad: pad}, hold_ms) do
@@ -258,7 +265,8 @@ defmodule BezgelorProtocol.TaxiFlight do
         finish,
         dest,
         :down,
-        arrival || heading(Enum.reverse(last.points), :backward)
+        arrival || heading(Enum.reverse(last.points), :backward),
+        flight[:descent_speed] || vertical_speed()
       )
 
     hops =
@@ -274,7 +282,7 @@ defmodule BezgelorProtocol.TaxiFlight do
          hops ++ [descent && %{descent | landing: true}])
       |> Enum.reject(&is_nil/1)
 
-    if arrival && is_nil(descent),
+    if arrival && is_nil(descent) && !flight[:taken_in_air],
       do: List.update_at(legs, -1, &Map.put(&1, :turn, arrival)),
       else: legs
   end
@@ -341,6 +349,21 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   def leg_position(%{kind: :path, points: points, speed: speed}, elapsed),
     do: along(points, max(elapsed, 0) / 1000 * speed)
+
+  @doc """
+  The rider's place now, for the zone and the session: it is told once a second, up to 55 m behind on a fast flight, and what
+  the rider does on the way (a rocket at a ship near the end of its range) is judged from there.
+  """
+  @spec place_now(map()) :: map()
+  def place_now(state) do
+    case state.session_data[:taxi_flight] do
+      %{legs: [leg | _], leg_started: started} = taxi ->
+        move_to(state, taxi, leg_position(leg, now() - started), nil)
+
+      _ ->
+        state
+    end
+  end
 
   @doc "Handle a flight timer message. Returns packets for the client and the new state."
   @spec handle({:taxi_flight, reference(), atom() | {:line, non_neg_integer()}}, map()) ::
@@ -639,7 +662,13 @@ defmodule BezgelorProtocol.TaxiFlight do
 
   # A climb (:up: straight up, then across) or a descent (:down: across, then
   # straight down) from `from` to `to`, facing `rotation`. nil when too short.
-  defp vertical_path({fx, fy, fz} = from, {tx, ty, tz} = to, order, rotation) do
+  defp vertical_path(
+         {fx, fy, fz} = from,
+         {tx, ty, tz} = to,
+         order,
+         rotation,
+         speed \\ vertical_speed()
+       ) do
     corner =
       case order do
         :up -> {fx, ty, fz}
@@ -649,7 +678,7 @@ defmodule BezgelorProtocol.TaxiFlight do
     corner =
       if horizontal(from, to) > @min_leg and abs(ty - fy) > @min_leg, do: [corner], else: []
 
-    path([from] ++ corner ++ [to], vertical_speed(), rotation)
+    path([from] ++ corner ++ [to], speed, rotation)
   end
 
   # Between two hops: straight from one spline's end to the next one's start,

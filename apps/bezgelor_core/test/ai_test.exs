@@ -80,6 +80,14 @@ defmodule BezgelorCore.AITest do
       assert ai.combat_start_time != nil
     end
 
+    test "a fight that goes on keeps its start, the next one has its own" do
+      ai = %{make_ai(%{state: :combat}) | combat_start_time: 5}
+      assert AI.enter_combat(ai, 12345).combat_start_time == 5
+
+      ai = %{make_ai() | combat_start_time: 5}
+      assert AI.enter_combat(ai, 12345).combat_start_time != 5
+    end
+
     test "adds target to threat table" do
       ai = make_ai()
       ai = AI.enter_combat(ai, 12345)
@@ -157,6 +165,11 @@ defmodule BezgelorCore.AITest do
   end
 
   describe "respawn/1" do
+    test "a unit made before the field for units under way existed is idle again" do
+      old = AI.new({0.0, 0.0, 0.0}) |> Map.delete(:patrol_always)
+      assert %{state: :idle, movement_start_time: nil} = AI.respawn(old)
+    end
+
     test "returns to idle from dead" do
       ai = make_ai(%{state: :dead})
       ai = AI.respawn(ai)

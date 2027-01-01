@@ -166,16 +166,19 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
       # (the run's limit, 18 s at this pace, is held: a slow machine does not end it; its 3 s between waves are not)
       hold_timers(zone, script_id(zone, "PathHoldout"), 4_000)
 
-      # (nobody is killed: the clock brings the waves, and the ones before are still there)
-      for i <- 0..3, do: assert(next_wave() == {@event, i})
+      # (nobody is killed: the clock brings the waves, and the ones before are still there. The flashes are counted as the
+      # player gets them: the zone's record of script actions holds the last 100 of all its scripts, and on a slow
+      # machine the others' push the first flashes out of it)
+      waves = for i <- 0..3, do: packets_to_wave(i)
       living(zone, List.flatten(@waves))
-
-      flashed = fn -> for {_, {:apply_aura, unit, @flash}} <- actions(zone), do: unit end
-      assert eventually(fn -> length(flashed.()) == 9 end, @patience), inspect(flashed.())
+      flashed = waves |> List.flatten() |> Enum.flat_map(&flash/1)
+      flashed = flashed ++ more_flashes(9 - length(flashed), System.monotonic_time(:millisecond) + @patience)
       Process.sleep(200)
+      flashed = flashed ++ Enum.flat_map(packets_so_far(zone, guid), &flash/1)
 
-      kinds = for unit <- flashed.(), do: Instance.get_creature(zone, unit).entity.creature_id
-      assert length(Enum.uniq(flashed.())) == 9
+      assert length(flashed) == 9, inspect(flashed)
+      assert length(Enum.uniq(flashed)) == 9
+      kinds = for unit <- flashed, do: Instance.get_creature(zone, unit).entity.creature_id
       assert Enum.frequencies(kinds) == %{@probe => 7, @executioner => 1, @defender => 1}
     end
 
@@ -282,11 +285,58 @@ defmodule BezgelorWorld.Quest.HeresyCubedTest do
   defp objectives(id, quest),
     do: Enum.find_value(MemoryStore.load(id), &(&1.id == quest && &1.objectives))
 
-  defp next_wave do
-    r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, @patience))
+  defp next_wave, do: wave(await_packet(:server_path_soldier_hold_out_next_wave, @patience))
+
+  defp wave(data) do
+    r = PacketReader.new(data)
     {:ok, event, r} = PacketReader.read_bits(r, 14)
     {:ok, wave, _} = PacketReader.read_bits(r, 32)
     {event, wave}
+  end
+
+  # Every packet up to the call of the next wave, which must be wave `i`.
+  defp packets_to_wave(i) do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+
+        if op == :server_path_soldier_hold_out_next_wave do
+          assert wave(data) == {@event, i}
+          []
+        else
+          [{op, data} | packets_to_wave(i)]
+        end
+    after
+      @patience -> flunk("wave #{i} was not called")
+    end
+  end
+
+  # Up to `n` more flashes, until `deadline`.
+  defp more_flashes(n, _deadline) when n <= 0, do: []
+
+  defp more_flashes(n, deadline) do
+    receive do
+      {:sent, op, data, verdict} ->
+        assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
+        units = flash({op, data})
+        units ++ more_flashes(n - length(units), deadline)
+    after
+      max(deadline - System.monotonic_time(:millisecond), 0) -> []
+    end
+  end
+
+  # Who comes in the flash by this packet: `[unit]` or `[]`.
+  defp flash({:server_spell_start, data}), do: for({@flash, unit} <- [spell_start(data)], do: unit)
+  defp flash(_packet), do: []
+
+  # ServerSpellStart: the cast's id, its spell with root and parent (18 bits each), and who casts it.
+  defp spell_start(data) do
+    {:ok, _cast, r} = PacketReader.read_uint32(PacketReader.new(data))
+    {:ok, spell, r} = PacketReader.read_bits(r, 18)
+    {:ok, _root, r} = PacketReader.read_bits(r, 18)
+    {:ok, _parent, r} = PacketReader.read_bits(r, 18)
+    {:ok, caster, _} = PacketReader.read_uint32(r)
+    {spell, caster}
   end
 
   defp ending do

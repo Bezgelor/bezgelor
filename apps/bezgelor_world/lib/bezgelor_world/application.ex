@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.GodMode.init()
     # The day's wishes at the housing Wishing Wells (Housing.Wishes).
     BezgelorWorld.Housing.Wishes.init()
+    # The commodity exchange's short price memory (Marketplace.PriceMemory).
+    BezgelorWorld.Marketplace.PriceMemory.init()
 
     # Realm-wide processes; each zone instance owns its own players and creatures.
     base_children = [
@@ -96,6 +98,8 @@ defmodule BezgelorWorld.Application do
       BezgelorWorld.Trade.GroupWindow,
       # Ends commodity orders and auctions whose time is up (everything it ends is in the database)
       BezgelorWorld.Marketplace.Sweeper,
+      # The new quest day at 10:00 UTC for the players who are online (ServerQuestPeriodicReset)
+      BezgelorWorld.Quest.DayReset,
       # Recent loot hand-outs for the portal (an ETS window the zones write to)
       BezgelorWorld.Loot.DropLog,
       # Per-player progression (achievements, titles, reputation): trackers are

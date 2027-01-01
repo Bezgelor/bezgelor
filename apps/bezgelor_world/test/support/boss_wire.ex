@@ -7,6 +7,7 @@ defmodule BezgelorWorld.BossWire do
   * `casts/2`: ServerSpellStart of a set of casters, decoded (`spell4_id`, `caster_id`, `telegraphs`).
   * `hits/2`: the damage a client was shown from a caster in the set: `{caster, target, spell4, amount}`.
   * `strikes/2`: the same with the deflect entries (type 17, amount 0): the hits that landed and the ones avoided.
+  * `attack_until_hit/5`: a client attacks until it is shown a hit; after a deflected attack it attacks again.
   * `created/1`: the creature ids of the units a client was shown (ServerEntityCreate of a creature).
 
   The fights run at the data's own timings (an ability's `first_ms` and `every_ms`); nothing is sped up. The
@@ -111,6 +112,56 @@ defmodule BezgelorWorld.BossWire do
           do: hit
 
     hits(packets, casters) ++ deflects
+  end
+
+  @doc """
+  Attack `target` as `attacker` until the client is shown a hit on it. `attack` sends the n-th attack (from 1).
+
+  Each unit deflects 5% of the attacks on it at base, and an attack avoided is shown as a deflect entry and not as
+  a hit. So after a deflect the client attacks again, 2 s after the last attack, as a player does. By then the target
+  fights back, so one of these later attacks may be refused (ServerSpellCastResult, for example during a stun): it is
+  repeated too. The first attack must not be refused, and an attack the client gets no answer to is never repeated:
+  those are the failures this waits for. Nor is a fourth deflect without a hit taken for bad luck: at 5% each, four
+  in a row are 6 in a million.
+  """
+  def attack_until_hit(client, attacker, target, timeout, attack) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+    send_attack(client, {attacker, target}, deadline, attack, 1)
+  end
+
+  defp send_attack(client, pair, deadline, attack, n) do
+    before = answers(client, pair)
+    await_hit(attack.(client, n), pair, deadline, attack, {n, before, System.monotonic_time(:millisecond)})
+  end
+
+  defp await_hit(client, {_, target} = pair, deadline, attack, {n, before, sent} = last) do
+    now = System.monotonic_time(:millisecond)
+    {deflected, refused} = answers(client, pair)
+
+    cond do
+      Enum.any?(hits(client.inbox), &match?({_, ^target, _, _}, &1)) ->
+        client
+
+      now > deadline or deflected >= 4 ->
+        flunk("the client was shown no hit on #{target} (attacks: #{n}, deflected: #{deflected}, refused: #{refused})")
+
+      now - sent >= 2_000 and again?(before, {deflected, refused}) ->
+        send_attack(client, pair, deadline, attack, n + 1)
+
+      true ->
+        {client, _} = TestClient.collect(client, 250)
+        await_hit(client, pair, deadline, attack, last)
+    end
+  end
+
+  # The last attack was deflected, or it was refused after an earlier one was deflected.
+  defp again?({deflected, refused}, {deflected_now, refused_now}),
+    do: deflected_now > deflected or (deflected > 0 and refused_now > refused)
+
+  # How many attacks of `attacker` on `target` the client was shown as deflected, and how many casts as refused.
+  defp answers(client, {attacker, target}) do
+    {Enum.count(strikes(client.inbox, attacker), &match?({_, ^target, _, 0}, &1)),
+     Enum.count(client.inbox, &match?({:server_spell_cast_result, _}, &1))}
   end
 
   # A CombatLogDamage entry: six uint32 amounts (the first the damage after mitigation), 14 bits of flags and

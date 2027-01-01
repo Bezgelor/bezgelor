@@ -83,6 +83,39 @@ defmodule BezgelorWorld.Quest.BonfireEffigiesTest do
       Process.sleep(2_000)
       assert objectives(id) == [1]
     end
+
+    @tag timeout: 300_000
+    test "fifteen throws, one at each effigy, do the quest", %{id: id, zone: zone} do
+      [{x, y, z} | _] = spots = effigy_spots()
+      guid = enter(zone, connection(), id: id, position: {x + 3.0, y, z}, character: [level: 15])
+
+      spots
+      |> Enum.with_index(1)
+      |> Enum.reduce_while(0, fn {{x, y, z}, n}, _ ->
+        [before] = objectives(id)
+        Instance.player_moved(zone, guid, {x + 3.0, y, z}, nil)
+        Instance.info(zone)
+
+        # Thrown until it counts: the torch has a cooldown of 5 s.
+        assert eventually(
+                 fn ->
+                   request = %{spell4_id: @torch, target_id: 0, client_cast_id: n}
+                   Instance.cast_objective_ability(zone, guid, request)
+                   Instance.info(zone)
+                   objectives(id) != [before]
+                 end,
+                 10_000
+               ),
+               "a torch thrown at the effigy at #{inspect({x, y, z})} did not count"
+
+        assert objectives(id) == [before + 1]
+        if before + 1 == 15, do: {:halt, 15}, else: {:cont, before + 1}
+      end)
+
+      assert objectives(id) == [15]
+      assert state(id) == 2
+      assert script_errors(zone) == []
+    end
   end
 
   # A cold start of Celestion can outlast the helper's wait on a loaded machine: try again.
@@ -94,14 +127,19 @@ defmodule BezgelorWorld.Quest.BonfireEffigiesTest do
   end
 
   # The captured effigy nearest to where report 1920 stood.
-  defp effigy_spot do
+  defp effigy_spot, do: hd(effigy_spots())
+
+  # The captured effigies, the nearest to there first.
+  defp effigy_spots do
     BezgelorData.Store.get_creature_spawns(51)
     |> then(fn {:ok, data} -> data.creature_spawns end)
     |> Enum.filter(&(&1.creature_id == @effigy))
     |> Enum.map(fn %{position: [x, y, z]} -> {x, y, z} end)
-    |> Enum.min_by(fn {x, _, z} -> (x - 3690.7) ** 2 + (z + 1759.2) ** 2 end)
+    |> Enum.sort_by(fn {x, _, z} -> (x - 3690.7) ** 2 + (z + 1759.2) ** 2 end)
   end
 
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, 9588]) || %{})[:objectives]
+
+  defp state(id), do: id |> MemoryStore.dump() |> get_in([:quests, 9588, :state])
 end

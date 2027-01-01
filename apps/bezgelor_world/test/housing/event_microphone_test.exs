@@ -10,10 +10,11 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
   import BezgelorWorld.TestHelpers, only: [wait_until: 2]
   import ExUnit.CaptureLog, only: [capture_log: 1]
 
-  alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorCore.{Entity, EntityClock, EntityId}
   alias BezgelorDb.Housing, as: Db
-  alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.{Housing, Instances, LiveEvents}
+  alias BezgelorProtocol.{CreatureView, PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
+  alias BezgelorWorld.{CreatureViewers, Housing, Instances, LiveEvents}
   alias BezgelorWorld.Quest.{MemoryStore, ResidenceSteps}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
@@ -67,7 +68,7 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
     # The pad is a prop: a client told to set the unit down on the ground looks for the terrain under it.
     assert creature.spawn_def.keep_height
 
-    # No decor draws it, so it has the microphone's own display, not the unseen one of a placed decor's unit.
+    # The landing pad and a placed microphone use the same display.
     assert creature.spawn_def.display_info == 27_637
   end
 
@@ -139,7 +140,7 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
       ours = microphone!(key)
       assert ours != placed
       assert_in_delta away(place(key, placed), world), 0.0, 0.01
-      assert Instance.get_creature(key, placed).spawn_def.display_info == 21_780
+      assert Instance.get_creature(key, placed).spawn_def.display_info == 27_637
 
       for {first, second} <- [{ours, placed}, {placed, ours}] do
         give(ctx.guest, @exile)
@@ -169,6 +170,137 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
       # The owner's microphone is all the home has stored.
       assert [%{decor_info_id: 2_464}] = Db.load(ctx.rid).decor
     end
+  end
+
+  test "a visitor gets the placed unit and the owner can move it without saving the hidden size",
+       ctx do
+    plot = 0x7FFF_FFFF
+    decor = placed_microphone(plot, {23.5, 0.29, 39.85})
+    {:ok, [%{id: id}]} = Db.insert_decor(ctx.rid, [%{decor | scale: 2.0}])
+    key = {world, instance} = home(ctx.rid)
+    owner = forwarder(:owner)
+    visitor = forwarder(:visitor)
+    host = join(key, ctx.host, owner)
+    give(ctx.guest, @dominion)
+    join(key, ctx.guest, visitor)
+    original = attached(:visitor, ctx.rid, id)
+    assert attached(:owner, ctx.rid, id) == original
+
+    # Both connections already know the old unit. Neither player moves during either edit.
+    for pid <- [owner, visitor], do: CreatureViewers.add(original, pid)
+    on_exit(fn -> Enum.each([owner, visitor], &CreatureViewers.remove_all/1) end)
+
+    session = %{world_id: world, instance_id: instance, entity_guid: host}
+    Housing.zone_request(session, {:edit_mode, true})
+
+    move = %{
+      residence: {1, ctx.rid},
+      id: id,
+      decor_type: 4,
+      decor_info_id: 2464,
+      hook_index: 0,
+      plot_index: plot,
+      parent_id: 0,
+      colour_shift: 0,
+      scale: 0.009999999776482582,
+      position: {25.0, 0.29, 39.85},
+      rotation: {0.0, 0.0, 0.0, 1.0}
+    }
+
+    Housing.zone_request(session, {:decor_update, 1, [move]})
+    moved = replacement(key, ctx.rid, id, original)
+    assert [%{id: ^id, scale: 2.0, x: 25.0}] = Db.load(ctx.rid).decor
+    assert %{display_info: 27_637, scale: scale} = Instance.get_creature(key, moved).spawn_def
+    assert_in_delta scale, 0.666, 0.000001
+
+    Housing.zone_request(session, {:decor_update, 1, [%{move | scale: 1.0}]})
+    resized = replacement(key, ctx.rid, id, moved)
+    assert [%{id: ^id, scale: 1.0}] = Db.load(ctx.rid).decor
+
+    # A new visitor without the quest sees only the placed microphone, at its new size.
+    {_, late} = account_with_character()
+    at = place(key, resized)
+    guid = join(key, late, forwarder(:late), at)
+    assert attached(:late, ctx.rid, id) == resized
+
+    try do
+      start = EntityClock.now()
+
+      {packets, view} =
+        CreatureView.enter_world(%{entity_guid: guid, instance_id: instance}, world, at)
+
+      finish = EntityClock.now()
+
+      microphones =
+        for unit <- view.visible_creatures,
+            Instance.get_creature(key, unit).entity.creature_id == @mic,
+            do: unit
+
+      assert microphones == [resized]
+      creature = Instance.get_creature(key, resized)
+      assert_in_delta creature.spawn_def.scale, 0.333, 0.000001
+
+      creates =
+        for {:server_entity_create, <<^resized::little-32, _::bits>> = bytes} <- packets,
+            do: bytes
+
+      assert [bytes] = creates
+      assert_create(bytes, creature, start, finish)
+    after
+      CreatureView.clear(%{})
+    end
+  end
+
+  # A fresh encoding can be a millisecond later. Check the actual movement time against
+  # the entry interval, then use it to compare the entire NonPlayer create, including SetScale.
+  defp assert_create(bytes, creature, start, finish) do
+    packet = ServerEntityCreate.from_creature(creature)
+    # Guid, type, creature id, checklist, flags, stat count. A data stat has one extra word.
+    header = 32 + 6 + 18 + 8 + 8 + 5
+    stats = Enum.sum(for {_, type, _} <- packet.stats, do: if(type == 2, do: 71, else: 39))
+    {:ok, _, reader} = PacketReader.read_bits(PacketReader.new(bytes), header + stats)
+    {:ok, time, _} = PacketReader.read_bits(reader, 32)
+    assert Bitwise.band(time - start, 0xFFFF_FFFF) <= Bitwise.band(finish - start, 0xFFFF_FFFF)
+    {:ok, writer} = ServerEntityCreate.write(%{packet | time: time}, PacketWriter.new())
+    assert bytes == PacketWriter.to_binary(writer)
+  end
+
+  defp replacement(key, residence, decor, old) do
+    # Read back the result of the edit from the zone before checking both connections.
+    assert Instance.get_creature(key, old) == nil
+    new = attached(:owner, residence, decor)
+    assert attached(:visitor, residence, decor) == new
+    refute old == new
+
+    # The same connection forwards the destroy and create before the attachment.
+    for who <- [:owner, :visitor] do
+      assert_received {^who, :server_entity_destroy, <<^old::little-32, _::bits>>}
+    end
+
+    missing =
+      for who <- [:owner, :visitor],
+          not received_create?(who, new),
+          do: who
+
+    assert missing == [], "missing ServerEntityCreate for stationary players #{inspect(missing)}"
+    new
+  end
+
+  defp received_create?(who, unit) do
+    receive do
+      {^who, :server_entity_create, <<^unit::little-32, _::bits>>} -> true
+    after
+      0 -> false
+    end
+  end
+
+  defp attached(who, residence, decor) do
+    assert_receive {^who, :server_housing_attach_unit_to_decor_item, data}, 2_000
+    {:ok, _realm, r} = PacketReader.read_bits(PacketReader.new(data), 14)
+    {:ok, ^residence, r} = PacketReader.read_bits(r, 64)
+    {:ok, ^decor, r} = PacketReader.read_bits(r, 64)
+    {:ok, guid, _} = PacketReader.read_bits(r, 32)
+    guid
   end
 
   test "nothing of it is stored and it is no decor of the home", ctx do

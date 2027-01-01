@@ -5,7 +5,7 @@ defmodule BezgelorWorld.StartUp do
   The quest giver and target group lookups (`BezgelorWorld.Quest.Relations`, which scan every
   Creature2 row), the pass-through units, the objective and faction tables and the quests of live
   events are read by every zone as it loads. The first player needs challenges and step forms on entry
-  and quest tags on the first activation. Left to the zones, each builds them for itself, and the peak is
+  and quest tags and scan steps on the first activation. Left to the zones, each builds them for itself, and the peak is
   several times the memory of building them once. `run/3` builds each of them once, one after the other,
   and then starts the zones.
 
@@ -31,8 +31,10 @@ defmodule BezgelorWorld.StartUp do
     {:challenge, &BezgelorWorld.Challenge.warm/0},
     # The same call asks for the quest step forms (every Spell4Effect row).
     {:step_forms, &BezgelorWorld.Quest.StepForms.rules/0},
-    # Boarding a vehicle also activates a unit. Reading every creature there holds up the ride timer.
-    {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0}
+    # Boarding a vehicle also activates a unit. Reading every creature there holds up the ride timer: for the quest
+    # tags, and to ask whether a quest step scans the unit.
+    {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
+    {:scan_steps, &BezgelorWorld.Quest.ScanSteps.all/0}
   ]
 
   # Built only with `config :bezgelor_world, warmup: true` (they were steps of `BezgelorWorld.Warmup`).

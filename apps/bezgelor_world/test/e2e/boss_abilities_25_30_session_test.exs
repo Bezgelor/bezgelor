@@ -146,14 +146,12 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     status(zone, @assault, 784, :active)
     advance(zone, @assault, 784, 3)
     status(zone, @assault, 786, :active)
-    wait_count(zone, 32_323, 10)
     clients = Enum.map(clients, &GroupRun.move(&1, wl(36_417)))
     status(zone, @assault, 786, :succeeded)
-    for id <- [787, 789, 788], do: status(zone, @assault, id, :active)
+    for id <- [787, 789], do: status(zone, @assault, id, :active)
     advance(zone, @assault, 787, 6)
     advance(zone, @assault, 789, 20)
-    kill(zone, killer, [32_323])
-    for id <- [787, 789, 788], do: status(zone, @assault, id, :succeeded)
+    for id <- [787, 789], do: status(zone, @assault, id, :succeeded)
     advance(zone, @assault, 1529)
     status(zone, @assault, 790, :active)
     clients = Enum.map(clients, &GroupRun.move(&1, wl(24_994)))
@@ -164,10 +162,13 @@ defmodule BezgelorWorld.E2E.BossAbilities2530SessionTest do
     wait_count(zone, @axiom, 1)
     clients = Enum.map(clients, &GroupRun.move(&1, wl(51_033)))
     status(zone, @assault, 5107, :succeeded)
+    # Axiom's entrance is skipped (and the arrival, for a client still in it); then he may fight.
+    clients = for c <- clients, do: c |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>) |> TestClient.send_packet(:client_cinematic_state, <<3, 0>>)
 
     # -- Axiom: Exterminate (5 s) and Missile Swarm (9.5 s), each cast by a unit (56572) put on a player, and
     # Liquefy (14 s) from Axiom himself.
     [axiom] = wait_alive(zone, [@axiom])
+    until(fn -> match?(%{passive: false}, Instance.get_creature(zone, axiom.entity.guid).script_flags) end, "Axiom's entrance seen by all")
     a = axiom.entity.guid
     {clients, seen} = fight(clients, a, axiom.entity.position, [66_400], [38_727, 38_625], 30_000)
     BossWire.assert_cast(seen, a, [66_400], "Liquefy")

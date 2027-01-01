@@ -85,6 +85,15 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
     |> elem(0)
   end
 
+  test "a creature's own XpMultiplier replaces its rank's" do
+    # Dominion Ultrabot: a Superior with 0.4 of its own.
+    assert_in_delta KillCredit.weight(12_526), 0.4, 1.0e-6
+    # 0.4 / 1.35.
+    assert KillCredit.permille(%{count: 5}, 12_526) == 297
+    # Target Practice: 0 of its own, so a kill counts as 1/count.
+    assert KillCredit.permille(%{count: 5}, 50_868) == nil
+  end
+
   describe "Burn It Down (retail observation)" do
     test "the objective is a dynamic KillTargetGroups step of count 6 that the Front Gunner advances" do
       {:ok, info} = Info.get(@burn_it_down)
@@ -102,6 +111,12 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       assert KillCredit.permille(objective, @front_gunner) == 618
       assert kill_on(@burn_it_down, 7823, [@front_gunner, @front_gunner]) == [618, 1000]
     end
+  end
+
+  test "a creature without a rank (difficulty 0) counts as one of the count" do
+    # The Shatterforce Outpost Settler Depot 23051, for the count of 12 of Purging the Truth(bound).
+    assert KillCredit.weight(23_051) == 0.0
+    assert kill_on(5397, 7941, [23_051]) == [83]
   end
 
   describe "Skywatch Must Hold (retail observation)" do

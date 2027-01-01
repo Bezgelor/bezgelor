@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
 
   alias BezgelorData.Instances, as: Data
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.{Instances, Teleporters}
+  alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.PortalPads
@@ -218,11 +218,11 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
   # {name, unit, where it stands, the prop it stands in place of, where it leads}
   @doors [
     {"the door in Illium into the Reception", 62_188, {-3458.51, -879.92, -1054.02}, 5_703_882,
-     45_974},
+     45_956},
     {"the Reception's door back to Illium", 62_189, {-3156.05, -1037.31, -1760.54},
      10_801_848_488_483, 45_976},
     {"the Reception's elevator to the Enigma Chamber", 62_186, {-3153.83, -1034.37, -1781.57},
-     11_025_186_787_875, 45_975},
+     11_025_186_787_875, 46_291},
     {"the Enigma Chamber's elevator back to the Reception", 62_187, {-3253.91, -1026.5, -1791.01},
      4_608_505_647_653, 46_040}
   ]
@@ -246,8 +246,23 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
 
   test "each landing is a short walk from the next way on" do
     # Reception: the arrival, the elevator, and the elevator's return; the chamber: the elevator and the teleporter.
-    assert distance(marker(45_974), {-3153.83, -1034.37, -1781.57}) < 25
+    assert distance(marker(45_956), {-3153.83, -1034.37, -1781.57}) < 25
     assert distance(marker(46_040), {-3156.05, -1037.31, -1760.54}) < 20
-    assert distance(marker(45_975), marker(46_038)) < 65
+    assert distance(marker(46_291), marker(46_038)) < 65
+  end
+
+  # Reports 3668 and 4171: the door in Illium set the player down outside the Reception, in front of its shut door, and
+  # the floor there ends 17 m behind them. Both rooms lie towards -z from their doors, and the client's exit markers of
+  # the two zones (45974, 45975) stand on the other side.
+  test "each landing under Illium is inside its room, on the far side of the door from the void" do
+    for {entrance, door} <- [
+          {62_188, {-3156.05, -1037.31, -1760.54}},
+          {62_186, {-3253.91, -1026.5, -1791.01}}
+        ] do
+      {_, _, z} = at = ObjectiveTeleports.exit_unit(entrance, nil).to.position
+      {_, _, door_z} = door
+      assert z < door_z - 1, "#{entrance} lands at #{inspect(at)}, not inside the room"
+      assert distance(at, door) < 10
+    end
   end
 end

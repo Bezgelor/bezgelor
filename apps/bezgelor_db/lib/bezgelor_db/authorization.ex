@@ -287,7 +287,39 @@ defmodule BezgelorDb.Authorization do
   def delete_role(%Role{protected: true}), do: {:error, :protected}
 
   def delete_role(role) do
-    Repo.delete(role)
+    holders = role_account_ids(role)
+
+    with {:ok, deleted} <- Repo.delete(role) do
+      # The assignments went with the role: for each account it is a role removed.
+      Enum.each(holders, &role_removed(&1, 1))
+      {:ok, deleted}
+    end
+  end
+
+  @doc "The accounts `role` is assigned to (on any realm), each once."
+  @spec role_account_ids(Role.t()) :: [integer()]
+  def role_account_ids(%Role{id: id}) do
+    Repo.all(
+      from(ar in AccountRole, where: ar.role_id == ^id, distinct: true, select: ar.account_id)
+    )
+  end
+
+  @doc """
+  Say that `role` lost a permission: `[:bezgelor, :account, :permissions_removed]` for each account
+  it is assigned to, so what stands on the account's permissions (its open admin pages,
+  `BezgelorPortal.SessionEnd`) reads them again. `set_role_permissions/2` and
+  `BezgelorDb.Authorization.Sync.apply_rules/1` call it.
+  """
+  @spec permissions_removed(Role.t()) :: :ok
+  def permissions_removed(%Role{} = role) do
+    for account_id <- role_account_ids(role) do
+      :telemetry.execute([:bezgelor, :account, :permissions_removed], %{count: 1}, %{
+        account_id: account_id,
+        role_id: role.id
+      })
+    end
+
+    :ok
   end
 
   @doc """
@@ -307,8 +339,11 @@ defmodule BezgelorDb.Authorization do
   def set_role_permissions(role, permission_ids) when is_list(permission_ids) do
     keys = Repo.all(from(p in Permission, where: p.id in ^permission_ids, select: p.key))
 
-    with :ok <- default_role_change(role.name, keys) do
-      replace_role_permissions(role, permission_ids)
+    with :ok <- default_role_change(role.name, keys),
+         had = stored_keys(role),
+         {:ok, role} <- replace_role_permissions(role, permission_ids) do
+      if had -- keys != [], do: permissions_removed(role)
+      {:ok, role}
     end
   end
 
@@ -441,9 +476,16 @@ defmodule BezgelorDb.Authorization do
       )
       |> Repo.delete_all()
 
-    # A live connection that stands on the role ends with it (Bot Link)
-    :telemetry.execute([:bezgelor, :account, :role_removed], %{count: count}, %{account_id: account.id})
+    role_removed(account.id, count)
     {:ok, count}
+  end
+
+  # A live connection that stands on the role ends with it (Bot Link), and the account's open
+  # website pages are disconnected (BezgelorPortal.SessionEnd).
+  defp role_removed(account_id, count) do
+    :telemetry.execute([:bezgelor, :account, :role_removed], %{count: count}, %{
+      account_id: account_id
+    })
   end
 
   @doc """

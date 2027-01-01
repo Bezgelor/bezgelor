@@ -1,16 +1,20 @@
 defmodule BezgelorWorld.Quest.DbStore do
   @moduledoc """
   `BezgelorWorld.Quest.Store` on the database (`BezgelorDb.Quests`,
-  `BezgelorDb.Characters`). Database errors are logged, not raised: they
-  must not take down the zone instance that owns the player.
+  `BezgelorDb.Characters`). A write's database errors are logged, not raised: they
+  must not take down the zone instance that owns the player. `load/1` raises when the
+  database does not answer (`BezgelorWorld.Zone.Stored`). When it answers and a quest's row
+  holds something this code cannot read, that quest alone comes back unread (`Quest.Store`),
+  and when the rows cannot be read at all, the whole log does.
 
   Quest progress and experience are written behind (`BezgelorDb.WriteBehind`,
   tags `:quests` and `:character`): the zone tells the client at once and the
   character's writer persists in order, retrying a failed write. A quest
   state and the experience are "latest value" writes (keys `{:quest, id}` and
   `:experience`), so a burst of kills writes the last value once. Inside a
-  turn-in's transaction (`Zone.PlayerQuests`, `:quest_tx`) every write is
-  synchronous, after the queued ones, so the transaction can roll it back.
+  turn-in's transaction (`Zone.PlayerQuests`, `:quest_tx`; it runs on the
+  character's writer, `Zone.PendingSaves`) every write is made at once, after
+  the queued ones, so the transaction can roll it back.
   `load/1` waits for the queued writes first (a zone change reloads the quest
   log from here).
   """
@@ -22,33 +26,39 @@ defmodule BezgelorWorld.Quest.DbStore do
   require Logger
 
   @db_states %{1 => :accepted, 2 => :complete, 4 => :failed, 5 => :mentioned, 7 => :ignored}
-  @states Map.new(@db_states, fn {k, v} -> {v, k} end)
+  @saved_states Map.new(@db_states, fn {k, v} -> {Atom.to_string(v), k} end)
 
   @doc "Writes can be undone together: a turn-in runs in one database transaction."
   def transactional?, do: true
 
   @impl true
   def load(character_id) do
-    WriteBehind.flush(character_id, [:quests])
+    WriteBehind.flush!(character_id, [:quests])
 
-    active =
-      for row <- Quests.get_active_quests(character_id) ++ inactive(character_id) do
-        progress = row.progress || %{}
+    try do
+      read(character_id)
+    rescue
+      error -> if away?(error), do: reraise(error, __STACKTRACE__), else: [unread(:all, error)]
+    end
+  end
 
-        entries = Enum.sort_by(progress["objectives"] || [], & &1["index"])
-        objectives = Enum.map(entries, &(&1["current"] || 0))
+  # PostgreSQL's own answers that it is stopping, starting or full; every other error of its is about the read.
+  @away [:admin_shutdown, :crash_shutdown, :cannot_connect_now, :too_many_connections, :query_canceled]
 
-        %{
-          id: row.quest_id,
-          state: Map.get(@states, row.state, 1),
-          flags: progress["state_flags"] || 0,
-          objectives: objectives,
-          reset: nil
-        }
-        |> put_used(progress["used_units"])
-        |> put_drawn(progress["drawn"])
-        |> put_checklist(entries)
-      end
+  defp away?(%DBConnection.ConnectionError{}), do: true
+  defp away?(%Postgrex.Error{postgres: %{code: code}}), do: code in @away
+  defp away?(_error), do: false
+
+  defp unread(id, error) do
+    reason = error |> Exception.message() |> String.split("\n", parts: 2) |> hd() |> String.slice(0, 200)
+    %{id: id, unread: reason}
+  end
+
+  defp read(character_id) do
+    saved = Enum.map(rows(character_id), &quest/1)
+    # What the history says of an unread quest is left out with it.
+    {unread, active} = Enum.split_with(saved, &is_map_key(&1, :unread))
+    left_out = MapSet.new(unread, & &1.id)
 
     # Taking a repeatable quest again keeps its history. Don't let the old completion
     # overwrite the new Accepted or Achieved attempt when QuestLog.new/1 indexes by id.
@@ -61,7 +71,9 @@ defmodule BezgelorWorld.Quest.DbStore do
           do: id
 
     completed =
-      for history <- Quests.get_history(character_id), history.quest_id not in retaken do
+      for history <- Quests.get_history(character_id),
+          history.quest_id not in retaken,
+          history.quest_id not in left_out do
         completed_at = history.last_completion || history.completed_at
 
         reset =
@@ -76,15 +88,41 @@ defmodule BezgelorWorld.Quest.DbStore do
         %{id: history.quest_id, state: 3, flags: 0, objectives: [], reset: reset}
       end
 
-    active ++ completed
-  rescue
-    error ->
-      Logger.error(
-        "Could not load quests for character #{character_id}: #{Exception.message(error)}"
-      )
-
-      []
+    unread ++ active ++ completed
   end
+
+  # The rows as they stand, without the schema: a state the schema does not know would fail the read of all of them.
+  defp rows(character_id) do
+    import Ecto.Query
+
+    BezgelorDb.Repo.all(
+      from q in "quests",
+        where: q.character_id == ^character_id,
+        select: %{quest_id: q.quest_id, state: q.state, progress: q.progress}
+    )
+  end
+
+  defp quest(row) do
+    progress = row.progress || %{}
+    entries = Enum.sort_by(progress["objectives"] || [], & &1["index"])
+
+    %{
+      id: row.quest_id,
+      state: Map.fetch!(@saved_states, row.state),
+      flags: whole(progress["state_flags"]),
+      objectives: Enum.map(entries, &whole(&1["current"])),
+      reset: nil
+    }
+    |> put_used(progress["used_units"])
+    |> put_drawn(progress["drawn"])
+    |> put_checklist(entries)
+  rescue
+    error -> unread(row.quest_id, error)
+  end
+
+  defp whole(nil), do: 0
+  defp whole(value) when is_integer(value), do: value
+  defp whole(value), do: raise(ArgumentError, "#{inspect(value, limit: 5, printable_limit: 40)} is no whole number")
 
   # `{objective_id, unit_key}` of the quest log: a unit key is a Creature2 id with the
   # spawn's position (`BezgelorWorld.Zone.Instance`, stable across sessions), a plain unit id
@@ -130,15 +168,6 @@ defmodule BezgelorWorld.Quest.DbStore do
       empty when map_size(empty) == 0 -> quest
       checklist -> Map.put(quest, :checklist, checklist)
     end
-  end
-
-  # Botched, Mentioned and Ignored quests.
-  defp inactive(character_id) do
-    import Ecto.Query
-
-    BezgelorDb.Schema.Quest
-    |> where([q], q.character_id == ^character_id and q.state in [:failed, :mentioned, :ignored])
-    |> BezgelorDb.Repo.all()
   end
 
   @impl true

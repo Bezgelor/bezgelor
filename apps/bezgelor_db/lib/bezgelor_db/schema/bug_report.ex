@@ -12,6 +12,8 @@ defmodule BezgelorDb.Schema.BugReport do
 
   `status` is the player-facing state: `received` (stored, not yet in the tracker), `filed` (a
   bead exists), then what staff decided: `confirmed`, `fixed`, `wont_fix`, `duplicate`, `closed`.
+  While it is open (`open_statuses/0`) the player may withdraw it: `withdrawn`, with `withdrawn_at` and
+  `withdrawn_from`, the status it had, for the undo (`BezgelorDb.BugReports.withdraw/3`).
 
   `realm_id` is the server instance it was filed on (docs/design/instances.md), set to this node's
   realm when a report is created; reports from before the column read as this node's (`realm_id/1`).
@@ -20,7 +22,8 @@ defmodule BezgelorDb.Schema.BugReport do
   import Ecto.Changeset
 
   @sources ~w(chat client_window field_kit field_kit_error client_crash)
-  @statuses ~w(received filed confirmed fixed wont_fix duplicate closed)
+  @statuses ~w(received filed confirmed fixed wont_fix duplicate closed withdrawn)
+  @open_statuses ~w(received filed confirmed)
   # The longest description the client's own window accepts (ErrorDialog.lua: > 500 disables the button).
   @max_description 500
 
@@ -53,6 +56,8 @@ defmodule BezgelorDb.Schema.BugReport do
     field :player_note, :string
     field :verdict_at, :utc_datetime_usec
     field :verdict_synced_at, :utc_datetime_usec
+    field :withdrawn_at, :utc_datetime_usec
+    field :withdrawn_from, :string
 
     timestamps(type: :utc_datetime_usec)
   end
@@ -76,6 +81,10 @@ defmodule BezgelorDb.Schema.BugReport do
   @spec client_account_id() :: 0
   def client_account_id, do: 0
   def statuses, do: @statuses
+
+  @doc "The statuses of a report still open: nobody has decided about it, and its player may withdraw it."
+  @spec open_statuses() :: [String.t()]
+  def open_statuses, do: @open_statuses
   def max_description, do: @max_description
   def verdicts, do: @verdicts
   def max_note, do: @max_note
@@ -89,6 +98,7 @@ defmodule BezgelorDb.Schema.BugReport do
   def status_text("wont_fix"), do: "closed, we will not change this"
   def status_text("duplicate"), do: "joined with a similar report"
   def status_text("closed"), do: "closed"
+  def status_text("withdrawn"), do: "withdrawn by you"
   def status_text(other), do: other
 
   def changeset(report, attrs) do

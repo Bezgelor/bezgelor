@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
 
       # No Evil from the Ether or Outpost M-13 boss is left to the default creature AI.
       for {_, e} <- bosses(), id <- Map.values(e["creature_id"]) do
-        assert [{Encounter, %{creature_id: ^id}}] = Registry.lookup(:creature, id), "creature #{id} unbound"
+        assert [{_module, %{creature_id: ^id}}] = Registry.lookup(:creature, id), "creature #{id} unbound"
       end
     end
 
@@ -129,7 +129,7 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
 
     test "the veteran creatures bind the same script" do
       for {id, name} <- [{71_288, "Security Chief Kondovich"}, {71_039, "Katja Zarkhov"}, {71_472, "Insane Crew Chief"}, {69_078, "Hive Queen"}] do
-        assert [{Encounter, %{name: ^name}}] = Registry.lookup(:creature, id)
+        assert [{_module, %{name: ^name}}] = Registry.lookup(:creature, id)
       end
     end
 
@@ -220,7 +220,7 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
   # 3.3 s is a guess (and 0.8 s after the 2.5 s cast), and the tests that look at the portal poll
   # for it, so on a loaded machine they could miss so narrow a window.
   defp spec(creature_id, opts \\ []) do
-    [{Encounter, spec}] = Registry.lookup(:creature, creature_id)
+    [{_module, spec}] = Registry.lookup(:creature, creature_id)
     first = Keyword.get(opts, :first, 150)
     every = Keyword.get(opts, :every, 1_500)
     keep = Keyword.get(opts, :abilities)
@@ -250,7 +250,9 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
   end
 
   defp boss_zone(creature_id, spec) do
-    start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [creature_id], Encounter, spec}])
+    # (the module that runs it: the runner, or the boss's own)
+    [{module, _spec}] = Registry.lookup(:creature, creature_id)
+    start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [creature_id], module, spec}])
   end
 
   # A boss at `boss_at` and a player (a sturdy one) at `player_at`; the pull is one point of damage.
@@ -365,6 +367,23 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       assert eventually(fn -> creatures_of(zone, @etheric_portal, {20.0, 0.0, 0.0}, 3.0) == [] end, 30_000)
     end
 
+    test "a level 50 (veteran) Katja's portal is level 50, not the document's normal 23 (issue #2956)" do
+      spec = spec(@katja, abilities: ["Etheric Burst"], every: 60_000, linger: 8_000)
+      zone = boss_zone(@katja, spec)
+      player = join(zone, position: {20.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, :spawn_boss, {@katja, {0.0, 0.0, 0.0}, 50, 218}})
+      pull({zone, player, boss_guid(zone, @katja, {0.0, 0.0, 0.0})})
+
+      portal =
+        eventually(
+          fn -> List.first(creatures_of(zone, @etheric_portal, {20.0, 0.0, 0.0}, 3.0)) end,
+          15_000
+        )
+
+      assert portal, "no portal: #{inspect(actions(zone) |> Enum.take(-6))}"
+      assert portal.entity.level == 50
+    end
+
     test "a player who steps out of the burst's telegraph is not hit" do
       spec = spec(@katja, abilities: ["Etheric Burst"], first: 150, every: 60_000, linger: 8_000)
       {zone, player, _guid} = fight(@katja, spec, {0.0, 0.0, 0.0}, {20.0, 0.0, 0.0}) |> pull()
@@ -467,7 +486,7 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       guid = boss_guid(zone, @kondovich, {0.0, 0.0, 0.0})
       {:ok, :damaged, _} = damage(zone, guid, near, 1)
 
-      assert_action(zone, {:cast, :self, 87_229, _}, 15_000)
+      assert_action(zone, {:cast, :self, 87_229, _, _}, 15_000)
       assert eventually(fn -> player_health(zone, near) < @sturdy end, 30_000), "the near player was not hit"
       assert player_health(zone, far) == @sturdy, "the far player is outside the telegraph"
       # (the whirlwind's telegraph reaches the player in ServerSpellStart; the packet comes through the
@@ -486,7 +505,7 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
         BezgelorWorld.Spell.Auras.spell_ids(auras)
       end
 
-      assert_action(zone, {:cast, :self, 87_229, _}, 15_000)
+      assert_action(zone, {:cast, :self, 87_229, _, _}, 15_000)
       assert eventually(fn -> 87_230 in held.() end, 3_000),
              "the whirlwind is an aura on him: #{inspect(held.())}"
 

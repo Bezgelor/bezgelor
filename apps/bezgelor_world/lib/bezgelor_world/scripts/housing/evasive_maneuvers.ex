@@ -63,6 +63,7 @@ defmodule BezgelorWorld.Scripts.Housing.EvasiveManeuvers do
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Scripts.BossKit
+  alias BezgelorWorld.Scripts.Housing.Plot
 
   @challenge 974
   @limit 7
@@ -286,22 +287,26 @@ defmodule BezgelorWorld.Scripts.Housing.EvasiveManeuvers do
       Logger.debug("[Evasive] the console is used by #{player}: a sequence is under way")
       :ok
     else
-      now = Context.now(ctx)
-      t0 = now + lead_ms()
-
-      Logger.info(
-        "[Evasive] the training sequence begins for #{player}, its start in #{lead_ms()} ms"
-      )
-
-      timers =
-        for {{at, _step}, i} <- Enum.with_index(@timeline),
-            do: {:timer, {:step, i}, max(t0 + at - now, 0)}
-
-      {timers, %{s | run: %{t0: t0, by: player, players: %{}, out: MapSet.new()}}}
+      open(player, s, ctx)
     end
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  defp open(player, s, ctx) do
+    now = Context.now(ctx)
+    t0 = now + lead_ms()
+
+    Logger.info(
+      "[Evasive] the training sequence begins for #{player}, its start in #{lead_ms()} ms"
+    )
+
+    timers =
+      for {{at, _step}, i} <- Enum.with_index(@timeline),
+          do: {:timer, {:step, i}, max(t0 + at - now, 0)}
+
+    {timers, %{s | run: %{t0: t0, by: player, players: %{}, out: MapSet.new()}}}
+  end
 
   @impl true
   def on_timer({:step, i}, _data, ctx) do
@@ -467,8 +472,34 @@ defmodule BezgelorWorld.Scripts.Housing.EvasiveManeuvers do
 
   def on_timer(_name, _data, _ctx), do: :ok
 
-  # A hazard's hits (`HazardCaster`): the players its RavelSignal 15625 reached.
+  # Started without the console (the client's Start or Retry, a share). A run begins with the training sequence, so one
+  # begins for the player, as by the console; one that others are in takes nobody else, and the player's run ends.
   @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, ctx) do
+    s = Context.state(ctx)
+
+    cond do
+      s.run == nil ->
+        open(player, s, ctx)
+
+      # (its countdown: the player is taken in at its start)
+      s.run.players == %{} ->
+        :ok
+
+      Enum.any?(s.run.players, fn {p, _hits} ->
+        p != player and Context.challenge(ctx, p, @challenge) != nil
+      end) ->
+        [{:challenge, player, :fail, @challenge}]
+
+      true ->
+        # (their own run, over since the last look)
+        {ended, s} = stop(s, ctx)
+        {timers, s} = open(player, s, ctx)
+        {ended ++ timers, s}
+    end
+  end
+
+  # A hazard's hits (`HazardCaster`): the players its RavelSignal 15625 reached.
   def on_signal(:ravel, %{signals: signals}, ctx) do
     s = Context.state(ctx)
     players = for {guid, @hit_signal} <- signals, do: guid
@@ -506,12 +537,20 @@ defmodule BezgelorWorld.Scripts.Housing.EvasiveManeuvers do
 
         Logger.info("[Evasive] the training sequence starts: #{inspect(players)}")
 
+        # (a run begun with the client's Start: its clock is ahead of the sequence)
+        early =
+          for p <- Context.players(ctx),
+              Plot.on?(ctx, p),
+              Context.challenge(ctx, p.guid, @challenge) != nil,
+              do: {:challenge, p.guid, :fail, @challenge}
+
         if players == [] do
-          stop(s, ctx)
+          {actions, s} = stop(s, ctx)
+          {early ++ actions, s}
         else
           starts = for p <- players, do: {:challenge, p, :start, @challenge}
           run = %{run | players: Map.new(players, &{&1, 0})}
-          {starts ++ [{:timer, :watch, watch_ms()}], %{s | run: run}}
+          {early ++ starts ++ [{:timer, :watch, watch_ms()}], %{s | run: run}}
         end
 
       _ ->

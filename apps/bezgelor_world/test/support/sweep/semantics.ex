@@ -128,7 +128,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
         :quest_script
 
-      BezgelorData.QuestHoldouts.holdout?(o.id) ->
+      BezgelorData.QuestHoldouts.about(o.id) != nil ->
         :quest_script
 
       o.type == @complete_event and
@@ -248,7 +248,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
 
   defp possible?(:activate, c) do
     not ObjectiveRules.inert_scenery?(c) or ObjectiveRules.pass_through_unit?(c) or
-      ObjectiveRules.touch_collectable?(c) or
+      ObjectiveRules.touch_collectable?(c) or ObjectiveRules.press_collectable?(c) or
       match?(%{activates: true}, BezgelorWorld.Zone.SpeedPads.record(c)) or
       match?({:ok, %{CreationTypeEnum: @harvest_node}}, Store.get_creature_full(c))
   end

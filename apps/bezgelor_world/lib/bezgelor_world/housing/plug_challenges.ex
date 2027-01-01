@@ -5,21 +5,22 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
 
   ## Which plug a challenge belongs to
 
-  Twenty-nine Challenge rows of WorldZone 1630 (Housing, the parent zone of every residence) belong
+  Thirty Challenge rows of WorldZone 1630 (Housing, the parent zone of every residence) belong
   to a plug, and the client tables say which (`plug/1`, `challenges/1`):
 
     * the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`) quotes the challenge's name:
       Prospector Plot, "Place this plug to attempt the "Gold Grab" challenge.";
     * else the plug's name is the challenge's `localizedTextIdLocation` (the two Trench
-      Battlefields: "Dominion Trench Battlefield", "Exile Trench Battlefield").
+      Battlefields: "Dominion Trench Battlefield", "Exile Trench Battlefield");
+    * else its units' rows do: The Price of Clean Energy is the Power Generator's (`@by_units`).
 
   Their `worldZoneIdRestriction` is the Housing zone, and the `triggerVolume2IdRestriction` that held
   them to their plot is a server table the client does not have. Read as a zone, every residence
   unlocked all of them, plug or not. Designed (docs/design/designed-values.md, "Housing plug
   challenges"): a plug's challenge is unlocked, started and kept on the plot holding the plug and
   nowhere else, the plot's WorldSocket rectangle with a margin of `margin/0` m (`area/1`,
-  `inside?/2`). A Housing challenge no plug names (The Price of Clean Energy, Eviction Day,
-  Exploding Jabbits) is unlocked nowhere: nothing in a residence could complete it.
+  `inside?/2`). A Housing challenge without a plug (Eviction Day, Exploding Jabbits) is unlocked
+  nowhere: nothing in a residence could complete it.
 
   The Ice Pond's area is less than its plot (`area/2`): a recording shows the challenge's
   area warning ("Return to the Ice Pond to complete the challenge.") on a player a few metres off
@@ -76,7 +77,8 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   invisible, on the cells' turret props. The Boxing Gym's P.A.P.P.I. stands by the bench at the ring's entrance, where a
   recording shows it; the Shade's Pyre's two invisible units on its first big ledge and by the skeleton at its top; the
   Zombie Playground's Shady Skull in the middle of the arena; Ice-Shaper on the open ground of his lair and his three
-  cyclones each on the far side of a pinnacle's throw (**guesses** all three).
+  cyclones each on the far side of a pinnacle's throw (**guesses** all three). The Power Generator's Controls,
+  invisible, stand on the cell's console of their model.
   `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
@@ -548,8 +550,18 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     # stations and the hazards: `BezgelorWorld.Scripts.Housing.SquirgRun`.
     3502 => [
       {75_266, {0.5, 0.1, 0.0}, :math.pi()}
+    ],
+    # Power Generator (plug 187, every facing): world 1920, 1x1. The generator with a roof 9.5 m up. The Temporal Waste
+    # Disposal Controls (67783), invisible, at the end of the cell's console by the generator's east side, whose model is
+    # theirs. The suit, the intake, the forks and the wasteoids: `BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy`.
+    1920 => [
+      {67_783, {11.7, 1.5, 2.2}, 0.0, %{display_info: @invisible_display}}
     ]
   }
+
+  # The Price of Clean Energy: no plug's text names it, but its units' Creature2 rows (67783 to 67795) say whose it is,
+  # "Housing Plug Challenge - Power Generator".
+  @by_units [{1114, 187}]
 
   @doc "WorldZone id of the Housing zone (1630)."
   def housing_zone, do: @housing_zone
@@ -571,6 +583,13 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   @doc "The plug a challenge belongs to, or nil."
   @spec plug(non_neg_integer()) :: non_neg_integer() | nil
   def plug(challenge_id), do: Map.get(index().plug, challenge_id)
+
+  @doc "Build the index now (it reads the plugs and the challenges whole), not in the first zone that asks."
+  @spec warm() :: :ok
+  def warm do
+    _ = index()
+    :ok
+  end
 
   @doc "The challenges of a plug (ids, ascending)."
   @spec challenges(non_neg_integer()) :: [non_neg_integer()]
@@ -610,6 +629,8 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
           plug = owner(plugs, name, text(c.localizedTextIdLocation)),
           plug != nil,
           do: {c.id, plug}
+
+    links = links ++ for({id, plug} <- @by_units, List.keymember?(plugs, plug, 0), do: {id, plug})
 
     %{
       plug: Map.new(links),

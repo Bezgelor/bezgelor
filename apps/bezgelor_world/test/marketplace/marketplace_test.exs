@@ -16,10 +16,11 @@ defmodule BezgelorWorld.MarketplaceTest do
   alias BezgelorDb.MarketLedger
   alias BezgelorDb.Repo
   alias BezgelorProtocol.Opcode
-  alias BezgelorWorld.Marketplace
+  alias BezgelorWorld.{MailFixtures, Marketplace, Runecrafting}
   alias BezgelorWorld.Marketplace.{Rules, Sweeper}
 
   alias BezgelorProtocol.Packets.World.{
+    NetworkItem,
     ServerAuctionBidResult,
     ServerAuctionCancelResult,
     ServerAuctionPostResult,
@@ -406,6 +407,100 @@ defmodule BezgelorWorld.MarketplaceTest do
       assert [%{total: 0}] = Marketplace.search(mctx(s), request.(%{filters: [{:rune_slot, 1, 1}]}))
       assert [%{total: 0}] = Marketplace.search(mctx(s), request.(%{filters: [{:buyout_max, 1_000}]}))
       assert [%{total: 3}] = Marketplace.search(mctx(s), request.(%{sort: :property, sort_property: 42}))
+    end
+  end
+
+  describe "a listed item's own state" do
+    defp list_item(s, item, buyout \\ 0) do
+      packets = Marketplace.post_auction(mctx(s), %{item_guid: item.id, min_bid: 500, buyout: buyout})
+      assert %{result: :ok, auction: auction} = result(packets, ServerAuctionPostResult)
+      assert bag_items(s) == []
+      auction
+    end
+
+    defp end_auction(id) do
+      a_minute_ago = DateTime.add(DateTime.utc_now(), -60, :second)
+      Repo.update_all(from(a in BezgelorDb.Schema.MarketAuction, where: a.id == ^id), set: [expires_at: a_minute_ago])
+      assert %{auctions: 1} = Marketplace.sweep()
+    end
+
+    # The item of the auction house's mail, taken into the bags.
+    defp take_from_mail(p) do
+      assert [%{id: mail_id}] = Enum.filter(BezgelorDb.Mail.list_inbox(p.character.id), &(&1.attachments != []))
+
+      BezgelorWorld.Mail.take_attachment(MailFixtures.ctx(p), %{mail_id: mail_id, index: 0, mailbox_unit_id: 99})
+      assert [taken] = bag_items(p)
+      taken
+    end
+
+    defp state_of(item), do: Map.take(item, Map.keys(crafted_state()))
+
+    test "a crafted item bought out arrives with its circuit, runes and imbuements", %{seller: s, buyer: b} do
+      %{auction_id: id, item_id: item_id} = list_item(s, give_crafted(s), 5_000)
+      assert %{result: :ok} = result(Marketplace.bid(mctx(b), %{item_id: item_id, auction_id: id, amount: 5_000}), ServerAuctionBidResult)
+      assert state_of(take_from_mail(b)) == crafted_state()
+    end
+
+    test "won at the end, it arrives with them too", %{seller: s, buyer: b} do
+      %{auction_id: id, item_id: item_id} = list_item(s, give_crafted(s))
+      assert %{result: :ok} = result(Marketplace.bid(mctx(b), %{item_id: item_id, auction_id: id, amount: 600}), ServerAuctionBidResult)
+      end_auction(id)
+      assert state_of(take_from_mail(b)) == crafted_state()
+    end
+
+    test "cancelled or unsold, it comes back with them", %{seller: s, buyer: other} do
+      %{auction_id: id, item_id: item_id} = list_item(s, give_crafted(s))
+      assert %{result: :ok} = result(Marketplace.cancel_auction(mctx(s), %{item_id: item_id, auction_id: id}), ServerAuctionCancelResult)
+      assert state_of(take_from_mail(s)) == crafted_state()
+
+      %{auction_id: unsold} = list_item(other, give_crafted(other))
+      end_auction(unsold)
+      assert state_of(take_from_mail(other)) == crafted_state()
+    end
+
+    # The slots of an item nobody engraved are drawn from its row's id, and the buyer's item is another row.
+    test "an item nobody engraved keeps the rune slots it was listed with", %{seller: s, buyer: b} do
+      item = give(s, 81_698, 1)
+      slots = Runecrafting.state(item, item.runes).slots
+      assert length(slots) == 4
+
+      %{auction_id: id, item_id: item_id} = list_item(s, item, 5_000)
+      Marketplace.bid(mctx(b), %{item_id: item_id, auction_id: id, amount: 5_000})
+      taken = take_from_mail(b)
+      assert Runecrafting.state(taken, taken.runes).slots == slots
+    end
+
+    # Item2 61610, a chest piece whose level belongs to the copy. A listing's `item_level` and `item_quality` are what a
+    # search goes by, so a copy without a level of its own must not come back with those.
+    test "an item with a level of its own keeps it, and one without gains none", %{seller: s, buyer: other} do
+      {:ok, own} = BezgelorData.ScaledItems.at_level(61_610, 65)
+      item = s |> give(61_610, 1) |> Ecto.Changeset.change(own) |> Repo.update!()
+      slots = Runecrafting.state(item, item.runes).slots
+
+      for {seller, listed, expected} <- [{s, item, own}, {other, give(other, 61_610, 1), Map.new(own, fn {k, _} -> {k, nil} end)}] do
+        %{auction_id: id, item_id: item_id} = list_item(seller, listed)
+        assert %{result: :ok} = result(Marketplace.cancel_auction(mctx(seller), %{item_id: item_id, auction_id: id}), ServerAuctionCancelResult)
+        taken = take_from_mail(seller)
+        assert Map.take(taken, Map.keys(own)) == expected
+        if expected == own, do: assert(Runecrafting.state(taken, taken.runes).slots == slots)
+      end
+    end
+
+    test "the listing shows the item as the bags do, to the seller and in a search", %{seller: s, buyer: b} do
+      item = give_crafted(s)
+      fields = [:random_circuit_data, :random_glyph_data, :core_item_id, :microchips]
+      shown = item |> NetworkItem.from_db() |> Map.take(fields)
+      assert %{core_item_id: 82_657} = shown
+
+      listed = list_item(s, item)
+      assert Map.take(listed, fields) == shown
+
+      assert [%ServerOwnedItemAuctions{auctions: [owned]}] = Marketplace.owned_auctions(mctx(s))
+      assert Map.take(owned, fields) == shown
+
+      search = %{family_id: 0, category_id: 0, type_id: 0, item_ids: [81_698], filters: [], reverse?: false, sort: :min_bid, sort_property: 0, page: 0}
+      assert [%ServerAuctionSearchResults{auctions: [found]}] = Marketplace.search(mctx(b), search)
+      assert Map.take(found, fields) == shown
     end
   end
 

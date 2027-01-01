@@ -1,7 +1,9 @@
 defmodule BezgelorWorld.Combat.RepairbotShieldBoostTest do
   @moduledoc """
   The Repairbot's Shield Boost against its tooltips. Every tier: "Command the Repairbot to return to
-  you" (texts 284889, 490474 to 490481). Displayed Tier 8 (text 491770): "Shield Boost grants a
+  you and restore ... shield to $(spell=35658.aoeTc) allies within $(spell=35658.aoeMax)m every
+  $(spell=35658.channelPulseMS)s for $(spell=35658.channelMaxMS)s" (texts 284889, 490474 to 490481:
+  5 allies, 10 m, 1 s, 4 s), a channel no client row casts. Displayed Tier 8 (text 491770): "Shield Boost grants a
   Defense: Technology and Magic Damage Taken reduced by $(eff=133445.data02pctSub)", a row of Spell4
   55919 (properties 160 and 161 times 0.83, 4 s, up to 5 allies within 10 m of the bot), which no
   client row casts.
@@ -11,13 +13,19 @@ defmodule BezgelorWorld.Combat.RepairbotShieldBoostTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Auras, DamageCalculator, PropertyModifiers}
+  alias BezgelorWorld.Spell.{Auras, DamageCalculator, DesignedLinks, PropertyModifiers}
   alias BezgelorWorld.Zone.Instance
 
   @pos {1000.0, 10.0, 1000.0}
   @repairbot 26_998
   @command 55_871
   @defense 55_919
+  # "Engineer - Pet - Repair Bot - Shield Boost", the channel that restores the shield (Spell4Base).
+  @boost_base 21_308
+  # "Shield Boost - Force Move", the bot's return.
+  @move_base 47_609
+  # The client's count for a 4 s channel with a pulse every 1 s (`Spell.CastMethod`): at 0, 1, 2, 3 and 4 s.
+  @pulses 5
   @health 1_000_000
   @technology 2
   @magic 3
@@ -120,6 +128,134 @@ defmodule BezgelorWorld.Combat.RepairbotShieldBoostTest do
     cast(zone, engineer, {:spell4, @command}, engineer)
     Process.sleep(500)
     refute defense?(zone, engineer)
+  end
+
+  describe "the shield it restores" do
+    test "the client's rows: each tier's channel, which no effect row casts" do
+      ids =
+        for tier <- 1..9 do
+          {:ok, spell} = Store.get_spell4_for_tier(@boost_base, tier)
+          assert %{channel_max_time: 4_000, channel_pulse_time: 1_000} = spell
+          assert Enum.any?(Store.get_spell4_effects(spell.id), &match?(%{effectType: 118}, &1))
+          spell.id
+        end
+
+      assert ids == [35_658, 55_872, 55_873 | Enum.to_list(55_876..55_881)]
+
+      refute Enum.any?(Store.list(:spell4_effects), fn row ->
+               (row[:effectType] == 26 and row[:dataBits00] in ids) or
+                 (row[:effectType] == 111 and row[:dataBits01] in ids)
+             end)
+
+      # The bot's move (Spell4Base 47609) casts the channel of its own tier, the Defense at the last.
+      for {id, tier} <- Enum.with_index(ids, 1) do
+        {:ok, move} = Store.get_spell4_for_tier(@move_base, tier)
+        assert DesignedLinks.after_move(move) == if(tier == 9, do: [@defense, id], else: [id])
+      end
+    end
+
+    for tier <- [1, 5, 9] do
+      test "tier index #{tier}: every 1 s for 4 s, to the 5 allies within 10 m of the returned bot",
+           %{zone: zone, engineer: engineer} do
+        # With the Engineer, the 5 the channel takes: the bot itself uses up none of them.
+        near = [engineer | for(id <- 2..5, do: ally(zone, id, ahead(@pos, 0.0, -1.5 * id)))]
+        far = ally(zone, 6, ahead(@pos, 0.0, 20.0))
+        bot = summon(zone, engineer, unquote(tier))
+        # Before its return the bot stands by the ally who is out of reach after it.
+        place(zone, bot, ahead(@pos, 0.0, 18.0))
+        Enum.each([far | near], &empty_shield(zone, &1))
+        own_buffs = if unquote(tier) >= 5, do: 1, else: 0
+        assert bot_buffs(zone, bot) == own_buffs
+        boost(zone, engineer, 0)
+
+        gains = shield_gains(zone, [far | near], 5_500)
+
+        for guid <- near do
+          assert length(gains[guid]) == @pulses, "#{guid}: #{inspect(gains[guid])}"
+          times = Enum.map(gains[guid], &elem(&1, 0))
+
+          for [a, b] <- Enum.chunk_every(times, 2, 1, :discard),
+              do: assert_in_delta(b - a, 1_000, 300)
+        end
+
+        assert gains[far] == [], "an ally 20 m from the Engineer was given shield"
+
+        # The last tier's channel casts the bot's Tier 4 buff on it again with each pulse (row 174643).
+        assert bot_buffs(zone, bot) == own_buffs, "the bot's own Shield Mitigation stacked"
+      end
+    end
+
+    test "is apart from the shield of the bot's swings, which only its owner has",
+         %{zone: zone, world_id: world_id, engineer: engineer} do
+      near = ally(zone, 2, ahead(@pos, 0.0, -6.0))
+      foe = foe(world_id, ahead(@pos, 0.0, 12.0))
+      summon(zone, engineer, 1)
+      Enum.each([engineer, near], &empty_shield(zone, &1))
+      Instance.set_target(zone, engineer, foe)
+
+      swings = shield_gains(zone, [engineer, near], 4_000)
+      assert [{_, swing} | _] = swings[engineer], "the bot's swings gave its owner no shield"
+      assert swings[near] == [], "the bot's swings gave an ally shield"
+
+      boost(zone, engineer, foe)
+      gains = shield_gains(zone, [engineer, near], 6_000)
+      assert length(gains[near]) == @pulses, inspect(gains[near])
+
+      # A swing and a pulse of one moment are one gain, so the sums are compared.
+      [owner, ally] =
+        for guid <- [engineer, near], do: gains[guid] |> Enum.map(&elem(&1, 1)) |> Enum.sum()
+
+      assert owner - ally > swing / 2, "the swings' shield stopped: #{inspect(gains)}"
+    end
+
+    test "without the bot the command restores none", %{zone: zone, engineer: engineer} do
+      empty_shield(zone, engineer)
+      cast(zone, engineer, {:spell4, @command}, engineer)
+      assert shield_gains(zone, [engineer], 1_500)[engineer] == []
+    end
+  end
+
+  # A shield of 1,000,000 at 0, without its own regeneration (ShieldRegenPct, 176).
+  defp empty_shield({world, instance}, guid) do
+    :sys.replace_state(Instance.via_tuple(world, instance), fn state ->
+      update_in(state.player_info[guid], fn info ->
+        Map.merge(info, %{
+          properties: Map.merge(info.properties, %{41 => 1_000_000.0, 176 => 0.0}),
+          shield: 0
+        })
+      end)
+    end)
+  end
+
+  # How many auras of its Tier 4 buff (Spell4 55852) the bot holds.
+  defp bot_buffs(zone, bot) do
+    auras = zone_state(zone).zone_creatures.creatures[bot][:auras] || %{}
+    Enum.count(Map.values(auras), &(&1.spell4_id == 55_852))
+  end
+
+  # What each of `guids` is given in the next `ms`, as `[{ms since the start, amount}]`.
+  defp shield_gains(zone, guids, ms) do
+    start = System.monotonic_time(:millisecond)
+
+    samples =
+      Stream.repeatedly(fn ->
+        Process.sleep(20)
+        info = zone_state(zone).player_info
+        {System.monotonic_time(:millisecond) - start, Map.new(guids, &{&1, info[&1].shield})}
+      end)
+      |> Enum.take_while(fn {at, _} -> at < ms end)
+
+    Map.new(guids, fn guid ->
+      gains =
+        samples
+        |> Enum.map(fn {at, shields} -> {at, shields[guid]} end)
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.flat_map(fn [{_, before}, {at, now}] ->
+          if now > before, do: [{at, now - before}], else: []
+        end)
+
+      {guid, gains}
+    end)
   end
 
   defp foe(world_id, position),

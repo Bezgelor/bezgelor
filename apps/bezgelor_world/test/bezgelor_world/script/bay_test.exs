@@ -103,7 +103,7 @@ defmodule BezgelorWorld.Script.BayTest do
 
       for {id, hp} <- %{"bay-rival-barek" => 284_060, "bay-rival-zekoza" => 405_880, "bay-rival-lonia" => 353_520, "bay-rival-jeck" => 338_840, "bay-hill-runner" => 329_980, "bay-security-sentinel" => 171_000} do
         assert script_of(by_id[id])["tuning"]["veteran"]["health"] == hp, id
-        assert script_of(by_id[id])["tuning"]["normal"]["damage_scale"] == 0.08
+        assert script_of(by_id[id])["tuning"]["normal"]["damage_scale"] == 1.0
       end
     end
 

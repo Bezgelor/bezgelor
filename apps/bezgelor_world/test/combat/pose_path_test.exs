@@ -7,6 +7,8 @@ defmodule BezgelorWorld.Combat.PosePathTest do
   use ExUnit.Case, async: true
   @moduletag :no_client_data
 
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Zone.CreatureCombat
 
   defp unit,
@@ -54,5 +56,33 @@ defmodule BezgelorWorld.Combat.PosePathTest do
     c = CreatureCombat.script_pose(unit(), samples, 0)
 
     assert close?(CreatureCombat.current_position(c, 1_000), {4.0, 5.0, 0.0})
+  end
+
+  test "off the ground a unit runs at the heights given: Move (2) without the ground bit; without it no state is sent" do
+    guid = unit().entity.guid
+    :ok = CreatureViewers.add(guid, self())
+    on_exit(fn -> CreatureViewers.remove_all(self()) end)
+    samples = [{0, {0.0, 5.0, 0.0}, {8.0, 5.0, 0.0}}, {1_000, {8.0, -20.0, 0.0}, {16.0, -20.0, 0.0}}]
+
+    CreatureCombat.script_pose(unit(), samples, 0, off_ground: true)
+    assert first_command() == {24, 2}
+
+    CreatureCombat.script_pose(unit(), samples, 0, still: true)
+    assert first_command() == {24, 0}
+
+    CreatureCombat.script_pose(unit(), samples, 0)
+    assert {type, _} = first_command()
+    assert type != 24
+  end
+
+  # The first command sent to the unit's viewer: {type, the 32 bits after it}. 24 is SetState.
+  defp first_command do
+    assert_receive {:"$gen_cast", {:send_packet, :server_entity_command, data}}
+    {:ok, _guid, r} = PacketReader.read_uint32(PacketReader.new(data))
+    {:ok, _time, r} = PacketReader.read_uint32(r)
+    {:ok, _flags_and_count, r} = PacketReader.read_bits(r, 7)
+    {:ok, type, r} = PacketReader.read_bits(r, 5)
+    {:ok, value, _} = PacketReader.read_uint32(r)
+    {type, value}
   end
 end

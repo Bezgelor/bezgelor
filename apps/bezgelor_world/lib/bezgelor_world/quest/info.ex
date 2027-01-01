@@ -72,8 +72,6 @@ defmodule BezgelorWorld.Quest.Info do
 
   # QuestObjectiveFlags
   @objective_sequential 0x0002
-  # A unit of the step counts again: the step counts uses, not units (see counts_again?/1).
-  @objective_counts_again 0x0004
   @objective_hidden 0x0008
   @objective_optional 0x0020
   @objective_unknown_0200 0x0200
@@ -275,13 +273,33 @@ defmodule BezgelorWorld.Quest.Info do
     end
   end
 
+  # Such an ActivateEntity whose own marker counts it somewhere it is not done (`"replace": true`): "Make your
+  # way through" (Alpha Sanctum Expedition, 19313 and 19318) has only the marker of the portal, in the city, that
+  # the step before it uses. `/c tp next` knows both: in the city it goes to the portal, inside to the place.
+  defp put_designed_area(
+         %{type: @activate_entity, data: 0, target_group: 0, locations: [_ | _] = locations} = o
+       ) do
+    case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
+      %{replace: true} = area ->
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(locations ++ area.world_locations)
+
+      _ ->
+        o
+    end
+  end
+
   # An ActivateEntity with a TargetGroup that the designed place also does (`"stand_in": true`): being at
   # the place counts, as it does for one with only a marker (`ObjectiveRules.location_objective?/1`); using
   # or defeating its units still counts.
   defp put_designed_area(%{type: @activate_entity, target_group: group} = o) when group != 0 do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
       %{stand_in: true} = area ->
-        o |> Map.put(:locations, area.world_locations) |> Map.put(:stand_in, true)
+        o
+        |> Map.put(:locations, area.world_locations)
+        |> put_travel_locations(area.travel_locations)
+        |> Map.put(:stand_in, true)
 
       _ ->
         o
@@ -317,6 +335,11 @@ defmodule BezgelorWorld.Quest.Info do
   # 8 EnterArea rows whose marker is a zone's exit: the Eastern and Northeastern Embertrees (10589,
   # 10590), Exo-Lab 22 (13526, 13533), the Phage Cannon of the Corrupted Installation (14473, 14534)
   # and Bladesworn Caverns (14697). Designed (docs/design/designed-values.md, Quests, "Area objectives").
+  #
+  # Not for a designed area with a radius of its own (`Quest.DesignedAreas`), which is that place and nothing about it:
+  # the arch of Exo-Lab XC42 (13896, 13669) is the exit of the room the players land in, and the step is done in the arch.
+  defp put_exit_zones(%{area_radius: _} = o), do: o
+
   defp put_exit_zones(%{type: @enter_area, locations: [_ | _] = locations} = o) do
     case Enum.flat_map(locations, &Map.get(exit_zones(), &1, [])) do
       [] -> o
@@ -616,9 +639,10 @@ defmodule BezgelorWorld.Quest.Info do
   end
 
   @doc """
-  Reputation rewarded on completion: `[{faction_id, amount}]`.
+  The reputation amounts in a quest's tables, those of 0 left out: `[{faction_id, amount}]`. A hand-in
+  asks for what `BezgelorWorld.Progress.Reputation.own_side/2` and `with_main_share/2` make of them.
 
-  NexusForever has none (it skips Quest2Reward type 2). The client tables
+  NexusForever gives none (it skips Quest2Reward type 2). The client tables
   give two sources, both used here (designed; docs/design/designed-values.md):
 
     * the quest's own columns `faction2IdRewardReputation00/01`, each worth
@@ -629,6 +653,8 @@ defmodule BezgelorWorld.Quest.Info do
     * Quest2Reward rows of type 2 (Reputation): objectId = faction,
       objectAmount = amount. Where a row and a column name the same faction
       the row's explicit amount wins, so nothing is counted twice.
+
+  Last come the amounts retail gave that no table has (`unlisted_reputations/1`).
   """
   @spec reward_reputations(t()) :: [{non_neg_integer(), non_neg_integer()}]
   def reward_reputations(info) do
@@ -652,7 +678,24 @@ defmodule BezgelorWorld.Quest.Info do
     (Enum.reject(from_columns, fn {faction, _} -> Map.has_key?(rows, faction) end) ++
        Enum.sort(from_rows))
     |> Enum.reject(fn {_faction, amount} -> amount <= 0 end)
+    |> Kernel.++(unlisted_reputations(Map.get(info, :id)))
   end
+
+  # "The Deathbringer's Sword" (6424, GitHub #3312): its hand-in showed "+32000 Wilderrun - Torine Sisterhood
+  # Aggressive Rep" (Faction2 1240) after the quest's other lines, in a 2016 recording. The reward pane does not name it.
+  @unlisted_reputations %{6424 => [{1240, 32_000}]}
+
+  @doc """
+  The reputations a hand-in of `quest_id` gave on the retail servers that neither the client's tables nor its reward
+  pane have, `[{faction_id, amount}]`; seen in a recording (docs/design/designed-values.md, "The Torine after The
+  Deathbringer's Sword").
+  """
+  @spec unlisted_reputations(non_neg_integer()) :: [{non_neg_integer(), pos_integer()}]
+  def unlisted_reputations(quest_id), do: Map.get(@unlisted_reputations, quest_id, [])
+
+  @doc "Every quest with such a reputation (`unlisted_reputations/1`), `%{quest id => [{faction_id, amount}]}`."
+  @spec unlisted_reputations() :: %{non_neg_integer() => [{non_neg_integer(), pos_integer()}]}
+  def unlisted_reputations, do: @unlisted_reputations
 
   defp default_reputation(_info, override) when is_number(override) and override > 0,
     do: trunc(override)
@@ -689,15 +732,14 @@ defmodule BezgelorWorld.Quest.Info do
   QuestObjective flag 0x4.
 
   The flag is not read on its own: objective 8247 (quest 5593) carries it too, and that quest
-  counts a mine once per player (docs/design/designed-values.md, Quests). So every other quest
-  keeps the once-per-unit rule (`Quest.QuestLog`), and only the designed list counts again. A
-  designed value (docs/design/designed-values.md, Quests).
+  counts a mine once per player (docs/design/designed-values.md, Quests). Nor is it needed: the
+  Dominion's "Recommended Doses" (7757, objective 14295) does not carry it, and a recording shows four
+  shots at one creature count four times. So every other quest keeps the once-per-unit rule
+  (`Quest.QuestLog`), and only the designed list counts again. A designed value
+  (docs/design/designed-values.md, Quests).
   """
   @spec counts_again?(objective()) :: boolean()
-  def counts_again?(objective) do
-    ((Map.get(objective, :flags) || 0) &&& @objective_counts_again) != 0 and
-      BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
-  end
+  def counts_again?(objective), do: BezgelorWorld.Quest.CountsAgain.objective?(Map.get(objective, :id))
 
   # QuestObjectiveType SucceedCSI: the visible objective of a unit group whose units a hidden
   # checklist counts.
@@ -745,7 +787,9 @@ defmodule BezgelorWorld.Quest.Info do
 
     * a hidden objective with no data, no target group and no map marker (e.g.
       QuestObjective 13391 in "Contact with Thayd"). Carbine's server scripts
-      completed these;
+      completed these. Not one whose units are known (`ObjectiveRules.designed_use_units/1`: the forges of "Firebomb
+      the Forges" 7911, 14311; the circuit of "The Sunken Temple" 6794, 11509; the remains of "Strange Skeech" 7720,
+      14170), which do it;
     * a hidden VirtualCollect (32) with no target group, no map marker, no text and no
       unit the client ties to it: its `data` is a virtual item, not a unit, so it names
       nothing to use or kill either. "Side Effects" (7752, GitHub 1958): 18062, virtual
@@ -762,13 +806,25 @@ defmodule BezgelorWorld.Quest.Info do
       Staff" (VirtualItem 552), beside the visible steps that forge it. "Side Effects" (GitHub #1958:
       18062, the Field Journal Notes) was the first case found; the pages Jabbithole recorded for it
       count it too (#2010), and it still finishes with the visible steps. Our reading (docs/design/designed-values.md, Quests).
+    * a hidden SucceedCSI (12) with no data and no target group, with or without a map marker
+      (`ObjectiveRules.nameless_csi?/1`): the five wards of "The Cries of the Forest" (5118, GitHub #2470). The use of
+      their Soul Sprouts does them (`ObjectiveRules.shuts_step?/2`); a quest saved before that rule has its sprouts
+      counted and the wards open, and completes them here.
+
+  Not one a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`): the hidden step of Anti-Air Support
+  (4761, 7821) comes two seconds after the visible one.
   """
+  def undriven?(%{id: 14_311}), do: false
+
   def undriven?(objective) do
-    (hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
-       Map.get(objective, :locations, []) == [] and
-       (objective.data == 0 or unsourced_virtual_collect?(objective))) or
-      unitless_virtual_collect?(objective) or
-      BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective)
+    not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
+      ((hidden?(objective) and Map.get(objective, :target_group, 0) == 0 and
+          Map.get(objective, :locations, []) == [] and
+          BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(objective, :id)) == [] and
+          (objective.data == 0 or unsourced_virtual_collect?(objective))) or
+         unitless_virtual_collect?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.nameless_csi?(objective) or
+         BezgelorWorld.Quest.ObjectiveRules.sole_step_stand_in?(objective))
   end
 
   @virtual_collect 32

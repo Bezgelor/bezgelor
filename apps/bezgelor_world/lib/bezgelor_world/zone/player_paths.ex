@@ -72,6 +72,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     ServerItemError,
     ServerPathChangeResult,
     ServerPathEpisodeProgress,
+    ServerPathExplorerPowerMapFailed,
     ServerPathMissionUpdate,
     ServerPathSetCurrentEpisode,
     ServerPathSoldierTriggerOrdersTextOnUnit,
@@ -82,15 +83,20 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   }
 
   alias BezgelorWorld.Ability.{Loadout, Persistence}
+  alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
   alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.Storefront.Mode
   alias BezgelorWorld.SupplySatchel
 
   @type outbound :: [
           {:player | :all, atom(), binary()}
           | {:ability_slots, [AbilityPackets.learned_slot()], [{atom(), binary()}]}
         ]
+
+  # PathMission.pathMissionTypeEnum: an Explorer's power map (tracking).
+  @power_map 18
 
   # GenericError
   @ok 0x00
@@ -101,7 +107,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   @path_change_on_cooldown 0xA6
   @path_change_requested 0xA7
 
-  # GameFormula: path change cooldown (s) / bypass cost, unlock cost (service tokens)
+  # GameFormula: unlock cost (service tokens); path change cooldown (s) / bypass cost (service
+  # tokens). The client's GetPathUnlockCost (FUN_1406f1310) and GetPathChangeCooldownBypassCost
+  # (FUN_1406f11f0) show the same fields in the prompt the player agrees to.
+  @formula_unlock 2365
   @formula_change 2366
 
   # ---------------------------------------------------------------------------
@@ -207,6 +216,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
     case PathData.episode_for_zone(info.path.active, zone_id) do
       %{id: id} = episode when id != info.path.episode ->
+        {info, failed} = fail_power_map(info)
+
         {info, progress_out} =
           if episode_sent?(info, id) do
             {info, []}
@@ -217,12 +228,24 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           end
 
         info = info |> put_in([:path, :episode], id) |> put_in([:path, :zone_id], zone_id)
-        {info, progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
+        {info, failed ++ progress_out ++ [player(%ServerPathSetCurrentEpisode{episode_id: id})]}
 
       _ ->
         {put_in(info.path.zone_id, zone_id), []}
     end
   end
+
+  # A power map's run ends with its episode or path. The client looks the mission up among those of the current episode
+  # (0x1404804a0), so it must hear of the end before it hears of the other episode: later it ignores the message, and the
+  # window of the run stays on the screen (seen in the client). The script ends the run itself at its next look.
+  defp fail_power_map(%{power_map_running: mission_id} = info) do
+    row = PathData.mission(mission_id)
+
+    {Map.delete(info, :power_map_running),
+     [player(%ServerPathExplorerPowerMapFailed{path_explorer_power_map_id: row.objectId})]}
+  end
+
+  defp fail_power_map(info), do: {info, []}
 
   # The current episode's missions for the player's faction, given (saved
   # progress or new) - returns the progress list for the client.
@@ -453,8 +476,20 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   A step of a mission driven by its own system (`Missions.advance/3`:
   `{:add, n}`, `{:bit, index}`, `:complete`): only for a mission of the active
   path in the current episode; saved, sent and rewarded like any progress.
+
+  `{:running, true | false}`: a power map's run begins or ends (`BezgelorWorld.Scripts.PathTracking`). That is no
+  progress, so nothing of it is saved or sent; `unit_view/1` reads the mission as started meanwhile.
   """
   @spec advance(map(), non_neg_integer(), term()) :: {map(), outbound()}
+  def advance(info, mission_id, {:running, true}),
+    do: {Map.put(info, :power_map_running, mission_id), []}
+
+  # (Only that mission's: the script ends a run at its next look, and another can have begun by then.)
+  def advance(%{power_map_running: mission_id} = info, mission_id, {:running, false}),
+    do: {Map.delete(info, :power_map_running), []}
+
+  def advance(info, _mission_id, {:running, false}), do: {info, []}
+
   def advance(info, mission_id, step) do
     info = ensure_loaded(info)
 
@@ -900,9 +935,10 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   # Path change and unlock
 
   @doc """
-  ClientPathChangeRequest (NexusForever `ClientPathChangeRequestHandler`): the
-  change cooldown (GameFormula 2366: seconds, token cost) can only be skipped
-  with service tokens, which nobody has here. `force: true` (GM command)
+  ClientPathChangeRequest (NexusForever `ClientPathChangeRequestHandler`): while the
+  change cooldown runs (GameFormula 2366: seconds, token cost) only a request with
+  `use_tokens` changes the path, for service tokens; once it is over the change is free
+  whatever the request says. `force: true` (GM command)
   skips the checks (to the path already active it does nothing), and sends no ServerPathChangeResult: no
   request is being answered, and the client's PlayerPath addon reads that result into
   the Mission Log window it opened to ask (`OnPathChangeResult`), which is not there
@@ -913,7 +949,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     info = ensure_loaded(info)
     now = Keyword.get(opts, :now, DateTime.utc_now())
     force = Keyword.get(opts, :force, false)
-    {cooldown, _cost} = change_cooldown()
+    {cooldown, cost} = change_cooldown()
 
     on_cooldown =
       case info.path.activated_at do
@@ -929,28 +965,53 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         path == info.path.active -> @path_change_requested
         force -> @ok
         on_cooldown and not use_tokens -> @path_change_on_cooldown
-        on_cooldown -> @path_change_insufficient_funds
         not info.path.entries[path].unlocked -> @path_change_not_unlocked
+        on_cooldown -> :for_tokens
         true -> @ok
       end
 
-    cond do
-      result == @ok -> activate_path(info, path, now, not force)
-      result == :unchanged -> {info, []}
-      true -> {info, [player(%ServerPathChangeResult{result: result})]}
+    # The path left behind is saved with the change: until it has a row of its own, only being
+    # the active path makes it unlocked (`BezgelorDb.Paths.entries/2`).
+    left = info.path.entries[info.path.active]
+
+    save = fn id ->
+      with :ok <- Store.impl().save_entry(id, left), do: Store.impl().set_active_path(id, path, now)
+    end
+
+    case result do
+      @ok ->
+        store(info, save)
+        {info, failed} = fail_power_map(info)
+        {info, out} = activate_path(info, path, now, not force)
+        {info, failed ++ out}
+
+      :unchanged ->
+        {info, []}
+
+      :for_tokens ->
+        case buy(info, cost, "path_change", save) do
+          {:ok, charged} ->
+            {info, failed} = fail_power_map(info)
+            {info, out} = activate_path(info, path, now, true)
+            {info, charged ++ failed ++ out}
+
+          {:error, _reason} ->
+            {info, [player(%ServerPathChangeResult{result: @path_change_insufficient_funds})]}
+        end
+
+      refused ->
+        {info, [player(%ServerPathChangeResult{result: refused})]}
     end
   end
 
   # NexusForever PathManager.ActivatePath: result, unit path type to everyone,
   # the path log; then the new path's episodes the client doesn't hold yet (the
   # path log keeps those it has) and its abilities. `reply?`: answer a
-  # ClientPathChangeRequest.
+  # ClientPathChangeRequest. The caller has saved the change.
   defp activate_path(info, path, now, reply?) do
     old_path = info.path.active
     Logger.info("[Path] Character #{character_id(info)} changed path to #{path}")
     emit(info, :path_changed, %{path: path, from: old_path})
-    store(info, &Store.impl().set_active_path(&1, path, now))
-
     entries = Map.update!(info.path.entries, path, &%{&1 | unlocked: true})
     character = info.character |> Map.put(:active_path, path) |> Map.put(:path_activated_at, now)
 
@@ -977,35 +1038,92 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   @doc """
   ClientPathUnlockRequest (NexusForever `ClientPathUnlockHandler`): costs
-  service tokens (GameFormula 2365), which nobody has here. `force: true`
-  (GM command) unlocks for free.
+  service tokens (GameFormula 2365). `force: true` (GM command) unlocks for free.
   """
   @spec unlock_path(map(), 0..3, keyword()) :: {map(), outbound()}
   def unlock_path(info, path, opts \\ []) do
     info = ensure_loaded(info)
 
+    cond do
+      path not in 0..3 ->
+        {info, [unlock_result(info, @path_insufficient_funds)]}
+
+      info.path.entries[path].unlocked ->
+        {info, [unlock_result(info, @path_already_unlocked)]}
+
+      true ->
+        entry = %{info.path.entries[path] | unlocked: true}
+        save = &Store.impl().save_entry(&1, entry)
+
+        paid =
+          if Keyword.get(opts, :force, false),
+            do: {store(info, save), []},
+            else: buy(info, unlock_cost(), "path_unlock", save)
+
+        case paid do
+          {:ok, charged} ->
+            Logger.info("[Path] Character #{character_id(info)} unlocked path #{path}")
+            {info, out} = unlocked(put_in(info.path.entries[path], entry))
+            {info, charged ++ out}
+
+          {:error, _reason} ->
+            {info, [unlock_result(info, @path_insufficient_funds)]}
+        end
+    end
+  end
+
+  # The path log with the new path, and the episodes it gives.
+  defp unlocked(info) do
+    log = PathPackets.initialise(info.path.active, info.path.entries, info.path.activated_at)
+    {info, cleared} = clear_shortcuts(info)
+    {info, episode_out} = episodes(info, info.path.zone_id)
+    {info, cleared ++ [unlock_result(info, @ok), player(log)] ++ episode_out}
+  end
+
+  defp unlock_result(info, result),
+    do: player(%ServerPathUnlockResult{result: result, unlocked_path_mask: unlocked_mask(info)})
+
+  # Takes `cost` service tokens from the player's account and saves what they pay for (`save`, a
+  # `BezgelorWorld.Path.Store` write given the character id) in one transaction: `{:ok, packets}`
+  # with the new balance, or `{:error, reason}` with nothing taken and nothing saved. A free
+  # store takes no tokens (`BezgelorWorld.Storefront.Mode`), as for costume dyes and the stylist.
+  # This runs in the zone's process, so a database that fails must not take the zone down.
+  defp buy(info, cost, reason, save) do
+    character_id = character_id(info)
+    account_id = Map.get(info.character, :account_id)
+
     result =
       cond do
-        path not in 0..3 -> @path_insufficient_funds
-        info.path.entries[path].unlocked -> @path_already_unlocked
-        Keyword.get(opts, :force, false) -> @ok
-        true -> @path_insufficient_funds
+        character_id == nil or not is_integer(account_id) ->
+          {:error, :no_account}
+
+        Mode.free?() ->
+          with :ok <- save.(character_id), do: {:ok, []}
+
+        # Path writes still in the queue go first: the payment does not wait for them while it holds the balance.
+        BezgelorDb.WriteBehind.flush(character_id, [:paths]) != :ok ->
+          {:error, :path_writes_waiting}
+
+        true ->
+          opts = [actor: "character #{character_id}", write: fn -> save.(character_id) end]
+
+          with {:ok, _balance, packets} <-
+                 Currencies.spend(account_id, Currencies.service_token(), cost, reason, opts),
+               do: {:ok, Enum.map(packets, &player/1)}
       end
 
-    if result == @ok do
-      info = put_in(info.path.entries[path].unlocked, true)
-      store(info, &Store.impl().save_entry(&1, info.path.entries[path]))
-      log = PathPackets.initialise(info.path.active, info.path.entries, info.path.activated_at)
-      {info, cleared} = clear_shortcuts(info)
-      {info, episode_out} = episodes(info, info.path.zone_id)
-
-      {info,
-       cleared ++
-         [player(%ServerPathUnlockResult{result: @ok, unlocked_path_mask: unlocked_mask(info)}), player(log)] ++
-         episode_out}
-    else
-      {info, [player(%ServerPathUnlockResult{result: result, unlocked_path_mask: unlocked_mask(info)})]}
+    with {:error, why} <- result do
+      Logger.info("[Path] Character #{character_id} #{reason} for #{cost} service tokens refused: #{inspect(why)}")
+      result
     end
+  rescue
+    error ->
+      Logger.error("[Path] Character #{character_id(info)} #{reason} failed: #{Exception.message(error)}")
+      {:error, :failed}
+  catch
+    :exit, why ->
+      Logger.error("[Path] Character #{character_id(info)} #{reason} failed: #{inspect(why, limit: 3)}")
+      {:error, :failed}
   end
 
   # ---------------------------------------------------------------------------
@@ -1015,7 +1133,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   the client holds it: `:path_level`, the active path's level, and `:path_missions`,
   mission id => `%{row, progress}` for the current episode's missions (the only
   ones the client knows: ServerPathEpisodeProgress of the current episode, its
-  missions for the player's faction, saved progress or new); `:path_episode`, the
+  missions for the player's faction, saved progress or new; a power map whose run
+  goes on reads as started); `:path_episode`, the
   current episode id; `:path_completed`, the ids of every mission the player has
   completed; `:path_faction`, the player's faction (which missions an episode has
   for them).
@@ -1033,7 +1152,12 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         id when is_integer(id) and id > 0 ->
           for row <- PathData.episode_missions(id, Map.get(info.character, :faction_id)),
               into: %{},
-              do: {row.id, %{row: row, progress: Map.get(path.missions, row.id) || Missions.new(row)}}
+              do:
+                {row.id,
+                 %{
+                   row: row,
+                   progress: running(Map.get(path.missions, row.id) || Missions.new(row), row, info)
+                 }}
 
         _ ->
           %{}
@@ -1052,6 +1176,16 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   def unit_view(_info), do: %{}
+
+  # A power map reads as started while its run goes on, as the client's own object answers, and only then: what an
+  # earlier version saved of a press of Start does not count.
+  defp running(progress, %{pathMissionTypeEnum: @power_map, id: id}, info) do
+    if info[:power_map_running] == id,
+      do: Missions.advance(progress, nil, :start),
+      else: %{progress | state_flags: progress.state_flags &&& bnot(1)}
+  end
+
+  defp running(progress, _row, _info), do: progress
 
   @doc "The active path's level."
   @spec level(map(), 0..3) :: pos_integer()
@@ -1135,6 +1269,13 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     end)
   end
 
+  defp unlock_cost do
+    case DataStore.get_game_formula(@formula_unlock) do
+      {:ok, %{dataint0: cost}} -> cost
+      _ -> 60
+    end
+  end
+
   defp change_cooldown do
     case DataStore.get_game_formula(@formula_change) do
       {:ok, %{dataint0: seconds, dataint01: cost}} -> {seconds, cost}
@@ -1209,14 +1350,23 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         []
 
       id ->
-        satchel = if SupplySatchel.material_id(item_id), do: SupplySatchel.load(id), else: %{}
+        # (under the lock of a vendor's exchange, as `Loot.to_satchel/4`)
+        stored =
+          if SupplySatchel.material_id(item_id) do
+            BezgelorWorld.Inventory.with_write_lock(id, fn ->
+              satchel = SupplySatchel.load(id)
+              {satchel2, added, rest} = SupplySatchel.add(satchel, item_id, count)
+              {added, rest, SupplySatchel.save(id, satchel, satchel2, write_behind: true)}
+            end)
+          else
+            {0, count, []}
+          end
 
-        case SupplySatchel.add(satchel, item_id, count) do
-          {_, 0, _} ->
+        case stored do
+          {0, _, _} ->
             give_item(info, item_id, count)
 
-          {satchel2, added, rest} ->
-            packets = SupplySatchel.save(id, satchel, satchel2, write_behind: true)
+          {added, rest, packets} ->
             EconomyEvents.items(id, [{item_id, added}], :path_reward)
             if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
         end

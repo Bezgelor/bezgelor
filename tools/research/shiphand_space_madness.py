@@ -17,6 +17,8 @@ sys.path.insert(0, HERE)
 from shiphand_common import *  # noqa: F401,F403
 from shiphand_common import Build, definition, wl, facing, ring, off, lerp, ids, N, V, T, VET_OVERRIDE, cname
 import shiphand_kits as K  # noqa: E402
+from expedition_door_props import (SPACE_MADNESS_BY_ITSELF, SPACE_MADNESS_DOOR, SPACE_MADNESS_DOORS,  # noqa: E402
+                                   SPACE_MADNESS_RANGE, space_madness_door_basis)
 
 # veteran twins: the descriptions mark them "(Veteran)" after the wave name, which the generic pairing does not normalise
 VET_OVERRIDE.update({45724: 69137, 45726: 69138, 45729: 69139, 45730: 69140, 45727: 69171, 45728: 69172,
@@ -85,6 +87,13 @@ for k, p in enumerate(ring(OBS, 40.0, 6, 15.0)):
     b.add(0, 45993, p, 0.0, basis='Objective 1596 "Access log files contained on crew Datapads" (6, TargetGroup 6384 = Creature2 45993 "Datapad") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess')
 # The way out, last, so that the ids of the units above stay as they are.
 b.add(0, 46014, EXIT, 180.0, basis=EXIT_BASIS, prov='reference', entity_type=14)
+# The doors of the way, each on its prop of the map (expedition_door_props.py; issue 3747).
+for prop, pos, yaw, where, seen, how in SPACE_MADNESS_DOORS:
+    s = b.add(0, SPACE_MADNESS_DOOR, pos, yaw, basis=space_madness_door_basis(prop, where, seen), prov='derived', name='Shiphand Door',
+              faction=219, entity_type=4, display=24764)
+    s['active_prop_id'] = prop
+    if how is True:
+        s['open'] = True
 
 # Phase 1 (active:1590): the panicked workers and the nightmares that attack them.
 for k, p in enumerate(ring(OBS, 14.0, 8)):
@@ -133,6 +142,9 @@ FIRE = [[w(46661, 1), w(46714, 3)], [w(46856, 2), w(46858, 2)], [w(46881, 2), w(
 ELECTRIC = [[w(46476, 3)], [w(48098, 2), w(48099, 2)], [w(48101, 2), w(48102, 2)], [w(48103, 2), w(48104, 2)], [w(48105, 2), w(48106, 2)], [w(48107, 1)]]
 SHADOW = [[w(46621, 3)], [w(48345, 2), w(48346, 2)], [w(48347, 2), w(48348, 2)], [w(48349, 1), w(48350, 3)], [w(48351, 2), w(48352, 2)], [w(48353, 1)]]
 
+DOOR_RANGE_BASIS = ('. The distance is designed: %g m, looked at four times a second, so that the door has sunk away before a running player '
+                    'reaches it (the recordings show it begin at 6 to 8 m)' % SPACE_MADNESS_RANGE)
+
 b.extra['shiphand'] = {
     'holdouts': [
         {'id': 'lab', 'start': {'event': EV, 'objective': 1662, 'status': 'active'}, 'site': 37993, 'radius': 14.0, 'gap_ms': 4000, 'aggro': True,
@@ -147,8 +159,11 @@ b.extra['shiphand'] = {
                    'Blazing Succubus / Incubus, Inferno Intensity), Electric (Sparkriden, Shockwing, Sparkcharged, Voltmarked, Thunder Surger) and Shadow (Dark, Drifting and Stampeding Horror, Wretched, Smoldering, Decrepit Atrocity) (derived). One theme is drawn at random when the air scrubbers start '
                    '(the retail rule is not known: the "Some of them have random elements" of the Shiphand Missions page, reference); wave 1 of a theme is not in the rows we can tell apart (Fire Establisher and Blazing Crewmen, Mr. Sparkles, the Websack: guesses); a wave cleared counts one (guess)')},
     ],
+    'doors': [{'prop': prop, **how, 'provenance': 'reference',
+               'basis': 'Recordings of retail, %s: %s%s' % (where, seen, DOOR_RANGE_BASIS if how is SPACE_MADNESS_BY_ITSELF else '')}
+              for prop, _pos, _yaw, where, seen, how in SPACE_MADNESS_DOORS if how is not True],
     'provenance': 'guess',
-    'basis': 'The lab\'s four waves and the air scrubbers\' six; the rest of the mission is the event\'s own (the definition and the phases)',
+    'basis': 'The lab\'s four waves and the air scrubbers\' six, and the doors that open on the way; the rest of the mission is the event\'s own (the definition and the phases)',
 }
 
 b.encounters = [
