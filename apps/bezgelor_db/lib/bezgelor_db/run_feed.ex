@@ -3,13 +3,8 @@ defmodule BezgelorDb.RunFeed do
   What this server keeps for the feed of runs (docs/design/run-feed.md): who each character and guild is
   there, and the runs that were in it.
 
-  Each character has an id that never changes and a name that can. A player can make a character
-  anonymous (`set_anonymous/3`): it goes by "Anonymous 482137" from then on, always the same one, and
-  has no guild. To the feed that is the same thing as a rename: this id has another name now. So
-  whoever reads the feed only ever sees an id and a name, and cannot tell why the name changed.
-
-  `untold/1` are the characters whose name readers have yet to hear of. `sweep/0` finds the ones that
-  were renamed or deleted, so nothing that renames or deletes a character has to know about it.
+  A run looks up each character once. Privacy changes and renames affect the next run that
+  looks them up. No message to readers can take back a name that has already left the server.
   """
 
   import Ecto.Query
@@ -59,10 +54,19 @@ defmodule BezgelorDb.RunFeed do
     rows =
       Repo.all(
         from(f in RunFeedCharacter,
+          join: c in Character,
+          on: c.id == f.character_id,
           left_join: g in subquery(guilds),
           on: g.character_id == f.character_id and not f.anonymous,
           where: f.character_id in ^character_ids,
-          select: {f.character_id, map(f, [:account_id, :who, :name]), g.id, g.name}
+          select:
+            {f.character_id,
+             %{
+               account_id: f.account_id,
+               who: f.who,
+               name:
+                 fragment("CASE WHEN ? THEN ? ELSE ? END", f.anonymous, f.anonymous_name, c.name)
+             }, g.id, g.name}
         )
       )
 
@@ -87,7 +91,6 @@ defmodule BezgelorDb.RunFeed do
           select: %{
             id: c.id,
             account_id: a.id,
-            name: c.name,
             gone?: not is_nil(a.deleted_at) or not is_nil(c.deleted_at),
             known?: not is_nil(f.character_id),
             anonymous?: coalesce(f.anonymous, false)
@@ -109,8 +112,6 @@ defmodule BezgelorDb.RunFeed do
           character_id: r.id,
           account_id: r.account_id,
           who: Ecto.UUID.generate(),
-          name: hidden || r.name,
-          told_name: hidden || r.name,
           anonymous: hidden != nil,
           anonymous_name: hidden,
           inserted_at: now,
@@ -218,91 +219,14 @@ defmodule BezgelorDb.RunFeed do
       []
     )
 
-    Repo.update_all(
-      from(f in RunFeedCharacter,
-        where: f.character_id == ^character_id and f.anonymous,
-        update: [set: [name: f.anonymous_name]]
-      ),
-      []
-    )
-
     :ok
   end
 
   defp show(character_id) do
-    Repo.update_all(
-      from(f in RunFeedCharacter,
-        join: c in Character,
-        on: c.id == f.character_id,
-        where: f.character_id == ^character_id,
-        update: [set: [anonymous: false, name: c.name, updated_at: ^now()]]
-      ),
-      []
+    Repo.update_all(from(f in RunFeedCharacter, where: f.character_id == ^character_id),
+      set: [anonymous: false, updated_at: now()]
     )
 
-    :ok
-  end
-
-  @doc """
-  Characters that were renamed since go by their new name, and deleted ones and those of closed
-  accounts become anonymous. Returns how many changed.
-  """
-  @spec sweep() :: non_neg_integer()
-  def sweep do
-    {renamed, _} =
-      Repo.update_all(
-        from(f in RunFeedCharacter,
-          join: c in Character,
-          on: c.id == f.character_id,
-          where: not f.anonymous and is_nil(c.deleted_at) and f.name != c.name,
-          update: [set: [name: c.name, updated_at: ^now()]]
-        ),
-        []
-      )
-
-    gone =
-      Repo.all(
-        from(f in RunFeedCharacter,
-          join: c in Character,
-          on: c.id == f.character_id,
-          join: a in Account,
-          on: a.id == c.account_id,
-          where: not f.anonymous and (not is_nil(c.deleted_at) or not is_nil(a.deleted_at)),
-          select: f.character_id
-        )
-      )
-
-    Enum.each(gone, &hide/1)
-    renamed + length(gone)
-  end
-
-  @doc "The characters whose name readers of the feed have yet to hear of."
-  @spec untold(pos_integer()) :: [RunFeedCharacter.t()]
-  def untold(limit \\ 200) do
-    Repo.all(
-      from(f in RunFeedCharacter,
-        where: f.name != f.told_name,
-        order_by: f.character_id,
-        limit: ^limit
-      )
-    )
-  end
-
-  @doc "That name is in the feed."
-  @spec told(RunFeedCharacter.t()) :: :ok
-  def told(%RunFeedCharacter{character_id: id, name: name}) do
-    # (it may have another one again by now, which then is still to be told)
-    Repo.update_all(from(f in RunFeedCharacter, where: f.character_id == ^id),
-      set: [told_name: name]
-    )
-
-    :ok
-  end
-
-  @doc "The feed was lost: who is anonymous has to be said again, for a reader that had not come that far."
-  @spec tell_again() :: :ok
-  def tell_again do
-    Repo.update_all(from(f in RunFeedCharacter, where: f.anonymous), set: [told_name: ""])
     :ok
   end
 

@@ -186,7 +186,7 @@ defmodule Bezgelor.Runs.RunTest do
     assert n == 1
   end
 
-  test "names: a database that does not answer, a new name, and one that stays when it is silent again",
+  test "a delayed first lookup fixes the name for the rest of the run",
        %{
          now: now,
          clock: clock
@@ -220,24 +220,15 @@ defmodule Bezgelor.Runs.RunTest do
                  soon(fn -> Enum.find(players(run), & &1["name"]) end)
 
         assert_receive {:put_run, %{account_ids: [501], leader_account_id: 501}}
-        # Another name, asked for by character, and only by those who have it in their run.
+        # A second arrival can change leadership, but must not refresh the first name.
         :ets.insert(known, {:people, %{11 => %{ann | name: "Anonymous 482137"}}})
-        send(run.pid, {:look_again, 999})
-        send(run.pid, {:look_again, 11})
-
-        assert %{"id" => "p1", "who" => "who-of-ann-1", "name" => "Anonymous 482137"} =
-                 last =
-                 soon(fn ->
-                   with p when length(p) == 3 <- players(run), do: List.last(p), else: (_ -> nil)
-                 end)
-
-        assert last["leader"]
-
-        :ets.insert(known, {:people, :down})
-        send(run.pid, {:look_again, 11})
-        tell(run, [hit(5)])
+        tell(run, [{:enter, 5, 2, 12, 4, 20}, hit(5)])
         soon(fn -> Enum.count(events(run.id), &(&1["e"] == "hit")) == 2 end)
-        assert length(players(run)) == 3, "nothing is said of somebody nothing new is known of"
+
+        assert %{"name" => "Ann Example"} =
+                 List.last(Enum.filter(players(run), &(&1["id"] == "p1")))
+
+        assert :sys.get_state(run.pid).story.people[11].name == ann.name
       end)
 
     assert log =~ "could not look up players"

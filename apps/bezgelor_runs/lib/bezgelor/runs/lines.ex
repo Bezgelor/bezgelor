@@ -51,7 +51,7 @@ defmodule Bezgelor.Runs.Lines do
     :ok
   end
 
-  @doc "Only the newest of the lines that stay for good counts for a player or a run. Older ones have a name that is no longer theirs, or say public of a run that is not."
+  @doc "Only the most recent public listing decision for a run needs to stay."
   @spec only_newest(Ecto.UUID.t()) :: :ok
   def only_newest(about) do
     mine = from(l in "lines", where: l.forever and l.about == type(^about, Ecto.UUID))
@@ -127,20 +127,6 @@ defmodule Bezgelor.Runs.Lines do
         where: l.upto <= ^bytes or l.upto == l.bytes,
         order_by: l.seq,
         select: {l.seq, l.body}
-      )
-    )
-  end
-
-  @doc "The bodies of the lines about players that were written in the days batches are kept, oldest first."
-  @spec orders() :: [String.t()]
-  def orders do
-    since = DateTime.add(DateTime.utc_now(), -(keep_days() + 1), :day)
-
-    Repo.all(
-      from(l in "lines",
-        where: l.forever and l.written_at > ^since and like(l.body, ~s("player":%)),
-        order_by: l.seq,
-        select: l.body
       )
     )
   end

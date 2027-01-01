@@ -9,11 +9,10 @@ defmodule Bezgelor.Runs.Repo.Migrations.CreateLines do
       add(:body, :text, null: false)
       add(:bytes, :integer, null: false)
 
-      # The run it is a batch of or says public of, or the player it is about.
+      # The run it is a batch of or gives the public status of.
       add(:about, :uuid)
 
-      # What every client has to be told, however long it was away: the name a player goes by now, and whether a
-      # run is public.
+      # Keep listing changes even when readers are away longer than the batch retention period.
       add(:forever, :boolean, null: false, default: false)
 
       # A run's first batch, and the last one of a run with a boss fight that no copy was made of yet

@@ -51,7 +51,6 @@ The answer is `200` with `application/x-ndjson`: one JSON object on each line, i
 |---|---|
 | `{"seq", "run", "n", "events"}` | Batch `n` of a run. A run's batches are numbered from 0, without gaps |
 | `{"seq", "run", "public"}` | `true`: the group made this run public. `false`: it's private again. Runs start private |
-| `{"seq", "player", "name", "guild"}` | The player with the `who` in `player` goes by `name` from now on, in older runs too. `guild` is only there as `null`: then they have no guild anymore, in older runs too. See [Players and their data](#players-and-their-data) |
 
 A client leaves out lines it doesn't understand.
 
@@ -62,18 +61,17 @@ A client leaves out lines it doesn't understand.
   The easy way is one writer.
 - Batch 0 starts with the `run` event and has at least one `player`. A batch is at most 1 MB before packing.
 - While a run is quiet, add a batch with a `beat` event every 15 seconds.
-- Keep batches for at least a day. A client that's away longer misses runs. **Keep each player's latest `player` line for good:**
-  they're few and small, and a client that was away for a month still needs them.
+- Keep batches for at least a day. A client that's away longer misses runs.
 - **Keep each run's latest `public` line for good, too.** Otherwise a client that was away goes on showing everybody a run that its group took back.
 - A run's `public` line comes after its batch 0. A client can't do anything with one for a run it doesn't have.
-- **Every line is right as it stands.** Also put a player's latest name into the older batches you still offer, and take older `player` lines out of the
-  list. Then nobody who starts reading today finds a name that's no longer meant to be seen.
+- **A batch stays as written.** Use the name and guild chosen for that run even when a client catches up later.
+  Updating a public listing cannot recall the data or disable a link someone already has.
 - Limit how many clients read at once, and how much one answer holds.
 
 ### Rules for clients
 
 - **Keep the number together with the data,** or after it. Reading a line twice must change nothing: skip a batch whose run and number you have.
-- **A `player` line is an order.** A client must put the new name into everything it keeps, copies included.
+- Keep each run’s player details separate. Never use a later run to fill in an earlier name or guild.
 - **Show names as they come.** `who` and `name` mean nothing more than they say. A client can't tell why a name changed or whether it's a real one, and
   must not guess.
 - If a batch is missing, the run ends for you where it was. The next lines are still good.
@@ -164,8 +162,9 @@ Introduce a player, guild, unit, or ability before you use it.
 - `name` and `guild` are what everybody who can open a run sees.
 - **Anonymity is the server's job, and only the server's.** If a player doesn't want to be recognized, send another name, like `Anonymous 482137`, and no
   `guild`. Use the same name every time for the same character. To clients it's a player like any other.
-- When a name changes, because a character was renamed or because its player wants to be anonymous or be seen again, add one line:
-  `{"seq": …, "player": "<their who>", "name": "<the new name>"}`. Add `"guild": null` if the guild goes as well. The `who` stays the same.
+- Pick the name and guild when the character first joins the run. Use them for the rest of that run, even on reentry.
+  A change in privacy applies to future runs only. A shared `who` can still connect named and anonymous runs.
+  There is no global name update. A server cannot change what another service has already received.
 - `who`, `name`, and `guild` are optional. Without them, a page shows only the class. Without a `who`, a client can't find a player again, so don't send
   `name` or `guild` without it.
 - A guild has a `who` as well, by the same rules.

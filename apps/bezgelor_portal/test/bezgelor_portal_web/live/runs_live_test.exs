@@ -151,8 +151,8 @@ defmodule BezgelorPortalWeb.RunsLiveTest do
     html = ask(view, one)
     assert has_element?(view, "#combat-logs-ask", "Make #{one.name} anonymous?")
 
-    for said <- ["Name:", "Guild:", "Going back:", "What stays:", "In the game nothing changes"],
-        do: assert(html =~ said)
+    assert html =~ "Earlier runs and runs you are already in stay as recorded"
+    assert html =~ "someone with its link may recognize you"
 
     refute on?(view, one)
     assert in_feed(one) == one.name
@@ -164,7 +164,7 @@ defmodule BezgelorPortalWeb.RunsLiveTest do
     assert in_feed(one) == one.name
   end
 
-  test "one character becomes anonymous and the other does not; the feed is told, and the run stays",
+  test "one character becomes anonymous and the other does not; no rewrite is sent, and the run stays",
        %{me: me} do
     feed()
     [one, two] = [character(me), character(me)]
@@ -181,11 +181,7 @@ defmodule BezgelorPortalWeb.RunsLiveTest do
     assert in_feed(two) == two.name
     refute on?(view, two)
     refute on?(view, :all)
-    line = ~s("player":"#{who}","name":"#{name}","guild":null)
-
-    assert Enum.any?(1..50, fn _ ->
-             Process.sleep(20) && Enum.any?(Lines.after_seq(0), &(elem(&1, 1) == line))
-           end)
+    assert Lines.after_seq(0) == []
 
     {runs, _html} = open(me)
     assert has_element?(runs, "#run-#{run}")
@@ -194,7 +190,15 @@ defmodule BezgelorPortalWeb.RunsLiveTest do
     ask(view, one)
     assert has_element?(view, "#combat-logs-ask", "Show #{one.name} by name again?")
     assert in_feed(one) == name
+
+    assert has_element?(
+             view,
+             "#combat-logs-ask",
+             "Runs you joined while anonymous stay anonymous"
+           )
+
     confirm(view)
+    assert Lines.after_seq(0) == []
     assert {in_feed(one), who(one)} == {one.name, who}
     ask(view, one)
     confirm(view)
@@ -375,7 +379,7 @@ defmodule BezgelorPortalWeb.RunsLiveTest do
     assert text.() =~ "If you click such a link, your browser goes there"
 
     assert said =~
-             "You can make your characters anonymous in recorded runs yourself in your account settings. For the rest there is no switch in the game"
+             "You can make your characters anonymous for future runs in your account settings. For the rest there is no switch in the game"
 
     Application.delete_env(:bezgelor_runs, :key)
     refute text.() =~ "ecorded runs"

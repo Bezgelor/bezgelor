@@ -59,9 +59,6 @@ defmodule BezgelorDb.RunFeedTest do
     guild
   end
 
-  # What readers of the feed still have to hear: `%{who => name}`.
-  defp untold, do: Map.new(RunFeed.untold(), &{&1.who, &1.name})
-  defp tell_all, do: Enum.each(RunFeed.untold(), &RunFeed.told/1)
   defp anonymous(c, on? \\ true), do: RunFeed.set_anonymous(c.account_id, c.id, on?)
   defp person(c), do: RunFeed.people([c.id])[c.id]
 
@@ -83,7 +80,6 @@ defmodule BezgelorDb.RunFeedTest do
     assert person(a) == people[a.id]
     assert RunFeed.people([]) == %{}
     assert RunFeed.people([-1]) == %{}
-    assert untold() == %{}
   end
 
   test "anonymous is one character: the id stays, the name is another and always the same one", %{
@@ -100,26 +96,19 @@ defmodule BezgelorDb.RunFeedTest do
     assert number =~ ~r/^\d{6}$/
     refute Map.has_key?(hidden, :guild)
     assert person(second).name == second.name
-    assert untold() == %{who => name}
     :ok = anonymous(a)
     assert person(a) == hidden, "twice is once"
-    tell_all()
-    assert untold() == %{}
 
     # A new name in the game changes nothing.
     {:ok, _} = Characters.admin_rename(a, a.name <> "x")
-    assert RunFeed.sweep() == 0
     assert person(a) == hidden
 
     :ok = anonymous(a, false)
     assert %{who: ^who, name: back, guild: %{}} = person(a)
     assert back == a.name <> "x"
-    assert untold() == %{who => back}
-    tell_all()
     :ok = anonymous(a)
     assert person(a) == hidden, "the same one as before"
     :ok = anonymous(a, false)
-    assert untold() == %{}, "there and back before anybody heard of it"
 
     :ok = anonymous(b)
     assert person(b).name != name
@@ -131,8 +120,6 @@ defmodule BezgelorDb.RunFeedTest do
   test "anonymous before the first run: nobody ever hears the name", %{a: a} do
     :ok = anonymous(a)
     assert %{name: "Anonymous " <> _} = person(a)
-    assert [%{told_name: told, name: name}] = RunFeed.untold()
-    assert told == a.name and name != a.name
     assert [%{name: shown, feed: %{anonymous: true}}] = RunFeed.characters(a.account_id)
     assert shown == a.name, "the player sees which one it is"
   end
@@ -142,7 +129,6 @@ defmodule BezgelorDb.RunFeedTest do
     second = character("Second", a.account_id)
     assert %{name: "Anonymous " <> _} = person(second)
     assert person(second).name != person(a).name
-    assert not Enum.any?(RunFeed.untold(), &(&1.character_id == second.id))
     :ok = anonymous(second, false)
     assert person(second).name == second.name
     third = character("Third", a.account_id)
@@ -151,7 +137,6 @@ defmodule BezgelorDb.RunFeedTest do
     lone = character("Lone")
     person(lone)
     {:ok, _} = Characters.delete_character(lone.account_id, lone.id)
-    RunFeed.sweep()
     next = character("Next", lone.account_id)
     assert person(next).name == next.name
   end
@@ -169,20 +154,12 @@ defmodule BezgelorDb.RunFeedTest do
     person(other)
     {:ok, _} = a.account_id |> Accounts.get_by_id() |> Accounts.soft_delete_account()
     {:ok, _} = Characters.delete_character(b.account_id, b.id)
-    # (also for a run that asks before the sweep)
     assert %{name: "Anonymous " <> _} = person(a)
-    assert RunFeed.sweep() == 1
-    assert RunFeed.sweep() == 0
-    assert %{} = told = untold()
-    assert Enum.sort(Map.keys(told)) == Enum.sort([people[a.id].who, people[b.id].who])
-    assert Enum.all?(Map.values(told), &String.starts_with?(&1, "Anonymous "))
+    assert %{name: "Anonymous " <> _} = person(b)
+    assert person(b).who == people[b.id].who
     assert person(other).name == other.name
-    # (nobody asks for this one again, so only the sweep finds it)
     {:ok, _} = other.account_id |> Accounts.get_by_id() |> Accounts.soft_delete_account()
-    assert RunFeed.sweep() == 1
-
-    assert [%{name: "Anonymous " <> _}] =
-             Enum.filter(RunFeed.untold(), &(&1.character_id == other.id))
+    assert %{name: "Anonymous " <> _} = person(other)
 
     never = character("Never")
     {:ok, _} = Characters.delete_character(never.account_id, never.id)
@@ -191,29 +168,16 @@ defmodule BezgelorDb.RunFeedTest do
     assert RunFeed.characters(b.account_id) == []
   end
 
-  test "a character with a new name is told of once", %{a: a, b: b} do
-    %{who: who} = RunFeed.people([a.id, b.id])[a.id]
-    never = character("Never")
-    {:ok, _} = Characters.admin_rename(never, "Neverseen")
-    {:ok, a2} = Characters.admin_rename(a, a.name <> "x")
-    assert RunFeed.sweep() == 1
-    assert untold() == %{who => a.name <> "x"}
-    [row] = RunFeed.untold()
-    # Renamed again before that was written: the second name is still to be told.
-    {:ok, _} = Characters.admin_rename(a2, a.name <> "y")
-    assert RunFeed.sweep() == 1
-    :ok = RunFeed.told(row)
-    assert untold() == %{who => a.name <> "y"}
-    tell_all()
-    assert {RunFeed.sweep(), untold()} == {0, %{}}
-  end
-
-  test "after the feed was lost, who is anonymous is told again", %{a: a, b: b} do
-    people = RunFeed.people([a.id, b.id])
+  test "a rename is read on the next lookup without changing the id", %{a: a} do
+    first = person(a)
+    {:ok, renamed} = Characters.admin_rename(a, a.name <> "x")
+    assert person(a) == %{first | name: renamed.name}
     :ok = anonymous(a)
-    tell_all()
-    :ok = RunFeed.tell_again()
-    assert untold() == %{people[a.id].who => person(a).name}
+    hidden = person(a)
+    {:ok, again} = Characters.admin_rename(renamed, a.name <> "y")
+    assert person(a) == hidden
+    :ok = anonymous(a, false)
+    assert person(a) == %{first | name: again.name}
   end
 
   test "an anonymous player's runs stay on their own list", %{a: a, b: b} do

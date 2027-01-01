@@ -81,7 +81,7 @@ defmodule BezgelorPortalWeb.RunsLive do
           <ul class="mt-2 max-w-3xl divide-y divide-base-300 border border-base-300 rounded-lg">
             <li :for={page <- @pages} id={"page-#{page.feed.who}"} class="flex flex-wrap items-center gap-x-6 gap-y-1 p-4">
               <.page kind={:player} id={page.feed.who}>{page.name}</.page>
-              <span :if={page.feed.anonymous} class="text-sm text-base-content/70">goes by “{page.feed.name}” there</span>
+              <span :if={page.feed.anonymous} class="text-sm text-base-content/70">uses “{page.feed.anonymous_name}” in new runs</span>
               <.page :if={page.guild} kind={:guild} id={page.guild.who}>{page.guild.name}</.page>
             </li>
           </ul>
@@ -93,7 +93,7 @@ defmodule BezgelorPortalWeb.RunsLive do
           <h2 class="card-title">Your last runs</h2>
           <p class="max-w-3xl">
             Everyone who can open a run sees the names of its characters and guilds. Once the leader makes a run public,
-            that is everyone. You can make a character anonymous at any time in your
+            that is everyone. You can make a character anonymous for future runs in your
             <.link navigate={~p"/settings?tab=privacy"} class="link" id="runs-privacy">privacy settings</.link>.
           </p>
           <p :if={@starts_at} id="runs-start" class="text-base-content/70">

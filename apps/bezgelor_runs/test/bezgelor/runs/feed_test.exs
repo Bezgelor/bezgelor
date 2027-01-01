@@ -230,9 +230,7 @@ defmodule Bezgelor.Runs.FeedTest do
     kept = lines()
     assert [%{"run" => ^other, "public" => true}, %{"run" => @id, "public" => false}] = kept
 
-    # Nobody takes it for a player's name when the feed starts again.
     restart_outbox()
-    assert Readers.orders() == %{}
     assert lines() == kept
   end
 
@@ -245,116 +243,66 @@ defmodule Bezgelor.Runs.FeedTest do
     )
   end
 
-  defp anonymous(c, on? \\ true) do
-    :ok = RunFeed.set_anonymous(c.account_id, c.id, on?)
-    Runs.look_again()
-  end
-
-  defp said, do: for(%{"player" => _} = line <- lines(), do: Map.delete(line, "seq"))
-
   defp restart_outbox do
     stop_supervised!(Outbox)
-    Readers.put_orders(%{})
     start_supervised!({Outbox, tidy: false})
     :sys.get_state(Outbox)
   end
 
-  test "an anonymous player: the same id with another name, in every line before and after" do
+  test "live and late readers see the same names and guilds after repeated privacy changes" do
     start_feed()
     a = player()
     guild = %{t: 0, e: "guild", id: "g1", who: "guild-1-of-many", name: "Sample Guild"}
-    me = introduced(a, "p1", %{guild: "g1"})
-    other = %{me | id: "p2", who: "somebody-else"}
-    put(0, [guild, me, other, %{t: 5, e: "beat"}])
-    [before] = written(1)
-    assert Enum.at(before["events"], 1)["name"] == a.name
+    named = introduced(a, "p1", %{guild: "g1"})
+    put(0, [guild, named])
+    [original] = written(1)
 
-    anonymous(a)
-    assert [line] = soon(fn -> with [_ | _] = said <- said(), do: said, else: (_ -> nil) end)
-    assert %{"player" => who, "name" => "Anonymous " <> _ = name, "guild" => nil} = line
-    assert who == me.who and map_size(line) == 3
-    # (a run that has not heard of it yet)
-    put(1, [%{me | t: 9}])
-    batches = soon(fn -> with [_, _] = l <- batches(), do: l, else: (_ -> nil) end)
+    :ok = RunFeed.set_anonymous(a.account_id, a.id, true)
+    hidden = introduced(a, "p1")
+    assert hidden.who == named.who
+    assert hidden.name =~ "Anonymous "
+    put(0, [hidden], Ecto.UUID.generate())
+    [^original, masked] = written(2)
 
-    assert [[g, first, second, _], [late]] = Enum.map(batches, & &1["events"])
-    assert {first["who"], first["name"], first["level"]} == {who, name, 20}
-    assert {late["who"], late["name"]} == {who, name}
-    refute is_map_key(first, "guild") or is_map_key(late, "guild")
-    assert second == Jason.decode!(Jason.encode!(other)), "nobody else changes"
-    assert g == Jason.decode!(Jason.encode!(guild))
-    assert RunFeed.untold() == []
-    # Also after a restart, when nothing is in memory.
+    :ok = RunFeed.set_anonymous(a.account_id, a.id, false)
+    assert introduced(a, "p1", %{guild: "g1"}) == named
+    put(0, [guild, named], Ecto.UUID.generate())
+    [^original, ^masked, restored] = written(3)
+    :ok = RunFeed.set_anonymous(a.account_id, a.id, true)
+    assert introduced(a, "p1") == hidden
     restart_outbox()
-    assert batches() == batches
-    assert [^line] = said()
-
-    anonymous(a, false)
-    soon(fn -> said() == [%{"player" => who, "name" => a.name}] end)
-
-    assert [[_, %{"name" => back, "guild" => "g1"}, _, _], _] =
-             Enum.map(batches(), & &1["events"])
-
-    assert back == a.name
+    assert lines() == [original, masked, restored]
+    assert lines(original["seq"]) == [masked, restored]
+    assert original["events"] == restored["events"]
+    assert masked["events"] == [Jason.decode!(Jason.encode!(hidden))]
   end
 
-  defp batches, do: Enum.filter(lines(), & &1["events"])
-
-  test "a renamed character, and no trace of the names before the one it has now" do
-    start_feed()
-    [a, b] = [player(), player()]
-    put(0, [introduced(a, "p1"), introduced(b, "p2")])
-    written(1)
-    {:ok, a2} = Characters.admin_rename(a, a.name <> "x")
-    {:ok, _} = Characters.delete_character(b.account_id, b.id)
-    send(Outbox, :sweep)
-    assert [batch | said] = written(3)
-    assert %{"name" => new} = Enum.at(batch["events"], 0)
-    assert new == a.name <> "x"
-    assert %{"name" => "Anonymous " <> _} = Enum.at(batch["events"], 1)
-    assert [renamed] = Enum.reject(said, &is_map_key(&1, "guild"))
-    assert Map.delete(renamed, "seq") == %{"player" => introduced(a, "p1").who, "name" => new}
-
-    {:ok, _} = Characters.admin_rename(a2, a.name <> "y")
-    send(Outbox, :sweep)
-    soon(fn -> Enum.any?(said(), &(&1["name"] == a.name <> "y")) end)
-    anonymous(a)
-    soon(fn -> Enum.all?(said(), &(&1["name"] =~ "Anonymous")) end)
-    assert length(said()) == 2, "one line for each player"
-
-    assert %{rows: []} =
-             FeedRepo.query!("SELECT 1 FROM lines WHERE forever AND body LIKE $1", ["%#{a.name}%"])
-  end
-
-  test "a feed that was lost says again who is anonymous" do
+  test "renaming and deleting a character leave emitted batches alone" do
     start_feed()
     a = player()
-    introduced(a, "p1")
-    anonymous(a)
-    [line] = soon(fn -> with [_] = said <- said(), do: said, else: (_ -> nil) end)
-    FeedRepo.query!("TRUNCATE lines")
+    put(0, [introduced(a, "p1")])
+    [original] = written(1)
+    {:ok, _} = Characters.admin_rename(a, a.name <> "x")
+    put(0, [introduced(a, "p1")], Ecto.UUID.generate())
+    [^original, renamed] = written(2)
+    assert hd(renamed["events"])["name"] == a.name <> "x"
+    {:ok, _} = Characters.delete_character(a.account_id, a.id)
+    assert introduced(a, "p1").name =~ "Anonymous "
     restart_outbox()
-    Runs.look_again()
-    assert soon(fn -> said() == [line] end)
+    assert lines() == [original, renamed]
   end
 
-  test "names wait in the main database while nothing can be written" do
+  test "a privacy choice while the feed is offline affects only the next run" do
     start_feed()
     a = player()
-    introduced(a, "p1")
-
-    ExUnit.CaptureLog.capture_log(fn ->
-      FeedRepo.query!("ALTER TABLE lines RENAME TO lines_away")
-      for _ <- 1..3, do: anonymous(a)
-      :sys.get_state(Outbox)
-      assert [_] = RunFeed.untold()
-      assert length(:sys.get_state(Outbox).waiting) == 1, "it does not pile up"
-      FeedRepo.query!("ALTER TABLE lines_away RENAME TO lines")
-      send(Outbox, :write)
-      Runs.look_again()
-      soon(fn -> RunFeed.untold() == [] end)
-      assert [%{"name" => "Anonymous " <> _}] = said()
-    end)
+    put(0, [introduced(a, "p1")])
+    [original] = written(1)
+    stop_supervised!(Outbox)
+    :ok = RunFeed.set_anonymous(a.account_id, a.id, true)
+    start_supervised!({Outbox, tidy: false})
+    put(0, [introduced(a, "p1")], Ecto.UUID.generate())
+    [^original, later] = written(2)
+    assert hd(later["events"])["name"] =~ "Anonymous "
   end
 
   # -- copies of older runs ------------------------------------------------------------------
@@ -557,7 +505,7 @@ defmodule Bezgelor.Runs.FeedTest do
     assert length(sizes) == 3 and Enum.max(sizes) < 1_000_000
   end
 
-  test "batches go after their days and past the size, the oldest first; what is said about players stays" do
+  test "batches go after their days and past the size, the oldest first; public listing changes stay" do
     start_feed()
     for n <- 0..9, do: put(n)
     seqs = written(10) |> Enum.map(& &1["seq"])
@@ -597,11 +545,8 @@ defmodule Bezgelor.Runs.FeedTest do
     for n <- 0..4, do: put(n)
     written(5)
     assert Readers.size() == Lines.size()
-    a = player()
-    introduced(a, "p1")
-    anonymous(a)
-    soon(fn -> said() != [] end)
-    assert Readers.size() == Lines.size(), "names do not count"
+    :ok = Outbox.set_public(@id, true)
+    assert Readers.size() == Lines.size(), "listing changes do not count"
     restart_outbox()
     put(5)
     written(7)
@@ -617,7 +562,7 @@ defmodule Bezgelor.Runs.FeedTest do
     send(Outbox, :tidy)
     soon(fn -> Readers.size() == %{lines: 0, bytes: 0} end)
     assert Lines.size() == %{lines: 0, bytes: 0}
-    assert length(said()) == 1
+    assert [%{"public" => true}] = lines()
   end
 
   test "a database that is gone for a while: nothing is lost, and it is said once" do
@@ -669,7 +614,6 @@ defmodule Bezgelor.Runs.FeedTest do
   test "without the feed's processes nobody waits and nothing breaks" do
     assert Feed.read(0, 5) == {:error, :down}
     assert Outbox.set_public(@id, true) == {:error, :down}
-    assert Runs.look_again() == :ok
     assert %{runs: 0, waiting: 0, size: nil, last_read: nil, state: nil} = Runs.stats()
     assert Directory.find({1, 2}) == nil
   end

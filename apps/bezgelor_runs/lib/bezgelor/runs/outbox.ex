@@ -1,7 +1,7 @@
 defmodule Bezgelor.Runs.Outbox do
   @moduledoc """
   Writes the feed (docs/design/run-feed.md): the batches of all runs, in one insert a few times a
-  second, and what clients have to be told about players.
+  second, and changes to public listings.
 
   It is the only writer. That is what lets a client remember a single number: a line is there before
   one with a higher number is.
@@ -17,14 +17,6 @@ defmodule Bezgelor.Runs.Outbox do
   once it is written (`{:kept, n}`), and holds a limited number until then (`Bezgelor.Runs.Run`), so
   what waits here is limited too. No zone notices.
 
-  ## Players
-
-  A player is an id that stays and a name that can change: when the character is renamed, and when
-  its player makes it anonymous (`BezgelorDb.RunFeed`, in the main database, so it cannot be lost).
-  Every few seconds, and at once after `look/0`, the outbox writes a line for each name that clients
-  have yet to hear of: `{"player": who, "name": now}`, with `"guild": null` when the guild goes, too.
-  Only the latest of these lines is kept for each player.
-
   ## Public or not
 
   Whether a run is public stays for good as well, the latest line for each run: a client that was away
@@ -33,15 +25,12 @@ defmodule Bezgelor.Runs.Outbox do
 
   use GenServer
 
-  alias Bezgelor.Runs.{Directory, Lines, Readers, Repo}
-  alias BezgelorDb.RunFeed
+  alias Bezgelor.Runs.{Lines, Readers, Repo}
 
   require Logger
 
   @write_ms 250
   @again_ms 5_000
-  @names_ms 15_000
-  @sweep_ms 5 * 60_000
   @tidy_ms 10 * 60_000
 
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -70,10 +59,6 @@ defmodule Bezgelor.Runs.Outbox do
   catch
     :exit, _ -> {:error, :down}
   end
-
-  @doc "A player has another name: look now."
-  @spec look() :: :ok
-  def look, do: GenServer.cast(__MODULE__, :look)
 
   # -- server ----------------------------------------------------------------------------
 
@@ -104,17 +89,12 @@ defmodule Bezgelor.Runs.Outbox do
     )
 
     last = Lines.last()
-    # (made anew: the lines that were to stay for good are gone with the old one)
-    if last == 0, do: RunFeed.tell_again()
-    Readers.put_orders(Map.new(Lines.orders(), &order/1))
     Readers.put_size(Lines.size())
     Readers.news(last)
     Readers.put_state(:up)
     if state.trouble?, do: Logger.info("[Runs] the feed's database answers again")
 
-    for {message, ms} <- [names: 0, sweep: 60_000, tidy: 60_000],
-        message != :tidy or state.tidy?,
-        do: Process.send_after(self(), message, ms)
+    if state.tidy?, do: Process.send_after(self(), :tidy, 60_000)
 
     write(%{state | open?: true, last: max(last, state.last), trouble?: false})
   rescue
@@ -129,8 +109,6 @@ defmodule Bezgelor.Runs.Outbox do
     {:noreply, soon(state)}
   end
 
-  def handle_cast(:look, state), do: {:noreply, names(state)}
-
   @impl true
   def handle_call({:public, run, on?}, _from, state) do
     body = ~s("run":#{Jason.encode!(run)},"public":#{on?})
@@ -142,16 +120,6 @@ defmodule Bezgelor.Runs.Outbox do
   @impl true
   def handle_info(:write, state), do: {:noreply, write(%{state | timer: nil})}
   def handle_info(:open, state), do: {:noreply, open(state)}
-
-  def handle_info(:names, state) do
-    Process.send_after(self(), :names, @names_ms)
-    {:noreply, names(state)}
-  end
-
-  def handle_info(:sweep, state) do
-    Process.send_after(self(), :sweep, @sweep_ms)
-    {:noreply, sweep(state)}
-  end
 
   def handle_info(:tidy, state) do
     Process.send_after(self(), :tidy, @tidy_ms)
@@ -239,58 +207,5 @@ defmodule Bezgelor.Runs.Outbox do
     else
       %{state | trouble?: true}
     end
-  end
-
-  # -- players ---------------------------------------------------------------------------
-
-  defp sweep(%{open?: true} = state) do
-    RunFeed.sweep()
-    names(state)
-  rescue
-    error -> main_trouble(state, error)
-  catch
-    :exit, reason -> main_trouble(state, reason)
-  end
-
-  defp sweep(state), do: state
-
-  # (while nothing can be written it would only pile up: the main database knows what is still to be said)
-  defp names(%{open?: true, trouble?: false} = state) do
-    Enum.reduce(RunFeed.untold(), state, &say/2)
-  rescue
-    error -> main_trouble(state, error)
-  catch
-    :exit, reason -> main_trouble(state, reason)
-  end
-
-  defp names(state), do: state
-
-  # The line first, then the mark that it was written: a stop in between says it twice, which hurts nobody.
-  defp say(%{who: who, name: name} = character, state) do
-    guild = if character.anonymous, do: ~s(,"guild":null), else: ""
-    body = ~s("player":#{Jason.encode!(who)},"name":#{Jason.encode!(name)}#{guild})
-    # (first what is done to all lines on their way out, then the line itself)
-    {_, said} = order(body)
-    Readers.put_orders(Map.put(Readers.orders(), who, said))
-    state = state |> add(body, %{about: who, forever: true}) |> write()
-
-    if state.waiting == [] do
-      Lines.only_newest(who)
-      RunFeed.told(character)
-    end
-
-    Directory.tell_all({:look_again, character.character_id})
-    state
-  end
-
-  defp order(body) do
-    said = Jason.decode!("{" <> body <> "}")
-    {said["player"], said}
-  end
-
-  defp main_trouble(state, error) do
-    said = if is_exception(error), do: Exception.message(error), else: inspect(error, limit: 5)
-    Logger.warning("[Runs] could not look for players with another name, trying again: #{said}")
-    state
   end
 end

@@ -45,20 +45,6 @@ defmodule Bezgelor.Runs.Readers do
   @spec last_read() :: DateTime.t() | nil
   def last_read, do: get(:last_read)
 
-  @doc "The latest that was said about each player's name (`names/0` is for whoever reads)."
-  @spec orders() :: %{String.t() => map()}
-  def orders, do: elem(names(), 0)
-
-  @doc "The same with a pattern that finds any of these players in a line (`Bezgelor.Runs.Feed`), or nil without any."
-  @spec names() :: {%{String.t() => map()}, :binary.cp() | nil}
-  def names, do: get(:orders) || {%{}, nil}
-
-  @spec put_orders(%{String.t() => map()}) :: true
-  def put_orders(orders) do
-    pattern = if orders != %{}, do: :binary.compile_pattern(Map.keys(orders))
-    :ets.insert(@table, {:orders, {orders, pattern}})
-  end
-
   @doc "Whether the outbox can write, and since when it can or cannot."
   @spec put_state(:up | :down) :: true
   def put_state(state) do

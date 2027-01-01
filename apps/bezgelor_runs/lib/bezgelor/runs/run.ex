@@ -20,8 +20,8 @@ defmodule Bezgelor.Runs.Run do
 
   ## Names
 
-  They come from the main database (`BezgelorDb.RunFeed.people/1`), once for each player and again when the
-  player has another one. If it does not answer, a new player has only a class until it does.
+  They come from the main database (`BezgelorDb.RunFeed.people/1`), once per character for this run. If the
+  database is down, the character has only a class until the first successful lookup.
   """
 
   use GenServer, restart: :temporary, shutdown: 10_000
@@ -113,13 +113,6 @@ defmodule Bezgelor.Runs.Run do
       end
 
     {:noreply, flush(state)} |> goodbye()
-  end
-
-  # A character goes by another name.
-  def handle_info({:look_again, character}, state) do
-    if is_map_key(state.story.people, character),
-      do: {:noreply, look_up(state, [character])},
-      else: {:noreply, state}
   end
 
   # The zone's last notes came before this.
@@ -214,7 +207,7 @@ defmodule Bezgelor.Runs.Run do
     if state.nameless == [],
       do: Logger.warning("[Runs] could not look up players, trying again: #{why}")
 
-    # (whoever is known keeps the name; the feed puts the latest one into every line, Bezgelor.Runs.Feed)
+    # Keep known names for the lifetime of this run.
     known = for id <- characters, not is_map_key(state.story.people, id), into: %{}, do: {id, %{}}
 
     %{

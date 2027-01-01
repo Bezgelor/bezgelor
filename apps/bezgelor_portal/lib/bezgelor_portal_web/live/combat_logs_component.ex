@@ -8,7 +8,6 @@ defmodule BezgelorPortalWeb.CombatLogsComponent do
   """
   use BezgelorPortalWeb, :live_component
 
-  alias Bezgelor.Runs
   alias BezgelorDb.RunFeed
 
   @impl true
@@ -40,7 +39,6 @@ defmodule BezgelorPortalWeb.CombatLogsComponent do
     %{account_id: account, characters: characters} = socket.assigns
     ids = if who == :all, do: for(%{feed: c} <- characters, c.anonymous != on?, do: c.character_id), else: [who]
     for id <- ids, do: RunFeed.set_anonymous(account, id, on?)
-    Runs.look_again()
     {:noreply, socket |> assign(asked: nil) |> read()}
   end
 
@@ -54,9 +52,9 @@ defmodule BezgelorPortalWeb.CombatLogsComponent do
 
       <h3 class="font-semibold text-lg mb-2">Combat logs</h3>
       <p class="max-w-3xl">
-        Dungeons, expeditions, and world boss fights are recorded for analysis tools, which draw them so you can
-        look at them again. Everyone who can open a run sees the names of its characters and guilds, unless you
-        make yours anonymous here.
+        Choose how your characters appear in dungeons, expeditions, and world boss fights.
+        Changes apply the next time a character joins a new run. Earlier runs and runs you are already in stay as recorded.
+        Your character page can link named and anonymous runs.
       </p>
       <p class="text-base-content/70 max-w-3xl mt-2">
         <.link navigate={~p"/runs"} class="link">My runs</.link> has the last ones you were in.
@@ -79,7 +77,7 @@ defmodule BezgelorPortalWeb.CombatLogsComponent do
           <div>
             <div class="font-semibold">{name}</div>
             <div class="text-sm text-base-content/70">
-              {if c.anonymous, do: "Goes by “#{c.name}”, without a guild", else: "Goes by its own name"}
+              {if c.anonymous, do: "Goes by “#{c.anonymous_name}”, without a guild", else: "Goes by its own name"}
             </div>
           </div>
           <.switch on?={c.anonymous} character={c.character_id} label={"#{name} is anonymous"} target={@myself} />
@@ -110,33 +108,22 @@ defmodule BezgelorPortalWeb.CombatLogsComponent do
 
   defp anonymous(assigns) do
     ~H"""
-    <ul class="list-disc pl-5 space-y-2">
-      <li>
-        <strong>Name:</strong> in every run, older ones too, {if @all?, do: "each character", else: "this character"} goes
-        by a made-up name like “Anonymous 482137”. It is always the same one, so somebody who knows it is you can tell in
-        other runs, too.
-      </li>
-      <li>
-        <strong>Guild:</strong> the runs no longer say which guild you are in, and you no longer count for it there.
-      </li>
-      <li>
-        <strong>Going back:</strong> you can turn this off at any time. The name then comes back everywhere, but the guild
-        only in runs from then on.
-      </li>
-      <li>
-        <strong>What stays:</strong> runs are still recorded, with class, level, and everything you did.
-      </li>
-      <li><strong>What we can't change:</strong> pictures and copies somebody already has.</li>
-    </ul>
-    <p class="mt-4">In the game nothing changes: not your name, not your guild, not your loot.</p>
+    <p>
+      In new runs, {if @all?, do: "each character", else: "this character"} will use a consistent
+      made-up name and have no guild listed. Your class, level, and actions will still be recorded.
+    </p>
+    <p class="mt-4">
+      Earlier runs and runs you are already in stay as recorded. Your character page stays the same,
+      so someone with its link may recognize you across runs.
+    </p>
     """
   end
 
   defp named(assigns) do
     ~H"""
     <p>
-      The name comes back in every run, older ones too, also in those you played while anonymous. Whoever sees it then can
-      keep it. The guild only comes back in runs from now on.
+      New runs will show your character and guild names. Runs you joined while anonymous stay anonymous.
+      Your character page can still link those runs to your name.
     </p>
     """
   end

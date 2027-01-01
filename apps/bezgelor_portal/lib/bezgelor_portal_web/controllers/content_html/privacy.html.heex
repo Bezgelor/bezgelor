@@ -259,11 +259,12 @@
               played.
             </li>
             <li>
-              <strong class="text-white">You can make a character anonymous at any time,</strong> also before its first
-              run, on the Privacy tab of your <a href="/settings?tab=privacy" class="underline">account settings</a>. Runs, older ones too, then show it with a
-              made-up name and without its guild. Its ID, class, level, and what it did stay. The made-up name is always
-              the same one, so somebody who knows whose it is can tell it is you. Deleting the character or closing your
-              account does the same.
+              <strong class="text-white">You can make a character anonymous for future runs</strong> on the Privacy
+              tab of your <a href="/settings?tab=privacy" class="underline">account settings</a>. New runs then show a
+              consistent made-up name and no guild. Your ID, class, level, and actions remain. Anyone with your character
+              page link may recognize you across named and anonymous runs. Changing this setting in either direction
+              leaves earlier runs and runs you have already joined unchanged. Renaming or deleting a character or closing
+              an account cannot recall data already shared.
             </li>
             <li>
               <strong class="text-white">Kept:</strong> 3 days in the game server's feed; on the websites that read it with no fixed
@@ -544,7 +545,7 @@
         <p id="object" class="mb-4 p-4 border border-[var(--gaming-cyan)]/60 rounded">
           <strong class="text-white">Your right to object.</strong> Where the basis above is a legitimate interest, you
           can object to that use for reasons to do with your situation. Write to us and say what you object to, and we
-          will consider it and tell you what we will do. <span :if={Bezgelor.Runs.configured?()}>You can make your characters anonymous in recorded runs yourself in your <a href="/settings?tab=privacy" class="underline">account settings</a>. For the rest there</span><span :if={
+          will consider it and tell you what we will do. <span :if={Bezgelor.Runs.configured?()}>You can make your characters anonymous for future runs in your <a href="/settings?tab=privacy" class="underline">account settings</a>. For the rest there</span><span :if={
             not Bezgelor.Runs.configured?()
           }>There</span> is no switch in the game or website that turns recording off: playing records the data above.
         </p>

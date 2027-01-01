@@ -4,11 +4,7 @@ defmodule Bezgelor.Runs.Feed do
   what comes within a few seconds. It reads the outbox's database and nothing else, never a zone
   and never the main database.
 
-  ## Names
-
-  A player goes by one name in all lines, the latest (`Bezgelor.Runs.Outbox`): it is put in on their
-  way out. So neither a line from before a player became anonymous, nor one of a run that had not
-  heard of it yet, tells anybody the name they had.
+  Batch contents are fixed when written. Readers catching up see the same names and guilds as live readers.
   """
 
   alias Bezgelor.Runs.{Lines, Readers}
@@ -55,14 +51,13 @@ defmodule Bezgelor.Runs.Feed do
       latest ->
         latest = if latest > seq, do: latest, else: news(seq, deadline(wait)) || latest
         if latest - seq > @behind_ms, do: Readers.turn()
-        names = Readers.names()
 
         lines =
           if latest > seq,
             do:
               for(
                 {n, body} <- Lines.after_seq(seq),
-                do: [~s({"seq":), to_string(n), ",", obey(body, names), "}\n"]
+                do: [~s({"seq":), to_string(n), ",", body, "}\n"]
               ),
             else: []
 
@@ -85,37 +80,5 @@ defmodule Bezgelor.Runs.Feed do
     after
       max(deadline - System.monotonic_time(:millisecond), 0) -> nil
     end
-  end
-
-  @doc "A line's body with the latest names in it (`Bezgelor.Runs.Readers.names/0`)."
-  @spec obey(String.t(), {%{String.t() => map()}, :binary.cp() | nil}) :: String.t()
-  def obey(body, {_names, nil}), do: body
-
-  def obey(body, {names, pattern}) do
-    if String.contains?(body, ~s("e":"player")) and :binary.match(body, pattern) != :nomatch,
-      do: rewrite(body, names),
-      else: body
-  end
-
-  defp rewrite(body, names) do
-    line = Jason.decode!("{" <> body <> "}", objects: :ordered_objects)
-
-    events =
-      for event <- line["events"],
-          do: if(event["e"] == "player", do: call(event, names[event["who"]]), else: event)
-
-    ~s("run":#{Jason.encode!(line["run"])},"n":#{line["n"]},"events":#{Jason.encode!(events)})
-  end
-
-  defp call(event, nil), do: event
-
-  defp call(event, said) do
-    values = List.keystore(event.values, "name", 0, {"name", said["name"]})
-
-    %{
-      event
-      | values:
-          if(is_map_key(said, "guild"), do: List.keydelete(values, "guild", 0), else: values)
-    }
   end
 end

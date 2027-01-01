@@ -15,7 +15,7 @@ listens, and the website doesn't mention it. The values we chose are in [designe
 zone ──notes, one bundle a tick──▶ Run ──one batch a second──▶ Outbox ──▶ its own database ──▶ Feed ◀──HTTP── clients
        (bounded, may be dropped)   (one for each run)          (one writer)  (3 days)          (4 at a time)
 
-portal, game ──names, who is anonymous──▶ main database ──▶ Outbox (a line for each new name)
+portal, game ──names, who is anonymous──▶ main database ──▶ Run (once per character)
 ```
 
 ## Rules
@@ -24,11 +24,9 @@ portal, game ──names, who is anonymous──▶ main database ──▶ Outb
    never calls anything, and never learns whether somebody listens. When something behind it is slow, detail is lost and
    the run says so (`gap`).
 2. **Reading touches the feed's database and nothing else**: no zone, and none of the main database's connections.
-3. **Every character goes by its name until its player makes it anonymous**, which they can do before the first run. From
-   that moment nothing that leaves this server has the name, whatever was recorded before.
+3. **Each run keeps its names and guilds.** Changes to a character’s privacy setting only affect future runs.
 4. **Lost runs are lost.** A batch is kept for 3 days (or less, past the size limit). A client that is away for longer
-   misses runs. It can tell from the batch numbers, and nothing here can bring them back. What stays for good is each
-   player's latest name and, for each run that was ever made public, whether it still is.
+   misses runs. It can tell from the batch numbers, and nothing here can bring them back. Only the latest public listing decision for each run that was ever public stays for good.
 
 ## Where things are
 
@@ -43,7 +41,7 @@ portal, game ──names, who is anonymous──▶ main database ──▶ Outb
 | Names from the game's tables | `Bezgelor.Runs.Names` |
 | The only writer of the feed's table | `Bezgelor.Runs.Outbox` |
 | The table | `Bezgelor.Runs.Lines`, `Bezgelor.Runs.Repo` |
-| Reading, waiting, and the latest names | `Bezgelor.Runs.Feed`, `Bezgelor.Runs.Readers` |
+| Reading and waiting | `Bezgelor.Runs.Feed`, `Bezgelor.Runs.Readers` |
 | Older runs with made-up players | `Bezgelor.Runs.Copies`, `Bezgelor.Runs.Copy` |
 | Starting all of it again when it gave up | `Bezgelor.Runs.Keeper` |
 | The listener: key, limits | `BezgelorApi.Runs.Router` |
@@ -113,30 +111,18 @@ and nobody else's.** What it sends is right as it stands, and nothing in the fee
 runs". Its `who` is random and made for the feed alone, and it **stays when the name changes**. Two characters of one player
 have nothing in common there. Guilds have one, too (`run_feed_guilds`), and a run's id is made for the feed as well. The
 server's own numbers of characters, accounts, and guilds are never in the feed, and nothing else on the server uses the
-feed's ids, so one can be replaced without touching anything else. To clients it is then somebody new. The name can change, for two reasons that look the same from outside:
+feed's ids, so one can be replaced without touching anything else. To clients it is then somebody new.
 
-- the character was renamed;
-- its player made it **anonymous**, or named again (`BezgelorDb.RunFeed.set_anonymous/3`, then `Bezgelor.Runs.look_again/0`).
-  An anonymous character is "Anonymous 482137", always the same number, and has no guild. The number is random.
+At the first successful lookup of a character in a run, `BezgelorDb.RunFeed.people/1` returns the current character
+name and guild, or a consistent alias and no guild. A character has only a class while the database is unavailable.
+`Bezgelor.Runs.Run` keeps this choice across repeat introductions and reentry into the same run.
 
-When a name changes:
+The Privacy tab changes the next run a character joins. Turning the switch off never reveals the name or guild in a
+run recorded anonymously. Renaming or deleting a character and closing an account also leave emitted data alone.
+Every reader gets the original batches, including after a restart. No server can recall data a reader already has.
 
-1. the feed gets a line `{"player": who, "name": "Anonymous 482137", "guild": null}` (`guild` only when it goes). It stays
-   for good, also after all batches from then are gone, so a client that comes back after months still learns of it. Only
-   the latest one for each player is kept: an older one could have a name that is no longer to be seen;
-2. runs that are going on say the player again;
-3. every line gets the latest name **on its way out** (`Feed.obey/2`), so a client that reads an older one never sees
-   another.
-
-What stays the same: "My runs", and that its leader can make a run public.
-Whoever is named again has no guild in older runs that a client has already read.
-
-A look every 5 minutes finds renamed characters, and makes deleted characters and those of closed accounts anonymous. So
-nothing else that renames, deletes, or closes has to know about the feed. When all characters of a player are anonymous, a
-new one starts that way.
-
-**What it does not do.** The id stays, so somebody who knows whose an anonymous character is knows it in every run they
-can open.
+The character ID stays the same. Anyone with a character page link may connect named and anonymous runs.
+If all characters on an account are anonymous, a new one starts that way too.
 
 ## Copies for everybody
 
@@ -149,7 +135,7 @@ levels, no leader, and only the day it began. The fights are what they were. To 
 
 `/settings?tab=privacy`, the Privacy tab of the account settings: a switch for each character, and one for all of them,
 that makes them anonymous. It is off until the player turns it on. A click only asks: a dialog says what follows for the
-name, the guild and its page, and what does not come back, and its button does it. Turning it off asks, too, because a
+name and guild in future runs and warns that the character page can link those runs. Turning it off asks, too, because a
 name that was read once cannot be taken back.
 
 `/runs`, "My runs", in the account menu: the last 20 runs the player was in. The group's leader can make a run public, and

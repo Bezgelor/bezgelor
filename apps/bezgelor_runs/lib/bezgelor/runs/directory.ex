@@ -82,13 +82,6 @@ defmodule Bezgelor.Runs.Directory do
   @spec done(tuple()) :: :ok
   def done(key), do: GenServer.cast(__MODULE__, {:done, key, self()})
 
-  @doc "Send a message to the process of every run."
-  @spec tell_all(term()) :: :ok
-  def tell_all(message) do
-    for {_key, pid, _counter} <- rows(), do: send(pid, message)
-    :ok
-  end
-
   @doc "How many runs are going on, and how many notes wait for them."
   @spec stats() :: %{runs: non_neg_integer(), waiting: non_neg_integer()}
   def stats do

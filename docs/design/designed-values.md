@@ -24383,11 +24383,10 @@ Nothing of this existed in the original game, so all of it is ours. "Protocol" i
   hits, heals, misses, and health are left out. The outbox writes every 250 ms and tries a database that does not answer
   again every 5 s. A run that is over waits up to 5 minutes for it. Where: `Runs.Run`, `Runs.Outbox`. Status: designed.
 - **How long the feed keeps batches:** 3 days, and at most 4 GB before PostgreSQL packs them, the oldest first. The
-  latest name of each player who got another one stays for good, and so does whether a run is public once somebody has
-  said so: a client that was away for months must still learn it. Where: config
-  `:bezgelor_runs, :keep_days, :most_bytes`. Status: designed.
-- **New names** are looked for every 15 s (and at once when a player makes a character anonymous); renamed and deleted
-  characters and closed accounts every 5 minutes. Where: `Runs.Outbox:@names_ms, @sweep_ms`. Status: designed.
+  most recent public listing decision stays available so a reader can catch up after months away.
+  Where: config `:bezgelor_runs, :keep_days, :most_bytes`. Status: designed.
+- **Names and guilds** are set at the first successful lookup per character in each run. Later changes apply to
+  future runs. Where: `Runs.Run`, `BezgelorDb.RunFeed.people/1`. Status: designed.
 - **An anonymous name** is "Anonymous" and a random number from 100,000 to 999,999, made once for a character. Basis:
   random, so it tells nothing about when or by whom it was made. Where: `BezgelorDb.RunFeed`. Status: designed.
 - **A copy with made-up players** of one older run every 6 h, the first 15 minutes after the start; from runs that ended

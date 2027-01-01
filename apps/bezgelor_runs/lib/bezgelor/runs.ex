@@ -86,10 +86,6 @@ defmodule Bezgelor.Runs do
     end
   end
 
-  @doc "A character goes by another name (`BezgelorDb.RunFeed.set_anonymous/3`): the feed and runs that are going on follow at once."
-  @spec look_again() :: :ok
-  defdelegate look_again, to: Outbox, as: :look
-
   @doc "Tell clients that a run is public, or not any more. Answers once it is in the feed."
   @spec set_public(Ecto.UUID.t(), boolean()) :: :ok | {:error, :down}
   defdelegate set_public(run_id, on?), to: Outbox
