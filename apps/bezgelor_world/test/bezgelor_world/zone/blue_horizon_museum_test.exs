@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Zone.BlueHorizonMuseumTest do
 
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
-  alias BezgelorWorld.Zone.InstanceSupervisor
+  alias BezgelorWorld.Zone.{InstanceSupervisor, PlayerQuests}
 
   setup_all do
     instance = 830_000 + System.unique_integer([:positive])
@@ -95,6 +95,74 @@ defmodule BezgelorWorld.Zone.BlueHorizonMuseumTest do
 
       Instance.leave(zone, player)
       Instance.leave(zone, visitor)
+    end
+  end
+
+  # Creature2 53877 is drawn as a test tube by its action set, and 53853 as the squirg alone.
+  test "the squirg of quest 9145 stands in its tube, which stays for who has used it", %{
+    zone: zone
+  } do
+    position = {4277.57, -664.3878, -1652.095}
+    id = 75_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    MemoryStore.save_quest(id, %{
+      id: 9145,
+      state: QuestLog.state(:accepted),
+      flags: 2,
+      objectives: [0],
+      reset: nil
+    })
+
+    conn = connection()
+    on_exit(fn -> CreatureViewers.remove_all(conn) end)
+    player = enter(zone, conn, id: id, position: position, character: [level: 41])
+
+    [tube] = creatures_of(zone, 53_877, position, 2.0)
+    [squirg] = creatures_of(zone, 53_853, position, 2.0)
+    tube_guid = tube.entity.guid
+    squirg_guid = squirg.entity.guid
+    hidden = Instance.hidden_units(zone, player)
+    refute MapSet.member?(hidden, tube_guid)
+    assert MapSet.member?(hidden, squirg_guid)
+
+    Instance.activate_unit(zone, player, tube_guid, :cast, 1)
+    assert eventually(fn -> quest_state(id, 9145) == QuestLog.state(:achieved) end, 10_000)
+    refute MapSet.member?(Instance.hidden_units(zone, player), squirg_guid)
+
+    # (a used unit goes once the visual of its spell has played)
+    refute eventually(
+             fn -> MapSet.member?(Instance.hidden_units(zone, player), tube_guid) end,
+             5_000
+           ),
+           "the squirg stands there without its tube"
+
+    Instance.quest_complete(zone, player, 9145, 0, false)
+    assert eventually(fn -> quest_state(id, 9145) == QuestLog.state(:completed) end, 10_000)
+    Instance.leave(zone, player)
+
+    player = enter(zone, connection(), id: id, position: position, character: [level: 41])
+    hidden = Instance.hidden_units(zone, player)
+    refute MapSet.member?(hidden, tube_guid)
+    refute MapSet.member?(hidden, squirg_guid)
+    Instance.leave(zone, player)
+  end
+
+  # Creature2ActionSet 3035: "PRP_GeneticArchives_TesttubeStrain_000.m3 [Inf]".
+  test "of the 16 relics only those shown in a test tube keep what they are put in" do
+    relics =
+      for {_world, spawns} <- BezgelorWorld.DesignedSpawns.all(),
+          %{switch: :museum_displays, quest_id: quest_id} <- spawns do
+        {:ok, %{objectives: [%{data: unit}]}} = BezgelorWorld.Quest.Info.get(quest_id)
+        unit
+      end
+
+    assert length(relics) == 16
+
+    for unit <- relics do
+      {:ok, row} = BezgelorData.Store.get_creature_full(unit)
+      tube? = row[:creature2ActionSetId] == 3035
+      assert PlayerQuests.kept_when_used?(unit) == tube?, "relic unit #{unit}"
     end
   end
 

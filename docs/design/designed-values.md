@@ -17120,7 +17120,11 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is the hand-in NPC's spot (Dorian Walker 53439; Artemis Zin in Illium), so the display is not there; no capture or table
   places it. **The pedestal is not hidden:** the pedestal (53739 and the others) has no visibility gate (`prerequisiteIdVisibility`
   0), so after the turn-in the pedestal and the display stand on the same spot unless the pedestal's use hides it (not
-  verified). No hide rule was added for it. **Switch:** `config :bezgelor_world, museum_displays: false` takes the 16
+  verified). No hide rule was added for it. **The two tubes stay (2027-01-01, #4932):** the unit of the Preserved Strain
+  Embryo (53803, 9138) and of the Cryogenically Frozen Squirg (53877, 9145) is no crate but a test tube
+  (Creature2ActionSet 3035), and their displays (53824, 53853) are the animal alone. The use hid the tube, as it hides any
+  spent unit, and left the animal bare; now it stays (`PlayerQuests.kept_when_used?/1`). `derived`: the squirg's giver in
+  Farside is the same pair, tube 53849 and squirg 53852, under one gate (23938). **Switch:** `config :bezgelor_world, museum_displays: false` takes the 16
   displays out; the pedestals (the Illium fix of #964 and the captures) stay. Default on (a project choice, not yet confirmed
   by the owner). Status: derived (the gates, the pedestals' positions), guess (the in-place reading).
   **Height (release 1.2.1 client test, 2026-12-10):** the displays were not seen in either museum. The server did send
