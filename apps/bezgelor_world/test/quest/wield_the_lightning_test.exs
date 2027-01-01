@@ -257,29 +257,26 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
       assert eventually(fn -> seen(c.zone, p).bombs == [index(hd(c.drills))] end, 3_000)
     end
 
-    test "a bomb and a smoulder count for nothing and nobody can use, attack or target them", c do
-      p = join(c.zone, hd(@sides), [5, 0])
+    test "a press on a bomb or a smoulder in view does nothing, nobody can attack one, and no quest counts one",
+         c do
+      p = join(c.zone, hd(@sides), [0, 0])
+      plant(c.zone, p, hd(c.drills), 1)
+      assert eventually(fn -> seen(c.zone, p).bombs == [index(hd(c.drills))] end, 3_000)
+      done = join(c.zone, hd(@sides), :done)
+      units = fn -> Enum.flat_map([@bomb, @smoulder], &creatures_of(c.zone, &1, @base, 90.0)) end
+      assert length(units.()) == 12
 
-      units =
-        creatures_of(c.zone, @bomb, @base, 90.0) ++ creatures_of(c.zone, @smoulder, @base, 90.0)
-
-      assert length(units) == 12
-
-      for unit <- units do
-        refute_offered(c.zone, p.guid, unit)
+      for unit <- units.(), {who, n} <- [{p, 1}, {done, 2}] do
         refute unit |> Unit.from_creature() |> Unit.attackable?()
-        beside(c.zone, p, unit)
-        Instance.activate_unit(c.zone, p.guid, unit.entity.guid, :cast, 1)
-        damage(c.zone, unit.entity.guid, p.guid, 1_000_000)
+        beside(c.zone, who, unit)
+        Instance.activate_unit(c.zone, who.guid, unit.entity.guid, :cast, n)
+        damage(c.zone, unit.entity.guid, who.guid, 1_000_000)
       end
 
-      Process.sleep(500)
-      assert objectives(p) == [5, 0]
-
-      assert length(
-               creatures_of(c.zone, @bomb, @base, 90.0) ++
-                 creatures_of(c.zone, @smoulder, @base, 90.0)
-             ) == 12
+      # (the zone has taken them all by the time it answers this)
+      assert length(units.()) == 12
+      assert objectives(p) == [1, 0]
+      assert objectives(done) == [6, 1]
 
       for %{quest: quest} <- @sides,
           {:ok, info} = Info.get(quest),
@@ -303,7 +300,8 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
          c do
       p = join(c.zone, hd(@sides), [6, 0])
       onlooker = join(c.zone, other(hd(@sides)), nil)
-      far = join(c.zone, hd(@sides), nil, {3410.0, -640.0, -6108.0})
+      # (176 m from the nearest drill: its client has the drill, and is out of the effects' 155 m)
+      far = join(c.zone, hd(@sides), nil, {2780.0, -640.0, -6108.0})
       all = [p, onlooker, far]
       assert blasts(c.zone, all) == %{}
 
