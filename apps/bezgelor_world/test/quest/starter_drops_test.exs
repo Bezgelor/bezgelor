@@ -135,6 +135,36 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
       end
     end
 
+    # GitHub #4491: the client refuses the item until the quests before it are done.
+    for {faction, dropper, quest, item, previous} <- [
+          {167, 43_564, 7880, 35_256, [7868, 7870]},
+          {166, 38_170, 7881, 35_257, [7869, 7871]}
+        ] do
+      test "the jetpacks of #{quest} drop once the two quests before it are done" do
+        {faction, dropper, quest, item, [first, second]} =
+          {unquote(faction), unquote(dropper), unquote(quest), unquote(item), unquote(previous)}
+
+        assert {quest, item} in Store.quest_starter_drops(dropper)
+        character = create_character!(create_account().id)
+        MemoryStore.reset(character.id)
+        on_exit(fn -> MemoryStore.reset(character.id) end)
+
+        # A player at level 35 who has done the quests `done`, after the kill of a dropper.
+        kill = fn done ->
+          quests = for id <- done, do: %{id: id, state: 3, flags: 0, objectives: [], reset: nil}
+          who = %{id: character.id, level: 35, race: 1, class: 1, faction_id: faction}
+          player = %{info(character, quests) | character: who}
+          {_info, _out} = BezgelorWorld.Zone.PlayerQuests.creature_killed(player, dropper)
+          Inventory.item_count(Inventory.load(character.id), item)
+        end
+
+        assert kill.([]) == 0
+        assert kill.([first]) == 0
+        assert kill.([second]) == 0
+        assert kill.([first, second]) == 1
+      end
+    end
+
     test "another creature drops no starter item" do
       character = create_character!(create_account().id)
       MemoryStore.reset(character.id)

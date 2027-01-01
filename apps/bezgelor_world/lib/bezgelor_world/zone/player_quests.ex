@@ -1310,7 +1310,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   (a Completed quest counts as in the log unless it is repeatable), and only
   when the quest's own condition on other quests was met before this kill
   (`starter_open?/2`, read in `before`, the log of that moment): the kill a
-  bounty asks for does not also drop the trophy of the bounty's twin.
+  bounty asks for does not also drop the trophy of the bounty's twin, and a
+  quest that follows others drops its item once those are done.
   """
   @spec quest_drops(map(), non_neg_integer(), QuestLog.t() | nil) :: [{non_neg_integer(), pos_integer()}]
   def quest_drops(info, creature_id, before \\ nil) do
@@ -1390,15 +1391,23 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
+  # The quests the quest follows are done, or its item would be refused on use: "Rocket Rescue" (7880) asks for
+  # "Baseline Measurements" and "Elemental Core Collection" first (GitHub #4491).
+  defp starter_open?(quest_id, before) do
+    case Info.get(quest_id) do
+      {:ok, info_q} -> QuestLog.previous_quests_met?(before, info_q) and quest_states_met?(info_q, before)
+      :error -> true
+    end
+  end
+
   # The quest's Prerequisite entry, when it asks only for the state of other quests, is met in `before`.
   # "WANTED: The Crazed Zubblehead" is two quests: 9041 from the wanted board, and 9042 from the tooth the
   # Zubblehead drops, whose entry asks that 9041 is not Accepted. Read after the kill, 9041 is Achieved, the
   # tooth dropped, and the same bounty was handed in twice (GitHub #2350). 5477, 5939, 6510 and 7026 are the
   # item's half of such a pair too; 7349 waits for an earlier quest. Any other kind of condition is left to
   # the accept.
-  defp starter_open?(quest_id, before) do
-    with {:ok, info_q} <- Info.get(quest_id),
-         id when is_integer(id) and id > 0 <- Info.field(info_q, :prerequisiteId),
+  defp quest_states_met?(info_q, before) do
+    with id when is_integer(id) and id > 0 <- Info.field(info_q, :prerequisiteId),
          {:ok, row} <- BezgelorData.Store.get_prerequisite(id),
          true <- only_quest_states?(row) do
       Prerequisite.met?(id, %{quests: before})

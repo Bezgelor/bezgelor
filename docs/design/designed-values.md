@@ -7450,6 +7450,10 @@ first; everything after them is ours and gives way to any recording of the event
   and that stays; 6510 asks that 6350 was never taken. Bounties in two halves whose quests have no such entry are not
   covered, and one kill still counts for both: 7677/7678, 8133/8134, 8844/8845, 8021/9404, 8858/6642, 7390/9412 and
   6362/6364. Basis: the quests' own entries; that the check belongs to the drop is ours. Status: designed.
+  The quests a quest follows (Quest2 `preq_quest0-2`) must be done before the kill as well (GitHub #4491, 2027-01-01):
+  the client refuses the item until then. The Emergency Jetpacks of Rocket Rescue (7880), which follows 7868 and 7870,
+  dropped at once and could not be used. It concerns 6364, 6366, 7385, 7880 and 7881.
+  Where: `starter_open?/2`, `QuestLog.previous_quests_met?/2`. Status: designed.
 
 - **Abandoning a quest takes its quest items back, as completing it does.** The items a quest pushed on accept, the
   ones its CollectItem objectives gathered, its starter item and a supplied activation item leave the bags when the
