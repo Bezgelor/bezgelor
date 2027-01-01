@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
-      A stealthed player is not seen, and one with an AggroImmune aura (a holoring boost, a
+      A stealthed player is not seen (but by a creature that sees through stealth,
+      `sees_stealth?/1`), and one with an AggroImmune aura (a holoring boost, a
       cinematic, Void Slip's Void) is left alone. Those two keep a
       fight from starting only: one already under way goes on with a player who stealths or holds
       AggroImmune, and its holder can still start one by attacking. Where a spell is meant to shed
@@ -81,7 +82,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   alias BezgelorData.{CreatureAbilities, Store}
   alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, Teleport}
   alias BezgelorData.Tradeskills
-  alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
+  alias BezgelorWorld.{Bank, BindPoint, CreatureProperties, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
   alias BezgelorWorld.Progress.ReputationOverrides
   alias BezgelorWorld.Spell.{Tether, Unit}
@@ -103,6 +104,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @leash_range 40.0
   # A tethered creature's leg shorter than this (m) is not taken (Spell.Tether).
   @tether_min_leg 0.1
+  # UnitProperty2 109, "Can See Through Stealth".
+  @see_through_stealth 109
   @aggro_range 15.0
   # A player is noticed at about this distance, centre to centre (retail captures,
   # quanticascience). A creature too big to be reached that close notices on contact.
@@ -316,8 +319,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
     for {guid, player} <- players,
         player.alive?,
-        # Stealthed players aren't seen (designed; see Spell.AuraEffects Stealth).
-        not Map.get(player, :stealthed?, false),
+        # Stealthed players aren't seen (designed; see Spell.AuraEffects Stealth), but by a creature that sees
+        # through stealth.
+        not Map.get(player, :stealthed?, false) or sees_stealth?(creature_state),
         # Still behind its loading screen (Zone.Arrival).
         not Map.get(player, :arriving?, false),
         # Nor are those an AggroImmune aura covers (Spell.AuraEffects): no new fight with them,
@@ -337,6 +341,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
         Sight.in_view?(player, guid(creature_state), position),
         do: {d, guid, player}
   end
+
+  # 432 creatures, most of them in instances, have the client's "Can See Through Stealth" as a property of their own.
+  defp sees_stealth?(%{entity: %{creature_id: id}}),
+    do: (CreatureProperties.own_value(id, @see_through_stealth) || 0.0) > 0.0
 
   defp aggro_choose(creature_state, candidates, position, flags, facts) do
     scripted_range = Map.get(flags, :aggro_range)
