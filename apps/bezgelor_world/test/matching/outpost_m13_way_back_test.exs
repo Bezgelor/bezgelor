@@ -226,6 +226,24 @@ defmodule BezgelorWorld.Matching.OutpostM13WayBackTest do
            ),
            "the gate opens when the controls are used"
 
+    # They are spent (issue #2698): the client is told, also one that comes into view of them later, and the server
+    # refuses the next press.
+    in_use = {:server_unit_in_use, <<controls.entity.guid::little-32, 1>>}
+
+    assert eventually(
+             fn ->
+               [spent] = creatures_of(zone, @controls, @controls_at, 2.0)
+               in_use in BezgelorProtocol.CreatureView.packets_for(spent)
+             end,
+             5_000
+           )
+
+    {world_id, instance_id} = zone
+    %{zone_creatures: units} = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+
+    for player <- players,
+        do: assert(BezgelorWorld.Zone.Creatures.busy?(units, controls.entity.guid, player))
+
     # One is through; the other dies in the hall. The gathering waits.
     move(zone, one, wl(49_538))
     assert eventually(fn -> match?(%{count: 1}, objective(zone, 4701)) end, 10_000)

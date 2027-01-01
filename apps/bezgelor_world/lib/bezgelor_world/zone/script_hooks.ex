@@ -2216,6 +2216,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  defp apply_action(state, key, {:in_use, who, on?}, _e) do
+    guids = units(state, key, who)
+    for guid <- guids, do: to_viewers(guid, %World.ServerUnitInUse{unit_id: guid, in_use: on?})
+    update_creatures(state, guids, &Map.put(&1, :in_use, on?))
+  end
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)
