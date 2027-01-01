@@ -1,5 +1,5 @@
 {
- "_comment": "Lifts: Platform units (Creature2 CreationTypeEnum 11) that carry players along a client Spline2 spline (docs/design/designed-values.md, 'Lifts'; BezgelorWorld.Zone.Lifts). The unit, its place and its path are retail data; when it moves and who it waits for is our choice (`provenance`, `basis`). `position` is the capture's, the spline's first travelled node is the bottom, its last the top; the spline runs up in mode 0 and down in mode 3 (one shot, reversed), timed by the nodes' frameTime (speed -1).",
+ "_comment": "Lifts: Platform units (Creature2 CreationTypeEnum 11) that carry players along a client Spline2 spline (docs/design/designed-values.md, 'Lifts'; BezgelorWorld.Zone.Lifts). The unit, its place and its path are retail data; when it moves and who it waits for is our choice (`provenance`, `basis`). `position` is the capture's, the spline's first travelled node is the bottom, its last the top; the spline runs up in mode 0 and down in mode 3 (one shot, reversed), timed by the nodes' frameTime (speed -1). A record with `runs` is not called: it goes back and forth all the time (BezgelorWorld.Zone.Platforms, mode 6), and its spline's first travelled node may be the top.",
  "lifts": [
   {
    "world_id": 990,
@@ -375,6 +375,62 @@
    "reach": 2.5,
    "provenance": "guess",
    "basis": "The client's Spline2 12032 (world 1061) starts on the lower floor of the Corrupted Installation (1427.21 -936.76 -1486.13), rises 52.4 m in 7.1 s to the ledge at 1431.87 -884.40 -1500.32, 32 m from the Corrupted Generator (Creature2 38488, Cutting the Power 7898 and 8042) at 1440.9 -884.2 -1530.9, and waits 3 s. Each of the 16 generators has one such spline and no other spline of the world goes there. No capture has a unit on it. The unit is our choice: 43196 ('Eldan Elevator - Grimvault T2E1'), the Platform unit the capture has 18 times in this world; its display is the one of the other Eldan elevators. The yaw is the spline's first travelled facing. What makes it move and how long it waits is not in any data; chosen as for the Arboretum lift. GitHub #2600."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 26388,
+   "name": "Farside, Crescent Heights: the western elevator",
+   "entity_type": 11,
+   "area_id": 1474,
+   "display_info": 25552,
+   "position": [2975.7893, -660.7802, -5881.2222],
+   "rotation": [0.183789, 0.0, 0.0],
+   "spline": 8183,
+   "runs": true,
+   "provenance": "guess",
+   "basis": "The client's Spline2 8183 (world 1421) goes from 2975.79 -660.78 -5881.22, the ledge with the Datacube Uplinks (Creature2 28003) of Tell Us Everything (6163 Exile, 6495 Dominion), down to 2976.33 -684.32 -5876.06, and waits 2 s at the top and 1 s at the foot. This world has no captured platform. The unit and the way it runs are those of the capture's 'Eldan Elevator' 26388 in Whitevale's Tract 4 (world 51): it runs back and forth (mode 6, speed -1) on Spline2 7355, 7368, 7370 and 7372, and only the paths there and these four wait 2 s and 1 s at their ends. Its display is the captured one; the yaw is the spline's first travelled facing. That this unit ran here is a guess. GitHub #4892, #4893."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 26388,
+   "name": "Farside, Crescent Heights: the eastern elevator",
+   "entity_type": 11,
+   "area_id": 1474,
+   "display_info": 25552,
+   "position": [2994.7144, -660.7151, -5885.4434],
+   "rotation": [-1.327294, 0.0, 0.0],
+   "spline": 8184,
+   "runs": true,
+   "provenance": "guess",
+   "basis": "The client's Spline2 8184 (world 1421) goes from 2994.71 -660.72 -5885.44, the ledge with the Datacube Uplinks (Creature2 28003) of Tell Us Everything (6163 Exile, 6495 Dominion), down to 2995.48 -684.08 -5881.42, and waits 2 s at the top and 1 s at the foot. This world has no captured platform. The unit and the way it runs are those of the capture's 'Eldan Elevator' 26388 in Whitevale's Tract 4 (world 51): it runs back and forth (mode 6, speed -1) on Spline2 7355, 7368, 7370 and 7372, and only the paths there and these four wait 2 s and 1 s at their ends. Its display is the captured one; the yaw is the spline's first travelled facing. That this unit ran here is a guess. GitHub #4892, #4893."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 26388,
+   "name": "Farside, Plasmic Equalizer: the western elevator",
+   "entity_type": 11,
+   "area_id": 1472,
+   "display_info": 25552,
+   "position": [3038.6355, -582.0199, -6249.4507],
+   "rotation": [-0.568165, 0.0, 0.0],
+   "spline": 7906,
+   "runs": true,
+   "provenance": "guess",
+   "basis": "The client's Spline2 7906 (world 1421) goes from 3038.64 -582.02 -6249.45, the level of Commander Durek (Creature2 44134, at 3062.5 -582.4 -6260.2) of Tell Us Everything (6163 Exile, 6495 Dominion), down to 3025.33 -660.35 -6229.41, and waits 2 s at the top and 1 s at the foot. This world has no captured platform. The unit and the way it runs are those of the capture's 'Eldan Elevator' 26388 in Whitevale's Tract 4 (world 51): it runs back and forth (mode 6, speed -1) on Spline2 7355, 7368, 7370 and 7372, and only the paths there and these four wait 2 s and 1 s at their ends. Its display is the captured one; the yaw is the spline's first travelled facing. That this unit ran here is a guess. GitHub #4892, #4893."
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 26388,
+   "name": "Farside, Plasmic Equalizer: the eastern elevator",
+   "entity_type": 11,
+   "area_id": 1472,
+   "display_info": 25552,
+   "position": [3090.1846, -582.0524, -6220.9395],
+   "rotation": [-0.395572, 0.0, 0.0],
+   "spline": 7909,
+   "runs": true,
+   "provenance": "guess",
+   "basis": "The client's Spline2 7909 (world 1421) goes from 3090.18 -582.05 -6220.94, the level of Commander Durek (Creature2 44134, at 3062.5 -582.4 -6260.2) of Tell Us Everything (6163 Exile, 6495 Dominion), down to 3080.28 -660.43 -6198.85, and waits 2 s at the top and 1 s at the foot. This world has no captured platform. The unit and the way it runs are those of the capture's 'Eldan Elevator' 26388 in Whitevale's Tract 4 (world 51): it runs back and forth (mode 6, speed -1) on Spline2 7355, 7368, 7370 and 7372, and only the paths there and these four wait 2 s and 1 s at their ends. Its display is the captured one; the yaw is the spline's first travelled facing. That this unit ran here is a guess. GitHub #4892, #4893."
   }
  ]
 }
