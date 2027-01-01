@@ -272,6 +272,7 @@ defmodule BezgelorProtocol.MapEntry do
            BezgelorWorld.Account.Login.character_entitlements(character.id)
          )
          |> Map.put(:tradeskill_materials, satchel_slots(character.id))
+         |> Map.merge(BezgelorWorld.Account.Login.elder_points(character.id))
        )}
     ]
   end

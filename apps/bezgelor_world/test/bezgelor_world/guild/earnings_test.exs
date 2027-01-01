@@ -387,7 +387,7 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       refute_received {:sent, _, :server_channel_update_loot, _}
     end
 
-    test "a level 50's quest counts with its own experience, and gives the player none", ctx do
+    test "a level 50's quest counts with its own experience, and gives the player Elder Points", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
       gid = guild([a, b])
       group([a, b])
@@ -399,11 +399,13 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       assert influence(gid) == 7_500
       assert characters(ctx) == before
       refute_received {:sent, _, :server_experience_gained, _}
+      assert_received {:sent, "Ann", :server_elder_points, <<75_000::little-32, _::binary>>}
 
       # a GM's grant counts for nobody
       Instance.grant_xp(ctx.zone, a.guid, 75_000, @reason_cheat)
       gained(ctx)
       assert influence(gid) == 7_500
+      refute_received {:sent, _, :server_elder_points, _}
     end
 
     test "a level 50 alone earns none, from kills or quests", ctx do

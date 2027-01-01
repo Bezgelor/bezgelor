@@ -45,6 +45,22 @@ defmodule BezgelorWorld.Quest.MemoryStore do
     {:ok, get_in(dump(character_id), [:currency, currency_type])}
   end
 
+  @impl true
+  def add_elder_points(character_id, amount, week_start, rules) do
+    stored = dump(character_id)
+    weekly = if stored[:elder_week] == week_start, do: stored.elder_points.weekly, else: 0
+    points = if stored[:elder_points], do: stored.elder_points.points, else: 0
+    earned = BezgelorCore.ElderPoints.earn(%{points: points, weekly: weekly}, amount, rules)
+
+    update(
+      character_id,
+      &Map.merge(&1, %{elder_week: week_start, elder_points: Map.take(earned, [:points, :weekly])})
+    )
+
+    {:ok, gems} = add_currency(character_id, BezgelorWorld.ElderPoints.elder_gems(), earned.gems)
+    {:ok, Map.put(earned, :elder_gems, gems)}
+  end
+
   # Account balances are kept per account under {:account, id} (no packets from the
   # account layer here: the grant packet is built directly).
   @impl true

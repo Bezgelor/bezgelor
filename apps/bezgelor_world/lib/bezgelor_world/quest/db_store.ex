@@ -248,6 +248,13 @@ defmodule BezgelorWorld.Quest.DbStore do
     error -> {:error, Exception.message(error)}
   end
 
+  @impl true
+  def add_elder_points(character_id, amount, week_start, rules) do
+    BezgelorDb.Inventory.add_elder_points(character_id, amount, week_start, rules)
+  rescue
+    error -> {:error, Exception.message(error)}
+  end
+
   # Account currencies (quest reward type 7) go through the account layer, which
   # writes the balance and a transaction row and builds ServerAccountCurrencyGrant.
   @impl true

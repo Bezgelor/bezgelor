@@ -7374,8 +7374,22 @@ docs/research/2026-10-14-death-and-flavour.md.
   character brings there is dropped at its next login. XpPerLevel's row 51 is a
   placeholder (2,147,483,647), so there is no level to take 5% of. The client's
   level 50 bar draws the same number as rested Elder Points (XPBar.lua); no
-  source for their retail rate was found, and we grant no Elder Points bonus.
+  source for their retail rate was found, and Elder Points get no rested bonus.
   Where: `bezgelor_protocol/rested_xp.ex` `accrue/3`. Status: designed.
+- **Elder Points at level 50** (GitHub #1063): what gives others experience gives
+  Elder Points, which pay Elder Gems. Retail, not designed: the price of a gem and
+  the weekly limit (GameFormula 645; the limit is 250 gems' worth, as the patch notes
+  of September 2015 say) and the two messages (0x01A4, 0x00EE). Our choices:
+  - The amount is the experience the same quest, event, dungeon or match gives below
+    level 50, one point for one experience. No recording of a quest's points was found.
+  - The bonuses to experience count (2-Step Verification, the Settler's Experience
+    Stations), as they do for other experience. A GM's grant gives no points.
+  - The week is the server's weekly reset (`config :bezgelor_world, :instance_reset`).
+  - Points past the limit are lost. The client's text says they become cash; no source
+    for the rate was found.
+  Kills give none yet. Where: `BezgelorWorld.ElderPoints`,
+  `BezgelorWorld.Zone.PlayerQuests` (`earn_elder_points/4`),
+  `BezgelorDb.Inventory.add_elder_points/4`. Status: designed.
 - **Level cap 50** (XpPerLevel); no signature (subscriber) XP bonus. Where:
   `quest/experience.ex` `@max_level`. Status: NF-default.
 - **`!character level N` grants the XP the level needs** instead of setting the
@@ -35514,10 +35528,9 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
     no run played alone shows any, so it is read as the group's own Renown and not as the run's pay.
   - **Signature accounts: 25% more ColdCash, rounded down** (20 gives 25, 30 gives 37, both seen): `Run.signature/1`,
     applied by the zone to the run's ColdCash only.
-  - **Elder Points: not paid.** Our server has no Elder Points anywhere (no storage, no award, no packet
-    other than a zero in the player's create packet); level 50 pays none. The recorded numbers: 3,190 Elder Points and
-    1,595 rest (gold runs D, I, A), 3,753 and 1,876 rest (silver run E). Storing them needs a migration, which this build
-    does not add.
+  - **Elder Points: not paid by the run.** The recorded numbers: 3,190 Elder Points and 1,595 rest (gold runs D, I, A),
+    3,753 and 1,876 rest (silver run E). The server can store and pay Elder Points ("Elder Points at level 50"), but the
+    run's payout has none.
   - **Thresholds: our choice, as shares of the run's own bonus pool.** `threshold_shares` is bronze 20, silver 60,
     gold 80 (percent of the run's bonus points, on top of the Main Event's 300, rounded up). The pool is the run's own:
     the objectives its drawn finished stations open and offer, with their medal points from the client, and the Main
@@ -36032,8 +36045,8 @@ tooltip's maximum is GameFormula 1251 x reward property 33 (client binary). Wher
   `BezgelorWorld.Account.OmniBits:@cooldown_s`. Status: designed.
 - **Every creature kill that gives experience drops, inside the minute and the week's limit.** Basis: retail rolled
   a chance (reward property 8 OmnibitDropChance, no value in the client tables); no source for the rate. Kills that
-  give no experience drop nothing: grey creatures, and every kill at level 50, where the server grants no
-  experience (no Elder Points). Where: `BezgelorWorld.Zone.PlayerQuests.grant_xp/3`. Status: designed (level 50: an
+  give no experience drop nothing: grey creatures, and every kill at level 50, where kills give neither
+  experience nor Elder Points. Where: `BezgelorWorld.Zone.PlayerQuests.grant_xp/3`. Status: designed (level 50: an
   open question for the owner).
 - **The week is the server's weekly reset** (Wednesday 10:00 UTC, `config :bezgelor_world, :instance_reset`).
   Basis: no source for OmniBits' own reset. Where: `BezgelorWorld.Account.OmniBits.week_start/1`. Status: designed.

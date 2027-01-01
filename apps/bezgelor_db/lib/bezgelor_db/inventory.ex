@@ -1227,7 +1227,8 @@ defmodule BezgelorDb.Inventory do
   `elder_gems`, the new gem total. Points, gems and the weekly count are written in the same update, so a
   gem is never paid without its points or the other way round.
 
-  It locks and does not flush the writer, as `add_renown/3` does, and for the same reasons.
+  Queued currency gains are written first, as in `modify_currency/4`, so the gem total counts them. Inside
+  the writer there is nothing to wait for, and it takes only the wallet lock, as `add_renown/3` does.
   """
   @spec add_elder_points(
           integer(),
@@ -1237,6 +1238,8 @@ defmodule BezgelorDb.Inventory do
         ) :: {:ok, map()} | {:error, term()}
   def add_elder_points(character_id, amount, %DateTime{} = week_start, rules)
       when is_integer(character_id) and is_integer(amount) and amount >= 0 do
+    WriteBehind.flush(character_id, [:currency])
+
     result =
       Repo.transaction(fn ->
         lock = if WriteBehind.writer?(), do: :ok, else: Characters.lock_for_write(character_id)

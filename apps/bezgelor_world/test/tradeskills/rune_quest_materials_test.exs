@@ -23,6 +23,8 @@ defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest.CountingStore do
   defdelegate add_currency(character_id, currency_type, amount), to: MemoryStore
   @impl true
   defdelegate add_account_currency(account_id, currency_id, amount, details), to: MemoryStore
+  @impl true
+  defdelegate add_elder_points(character_id, amount, week_start, rules), to: MemoryStore
 end
 
 defmodule BezgelorWorld.Tradeskills.RuneQuestMaterialsTest do

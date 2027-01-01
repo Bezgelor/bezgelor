@@ -44,6 +44,18 @@ defmodule BezgelorWorld.Quest.Store do
               {:ok, new_total :: non_neg_integer()} | {:error, term()}
 
   @doc """
+  Add Elder Points to a character, in the week that began at `week_start`, and pay the gems they complete:
+  `BezgelorDb.Inventory.add_elder_points/4`.
+  """
+  @callback add_elder_points(
+              character_id :: integer(),
+              amount :: pos_integer(),
+              week_start :: DateTime.t(),
+              rules :: BezgelorCore.ElderPoints.rules()
+            ) ::
+              {:ok, map()} | {:error, term()}
+
+  @doc """
   Add `amount` of an account currency (AccountCurrencyType id) to the account:
   the new balance and the packets telling the client. `details` is stored with
   the balance change.

@@ -51,6 +51,10 @@ defmodule BezgelorWorld.Account.Login do
       BezgelorWorld.Trade.GroupWindow.packets(character.id)
   end
 
+  @doc "The Elder Points ServerPlayerCreate starts the client with (`BezgelorWorld.ElderPoints.login/1`)."
+  @spec elder_points(integer()) :: map()
+  def elder_points(character_id), do: BezgelorWorld.ElderPoints.login(character_id)
+
   # The character entitlements that make a character a full (not trial) one. Entitlement.tbl marks
   # them character scope and disabled (flags 3), so nothing grants them but the server. The client
   # (WildStar64.exe 0x1403d2140) counts an entitlement as the account's plus the character's, and
