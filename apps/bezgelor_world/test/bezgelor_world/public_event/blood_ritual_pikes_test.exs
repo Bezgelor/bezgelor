@@ -170,6 +170,37 @@ defmodule BezgelorWorld.BloodRitualPikesTest do
     refute Achievements.completed?(progress.achievements, 342)
   end
 
+  test "two players at one pike, one of them an Exile, share its four skulls", %{zone: zone} do
+    dominion = villager(zone, items: [{@humanoid_skull, 4}])
+    exile = villager(zone, items: [{@animal_skull, 4}], people: {167, 1})
+    [%{entity: %{guid: pike}} | _] = pikes(zone)
+    place(zone, dominion, pike)
+    assert eventually(fn -> placed(zone) == 1 end, 3_000)
+
+    # Both press at once. The second time one place is left for the two of them, and then none.
+    for _ <- 1..3 do
+      Instance.activate_unit(zone, dominion.guid, pike, :cast)
+      Instance.activate_unit(zone, exile.guid, pike, :cast)
+      Process.sleep(1_200)
+    end
+
+    assert eventually(fn -> pike(zone, pike).unit_in_use end, 3_000)
+    assert placed(zone) == 4
+    assert length(CreatureView.lasting_effects(pike(zone, pike))) == 5
+
+    # Who came too late keeps the skull; each has the share of the event of the skulls they placed.
+    {ours, theirs} = {4 - held(dominion, @humanoid_skull), 4 - held(exile, @animal_skull)}
+    assert ours + theirs == 4 and ours >= 2 and theirs >= 1
+    shares = public_events(zone)[@event].contributions
+    assert {shares[dominion.id], shares[exile.id]} == {ours * 10, theirs * 10}
+
+    {:ok, progress} = Progress.state(dominion.id)
+    assert progress.reputation[609] == Reputation.starting_amount(609, 166) + 20 * ours
+    {:ok, progress} = Progress.state(exile.id)
+    refute Map.has_key?(progress.reputation, 609)
+    assert script_errors(zone) == []
+  end
+
   test "a stack the player's connection changed meanwhile is left alone", %{zone: zone} do
     player = villager(zone, items: [{@humanoid_skull, 5}])
     _ = BezgelorDb.WriteBehind.open_session(player.id)
