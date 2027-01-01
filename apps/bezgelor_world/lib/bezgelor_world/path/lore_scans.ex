@@ -55,7 +55,11 @@ defmodule BezgelorWorld.Path.LoreScans do
     {1061, 56_646} => %{creature_info: 755, repeatable: true},
     {1061, 56_647} => %{creature_info: 755, repeatable: true},
     {1061, 56_648} => %{creature_info: 755, repeatable: true},
-    {1061, 56_649} => %{creature_info: 755, repeatable: true}
+    {1061, 56_649} => %{creature_info: 755, repeatable: true},
+    # The Primal Water Springs of Ellevar ("Scientist Raw Scan Ellevar - T1"). 654 is the raw scan info whose own spell
+    # is "Spawn Water Ball" (46099); that it is theirs is read from the names (derived). The ball is
+    # `Scripts.PellWaterTotems`'. Scanned again for the next one.
+    {22, 47_623} => %{creature_info: 654, repeatable: true}
   }
 
   @doc "The lore target of `creature_id` in world `world_id`, or nil."

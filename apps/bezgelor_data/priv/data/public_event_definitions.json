@@ -443,6 +443,17 @@
       }
     },
     {
+      "id": 442,
+      "name": "Pell Water Totem Event (Ellevar, Larallen Highlands)",
+      "provenance": "guess",
+      "basis": "no capture or recording of the event is known (GitHub #371). derived: the one objective (1729, eight totems, \"using Elemental Water\"), the eight captured Pell Water Totems 47991 (\"Public Event (Scientist Scan)\"), and the client's rows for the water: the Primal Water Spring 47623, the ball 47624, the infusion 46035 and the throw 46063, whose row for a totem is 46292. designed: the proximity start, the radius, which holds the three springs nearest to the totems and the centre of the step's marker (WorldLocation2 24490, round the spring of the Stormseeker Commune), and the five minutes between two runs. The water and the count are BezgelorWorld.Scripts.PellWaterTotems' (docs/design/designed-values.md, Pell Water Totem Event).",
+      "start": {"kind": "proximity"},
+      "anchor": [-3055.3, -814.7, -3419.6],
+      "radius": 450,
+      "cooldown_ms": 300000,
+      "units": [{"objective": 1729, "creature_ids": [47991]}]
+    },
+    {
       "id": 448,
       "name": "The Strain (Straining to be Heard, world 2189)",
       "provenance": "guess",
