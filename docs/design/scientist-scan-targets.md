@@ -20,7 +20,7 @@ had no driver; 17 to 18 per lane were Scan missions.
 
 1. **Which creatures are targets.** No table links a creature to a scan mission. Where no creature is tagged with
    the mission and Jabbithole's archive records its creatures, with enough of them near the mission place, the
-   archived list is the mission's list, exactly (113 of 245 scan missions; designed-values "Scan targets"). The
+   archived list is the mission's list, exactly (115 of 245 scan missions; designed-values "Scan targets"). The
    untagged rest of `path_mission_targets.json` names them by the creature name matching the mission title's first
    capitalised word ("guess (name holds 'Pollen')"). Of the 67 scan-type missions the run saw (types 2, 14, 20, 23), 60 are `guess`, 7 `derived`
    (the report notes the basis per mission: "targets: guess (name holds 'X')"). A wrong guess is invisible to the bot:

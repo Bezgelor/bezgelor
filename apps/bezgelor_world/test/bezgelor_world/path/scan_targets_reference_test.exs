@@ -92,6 +92,23 @@ defmodule BezgelorWorld.Path.ScanTargetsReferenceTest do
     assert Paths.scan_basis(1725) == "reference (Jabbithole archive)"
   end
 
+  # Four of its ten attack the beacon of the holdout 1766 and stand nowhere else. The name guess counted the Dreg in
+  # the laboratory's tubes (33370) and a tent (24312) beside the archived ones.
+  test "Dreg Decryption (1056) counts the Dreg its archive names, those of a holdout's waves among them" do
+    assert Paths.scan_basis(1056) == "reference (Jabbithole archive)"
+    targets = Paths.scan_targets(1056)
+    assert Enum.sort(targets) == Enum.sort(Paths.scan_reference(1056))
+    assert 24_140 in targets
+    assert 32_065 in targets
+    refute 33_370 in targets
+    refute 24_312 in targets
+  end
+
+  # The name guess counted the people of Blackfrost, for the "Frost" in their name.
+  test "Frost-Striped Pumera (872) counts pumera only" do
+    assert Enum.sort(Paths.scan_targets(872)) == [19_893, 22_600, 22_605]
+  end
+
   test "a mission whose archive is not used keeps its derived targets and gains the archived ones" do
     derived = file("path_mission_targets.json")["scans"]
 
