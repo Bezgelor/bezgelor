@@ -271,7 +271,9 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   over the bridge away as she comes down to fight. Phase 2 (the group has gathered at
   the Skyrunner's airlock) takes it into the Shade's Medical Bay
   (WorldLocation2 50688), where the Medbay Door objective is: no walk leads
-  there from the airlock (designed, issue 1575).
+  there from the airlock (designed, issue 1575). The Medbay Door comes with phase 4
+  (objective 4957, "Repair the Medbay Door Control so you can explore the rest") and stays
+  shut until that is done, which is phase 5.
   """
   use BezgelorWorld.Script, public_event: 781
 
@@ -288,7 +290,12 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   @schematics 71821
 
   @impl true
-  def on_public_event_phase(phase, ctx), do: Expedition.phase_actions(@world, phase, difficulty(ctx)) ++ special(phase)
+  def on_public_event_phase(phase, ctx),
+    do: shut(phase, Expedition.phase_actions(@world, phase, difficulty(ctx))) ++ special(phase)
+
+  # The Medbay Door waits for the repair of its control (objective 4957): it opens with phase 5.
+  defp shut(4, actions), do: Enum.reject(actions, &match?({:door, _, :open}, &1))
+  defp shut(_phase, actions), do: actions
 
   # Prime (veteran) runs: the instance's difficulty 1 (the veteran Creature2 rows where the document has them).
   defp difficulty(ctx) do
@@ -297,6 +304,7 @@ defmodule BezgelorWorld.Scripts.EvilFromTheEther.Event do
   end
 
   defp special(2), do: [{:teleport, :players, {:world_location, @medical_bay}}]
+  defp special(5), do: [{:door, {:spawned, :doors}, :open}]
   defp special(16), do: [{:teleport, :players, {:world_location, @upper_deck}}]
   defp special(18), do: [{:signal, :map, :bridge, nil}]
 

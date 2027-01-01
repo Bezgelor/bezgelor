@@ -14,8 +14,8 @@ defmodule BezgelorWorld.Matching.EvilFromTheEtherDoorsTest do
 
   And every door unit of the capture (Creature2 71266, 71152-71154: entity type 4, the PRP_Shiphand_Door_000
   model) stands within a millimetre of a door prop of the map or of the Shade's layout, which the client draws
-  shut over it unless the unit is bound to it (ActivePropId): each is now spawned bound, and still opened as its
-  phase begins.
+  shut over it unless the unit is bound to it (ActivePropId): each is now spawned bound, and opened as its
+  phase begins. The Medbay Door alone waits: it stands shut until its control is repaired (objective 4957).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -125,7 +125,7 @@ defmodule BezgelorWorld.Matching.EvilFromTheEtherDoorsTest do
     end
   end
 
-  test "the Medbay Door (phase 4) is created bound to its map prop and opened" do
+  test "the Medbay Door (phase 4) is created bound to its map prop, shut until its control is repaired" do
     zone = efte_zone()
     player = enter(zone, connection(), position: wl(50_210), id: 7_702, health: 100_000_000)
     to_the_airlock(zone, player)
@@ -141,14 +141,30 @@ defmodule BezgelorWorld.Matching.EvilFromTheEtherDoorsTest do
 
     medbay_door = fn -> creatures_of(zone, 71_266, {45.857, -849.874, -163.976}, 1.0) end
 
+    # The repaired control comes with the door, in the same phase: both stand, and the door is shut.
+    assert eventually(
+             fn ->
+               match?([_], medbay_door.()) and
+                 creatures_of(zone, 71_323, {0.0, 0.0, 0.0}, 100_000.0) != []
+             end,
+             10_000
+           )
+
+    [shut] = medbay_door.()
+    refute Map.get(shut, :door_open), "the Medbay Door is open before its control is repaired"
+
+    create = ServerEntityCreate.from_creature(shut)
+    assert create.active_prop_id == 7_059_789
+    assert create.entity_type == 4
+    refute {12, 2, 4} in create.stats, "the door is created open: #{inspect(create.stats)}"
+
+    advance(zone, 4957)
+
     assert eventually(fn -> match?([%{door_open: true}], medbay_door.()) end, 10_000),
            "the Medbay Door: #{inspect(medbay_door.())}"
 
-    [door] = medbay_door.()
-
-    create = ServerEntityCreate.from_creature(door)
-    assert create.active_prop_id == 7_059_789
-    assert create.entity_type == 4
+    [open] = medbay_door.()
+    create = ServerEntityCreate.from_creature(open)
     assert {12, 2, 4} in create.stats, "the door is not open: #{inspect(create.stats)}"
   end
 end
