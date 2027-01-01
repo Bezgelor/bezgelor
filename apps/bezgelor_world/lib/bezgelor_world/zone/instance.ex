@@ -9890,9 +9890,23 @@ defmodule BezgelorWorld.Zone.Instance do
             |> creature_cast_interrupted(guid, caster, stopped)
             |> foe_proc(by, guid, :interrupted_foe, nil)
             |> interrupt_links(by, spell4_id)
+            |> interrupt_counted(by)
         end
     end
   end
+
+  # "Interrupt 30 telegraphs" (Time Out 9936): a step of type 44, whose `data` is a CombatReward, 18 the interrupt's.
+  @objective_combat_reward 44
+  @interrupt_reward 18
+  defp interrupt_counted(state, by) when is_map_key(state.player_info, by),
+    do:
+      update_quests(
+        state,
+        by,
+        &PlayerQuests.objective(&1, @objective_combat_reward, @interrupt_reward, 1)
+      )
+
+  defp interrupt_counted(state, _by), do: state
 
   # No cast bar under way: an ability that runs as an aura on the creature ends when its own Moment of
   # Opportunity takes that aura off (`Zone.CombatHooks.aura_interrupted/3`).

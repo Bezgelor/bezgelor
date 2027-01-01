@@ -76,7 +76,7 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
                QuestLog.accept(QuestLog.new(), 3486, ctx(%{visible_creatures: MapSet.new(), level: 3}))
     end
 
-    test "no contract from the Contract Board is handed out yet, and the refusal is not about a giver" do
+    test "away from a Contract Board no contract is handed out, and the refusal is not about a giver" do
       contracts =
         for %{type: 13} = row <- BezgelorData.Store.list(:quests),
             do: Map.get(row, :id) || Map.get(row, :ID)
@@ -84,9 +84,8 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert length(contracts) == 55
 
       for id <- contracts do
-        assert {:error, :contracts_not_available} =
-                 QuestLog.accept(QuestLog.new(), id, ctx(%{level: 50})),
-               "#{id}"
+        assert {:error, reason} = QuestLog.accept(QuestLog.new(), id, ctx(%{level: 50})), "#{id}"
+        assert reason in [:no_contract_board, :contract_not_counted], "#{id}: #{inspect(reason)}"
       end
     end
 

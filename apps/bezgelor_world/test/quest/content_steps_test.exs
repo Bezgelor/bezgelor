@@ -238,6 +238,21 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
       end
     end
 
+    test "Guarding the Grove (9893): only the success of Guardians of the Grove does it" do
+      assert ContentSteps.step?(18_886)
+      {:ok, row} = Store.get_quest_objective(18_886)
+      {:ok, text} = BezgelorData.get_text(row.localizedTextIdFull)
+      assert text =~ "complete the Guardians of the Grove event"
+
+      index = hold(9893, 18_886)
+      finish_event(523, nil)
+      assert Enum.filter(progress_sent(), &(elem(&1, 0) == 9893)) == [{9893, index, 1}]
+
+      hold(9893, 18_886)
+      finish_event(523, nil, :failure)
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 9893))
+    end
+
     test "Rage Logic's vehicle choice (213) alone does not do 6837" do
       hold(6837, 12_547)
       finish_event(213, @expedition)

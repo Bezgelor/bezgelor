@@ -86,7 +86,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @complete_event 25
   @activate_target_group 23
   @virtual_collect 32
-  @kill_creature2 46
+  # Kill creatures of a rank: `data` is a Creature2Difficulty, not a creature. The client has one such step, "Kill 20
+  # enemies of Prime difficulty or higher" (18972 of Prime Executioner 9940; 6 is "Rank: Prime").
+  @kill_rank 46
 
   # The Combat Training Room's dummies are credited by the room's script, not by
   # pressing F on or talking to them (BezgelorWorld.Scripts.CombatTrainingRoom.dummies/0).
@@ -2001,7 +2003,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         talked != [],
         killed =
           for(
-            %{type: t, data: unit} when t in [@kill_creature, @kill_creature2] <- rows,
+            %{type: @kill_creature, data: unit} <- rows,
             do: unit
           ),
         %{type: @activate_entity} = row <- rows,
@@ -2118,13 +2120,19 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       # its other forms (Wrathbone 67944 and his Veteran 71226, TargetGroup 12310, objective 18742 of
       # "Academy Award"): a member of the group that carries the same name as `data` counts. A member with
       # another name (Tekli in 13952, a Cage Override Console in 15316) is a different unit and does not.
-      {:kill, t} when t in [@kill_creature, @kill_creature2] ->
+      {:kill, @kill_creature} ->
         data == creature_id or (data != 0 and in_group?.(tg) and same_name?(data, creature_id))
 
-      # data can also be a FactionIdGroup (6577 "Unfortunate Force": 3513 = faction 1018).
+      {:kill, @kill_rank} ->
+        rank_or_higher?(data, creature_id)
+
+      # data can also be a FactionIdGroup (6577 "Unfortunate Force": 3513 = faction 1018), or a group that names a
+      # race ("Kill 30 Dreg anywhere you can find them", 9880: 12511 = race 170).
       {:kill, t} when t in [@kill_target_group, @kill_target_groups] ->
         in_group?.(data) or
-          (data != 0 and data in BezgelorWorld.Quest.Relations.faction_groups(creature_id))
+          (data != 0 and
+             (data in BezgelorWorld.Quest.Relations.faction_groups(creature_id) or
+                BezgelorWorld.Quest.Relations.in_race_group?(data, creature_id)))
 
       # (`data` is a cluster of the retail server, not a creature: `Quest.KillClusters`)
       {:kill, @unknown15} ->
@@ -2203,6 +2211,26 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       _ ->
         false
     end
+  end
+
+  # Is the creature's Creature2Difficulty at least `asked`, in rank and in the group it is made for? The table has the
+  # same six ranks for one player, a group and raids of 20 and 40, Prime the highest of each, so what is above a Prime
+  # is a Group Prime or a Raid Prime.
+  defp rank_or_higher?(asked, creature_id) do
+    with {:ok, %{difficulty_id: own}} <- Store.get(:creatures, creature_id),
+         {:ok, asked} <- Store.get(:creature_difficulties, asked),
+         {:ok, own} <- Store.get(:creature_difficulties, own || 0) do
+      rank_value(own) >= rank_value(asked) and
+        Map.get(own, :groupValue, 0) >= Map.get(asked, :groupValue, 0)
+    else
+      _ -> false
+    end
+  end
+
+  # The ranks below Challenger are negative, and stored unsigned.
+  defp rank_value(row) do
+    <<value::signed-32>> = <<Map.get(row, :rankValue, 0)::32>>
+    value
   end
 
   # -- purchases -------------------------------------------------------------------

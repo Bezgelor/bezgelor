@@ -12164,6 +12164,33 @@ first; everything after them is ours and gives way to any recording of the event
   which has no monthly or yearly one). That a period ends with the calendar's month and year, and not a month or a year
   after the hand-in, is our choice. Where: `quest/quest_log.ex` `next_reset/2`.
   Status: designed.
+- **Contracts are taken and handed in at a Contract Board, and only those whose step the server counts** (#2860). A
+  contract (Quest2 type 13, flag 0x80000) has no giver or receiver among the creatures; the client shows Accept and Turn
+  In at a board only (`Contracts.lua`, `IsAtContractBoard`), so a Protostar Contract Dispenser (Creature2 69721) in sight
+  stands for both, as any quest giver does. Counted are kills and collecting from creatures that a list, a race, a faction or a rank
+  names, the steps of "Steps that ask for any expedition, dungeon or adventure", and the steps of "What the other PvE
+  contracts count" below: 29 of the 55 contracts. The others are refused with a line that says so. At
+  most 4 are in progress at once (RewardPropertyPremiumModifier, property 37: 3, and 4 with Signature; the client holds a
+  Basic account to 3). Whether a contract is among the day's offers, which the client draws itself, is not checked. Where:
+  `quest/contracts.ex`, `quest/quest_log.ex`. Status: board and limit client values; leaving out uncounted contracts
+  designed.
+- **What the other PvE contracts count** (2027-01-01). Client values: nine contracts ("Kill 30 Dreg anywhere you can
+  find them", 9880, 9881, 9883, 9885, 9947, 9950, 9952, 10102, 10103) name a race by TargetGroup type 12, and their rows
+  have flag 0x200, so each kill is one of the 30 whatever the creature; Prime Executioner (9940) has the one step of type
+  46, whose `data` 6 is the Creature2Difficulty "Rank: Prime"; Time Out (9936, "Interrupt 30 telegraphs") is type 44 with
+  CombatReward 18, "Interrupt"; World Renowned (9935) is type 42 with currency 2. Readings of ours:
+  a TargetGroup of type 10 that holds a race asks for all of its members (the Yeti's are race 99 and "not factions 219,
+  693, 197"; either alone would be nearly every creature), status `derived`; "Prime or higher" is rank 2 or more
+  (`rankValue`) made for as many players or more (`groupValue`), so Prime, Group Prime and both Raid Primes, status
+  `derived`; an interrupt counts when a player's crowd control stops a creature's cast that has a cast time or a channel,
+  with or without a telegraph, and another player's cast does not count, status `guess`; Renown counts when a quest, an
+  event or a challenge pays it, as it does for a group's kill, status `guess`; the success of public event 523 does
+  "Successfully complete the Guardians of the Grove event" (9893), status `derived` from the two texts. Left out, and
+  refused at the board: Lightspire Assault (9892), Battle in the Basin (9953), Pillar of Doom (10106), Crater Combatant
+  (10515) and Answer the Call (10516), whose events do not run; Diversionary Measures (10105), since nothing says which
+  Arcterra events are its "Dynamic Events"; and the other contracts nothing counts yet, those for PvP among them. Where:
+  `quest/relations.ex` `in_race_group?/2`, `quest/objective_rules.ex`, `quest/content_steps.ex` `@named_events`,
+  `zone/instance.ex` `interrupt_counted/2`, `zone/player_quests.ex` `count_earned_currency/2`.
 - **Steps that count finished quests** (QuestObjective type 39, 2 rows, 2026-12-20, #2860). Weekly Elder Gem Questing
   Bonus (9816, "Complete maximum-level Episodic and Daily Quests", 70) and the contract Choose Your Own Adventure (9948,
   "Complete 5 level 50 quests") name nothing but a count, and nothing moved them. A quest of level 50 (Quest2 conLevel)

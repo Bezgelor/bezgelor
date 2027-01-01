@@ -2092,8 +2092,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end)
   end
 
-  # KillCreature (2) and KillCreature2 (46): `data` is the Creature2 to kill.
-  @kill_creature_types [2, 46]
+  # KillCreature: `data` is the Creature2 to kill.
+  @kill_creature_types [2]
 
   # A step the cast of `spell4_id` does; not one a script does itself (the Sense of Sylvan Test of Spirit 7023).
   defp cast_step?(o, spell4_id),
@@ -2461,7 +2461,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
         {info, out ++ more}
       end)
 
-    {Map.delete(info, :reward_source), out}
+    {info, earned} = count_earned_currency(info, actions)
+    {Map.delete(info, :reward_source), out ++ earned}
   end
 
   # An account currency's grant names its source in the ledger: a run's (`{:public_event, id}`) or a quest's.
@@ -2814,6 +2815,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     {info, out} = carry_out(info, events)
     {info, counted} = count_finished_quests(info, events)
+    {info, earned} = count_earned_currency(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
     held_awards(info)
@@ -2821,7 +2823,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # QuestLog redraws the selected quest on each objective update, and an objective it lists
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
-    {info, removals ++ out ++ counted ++ credited ++ additions}
+    {info, removals ++ out ++ counted ++ earned ++ credited ++ additions}
   end
 
   # The events in their order. At a hand-in the player is told the quest is completed before they are told of its
@@ -2860,6 +2862,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
           {:ok, log, events} -> perform_all(Map.put(info, :quests, log), events, out)
           {:error, _reason} -> {info, out}
         end
+    end
+  end
+
+  # Currency a quest, an event or a challenge pays moves the steps that count it ("Earn 1500 Renown", 18966 of World
+  # Renowned 9935). Renown for a group's kill is counted where it is paid (`Zone.GroupRenown`).
+  @earn_currency 42
+  defp count_earned_currency(info, actions) do
+    for {:currency, type, amount} when amount > 0 <- actions, reduce: {info, []} do
+      {info, out} ->
+        {:ok, log, events} = QuestLog.objective_update(log(info), @earn_currency, type, amount)
+        perform_all(Map.put(info, :quests, log), events, out)
     end
   end
 

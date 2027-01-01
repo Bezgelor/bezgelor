@@ -15,6 +15,9 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   the expeditions. They have no Prime form there (match types 11 and 15 do not list them), so they do the steps for any
   expedition and never a Prime one, whatever difficulty the instance has. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
 
+  The contract Guarding the Grove (9893) asks for one event of the open world by its name, and its row names nothing
+  either: `@named_events`.
+
   A step that asks for one named adventure ("Complete the Bay of Betrayal adventure on Veteran difficulty", 10012) is
   not listed: `veteran_adventure_steps/0` reads it from the client's tables.
 
@@ -57,6 +60,8 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   @medal_dungeons [18_948]
   # A Thirst for Adventure 10495 and 10497, Going On an Adventure! 9910.
   @veteran_adventures [21_202, 21_203, 18_923]
+  # Guarding the Grove 9893: "Successfully complete the Guardians of the Grove event in Blighthaven".
+  @named_events %{523 => [18_886]}
 
   @doc """
   The QuestObjective ids that the success of public event `event_id` does, in world `world_id`, for a member who
@@ -68,7 +73,7 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   def completed_by(event_id, instance, world_id, medal) do
     case content_kind(event_id, instance) do
       nil ->
-        []
+        Map.get(@named_events, event_id, [])
 
       kind ->
         veteran? =
@@ -85,6 +90,7 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     objective_id in (@expeditions ++
                        @prime_expeditions ++
                        @dungeons ++ @key_dungeons ++ @medal_dungeons ++ @veteran_adventures) or
+      Enum.any?(@named_events, fn {_event, steps} -> objective_id in steps end) or
       Enum.any?(veteran_adventure_steps(), fn {_event, steps} -> objective_id in steps end)
   end
 
