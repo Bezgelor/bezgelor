@@ -314,6 +314,19 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     assert health(zone) >= left, "hit again within half a second"
   end
 
+  # GitHub #4076: the achievement "Lasers!" asks for creatures killed with the lasers. An N22 Sentinel in the circle, as it
+  # comes at the player who fights it, loses health to the beam.
+  test "the security beam of Celestion hurts the machines of its room too", %{zone: zone, world_id: w} do
+    enter(zone, 167, self())
+    foe = hazard(w, 33_968, {1001.0, 10.0, 1000.0})
+    beam = hazard(w, 33_874, {1000.5, 10.0, 1000.0})
+    {:ok, :damaged, %{remaining_health: full}} = Instance.damage_creature(zone, foe, @player, 1)
+    CreatureViewers.add(beam, self())
+
+    # (a hit can be deflected)
+    assert eventually?(fn -> creature(zone, foe).entity.health < full end, 5_000), "no damage"
+  end
+
   # The Exo-Lab 71 beam asks for a hold every 250 ms, the interval of its own spell's periodic row (Spell4 83281 ->
   # 83282, 3.5 % of the maximum health): `Hazards.cast/3` hands the zone that interval, and the hazard starts no cast of
   # its own at the times before and between the hits, so nothing of it falls sooner. The held cast's four executions a

@@ -30704,6 +30704,12 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   2026-12-12, Outpost M-13: achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien parasites", type 12, zone
   1582, title "The Bug Hunter") was never awarded (a community tester's run); `ScriptedAwards` awards it when the
   Hive Queen (23513, 69078 on veteran), the run's last boss, dies. Status: derived (the achievement's text).
+
+  Celestion, Exo-Site N22 (GitHub #4076): "Lasers!" (3562, type 12, value 5), "Kill 5 creatures using lasers in the
+  Essential Reactor Room". A creature that dies by a hit of an Eldan Security Beam (33874) within 55 m of the room's
+  WorldLocation2 (26626) is one step for the players who take quest credit for the kill
+  (`Scripts.EssentialReactorLasers`). Status: derived (the room, the beams and the count, from the client's tables),
+  designed (the beam's hit has to be the last one, and the player has to have fought the creature).
 - **Public event units from Jabbithole** (2026-12-06). An open-world event's Exterminate or KillEventObjectiveUnit
   objective whose text names no creature ("Wipe out your Enemies", "Destroy the strange Meteorite Creatures") takes
   the creatures Jabbithole's players recorded in that event (`public_event_units_reference.json`, written by
