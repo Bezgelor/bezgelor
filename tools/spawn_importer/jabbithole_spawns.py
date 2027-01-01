@@ -885,6 +885,10 @@ WRONG_ROWS = [
      "which 37919 and 37921 offer alike"),
     (1421, 38593, 39970, (-2100.0, -2050.0), "the Eldan Cache on the Dominion's wall is that of \"The Observer's Terrace\" "
      "(8002, objective 14492); 38593 is the Exiles' (7927, objective 14167), and both have one name"),
+    (1421, 38555, 39961, (-2110.0, -1740.0), "the Damaged Scanbots round the Primal Energy Lab are those of the Dominion's "
+     "\"Scuttled Scanbots\" (8001, WorldLocation2 32097); 38555 is that of the Exiles' \"Field Repairs\" (7926) round the "
+     "Adaptation Research Annex, 800 m off, and both have one name"),
+    (1421, 38220, 38221, (-2032.0, -2030.0), "the Destroyed Scanbot that gives 8001, in the same area: the same"),
     (1421, 54513, [(54513, (2934.0, -713.4, -1110.0)), (54514, (2937.0, -713.4, -1112.0)),
                    (54515, (2938.0, -713.4, -1106.0)), (54517, (2893.0, -714.8, -2057.0)),
                    (54518, (2894.0, -714.7, -2053.0)), (54519, (2898.0, -714.6, -2057.0))], None,
