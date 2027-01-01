@@ -39,7 +39,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
   "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts"), using it again starts one.
 
-  It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061, 1421, 1658 and 2997; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing, nor does
   another unit of the creature where the step has a place of its own (`BezgelorWorld.Quest.StepPlaces`: the last of the
@@ -64,7 +64,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1421, 1658, 2997]
 
   alias BezgelorCore.Spline
   alias BezgelorData.{QuestHoldouts, Store}
