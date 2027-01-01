@@ -87,6 +87,37 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror do
   def destinations, do: @destinations
   def start_at, do: @start
 
+  # Designed release points, not verified retail resurrection sites. Follow event 705
+  # (docs/raids/redmoon-terror.md, route 0-10). Stay in Engineering through the
+  # crew quarters and elevator. The Bridge (53212) is surrounded by officers and
+  # lacks a walkable exit; the Navigation Core (53213) intersects a room prop.
+  # After the Starmap the console already offers PTR 51550, 178 m from Laveka.
+  @route [
+    {"chief_warden_lockjaw", :hub},
+    {"swabbie_skili", :robomination},
+    {"robomination", :engineers},
+    {"engineers", :engineers},
+    {"mordechai_redmoon", :mordechai},
+    {"star_eater", :mordechai},
+    {"starmap", :laveka}
+  ]
+
+  @doc "Latest earned console landing, shared by all raid difficulties."
+  def checkpoint(%{stage: stage}) when stage > 0 and stage <= length(@route) do
+    {_, key} = Enum.at(@route, stage - 1)
+    {^key, name, position, _} = List.keyfind(@destinations, key, 0)
+    {:ok, %{world_id: @world, position: position, rotation: {0.0, 0.0, 0.0}}, name}
+  end
+
+  def checkpoint(_run), do: nil
+
+  defp advance(run, boss) do
+    case Enum.at(@route, run.stage) do
+      {^boss, _} -> %{run | stage: run.stage + 1}
+      _ -> run
+    end
+  end
+
   @doc """
   The bosses, from the data (`redmoon-terror.json`, each encounter's `objectives` block): encounter id =>
   `%{order, kill, immortal, held, earned, before, creatures}`. The event's objective ids live in the data (#242).
@@ -156,6 +187,8 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror do
        failed: MapSet.new(),
        earned: MapSet.new(),
        done: MapSet.new(defeated),
+       stage: length(Enum.take_while(@route, fn {id, _} -> id in defeated end)),
+       turrets: MapSet.new(),
        dead: MapSet.new(),
        brig: 0,
        seal_open: "chief_warden_lockjaw" in defeated,
@@ -249,6 +282,14 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror do
     end)
   end
 
+  def on_unit_death(%{type: :creature, creature_id: 75_645, guid: guid}, _killer, ctx) do
+    s = state(ctx)
+
+    if "mordechai_redmoon" in s.done,
+      do: {[], %{s | turrets: MapSet.put(s.turrets, guid)}},
+      else: :ok
+  end
+
   def on_unit_death(%{type: :creature, creature_id: id}, _killer, ctx) do
     s = state(ctx)
 
@@ -267,7 +308,7 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror do
 
       id == @lockjaw ->
         Logger.info("[Raid] Chief Warden Lockjaw is down: the way out of the Brig opens", zone_id: @world)
-        {[], %{s | done: MapSet.put(s.done, "chief_warden_lockjaw")}}
+        {[], advance(%{s | done: MapSet.put(s.done, "chief_warden_lockjaw")}, "chief_warden_lockjaw")}
 
       id == @cannon_arm ->
         flailing = Enum.filter(Context.creatures(ctx, @flailing_arm), & &1.alive?)
@@ -329,6 +370,10 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror do
       Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Redmoon Terror", mechanic: "boss_down", outcome: boss})
 
       despawn = if boss == "starmap", do: for({id, _, _} <- @planets, do: {:despawn, {:creature_id, id}}), else: []
+
+      # Saved kills replay the turret objective via `before`; live kills need
+      # the distinct turret deaths before Star-Eater falls.
+      s = if boss == "star_eater" and MapSet.size(s.turrets) < 7, do: s, else: advance(s, boss)
 
       {Enum.map(won, &{:public_event, :advance, @event, &1, 1}) ++ despawn,
        %{s | engaged: MapSet.delete(s.engaged, boss), done: MapSet.put(s.done, boss)}}

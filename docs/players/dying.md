@@ -18,14 +18,14 @@ A "Death" tip also pops up the first time, explaining the same choices.
 | Button | Where you wake | Cost |
 |---|---|---|
 | **Wake Here** | Where your body lies, with half your health | A few credits (10 copper per level: 30 copper at level 3, 5 silver at level 50). Then it needs 2 minutes before you can use it again. |
-| **Wake at Holo-Crypt** | At the nearest Holo-Crypt, with full health | Free |
+| **Wake at Holo-Crypt** | At a Holo-Crypt with full health | Free |
 | **Exit Instance** (in dungeons and other instances) | Outside the instance, where you went in | Free |
 | **Accept resurrection** (when someone resurrects you) | Where your body lies | Free |
 
 While Wake Here is waiting out its 2 minutes, the button shows the time left. Beside it you may see
 **Wake Here for service tokens**: it skips the wait for 10 service tokens.
 
-If you do not choose for 10 minutes, you wake at the nearest Holo-Crypt by yourself.
+If you do not choose for 10 minutes, the game selects **Wake at Holo-Crypt** for you.
 
 ### Which one should I pick?
 
@@ -43,9 +43,10 @@ beside the nearest one in your zone that your faction can use. You can see them:
 over it. If your zone has none for your faction, you wake at a Transmat Terminal, as in Illium, or at another place,
 often in another zone.
 
-In a **dungeon or other instance**, the Holo-Crypt is the start of the instance at first. As your
-group gets further (some places light a Holo-Crypt along the way, and every boss you beat counts as
-one), you wake closer to where you fell.
+In a **dungeon or raid**, your group unlocks checkpoints as it progresses. You wake at the
+latest checkpoint for the current route, even if you died before the group reached it or
+joined the run late. A wipe keeps the checkpoint. Wait for your group to leave combat before
+you release.
 
 ## In dungeons
 

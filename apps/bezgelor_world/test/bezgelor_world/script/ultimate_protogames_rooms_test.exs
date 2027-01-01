@@ -142,6 +142,27 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
   defp timer(zone, name), do: trigger(zone, "UltimateProtogames", :on_timer, [name, nil])
   defp signal(zone, name, data), do: Instance.scripts(zone, {:signal_maps, name, data})
 
+  defp assert_checkpoint(state, key) do
+    position = start_of(key)
+    name = rooms()[key]["name"]
+
+    assert Dungeon.checkpoint(state) ==
+             {:ok, %{world_id: 2980, position: position, rotation: {0.0, 0.0, 0.0}}, name}
+  end
+
+  test "each possible event draw uses the selected room's ring, including before stepping out" do
+    [first, second, third] = Dungeon.routes()["order"]["event_groups"]
+
+    for a <- first, b <- second, c <- third do
+      route = [a, "slimy_feast", b, "bev_o_rage", c, "hut_hut"]
+
+      for {key, index} <- Enum.with_index(route), done <- [true, false] do
+        room = %{key: key, cfg: rooms()[key], index: index, done: done}
+        assert_checkpoint(%{rooms: route, index: index, room: room, complete: false}, key)
+      end
+    end
+  end
+
   defp position(zone, guid) do
     {:ok, entity} = Instance.get_entity(zone, guid)
     entity.position
@@ -172,6 +193,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
 
   test "a whole run: at every transfer the player stands at the start of the room, the last boss ends it" do
     zone = run_zone(["prototentiary", "squirgnasium", "hms_phineas"])
+    assert Dungeon.checkpoint(run(zone)) == nil
     player = enter(zone, connection(), position: @lobby, health: 100_000_000)
 
     keys = for i <- 0..5, do: go(zone, player, i)
@@ -185,6 +207,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
 
     signal(zone, "boss_down", %{"boss" => "hut_hut"})
     assert eventually(fn -> run(zone).complete end, 3_000)
+    assert_checkpoint(run(zone), "hut_hut")
 
     assert eventually(
              fn -> creatures_of(zone, @exit_portal, start_of("hut_hut"), 8.0) != [] end,
@@ -205,8 +228,11 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
              3_000
            )
 
+    signal(zone, "boss_reset", %{"boss" => "slimy_feast"})
+    assert_checkpoint(run(zone), "slimy_feast")
     timer(zone, {:regroup, 1})
     assert_at(zone, player, start_of("slimy_feast"), "after a wipe")
+    assert_checkpoint(run(zone), "slimy_feast")
   end
 
   # What an entry finds: a login the place where the player left, the portal the lobby (`Instances.login_spawn/2`).

@@ -158,7 +158,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
       for {id, health} <- @simulated do
         boss = Enum.find(doc()["encounters"], &(&1["id"] == id))
         assert boss["script"]["encounter"]["tuning"]["normal"]["health"] == health, id
-        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 0.1, id
+        assert boss["script"]["encounter"]["tuning"]["normal"]["damage_scale"] == 1.0, id
       end
 
       miniboss = Enum.find(doc()["encounters"], &(&1["id"] == "tiny"))
@@ -170,6 +170,78 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
   # -- pure rules -----------------------------------------------------------------------------------
 
   describe "the pure rules" do
+    defp load_run(defeated) do
+      Raid.on_load(%BezgelorWorld.Script.Context{
+        now: 0,
+        zone: {@world, 1},
+        z: %{zone_data: %{instance: %{defeated: defeated}}}
+      })
+    end
+
+    defp kill(run, id, guid \\ 1) do
+      ctx = %BezgelorWorld.Script.Context{state: run, now: 100}
+      unit = %{type: :creature, creature_id: id, guid: guid}
+      {_, next} = Raid.on_unit_death(unit, nil, ctx)
+      next
+    end
+
+    defp check(run, key) do
+      {^key, label, position, _} = List.keyfind(Raid.destinations(), key, 0)
+      assert {:ok, %{world_id: @world, position: ^position, rotation: rotation}, ^label} = Raid.checkpoint(run)
+      assert rotation == {0.0, 0.0, 0.0}
+
+      run
+    end
+
+    test "checkpoints follow event 705, avoiding the elevator shortcut and occupied Bridge" do
+      {_, start} = load_run([])
+      assert Raid.checkpoint(start) == nil
+
+      one_engineer =
+        start
+        |> kill(@lockjaw)
+        |> check(:hub)
+        |> kill(@swabbie)
+        |> check(:robomination)
+        |> kill(@robomination)
+        |> check(:engineers)
+        |> kill(@wilbargh)
+        |> check(:engineers)
+
+      one_engineer |> kill(@mordechai) |> check(:engineers)
+
+      deck =
+        one_engineer
+        |> kill(@orvulgh)
+        |> check(:engineers)
+        |> kill(@mordechai)
+        |> check(:mordechai)
+
+      six = Enum.reduce(1..6, deck, &kill(&2, 75_645, &1))
+      six |> kill(75_645, 6) |> kill(@star_eater) |> kill(@sun) |> check(:mordechai)
+      bridge = six |> kill(75_645, 7) |> kill(@star_eater) |> check(:mordechai)
+      clear = Enum.reduce(72_884..72_887, bridge, &kill(&2, &1))
+      ctx = %BezgelorWorld.Script.Context{state: clear}
+      {[], wiped} = Raid.on_signal("boss_reset", "starmap", ctx)
+      wiped |> check(:mordechai) |> kill(@sun) |> check(:laveka) |> kill(@laveka) |> check(:laveka)
+      {_, fresh} = load_run([])
+      assert Raid.checkpoint(fresh) == nil
+    end
+
+    test "saved checkpoints replay the ordered bosses including Star-Eater's seven turrets" do
+      route = ~w(chief_warden_lockjaw swabbie_skili robomination engineers mordechai_redmoon star_eater starmap)
+      {actions, run} = load_run(Enum.reverse(route))
+      check(run, :laveka)
+
+      assert [{4590, 1}, {4558, 1}, {4549, 1}, {4550, 1}, {4554, 1}, {4555, 7}, {4556, 1}, {4620, 1}] ==
+               for({:public_event, :advance, 705, id, n} <- actions, do: {id, n})
+
+      {_, gap} = load_run(route -- ["engineers"])
+      check(gap, :engineers)
+      {_, officers} = load_run(["bridge_officers" | route -- ["starmap"]])
+      check(officers, :mordechai)
+    end
+
     test "Swabbie: the bridge ends, the lanes and the waves" do
       {a, b} = Swabbie.ends()
       assert a == {-20.05, 597.66, -809.43} and b == {-20.5, 597.89, -973.21}
@@ -630,7 +702,7 @@ defmodule BezgelorWorld.Script.RedmoonTerrorTest do
 
       fire(zone, Engineers, orv, :on_signal, ["partner_down", %{}])
       assert 84_153 in casts(zone), "Supercharger"
-      assert_action(zone, {:set_damage_scale, :self, 0.2})
+      assert_action(zone, {:set_damage_scale, :self, 2.0})
 
       fire(zone, Engineers, wil, :on_timer, [:heat, %{heat: 599.9}])
       assert sstate(zone, Engineers, wil).melted

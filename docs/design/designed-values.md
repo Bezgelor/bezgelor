@@ -5968,7 +5968,56 @@ docs/research/2026-10-14-death-and-flavour.md.
   own. A candidate with no zone of its own takes the map's zone at its place (`BezgelorData.ZoneMap`); the player's
   zone is read the same way, and with no terrain file the nearest Holo-Crypt of the world is used, and a terminal only
   where the world has none for the player's side — `BezgelorWorld.HoloCrypt.open_world/1` — designed
-- `Instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
+- `Dungeon and raid checkpoints: use the active route at release or at the end of /c stuck` —
+  shared map progress keeps a wipe, replacement or late release on the earned side of a crossing.
+  The run owns the checkpoint. A fresh run starts with no unlocks. Distance to the corpse cannot
+  undo progression. A fight starting during the stuck wait cancels the move. These are server rules
+  (guess); retail locations and timings are only known in part. The zone's map script selects the
+  destination for manual release, automatic release and living recovery.
+- `Dungeon checkpoint triggers` — derived locations (WorldLocation2 or existing room starts);
+  trigger choices are guesses except where stated. The [Reloaded notes](https://github.com/heyiamsven/Wildstar-Patch-Notes-Archive/blob/main/2015-09-28%20-%20Update%20Notes%20-%20WildStar%20Reloaded.md)
+  name the additional stations in Stormtalon's Lair, Skullcano and Sanctuary.
+  - Stormtalon's Lair: grounded, out-of-combat approaches east of the Channelers and on the
+    final ramp select WL50172 and WL50145. The bounds in `StormtalonsLair.approaching?/2`
+    keep the landing outside the pull. Aethros engagement after the Invoker selects WL20741
+    (engagement is reference, the landing beside objective 4867 is inferred). Entering the
+    final arena also counts if the group missed the ramp check.
+  - Protogames Academy: the group's welcome, launcher crossings and room transfers select
+    the existing stations, including the return to Basic. Ultimate Protogames keeps the last
+    starter ring after completion because the exit is there.
+  - Kel Voreth: Grond opens the pit stairs (WL40751). Drokk's pull selects WL50122.
+    After Drokk falls, check every second for a living player within 12 m of WL50123
+    (a short approach at forge height); pulling Trogun also establishes arrival. Client
+    Holo-Crypt props 7011346 and 7011347 stand beside the latter two points.
+  - Skullcano: Thunderfoot and Octog pulls select WL50130 and WL50138, beside props
+    7012020 and 7012036. Octog requires the chosen gauntlet. Cavern heat starts on the
+    tube side of the guide's initial 30 m follow range. A player who died can rejoin the
+    guide's 10 m field before heat resumes. After Octog, a living player within 15 m of
+    WL18093 (inside the door) or a Mordechai pull selects WL48261 outside the room.
+    The room-entry unlock follows the 2014-07-31 patch.
+  - Sanctuary: Shallaos opens WL50200. A wing pull selects its approach (WL34429–34431);
+    after reset use the station beside the boss (WL50207, 50206 or 50201). The hub
+    (WL38134) serves completed wings, the ritual and Selene.
+- `Raid checkpoint triggers` — the run uses the progression its map script can reconstruct.
+  Exact retail unlocks and orientation are unverified. Zero yaw is a default where facing
+  is unknown. Saved kills establish shared progress; personal console selections do not.
+  - Genetic Archives: after X-89 use the crossroads. Within 25 m of the Fetid or an
+    available wing approach, select that route; a wing pull also selects it. This distance
+    covers arrivals on the approach path. Fetid unlocks the Act 2 hub above Ohmna's pit.
+    Clearing Phageborn Convergence returns recovery to the floor-two teleporter (WL36754)
+    before the drop to Ohmna. Reloading a lockout restores the hub from Fetid's kill.
+  - Y-83: WL50188 requires both the open Quarantine Door and objective credit, or the
+    existing cleared save. The upper approach avoids the active arena.
+  - Datascape: engagements and miniboss deaths select the earned wing. A lost Guardian
+    partner respawns on reset so kills from different pulls cannot unlock the seal.
+    Use WL49660 (test-realm Oculus destination) for hub recovery and returns, with the
+    console 4 m east. The previous arrival and console had no surface within 7 m in
+    the client geometry check. Use the measured floors for Escher and Limbo.
+  - Redmoon Terror: follow the ordered kills to the Hub, Bowels, Engineering, Airlock
+    and Laveka approach. Retain the Airlock through the Bridge and Navigation Core:
+    WL53212 failed a local walk check and WL53213 intersected a prop. The final landing
+    uses the existing test-realm console destination WL51550 after the Starmap.
+- `Fallback instance Holo-Crypts: the start; a Holo-Crypt an objective names once it succeeded (Stormtalon's
   Lair 4867 "Enable the Invoker's Holocrypt"); the place of every boss the group defeated` — patch
   notes: Datascape holocrypts unlocked after mini-bosses (2014-07-01), Skullcano's outside
   Mordechai's room (2014-07-31) — `HoloCrypt.instance/2` — derived (named), guess (boss places)
@@ -20273,19 +20322,17 @@ guess. Cross-cutting choices are listed here.
   client 3 normal / 5 veteran, guides 2 / 4). Basis: the one case where both
   are known. Where: encounter `interrupt_armor` notes. Status: to confirm with
   F2 interrupt armor.
-- **Attacks held at the old damage scale.** The documents of the dungeons, adventures, expeditions and world bosses give the
-  damage scale 1.0, the retail formula unscaled; before December 2026 they gave 0.08 on normal (Aethros 0.05, the world bosses 0.35),
-  and 0.08 on every difficulty for a spell thrown from a unit beside a player. What no group has fought and won at the full damage keeps
-  the old scale. The one list is `held_attacks.json` in `apps/bezgelor_data/priv/data`; `BezgelorWorld.Script.HeldHazards` reads it,
-  and its moduledoc says what each kind of record does.
-  `places` (13) hold a whole instance on normal, and on veteran what had one scale for both difficulties: the thrown spells and the
-  enrages of Hycrest and Ultimate Protogames (0.24, below that boss's own 1.0: an enraged veteran or Prime boss hits softer than before,
-  as it did). Creatures that had no scale before keep the full damage (`except`). `bosses` (18) hold one creature on normal with the adds its script
-  calls: the thirteen world bosses and four of Stormtalon's Lair whose health is not the original game's or was tuned
-  together with the old scale (Stormtalon 650,000 against 225,000; Aethros 220,000 against 137,250; Arcanist Breeze-Binder and
-  Overseer Drift-Catcher 260,000 against 128,375 each), and Blade-Wind, until he has been fought. Raised health and the full damage
-  never go together. Each place and boss comes off the list on its own, after a played fight.
-  `hazards` (17) and `attacks` (50) stay when their place comes off: attacks that leave a player less than 1 s. The yardstick: from the start
+- **Dungeon and raid damage scale 1.0.** Use the server's base damage formula before mitigation, buffs and encounter
+  mechanics. This removes the simulator reductions on bosses, adds, trash and hazards, including the separate holds on
+  Molten Gold and ten dungeon attacks. The previous raid scales were 0.1, 0.06 for X-89 and 0.05 for Phageborn Convergence.
+  Supercharger still doubles the surviving Engineer's damage. Health and attack timing are unchanged. Some attacks had
+  short warnings or killed simulated groups even at reduced damage. Full group clears and exact retail hit sizes remain
+  unverified. Status: designed. See `test/combat/held_places_test.exs` and `test/combat/damage_scale_retail_test.exs`.
+- **Attacks held at the old damage scale.** `BezgelorWorld.Script.HeldHazards` reads `held_attacks.json` in
+  `apps/bezgelor_data/priv/data`. `places` (10) hold adventures and expeditions at 0.08 on normal, and on veteran
+  where a scale was shared by both difficulties. Creatures listed under `except` keep full damage. `bosses` (13)
+  hold world bosses and their adds at 0.35. Each place and boss comes off the list after a played fight.
+  `hazards` (16) and `attacks` (40) stay when their place comes off: attacks that leave a player less than 1 s. The yardstick: from the start
   of the warning to the last moment at which a walk at 7 m/s still ends alive, after 0.2 s of reaction, with the shield down and in the
   gear a player has when they come to the fight (quest gear of the level up to 45, item power 50 at level 50, item power 60 for a world
   boss). A hazard is held on both difficulties, at its document's level too ("Hazards held at their document's level"), a creature's own attack on normal alone, by the spell that carries the damage; an
@@ -20304,6 +20351,63 @@ guess. Cross-cutting choices are listed here.
   abilities every ~20 s, phase abilities only on their trigger. Basis:
   placeholder in line with guide videos' feel. Where: encounter `phases`
   rotations marked guess. Status: to tune per boss.
+
+### Stormtalon's Lair, Normal (2026-12-26)
+
+These values supersede the original Normal tuning below. The Veteran and Prime
+queues retain their previous scripts and schedules. Sources are WildStar Logs
+report IDs and fight numbers, and the final client tables. The log samples
+identify Normal by boss health and ability set; difficulty 100 alone includes
+several different health bands. All three Normal bosses and both minibosses
+use their client damage properties. The old simulator reductions have no
+retail basis. Static Charge modifies those properties only while stacked.
+
+- **Blade-Wind** (`StormtalonsLair.BladeWind`, `Channeler`, `StaticWisp`).
+  Reference health 117,590 / 70,956 (62TypNcLXK8DQMwF #20). At 60% the
+  Invoker loses his interrupt window. The 1,585 ms lead, 5.5 s Barrier and
+  2 s wait for Field reconstruct the sequence at 4.070, 5.655, 11.154 and
+  13.157 s; the lead and wait are estimates. Only Veteran has Subdue
+  (Spell4Effects 88006) and shield removal by lightning (158985). Normal
+  Strike uses the 5 m disk at execution plus 1.5 s to impact, 10% of maximum
+  health rounded to the nearest point and 8.5 s vulnerability (175598,
+  158986, 158291). The contact test uses horizontal distance to the post.
+  Cross at 6 s then every 12 s, Strike after 9 s then every 4 s in phase 2,
+  Pulse after 7.9 s then every 18 s and Strike every 8 s in phase 3 are
+  estimates from impacts (7Fbvt6f3QpJBAxkR #3, R3rKJMzam4cp7dwT #3,
+  KxFvVqThg61zN8n7 #4). Wisp orbits of 25/35/5/15 m around WorldLocation2
+  12733 are inferred from TelegraphDamage 2320–29, 2345–52 and contact
+  positions. Counts and speeds remain estimates. A moving wisp resolves
+  contact itself; its direct Jolt uses no second set of offset circles.
+- **Aethros** (`StormtalonsLair.Aethros`). Boss and Gust health 137,250 /
+  60,759 (7Fbvt6f3QpJBAxkR #10). Torrent starts at 13 s, repeats every
+  16 s and resumes 5 s after interrupt (estimated from 14.971, 88.762 and
+  163.501 s impacts and Spell4 36042). Interrupt armor stays spent until
+  the next window; 39683 supplies the 5 s opening. The no-recharge rule
+  follows the guide and needs spaced-interrupt confirmation. Swift Sweeper
+  accepts the final death through 15,000 ms inclusive, matching the existing
+  clear check for objective 2487 even when the timer runs first.
+  The 1 s pull delay and west endpoint follow effect 220080; the east
+  endpoint is WorldLocation2 28433, matching the logged break positions.
+  Both runs use one crossing per six-node Spline2 candidate (10864–69,
+  10900, 11327, 20059–60) at an estimated 10 m/s. Contact checks follow
+  39649's 1 s initial delay and 500 ms pulse in addition to entering range.
+  The existing 2 s per-player cooldown is an estimate. The bolt sequence
+  reconstructs three observed anchors (28402, 28403, 28401) at 11.838,
+  12.528 and 13.250 s after the last Gust in the same report, combining
+  the two runs. This is a partial reconstruction; the full sequence and
+  orientation are unknown. The Normal script resumes combat for survivors
+  after Tempest, an unverified fallback. Random teleport remains Veteran-only
+  pending evidence of movement in Normal.
+- **Stormtalon** (`StormtalonsLair.Stormtalon`). Reference health 225,000
+  (KxFvVqThg61zN8n7 #13). First Call destination WorldLocation2 28732 is
+  inferred from logged XZ 6020,25731. Effect 87440 delays Wave 1.5 s.
+  The 16 s armor duration of 40016 bounds recovery from a dropped cast.
+  Only completion triggers 40014; players survived in x4C3VhqHrNy9pvGZ #43.
+  Eye at 55% and recurrence every 30 s are estimates (NpKavJF6G1WVgqxY
+  #3, KxFvVqThg61zN8n7 #13). Recheck busy casts every 500 ms. Rod starts
+  with Call and its 14 m safe area follows the carrier for 15 s (TD2295,
+  SpellPhase 4179–4189). Normal Charge adds 5% per stack (Reloaded,
+  September 2015); the five-stack trigger remains the guide estimate.
 
 ### Dungeons as built (Stormtalon's Lair first, 2026-10-12)
 
@@ -20334,9 +20438,8 @@ are in `stormtalons-lair.json` (`script` blocks, labelled) and
 - `A creature keeps pace with its target only while the target moves away; one closing in no longer drags it backwards` — the keep-pace rule (2026-10-11 client test) followed the target's velocity whatever its direction: a tank running in pushed a boss across the room (found with the encounter simulator) — `Zone.CreatureCombat` (`moving_away?/3`) — designed (fix)
 - `A multiphase spell's telegraphs belong to phases like its effects (TelegraphDamage.phaseFlags bit = the execution's phase; 0xFFFFFFFF all)` — Static Wave's ten rings close in one per second and Thunder Cross's X grows outwards; without it every ring hit at every step — `Spell.Caster` (execution, `CastMethod.in_phase?/2`) — designed reading of the client table
 - `Static Wave starts 1.5 s after Thunder Call goes off (39633 proxies 39681 with that delayTime); its interrupt window (armor 2 normal / 4 veteran) and its 10.3 s fuse start then; if Thunder Call didn't execute within 2.6 s the wave is cast directly` — derived proxy; the fallback is designed — `StormtalonsLair.Stormtalon` — derived / designed
-- `Boss damage scale 1.0 (the retail formula unscaled; until 2026-12 0.08 on normal for Blade-Wind, Stormtalon and both minibosses, 0.05 for Aethros) (for now held at the old scale: "Attacks held at the old damage scale"); health 117,600 (Blade-Wind, the reference value), 220,000 (Aethros), 650,000 (Stormtalon), 260,000 (each miniboss); veteran untuned` — the encounter simulator: at 1.0 the client's CreatureLevel x Group Prime damage killed a level-20 group in quest gear within 20-90 s whatever it did (GitHub #169; the 2026-10-13 rerun after the Kraggar level fix for adds found no change). The health values of the other three bosses were raised from the reference (137,300 / 170,500 / 128,375) because the bots have unlimited resources (GitHub #171) and killed them in 0:36-2:28; the new kills (Blade-Wind 2:30, Aethros 3:08-3:13, Stormtalon 3:19-3:55, minibosses 1:08-1:27) sit in the retail guesses (estimated from normal-mode video lengths and descriptions). Revisit all of them when the resource model lands The scale went back to 1.0 because the encounter simulator's bots, not the formula, were the problem (no shields, AMPs, defensive cooldowns or healer); the health values are unchanged here — `stormtalons-lair.json` (`tuning`) — designed (sim-tuned health), derived (damage)
+- `Normal miniboss health: 260,000 each` — historical simulator tuning for unlimited-resource bots (2026-10-13); the three main bosses now use log health and the simulator damage reductions have been removed. The original clear times no longer describe the current encounters — `stormtalons-lair.json` (`tuning`) — designed
 - `Veteran cadences from the cast bar of 2015 veteran runs: Blade-Wind's Thunder Cross every 11.5 s, Lightning Strike every 5.8 s in phase 2 and 10 s in phase 3 and none above 60%, Electrostatic Pulse every 8.5 s; Aethros's Torrent every 10 s; Stormtalon's Static Charge every 32.5 s` — the videos and their times are in each ability's basis; a mean, not the order of the casts — `stormtalons-lair.json`; checked by `test/instances/stormtalons_lair_veteran_cadence_test.exs` — reference (the mean), designed (independent timers)
-- `Thunder Cross every 30 s on normal (first at 15 s), not 20` — with the X growing to 52 m it lands on the group every time it is not interrupted; 30 s leaves the barrier phase readable — `stormtalons-lair.json` (blade_wind) — guess
 - `Thundercall Channeler health 24,000 on normal (client formula 59,493, Jabbithole 70,956)` — at 30,000 the Blade-Wind kill took 2:46-3:27 in the simulator, over its retail guess of 2-3 minutes; at 24,000 it takes 2:30 — `StormtalonsLair.Channeler` — designed (sim-tuned)
 
 ## Instanced maps (F4) and world entry (F7)
@@ -27016,7 +27119,7 @@ spawn carries its own label and basis.
   gives the final build's health (normal at level 35: Tugga 376,569, Thunderfoot
   355,709, Octog 327,049, Mordechai 354,679, Gruh'ar 244,019; veteran 1,109,099,
   1,776,409, 1,234,259, 1,218,409, 593,754; the Magma Totem 31,000 / 48,900);
-  damage scale 1.0 on both difficulties.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: health derived from the
+  damage scale 1.0 on both difficulties.** Basis: health derived from the
   final build's tables (the corrected formula, #229/#230), which gives the wiki's
   launch figures for Thunderfoot, Octog and Mordechai ([WF]: 355,700, 327,000,
   354,700); Tugga's 349,600 and Jabbithole's Drop 5 veteran pages are an older era.
@@ -27129,7 +27232,7 @@ mechanic is built are ours.** Every phase, ability and spawn carries its own
   Waves at "about 900k and 520k" [W] fit her final-build 1.52 M. Until 2026-10-12
   the tuning held guesses (veteran 0.6-1.6 M, normal 15% of it). Where: the
   `tuning` of each encounter; `tools/research/sanctuary.py`. Status: derived.
-- **Damage scale 1.0 on bosses, minibosses and trash, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis:
+- **Damage scale 1.0 on bosses, minibosses and trash, the retail formula unscaled.** Basis:
   until 2026-12 0.08 on normal (GitHub #169), a stopgap for the bot simulator; the
   formula itself matches retail. Status: derived.
 - **Soft enrage after 15 minutes (normal) / 10 (veteran): +50% over the tuned
@@ -27953,7 +28056,7 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   red tank 1,563,977; light marauder 62,700.** Basis: reference (archived Jabbithole pages, Drop 4 and 5, level 50, Group;
   fact store). The Gatekeeper's 900,000 and every wave/kit health (70,000 a wave unit, 12,000 a critter, 3,000 a crate,
   4,000 a food unit) are guesses. Where: `tuning`. Status: reference / guess (untuned: Level 3, #250).
-- **Damage scale 1.0, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis: until 2026-12 0.08 (#169), a bot-simulator stopgap. Status: derived.
+- **Damage scale 1.0, the retail formula unscaled.** Basis: until 2026-12 0.08 (#169), a bot-simulator stopgap. Status: derived.
 - **Soft enrage after 10 minutes (damage scale x3) on every boss.** Basis: guess (no source; the longest optional time of a
   room is Chronophobia's 10 minutes). Where: `enrage`. Status: guess.
 - **The run: room 2 is Slimy Feast, room 4 Bev-O-Rage, room 6 Hut-Hut; rooms 1, 3, 5 are one draw from each
@@ -29401,7 +29504,7 @@ ours**, labelled in the JSON.
 - `Event 159: sequence Fetid (2433) -> the four Malfunctioning (2388-2391) -> Ohmna (415); every other boss, miniboss, room and challenge a bonus objective; no medal` — the guides' order; raids had no medals — `public_event_dungeons.json` — designed
 - `Challenges are held by the map script and advanced when their boss dies unless failed; Immortal fails on any death while its boss is engaged; Phasedancer (2602) and Cut the Red Wire (2603) always hold` — the retail scripts are server side; the phase realm and the destructobots' 5 s are not tracked — `Scripts.GeneticArchives` — designed
 - `The raid's one difficulty: tuning under both "normal" and "veteran"` — the game mode dialog offers raids as veteran only — `genetic-archives.json` tuning — designed
-- `Boss health = the wiki's x 0.45 (Prototypes 3,825,775 each, Phage Maw 8,258,275, Ohmna 11,025,000), Kuralak x 0.35 (10,150,603: at 13M the simulated raid met her eggs before the kill), X-89 x 0.25 (5,792,504); the Convergence's four bosses 2,500,000 each (see below); minibosses 3,000,000; damage scale 0.1, X-89 0.06, the Convergence's bosses 0.05 (their persistent cones, Piercing Vision and Essence Rot, killed the simulated raid at 0.1)` — the simulated raid deals about 0.4 of a launch raid's damage while the raid's timers (X-89's floor, Kuralak's eggs, the Prototypes' berserk) are retail; at the wiki's health X-89 took ~11.5 minutes and the floor ran out first, at 7,000,000 the raid ran out of floor at ~300 s with 12 % left. Damage 0.08 left the bosses harmless at level 50, 0.15 killed most of the raid in two minutes (#169); X-89's frontal casts follow whoever he last cast at and hit the raid often — `genetic-archives.json` tuning, `tools/research/genetic_archives.py` — designed (simulator)
+- `Boss health = the wiki's x 0.45 (Prototypes 3,825,775 each, Phage Maw 8,258,275, Ohmna 11,025,000), Kuralak x 0.35 (10,150,603: at 13M the simulated raid met her eggs before the kill), X-89 x 0.25 (5,792,504); the Convergence's four bosses 2,500,000 each (see below); minibosses 3,000,000; damage scale 1.0` — the simulated raid deals about 0.4 of a launch raid's damage while the raid's timers (X-89's floor, Kuralak's eggs, the Prototypes' berserk) are retail; at the wiki's health X-89 took ~11.5 minutes and the floor ran out first, at 7,000,000 the raid ran out of floor at ~300 s with 12 % left. Damage 0.08 left the bosses harmless at level 50, 0.15 killed most of the raid in two minutes (#169); X-89's frontal casts follow whoever he last cast at and hit the raid often — `genetic-archives.json` tuning, `tools/research/genetic_archives.py` — designed (simulator)
 - `The Phageborn Convergence's four bosses of the week 2,500,000 each (the wiki's 10,000,000 x 0.45 is 4,500,000): killed in 6:13 with no deaths` — at 4,500,000 each the raid did not kill one boss in nine minutes (Equalize and the midphases undo damage, and the Leader's cones killed 16); with the bots stepping out of the cones' channels (Essence Rot 30 s, Piercing Vision 55 s) and the health at 0.556 of that, the council falls — `genetic-archives.json` units (`tools/research/genetic_archives.py` `SIM_TUNED`), `test/encounter_sim/genetic_archives_sim_test.exs` (`SIM_MEMBER_HEALTH`) — designed (simulated, #331)
 - `Dreadphage Ohmna 11,025,000 stays untuned: the 20-bot raid did not kill her at 7,000,000, 5,000,000 or 3,000,000` — it left her at 32, 27 (or 14) and 22 % with 8 to 19 deaths: the raid dies of her Body Slams, Torrents and the Maws before the health matters, so the lever is the bots' play of the cores and leeches, not her health (#212) — `genetic-archives.json` tuning — to tune
 - `X-89's floor: 61 hexagonal platforms (circumradius 11, 19.05 m apart, four rings) around the encounter anchor` — one platform is Superheated Vapor Dispersion's footprint (47469: 19.05 x 11 square + two 120-degree r11 cones = a hexagon, derived); four rings fill the radius-80 arena (guess) — `GeneticArchives.ExperimentX89.hexes/1` — guess (client check: the real platforms are map props)
@@ -29439,7 +29542,7 @@ mechanic is built are ours**, labelled in the JSON.
 - `Challenges are held by the map script and advanced when their boss dies unless failed; Immortal fails on any death while its boss is engaged; Treading Carefully, Reduced Row Echelon, Deep Impact, Cloud Computing, Heat Transfer, Escaping the Crystalline, Annihilation Averted, Fire Dancer, Combinatorial Genomics, Seismic Stomper, Timed Out and The Final Showdown are held without being tracked` — the retail scripts are server side; the mechanics they watch (platform loss, matrices, fall deaths, stacks, orbs, fissures) are not built — `Scripts.Datascape`, `Avatus` — designed
 - `The Best Defense (2516, a pool of 18 towers) is filled at the end when held; Havok in Limbo (2521, a pool of 9) counts antlion kills` — their objective type is a pool; whether the client reads a full pool as won is not confirmed — `Datascape`, `Avatus` — designed (client check)
 - `The raid's one difficulty: tuning under both "normal" and "veteran"` — the game mode dialog offers raids as veteran only — `datascape.json` tuning — designed
-- `Boss health = the retail health (Jabbithole archived, applied to est_max_health; Avatus 72,000,016, which the corrected creature formula also gives) or the client-table formula, x 0.45; damage scale 0.1; trash at the client formula; except Gloomclaw 7,000,000 (0.741 of 9,450,006) and the Maelstrom Authority 4,500,000 (0.353 of 12,757,500), which the encounter simulator set` — the Genetic Archives' 0.45 and 0.1 (a 20-bot level-50 raid deals about 0.4 of a launch raid's damage; 0.08 left Genetic Archives bosses harmless, 0.15 killed most of the raid) for the bosses nobody has killed in a simulation — `datascape.json` tuning, `tools/research/datascape.py` (`SIM_TUNED`) — to tune (Gloomclaw, Maelstrom: designed, simulated)
+- `Boss health = the retail health (Jabbithole archived, applied to est_max_health; Avatus 72,000,016, which the corrected creature formula also gives) or the client-table formula, x 0.45; damage scale 1.0; trash at the client formula; except Gloomclaw 7,000,000 (0.741 of 9,450,006) and the Maelstrom Authority 4,500,000 (0.353 of 12,757,500), which the encounter simulator set` — the Genetic Archives' health factor of 0.45 (a 20-bot level-50 raid deals about 0.4 of a launch raid's damage; 0.08 left Genetic Archives bosses harmless, 0.15 killed most of the raid) for the bosses nobody has killed in a simulation — `datascape.json` tuning, `tools/research/datascape.py` (`SIM_TUNED`) — to tune (Gloomclaw, Maelstrom: designed, simulated)
 - `Gloomclaw 7,000,000: killed in 7:53 with no deaths` — his burrows pace the fight: each shield threshold sends him under for a wave of up to a minute (6 burrows), so the health barely moves the time (8,000,000 took 8:18 and 8:45) — `test/encounter_sim/datascape_sim_test.exs` — designed (simulated, #331)
 - `The Maelstrom Authority 4,500,000: killed in 5:27 with 6 deaths; her leash is 700 m (was 200)` — each Shatter takes the boss and the raid 100 m on to the next platform and the leash is measured from the pull spot, so the second Shatter reset the fight at about 2:45 every time; six platforms span 500 m. The Shatters are the clock: a seventh would kill the raid at 7:33, the weather stations' Accelerate Weather is not stopped by the bots and the Typhoons take the raid down from about 4:30, so the kill has to come before — `datascape.json` (`leash_range`, tuning), `tools/research/datascape.py` — designed (simulated, #331)
 - `The System Daemons, the Volatility Lattice and Avatus are not tuned: the bot raid did not kill them at any health tried` — the Daemons at 5,000,000 each cost no deaths and were still at 93 % after ten minutes, the Lattice is won by Exit Power, not by health, and wiped at 41 s (the bots do not stop Null and Void's four Circuit Breakers in the 10 s), Avatus at 12,000,000 wiped at 3:36 with 85 % left (the Obliteration Beam and the cannons hit it most); each needs more of the bots' play, not a number (#331); the Limbo Infomatrix and the elemental pairs were not simulated — `datascape.json` tuning — to tune
@@ -29476,7 +29579,7 @@ geometry of places the tables don't anchor and how a mechanic is built are ours*
 - `Event 705: sequence Lockjaw (4590) -> Swabbie (4558) -> the Robomination (4549) -> the Engineers (4550) -> Mordechai (4554) -> the seven turrets (4555) -> Star-Eater (4556) -> the Starmap (4620) -> Laveka (4621); every miniboss, progress step (a 5 m trigger volume) and challenge a bonus objective; Laveka's completes-the-event flag is overridden (`no_complete`) so the map script ends the event after the challenges; no medal` — the public record's order (the wiki, RaidCore); raids had no medals — `public_event_dungeons.json` — designed
 - `The Navigation Core (a holo panel) starts the simulation when a player activates it: Alpha Cassus appears at the panel's place and the three planets on rings of 20, 40 and 60 m` — the panel's Spell4 85595 "Engage Simulation" despawns it and the objectives say "Find the Navigation Core" then "Defeat the Navigation Core simulation"; the planets' places are ours (RaidCore gives their orbit bands 16-23, 36-44 and 53-65 m) — `Scripts.RedmoonTerror`, `.Starmap` — guess
 - `The raid's one difficulty: tuning under both "normal" and "veteran"` — the game mode dialog offers raids as veteran only — `redmoon-terror.json` tuning — designed
-- `Boss health, set by the encounter simulator so that the 20-bot raid kills each boss in five to eight minutes: Swabbie Ski'Li 15,000,000, the Robomination 6,000,000, each of the two Engineers 10,000,000, Mordechai Redmoon 5,000,000, Star-Eater the Voracious 11,000,000, Alpha Cassus (the Starmap) 8,000,000, Laveka 7,000,000; damage scale 0.1; the minibosses and the trash stay at the client-table formula x 0.45` — the formula x 0.45 (there is no archived retail value for the raid) is 19,647,000, 36,000,000, 17,100,000, 33,750,000, 56,700,000, 67,500,000 and 72,000,000: more than ten minutes of fighting for a raid that deals 20,000 to 60,000 damage a second to a boss that can be hurt (Mordechai at the formula was at 65 % after nine minutes; the first estimate, that all seven were "several times too strong", was too much for Swabbie, who needed 0.76 of it). The ratios to the formula x 0.45 are 0.763, 0.167, 0.585, 0.148, 0.194, 0.119 and 0.097 — `redmoon-terror.json` tuning, `tools/research/redmoon_terror.py` (`SIM_TUNED`), `test/encounter_sim/redmoon_terror_sim_test.exs` — designed (simulator-tuned, #331)
+- `Boss health, set by the encounter simulator so that the 20-bot raid kills each boss in five to eight minutes: Swabbie Ski'Li 15,000,000, the Robomination 6,000,000, each of the two Engineers 10,000,000, Mordechai Redmoon 5,000,000, Star-Eater the Voracious 11,000,000, Alpha Cassus (the Starmap) 8,000,000, Laveka 7,000,000; damage scale 1.0; the minibosses and the trash stay at the client-table formula x 0.45` — the formula x 0.45 (there is no archived retail value for the raid) is 19,647,000, 36,000,000, 17,100,000, 33,750,000, 56,700,000, 67,500,000 and 72,000,000: more than ten minutes of fighting for a raid that deals 20,000 to 60,000 damage a second to a boss that can be hurt (Mordechai at the formula was at 65 % after nine minutes; the first estimate, that all seven were "several times too strong", was too much for Swabbie, who needed 0.76 of it). The ratios to the formula x 0.45 are 0.763, 0.167, 0.585, 0.148, 0.194, 0.119 and 0.097 — `redmoon-terror.json` tuning, `tools/research/redmoon_terror.py` (`SIM_TUNED`), `test/encounter_sim/redmoon_terror_sim_test.exs` — designed (simulator-tuned, #331)
 - `Swabbie Ski'Li 15,000,000: killed in 6:58 with no deaths through the first leg's two saws and the second leg's; the raid follows him along the bridge and, at each warning, takes the nearest edge of the safe lane (one that is off the bridge is not hit by a saw)` — 10,000,000 was killed in 4:12; the third leg's saws come at 8 minutes — `test/encounter_sim/redmoon_terror_sim_test.exs`, `EncounterSim.Strategies.RedmoonTerror` — designed (simulated)
 - `The Robomination 6,000,000, and its Flailing Arm, Cannon Arm and Scanning Eye at the same ratio to the formula x 0.45 (247,500, 217,500 and 690,000 instead of 1,485,000, 1,305,000 and 4,140,000): killed in 5:35 with no deaths through both mazes` — the arms and the Eye are what the raid has to kill to finish the fight (the Cannon Arms' Decomposition killed the simulated raid, and a maze ends when the Eye falls); at the formula the Eye never fell and the maze ran its 60 seconds. The Crush (Spell4 75120, 500,000 damage at 0.1, a one-hit kill of a level-50 player) and the Incineration Laser are the boss's lethal mechanics: the raid spreads out, steps out of a Crush at once, keeps out of the laser's channel and kills the arms first — `redmoon-terror.json` tuning, `tools/research/redmoon_terror.py` — designed (simulated)
 - `Each Engineer 10,000,000: killed in 6:03 with no deaths` — the two are fought one after the other (the lowest first), so a kill needs twice that; the Engineers jump from platform to platform every 40 s, and at 12,000,000 each the fight reset at 7:47 with the second still up — `redmoon-terror.json` tuning — designed (simulated)
@@ -29515,7 +29618,7 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
 - `Event 595: sequence {Freebots 4633, Control Panels 2681} -> the Quarantine Door 2682 -> the Operants 2683; Immortal (2684) and Evolutionary Revolutions (4636) bonus objectives; "Challenge 2" (4637) never advanced; the Operants' completes-the-event flag is overridden (`no_complete`) so the map script ends the event after the challenges; no medal` — the objectives and texts are the client's; the order follows the public record; 4637 has no text or mechanic in the tables; raids had no medals — `public_event_dungeons.json` — designed
 - `Six Control Panels alternate sides of the Central Access Corridor, each activated once; six unlock the Quarantine Door; the door opens when activated (the client's cast, 2 s, is instant)` — objective 2681 asks for six of target group 12539 (Creature2 68824); their places and the instant door are ours — `Scripts.InitializationCoreY83` — guess
 - `Four packs in the corridor (Freebots, Drillbots, Infested Corpses) on 4 m rings; the kits are the Spell4 rows of the role, assigned by the abilities Jabbithole lists for the creature; cadences 5-24 s` — no capture; objective 4633 asks for four Freebots — `initialization-core-y83.json` trash — guess
-- `Health: the Operants 2,400,000 each, damage scale 0.1; every creature nobody simulated (trash, the Sternum Buster) at the client formula x 0.45 x 0.356` — the retail value is 14,963,560 (Jabbithole; 23.9M in hard mode); at the Genetic Archives' 0.45 (6,733,602 each) the bot raid (about 19,000 damage a second) would need about 15 minutes of damage alone, besides the Transmissions; the simulation killed the three in 8:17 at 2,400,000, and the ratio to the formula x 0.45 (0.356) is applied to the rest; the Redmoon finding (#331) is the same — `initialization-core-y83.json` tuning, `test/encounter_sim/initialization_core_y83_sim_test.exs` — designed (Operants simulated; trash to tune)
+- `Health: the Operants 2,400,000 each, damage scale 1.0; every creature nobody simulated (trash, the Sternum Buster) at the client formula x 0.45 x 0.356` — the retail value is 14,963,560 (Jabbithole; 23.9M in hard mode); at the Genetic Archives' 0.45 (6,733,602 each) the bot raid (about 19,000 damage a second) would need about 15 minutes of damage alone, besides the Transmissions; the simulation killed the three in 8:17 at 2,400,000, and the ratio to the formula x 0.45 (0.356) is applied to the rest; the Redmoon finding (#331) is the same — `initialization-core-y83.json` tuning, `test/encounter_sim/initialization_core_y83_sim_test.exs` — designed (Operants simulated; trash to tune)
 - `The three Operants are three units of Creature2 50472 at LUI-BossMods' positions, facing the middle of the room; they see the raid from 120 m so all three are in the fight at the pull; the map script advances 2683 when the third dies` — the positions are the addons' live ones; the aggro range and the counting are ours — `Scripts.InitializationCoreY83`, `.Operants` — guess
 - `The compromised Operant takes a quarter more damage (a second hit of 25 % of every player hit)` — Compromised Circuitry (Spell4 48735) sets the damage-taken multipliers (properties 159-161) to 1.25; the zone has no such stat, so the module adds the hit (the Disguise is not built) — `Scripts.InitializationCoreY83.Operants` — designed
 - `The compromise starts on the north Operant and moves north, west, east, at 60 % then at 20 %; each switch is a Transmission by the Operant that reached the threshold (five in all); when the last reaches 20 % the burn begins (all three hit 1.5 times as hard, Nanostrain cleared)` — RaidCore's header: "switch boss occur at 60% and 20% of health", handled per unit; whether the health is per Operant, what the others do at a switch and the burn are our reading — `Scripts.InitializationCoreY83.Controller` — guess (footage, #350)

@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   Measures what a boss deals with the encounter `damage_scale` of its data file, in a real zone instance (ScriptCase):
   spawn one boss of each kind of content (dungeon, adventure, expedition, world boss), pull it, keep only the attack
   being measured, and read the player's health every 10 ms. Prints each hit, with the document's own scale (1.0, the
-  retail formula unscaled) and, for one of each kind that is held (`Script.HeldHazards`), with the scale the server uses:
-  those hits are about 12.5 times (world bosses about 2.9 times) smaller, as they were before the documents said 1.0.
+  formula unscaled) and with the scale the server uses. Dungeon hits should match. The adventure and world boss
+  examples still use the reductions in `Script.HeldHazards`.
 
   The player has no armor or shield, so a hit is the formula's number before mitigation (creature level x Group /
   Prime tier x GameFormula 1266, times the spell's coefficient).
@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
       assert full != [] and held != []
       # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)
       ratio = Enum.max(held) / Enum.max(full)
-      wanted = if held?(unquote(creature_id)), do: unquote(before), else: ratio
+      wanted = if held?(unquote(creature_id)), do: unquote(before), else: 1.0
       assert_in_delta ratio, wanted, wanted * 0.12
     end
   end
@@ -82,17 +82,11 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
     is_map_key(bosses, creature_id) or is_map_key(places, %{68_151 => 1323, 24_895 => 1263}[creature_id])
   end
 
-  # The raids keep their own scale (docs/design/designed-values.md); everything else deals the formula's damage. The attacks
-  # held at an old scale are on one list, not in these documents (`Script.HeldHazards`; held_places_test.exs).
-  # The measurements above only print, so this is what fails when a scale below 1.0 comes back.
-  @raids ~w(datascape genetic-archives initialization-core-y83 redmoon-terror)
-
-  test "no encounter, trash kit or hazard outside the raids is scaled below the retail formula" do
+  test "no encounter, trash kit or hazard is scaled below the formula in the instance data" do
     files =
       :bezgelor_data
       |> Application.app_dir("priv/data/instances/*.json")
       |> Path.wildcard()
-      |> Enum.reject(&(Path.basename(&1, ".json") in @raids))
 
     assert length(files) > 10
 
@@ -132,7 +126,9 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
       spec.abilities
       |> Enum.filter(&(&1.name in keep))
       |> Enum.with_index()
-      |> Enum.map(fn {a, i} -> %{a | index: i, first_ms: 500 + i * 1_500, every_ms: if(a.hazard, do: 60_000, else: 4_000), jitter_ms: 0, phases: nil} end)
+      # Offset Electrocute's 500 ms ticks from Flash Bang. At 1,500 ms the
+      # second Flash Bang and a tick can register as one hit in only one run.
+      |> Enum.map(fn {a, i} -> %{a | index: i, first_ms: 500 + i * 1_750, every_ms: if(a.hazard, do: 60_000, else: 4_000), jitter_ms: 0, phases: nil} end)
 
     auto = if auto?, do: spec.auto_attack || true, else: false
     %{spec | abilities: abilities, auto_attack: auto, stationary: true}

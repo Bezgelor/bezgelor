@@ -372,12 +372,17 @@ defmodule BezgelorWorld.E2E.StormtalonKillSessionTest do
     [leader | rest] = all
     blade_wind = StormtalonsLair.BladeWind
     leader = damage(leader, bw, 41)
-    until(fn -> state_of(zone, bw, blade_wind).phase == 2 end, "Blade-Wind's barrier phase")
+
+    until(
+      fn ->
+        posts = alive(zone, [17_173])
+        length(posts) == 4 and Enum.all?(posts, &(&1.script_flags[:invulnerable] == false))
+      end,
+      "Blade-Wind's barrier transfer"
+    )
 
     leader =
       Enum.reduce(alive(zone, [17_173]), leader, fn c, leader ->
-        trigger(zone, bw, blade_wind, :on_timer, [:strike_land, c.entity.position])
-        Process.sleep(200)
         damage(leader, c.entity.guid, 100)
       end)
 

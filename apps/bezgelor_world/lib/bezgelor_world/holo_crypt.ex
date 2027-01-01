@@ -40,8 +40,8 @@ defmodule BezgelorWorld.HoloCrypt do
   both in world 51 (#1770). Within a region the smaller zones do not
   count (our choice): the button of the death window says "nearest".
 
-  **Instance** (`instance/2`), the nearest of the checkpoints the group has
-  reached:
+  **Instance**: a dungeon or raid map script selects the run's current checkpoint
+  first. `instance/2` provides the distance-based fallback:
 
     1. the instance's start;
     2. the Holo-Crypts its public event objectives name ("Enable the Invoker's
@@ -51,7 +51,7 @@ defmodule BezgelorWorld.HoloCrypt do
        objective succeeded): designed, after the patch notes above.
 
   An instance whose data places its Holo-Crypts (`routes.holocrypts`, Protogames
-  Academy) uses those alone: the player wakes in front of the nearest
+  Academy) uses those alone: the player wakes in front of the selected station
   (`docs/design/designed-values.md`). A station with an `after` objective counts once that
   objective has succeeded, and one with `until` until that one has (Evil from the Ether: the part of the
   ship the group has reached and can still walk to).

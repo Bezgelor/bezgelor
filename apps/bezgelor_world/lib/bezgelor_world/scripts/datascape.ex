@@ -65,10 +65,11 @@ defmodule BezgelorWorld.Scripts.Datascape do
   @probes %{31_667 => 648, 61_818 => 649, 61_819 => 650}
   @avalanche 31_677
   @targresh 48_177
-  @escher_minis [49_985, 48_065, 48_374]
 
-  @oculus_arrival {618.0, -205.0, -330.0}
-  @console_at {622.0, -205.0, -330.0}
+  # WL49660 (test-realm teleport): the client has a floor here and four
+  # metres east, where the console stands. Both arrivals must reach it.
+  @oculus_arrival {492.36, -198.86, -178.4}
+  @console_at {496.36, -198.86, -178.4}
   @daemons_teleporter_at {133.2, -225.9, -110.0}
   @exit_at {618.0, -196.0, -156.0}
 
@@ -119,7 +120,6 @@ defmodule BezgelorWorld.Scripts.Datascape do
   }
 
   @avalanche_key "frost_boulder_avalanche"
-  @escher_keys ~w(abstract_augmentation_algorithm hyper_accelerated_skeledroid augmented_herald_of_avatus)
   @havok_objective 2521
   @havok 9
   @cool_running 2518
@@ -134,6 +134,79 @@ defmodule BezgelorWorld.Scripts.Datascape do
   def oculus_arrival, do: @oculus_arrival
   def console_at, do: @console_at
   def destinations, do: @destinations
+
+  # Designed triggers. The July 1 2014 notes mention miniboss unlocks; the
+  # Protogames notes (PCGamesN) mention a crypt before Abstract Augmentation
+  # Algorithm and one closer to Avatus. Neither gives exact coordinates.
+  # Use the live progression landings, with client floor heights for two of
+  # them. WorldLocation2 49660 is supported (client floor -198.897), about
+  # 126 m from Avatus. The old console arrival had no floor within 7 m.
+  @minis %{
+    31_885 => {"bio_enhanced_broodmother", :earth},
+    48_168 => {"fully_optimized_canimid", :earth},
+    48_171 => {"logic_guided_rockslide", :earth},
+    @avalanche => {@avalanche_key, :water},
+    31_674 => {"frostbringer_warlock", :water},
+    48_295 => {"warmonger_agratha", :fire},
+    48_916 => {"warmonger_chuna", :fire},
+    48_917 => {"warmonger_talarii", :fire},
+    @targresh => {"grand_warmonger_targresh", :fire},
+    49_985 => {"abstract_augmentation_algorithm", :escher},
+    48_065 => {"hyper_accelerated_skeledroid", :escher},
+    48_374 => {"augmented_herald_of_avatus", :escher}
+  }
+  @escher_keys for {_, {key, :escher}} <- @minis, do: key
+  @escher_minis for {id, {_, :escher}} <- @minis, do: id
+  @routes Map.merge(Map.new(Map.values(@minis)), %{
+            "system_daemons" => :halls,
+            "optimized_memory_probes" => :oculus,
+            "maelstrom_authority" => :maelstrom,
+            "gloomclaw" => :gloomclaw,
+            "limbo_infomatrix" => :limbo,
+            "volatility_lattice" => :lattice
+          })
+
+  def checkpoint(%{route: :halls}), do: crypt("Halls of the Infinite Mind", {-44.1, -227.2, -54.2})
+
+  def checkpoint(%{route: route} = s) do
+    if unlocked?(:daemons, s) do
+      case List.keyfind(@destinations, route, 0) do
+        {key, name, pos, _} -> crypt(name, floor_position(key, pos))
+        nil -> crypt(if(s.seal_open, do: "Avatus approach", else: "The Oculus"), @oculus_arrival)
+      end
+    end
+  end
+
+  def checkpoint(_), do: nil
+
+  defp crypt(name, position),
+    do: {:ok, %{world_id: @world, position: position, rotation: {0.0, 0.0, 0.0}}, name}
+
+  defp floor_position(:escher, {x, _, z}), do: {x, 814.42, z}
+  defp floor_position(:limbo, {x, _, z}), do: {x, -723.875, z}
+  defp floor_position(_, pos), do: pos
+
+  defp guardian_route(s, "guardian_" <> key) do
+    Enum.find_value(s.roster, fn {v, {a, b}} ->
+      if key in [Atom.to_string(a), Atom.to_string(b)], do: v
+    end)
+  end
+
+  defp guardian_route(_, _), do: nil
+
+  defp enter_route(s, boss) do
+    route = @routes[boss] || guardian_route(s, boss)
+
+    cond do
+      boss == "avatus" and s.seal_open -> %{s | route: :oculus}
+      boss in s.done or is_nil(route) -> s
+      route == :halls -> %{s | route: route}
+      not unlocked?(:daemons, s) -> s
+      route in s.pairs_done -> s
+      is_map_key(@vortices, route) and not unlocked?(:branch, s) -> s
+      true -> %{s | route: route}
+    end
+  end
 
   @doc """
   The weekly roster: for each vortex, `{fixed guardian, floating guardian}`. A seeded permutation of
@@ -174,9 +247,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
     spawns =
       for {v, {fixed, floating}} <- roster, not MapSet.member?(pairs_done, v), g <- [fixed, floating] do
-        {x, y, z} = @vortices[v]
-        dx = if g == fixed, do: -9.0, else: 9.0
-        {:spawn, @guardians[g], {x + dx, y, z}, %{tag: {:guardian, g}, faction: 1209, level: 50}}
+        spawn_guardian(v, fixed, g)
       end
 
     reopened =
@@ -193,6 +264,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
        roster: roster,
        dead: %{},
        pairs_done: pairs_done,
+       route: :oculus,
        console: %{},
        returns: MapSet.new(),
        probes: MapSet.new(),
@@ -202,6 +274,12 @@ defmodule BezgelorWorld.Scripts.Datascape do
        complete: false,
        seal_open: MapSet.size(pairs_done) == 3
      }}
+  end
+
+  defp spawn_guardian(v, fixed, g) do
+    {x, y, z} = @vortices[v]
+    dx = if g == fixed, do: -9.0, else: 9.0
+    {:spawn, @guardians[g], {x + dx, y, z}, %{tag: {:guardian, g}, faction: 1209, level: 50}}
   end
 
   defp oculus_gear do
@@ -264,13 +342,24 @@ defmodule BezgelorWorld.Scripts.Datascape do
       end
 
     engaged_at = s.engaged_at |> Map.put_new(boss, now(ctx)) |> then(&if(escher?, do: Map.put_new(&1, :escher, now(ctx)), else: &1))
-    {timers, %{s | engaged: MapSet.put(s.engaged, boss), engaged_at: engaged_at}}
+    {timers, %{enter_route(s, boss) | engaged: MapSet.put(s.engaged, boss), engaged_at: engaged_at}}
   end
 
   defp signal("boss_reset", data, ctx) do
     s = state(ctx)
     boss = boss_id(data)
-    {[], %{s | engaged: MapSet.delete(s.engaged, boss), engaged_at: Map.delete(s.engaged_at, boss)}}
+    s = %{s | engaged: MapSet.delete(s.engaged, boss), engaged_at: Map.delete(s.engaged_at, boss)}
+    vortex = guardian_route(s, boss)
+
+    # Dynamic guardians do not respawn. Restore only the lost partner,
+    # once, and never combine kills from separate pulls.
+    if vortex && vortex not in s.pairs_done && Map.has_key?(s.dead, vortex) do
+      {fixed, _} = s.roster[vortex]
+      spawns = for g <- s.dead[vortex], do: spawn_guardian(vortex, fixed, g)
+      {spawns, %{s | dead: Map.delete(s.dead, vortex)}}
+    else
+      {[], s}
+    end
   end
 
   defp signal("challenge_failed", %{objective: objective, why: why}, ctx), do: fail(ctx, objective, why)
@@ -289,8 +378,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
   defp signal("teleporter_used", player, _ctx) do
     Logger.info("[Raid] #{inspect(player)} takes the teleporter to the Oculus", zone_id: @world)
-    {x, y, z} = @oculus_arrival
-    [{:push, player, {x + :rand.uniform() * 6, y, z + :rand.uniform() * 6}}]
+    [{:push, player, @oculus_arrival}]
   end
 
   defp signal(_name, _data, _ctx), do: :ok
@@ -318,7 +406,11 @@ defmodule BezgelorWorld.Scripts.Datascape do
   end
 
   def on_unit_death(%{type: :creature, creature_id: id}, _killer, ctx) do
-    s = state(ctx)
+    s =
+      case @minis[id] do
+        {boss, _} -> enter_route(state(ctx), boss)
+        nil -> state(ctx)
+      end
 
     cond do
       id in @daemons ->
@@ -343,6 +435,9 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
       id == @targresh and not MapSet.member?(s.failed, @firewalker) ->
         {[{:public_event, :advance, @event, @firewalker, 1}], s}
+
+      is_map_key(@minis, id) ->
+        {[], s}
 
       id in [30_497, 30_498] ->
         boss_down(ctx, if(id == 30_497, do: "maelstrom_authority", else: "gloomclaw"))
@@ -395,7 +490,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
     Logger.info("[Raid] #{boss} defeated; challenges held: #{inspect(held)}", zone_id: @world)
 
     {Enum.map(held, &{:public_event, :advance, @event, &1, 1}),
-     %{s | engaged: MapSet.delete(s.engaged, boss), done: MapSet.put(s.done, boss)}}
+     %{s | route: :oculus, engaged: MapSet.delete(s.engaged, boss), done: MapSet.put(s.done, boss)}}
   end
 
   defp room_down(ctx, room) when room in ["limbo_infomatrix", "volatility_lattice"] do
@@ -466,7 +561,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
       [{:public_event, :advance, @event, @vortex_objective[vortex], 1}, {:public_event, :advance, @event, @datacore[vortex], 1}] ++
         if(all?, do: [{:public_event, :advance, @event, @memory_core, 1}, {:set_flags, {:creature_id, @avatus}, %{invulnerable: false, passive: false}}], else: [])
 
-    {saved ++ held ++ core, %{s | pairs_done: pairs_done, seal_open: all?}}
+    {saved ++ held ++ core, %{s | route: :oculus, pairs_done: pairs_done, seal_open: all?}}
   end
 
   # -- challenges from creature spells ----------------------------------------------------

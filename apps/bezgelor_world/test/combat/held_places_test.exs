@@ -68,8 +68,9 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
     3176 => [68_326]
   }
 
-  # What a group has fought and won at the full damage, with the page of its fight: `{:world, 1263} => "docs/..."`.
-  # Only then may a place or a boss leave the list.
+  # Dungeons use full damage independently of whether a group has cleared them.
+  @dungeons [{:world, 1263}, {:world, 1271}, {:world, 2980},
+             {:boss, 17_160}, {:boss, 17_163}, {:boss, 17_166}, {:boss, 24_474}, {:boss, 33_361}]
   @played %{}
 
   # Spell4Effects types that hurt: Damage and Transference; Heal.
@@ -83,10 +84,35 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
 
   # (the tag: to try the tests with a place taken off the list by hand)
   @tag :held_list
-  test "every place and boss is held until its fight has been played" do
+  test "outside dungeons, every place and boss is held until its fight has been played" do
     held = Enum.map(HeldHazards.all().places, fn {world, _} -> {:world, world} end) ++ Enum.map(HeldHazards.all().bosses, fn {id, _} -> {:boss, id} end)
-    assert Enum.sort(held ++ Map.keys(@played)) == Enum.sort(Map.keys(@before))
+    assert Enum.sort(held ++ @dungeons ++ Map.keys(@played)) == Enum.sort(Map.keys(@before))
     for {_key, page} <- @played, do: assert(File.exists?(Path.expand("../../../../#{page}", __DIR__)), page)
+  end
+
+  test "dungeons and raids have no place, boss, hazard or individual attack reductions" do
+    instances = for doc <- BezgelorData.Instances.all(), doc["kind"] in ["dungeon", "raid"], do: doc
+    assert length(instances) >= 10
+    worlds = Enum.map(instances, & &1["world_id"])
+    by_file = Enum.group_by(EncounterSpec.load_instance_encounters(), fn {source, _} -> hd(String.split(source, "#")) end, &elem(&1, 1))
+
+    for %{"world_id" => world, "slug" => slug} <- instances do
+      refute held?({:world, world}), "held world #{world}"
+      encounters = Map.fetch!(by_file, BezgelorData.Instances.source_file(slug) || "#{slug}.json")
+      for spec <- encounters do
+        for id <- spec.creature_ids do
+          assert HeldHazards.adds(id) == 1.0, "held boss #{id}"
+          refute HeldHazards.attacks(id, 0), "held attack for #{id}"
+        end
+
+        for kind <- [:own, :thrown, :set], scale <- scales(spec, kind) do
+          assert scale >= 1.0, "#{world}: #{kind} scaled to #{scale}"
+        end
+      end
+    end
+
+    refute Enum.any?(@list["attacks"], &(&1["world_id"] in worlds))
+    refute HeldHazards.held?(38_567)
   end
 
   test "a held place's and boss's encounters carry the old scales, on normal and on veteran" do
@@ -155,7 +181,7 @@ defmodule BezgelorWorld.Combat.HeldPlacesTest do
 
   test "a single held attack counts only once its place or boss is off the list, and lowers that attack alone" do
     lifted = Index.attacks(%{@list | "places" => [], "bosses" => []})
-    assert length(@list["attacks"]) == 50
+    assert length(@list["attacks"]) == 40
 
     for a <- @list["attacks"], spell <- a["spells"] do
       assert lifted[a["creature_id"]][spell] == a["scale"]

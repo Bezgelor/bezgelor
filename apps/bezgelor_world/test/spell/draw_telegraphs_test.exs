@@ -78,4 +78,79 @@ defmodule BezgelorWorld.Spell.DrawTelegraphsTest do
     assert go.telegraphs == []
     assert @player.guid in go.target_ids, "the circle no longer selects its targets"
   end
+
+  test "a scripted Jolt hits the player touching the wisp, without projecting the offset ring again" do
+    near = %{@player | position: {101.0, 0.0, 100.0}}
+    far = %{@player | guid: @player.guid + 1, position: {135.0, 0.0, 100.0}}
+
+    world = %{
+      world()
+      | units_near: fn _, _ -> [near, far] end,
+        unit: &Map.get(%{near.guid => near, far.guid => far}, &1)
+    }
+
+    wisp = Map.put(@bomb, :difficulty, 0)
+
+    {caster, actions} =
+      Caster.cast(Caster.new(), %{spell4_id: 39_916, target_id: near.guid, direct: true}, wisp, 0)
+
+    {:schedule, delay, id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+    {_, actions} = Caster.execute(caster, id, wisp, delay, world)
+    [go | _] = for {_, :server_spell_go, bin} <- actions, do: SpellPacketDecode.go(bin)
+    assert near.guid in go.target_ids
+    refute far.guid in go.target_ids
+    assert go.telegraphs == []
+  end
+
+  test "Normal Rod's first ring after five seconds follows its carrier to the new safe area" do
+    boss = Map.put(@bomb, :difficulty, 0)
+    carrier = %{@player | position: {130.0, 0.0, 100.0}}
+    inside = %{@player | guid: @player.guid + 1, position: {142.0, 0.0, 100.0}}
+    outside = %{@player | guid: @player.guid + 2, position: {109.0, 0.0, 100.0}}
+    players = [carrier, inside, outside]
+
+    world = %{
+      world()
+      | units_near: fn _, _ -> players end,
+        unit: fn id -> Enum.find(players, &(&1.guid == id)) end
+    }
+
+    request = %{
+      spell4_id: 39_796,
+      target_id: carrier.guid,
+      target_position: @pos,
+      follow_target: true
+    }
+
+    {caster, actions} = Caster.cast(Caster.new(), request, boss, 0)
+    assert {:schedule, 5_000, id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+    {_, actions} = Caster.execute(caster, id, boss, 5_000, world)
+    assert [outside.guid] == for({:damage, guid, _, _} <- actions, do: guid)
+  end
+
+  test "Tempest reaches the west entrance when the zone filters lightweight units" do
+    boss = Map.put(@bomb, :difficulty, 0)
+    player = %{@player | position: {212.0, 0.0, 100.0}}
+
+    world =
+      Map.merge(world(), %{
+        players: fn -> [player] end,
+        units_near_where: fn _, _, keep? ->
+          if keep?.(BezgelorWorld.Spell.Unit.light_from_player(player)), do: [player], else: []
+        end
+      })
+
+    request = %{spell4_id: 39_682, target_id: boss.guid, around: 300.0, around_players: true}
+    {caster, actions} = Caster.cast(Caster.new(), request, boss, 0)
+
+    {_, actions, time} =
+      Enum.reduce(0..6, {caster, actions, 0}, fn _, {caster, actions, now} ->
+        {:schedule, ms, id} = Enum.find(actions, &match?({:schedule, _, _}, &1))
+        {caster, actions} = Caster.execute(caster, id, boss, now + ms, world)
+        {caster, actions, now + ms}
+      end)
+
+    assert time == 30_000
+    assert [player.guid] == for({:damage, guid, _, _} <- actions, do: guid)
+  end
 end

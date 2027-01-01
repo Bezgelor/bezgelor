@@ -94,6 +94,44 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
   # Teleportation Pads: Creature2 71112..71114 "Wing 02..04" (derived); which wing each is, is a guess.
   @pads %{"skash" => 71_112, "ondu" => 71_113, "rayna" => 71_114}
   @pad_ids Map.values(@pads)
+  @pad_bosses Map.keys(@pads)
+
+  # Reloaded patch notes (1108-1120) name the crypts, not their triggers.
+  # WorldLocation2 rows in the dungeon atlas (degrees), matched to nearby
+  # prp_holocrypt_000.m3 props in the client archive. Designed: require 479
+  # before the Shallaos exit, use the distant approaches (34429..34431)
+  # during wing combat and the closer crypts only once hazards reset.
+  @crypts %{
+    # WL50200 / 7023951, WL38134 / 2934107
+    "shallaos" => {{4271.8, -799.9, -3805.5}, 43, "Shallaos"},
+    :hub => {{4187.5, -785.4, -3428.8}, 0, "Sanctuary hub"},
+    # WL50207 / 7024099, WL50206 / 7024093, WL50201 / 7023952
+    "skash" => {{3514.4, -728.6, -3492.3}, -75, "Skash"},
+    "ondu" => {{4095.8, -772.8, -2542.4}, 85, "Ondu"},
+    "rayna" => {{5010.5, -757.3, -3359.3}, 224, "Rayna"}
+  }
+  @approaches %{
+    "skash" => {{3884.60, -810.77, -3307.84}, 113, "Skash"},
+    "ondu" => {{4229.16, -813.89, -2950.54}, 170, "Ondu"},
+    "rayna" => {{4642.77, -810.70, -3298.48}, 239, "Rayna"}
+  }
+
+  @doc "The last earned crypt on the party's current route."
+  def checkpoint(run) do
+    cond do
+      not MapSet.member?(run.downed, "shallaos") -> nil
+      run.ritual != :idle -> crypt(@crypts.hub)
+      run.wing_active -> crypt(Map.fetch!(@approaches, run.wing))
+      run.wing != nil -> crypt(Map.fetch!(@crypts, run.wing))
+      Enum.any?(@pad_bosses, &MapSet.member?(run.downed, &1)) -> crypt(@crypts.hub)
+      true -> crypt(@crypts["shallaos"])
+    end
+  end
+
+  defp crypt({position, degrees, label}) do
+    rotation = {degrees * :math.pi() / 180, 0.0, 0.0}
+    {:ok, %{world_id: 1271, position: position, rotation: rotation}, label}
+  end
 
   @prisoner 52_539
   @prison {3584.0, -728.6, -3458.7}
@@ -154,6 +192,8 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
       complete: false,
       resonance: 0,
       downed: MapSet.new(),
+      wing: nil,
+      wing_active: false,
       relics: MapSet.new(),
       ritual: :idle,
       charged: 0,
@@ -178,7 +218,15 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
   defp boss(_), do: nil
 
   defp signal("boss_engaged", data, state, ctx) do
-    case boss(data) do
+    boss = boss(data)
+
+    state =
+      if is_map_key(@approaches, boss) and state.ritual == :idle and
+           MapSet.member?(state.downed, "shallaos") and not MapSet.member?(state.downed, boss),
+        do: %{state | wing: boss, wing_active: true},
+        else: state
+
+    case boss do
       "skash" ->
         mechanic(ctx, "prisoner", "skash", "fired")
 
@@ -189,15 +237,22 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
            {:auto_attack, {:spawned, :prisoner}, false}
          ], state}
 
+      wing when is_map_key(@approaches, wing) ->
+        {[], state}
+
       _ ->
         :ok
     end
   end
 
   defp signal("boss_reset", data, state, _ctx) do
-    case boss(data) do
+    boss = boss(data)
+    state = if state.wing == boss, do: %{state | wing_active: false}, else: state
+
+    case boss do
       "skash" -> {[{:despawn, {:spawned, :prisoner}}, {:despawn, {:creature_id, @gazes}}], state}
       "selene" -> {[{:despawn, {:creature_id, @effigies}}], %{state | lights_out: nil}}
+      wing when is_map_key(@approaches, wing) -> {[], state}
       _ -> :ok
     end
   end
@@ -205,6 +260,7 @@ defmodule BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden do
   defp signal("boss_down", data, state, ctx) do
     boss = boss(data)
     state = %{state | downed: MapSet.put(state.downed, boss)}
+    state = if state.wing == boss, do: %{state | wing: nil, wing_active: false}, else: state
 
     case boss do
       "selene" ->

@@ -5680,8 +5680,12 @@ defmodule BezgelorWorld.Spell.Caster do
     # shown with ServerSpellStart, so players see where a boss ability will land
     # and can leave it; execution hits whoever is inside them then. Players'
     # telegraphs are placed at execution.
+    # A moving hazard can resolve contact in its script. Jolt's offset rows
+    # describe the whole ring, whereas each wisp already stands on that ring.
+    direct = Map.get(unit, :type) == :creature and Map.get(request, :direct, false)
+
     start_telegraphs =
-      if Map.get(unit, :type) == :creature,
+      if Map.get(unit, :type) == :creature and not direct,
         do:
           spell4
           |> telegraphs(
@@ -5765,7 +5769,8 @@ defmodule BezgelorWorld.Spell.Caster do
       steps: schedule.steps,
       step: 0,
       costs: if(carried?, do: [], else: cast_costs(spell4, unit)),
-      telegraphs: if(placed_telegraphs == [], do: nil, else: placed_telegraphs),
+      direct: direct,
+      telegraphs: if(placed_telegraphs == [] and not direct, do: nil, else: placed_telegraphs),
       pre_move_origin: Map.get(request, :pre_move_origin),
       # Where its caster stood and faced as it began: its field position (`field_rows_at_origin/5`).
       field_origin: field_origin(placed_unit(unit, request)),
@@ -6881,7 +6886,9 @@ defmodule BezgelorWorld.Spell.Caster do
     # A cast placed at a point with no telegraph takes its "telegraph" targets by the spell's AoE
     # target constraints round the point (Spell.AoeTargets).
     # Not when the primary target was out of reach (`missed`): the foes round it are not hit either.
-    circle = if telegraphs == [] and missed == nil, do: circle_at_proxy_target(cast, unit, world)
+    circle =
+      if telegraphs == [] and missed == nil and not Map.get(cast, :direct, false),
+        do: circle_at_proxy_target(cast, unit, world)
 
     # A chain (Chain Lightning) goes on from the unit it hit to another one: that unit is not one of those its
     # circle chooses from, nor a telegraph target (`AoeTargets.chain?/1`).
@@ -6892,15 +6899,23 @@ defmodule BezgelorWorld.Spell.Caster do
     # "telegraph" targets with no shape and no AoE constraints) takes every foe within that radius of the caster.
     telegraphed =
       cond do
+        Map.get(cast, :direct, false) ->
+          []
+
         telegraphs != [] ->
           telegraphed
 
         Map.get(cast, :all_players, false) or (is_number(Map.get(cast, :around)) and is_tuple(Map.get(unit, :position))) ->
           near =
             cond do
-              Map.get(cast, :all_players, false) -> all_players(world)
-              Map.get(cast, :around_players, false) -> units_near(world, unit.position, cast.around, &(Map.get(&1, :type) == :player))
-              true -> units_near(world, unit.position, cast.around)
+              Map.get(cast, :all_players, false) ->
+                all_players(world)
+
+              Map.get(cast, :around_players, false) ->
+                players_near(world, unit.position, cast.around)
+
+              true ->
+                units_near(world, unit.position, cast.around)
             end
 
           for candidate <- near,
@@ -7154,6 +7169,14 @@ defmodule BezgelorWorld.Spell.Caster do
       _ -> []
     end
   end
+
+  # The zone's lightweight units omit :type. Use its player list for
+  # player-only effects (Tempest), avoiding a full scan of nearby creatures.
+  defp players_near(%{players: players}, position, radius) when is_function(players, 0),
+    do: Enum.filter(players.(), &(Telegraph.distance(position, &1.position) <= radius))
+
+  defp players_near(world, position, radius),
+    do: Enum.filter(units_near(world, position, radius), &(Map.get(&1, :type) == :player))
 
   # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
   # radius, field-unit flag and whom it is there for, so a world with `units_near_where` (the zone's) can answer it before

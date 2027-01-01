@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
 
   @teleporter 59_792
   @fetid_anchor {-464.18, -93.36, -490.14}
-  @act2_arrival {2793.5, -337.0, 87.2}
+  @act2_arrival {2793.46, -336.96, 87.23}
   @exit_portal 54_969
   @exit_position {2793.2, -450.0, -159.6}
   @instance_portal 14
@@ -76,6 +76,60 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
   def act2_arrival, do: @act2_arrival
   def teleporter, do: @teleporter
 
+  # CRB_Timetravel, reddit.com/r/WildStar/comments/2cop93: crypts outside
+  # the three wing bosses. Matching WorldLocation2 points to crypts is a
+  # guess. Use the teleporter landing above Ohmna, never the pit or X-89's floor.
+  @crypts %{
+    :crossroads => {{-503.09, -80.96, -192.01}, "Genetic Archives crossroads"}, # 43344
+    :hub => {@act2_arrival, "Techno-Phaged Laboratories"}, # 36754
+    "fetid_miscreation" => {{-528.38, -94.81, -453.08}, "Fetid Miscreation"}, # 43601
+    "phagetech_prototypes" => {{1968.44, -304.72, -216.28}, "Phagetech Prototypes"}, # 48310
+    "phage_maw" => {{3600.47, -304.67, -186.17}, "Phage Maw"}, # 48309
+    "phageborn_convergence" => {{2811.73, -340.33, -979.39}, "Phageborn Convergence"} # 48311
+  }
+  @wings ~w(phagetech_prototypes phage_maw phageborn_convergence)
+
+  def checkpoint(%{route: route}) when is_map_key(@crypts, route) do
+    {position, label} = @crypts[route]
+    {:ok, %{world_id: @world, position: position, rotation: {0.0, 0.0, 0.0}}, label}
+  end
+
+  def checkpoint(_), do: nil
+
+  defp saved_route(defeated) do
+    cond do
+      "fetid_miscreation" in defeated -> :hub
+      "experiment_x89" in defeated -> :crossroads
+      true -> nil
+    end
+  end
+
+  # A live player within 25 m (designed to cover the approach path) can
+  # select a fixed crypt. A pull takes priority over players catching up.
+  @impl true
+  def update(_elapsed, ctx) do
+    s = state(ctx)
+
+    candidates =
+      cond do
+        s.complete or MapSet.size(s.engaged) > 0 -> []
+        "fetid_miscreation" in s.defeated -> @wings
+        true -> ["fetid_miscreation"]
+      end
+
+    reached =
+      for boss <- candidates,
+          boss not in s.defeated,
+          {position, _} = @crypts[boss],
+          Context.players_in_range(ctx, position, 25.0) != [],
+          do: boss
+
+    case reached do
+      [boss] when boss != s.route -> {[], %{s | route: boss}}
+      _ -> :ok
+    end
+  end
+
   @impl true
   def on_load(ctx) do
     defeated = MapSet.new((Context.instance(ctx) || %{})[:defeated] || [])
@@ -86,6 +140,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
     {[{:public_event, :start, @event}, {:timer, :seal, 500}] ++ teleporter,
      %{
        started_at: now(ctx),
+       defeated: defeated,
+       route: saved_route(defeated),
        engaged: MapSet.new(),
        failed: MapSet.new(),
        seal: MapSet.new(for {id, _} <- @seal, encounter_of(id) in defeated, do: id),
@@ -113,7 +169,20 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
   @impl true
   def on_signal(name, data, ctx), do: signal(to_string(name), data, ctx)
 
-  defp signal("boss_engaged", %{"boss" => boss}, ctx), do: {[], %{state(ctx) | engaged: MapSet.put(state(ctx).engaged, boss)}}
+  defp signal("boss_engaged", %{"boss" => boss}, ctx) do
+    s = state(ctx)
+
+    route =
+      cond do
+        "fetid_miscreation" not in s.defeated -> s.route
+        boss in @wings and boss not in s.defeated -> boss
+        boss == "dreadphage_ohmna" and MapSet.size(s.seal) == 4 -> :hub
+        true -> s.route
+      end
+
+    {[], %{s | engaged: MapSet.put(s.engaged, boss), route: route}}
+  end
+
   defp signal("boss_reset", %{"boss" => boss}, ctx), do: {[], %{state(ctx) | engaged: MapSet.delete(state(ctx).engaged, boss)}}
   defp signal("challenge_failed", %{objective: objective, why: why}, ctx), do: fail(ctx, objective, why)
 
@@ -165,11 +234,12 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
             []
           end
 
-        {unseal, %{s | seal: seal}}
+        route = if "fetid_miscreation" in s.defeated and id not in s.seal, do: :hub, else: s.route
+        {unseal, %{s | seal: seal, route: route}}
 
       encounter == "fetid_miscreation" ->
         Logger.info("[Raid] the Fetid Miscreation is dead: the teleporter to Act 2 opens", zone_id: @world)
-        teleporter_spawn()
+        {teleporter_spawn(), %{s | defeated: MapSet.put(s.defeated, encounter), route: :hub}}
 
       Map.has_key?(@bosses, encounter) ->
         boss_down(ctx, encounter)
@@ -197,7 +267,10 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
         do: [{:public_event, :advance, @event, @merely, 1}],
         else: []
 
-    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}) ++ merely, %{s | engaged: MapSet.delete(s.engaged, boss)}}
+    defeated = MapSet.put(s.defeated, boss)
+    route = if boss == s.route or is_nil(s.route), do: saved_route(defeated), else: s.route
+    s = %{s | engaged: MapSet.delete(s.engaged, boss), defeated: defeated, route: route}
+    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}) ++ merely, s}
   end
 
   # -- challenges from creature spells ----------------------------------------------------

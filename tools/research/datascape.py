@@ -63,7 +63,7 @@ def mark_tuned(sc):
     if 'health:' not in sc['basis']:
         sc['basis'] += '; health: ' + SIM_NOTE
     return sc
-DAMAGE_SCALE = 0.1
+DAMAGE_SCALE = 1.0
 
 MODULE_ROOT = 'Datascape.'
 
