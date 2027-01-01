@@ -21026,6 +21026,406 @@
   },
   {
    "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4167.0,
+    -713.47,
+    -1701.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4172.8,
+    -714.83,
+    -1606.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4177.0,
+    -713.47,
+    -1720.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4186.7,
+    -713.47,
+    -1674.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4199.5,
+    -713.44,
+    -1693.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4205.5,
+    -713.47,
+    -1604.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4219.5,
+    -713.47,
+    -1634.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4245.0,
+    -713.47,
+    -1681.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4256.9,
+    -713.47,
+    -1556.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4259.0,
+    -713.47,
+    -1658.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4261.4,
+    -713.4,
+    -1611.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4266.8,
+    -713.47,
+    -1564.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4271.0,
+    -713.47,
+    -1697.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4283.0,
+    -713.47,
+    -1579.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4305.1,
+    -712.88,
+    -1603.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 53514,
+   "entity_type": 8,
+   "position": [
+    4310.0,
+    -713.47,
+    -1647.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2549,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read from the minimap to about 3 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 53548,
    "entity_type": 8,
    "position": [
