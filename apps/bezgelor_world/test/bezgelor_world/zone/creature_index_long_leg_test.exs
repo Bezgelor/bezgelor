@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.CreatureIndexLongLegTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.{AI, Entity, EntityId}
-  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, Pets}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, InstanceSupervisor, Pets}
 
   @max_cells 64
 
@@ -75,6 +75,27 @@ defmodule BezgelorWorld.Zone.CreatureIndexLongLegTest do
 
     assert cs.grid_cells[guid] == :mobile
     assert map_size(cs.grid) == 0
+    assert Creatures.index_consistent?(cs)
+  end
+
+  test "a way through points is filed over all of them, also when it ends where it began" do
+    {cs, guid} = one_creature()
+    now = System.monotonic_time(:millisecond)
+    home = {10.0, 0.0, 10.0}
+    # 300 m out and back, 10 m a second: a minute, and the far end after half of it.
+    far = {310.0, 0.0, 10.0}
+    cs = Creatures.update(cs, guid, &CreatureCombat.script_path(&1, [far, home], 10.0, now))
+    half_way = now + 30_000
+
+    assert cs.creatures[guid].entity.position == home
+    assert guids(Creatures.in_range_walk(cs, far, 5.0, false, half_way)) == [guid]
+    assert guids(Creatures.in_range_index(cs, far, 5.0, false, half_way)) == [guid]
+
+    # A player who knows it and is beside it keeps it in view.
+    known = MapSet.new([guid])
+    assert Creatures.view_diff_index(cs, far, 200.0, 220.0, known, MapSet.new(), half_way) ==
+             {[], []}
+
     assert Creatures.index_consistent?(cs)
   end
 
