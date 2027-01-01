@@ -5001,9 +5001,9 @@
    "creature_id": 61375,
    "entity_type": 10,
    "position": [
-    -3280.84,
+    -3275.94,
     -896.25,
-    -1147.75
+    -1150.15
    ],
    "rotation": [
     0.0,
@@ -5018,7 +5018,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 0,
    "role": "activate",
-   "basis": "the middle of the circle of clue 516 of path mission 3209 (WorldLocation2 42371)",
+   "basis": "the open street near the middle of the circle of clue 516 of path mission 3209 (WorldLocation2 42371)",
    "provenance": "guess"
   },
   {

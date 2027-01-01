@@ -1549,7 +1549,7 @@ Creatures we placed for quest objectives the client names but does not locate. 4
 <!-- guesses -->
 | Where | What | Basis |
 |---|---|---|
-| `spawns[195]` | Chua Stink Bomb | the middle of the circle of clue 516 of path mission 3209 (WorldLocation2 42371) |
+| `spawns[195]` | Chua Stink Bomb | the open street near the middle of the circle of clue 516 of path mission 3209 (WorldLocation2 42371) |
 | `spawns[199]` | Firewalker Jarrok | objective 7882 has no marker: at the holder Creature2 9885 of the quest's "free" objective (kill of 1): guess |
 | `spawns[204]` | Captured Dominion Guard | beside the quest giver 11921 (no receiver location in Quest2): guess |
 | `spawns[205]` | - | objective 4668 has no marker: around the quest giver 11923: guess |

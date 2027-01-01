@@ -425,6 +425,17 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
       end
     end
 
+    # "Delaying DRED Disaster!" (3209): the middle of the circle is inside the foot of the inn's wall. In the client's map
+    # the wall's outer face is at x -3278.5 there, and the street is east of it.
+    test "the Chua Stink Bomb stands on the street, not in the wall of the inn beside it" do
+      assert [bomb] = Enum.filter(Map.get(Knowledge.spawns(22), 61_375, []), & &1.live)
+      {x, y, z} = bomb.position
+      assert x > -3277.5
+      assert_in_delta y, -896.25, 0.1
+      # (the middle of the circle, which has a radius of 57 m)
+      assert :math.sqrt((x + 3280.34) ** 2 + (z + 1147.75) ** 2) < 10.0
+    end
+
     test "a unit with an activate spell is used, never killed" do
       wrong =
         for {m, index, :kill, here} <- clues(),
