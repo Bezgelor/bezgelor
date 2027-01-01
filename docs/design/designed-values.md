@@ -2788,7 +2788,10 @@ Within each area the most gameplay-relevant entries come first.
   Intimidate" and listens to its caster's casts of group 629. Where: `spell/procs.ex`. Status: derived.
 - **Blunder (Dirty Tricks) adds its 15% to the deflect roll of its holder's attacks,** after Strikethrough has reduced
   the victim's own deflect, so Strikethrough does not reduce it. Basis: the tooltip ("Adds 15% chance to be Deflected");
-  the order is ours. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
+  the order is ours. Under the rule of the next entry the 15% no longer affects damage over time of hit results 3, 8, 9, 10
+  and 12, which is not rolled for a deflect; on any other it counts in the one roll made as the damage is put on. Blunder
+  sits on the creature that was taunted, and a creature's own damage over time is not under that rule yet: it still takes
+  the 15% at each tick. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
 - **Damage over time is deflected by its hit result: once, as it is put on, or never; no tick of it rolls.** For what a
   player or a player's pet casts (a creature's rolls at each tick). Read from Spell4Base `spell4HitResultId`. **Once** (1,
   2, 4, 5, 6, 7, 11, or no value): the roll of a direct hit (the target's deflect less Strikethrough, then Blunder and
