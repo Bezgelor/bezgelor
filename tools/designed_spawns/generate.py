@@ -4295,6 +4295,31 @@ def main():
                          provenance='guess'):
                 sys.exit('CLUE_UNITS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
 
+    # The Explorer Diary Pages (53514) of Diary Detritus Deliverance (1000: tiers 8, 15, 20 in 3 minutes, on
+    # Walker's Bluff in Thayd, zone 2549). The capture has one; no table of the client names a place for the others
+    # and Jabbithole's sightings of the unit leave it out (it has a captured spawn). A recording of retail
+    # ("Wildstar Academy", 2014-08-22, youtube.com/watch?v=XSSNT_2v0mw) shows a whole run to gold: 20 pages picked
+    # up at 17 places, the captured one and these 16. Each is where the player's arrow stood on the minimap at the
+    # pickup, the map scaled and laid on the world by the guards the capture has there (10 of them, 357 readings,
+    # 0.5 m rms), so a page stands within about 3 m of its place; the height is the floor there and the captured
+    # page's 0.28 m over it. The sixth was read 2 m further west, inside a wall of the bluff (its top 0.4 m over the
+    # page), and stands on the free ground beside it. A page picked up there came back in at most 53 s.
+    DIARY_PAGE = 53514
+    DIARY_PAGE_RISE = 0.28
+    DIARY_PAGES = [
+        (4259.0, -713.75, -1658.0), (4245.0, -713.75, -1681.5), (4271.0, -713.75, -1697.5),
+        (4199.5, -713.72, -1693.9), (4177.0, -713.75, -1720.5), (4167.0, -713.75, -1701.0),
+        (4186.7, -713.75, -1674.3), (4219.5, -713.75, -1634.3), (4205.5, -713.75, -1604.0),
+        (4256.9, -713.75, -1556.8), (4266.8, -713.75, -1564.9), (4283.0, -713.75, -1579.0),
+        (4305.1, -713.16, -1603.9), (4310.0, -713.75, -1647.5), (4261.4, -713.68, -1611.1),
+        (4172.8, -715.11, -1606.3),
+    ]
+
+    for x, y, z in DIARY_PAGES:
+        place(51, DIARY_PAGE, (x, y + DIARY_PAGE_RISE, z), 2549, 0, 'activate',
+              'a page picked up in a retail recording of challenge 1000 (Wildstar Academy, 2014-08-22), its place read '
+              'from the minimap to about 3 m', RESPAWN_MS, repeat=True, provenance='derived')
+
     # A receiver that only receives, placed at a hand-in where another receiver of the same
     # quest stands (one a later rule placed as the quest's giver): two copies of one NPC side
     # by side, either of which takes the hand-in. Scout Furlo 10278 gives and receives 3297
