@@ -1113,6 +1113,11 @@
           "interact": [
             68854
           ]
+        },
+        "4693": {
+          "activate": [
+            69834
+          ]
         }
       },
       "phase_on": [
@@ -1166,7 +1171,7 @@
         4444
       ],
       "provenance": "guess",
-      "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (\"continue the search\", then \"search for Captain Hugo\": the last wing is the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)"
+      "basis": "designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids (Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts (the last search, for Captain Hugo, is in the Creche) (guess); the order of the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective and the 30 minute timer 4690 (4584-4586, 4684 and 4686 are not built: the notes of the instance document; the Black Box 4693 is a step of its own on veteran and counts for no medal)"
     },
     {
       "id": 781,

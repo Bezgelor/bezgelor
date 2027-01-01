@@ -172,7 +172,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           assert {:ok, _} = BezgelorData.get_world_location(next["teleport"])
         end
 
-        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) do
+        for entry <- (block["waves"] || []) ++ (block["auras"] || []) ++ (block["holdouts"] || []) ++ List.wrap(block["escort"]) ++ (block["death_spawns"] || []) ++ (block["activate_spawns"] || []) ++ List.flatten(Map.values(block["phase_finds"] || %{})) do
           assert entry["provenance"] in @classes and is_binary(entry["basis"]) and entry["basis"] != "", "#{slug}: #{inspect(entry["id"])} provenance"
 
           for trigger <- [entry["start"], entry["stop"]], is_map(trigger) do
@@ -181,6 +181,7 @@ defmodule BezgelorWorld.Shiphand.DataTest do
           end
 
           if adv = entry["advance"], do: assert(adv["objective"] in objective_ids)
+          if open = entry["activate"], do: assert(open["event"] in events and open["objective"] in objective_ids)
 
           for c <- creature_ids(entry["creatures"] || []) ++ creature_ids(entry["spawn"]) ++ creature_ids(entry["creature"]) ++
                      creature_ids(for(w <- entry["waves"] || List.flatten(entry["variants"] || []), l <- List.wrap(w), %{"creature" => c} <- List.wrap(l), do: c)) do
