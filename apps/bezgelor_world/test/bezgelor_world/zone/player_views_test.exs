@@ -219,6 +219,40 @@ defmodule BezgelorWorld.Zone.PlayerViewsTest do
       assert count(drain(), 3, :server_entity_command) == 0
     end
 
+    test "a full refresh tracks both sides of a walk and a teleport across cells", %{zone: zone} do
+      # Keep the zone above the direct scan size, with the other players out of range.
+      for id <- 4..33, do: enter(zone, id, {id * 500.0, 0.0, 2_000.0})
+      enter(zone, 1, {-1.0, 0.0, -1.0})
+      enter(zone, 2, {100.0, 0.0, 1.0})
+      enter(zone, 3, {5_000.0, 0.0, 1.0})
+      assert Instance.player_count(zone) == 33
+      assert guids(drain(), 2, :server_entity_create) == [guid(1)]
+
+      move(zone, 2, {230.0, 0.0, 1.0})
+      sent = drain()
+      assert guids(sent, 1, :server_entity_destroy) == [guid(2)]
+      assert guids(sent, 2, :server_entity_destroy) == [guid(1)]
+
+      # Players 1 and 2 are in diagonally adjacent cells.
+      move(zone, 2, {100.0, 0.0, 1.0})
+      sent = drain()
+      assert guids(sent, 1, :server_entity_create) == [guid(2)]
+      assert guids(sent, 2, :server_entity_create) == [guid(1)]
+
+      :ok = Instance.player_relocated(zone, guid(2), {5_050.0, 0.0, 1.0}, nil)
+      :ok = Instance.sync_player_views(zone)
+      sent = drain()
+      assert guids(sent, 1, :server_entity_destroy) == [guid(2)]
+      assert guids(sent, 2, :server_entity_destroy) == [guid(1)]
+      assert guids(sent, 2, :server_entity_create) == [guid(3)]
+      assert guids(sent, 3, :server_entity_create) == [guid(2)]
+
+      assert {:ok, _} = Instance.leave(zone, guid(2))
+      sent = drain()
+      assert guids(sent, 3, :server_entity_destroy) == [guid(2)]
+      assert guids(sent, 1, :server_entity_destroy) == []
+    end
+
     test "a teleport across the zone is a destroy for the old neighbours and a create for the new ones", %{zone: zone} do
       enter(zone, 1, {0.0, 0.0, 0.0})
       enter(zone, 2, {50.0, 0.0, 0.0})
