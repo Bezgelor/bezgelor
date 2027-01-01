@@ -100,6 +100,44 @@ defmodule BezgelorWorld.Spell.CastShapeTest do
     end
   end
 
+  # Boss mechanics that come when a cast's bar runs out (#387). The scripts of the first list wait for
+  # `on_cast_completed`, the last execution, so that must fall on the bar's end. The spells of the second list go on
+  # after the bar, and strike at its end in an earlier phase: their scripts keep a timer of the bar's length.
+  test "the boss casts whose end is the mechanic: the last execution falls on the bar's end, or the phase that strikes does" do
+    ends = fn id -> CastMethod.schedule(spell(id), spell(id).cast_time).steps end
+
+    for {id, bar} <- [
+          {83_021, 8_100},
+          {65_240, 8_000},
+          {45_503, 8_000},
+          {45_104, 3_000},
+          {46_356, 8_000},
+          {69_485, 10_000},
+          {56_589, 3_000},
+          {43_370, 4_500},
+          {39_681, 10_000}
+        ] do
+      assert List.last(ends.(id)).at == bar, "#{id}"
+      # (DNA Siphon's channelMaxTime is 3,001 ms.)
+      assert_in_delta CastMethod.duration(spell(id)), bar, 1, "#{id}"
+    end
+
+    # Disconnect, Crater, Tempest (normal, veteran): {phase, bar, the last phase}
+    for {id, phase, bar, last} <- [
+          {43_377, 1, 5_200, 5_700},
+          {60_442, 3, 7_500, 8_000},
+          {39_682, 6, 30_000, 32_000},
+          {63_114, 6, 15_000, 17_000}
+        ] do
+      assert CastMethod.duration(spell(id)) == bar, "#{id}"
+      assert %{at: ^bar} = Enum.find(ends.(id), &(&1.phase == phase))
+      assert List.last(ends.(id)).at == last, "#{id}"
+    end
+
+    # Obliterate channels: its first pulse is 5 s in.
+    assert %{at: 5_000} = hd(ends.(46_870))
+  end
+
   test "no Spell4 of another cast method channels, whatever its channel columns say" do
     shaped =
       for s <- Store.list(:spells),

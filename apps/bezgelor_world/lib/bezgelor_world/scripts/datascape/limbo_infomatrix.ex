@@ -53,7 +53,11 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
 
   @exhaust_first 30_000
   @exhaust_every 60_000
-  @desiccate_ms 8_200
+  # Desiccate's bar (Spell4 castTime).
+  @desiccate_ms 8_000
+  # Safety net only: a cast that runs to its end is heard as `on_cast_completed`, which cancels the timer. This much
+  # after the bar the timer stands in for a cast that never started or was dropped.
+  @net_ms 1_000
   @wave_first 20_000
   @wave_every 45_000
   @wave_size 2
@@ -159,7 +163,7 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
 
     if s.phase != nil and primary?(ctx) do
       Logger.info("[Script] Limbo Infomatrix: Desiccate (interrupt it)", zone_id: ctx.world_id)
-      {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @desiccate, :self}, {:timer, :desiccated, @desiccate_ms}], %{s | desiccating: true}}
+      {[{:set_interrupt_armor, :self, 0}, {:cast, :self, @desiccate, :self}, {:timer, :desiccated, @desiccate_ms + @net_ms}], %{s | desiccating: true}}
     else
       :ok
     end
@@ -298,7 +302,11 @@ defmodule BezgelorWorld.Scripts.Datascape.LimboInfomatrix do
     {out ++ drops ++ [{:cancel_timer, :stomach}, {:timer, {:gone, n}, @worm_gone_ms}], %{s | swallowed: [], wall: nil}}
   end
 
-  # -- interrupts, evade, death -----------------------------------------------------------------------
+  # -- a cast's end, interrupts, evade, death ----------------------------------------------------------
+
+  @impl true
+  def on_cast_completed(@desiccate, _hit, ctx), do: Encounter.chain([{:cancel_timer, :desiccated}], ctx, &on_timer(:desiccated, nil, &1))
+  def on_cast_completed(_spell, _hit, _ctx), do: :ok
 
   @impl true
   def on_interrupted(spell4_ids, ctx) do

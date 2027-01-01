@@ -256,6 +256,33 @@ defmodule BezgelorWorld.Script.KraggarTest do
     assert encounter_state(zone, guid).casting == nil
   end
 
+  # Refs #387: the armor and the Tremor waited 0.2 s after the bar.
+  test "a Collapse that runs to its end: the armor and the Tremor come with the end of the cast" do
+    {zone, boss} = start_quiet()
+    [p1 | _] = warriors(zone, boss, 1)
+    :ok = trigger(zone, "WorldBoss(kraggar)", :on_signal, [:summon, nil])
+    [kraggar] = eventually(fn -> match_list(creatures_of(zone, @kraggar, boss.position)) end, 2_000)
+    guid = kraggar.entity.guid
+    {:ok, :damaged, _} = damage(zone, guid, p1, 1)
+    health_to(zone, guid, p1, 20)
+    assert eventually(fn -> encounter_state(zone, guid).phase == 4 end, 2_000)
+
+    # (He is busy with the phase change's Tectonic Fracture for a moment: the timer tries again.)
+    assert eventually(
+             fn ->
+               fire(zone, guid, {:ability, ability_index(boss, 83_021)})
+               encounter_state(zone, guid).casting == :collapse
+             end,
+             5_000
+           )
+
+    Instance.scripts(zone, {:trigger, script_id(zone, guid), :on_cast_completed, [83_021, []]})
+    assert encounter_state(zone, guid).casting == nil
+    assert eventually(fn -> Instance.get_creature(zone, guid).interrupt_armor == -1 end, 1_000)
+    assert_action(zone, {:hurt, ^p1, _, :self})
+    assert_action(zone, {:cancel_timer, :armor_off})
+  end
+
   defp health(zone, player), do: elem(Instance.get_entity(zone, player), 1).health
 
   test "an earthquake shakes everyone within 30 m on its channel's pulses, which end with its bar; a Collapse that completes hits the whole zone" do
