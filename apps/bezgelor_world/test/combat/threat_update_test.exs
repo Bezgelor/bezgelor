@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Combat.ThreatUpdateTest do
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorProtocol.CreatureView
   alias BezgelorWorld.Zone.Instance
 
   @pos {1000.0, 10.0, 1000.0}
@@ -68,6 +69,32 @@ defmodule BezgelorWorld.Combat.ThreatUpdateTest do
 
     {:ok, :damaged, _} = Instance.damage_creature(zone, creature, one, 50)
     assert target_packets(1_000) == []
+  end
+
+  test "a player it fights who is not its target is told so again on coming back into view", ctx do
+    %{zone: {world_id, instance_id} = zone, one: one, creature: creature} = ctx
+    two = enter_player(zone, 2, position: @player_pos, connection: connection(2))
+    :ok = Instance.creature_enter_combat(zone, creature, one)
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, one, 500)
+    {:ok, :damaged, _} = Instance.damage_creature(zone, creature, two, 1)
+    # (the tick that tells the viewers of the second player)
+    target_packets(1_000)
+    assert %{announced_target: ^one, threat_shown: shown} = Instance.get_creature(zone, creature)
+    assert two in shown
+
+    viewer = self()
+    on_exit(fn -> BezgelorWorld.CreatureViewers.remove_all(viewer) end)
+    {packets, _session} = CreatureView.enter_world(%{instance_id: instance_id}, world_id, @pos)
+
+    assert [{@target_unit, <<^creature::little-32, ^one::little-32, _::binary>>}, {@threat_update, update}] =
+             for({op, <<^creature::little-32, _::binary>> = data} <- packets, op in [@target_unit, @threat_update], do: {op, data})
+
+    assert <<^creature::little-32, ^two::little-32, threat::little-32>> = update
+    assert threat > 0
+
+    # Its weapons are out, as they are for those who saw the fight begin.
+    assert {:server_entity_stat_update_integer, _} = List.keyfind(packets, :server_entity_stat_update_integer, 0)
+    assert {:server_entity_stand_state, _} = List.keyfind(packets, :server_entity_stand_state, 0)
   end
 
   test "evading: target 0 in 0x0908 and 0x090A, then threat 0 for its target", ctx do

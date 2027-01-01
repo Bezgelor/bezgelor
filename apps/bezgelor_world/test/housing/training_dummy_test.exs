@@ -91,6 +91,15 @@ defmodule BezgelorWorld.Housing.TrainingDummyTest do
 
   defp said_to_client(c), do: ServerEntityCreate.from_creature(c)
 
+  test "who comes upon a dummy in a fight is told of the fight, and of no stance" do
+    for dummy <- dummies() do
+      # (as the zone hands it to a connection: only what the view reads)
+      packets = dummy |> hit(1_000) |> Creatures.view_state() |> BezgelorProtocol.CreatureView.packets_for()
+      assert List.keymember?(packets, :server_unit_entered_combat, 0)
+      refute List.keymember?(packets, :server_entity_stat_update_integer, 0)
+    end
+  end
+
   test "the client is sent each dummy's own faction, one the players of both sides may attack (#2557)" do
     for %{entity: %{creature_id: id}} = dummy <- dummies() do
       assert said_to_client(dummy).faction1 == 1277, "#{id} is sent as #{said_to_client(dummy).faction1}"

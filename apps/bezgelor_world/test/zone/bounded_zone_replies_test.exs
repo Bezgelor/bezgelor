@@ -172,6 +172,20 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
           }
       }
 
+      # In a fight: its target and another player it holds threat against.
+      fighting =
+        Map.merge(creature, %{
+          ai: %{creature.ai | state: :combat},
+          announced_target: EntityId.player(1),
+          threat_shown: MapSet.new([EntityId.player(1), EntityId.player(2)])
+        })
+
+      dummy = Map.put(fighting, :spawn_def, Map.put(creature.spawn_def || %{}, :training_dummy, true))
+
+      # In a staged fight (`Zone.Sparring`), its weapons out.
+      resting = %{creature | ai: %{creature.ai | state: :idle}}
+      sparring = Map.put(resting, :spar_stance, true)
+
       riding = %{platform: creature.entity.guid + 1, relative: {1.0, 2.0, 3.0}, yaw: 0.5}
 
       variants = [
@@ -183,6 +197,9 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0}),
         Map.put(creature, :held_casts, [{:server_spell_start, %ServerSpellStart{caster_id: 1}}]),
+        fighting,
+        dummy,
+        sparring,
         # A unit that rides a platform (the Caretaker on the drop ship) and one a script holds in a pose.
         Map.put(creature, :spawn_def, Map.put(creature.spawn_def || %{}, :riding, riding)),
         Map.put(creature, :held_stand, {7, 157})
@@ -195,6 +212,17 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
             {CreatureView.packets_for(told), CreatureView.packets_for(creature)}
           end)
 
+        assert more != plain
+      end
+
+      # (the same for the fight: who it targets, who else it holds threat against, a dummy that takes no stance; and a staged one)
+      for {told, other} <- [
+            {fighting, Map.delete(fighting, :announced_target)},
+            {fighting, Map.delete(fighting, :threat_shown)},
+            {fighting, dummy},
+            {sparring, resting}
+          ] do
+        {more, plain} = same_millisecond(fn -> {CreatureView.packets_for(told), CreatureView.packets_for(other)} end)
         assert more != plain
       end
 
