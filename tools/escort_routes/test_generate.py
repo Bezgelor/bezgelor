@@ -103,6 +103,12 @@ class RealData(unittest.TestCase):
             if r.get('spline_ids'):
                 self.assertEqual(r['provenance'], 'derived', o)
 
+    def test_the_field_agent_of_thorn_in_our_side_speaks_and_falls(self):
+        # 4945's summary has him killed at the door; only his walk ends so.
+        self.assertEqual([o for o, r in self.records.items() if r.get('falls')], [7035])
+        lines = self.records[7035]['lines']
+        self.assertEqual((lines['call'], lines['start'], lines['far']), (168184, 168191, 168209))
+
     def test_truffle_sniffers_escort_names_its_attacker(self):
         # "Truffle Sniffer" (5064): "Protect $(creature=19936) as he digs for truffles" (7237). The walker is
         # the quest's "Pathing" copy (20357), the first unit of the objective whose name the quest marks; the

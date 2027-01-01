@@ -94,9 +94,10 @@ CollectableUnits (Creature2 CreationTypeEnum 8). The walker digs one up at each 
 spaced along the route), and only the escorting player can use it. 5064's: 7238 collects 6 of virtual item
 426 (the Tundra Truffle 20356), "dug up by $(creature=19936)", Mr. Wiggles' own name.
 
-`lines` (a guess), for an escort of LED_ESCORTS: the text ids its unit says (`call`, `start`, `near`, `end`, `far`,
+`lines` (a guess), for an escort of LED_ESCORTS or LINES: the text ids its unit says (`call`, `start`, `near`, `end`, `far`,
 `lost`; BezgelorWorld.Scripts.Escorts says when), with a provenance and a basis of their own.
-`challenge_id`, for the same: the Challenge its end completes (LED_CHALLENGES).
+`challenge_id`, for one of LED_ESCORTS: the Challenge its end completes (LED_CHALLENGES).
+`falls`, for an escort of FALLS: its unit dies where its way ends, as the quest's own text says.
 
 `starts_on_use` (derived), for an escort whose objective is SucceedCSI (12) and whose unit has an activate spell of its own
 (Creature2 spell4IdActivate00): it sets out when its player has used that unit, not when they come near. Of the escorts
@@ -173,6 +174,15 @@ LED_ESCORTS = {
             'basis': 'No client table names the speaker; the words fit the ghost, her urn and the way to her grave. '
                      'When each is said is ours.'},
 }
+# The lines of an escort the text rules find, in the same form: Thorn in Our Side (4945), the Exile Field Agent.
+LINES = {
+    7035: {'call': 168184, 'start': 168191, 'far': 168209, 'provenance': 'guess',
+           'basis': 'No client table names the speaker. The words fit the Field Agent, the back way in and the forest he '
+                    'walks through. When each is said is a choice.'},
+}
+# Escorts whose unit dies where its way ends. 4945's summary (text 165595) has the Field Agent "killed by Dominion defenses"
+# before the player could get in, and the next quest finds him dead.
+FALLS = {7035}
 # What a recording of the live game shows of an escort, by objective (see the docstring). `ambushes` name the event id of the
 # spline's node; the generator adds the node. All of 6604's is in https://www.youtube.com/watch?v=YF28O2IInvY&t=4847
 # (Ghost Ravenstorm, captured 2016 to 2018): the inspection at 80:51, the ambushes at 81:22, 81:43 and 82:06, the end at 82:29.
@@ -613,6 +623,10 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
     if oid in LED_ESCORTS:
         record['lines'] = LED_ESCORTS[oid]
         record['challenge_id'] = LED_CHALLENGES[oid]
+    if oid in LINES:
+        record['lines'] = LINES[oid]
+    if oid in FALLS:
+        record['falls'] = True
     if t.objectives[oid]['type'] == SUCCEED_CSI and (t.creatures[cid].get('spell4IdActivate00') or 0):
         record['starts_on_use'] = True
     extra = extras(t, qid, oid, kind, cid, record['copies'])

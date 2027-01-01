@@ -31170,6 +31170,17 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   150) and the Warrior's rune set Energized Arms (82710, by a trigger 10 row of 82706), 5 % and 10 % of the maximum
   shield by their parameters. Status: reference (the spells, the trigger's meaning from the texts, the value),
   designed (no mitigation, the reboot time), derived (that the zone puts these passives on as a rune set's).
+- **"Thorn in Our Side" (4945): the Exile Field Agent speaks, and dies at the door** (GitHub #4820). The quest's summary
+  (text 165595) has him "killed by Dominion defenses before you could make your entry", and "Change of Plans" (4950) finds
+  him dead. His unit (52088) stood alive at the rear entrance for everybody. Now he dies where his escort ends, the step
+  counts as before, and his body lies there from then on for whoever has achieved or completed 4945 (Prerequisite 7217,
+  which the client gives the unseen units over that door, Creature2 22061). He says "I'll help you sneak through the back
+  entrance!" (168184) to a player near him at his camp while the talk is open, "The Growling Forest is dangerous. Stay
+  close and watch your back." (168191) as he sets out, and "Where'd you go? You're supposed to stick close." (168209) to one
+  who falls behind. What kills him is not shown: no table names it. Where: `FALLS` and `LINES` of
+  `tools/escort_routes/generate.py`, `escort_routes.json`, `designed_scenery.json`, `scripts/escorts.ex`. Status: reference
+  (that he dies, the words), derived (the place, the condition), guess (that the lines are his, when he speaks, the moment he
+  falls, how he lies).
 - **"An Earnest Request" (9306): the ghost leads the way** (2026-12-23). The step "Carry the Cassian Urn to the
   hilltop graveyard" (17791) names the "Cassian Ghost Guide" (54896), whose visibility prerequisite (24841) asks that
   it is open. Its lines say that she leads: "You! Grab that urn and follow me." (565087) beside the urn, "There's no

@@ -7,9 +7,14 @@ defmodule BezgelorWorld.Quest.ThornInOurSideTest do
 
   The escort (`escort_routes.json`): a copy of 52088 (the field agent's personal-phase unit) walks Spline2 4821
   from the captured spawn of 18888 (the agent at his camp) to the rear entrance, 562 m at 3 u/s.
+
+  GitHub #4820: in "Change of Plans" (4950) he stood alive at that entrance and never spoke, though the summary of 4945 has
+  him "killed by Dominion defenses" there. He speaks at the camp and as he sets out, dies where his way ends, and lies there
+  for who has come that far.
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Escorts
   alias BezgelorWorld.Quest.MemoryStore
 
@@ -20,6 +25,8 @@ defmodule BezgelorWorld.Quest.ThornInOurSideTest do
   @agent_at {4909.521, -897.5284, -2342.982}
   # Where report 316 stood, by the rear entrance.
   @reporter_at {4833.6, -855.3, -2632.6}
+  # The rear entrance, where his way ends.
+  @entrance {4818.633, -850.72, -2617.294}
 
   setup_all do
     # The script registry is built once here, not inside the first zone load of a test.
@@ -112,6 +119,44 @@ defmodule BezgelorWorld.Quest.ThornInOurSideTest do
     Process.sleep(2_000)
     {:ok, b} = position(zone, copy)
     assert flat(a, b) > 5.0, "the agent stands still at #{inspect(a)}"
+  end
+
+  test "he calls the player at his camp, and warns of the forest as he sets out",
+       %{id: id, zone: zone} do
+    MemoryStore.save_quest(id, %{id: @quest, state: 1, flags: 2, objectives: [0, 0], reset: nil})
+    guid = enter_at(zone, id, @agent_at)
+    assert_action(zone, {:say, _, {:text_id, 168_184}}, 3_000)
+
+    [agent | _] = creatures_of(zone, @agent, @agent_at, 5.0)
+    Instance.entity_interact(zone, guid, agent.entity.guid)
+    assert eventually(fn -> hd(objectives(id)) == 1 end, 3_000)
+    assert_action(zone, {:say, _, {:text_id, 168_191}}, 3_000)
+  end
+
+  test "he dies where his way ends, and his body lies there for who has come that far, and for nobody else",
+       %{id: id, zone: zone, route: route, world: world} do
+    # Nobody of his stands at the entrance alive: one unit of the world's own, lying.
+    assert [body] = creatures_of(zone, @walker, @entrance, 30.0)
+    assert {12, _, 9} = Enum.find(ServerEntityCreate.from_creature(body).stats, &(elem(&1, 0) == 12))
+
+    # (long enough to see him fall)
+    Application.put_env(:bezgelor_world, :escort_park_ms, 1_500)
+    guid = enter_at(zone, id, @agent_at)
+    hidden? = fn -> MapSet.member?(Instance.hidden_units(zone, guid), body.entity.guid) end
+    assert hidden?.()
+
+    assert [copy] = eventually(fn -> copies(zone, world, route) end, 3_000)
+    follow(zone, guid, copy, route)
+    assert eventually(fn -> objectives(id) == [1, 1] end, 5_000)
+
+    assert eventually(
+             fn -> match?(%{ai: %{state: :dead}}, Instance.get_creature(zone, copy)) end,
+             1_400
+           ),
+           "the agent falls"
+
+    assert eventually(fn -> not hidden?.() end, 5_000), "his body lies there"
+    assert eventually(fn -> Instance.get_creature(zone, copy) == nil end, 3_000)
   end
 
   # -- helpers --------------------------------------------------------------------------------
