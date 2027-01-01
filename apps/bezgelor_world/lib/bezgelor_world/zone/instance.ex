@@ -13823,11 +13823,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A quest unit that puts the player under a spell when it is used (Quest.TagAuras; for example the AI
   # Module Generator of Quarantine 5646 and Spell4 30972): the player casts the spell on itself, as a
-  # script's `{:apply_aura, player, spell}` does. `quests`: the log before the use.
+  # script's `{:apply_aura, player, spell}` does. `quests`: the log before the use. A challenge's unit does the same
+  # while the challenge runs, also by the use that starts it (`challenge_given/3`, before this).
   defp tag_auras(state, guid, unit_id, quests) do
     with %Entity{} = entity <- state.entities[guid],
          creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
-         [_ | _] = spells <- BezgelorWorld.Quest.TagAuras.for_activation(creature_id, quests) do
+         running = BezgelorWorld.Zone.PlayerChallenges.unit_view(state, guid).challenges_activated,
+         [_ | _] = spells <-
+           BezgelorWorld.Quest.TagAuras.for_activation(creature_id, quests) ++
+             BezgelorWorld.Quest.TagAuras.for_challenge(creature_id, running) do
       Enum.reduce(spells, state, fn spell4_id, state ->
         script_effect(
           state,
