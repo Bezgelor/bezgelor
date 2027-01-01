@@ -64,6 +64,9 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail.Caravan do
   @doc "A buff by name (`reinforced`: Nelly's reinforcements)."
   def buff(c, name), do: %{c | buffs: Enum.uniq([name | c.buffs])}
 
+  @doc "Take `n` off the fatigue (never below 0): Hellrose Nectar."
+  def ease(c, n), do: %{c | fatigue: max(c.fatigue - n, 0.0)}
+
   @doc "Lose `n` members for `reason` (absorbed in part by the Scientists' caravan health and, for attacks, the armed members)."
   def lose(c, cfg, n, reason) do
     n = min(c.members, scaled_loss(c, cfg, n, reason))

@@ -28414,6 +28414,12 @@ caravan survive (the guide page is not in the Wayback Machine, the research doc'
   times 1.5 (Reloaded); a member dies every 45 s while food or water is out or fatigue is 100; no kurg feed slows the caravan to 75 percent.**
   Basis: reference ([WOA]: "when they run out fatigue rises and members die"; [RL]: fatigue sped up while camping), derived (Spell4 27679
   Out of Kurg Feed Move Speed Decrease: MoveSpeed 0.75), guess (every rate). Where: `caravan.fatigue`, `death_every_s`. Status: guess.
+- **Hellrose Nectar takes fatigue off the caravan: 15 from Sunstorm Village, whichever clan the group aided, and 5 for each of Dusthaven's three
+  Damaged Stills that stands when the last marauder is dead.** Basis: derived (the emissaries' texts 178650 and 178653: take the supplies and share the
+  nectar, which makes the march easier; Braithwait's 182220: the nectar left in the stills joins the supplies; 178762: it has reduced the caravan's
+  fatigue; Creature2 34317 is the caravan's "Fatigue Resource"), guess (both amounts: no table has one; 15 as the village gives 15 of each supply, and
+  three stills make the same). Setting fire to the stills (178881) and the goal to save them (objective 861) are not built. Where: `events.41.nectar`,
+  `events.51.nectar`. Status: guess (#284).
 - **The Paths of the group: each Soldier cuts attack losses by 8 percent (times the Reloaded 1.15), each Scientist every loss by 6 percent, each
   Settler adds 5 (10) to the cap, each Explorer cuts fatigue by 12 percent and adds 3 percent to the speed; never below a quarter of a loss.**
   Basis: reference ([WOA]: the four buffs), guess (sizes). Where: `caravan.paths`. Status: guess (#282).

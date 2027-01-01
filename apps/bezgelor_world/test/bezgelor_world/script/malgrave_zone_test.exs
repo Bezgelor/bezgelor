@@ -543,6 +543,58 @@ defmodule BezgelorWorld.Script.MalgraveZoneTest do
     end
   end
 
+  describe "Hellrose Nectar" do
+    @nectar_shared 178_762
+
+    test "Sunstorm Village shares its nectar when it is saved: a tired caravan needs no camp after it" do
+      for {winner, objective} <- [{0, 65}, {1, 50}] do
+        zone = adventure_zone()
+        _player = join(zone, position: {302.0, -953.0, 3106.0})
+        play_intro(zone)
+        signal(zone, "goto_sunstorm")
+        step_until(zone, fn -> map_state(zone).vote == 23 end, "which faction")
+        signal(zone, "vote", {23, winner})
+        step_until(zone, fn -> status_of(zone, 41, 19) == :active end, "the event")
+        signal(zone, "fatigue_50")
+        advance(zone, 41, 19, 1)
+        step_until(zone, fn -> status_of(zone, 41, objective) == :active end, "objective #{objective}")
+        advance(zone, 41, objective, 10)
+        step_until(zone, fn -> status_of(zone, 41, 51) == :active end, "return to the caravan")
+        assert caravan(zone).fatigue >= 50.0, "not before the village is saved"
+        advance(zone, 41, 51, 1)
+        step_until(zone, fn -> map_state(zone).current == nil end, "the event is over")
+        # (a tick of the halted caravan may add a fraction)
+        assert_in_delta caravan(zone).fatigue, 35.0, 2.0
+        refute map_state(zone).step == :camp_vote
+        assert_action(zone, {:say, {:creature_id, 33_173}, {:line, @nectar_shared}})
+      end
+    end
+
+    test "Dusthaven: each still that stands when the marauders are dead gives its nectar; a broken one gives none" do
+      for {broken, left} <- [{0, 35.0}, {1, 40.0}, {3, 50.0}] do
+        zone = adventure_zone()
+        player = join(zone, position: {2689.0, -870.0, 3797.0})
+        play_intro(zone)
+        reach(zone, "dusthaven")
+        step_until(zone, fn -> status_of(zone, 51, 31) == :active end, "the event")
+        signal(zone, "fatigue_50")
+        advance(zone, 51, 31, 1)
+        step_until(zone, fn -> length(stills(zone)) == 3 end, "three stills")
+        for still <- Enum.take(stills(zone), broken), do: damage(zone, still.entity.guid, player, @sturdy)
+        step_until(zone, fn -> length(stills(zone)) == 3 - broken end, "#{broken} broken")
+        advance(zone, 51, 64, 13)
+        step_until(zone, fn -> map_state(zone).current == nil end, "the event is over")
+        assert_in_delta caravan(zone).fatigue, left, 2.0
+
+        if broken == 3,
+          do: refute(Enum.any?(actions(zone), &match?({_, {:say, _, {:line, @nectar_shared}}}, &1)), "no nectar, no word of it"),
+          else: assert_action(zone, {:say, {:creature_id, 33_173}, {:line, @nectar_shared}})
+      end
+    end
+
+    defp stills(zone), do: zone |> creatures_of(20_945, {2689.0, -870.0, 3797.0}, 60.0) |> Enum.filter(&(&1.ai.state != :dead))
+  end
+
   describe "the camp" do
     test "fatigue offers a camp (vote 20); camping lets it fall, fires may break out; breaking camp (21) goes on to the next vote" do
       zone = adventure_zone()

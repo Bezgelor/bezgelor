@@ -270,6 +270,13 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       assert Enum.sort(Caravan.failed_medals(%{c | members: 0}, cfg())) == ["bronze", "gold", "silver"]
     end
 
+    test "Hellrose Nectar takes fatigue off, never below 0, and nothing else" do
+      c = %{Caravan.new(cfg()) | fatigue: 20.0}
+      assert Caravan.ease(c, 15) == %{c | fatigue: 5.0}
+      assert Caravan.ease(c, 50) == %{c | fatigue: 0.0}
+      assert Caravan.ease(c, 0) == c
+    end
+
     test "a teleporter leaves the members above its cap behind (not softened); the Paths are read from player views" do
       c = Caravan.new(cfg())
       assert Caravan.cap_members(c, 20).members == 20
@@ -339,6 +346,19 @@ defmodule BezgelorWorld.Script.MalgraveTest do
           assert have * per >= needed or c.interact != [] or npc_only or braithwait or thumpers,
                  "event #{id} variant #{vi} objective #{o}: needs #{needed}, spawns #{have} of #{inspect(ids)}"
         end
+      end
+    end
+
+    test "Hellrose Nectar comes with the last objective of every variant, from creatures the event brings" do
+      with_nectar = for {id, %{"nectar" => nectar} = spec} <- adv()["events"], do: {String.to_integer(id), nectar, spec}
+      assert with_nectar |> Enum.map(&elem(&1, 0)) |> Enum.sort() == [41, 51]
+
+      for {id, nectar, spec} <- with_nectar do
+        assert nectar["relief"] > 0
+        for v <- spec["variants"], do: assert(List.last(v["chain"]) == [nectar["objective"]], "event #{id}, #{v["label"]}")
+
+        if still = nectar["standing"],
+          do: assert(Enum.any?(doc()["spawns"], &(&1["event"] == id and &1["creature_id"]["normal"] == still)), "event #{id}: #{still}")
       end
     end
 

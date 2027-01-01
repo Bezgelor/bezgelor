@@ -212,6 +212,8 @@ def adventure():
             spec['on_success'] = e['ok']
         if e['bad']:
             spec['on_failure'] = e['bad']
+        if eid in ME.NECTAR:
+            spec['nectar'] = ME.NECTAR[eid]
         evs[str(eid)] = spec
     nodes = MN.nodes()
     return {
