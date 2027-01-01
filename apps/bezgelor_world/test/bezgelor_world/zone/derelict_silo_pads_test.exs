@@ -52,9 +52,11 @@ defmodule BezgelorWorld.Zone.DerelictSiloPadsTest do
       assert out.to.world_id == @farside and out.to.world_zone == @ravine
     end
 
-    test "the rule finds this door and no other" do
+    test "the rule finds this door and Exo-Lab X1BB's, and no other" do
+      lab = "wl28045-wl28059"
+
       assert for(t <- Teleporters.list(), t.rule == "map_pads", do: t.id) |> Enum.sort() ==
-               [@door <> ":in", @door <> ":out"]
+               [@door <> ":in", @door <> ":out", lab <> ":in", lab <> ":out"]
     end
   end
 

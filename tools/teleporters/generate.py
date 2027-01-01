@@ -44,7 +44,8 @@ client tables and the retail captures do hold is both ends of each door:
     door marker stands on a captured pad (Exo-Lab 22 under Scarhide Camp, Crimson Isle; report 130).
   * Rule `map_pads` (derived): a direction lists an interior zone and then a marker for anyone elsewhere, and both that
     marker and the zone's exit marker stand on a teleport pad of the client's own map (`MAP_PADS`): the door and the
-    pad inside, though no text names a teleporter and no pad unit was captured (Derelict Silo E23, Farside; issue 3266).
+    pad inside, though no text names a teleporter and no pad unit was captured (Derelict Silo E23, Farside; issue 3266; Exo-Lab X1BB,
+    Malgrave; issue 4161).
   * Rule `zone_chain` (derived): rule 1's door for the rooms of a facility named in `CHAIN_ZONES`: its directions give
     the way in room by room, though its quests name no teleporter and its exit markers have the default radius (the
     Nursery in Blighthaven, from its entrance to the Genesis Chamber; issue 3265).
@@ -157,6 +158,8 @@ CHAIN_ZONES = {
 MAP_PADS = {
     21036: 1195363,    # Ravenous Ravine (Farside), outside Derelict Silo E23
     21001: 1190383,    # inside the silo
+    28045: 1702519,    # the floor of the shaft in Dead Man's Gulch (Malgrave), over Exo-Lab X1BB
+    28059: (744 << 32) | 1704152,    # inside the lab: prop 744 of its layout (STR_Exolab_009.2.dgn), which the map places as 1704152
 }
 # The Sim Cores (rule `sim_core_pads`): their parent zone, their door pad unit (Creature2 47375) and the hub unit in
 # each room ("Astrovoid Adventure Hub - Illium Sim Core", 53446).
@@ -419,6 +422,8 @@ def main():
     # default radius. The rules that look for a pad unit find none: Farside has no captured ones. The client's map has
     # the pad at both markers (issue 3266). A recording of the live game shows both trips
     # (https://www.youtube.com/watch?v=QSKr3BPWCbw, 0:23 and 26:16).
+    # Exo-Lab X1BB (Malgrave, issue 4161) is the same: "Eldan Deconstruction" (7156) lists the lab's hall (1920), then 28045.
+    # It is named a lab, but its exit marker 28059 has the default radius as well.
     map_doors = collections.defaultdict(set)    # (exit wl, door wl, interior) -> directions
     for did in sorted(qd):
         es = entries(did)

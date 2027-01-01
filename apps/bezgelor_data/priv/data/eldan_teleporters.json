@@ -1961,6 +1961,98 @@
    "to_marker": 25453
   },
   {
+   "basis": "QuestDirection 276 lists a door (WorldLocation2 28045, zone 416 Dead Man's Gulch) after the entries of Exo-Lab X1BB; WorldZone 1920 exits at WorldLocation2 28059 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1702519 outside, prop 3195457372376 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2962.012,
+     -836.476,
+     4568.576
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 416
+   },
+   "from_marker": 28045,
+   "id": "wl28045-wl28059:in",
+   "name": "Exo-Lab X1BB: in",
+   "provenance": "derived",
+   "quests": [
+    7156
+   ],
+   "reverse": "wl28045-wl28059:out",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2960.779,
+     -992.947,
+     4522.62
+    ],
+    "position": [
+     2960.779,
+     -992.947,
+     4522.62
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 1920
+   },
+   "to_marker": 28059
+  },
+  {
+   "basis": "QuestDirection 276 lists a door (WorldLocation2 28045, zone 416 Dead Man's Gulch) after the entries of Exo-Lab X1BB; WorldZone 1920 exits at WorldLocation2 28059 (the pad inside); both ends are the map markers (no captured pad unit within 30). The client's map has a teleport pad (prp_floor_pod_teleport_002) at both markers: prop 1702519 outside, prop 3195457372376 inside (rule map_pads). A player arrives on its map marker.",
+   "from": {
+    "position": [
+     2960.779,
+     -992.947,
+     4522.62
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 1920
+   },
+   "from_marker": 28059,
+   "id": "wl28045-wl28059:out",
+   "name": "Exo-Lab X1BB: out",
+   "provenance": "derived",
+   "quests": [
+    7156
+   ],
+   "reverse": "wl28045-wl28059:in",
+   "rule": "map_pads",
+   "to": {
+    "arrival": [
+     2962.012,
+     -836.476,
+     4568.576
+    ],
+    "position": [
+     2962.012,
+     -836.476,
+     4568.576
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 416
+   },
+   "to_marker": 28045
+  },
+  {
    "basis": "QuestDirection 529 lists a door (WorldLocation2 37247, zone 2035 Adaptation Research Annex) after the entries of Primary Security Matrix E2400; WorldZone 2400 exits at WorldLocation2 37248 (the pad inside); both ends are the map markers (no captured pad unit within 30). The quest has a pad unit of its own, Creature2 45342 \"q7922 exile jungle teleporter - farside tract 1 - twh\", which nobody captured (rule quest_pad). The client draws the pad with ModelSequence 1118 for a player who meets prerequisite 18, which we read as switched off: the way in carries no such player. No recording shows one on it. A player arrives on its map marker.",
    "closed_by": 18,
    "from": {
