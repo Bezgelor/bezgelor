@@ -39,14 +39,14 @@ import quest_path as qp  # noqa: E402
 
 ROOT = qp.ROOT
 DOC = os.path.join(ROOT, 'docs', 'design', 'objective-lint.md')
-OBJECTIVE_RULES = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'quest', 'objective_rules.ex')
+TRAINING_ROOM = os.path.join(ROOT, 'apps', 'bezgelor_world', 'lib', 'bezgelor_world', 'scripts', 'combat_training_room.ex')
 SEMANTICS = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'semantics', 'quest_objectives.json')
 
 HIDDEN, OPTIONAL = 0x08, 0x20
 BLOCKER, WARNING, NOTE = 'blocker', 'warning', 'note'
 SEVERITIES = [BLOCKER, WARNING, NOTE]
 
-# The server's @scripted_dummies in objective_rules.ex: the Combat Training Room's dummies, credited by the room's script.
+# The dummies of the Combat Training Room, credited by the room's script (@healers and @tankers in combat_training_room.ex).
 SCRIPTED_DUMMIES = [70966, 70967, 70968, 70975, 71382, 71386]
 # Objective types whose creatures are the objective's kill, talk or activation targets.
 KILL_TYPES = {2, 8, 15, 16, 46}
@@ -501,11 +501,11 @@ class Lint:
 
 def mirror_problems():
     out = qp.mirror_problems()
-    with open(OBJECTIVE_RULES, encoding='utf-8') as f:
-        m = re.search(r'^\s*@scripted_dummies\s+\[([^\]]*)\]', f.read(), re.M)
-    found = [int(v.replace('_', '')) for v in re.findall(r'[\d_]+', m.group(1))] if m else None
+    with open(TRAINING_ROOM, encoding='utf-8') as f:
+        lists = re.findall(r'^\s*@(?:healers|tankers)\s+\[([^\]]*)\]', f.read(), re.M)
+    found = [int(v.replace('_', '')) for ids in lists for v in re.findall(r'[\d_]+', ids)]
     if found != SCRIPTED_DUMMIES:
-        out.append('SCRIPTED_DUMMIES %s does not mirror objective_rules.ex @scripted_dummies %s' % (SCRIPTED_DUMMIES, found))
+        out.append('SCRIPTED_DUMMIES %s does not mirror combat_training_room.ex @healers and @tankers %s' % (SCRIPTED_DUMMIES, found))
     return out
 
 

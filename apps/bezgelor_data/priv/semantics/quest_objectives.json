@@ -657,20 +657,6 @@
    "special_cases": [
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
-     "match": "@scripted_dummies",
-     "ids": [
-      70966,
-      70967,
-      70968,
-      70975,
-      71382,
-      71386
-     ],
-     "issue": "#220",
-     "reason": "Combat Training Room dummies: pressing F or talking must not credit their ActivateEntity objectives; the room script does. A data-driven rule (the room's script owns its TargetGroups) would remove the list."
-    },
-    {
-     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@sole_step_stand_ins",
      "ids": [
       4855
