@@ -255,7 +255,7 @@ HORDE_KINDS = [ids(c) for c in SKEECH]
 # Captain Hugo's way: the Jabbithole archive saw him run it (91 retail sightings on the surface, 0.5 m lower here)
 PATH = [49299, [9870.0, -783.5, -6168.0], [9869.0, -783.5, -6126.0], [9870.0, -782.5, -6084.0], [9893.0, -783.5, -6057.0], [9893.0, -783.5, -6023.0], [9878.0, -777.5, -5980.0], [9870.0, -766.5, -5922.0], [9864.0, -765.5, -5896.0], 48683]
 b.extra['shiphand'] = {
-    'join_auras': [77905, 78215],
+    'join_auras': [78215],
     'phase_traps': {'2': [{'creature': 68969, 'spell': 76786, 'linger_ms': 6500, 'lift': 3.0}]},
     'phase_activates': {'4': [{'event': EV, 'objective': 4431}]},
     'objective_activates': [
@@ -288,7 +288,7 @@ b.extra['shiphand'] = {
                   'the wait is designed (docs/design/designed-values.md, Shiphands), not from retail'),
     },
     'provenance': 'guess',
-    'basis': ('Fragment Zero\'s low gravity ("Fragment Zero\'s gravity is significantly lower than that of Nexus": Spell4 77905 tooltip, derived) and Space Helmet (78215) are put on every player who joins; the Skeech ambush "You have stumbled into a trap!" '
+    'basis': ('Fragment Zero\'s Space Helmet (Spell4 78215) is put on every player who joins (its low gravity, 77905, is the surface\'s own: `BezgelorWorld.Zone.ZoneAuras`); the Skeech ambush "You have stumbled into a trap!" '
               'roots the group for 6 s (Spell4 76786, derived): a Creature2 68969 "Fragment Zero Bone Trap - Skeech Ambush" (derived) appears at each player when the ambush phase begins and casts it, '
               'as the retail video shows (https://youtu.be/bHhX3veSBsM?t=103); the optional objective 4431 "Collect Cargo Crates" and its ten crates come when the first wing is done '
               '(phase 4, active:4429), not from the start (a player\'s recollection of retail: guess); so do the other optional objectives of the wings: 4448 "Discover the two lost recordings" and 4632 "Smash Xenobite Eggs" once the group is inside the Incubation Complex (4421 succeeded), '

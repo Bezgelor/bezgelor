@@ -1,8 +1,9 @@
 defmodule BezgelorWorld.Zone.ZoneAurasTest do
   @moduledoc """
-  The low gravity and the space helmets of Farside, the Halon Ring and Palaver Point come with the place
+  The low gravity and the space helmets of Farside, the Halon Ring and Palaver Point, and the low gravity of
+  Fragment Zero's surface come with the place
   (`BezgelorWorld.Zone.ZoneAuras`): on entering, on walking into it, once, and they go when the player
-  leaves it (GitHub #1433, #2414).
+  leaves it (GitHub #1433, #2414, #1459).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -14,6 +15,7 @@ defmodule BezgelorWorld.Zone.ZoneAurasTest do
   @farside 1421
   @halon_ring 1068
   @palaver_point 3519
+  @fragment_zero 3180
 
   @farside_helmet 34_329
   @farside_gravity 32_477
@@ -21,13 +23,15 @@ defmodule BezgelorWorld.Zone.ZoneAurasTest do
   @halon_gravity 51_514
   @halon_override 45_404
   @palaver_gravity 87_500
+  @fragment_gravity 77_905
   @ours [
     @farside_helmet,
     @farside_gravity,
     @halon_helmet,
     @halon_gravity,
     @halon_override,
-    @palaver_gravity
+    @palaver_gravity,
+    @fragment_gravity
   ]
 
   # WorldZones of Farside: two on the open ground, a landing at the Bio-Domes, a place in a Bio-Dome and
@@ -216,10 +220,35 @@ defmodule BezgelorWorld.Zone.ZoneAurasTest do
     assert_held(zone, player, [], "outside Palaver Point")
   end
 
+  # The landing 4619 lies inside the surface 4620. 4625 is where a player jumped too high indoors (the Incubation
+  # Complex), 4629 a room of the Biomatics Chamber, 4633 one of the Life-Overseer's Creche, 4192 a Hazardous Area
+  # inside the Creche and the Chamber.
+  test "Fragment Zero: low gravity on the surface, not in its closed wings" do
+    zone = zone(@fragment_zero)
+    player = player_in(zone, 4619, 9_528)
+    assert_held(zone, player, [@fragment_gravity], "at the landing")
+    assert_in_delta gravity(zone, player), 0.25, 0.001
+
+    for place <- [4625, 4629, 4633, 4192] do
+      Instance.zone_entered(zone, player, place)
+      assert_held(zone, player, [], "in WorldZone #{place}")
+      assert_in_delta gravity(zone, player), 1.0, 0.001
+
+      Instance.zone_entered(zone, player, 4620)
+      assert_held(zone, player, [@fragment_gravity], "back on the surface from #{place}")
+      assert_in_delta gravity(zone, player), 0.25, 0.001
+    end
+  end
+
   test "another world has none of them, whatever zone its player is in" do
     zone = start_zone()
 
-    for {place, id} <- [{@fatalis_fields, 9_524}, {@graylight, 9_525}, {6016, 9_526}] do
+    for {place, id} <- [
+          {@fatalis_fields, 9_524},
+          {@graylight, 9_525},
+          {6016, 9_526},
+          {4620, 9_529}
+        ] do
       player = player_in(zone, place, id)
       settle(zone, player)
       assert held(zone, player) == []

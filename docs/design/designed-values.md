@@ -28898,7 +28898,7 @@ how the steps are ordered where the tables do not say, every wave size and caden
   objectives and those that need vehicles, minigames or hazards the server does not run are not built, so not asked.** Basis: derived (the objectives and their timers), guess (which are built; the
   medal tiers are the expeditions' rule). Where: each definition's `bonus`. Status: guess.
 - **A script, talk or activation objective whose table count is 0 completes with one credit (`counts`).** Basis: the client reads a count of 0 as "no count". Where: each definition. Status: designed.
-- **Fragment Zero (Level 2): every player who joins gets Fragment Zero Low Gravity (Spell4 77905) and Fragment Zero Space Helmet (78215); the Skeech ambush roots the group for 6 s (76786)
+- **Fragment Zero (Level 2): every player who joins gets the Fragment Zero Space Helmet (78215; the low gravity 77905 is the surface's, see "Zone auras"); the Skeech ambush roots the group for 6 s (76786)
   when the ambush phase begins; a smashed Xenobite egg lets a Hatchling (69134) out which attacks; the surface refills with a pack of three Skeech every 25 s while fewer than twelve of the refill stand,
   until the hordes objective (4416) is done; Captain Hugo runs from the Creche's door over the surface to the ship at 7 m/s, waits when no player is within 45 m, and Escape Skeech meet him at the
   four anchors on the way.** Basis: derived (the spells, their tooltips, the creature rows and descriptions), guess (the numbers and the path). Where: `fragment-zero.json` `shiphand`. Status: guess.
@@ -32765,11 +32765,12 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
 | 51514 Halon Ring Low Gravity (x0.25) | Halon Ring 866 | `derived` that it is low; `guess` for the spell and the extent | Quests 6250 (Graylight) and 7808 and 7809 (Apex-9) speak of the low gravity there. 51514 is the housing plot's spell, the only one with the Halon Ring's name; it has no zone row. Every place of the zone has it, indoors too, but for the next line |
 | 45404 Halon Ring Gravity (x4) | Augmentation Control Room 68 2061 | `reference` | Spell4Base 29446 worldZoneIdZoneRequired 2061, "Low Gravity Override": a quarter times four is normal gravity |
 | 87500 Palaver Point Low Gravity (x0.25, no falling damage) | Palaver Point 6016 | `derived` | The spell's name and tooltip; its own row is 29369 |
+| 77905 Fragment Zero Low Gravity (x0.25) | the asteroid's surface 4620 (world 3180), not the Incubation Complex 4621, the Biomatics Chamber 4622 and the Life-Overseer's Creche 4623 | `derived` that it is low outside; `guess` that the wings have normal gravity | The spell's tooltip speaks of "Fragment Zero's gravity" and it has no zone row. That it ends indoors is a player's report (#1459) and the pattern of the Halon Ring's control room and Farside's Bio-Domes. A recording of a jump inside a wing would settle it |
 
 - **Who puts them on** is our choice (`guess`): no client table names a caster, and no world or zone row has a gravity.
   The server does it when a player joins the map, when the client reports another WorldZone and when a player wakes
   from death (a dead player casts nothing). An aura goes within
-  250 ms of the player leaving its places. Only on the worlds themselves (1421, 1068, 3519), not on missions and
+  250 ms of the player leaving its places. Only on the worlds themselves (1421, 1068, 3519, 3180), not on missions and
   adventures that use the same zones.
 - **Falls.** A gravity below normal exempts from falling damage by our rule (`Zone.FallDamage`, "Fall damage: gravity"),
   so falls cost nothing while the low gravity is on, and what they cost anywhere in the Augmentation Control Room 68. Of the three only Palaver Point's spell says so itself (a
