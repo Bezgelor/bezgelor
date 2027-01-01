@@ -181,12 +181,15 @@ defmodule BezgelorProtocol.Packets.World.ServerP2PTradeUpdateItem do
   ```
   TradeIndex u32, OwnerUnitId u32, ItemId 18, ItemGuid u64, Quantity u32,
   RandomCircuitData u64, RandomGlyphData u32, ThresholdData u64,
-  Unknown 18, Unknown[5] u32
+  CoreItem2Id 18, Microchips[5] u32
   ```
 
   The three values after Quantity are the item's random-property fields in the
-  order of `NetworkItem`; the last 18 bits and the five words are unnamed (the
-  client copies them into the trade entry), sent as zero. See `P2PTrade`.
+  order of `NetworkItem`; the last 18 bits are the power core a crafted item was
+  made with and the five words its stat multipliers (float32), as in
+  `NetworkItem.circuit_fields/1`: the trade window gives them to the item stat
+  calculation (WildStar64 `0x14074b688`-`0x14074b6e4`). Zero for any other item.
+  See `P2PTrade`.
   """
   @behaviour BezgelorProtocol.Packet.Writable
   alias BezgelorProtocol.PacketWriter
@@ -199,8 +202,8 @@ defmodule BezgelorProtocol.Packets.World.ServerP2PTradeUpdateItem do
             random_circuit_data: 0,
             random_glyph_data: 0,
             threshold_data: 0,
-            unknown_item_id: 0,
-            unknown: [0, 0, 0, 0, 0]
+            core_item_id: 0,
+            microchips: [0, 0, 0, 0, 0]
 
   @impl true
   def opcode, do: :server_p2p_trade_update_item
@@ -217,8 +220,8 @@ defmodule BezgelorProtocol.Packets.World.ServerP2PTradeUpdateItem do
       |> PacketWriter.write_uint64(p.random_circuit_data)
       |> PacketWriter.write_uint32(p.random_glyph_data)
       |> PacketWriter.write_uint64(p.threshold_data)
-      |> PacketWriter.write_bits(p.unknown_item_id, 18)
+      |> PacketWriter.write_bits(p.core_item_id, 18)
 
-    {:ok, Enum.reduce(p.unknown, writer, &PacketWriter.write_uint32(&2, &1))}
+    {:ok, Enum.reduce(p.microchips, writer, &PacketWriter.write_uint32(&2, &1))}
   end
 end

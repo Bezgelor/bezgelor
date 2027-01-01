@@ -128,6 +128,9 @@ defmodule BezgelorDb.BotsTest do
       assert {:error, :name_taken} = Characters.create_character(ctx.owner.id, attrs)
       assert {:error, :name_taken} = Characters.admin_rename(ctx.hero, name)
 
+      assert {:error, :name_taken} =
+               Characters.rename_check(ctx.hero.account_id, ctx.hero.id, name)
+
       gone = %{ctx.hero | original_name: name}
       assert {:error, :name_taken} = Characters.admin_restore_character(gone)
     end

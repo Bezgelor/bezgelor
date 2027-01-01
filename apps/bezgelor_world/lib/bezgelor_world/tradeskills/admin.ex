@@ -126,12 +126,20 @@ defmodule BezgelorWorld.Tradeskills.Admin do
         {:error, :not_a_material}
 
       material_id ->
-        before = SupplySatchel.load(cid)
         amount = amount |> max(0) |> min(SupplySatchel.limit())
-        SupplySatchel.save(cid, before, Map.put(before, material_id, amount))
-        delta = amount - Map.get(before, material_id, 0)
-        BezgelorWorld.EconomyEvents.items(cid, [{item_id, delta}], :admin)
-        :ok
+
+        written =
+          BezgelorDb.WriteBehind.transaction(cid, fn ->
+            Db.lock_character!(cid)
+            before = SupplySatchel.load(cid)
+            SupplySatchel.save(cid, before, Map.put(before, material_id, amount))
+            amount - Map.get(before, material_id, 0)
+          end)
+
+        with {:ok, delta} <- written do
+          BezgelorWorld.EconomyEvents.items(cid, [{item_id, delta}], :admin)
+          :ok
+        end
     end
   end
 

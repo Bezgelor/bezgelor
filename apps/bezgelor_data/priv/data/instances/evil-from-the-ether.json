@@ -4959,6 +4959,7 @@
        "first_ms": 9000,
        "every_ms": 20000,
        "jitter_ms": 1500,
+       "stand_ms": 9000,
        "target": "self",
        "basis": "derived (spell, telegraph) / guess (first cast, repeat); Spell4 87229 cooldown 10000 ms plus the 9000 ms whirlwind of 87230 = a whirlwind every 19 s at best, rounded to 20 s; the first at 9 s after the pull (the length of one whirlwind) is a guess. Cast on himself: the telegraph circle[10] is placed on the caster",
        "provenance": "guess"
@@ -4966,6 +4967,7 @@
      ],
      "text_basis": "Creature2ActionText 1099 \"Ravenous Mordesh\" (derived): the table says 40% chance per line; the boss always speaks (designed, designed-values.md)"
     },
+    "module": "EvilFromTheEther.Kondovich",
     "provenance": "guess"
    },
    "provenance": "derived"

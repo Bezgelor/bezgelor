@@ -55,10 +55,14 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
       An objective the client flags initial that is listed here does not open with the event either.
+    * `script_counts` - objectives only a script counts (`{:public_event, :advance, ...}`): what a member does with
+      the units of their target group adds nothing by itself. For a unit whose use only opens a choice, and the
+      choice is what counts (Guardians of the Grove's Seeds of Hope, 2582: a seed is planted when its form is chosen).
     * `credit` - `%{objective_id => %{kill: [ids], activate: [ids],
       interact: [ids], collect: [item ids], amount: n, amounts: %{creature_id => n}}}`: what else counts;
       `amount` is what each of the extra kills adds, `amounts` what a kill of each creature adds (an objective
-      whose creatures weigh differently).
+      whose creatures weigh differently). A unit of `kill` that no player can fight turns hostile when the objective opens
+      (`BezgelorWorld.Zone.EventFoes`).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `retry` - objectives with a failure time that do not fail when it runs out: they stay active, with nothing counted and
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a
@@ -80,7 +84,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       (an expedition's event), not only those near the anchor; `"zone"`: every
       player in the WorldZone `start.zone_id` (or a sub-zone of it) is a member
       wherever they stand (a cave or a lab the event is named after, started by
-      entering it);
+      entering it); `"script"`: its script names the members (`{:public_event, :members, id, [player]}`), who are those
+      its gather objectives count (the Dueling Pit of a residence, which stands on whichever plot has the plug). Its runs
+      are not written to the history;
     * `no_complete` - objectives with the completes-the-event flag (0x10) whose success does not end the event (a map or event
       script plays the event as a chain of steps and ends it itself: the Crimelords of Whitevale sub-events);
     * `bonus` - objectives active from the start whatever the sequence (medal
@@ -112,7 +118,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
     * `enter_zones` - `%{objective_id => world_zone_id}`: an `enter` objective that a member inside that WorldZone (or a
       sub-zone; the zone its client last reported) also completes, where the area is a marker the group has already passed
       when the objective opens (Fragment Zero's \"Search inside the Incubation Complex\": the marker 48521 lies outside the
-      airlock, and the step opens inside it);
+      airlock, and the step opens inside it). An objective of type 6 (participants in a trigger volume) without a count still
+      wants every member there (the same event's Creche);
     * `early_kills` - `[objective_id]`: kill objectives (TargetGroup kills) of units that stand before the objective opens and
       do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
       Project "Matron", who spawns with phase 4 before her step): a
@@ -147,9 +154,15 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       reward comes from the group finder, `Pvp.Rewards`).
     * `cooldown_ms` - before a proximity or zone event can start again
       (default #{60_000}).
+    * `untouched_cooldown_ms` - the same after a run in which nobody killed anything or contributed
+      (`PublicEvent.touched?/1`): somebody who only passed by keeps the event from nobody for long. Without it,
+      `cooldown_ms`.
     * `idle_reset_ms` - an event nobody is in ends quietly after this
       (default #{180_000}; an instance's event #{3_600_000}, so that it never ends before the
       empty instance unloads, `BezgelorWorld.Instances.Rules.empty_unload_ms/0`).
+    * `takes_part` - `"by_deed"`: being in the event's area makes a player a member (they see its tracker), but not
+      one who takes part. Only who began it, or fought or used what an objective asks for, counts as present for
+      `idle_reset_ms`, and only a deed is paid at the end (`PublicEvent.took_part?/2`).
   """
 
   require Logger
@@ -269,7 +282,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],
       script_activates: e["script_activates"] || [],
-      scope: Map.get(%{"instance" => :instance, "zone" => :zone}, e["scope"], :area),
+      script_counts: e["script_counts"] || [],
+      scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points}, e["medal"], :contribution),
       bonus: e["bonus"] || [],
       hold_unless_failed: e["hold_unless_failed"] || [],
@@ -290,12 +304,14 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       locations: int_map(e["locations"], & &1),
       faction_teams: int_map(e["faction_teams"], & &1),
       no_reward: e["no_reward"] == true,
+      takes_part: Map.get(%{"by_deed" => :by_deed}, e["takes_part"]),
       advance_with:
         int_map(e["advance_with"], fn counts ->
           Map.new(counts, fn {k, v} -> {String.to_integer(k), v} end)
         end),
       run: parse_run(e["run"]),
       cooldown_ms: e["cooldown_ms"] || 60_000,
+      untouched_cooldown_ms: e["untouched_cooldown_ms"],
       idle_reset_ms: e["idle_reset_ms"] || idle_reset_ms(e["scope"])
     }
     |> Enum.reject(fn {_k, v} -> is_nil(v) end)

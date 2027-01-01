@@ -16,7 +16,6 @@ defmodule BezgelorProtocol.Handler.ClientNoticeHandlerTest do
     :client_cinematic_camera_subject_spline,
     :client_cinematic_camera_subject_unit,
     :client_cinematic_white_out_finished,
-    :client_fortune_notify_game,
     :client_fortune_notify_storefront
   ]
 

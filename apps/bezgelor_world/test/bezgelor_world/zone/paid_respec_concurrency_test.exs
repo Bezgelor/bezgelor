@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
   use ExUnit.Case, async: false
 
-  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2]
+  import BezgelorDb.DataCase, only: [create_account: 1, create_character!: 2, delete_account!: 1]
 
   alias BezgelorDb.{ActionSets, Inventory, Repo, Tradeskills, WriteBehind}
   alias BezgelorDb.Schema.InventoryItem
@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
     account = create_account("respec")
 
     on_exit(fn ->
-      Sandbox.unboxed_run(Repo, fn -> Repo.delete!(account) end)
+      Sandbox.unboxed_run(Repo, fn -> delete_account!(account.id) end)
     end)
 
     character = create_character!(account.id, %{level: 50})
@@ -53,11 +53,13 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
 
     assert_receive :respec_has_wallet, @wait
 
+    # Armorer Thaako has the default 1.0 sell multiplier.
+    {unit, state} = BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, 21_264)
+
     {sale, sale_pid} =
       worker(fn ->
-        # Armorer Thaako has the default 1.0 sell multiplier.
-        assert {:ok, _packet} = Vendor.open(21_264, 88)
-        VendorSellHandler.handle(sale_packet(item.slot), %{session_data: %{character_id: id}})
+        assert {:ok, _packet} = Vendor.open(21_264, unit)
+        VendorSellHandler.handle(sale_packet(item.slot), state)
       end)
 
     # The old sale had already read the pre-debit balance when its UPDATE
@@ -84,12 +86,13 @@ defmodule BezgelorWorld.Zone.PaidRespecConcurrencyTest do
              end)
 
     assert_receive {:writer_gated, writer}, @wait
+    {unit, state} = BezgelorWorld.VendorStand.stand(%{session_data: %{character_id: id}}, 21_264)
 
     try do
       {sale, _backend} =
         worker(fn ->
-          assert {:ok, _packet} = Vendor.open(21_264, 88)
-          VendorSellHandler.handle(sale_packet(item.slot), %{session_data: %{character_id: id}})
+          assert {:ok, _packet} = Vendor.open(21_264, unit)
+          VendorSellHandler.handle(sale_packet(item.slot), state)
         end)
 
       assert {:ok, {:reply_multi_world_encrypted, packets, _}} = Task.yield(sale, 5_000)

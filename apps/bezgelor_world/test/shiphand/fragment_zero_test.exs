@@ -794,6 +794,67 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       map_hook(zone, :on_timer, [:escort, nil])
       assert_action(zone, {:stop, {:spawned, :escort}})
     end
+
+    # Reports 2901 and 3129: Hugo set off for the ship and a second Hugo stayed at the door. The one who is talked to
+    # there (68886, 4641) and the one who runs (68860) are two Creature2 rows of one man.
+    test "Captain Hugo leaves nobody behind at the Creche's door when he runs for the ship" do
+      zone = zone()
+      player = enter_sturdy(zone, connection(), position: wl(49_299), id: 7_701)
+      flush()
+      assert eventually(fn -> event(zone, @event) end, 3_000)
+
+      for id <- [
+            4397,
+            4422,
+            4425,
+            4426,
+            4421,
+            4423,
+            4449,
+            4450,
+            4424,
+            4427,
+            4429,
+            4420,
+            4417,
+            4432,
+            4418,
+            4430,
+            4443,
+            4444,
+            4445
+          ] do
+        :ok = activity(zone, {:advance, @event, id, 60})
+      end
+
+      # The step before Hugo's is done by the group being there, not by a count.
+      await_status(zone, @event, 4446, :active)
+      move(zone, player, wl(48_682))
+      await_status(zone, @event, 4446, :succeeded)
+      await_status(zone, @event, 4641, :active)
+
+      assert eventually(fn -> count_of(zone, 68_886) == 1 end, 10_000),
+             "Hugo is not at the door to be talked to"
+
+      assert count_of(zone, 68_860) == 0
+      [at_the_door] = creatures_of(zone, 68_886, wl(49_299), 5.0)
+
+      move(zone, player, at_the_door.entity.position)
+      Instance.entity_interact(zone, player, at_the_door.entity.guid)
+      await_status(zone, @event, 4641, :succeeded, 5_000)
+      await_status(zone, @event, 4447, :active)
+
+      assert eventually(fn -> count_of(zone, 68_860) == 1 end, 10_000), "Hugo does not set off"
+
+      assert eventually(fn -> count_of(zone, 68_886) == 0 end, 5_000),
+             "Hugo runs for the ship and also stays at the door"
+
+      # the one who runs is the one Hugo at the door, and he is still there to run
+      assert [_runner] = creatures_of(zone, 68_860, wl(49_299), 100.0)
+      assert count_of(zone, 68_854) == 1, "Hugo at the ship, who ends the mission"
+      assert script_errors(zone) == []
+      assert_packets_accepted()
+    end
   end
 
   defp skeech_distance_to(zone, point) do

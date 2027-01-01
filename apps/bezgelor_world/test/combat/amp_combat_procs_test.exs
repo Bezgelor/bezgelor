@@ -10,8 +10,8 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.{Amps, Store}
-  alias BezgelorWorld.Spell.{DamageCalculator, Procs, Unit}
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Spell.{DamageCalculator, Procs, Unit, Vital}
+  alias BezgelorWorld.Zone.{Creatures, Instance}
 
   @moduletag timeout: 120_000
 
@@ -27,6 +27,14 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
   # entering combat, and every ?s thereafter while in combat, grant an Empower").
   @locked_and_loaded 278
   @locked_proxy 79_154
+
+  # Attrition (Medic AMP 765): augment 59032, row 141648 casts the counter 60755 unless it is already on
+  # (31395). The counter's one row (147079: delayTime and tickTime 60 s, while in combat, 903) casts the
+  # buff 60756, whose row 147080 restores 20 Focus every second for 10 s.
+  @attrition 765
+  @attrition_counter 60_755
+  @attrition_buff 60_756
+  @focus 15
 
   @yeti_swing 3_941
   @yeti_damage_effect 42_521
@@ -155,6 +163,150 @@ defmodule BezgelorWorld.Combat.AmpCombatProcsTest do
     refute in_combat?(ctx, player)
     refute has?(ctx, player, @regenerator_hot), "the heal over time came out of combat"
   end
+
+  describe "Attrition: \"While remaining in combat for 60 s you restore 20 focus every 1 s for 10 s\"" do
+    test "the counter starts with the fight, and its buff comes one minute on, then every minute",
+         ctx do
+      player = holder(ctx, 1005, @attrition, @medic)
+      assert rows(ctx, player, @attrition_counter) == []
+
+      counter = enter_combat(ctx, attacker(ctx), player)
+      assert counter.next_tick_at - counter.applied_at == 60_000
+      refute has?(ctx, player, @attrition_buff), "the buff came before the minute was up"
+
+      set_focus(ctx, player, 0)
+      due = make_due(ctx, player)
+
+      eventually(
+        fn -> has?(ctx, player, @attrition_buff) end,
+        3_000,
+        "no Attrition buff (#{@attrition_buff}) when the minute was up; the player's auras: #{inspect(ids(ctx, player))}"
+      )
+
+      assert [%{next_tick_at: next}] = rows(ctx, player, @attrition_counter)
+      assert next - due == 60_000
+
+      # 20 a second for 10 s and nothing else (its regeneration is off): 200 in all.
+      eventually(
+        fn -> not has?(ctx, player, @attrition_buff) end,
+        13_000,
+        "the buff did not end after 10 s"
+      )
+
+      assert_in_delta focus(ctx, player), 200, 0.01
+    end
+
+    test "more hits in the same fight keep the one counter and its due time", ctx do
+      player = holder(ctx, 1006, @attrition, @medic)
+      foe = attacker(ctx)
+      %{effect_unique_id: id, next_tick_at: due} = enter_combat(ctx, foe, player)
+
+      for _ <- 1..4 do
+        land_hit(ctx, foe, player)
+        Process.sleep(300)
+      end
+
+      assert [%{effect_unique_id: ^id, next_tick_at: ^due}] =
+               rows(ctx, player, @attrition_counter)
+    end
+
+    test "leaving combat ends the counter, and the next fight starts one new minute", ctx do
+      player = holder(ctx, 1007, @attrition, @medic)
+      foe = attacker(ctx)
+      first = enter_combat(ctx, foe, player)
+
+      leave_combat(ctx, foe, player)
+
+      eventually(
+        fn -> not has?(ctx, player, @attrition_counter) end,
+        3_000,
+        "the counter ran on out of combat"
+      )
+
+      Process.sleep(600)
+      refute has?(ctx, player, @attrition_counter), "a counter started out of combat"
+
+      second = enter_combat(ctx, attacker(ctx), player)
+      assert second.effect_unique_id != first.effect_unique_id
+      assert second.next_tick_at - second.applied_at == 60_000
+      assert second.next_tick_at > first.next_tick_at
+      refute has?(ctx, player, @attrition_buff)
+    end
+
+    test "without the AMP no counter starts", ctx do
+      player = holder(ctx, 1008, nil, @medic)
+      land_hit(ctx, attacker(ctx), player)
+      eventually(fn -> in_combat?(ctx, player) end, 3_000, "the player never entered combat")
+      Process.sleep(600)
+      refute has?(ctx, player, @attrition_counter)
+    end
+
+    test "another AMP's delayed spell still waits for its delay", ctx do
+      player = holder(ctx, 1009, @regenerator, @medic)
+      land_hit(ctx, attacker(ctx), player)
+      eventually(fn -> in_combat?(ctx, player) end, 3_000, "the player never entered combat")
+      Process.sleep(600)
+
+      refute has?(ctx, player, @regenerator_hot),
+             "Regenerator's heal over time did not wait for its 3 s delayTime"
+    end
+  end
+
+  defp rows(ctx, player, spell4),
+    do: auras(ctx, player) |> Map.values() |> Enum.filter(&(&1.spell4_id == spell4))
+
+  # A hit from `foe` puts `player` in combat; returns the one Attrition counter that starts.
+  defp enter_combat(ctx, foe, player) do
+    land_hit(ctx, foe, player)
+    eventually(fn -> in_combat?(ctx, player) end, 3_000, "the player never entered combat")
+
+    eventually(
+      fn -> has?(ctx, player, @attrition_counter) end,
+      3_000,
+      "no Attrition counter (#{@attrition_counter}) on entering combat; the player's auras: #{inspect(ids(ctx, player))}"
+    )
+
+    assert [counter] = rows(ctx, player, @attrition_counter)
+    counter
+  end
+
+  # The one foe leaves the world (a foe that only forgot the player would attack again at once).
+  defp leave_combat(ctx, foe, player) do
+    :sys.replace_state(via(ctx.zone), fn state ->
+      %{state | zone_creatures: Creatures.remove(state.zone_creatures, foe)}
+    end)
+
+    eventually(fn -> not in_combat?(ctx, player) end, 3_000, "the player never left combat")
+  end
+
+  # The minute is up: the counter's next tick is due now. Returns that time.
+  defp make_due(ctx, player) do
+    now = System.monotonic_time(:millisecond)
+
+    :sys.replace_state(via(ctx.zone), fn state ->
+      update_in(state.player_info[player].auras, fn auras ->
+        Map.new(auras, fn
+          {id, %{spell4_id: @attrition_counter} = aura} -> {id, %{aura | next_tick_at: now}}
+          other -> other
+        end)
+      end)
+    end)
+
+    now
+  end
+
+  # Sets the Focus, and stops its own regeneration (properties 107 and 108), so only the buff adds to it.
+  defp set_focus(ctx, player, value) do
+    :sys.replace_state(via(ctx.zone), fn state ->
+      update_in(state.player_info[player], fn info ->
+        info
+        |> put_in([:vitals, @focus], value / 1)
+        |> Map.update!(:properties, &Map.merge(&1, %{107 => 0.0, 108 => 0.0}))
+      end)
+    end)
+  end
+
+  defp focus(ctx, player), do: Vital.value(zone_state(ctx.zone).player_info[player], @focus)
 
   test "without the AMP entering combat grants nothing", ctx do
     player = holder(ctx, 1004, nil, @medic)

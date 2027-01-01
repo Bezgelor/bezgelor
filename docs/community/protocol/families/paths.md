@@ -107,6 +107,8 @@ Fixed size: 47 bits (6 bytes after padding).
 
 **Direction:** server → client · **Confidence:** oracle-verified
 
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
+
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
 | 0 | PathMissionId | uint | 14 |  |
@@ -117,6 +119,8 @@ Fixed size: 14 bits (2 bytes after padding). Bezgelor's encoder is accepted by t
 ### 0x00f5 ServerPathExplorerPowerMapStarted
 
 **Direction:** server → client · **Confidence:** emulator-verified
+
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
 
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
@@ -130,6 +134,8 @@ Fixed size: 46 bits (6 bytes after padding).
 
 **Direction:** server → client · **Confidence:** emulator-verified
 
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
+
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
 | 0 | PathMissionId | uint | 14 |  |
@@ -140,6 +146,8 @@ Fixed size: 14 bits (2 bytes after padding).
 ### 0x00f7 ServerPathExplorerPowerMapExited
 
 **Direction:** server → client · **Confidence:** emulator-verified
+
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
 
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
@@ -152,6 +160,8 @@ Fixed size: 14 bits (2 bytes after padding).
 
 **Direction:** server → client · **Confidence:** emulator-verified
 
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
+
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
 | 0 | PathMissionId | uint | 14 |  |
@@ -163,6 +173,8 @@ Fixed size: 14 bits (2 bytes after padding).
 
 **Direction:** client → server · **Confidence:** emulator-verified
 
+> The player presses Start in a power map's window, or the path action key, at its start (0x14056fedf). The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's.
+
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|
 | 0 | PathMissionId | uint | 14 |  |
@@ -173,6 +185,8 @@ Fixed size: 14 bits (2 bytes after padding).
 ### 0x00fa ServerPathExplorerPowerMapWaiting
 
 **Direction:** server → client · **Confidence:** emulator-verified
+
+> The field holds the id of the PathExplorerPowerMap row (the mission's `objectId`), not the PathMission's: the client looks for a mission of type 18 with it (0x1404804a0) and ignores the message when there is none.
 
 | # | Name | Type | Bits | Notes |
 |---|---|---|---|---|

@@ -126,6 +126,13 @@ defmodule BezgelorWorld.Scripts.Housing.ShinyVindChase do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # Started without this unit (the client's Start or Retry, a share): as its use does.
+  @impl true
+  def on_signal(:challenge_started, %{player: player, challenge: @challenge}, _ctx),
+    do: [{:timer, {:started, player}, 0}]
+
+  def on_signal(_name, _data, _ctx), do: :ok
+
   @impl true
   def on_timer({:started, player}, _data, ctx) do
     s = Context.state(ctx)

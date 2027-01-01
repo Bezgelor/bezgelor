@@ -3,7 +3,8 @@ defmodule BezgelorProtocol.Handler.VehicleDisembarkHandler do
   Handles ClientVehicleDisembark (0x01AF): the player leaves its mount
   (NexusForever ClientVehicleDisembarkHandler -> Player.Dismount). The client
   sends it twice when a mounted player summons another mount; the zone
-  ignores it when the player isn't mounted.
+  ignores it when the player isn't mounted. A player in the middle of a fall can take its speed along
+  (`BezgelorProtocol.Falling`, `Mounts.dismount/2`).
   """
 
   @behaviour BezgelorProtocol.Handler
@@ -17,7 +18,7 @@ defmodule BezgelorProtocol.Handler.VehicleDisembarkHandler do
 
     with world_id when not is_nil(world_id) <- session[:world_id],
          guid when not is_nil(guid) <- session[:entity_guid] do
-      ZoneInstance.dismount({world_id, session[:instance_id] || 1}, guid)
+      ZoneInstance.dismount({world_id, session[:instance_id] || 1}, guid, BezgelorProtocol.Falling.speed(session))
     end
 
     {:ok, state}

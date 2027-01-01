@@ -72,8 +72,11 @@ defmodule BezgelorWorld.Cinematic.OpeningDoorsRescue do
   end
 
   defp fires(scene) do
-    # Fire Hazard decals behind the actors on the Core Control floor.
-    Enum.reduce([{5.0, -152.117, -213.0}, {-3.0, -152.117, -202.0}], scene, fn at, scene ->
+    # Fire Hazard decals behind the actors on the Core Control floor, some 30 m from the camera: measured with this
+    # camera on both recordings (E7QR8vuJqHA 20:05, LovOx8tUx18 14:14). The fourth, on the left, is one of the lab's.
+    places = [{22.0, -152.117, -203.0}, {14.4, -152.117, -199.7}, {1.5, -152.117, -194.0}]
+
+    Enum.reduce(places, scene, fn at, scene ->
       add_actor(scene, actor(48_922, 0x2, nil, at), [
         visual_effect(24_127, 0, remove_on_camera_end: true)
       ])

@@ -15,7 +15,7 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.{Instances, TestClient}
   alias BezgelorWorld.Matching.{Core, Manager}
   alias BezgelorWorld.Zone.Instance
@@ -238,6 +238,24 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
     assert %{matches: [%{status: :in_progress, instance: ^key, members: members}]} = Manager.snapshot()
     assert Enum.sort(Map.keys(members)) == Enum.sort(ids)
     assert Manager.snapshot().entries == []
+
+    # Alpha presses Vote Disband. On the server's own clock (below zero) the vote starts for all four ...
+    a = TestClient.send_packet(a, :client_matching_match_initiate_vote_to_surrender, <<>>)
+    {a, _} = TestClient.expect(a, :server_matching_match_vote_surrender_begin, 15_000)
+    {b, _} = TestClient.expect(b, :server_matching_match_vote_surrender_begin, 15_000)
+    {c, _} = TestClient.expect(c, :server_matching_match_vote_surrender_begin, 15_000)
+    {d, _} = TestClient.expect(d, :server_matching_match_vote_surrender_begin, 15_000)
+    # ... two of the four refuse and it fails ...
+    b = TestClient.send_packet(b, :client_matching_match_cast_vote_surrender, bit(0))
+    c = TestClient.send_packet(c, :client_matching_match_cast_vote_surrender, bit(0))
+    {a, _} = TestClient.expect(a, :server_matching_match_vote_surrender_failed, 15_000)
+    # ... and Alpha's next press is refused with what is left of the five minutes.
+    a = TestClient.send_packet(a, :client_matching_match_initiate_vote_to_surrender, <<>>)
+    {a, refusal} = TestClient.expect(a, :server_matching_match_operation_result, 15_000)
+    {:ok, code, reader} = PacketReader.read_bits(PacketReader.new(refusal), 6)
+    {:ok, wait, _} = PacketReader.read_bits(reader, 32)
+    assert BezgelorWorld.Matching.Result.name(code) == :personal_surrender_cooldown
+    assert wait in 290_000..300_000
 
     # The expedition's event takes all four; the first objective is completed (Captain Weir talked to).
     {a, _} = TestClient.expect(a, :server_public_event_start, 15_000)

@@ -49,6 +49,9 @@ defmodule BezgelorWorld.TestClient do
   `record: path` writes the session to `path` as JSON lines (`BezgelorWorld.WireRecording`,
   replayed by `BezgelorWorld.WireReplay`), with `scenario:` as the header's description.
   Nothing is recorded without it.
+
+  `oracle: false` checks no packet with the client oracle, the ServerHello neither: on a busy machine
+  its answer can take longer than the server waits for a client to log in (15 s).
   """
   @spec connect(non_neg_integer(), keyword()) :: t()
   def connect(port, opts \\ []) do
@@ -63,7 +66,7 @@ defmodule BezgelorWorld.TestClient do
     client = %__MODULE__{
       socket: socket,
       crypt: PacketCrypt.new(PacketCrypt.key_from_auth_build()),
-      oracle?: ClientOracle.available?(),
+      oracle?: Keyword.get(opts, :oracle, true) and ClientOracle.available?(),
       recorder: recorder
     }
 
@@ -160,6 +163,18 @@ defmodule BezgelorWorld.TestClient do
 
   @doc "Drop what's in the inbox."
   def clear(client), do: %{client | inbox: []}
+
+  @doc "Whether the server closes the connection within `ms`. What it still sends is read away, unchecked."
+  @spec closed_by_server?(t(), non_neg_integer()) :: boolean()
+  def closed_by_server?(client, ms \\ 10_000),
+    do: closed_until?(client.socket, System.monotonic_time(:millisecond) + ms)
+
+  defp closed_until?(socket, deadline) do
+    case :gen_tcp.recv(socket, 0, max(deadline - System.monotonic_time(:millisecond), 0)) do
+      {:ok, _data} -> closed_until?(socket, deadline)
+      {:error, reason} -> reason != :timeout
+    end
+  end
 
   @doc "Close the connection (and the recording, if any: the client closed it)."
   def close(client) do

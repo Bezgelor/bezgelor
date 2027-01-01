@@ -61,6 +61,17 @@ defmodule BezgelorWorld.Zone.ChallengePlainPressTest do
     assert count(zone, guid) == 1
   end
 
+  # ("Collect" sends ClientLootItem naming the unit: `ObjectiveRules.collected_unit?/1`)
+  test "the client's Collect at a Data Beacon counts for Record Time, once", %{zone: zone, beacon: beacon} do
+    guid = join(zone, beside(beacon))
+
+    for _ <- 1..2 do
+      Instance.loot(zone, guid, {:loot_item, beacon.entity.guid})
+      _ = Instance.info(zone)
+      assert count(zone, guid) == 1, "the client's Collect did not count"
+    end
+  end
+
   test "running into a Data Beacon counts for Record Time, once", %{zone: zone, beacon: beacon} do
     far = beside(beacon)
     guid = join(zone, far)

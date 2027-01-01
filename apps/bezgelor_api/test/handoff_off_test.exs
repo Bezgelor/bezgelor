@@ -96,7 +96,7 @@ defmodule BezgelorWorld.Handoff.OffTest do
       req_options: [plug: {Watch, self()}]
     )
 
-    refute character_list?(port, account)
+    assert refused?(port, account)
     refute_received {:live_called, _}
 
     # On (the control): the same unknown key goes to live's redeem, which does not know it either.
@@ -106,19 +106,15 @@ defmodule BezgelorWorld.Handoff.OffTest do
       req_options: [plug: {Watch, self()}]
     )
 
-    refute character_list?(port, account)
+    assert refused?(port, account)
     assert_receive {:live_called, "/internal/handoff/v1/redeem"}, 2_000
   end
 
-  defp character_list?(port, account) do
-    client =
-      port
-      |> TestClient.connect()
-      |> TestClient.hello_realm(account.id, :crypto.strong_rand_bytes(16), account.email)
-      |> TestClient.send_packet(:client_character_list, <<>>)
-
-    {client, packets} = TestClient.collect(client, 1_500)
-    TestClient.close(client)
-    Enum.any?(packets, &match?({:server_character_list, _}, &1))
+  # A refused sign-in ends the connection.
+  defp refused?(port, account) do
+    port
+    |> TestClient.connect()
+    |> TestClient.hello_realm(account.id, :crypto.strong_rand_bytes(16), account.email)
+    |> TestClient.closed_by_server?(5_000)
   end
 end

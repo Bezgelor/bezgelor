@@ -9,11 +9,11 @@ defmodule BezgelorWorld.TeleporterStepDestinationsTest do
   alias BezgelorWorld.{Instances, Teleporters}
 
   # Creature2 portal => {world, arrival WorldLocation2}
-  # (World 2173 starts the player on the exit pad, WorldLocation2 51206, since 9b3e2e13f: the pad is disarmed under
-  # a player who arrives on it, where WorldZone 2593's exit location 38712 put it 9.9 m behind the pad.)
+  # (World 2173 starts the player on the pod of its entrance, WorldLocation2 38712, which is its way out too: the pad
+  # is disarmed under a player who arrives on it.)
   @portals %{
-    50_377 => {2173, 51_206},
-    50_402 => {2173, 51_206},
+    50_377 => {2173, 38_712},
+    50_402 => {2173, 38_712},
     50_431 => {2189, 38_927},
     50_439 => {2189, 38_927},
     50_853 => {2352, 39_878},

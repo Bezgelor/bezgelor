@@ -230,6 +230,21 @@ defmodule BezgelorProtocol.Packets.World.PendingAccountItem do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.AccountIdentity
 
+  @doc """
+  One pending row as the client's PendingAccountItem: a stored `account_pending_items` row, or
+  anything with the same fields. The one place a pending row becomes the wire map, shared by
+  every packet that carries one.
+  """
+  @spec from_row(map()) :: map()
+  def from_row(row) do
+    %{
+      transaction_id: row.transaction_id,
+      account_item_id: row.account_item_id,
+      group_id: row.group_id,
+      giftable: row.giftable
+    }
+  end
+
   def write(item, writer) do
     writer
     |> PacketWriter.write_bits(item.group_id, 64)

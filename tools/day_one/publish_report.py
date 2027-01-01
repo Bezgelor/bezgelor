@@ -13,7 +13,7 @@ form in docs/community/test-reports/:
                                        same date, class, mode and commit
                                        replaces its earlier entry)
 
-Blockers are matched to their GitHub issues (jrimmer/bezgelor) by the rules
+Blockers are matched to their GitHub issues (Bezgelor/bezgelor) by the rules
 in ISSUES below; add a rule when a new issue is filed.
 
 Usage:
@@ -33,7 +33,7 @@ import sys
 
 SCHEMA = "bezgelor.day_one.v1"
 HISTORY_SCHEMA = "bezgelor.day_one.history.v1"
-REPO_ISSUES = "https://github.com/jrimmer/bezgelor/issues/"
+REPO_ISSUES = "https://github.com/Bezgelor/bezgelor/issues/"
 
 # Quests whose blockers belong to an issue, whatever the blocker kind.
 QUEST_ISSUES = {

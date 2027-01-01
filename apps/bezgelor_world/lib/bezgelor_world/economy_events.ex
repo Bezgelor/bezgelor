@@ -17,6 +17,7 @@ defmodule BezgelorWorld.EconomyEvents do
   | Reason | Where |
   |---|---|
   | `:loot` | loot pickups and rolls (`Zone.Loot`) |
+  | `:group_kill` | renown paid to a group for a kill (`Zone.GroupRenown`) |
   | `:quest`, `:reward` | quest rewards; script rewards (public events, challenges) |
   | `:vendor_buy`, `:vendor_sell`, `:vendor_buyback`, `:vendor` | vendor (currency; items) |
   | `:repair` | vendor repairs |

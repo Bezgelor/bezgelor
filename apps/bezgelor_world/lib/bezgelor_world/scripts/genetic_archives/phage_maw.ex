@@ -297,8 +297,8 @@ defmodule BezgelorWorld.Scripts.GeneticArchives.PhageMaw do
   def on_timer(name, data, ctx), do: super(name, data, ctx)
 
   defp pick_carrier(ctx) do
-    owner = Context.owner(ctx)
-    players = Enum.filter(Context.players(ctx), &(&1.alive? and &1.guid != (owner && owner.target)))
+    tank = Context.tank(ctx)
+    players = Enum.filter(Context.players(ctx), &(&1.alive? and &1.guid != tank))
     healer = Enum.find(players, &(&1.class in [3, 4]))
 
     cond do

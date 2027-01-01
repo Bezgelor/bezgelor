@@ -106,7 +106,7 @@ defmodule BezgelorWorld.Matching.Match do
       kick: nil,
       disband: nil,
       kick_cooldowns: %{},
-      kick_global_until: 0,
+      kick_global_until: nil,
       disband_cooldowns: %{},
       empty_since: nil,
       # The PvP half (Matching.Pvp), made when the instance is.
@@ -789,6 +789,8 @@ defmodule BezgelorWorld.Matching.Match do
   """
   def initiate_kick(state, cid, target, now) do
     match = Core.match_of(state, cid)
+    own_wait = match && Core.left(match.kick_cooldowns[cid], now)
+    global_wait = match && Core.left(match.kick_global_until, now)
 
     result =
       cond do
@@ -800,8 +802,8 @@ defmodule BezgelorWorld.Matching.Match do
         map_size(match.members) < Rules.kick_min_members() -> {:refuse, :vote_kick_disabled, 0}
         match.kick != nil -> {:refuse, :kick_already_active, 0}
         not match.members[cid].in_instance -> {:refuse, :vote_kick_must_be_on_world, 0}
-        Map.get(match.kick_cooldowns, cid, 0) > now -> {:refuse, :personal_kick_cooldown, match.kick_cooldowns[cid] - now}
-        match.kick_global_until > now -> {:refuse, :global_kick_cooldown, match.kick_global_until - now}
+        own_wait > 0 -> {:refuse, :personal_kick_cooldown, own_wait}
+        global_wait > 0 -> {:refuse, :global_kick_cooldown, global_wait}
         true -> {:ok, match}
       end
 
@@ -888,24 +890,28 @@ defmodule BezgelorWorld.Matching.Match do
        ]}
   end
 
-  @doc "ClientMatchingMatchInitiateVoteToSurrender: a vote to end the run (PvE) - PvP surrender is not built."
+  @doc """
+  ClientMatchingMatchInitiateVoteToSurrender: a vote to end the run (PvE) - PvP surrender is not built.
+  Refusals answer as a kick vote's do: a Result code and the wait left.
+  """
   def initiate_disband(state, cid, now) do
     match = Core.match_of(state, cid)
+    wait = match && Core.left(match.disband_cooldowns[cid], now)
 
     result =
       cond do
-        match == nil -> {:refuse, :not_queued}
-        Rules.pvp?(match.match_type) -> {:refuse, :surrender_permission_denied}
-        match.status != :in_progress -> {:refuse, :surrender_permission_denied}
-        match.disband != nil -> {:refuse, :surrender_already_active}
-        not match.members[cid].in_instance -> {:refuse, :surrender_must_be_on_world}
-        Map.get(match.disband_cooldowns, cid, 0) > now -> {:refuse, :personal_surrender_cooldown}
+        match == nil -> {:refuse, :not_queued, 0}
+        Rules.pvp?(match.match_type) -> {:refuse, :surrender_permission_denied, 0}
+        match.status != :in_progress -> {:refuse, :surrender_permission_denied, 0}
+        match.disband != nil -> {:refuse, :surrender_already_active, 0}
+        not match.members[cid].in_instance -> {:refuse, :surrender_must_be_on_world, 0}
+        wait > 0 -> {:refuse, :personal_surrender_cooldown, wait}
         true -> {:ok, match}
       end
 
     case result do
-      {:refuse, code} ->
-        {state, [{:send, cid, Messages.operation_result(Result.code(code), 0)}]}
+      {:refuse, code, wait} ->
+        {state, [{:send, cid, Messages.operation_result(Result.code(code), wait)}, {:log, :info, "disband vote refused for #{cid}: #{code}"}]}
 
       {:ok, match} ->
         voters = Map.keys(match.members)

@@ -74,6 +74,24 @@ defmodule BezgelorWorld.Zone.StepBarsTest do
     assert out == []
   end
 
+  # Bringing Back the Bounty (GitHub #3907): the Smack, ActionBarShortcutSet 263, from the first step to the last.
+  test "a bar of several steps is sent once and stays from the first to the last" do
+    for quest <- [6182, 6472] do
+      log = fn state, progress ->
+        %{quests: QuestLog.new([%{id: quest, state: state, flags: 2, objectives: progress, reset: nil}])}
+      end
+
+      {bar, [_show]} = StepBars.plan(@guid, log.(1, [0, 0, 0]), near(), free())
+      assert %{quest: ^quest, set: 263, shortcut_set: @slot, creature: 28_108} = bar
+
+      for progress <- [[1, 0, 0], [1, 1, 0]],
+          do: assert({^bar, []} = StepBars.plan(@guid, Map.put(log.(1, progress), :step_bar, bar), near(), free()))
+
+      assert {nil, [_hide]} = StepBars.plan(@guid, Map.put(log.(2, [1, 1, 1]), :step_bar, bar), near(), free())
+      assert {nil, []} = StepBars.plan(@guid, log.(1, [0, 0, 0]), far(), free())
+    end
+  end
+
   test "shown_bar answers the bar button lookup for the step bar's slot only" do
     {bar, _} = StepBars.plan(@guid, info(), near(), free())
     shown = info([1, 0], %{step_bar: bar})

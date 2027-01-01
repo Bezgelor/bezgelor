@@ -81,7 +81,7 @@ defmodule BezgelorWorld.StuckTest do
       ]
 
       {:ok, location, kind, label} =
-        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, terminals: terminals, bind: %{world_id: 1, position: {1.0, 1.0, 1.0}}})
+        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, crypts: [], terminals: terminals, bind: %{world_id: 1, position: {1.0, 1.0, 1.0}}})
 
       assert kind == :resurrection_point
       assert label == "the Holo-Crypt at Transmat 2"
@@ -90,12 +90,12 @@ defmodule BezgelorWorld.StuckTest do
 
       # a Dominion player may use the Dominion terminal (faction 2) too, and it is nearer
       {:ok, _, :resurrection_point, "the Holo-Crypt at Transmat 3"} =
-        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @dominion, terminals: terminals})
+        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @dominion, crypts: [], terminals: terminals})
     end
 
     test "no terminal in the world: the bind point" do
       bind = %{world_id: @open_world, zone_id: 5, position: {7.0, 8.0, 9.0}, rotation: {0.0, 0.0, 0.0}}
-      {:ok, location, :bind_point, "your bind point"} = Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, terminals: [], bind: bind})
+      {:ok, location, :bind_point, "your bind point"} = Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, crypts: [], terminals: [], bind: bind})
       assert location.position == {7.0, 8.0, 9.0}
     end
 
@@ -107,14 +107,14 @@ defmodule BezgelorWorld.StuckTest do
       ]
 
       {:ok, location, :zone_entry, "the entry of this zone"} =
-        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, terminals: [], starts: starts, bind: nil})
+        Stuck.destination(%{world_id: @open_world, position: @here, faction_id: @exile, crypts: [], terminals: [], starts: starts, bind: nil})
 
       assert location.position == {120.0, 10.0, 100.0}
     end
 
     test "nothing in the world at all: the faction's starting zone" do
       {:ok, location, :faction_start, _} =
-        Stuck.destination(%{world_id: 424_242, position: @here, faction_id: @dominion, terminals: [], starts: [], bind: nil})
+        Stuck.destination(%{world_id: 424_242, position: @here, faction_id: @dominion, crypts: [], terminals: [], starts: [], bind: nil})
 
       assert location.world_id == BezgelorCore.Zone.default_spawn(@dominion).world_id
     end

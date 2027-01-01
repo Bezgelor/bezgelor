@@ -7,6 +7,8 @@ creature ("You've recovered a Soul Stone from Gloomstone's pile of rubble"), and
 table saying what drops it. This tool names the dropping creature for every such quest, all levels,
 from the best source available:
 
+  * `reference` (`NAMED_DROPPERS`) - an item listed there drops from the creature written there, with its basis, and no
+    other source is asked: its item page maps only to an "Invisible Loot Unit", and the archive names the creature as well.
   * `attested` - an archived Jabbithole NPC page's drop list holds the item. The page is mapped to a
     Creature2 id by the ground-truth pass (`tools/ground_truth/build_facts.py`, its name+zone matcher);
     `ground_truth/jabbithole_drops.json` is that result, keyed by Creature2 id, and is read here.
@@ -191,6 +193,15 @@ KNOWN_UNPLACED = {
 }
 
 
+# Items whose archived item page maps only to an "Invisible Loot Unit", which stands for the loot of another creature,
+# where the archive names that creature as well: item -> ([Creature2 ids], basis). (61397, the dropper of the Eldan
+# Leadership Talismans 41239 and 41240, stays: the archive names no other for them.)
+NAMED_DROPPERS = {
+    42284: ([52295], 'Datacube https://datacube.nexus/#/creatures/22134 (the Jabbithole archive), Elyona the Mad: 6,355 of '
+                     'them from her; its item page heart-of-elyona-the-mad-42284 maps only to the Invisible Loot Unit 42806'),
+}
+
+
 QUEST_NPC_DESCRIPTION = re.compile(r'Quest (Giver|Receiver)')
 
 
@@ -231,6 +242,12 @@ def build(texts=None, spawned=None):
 
     entries, unplaced = [], []
     for quest_id, item_id in starters:
+        if item_id in NAMED_DROPPERS:
+            creature_ids, basis = NAMED_DROPPERS[item_id]
+            entries.append({'quest_id': quest_id, 'item_id': item_id, 'creature_ids': creature_ids,
+                            'basis': basis, 'provenance': 'reference'})
+            continue
+
         pages = by_item.get(item_id, [])
         if pages:
             creature_ids = sorted({cid for cid, _slug, _snap in pages})

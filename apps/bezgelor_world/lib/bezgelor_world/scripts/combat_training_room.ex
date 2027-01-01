@@ -83,6 +83,13 @@ defmodule BezgelorWorld.Scripts.CombatTrainingRoom do
     end
   end
 
+  @doc "Build the room's quest table now, not at the first visit."
+  @spec warm() :: :ok
+  def warm do
+    quests()
+    :ok
+  end
+
   defp objective_in_room?(0), do: false
 
   defp objective_in_room?(id) do
