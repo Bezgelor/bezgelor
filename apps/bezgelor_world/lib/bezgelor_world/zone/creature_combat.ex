@@ -79,7 +79,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   alias BezgelorCore.AI
   alias BezgelorData.{CreatureAbilities, Store}
-  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, Teleport}
+  alias BezgelorProtocol.{Connection, CreatureMovement, PacketWriter, StandingSpells, Teleport}
   alias BezgelorData.Tradeskills
   alias BezgelorWorld.{Bank, BindPoint, CreatureViewers, Faction, Sight, Taxi}
   alias BezgelorWorld.Loot.Profile
@@ -195,13 +195,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   combat or aggro. Nor does a unit that stays still, nor a player's pet or
   companion, which fights through `pet_tick/5` (`still?/1`), nor one its script
   flags `never_fights` (`{:set_flags, ...}`), nor the unit a ground cast placed
-  at its point (`Spell.FieldUnit`). A hit can still take health from a unit that
-  is no combatant.
+  at its point (`Spell.FieldUnit`), nor a frozen animal in its ice (`in_ice?/1`).
+  A hit can still take health from a unit that is no combatant.
   """
   @spec combatant?(map()) :: boolean()
   def combatant?(%{script_flags: %{never_fights: true}}), do: false
   def combatant?(%{spawn_def: %{field_unit: owner}}) when owner != nil, do: false
-  def combatant?(creature_state), do: not (still?(creature_state) or profile(creature_state).object?)
+  def combatant?(creature_state),
+    do: not (in_ice?(creature_state) or still?(creature_state) or profile(creature_state).object?)
+
+  @doc """
+  Is this a frozen animal nobody has thawed in this life (`Zone.Creatures.thaw/2`)? It takes no damage and starts no
+  fight until its ice is gone. Designed (docs/design/designed-values.md, "What the Aurin Frost Melter does").
+  """
+  @spec in_ice?(map()) :: boolean()
+  def in_ice?(%{thawed: true}), do: false
+  def in_ice?(%{entity: %{creature_id: creature_id}}), do: StandingSpells.frozen?(creature_id)
+  def in_ice?(_creature_state), do: false
 
   # A unit on the designed passive list (Zone.SceneProps.passive?/1) or a corpse a quest uses
   # (Zone.SceneProps `:corpse`): it neither starts a fight nor gets up when hit. A scripted

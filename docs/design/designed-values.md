@@ -9959,6 +9959,9 @@ first; everything after them is ours and gives way to any recording of the event
   - `It dies for the player who thawed it alone` — as it runs for them alone; no recording shows a second player — designed. `Its body stays 30 s`, as any other's; it lies
     there for at least 3 s in all three — designed
   - `It turns hostile 0.7 s after the thaw` — read at 3 frames a second, twice — reference. By faction 218, as other foes a script turns — designed
+  - `In its ice an animal takes no damage and starts no fight` (`CreatureCombat.in_ice?/1`; all eight, those of 5367 too) — in the recording one turns
+    hostile only after its thaw, and their faction is friendly to all. Combat challenges that count their species (178, 181) made them
+    fightable (`Faction.kill_target?/1`, GitHub #4903); a thawed one, and the other creatures of those groups, still count — designed
   - `One that attacks is out of its ice for everybody, and in view again of who had thawed it before` — the fight is the zone's, and a foe the player does not
     see would attack them — designed
   - `A foe nobody fights any more goes within 5 s` — or it would stand there hostile and without its ice; it is back in its ice after the respawn time of its rank — designed

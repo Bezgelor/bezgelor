@@ -28,6 +28,10 @@ defmodule BezgelorProtocol.StandingSpells do
   @spec of(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
   def of(creature_id), do: Map.get(@spells, creature_id)
 
+  @doc "Is it one of the frozen animals, created in the ice of Deep Freeze 28262?"
+  @spec frozen?(non_neg_integer()) :: boolean()
+  def frozen?(creature_id), do: match?({28_262, _effect_id}, of(creature_id))
+
   @doc "The cast id of the standing spell on `guid`: a number no ordinary cast reaches."
   @spec cast_id(non_neg_integer()) :: non_neg_integer()
   def cast_id(guid), do: bor(0xF000_0000, band(guid, 0x0FFF_FFFF))

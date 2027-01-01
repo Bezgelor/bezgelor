@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.HeldHazards
   alias BezgelorWorld.Spell.{Auras, CooldownModifier, DiminishingReturns, ForcedAction, PlayerProperties, ThreatControl}
-  alias BezgelorWorld.Zone.CreatureShield
+  alias BezgelorWorld.Zone.{CreatureCombat, CreatureShield}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -339,9 +339,11 @@ defmodule BezgelorWorld.Spell.Unit do
           BezgelorCore.AI.in_combat?(ai),
       # Whether it fights, whatever its script says: not for Prerequisite 28 (Spell.AuraEffects `used_unit_cc?/4`).
       fighting?: BezgelorCore.AI.in_combat?(ai),
-      # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
-      # before it is shown (Spell.Caster `damage_target/6`).
-      invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
+      # A script's `invulnerable` flag, or a frozen animal's ice: spells still take it (an interrupt lands, its thaw),
+      # but their damage is dropped before it is shown (Spell.Caster `damage_target/6`).
+      invulnerable?:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true or
+          CreatureCombat.in_ice?(creature_state),
       # A script's `untargetable` flag: no spell takes it as a target (`attackable?/1`).
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       # An Engineer's bot (`Zone.Pets`).

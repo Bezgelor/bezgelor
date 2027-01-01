@@ -1529,13 +1529,13 @@ defmodule BezgelorWorld.Zone.Creatures do
   Why a creature takes no damage right now, or `nil` when it does: `:creature_dead`, `:evading` (leashed and
   running home: immune, and damage does not pull it back into combat; retail: "you can't keep them on you with
   damage", docs/research/2026-10-11-combat-audit.md) or `:invulnerable` (a script made it so, a boss's shield
-  phase). `damage/5` refuses with the same reasons.
+  phase; or it is a frozen animal in its ice, `CreatureCombat.in_ice?/1`). `damage/5` refuses with the same reasons.
   """
   @spec refusal(map()) :: :creature_dead | :evading | :invulnerable | nil
   def refusal(%{ai: %{state: :dead}}), do: :creature_dead
   def refusal(%{ai: %{state: :evade}}), do: :evading
   def refusal(%{script_flags: %{invulnerable: true}}), do: :invulnerable
-  def refusal(_creature_state), do: nil
+  def refusal(creature_state), do: if(CreatureCombat.in_ice?(creature_state), do: :invulnerable)
 
   defp do_damage(cs, guid, creature_state, attacker_guid, amount, now) do
     # Threat and combat for creatures that fight on their own (fights?/1). A hit is an exchange
