@@ -2749,6 +2749,12 @@ Within each area the most gameplay-relevant entries come first.
   `break_stealth_on_hit/4`. Status: designed (the fight goes on, the cast break
   rule, which damage counts), derived (dataBits02, from the rows and their
   texts), reference (the texts).
+- **Some creatures see through stealth** (GitHub #2265): a creature whose own properties (Creature2OverrideProperties)
+  hold UnitProperty2 109, the client's "Can See Through Stealth" (text 543680), notices a stealthed player as it
+  notices any other, at the same distance. 432 creatures have it, most of them in instances. Status: reference (the
+  property and who has it), derived (the distance is the common one; the tables hold no other). Whether retail
+  creatures without the property noticed a stealthed player who touched them is not known: here they do not.
+  Where: `zone/creature_combat.ex` `sees_stealth?/1`.
 - **An attack from stealth keeps the stealth it broke, for its own effects:**
   stealth ends as the cast starts, before its effects run, so the cast carries
   what it found. Every row of the cast with a caster prerequisite on stealth
