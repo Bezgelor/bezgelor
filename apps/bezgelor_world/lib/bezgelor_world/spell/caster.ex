@@ -7880,7 +7880,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit),
               do: {:quest_advance_step, t.unit.guid, quest_id, index, amount}
 
-        {targets, actions ++ advances, proxies}
+        {targets, actions ++ at_own_delay(advances, effect, spell4), proxies}
 
       # Resurrect: `{:resurrect_request, target, caster, fraction, spell4_id}`
       # for each player it hits (BezgelorWorld.Zone.DeathHooks.rez_request/5).
@@ -8224,6 +8224,19 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp late_cc(effect, _spell4), do: effect
+
+  # Spells whose QuestAdvanceObjective row (0x2A) counts the step at its own delayTime when that is later than the spell's
+  # earliest row; those of any other spell count it with the execution. "Detonate" of Wield the Lightning (43977): the row
+  # is due 2 s after the cast, and in a recording of the live game the step is done 2.3 s after the cast bar ends, when the
+  # drills have blown up (https://www.youtube.com/watch?v=vepsji3-5TI&t=1422).
+  @advances_at_own_delay [43_977]
+
+  defp at_own_delay(advances, effect, %{id: id} = spell4) when id in @advances_at_own_delay do
+    late = (Map.get(effect, :delayTime) || 0) - effect_delay(spell4)
+    for {_, guid, _, _, _} = advance <- advances, do: {:impact, max(late, 0), guid, [advance], nil}
+  end
+
+  defp at_own_delay(advances, _effect, _spell4), do: advances
 
   # A player's Disguise (31) with a delayTime later than the spell's earliest row is put on that much later, as a timed
   # hit lands (`{:impact, ms, unit, actions}`): the server sends the look itself (`Zone.DisguiseAuras`), so the client's

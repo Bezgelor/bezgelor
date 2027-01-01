@@ -31,22 +31,11 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
   ]
 
   describe "the quest in its zone" do
-    setup do
-      zone =
-        start_zone(
-          world_id: @farside,
-          instance_id: 916_900 + System.unique_integer([:positive]),
-          scripts: nil,
-          load_timeout: 60_000
-        )
-
-      drills = creatures_of(zone, @drill, @base, 90.0)
-      assert length(drills) == 6
-      %{zone: zone, drills: drills}
-    end
+    setup :farside
 
     @tag timeout: 120_000
-    test "both sides plant the six bombs, detonate them with the quest's ability and hand in by call", c do
+    test "both sides plant the six bombs, detonate them with the quest's ability and hand in by call",
+         c do
       players = for side <- @sides, do: join(c.zone, side, :before)
 
       for p <- players do
@@ -74,13 +63,20 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
         assert buttons(c.zone, p) == [{@detonate, p.step}]
       end
 
+      # Each client was told once, with the sixth bomb.
+      assert shortcuts(c.zone, players) == for(p <- players, do: {@detonate, 2, p.step, 1})
+
       for p <- players, do: detonate(c.zone, p)
 
       for p <- players do
         assert eventually(fn -> state(p) == @achieved end, 8_000), inspect(quest(p))
         assert objectives(p) == [6, 1]
         assert buttons(c.zone, p) == []
+      end
 
+      assert shortcuts(c.zone, players) == for(p <- players, do: {@detonate, 2, p.step, 0})
+
+      for p <- players do
         Instance.quest_complete(c.zone, p.guid, p.quest, 0, true)
         assert eventually(fn -> state(p) == @completed end, 5_000), inspect(quest(p))
       end
@@ -91,15 +87,16 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     test "the step is done two seconds after the two-second cast, from anywhere", c do
       # On the way out of Crescent Heights, 400 m from the drills: the spell has no range and asks for no place.
       p = join(c.zone, hd(@sides), [6, 0], {3410.0, -640.0, -6108.0})
-      assert_shortcut(p.step, true)
+      assert on_entry(c.zone, p) == [{@detonate, 2, p.step, 1}]
       pressed = System.monotonic_time(:millisecond)
       detonate(c.zone, p)
       assert eventually(fn -> objectives(p) == [6, 1] end, 8_000), inspect(quest(p))
+      # (the recording: T at 23:40.6, the line goes at 23:45.0)
       assert_in_delta System.monotonic_time(:millisecond) - pressed, 4_000, 600
-      assert_shortcut(p.step, false)
     end
 
-    test "one player's press does nothing for another, and a press with a bomb missing does nothing", c do
+    test "one player's press does nothing for another, and a press with a bomb missing does nothing",
+         c do
       [side, _] = @sides
       p = join(c.zone, side, [6, 0])
       friend = join(c.zone, side, [6, 0])
@@ -116,22 +113,25 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
       assert eventually(fn -> objectives(friend) == [6, 1] end, 8_000), inspect(quest(friend))
     end
 
-    test "a player who signs out between the last bomb and the press has the ability when they are back", c do
-      p = join(c.zone, hd(@sides), [6, 0])
-      assert_shortcut(p.step, true)
+    test "a player who signs out between the last bomb and the press has the ability when they are back",
+         c do
+      p = join(c.zone, hd(@sides), [5, 0])
+      # (the save has five bombs and no record of which: any drill is the sixth)
+      plant(c.zone, p, hd(c.drills), 6)
+      assert buttons(c.zone, p) == [{@detonate, p.step}]
       Instance.leave(c.zone, p.guid)
-      collect_packets(200)
       p = %{p | guid: come(c.zone, p)}
-      assert_shortcut(p.step, true)
+      assert on_entry(c.zone, p) == [{@detonate, 2, p.step, 1}]
       detonate(c.zone, p)
       assert eventually(fn -> state(p) == @achieved end, 8_000), inspect(quest(p))
     end
 
-    test "given up and taken again, the quest starts with six drills to plant and no ability", c do
+    test "given up and taken again, the quest starts with six drills to plant and no ability",
+         c do
       p = join(c.zone, hd(@sides), [6, 0])
       assert buttons(c.zone, p) == [{@detonate, p.step}]
       Instance.quest_abandon(c.zone, p.guid, p.quest)
-      assert_shortcut(p.step, false)
+      assert eventually(fn -> shortcuts(c.zone, [p]) == [{@detonate, 2, p.step, 0}] end, 5_000)
       MemoryStore.save_quest(p.id, done(hd(@sides).before))
       Instance.leave(c.zone, p.guid)
       p = %{p | guid: come(c.zone, p)}
@@ -178,16 +178,30 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
 
   # -- helpers ---------------------------------------------------------------------------
 
+  defp farside(_context) do
+    zone =
+      start_zone(
+        world_id: @farside,
+        instance_id: 916_900 + System.unique_integer([:positive]),
+        scripts: nil,
+        load_timeout: 60_000
+      )
+
+    drills = creatures_of(zone, @drill, @base, 90.0)
+    assert length(drills) == 6
+    %{zone: zone, drills: drills}
+  end
+
   # A player with the quest at `progress`, or one who has done the quest before it (`:before`).
   defp join(zone, side, progress, at \\ @base) do
     id = 79_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
-    MemoryStore.save_quest(
-      id,
-      if(progress == :before, do: done(side.before), else: entry(side.quest, progress))
-    )
+    case progress do
+      :before -> MemoryStore.save_quest(id, done(side.before))
+      progress -> MemoryStore.save_quest(id, entry(side.quest, progress))
+    end
 
     p = Map.merge(side, %{id: id, at: at})
     Map.put(p, :guid, come(zone, p))
@@ -206,7 +220,9 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     do: %{id: quest, state: state, flags: 2, objectives: objectives, reset: nil}
 
   defp done(quest), do: %{entry(quest, [1], @completed) | flags: 0}
-  defp log(quest, objectives, state \\ @accepted), do: QuestLog.new([entry(quest, objectives, state)])
+
+  defp log(quest, objectives, state \\ @accepted),
+    do: QuestLog.new([entry(quest, objectives, state)])
 
   defp quest(p), do: get_in(MemoryStore.dump(p.id), [:quests, p.quest]) || %{}
   defp state(p), do: quest(p)[:state]
@@ -215,6 +231,14 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
   defp beside(zone, p, drill) do
     {x, y, z} = drill.entity.position
     Instance.player_moved(zone, p.guid, {x + 2.5, y, z}, nil)
+  end
+
+  # The player's bomb goes on `drill`, the `n`th of them.
+  defp plant(zone, p, drill, n) do
+    beside(zone, p, drill)
+    assert_offered(zone, p.guid, drill)
+    Instance.activate_unit(zone, p.guid, drill.entity.guid, :cast, n)
+    assert eventually(fn -> objectives(p) == [n, 0] end, 6_000), inspect({n, quest(p)})
   end
 
   # What the zone holds to be on the player's tracker.
@@ -231,13 +255,24 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     })
   end
 
-  # ServerQuestSpellShortcut: Detonate comes to (true), or leaves (false), the line of objective `step`.
-  defp assert_shortcut(step, add?) do
-    data = await_packet(:server_quest_spell_shortcut, 6_000)
-    {:ok, spell, r} = PacketReader.read_bits(PacketReader.new(data), 18)
-    {:ok, reason, r} = PacketReader.read_bits(r, 3)
-    {:ok, source, r} = PacketReader.read_bits(r, 32)
-    {:ok, add, _} = PacketReader.read_bits(r, 1)
-    assert {spell, reason, source, add == 1} == {@detonate, 2, step, add?}
+  # The ServerQuestSpellShortcuts the players' clients were sent since the test last looked, as `{spell, reason (2: on the
+  # objective), objective, 1 added or 0 taken}`, and those a client gets as it enters the world.
+  defp shortcuts(zone, players),
+    do: players |> Enum.flat_map(&packets_so_far(zone, &1.guid)) |> read_shortcuts()
+
+  defp on_entry(zone, p) do
+    {:ok, %{unit: player}} = Instance.command_snapshot(zone, p.guid)
+    player.quests |> Abilities.entry_packets() |> read_shortcuts()
+  end
+
+  defp read_shortcuts(packets) do
+    for {:server_quest_spell_shortcut, data} <- packets do
+      {:ok, spell, r} = PacketReader.read_bits(PacketReader.new(data), 18)
+      {:ok, reason, r} = PacketReader.read_bits(r, 3)
+      {:ok, source, r} = PacketReader.read_bits(r, 32)
+      {:ok, add, _} = PacketReader.read_bits(r, 1)
+      {spell, reason, source, add}
+    end
+    |> Enum.sort()
   end
 end

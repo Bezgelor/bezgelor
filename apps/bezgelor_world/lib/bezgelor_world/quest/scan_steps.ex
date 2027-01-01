@@ -189,7 +189,13 @@ defmodule BezgelorWorld.Quest.ScanSteps do
 
   defp taken_quests(_id), do: []
 
-  # The checklist bits a prerequisite reads, through the prerequisites it refers to: `{comparison, step}`.
+  @doc """
+  The checklist bits of its own unit that prerequisite `id` reads, through the prerequisites it refers to:
+  `{comparison, step}`, comparison 1 (Equal) for a bit that is set and 2 (NotEqual) for one that is clear.
+  """
+  @spec checklist_bits(term()) :: [{non_neg_integer(), step()}]
+  def checklist_bits(id), do: bits(id, @max_depth)
+
   defp bits(id, depth) when is_integer(id) and id > 0 and depth > 0 do
     case Store.get_prerequisite(id) do
       {:ok, row} ->

@@ -9804,6 +9804,19 @@ first; everything after them is ours and gives way to any recording of the event
   (`sync_quest_abilities`), `handler/quest_handler.ex` `CastObjectiveAbility`.
   Status: designed, client check pending (is the button drawn, does the key
   cast?).
+- **Quest abilities for a step whose units are used up (2027-01-01, issue 923, report 5075).** "Detonate the elect-bombs on
+  Power Drills" (Wield the Lightning, Exile 6169 objective 15591, Dominion 6501 objective 15616) is an ActivateEntity with
+  no `data`, and its TargetGroup names the six Power Drills 44567 that the step before it has the player plant. A planted
+  drill is closed to the player (Creature2 `prerequisiteIdAnimState` 19348 asks for the drill's own checklist bit to be
+  clear), so nothing was left to do the step with. The rule (derived, `Quest.Abilities.units_used_up?/3`): such a step,
+  when every unit of its TargetGroup is closed by its own bit of an earlier step of the quest, and exactly one spell no item
+  casts has a QuestAdvanceObjective row for it, has that spell on the tracker. It reaches these two steps and no other:
+  Spell4 43977 "Detonate". That the live game had it there is reference
+  (https://www.youtube.com/watch?v=vepsji3-5TI&t=1416). The steps of the same shape with a unit to press or come up to, or
+  a place to go to, keep what does them (7924, 7999, 7652, 6619, 5920, 9686). Status: derived.
+  - The step is done 2 s after the cast ends, the `delayTime` of the spell's own row (43977 in `@advances_at_own_delay` of
+    `Spell.Caster`): reference, the recording has 2.3 s. The other 48 spells with a QuestAdvanceObjective row later than their
+    first row count the step with the execution, as before; whether they wait in the live game was not looked at.
 - **Quest abilities whose cast group holds the step's units (2026-12-22, issue 2486, reports 2978 and 3239).**
   `tools/quest_zone_abilities.py`'s eleventh rule (derived): a tooltip-bearing Spell4 granted by no table, with the
   quest's tag anywhere in its description, whose cast group holds every creature of the TargetGroup an
