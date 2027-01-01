@@ -170,6 +170,14 @@ defmodule BezgelorWorld.Quest.Abilities do
   # The vind's Sense and Dig (Sylvan Test of Spirit 7023): a recording has none (L5Cy1bhWilY 1:08 to 2:36).
   @on_the_forms_bar [36_715, 38_040]
 
+  # A spell that shows the way of a step and does not do it. Scent of Blood (3167, Deradune; GitHub #1436): "Follow
+  # the Scent Trail ..." (QuestObjective 4145 to the Coarsehair Corpse, 9033 to the Pumera Corpses, 18864 to the
+  # den). Spell4 7666 "q3167 - View Scent Trail - Deradune" ("Searching for Scent Trail", 2 s, a RavelSignal to
+  # retail's script) is granted by no table; its cast sends the Scent Trail to the step's goal
+  # (`BezgelorWorld.Scripts.ScentOfBlood`), and the step is done as before. Designed,
+  # docs/design/designed-values.md, "Scent of Blood's trail".
+  @designed_guides %{4_145 => 7_666, 9_033 => 7_666, 18_864 => 7_666}
+
   # Quest2's objective columns.
   @quest_objective_keys [
     :objective0,
@@ -512,7 +520,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp objective_spell(%{id: id}),
     do:
       Map.get(@designed_casts, id) || Map.get(@tracking_devices, id) || Map.get(@revealing, id) || Map.get(@climbing, id) ||
-        Map.get(@blasters, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
+        Map.get(@blasters, id) || Map.get(@designed_guides, id) || ZoneAbilities.spell_for(id) || FlankTanks.call_spell(id)
 
   @doc "Whether the player may cast quest spell `spell4_id` now."
   @spec allowed?(QuestLog.t(), non_neg_integer()) :: boolean()

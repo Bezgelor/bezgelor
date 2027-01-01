@@ -12301,6 +12301,16 @@ first; everything after them is ours and gives way to any recording of the event
   cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for report 2805's spot)
   while the quest is accepted does the step (`scripts/overnight_delivery.ex`). Status: designed, not checked in a
   client.
+- **Scent of Blood's trail** (2026-12-22, GitHub #1436). "Follow the Scent Trail" (Quest2 3167, Deradune,
+  QuestObjectives 4145, 9033 and 18864) had no trail. Basis (client): Creature2 10597 "Scent Trail" ("q3167 - Waypoint
+  Runner - Deradune", the model of Sylvan Test of Spirit's trails, seen only by players on the quest) has no spawn;
+  Spell4 7666 "q3167 - View Scent Trail - Deradune" ("Searching for Scent Trail", 2 s cast, 6.6 s cooldown) is a
+  RavelSignal for retail's script and no table grants it. Ours: 7666 is the quest ability of the three steps
+  (`Quest.Abilities`, `@designed_guides`), its cast puts the runner where the player stands, for that player only, and
+  the runner goes in a straight line at its own run speed to the step's marker (WorldLocation2 7326, 7327, 6907) and is
+  gone after 20 s, the time of Sylvan Test of Spirit's trails (Spell4Effects 77273). A new cast replaces the trail. The
+  steps are done as before, by the corpses and by coming to the den. Where: `scripts/scent_of_blood.ex`. Status:
+  designed, not checked in a client.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature
