@@ -1535,7 +1535,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
             quest =
               %{quest | objectives: Enum.map(quest.objectives, fn _ -> 0 end)}
-              |> Map.delete(:used_units)
+              |> Map.drop([:checklist, :used_units])
 
             # A quest a communicator call delivers goes back to Mentioned, so
             # it can be accepted again from the call (NexusForever QuestAbandon); not one of a live

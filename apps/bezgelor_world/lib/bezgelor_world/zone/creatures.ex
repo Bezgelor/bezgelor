@@ -388,7 +388,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
         # Captured units on a world prop the capture didn't bind them to (BezgelorWorld.PropBindings).
         defs = BezgelorWorld.PropBindings.apply(defs ++ occupants, world_id)
-        scenery = checklist_scenery(defs, world_id) ++ fires(defs)
+        scenery = checklist_scenery(defs, world_id) ++ fires(defs) ++ BezgelorWorld.Quest.RiggedDrills.spawn_defs(defs)
         # A rare or a quest boss the data holds in several places is one unit (Zone.SingleUnits).
         {:ok, SingleUnits.one_each(defs ++ scenery, world_id), designed ++ occupants ++ scenery}
 

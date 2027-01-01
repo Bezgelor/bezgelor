@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
 
   import BezgelorWorld.ClientGate, only: [assert_offered: 3, refute_offered: 3]
 
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog, StepUnits}
   alias BezgelorWorld.Spell.Unit
 
@@ -140,11 +140,9 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
       assert buttons(c.zone, p) == [{@detonate, p.step}]
       Instance.quest_abandon(c.zone, p.guid, p.quest)
       assert eventually(fn -> shortcuts(c.zone, [p]) == [{@detonate, 2, p.step, 0}] end, 5_000)
-      MemoryStore.save_quest(p.id, done(hd(@sides).before))
-      Instance.leave(c.zone, p.guid)
-      p = %{p | guid: come(c.zone, p)}
       Instance.quest_accept(c.zone, p.guid, p.quest)
-      assert eventually(fn -> objectives(p) == [0, 0] end, 5_000), inspect(quest(p))
+      assert eventually(fn -> state(p) == @accepted end, 5_000), inspect(quest(p))
+      assert objectives(p) == [0, 0]
       assert buttons(c.zone, p) == []
       for drill <- c.drills, do: assert_offered(c.zone, p.guid, drill)
     end
@@ -228,14 +226,14 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     test "the client is sent the bomb as it is planted, and one who has done the quest the burnt drills alone",
          c do
       p = join(c.zone, hd(@sides), [0, 0])
-      assert created(c.zone, p) == %{bombs: [], burnt: []}
+      assert on_arrival(c.zone, p) == %{bombs: [], burnt: []}
       planted = %{bombs: [index(hd(c.drills))], burnt: []}
       plant(c.zone, p, hd(c.drills), 1)
       assert eventually(fn -> seen(c.zone, p) == planted end, 3_000)
       assert created(c.zone, p) == planted
 
       done = join(c.zone, hd(@sides), :done)
-      assert created(c.zone, done) == %{bombs: [], burnt: Enum.to_list(0..5)}
+      assert on_arrival(c.zone, done) == %{bombs: [], burnt: Enum.to_list(0..5)}
       assert seen(c.zone, done) == %{bombs: [], burnt: Enum.to_list(0..5)}
     end
 
@@ -351,11 +349,12 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
 
+    if progress, do: MemoryStore.save_quest(id, done(side.before))
+
     case progress do
-      nil -> :ok
-      :before -> MemoryStore.save_quest(id, done(side.before))
       :done -> MemoryStore.save_quest(id, %{entry(side.quest, [6, 1], @completed) | flags: 0})
-      progress -> MemoryStore.save_quest(id, entry(side.quest, progress))
+      [_, _] -> MemoryStore.save_quest(id, entry(side.quest, progress))
+      _ -> :ok
     end
 
     p = Map.merge(side, %{id: id, at: at})
@@ -406,12 +405,17 @@ defmodule BezgelorWorld.Quest.WieldTheLightningTest do
     drill_indices(zone, &(&1.entity.guid not in hidden))
   end
 
-  # The same of the units the player's client was sent since the test last looked.
-  defp created(zone, p) do
-    guids =
-      for {:server_entity_create, <<guid::little-32, _::binary>>} <- packets_so_far(zone, p.guid),
-          do: guid
+  # The same of the units the player's client is sent: since the test last looked, and as it enters the world.
+  defp created(zone, p), do: zone |> packets_so_far(p.guid) |> read_created(zone)
 
+  defp on_arrival({world, instance} = zone, p) do
+    pid = GenServer.whereis(Instance.via_tuple(world, instance))
+    {packets, _session} = CreatureView.enter_world(%{entity_guid: p.guid}, pid, p.at)
+    read_created(packets, zone)
+  end
+
+  defp read_created(packets, zone) do
+    guids = for {:server_entity_create, <<guid::little-32, _::binary>>} <- packets, do: guid
     drill_indices(zone, &(&1.entity.guid in guids))
   end
 

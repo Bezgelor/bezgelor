@@ -50,6 +50,7 @@ defmodule BezgelorWorld.Zone.SpawnDefsHotLoadTest do
   test "a change to a module the build reads gives a new generation", %{tmp_dir: dir} do
     for module <- [
           BezgelorWorld.Quest.BurnedUnits,
+          BezgelorWorld.Quest.RiggedDrills,
           BezgelorWorld.Quest.Relations,
           BezgelorData.Names,
           BezgelorData.SingleUnits,

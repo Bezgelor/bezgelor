@@ -371,6 +371,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@delay_is_first_tick",
          "ids": [60755], "issue": "#2911",
          "reason": "Attrition's counter 60755 (delayTime and tickTime 60 s) lands with its cast, so its delay is the wait for its first tick: the tooltip gives the buff after 60 s of combat, and the AMP starts the counter only while it is not on (Prerequisite 31395)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@advances_at_own_delay",
+         "ids": [43977], "issue": "#923",
+         "reason": "Detonate (43977, Wield the Lightning 6169 and 6501): its QuestAdvanceObjective rows are due 2 s after its first row, and a recording of the live game has the step done 2.3 s after the cast bar ends. The other 48 spells with such a row count the step with the cast, as before; a rule for all of them would remove the entry."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@lands_with_the_first",
          "ids": [75924, 46801, 46802, 86857, 52952, 39998], "issue": "#1783",
          "reason": "Area spells whose Damage row has a delayTime 1.25 to 3.5 s after the spell's first row keep landing with it. The server chooses an area row's targets when the spell goes off, so a target that has walked out would be hit: the first four hit during or after a throw the server does not make, the last two are Soldier tools."}

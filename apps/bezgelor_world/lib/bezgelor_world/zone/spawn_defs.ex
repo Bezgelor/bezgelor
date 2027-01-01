@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Zone.SpawnDefs do
     BezgelorWorld.Quest.BurnedUnits,
     BezgelorWorld.Quest.ChecklistIndex,
     BezgelorWorld.Quest.Decontamination,
+    BezgelorWorld.Quest.RiggedDrills,
     BezgelorWorld.Lore.DatacubeSpawns,
     BezgelorWorld.DesignedSpawns,
     BezgelorWorld.PropBindings,

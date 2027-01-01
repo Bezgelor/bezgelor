@@ -1739,6 +1739,17 @@
    ],
    "special_cases": [
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/rigged_drills.ex",
+     "match": "@arms",
+     "ids": [
+      44567,
+      54651,
+      54665
+     ],
+     "issue": "#923",
+     "reason": "The Power Drills of Wield the Lightning (6169, 6501): the client's Creature2 has the bomb on a planted drill (54651) and the burnt drill (54665) as units of their own with visibility gates on the quest, and no capture or table has their places. The bomb lies on the arm of the map prop the drill stands on, which the server does not know, so the six places are written here."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/burned_units.ex",
      "match": "@fires",
      "ids": [
