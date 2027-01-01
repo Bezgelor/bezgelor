@@ -1741,6 +1741,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         listed_approach_unit?(creature_id)
 
   @doc """
+  Is `objective` a step that sends the player to several people of one Creature2 by talking to each: a
+  TalkTo step the player sees, with a creature of its own and a count above 1 ("Fire Protostar Employees",
+  8933 of You're Fired! 5836; "Fire Protostar Taste Technicians", 14009 of Noncompensation 7805)? The
+  client marks people by their Creature2, so all of them keep the talk marker until the step is done; one
+  who has counted leaves the player's view instead (`Zone.Instance`, `dismissed_unit_spent/3`).
+  """
+  @spec dismisses?(map()) :: boolean()
+  def dismisses?(%{type: @talk_to, data: creature_id, count: count} = objective),
+    do:
+      is_integer(creature_id) and creature_id > 0 and count > 1 and
+        not BezgelorWorld.Quest.Info.hidden?(objective)
+
+  def dismisses?(_objective), do: false
+
+  @doc """
   Is `creature_id` a unit that coming up to it picks up: one of an `inert_step?/1` that says to gather or
   collect it (the Will o' Whims of Terror in the Sky 9686, 9687)? It goes from that player's view when it
   has counted, as a Whimfiber the player jumps through does (`Zone.Instance`, `passed_unit_spent/5`).

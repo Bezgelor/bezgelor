@@ -3382,6 +3382,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  Has the unit `unit_key` counted, for one of the player's quests, for a step that sends them to several
+  people of its Creature2 (`ObjectiveRules.dismisses?/1`)?
+  """
+  @spec dismissed?(map(), term()) :: boolean()
+  def dismissed?(info, unit_key) do
+    Enum.any?(QuestLog.active(log(info)), fn quest ->
+      with {:ok, info_q} <- Info.get(quest.id) do
+        Enum.any?(
+          info_q.objectives,
+          &(ObjectiveRules.dismisses?(&1) and QuestLog.unit_used?(quest, &1.id, unit_key))
+        )
+      else
+        _ -> false
+      end
+    end)
+  end
+
+  @doc """
   Has the unit `unit_key` a live record in any quest of the player's log (`quest.used_units`), or is it the unit of a
   step's own place whose step is done (`StepPlaces.done?/2`: a journal of "A Rose Forgotten", also for who joined its
   wave defence without reading it)?

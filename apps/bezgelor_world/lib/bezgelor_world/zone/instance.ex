@@ -3023,7 +3023,8 @@ defmodule BezgelorWorld.Zone.Instance do
      |> ScriptHooks.unit_used(guid, :interact, unit_id, &script_effect/2)
      |> path_unit(guid, unit_id)
      |> virtual_item_deposited(guid, unit_id)
-     |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)}
+     |> BezgelorWorld.Zone.Harvest.used(guid, unit_id, &unit_activated/3)
+     |> dismissed_unit_spent(guid, unit_id)}
   end
 
   # A played emote: objectives that name it and the unit it was aimed at (`emote_unit/4`), and
@@ -15640,7 +15641,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # corpse despawn sends) and from the viewers, and the connection keeps it in its
   # hidden set (`{:hide_creature, guid}`) so the view sync does not bring it back.
   # Other players still see it (per player, not global). An NPC credited by talking to
-  # it stays. A script asks for it too (`{:spent, player, unit}`). `refresh_hidden/2`
+  # it stays, unless the step wants several of its kind (`dismissed_unit_spent/3`). A
+  # script asks for it too (`{:spent, player, unit}`). `refresh_hidden/2`
   # shows it again when something can use it once more (a quest taken again, a path
   # mission, a quest it gives) or when its next life begins (`unit_key/3`).
   #
@@ -15831,6 +15833,23 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- Map.get(state.entities, guid),
          true <- BezgelorWorld.Spell.Prerequisite.met?(row.prerequisiteIdAnimState, spell_unit(state, entity, info)) do
       BezgelorWorld.Zone.PlayerChallenges.given(state, guid, challenge, &script_effect/2)
+    else
+      _ -> state
+    end
+  end
+
+  # One of several people of a kind the player was sent to talk to (`ObjectiveRules.dismisses?/1`: the
+  # Protostar Employees of You're Fired!, 5836) has counted: they leave the player's view as a spent unit
+  # does (`hide_spent_unit/4`), after the time a done unit's look has, so the talk is not cut short. A
+  # further talk to one still in view (after a relog) counts nothing and sends them off again. Others
+  # still see them.
+  defp dismissed_unit_spent(state, guid, unit_id) do
+    with %{} = info <- state.player_info[guid],
+         %Entity{} = entity <- state.entities[guid],
+         creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+         {_key, _period} = key <- unit_key(state, unit_id, creature_id),
+         true <- PlayerQuests.dismissed?(info, key) do
+      done_look_later(state, guid, unit_id, @done_look_ms)
     else
       _ -> state
     end

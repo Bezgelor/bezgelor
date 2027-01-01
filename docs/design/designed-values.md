@@ -7885,7 +7885,7 @@ first; everything after them is ours and gives way to any recording of the event
   (5265 counts, in 2014), designed (the same with a count of four; 8 m; a start at 0 without a barrel or through a
   share).
 - **A spent unit stays hidden for that player** (bez-g3x, widened): after an
-  activation (not a conversation) the unit is destroyed in the player's view
+  activation (not a conversation, but see the talk steps below) the unit is destroyed in the player's view
   and the connection keeps it in a hidden set the creature view sync honours,
   only while nothing can use it: no unfinished objective in their log, no open
   path mission target, no quest it gives that they have not taken, no unfinished
@@ -7932,6 +7932,16 @@ first; everything after them is ours and gives way to any recording of the event
   Where: `Spell.Caster` `unit_activated/3`, `zone/instance.ex`
   `hide_spent_unit/4`, `show_gate_changes/5`, `credit_spell_success/4`, `foe?/4`, `protocol/creature_view.ex`. Status:
   designed.
+- **One of several people a talk step sends the player to leaves that player's view once counted** (GitHub #2918,
+  "You're Fired!" 5836, Whitevale). The client marks a person by their Creature2 (activation state, 0x1405fc900; reward
+  icon, 0x140655100), so a Protostar Employee (26286) who had counted for "Fire Protostar Employees" (8933, count 8)
+  looked like the others, and talking to them again gave nothing. The rule: a TalkTo (3) step the player sees, with a
+  creature of its own and a count above 1. Its person goes **2 s** after the talk, as a done unit with a look of its
+  own does, and comes back as any spent unit does. In the client's quests with a title only 8933 and 14009 ("Fire
+  Protostar Taste Technicians", 7805, who have no placement yet) have this shape. Steps for one person are unchanged:
+  that person stays. Basis: ours; no table or capture shows what retail did with an employee who was fired. Where:
+  `quest/objective_rules.ex` `dismisses?/1`, `zone/instance.ex` `dismissed_unit_spent/3`. Test:
+  `zone/fired_employees_leave_test.exs`. Status: designed.
 - **A door is never spent: a unit whose own activate spell moves the player stays in view** (2026-12-15, report 2757
   on 1.2.3, "Portside of Starboard" 5578, Whitevale). The Hull Door of Fortune's Fool (24438, Spell4 38645: Activate and
   Teleport to WorldLocation2 17979) credits "Enter the Fortune's Fool through the hull door" (8232) and was then hidden
