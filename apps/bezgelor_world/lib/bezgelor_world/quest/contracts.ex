@@ -10,12 +10,14 @@ defmodule BezgelorWorld.Quest.Contracts do
   events that do not run here) are refused with a line that says so, since a contract that never moves would only
   take one of the player's few places.
 
+  A PvE contract handed in gives points for the PvE reward track (`track_points/1`).
+
   Not checked: whether the contract is among today's offers, which the client draws by itself.
 
   Designed (docs/design/designed-values.md, Quests).
   """
 
-  alias BezgelorData.Paths
+  alias BezgelorData.{Paths, Store}
   alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Quest.{ContentSteps, Info, Relations}
 
@@ -34,6 +36,12 @@ defmodule BezgelorWorld.Quest.Contracts do
   @earn_currency 42
   @renown 2
 
+  # PeriodicQuestGroup => contractQualityEnum of the three PvE groups (contractTypeEnum 2): Good, Excellent, Superb.
+  @pve_quality %{52 => 1, 53 => 2, 54 => 3}
+  # The client's `Contract:GetRewardTrackValue` reads a contract's points from this GameFormula, by quality.
+  @points_formula 1193
+  @points_by_quality %{1 => :dataint0, 2 => :dataint01, 3 => :dataint02}
+
   @doc "The Contract Board's Creature2 id."
   @spec board() :: non_neg_integer()
   def board, do: @board
@@ -45,6 +53,24 @@ defmodule BezgelorWorld.Quest.Contracts do
   @doc "Is `info` a contract, and a Contract Board among the creatures the player can see?"
   @spec at_board?(Info.t(), Enumerable.t()) :: boolean()
   def at_board?(info, visible), do: Info.contract?(info) and @board in visible
+
+  @doc """
+  The points quest `quest_id` gives on the PvE reward track when it is handed in, as the client shows them on the
+  Contract Board: 50, 150 or 450 by the contract's quality. nil for a quest that is no PvE contract, and for the four
+  contracts of the Halon Ring, which have no group and so no quality.
+  """
+  @spec track_points(non_neg_integer()) :: pos_integer() | nil
+  def track_points(quest_id) do
+    with {:ok, row} <- Store.get(:quests, quest_id),
+         quality when quality != nil <- Map.get(@pve_quality, Map.get(row, :periodicQuestGroupId)),
+         {:ok, formula} <- Store.get_game_formula(@points_formula),
+         points when is_integer(points) and points > 0 <-
+           Map.get(formula, @points_by_quality[quality]) do
+      points
+    else
+      _ -> nil
+    end
+  end
 
   @doc "Can the server count every step of this contract?"
   @spec countable?(Info.t()) :: boolean()

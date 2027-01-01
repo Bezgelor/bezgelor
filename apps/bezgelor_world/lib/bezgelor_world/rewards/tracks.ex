@@ -15,10 +15,11 @@ defmodule BezgelorWorld.Rewards.Tracks do
     * **Challenge tracks**: a completed challenge adds `points_per_tier/0` (100) per medal
       tier to the track the challenge names (`Challenge.reward_track`; designed, the tracks'
       costs of 300 to 1,200 make a reward every three bronze completions);
-    * **Contract tracks (PvP, PvE)** exist in the tables but the Contracts feature is not
-      built; a game master can give them points (`/c rewardtrack points`). They are still sent
-      at world entry, active, because the client's Contracts window needs them
-      (`login_packet/1`).
+    * **Contract track PvE**: a PvE contract handed in adds the points of its quality
+      (`Quest.Contracts.track_points/1`, `contract_completed/2`);
+    * **Contract track PvP** has no point source: PvP contracts are not given out. A game master
+      can give points (`/c rewardtrack points`). Both are sent at world entry, active, because
+      the client's Contracts window needs them (`login_packet/1`).
 
   A claim checks, in this order: the row exists and is one the character is offered; its cost
   is reached; the choice exists; then it sets the claimed bit (one atomic statement) and
@@ -55,8 +56,8 @@ defmodule BezgelorWorld.Rewards.Tracks do
   ServerRewardTracksReload for a character entering the world: every Loyalty tier, the Challenge
   tracks, the Contract tracks and any track with progress.
 
-  The Contract tracks (PvP 4, PvE 5, one of each type) are sent even though contracts are not
-  built: the client's Contracts window draws its reward bar from
+  The Contract tracks (PvP 4, PvE 5, one of each type) are sent even without any points: the
+  client's Contracts window draws its reward bar from
   `RewardTrackLib.GetActiveRewardTrackByType` and indexes the result without a nil check
   (`Contracts.lua` `DrawRewards`), so with no track of that type it stops with a Lua error at the
   contract board (production report 780). Each is the only track of its type, so it is always the
@@ -73,7 +74,8 @@ defmodule BezgelorWorld.Rewards.Tracks do
   end
 
   # ContractPvP 0, ContractPvE 1, Challenge 3 (RewardTrack.rewardTrackTypeEnum)
-  @contract_types [0, 1]
+  @contract_pve 1
+  @contract_types [0, @contract_pve]
   @challenge_type 3
 
   defp shown_tracks(%{rows: states}) do
@@ -398,6 +400,21 @@ defmodule BezgelorWorld.Rewards.Tracks do
   end
 
   def challenge_completed(_character_id, _track_id, _challenge_id, _tiers), do: :ok
+
+  @doc """
+  A PvE contract worth `points` was handed in: points on the PvE contract track, the only one of its type. Returns the
+  packets for the player, and sends nothing itself: it runs in the hand-in's transaction, which may still be undone.
+  """
+  @spec contract_completed(ctx(), pos_integer()) :: [struct()]
+  def contract_completed(ctx, points) do
+    with %{id: track_id} <-
+           Enum.find(Map.values(TrackRules.tracks()), &(&1.type == @contract_pve)),
+         {:ok, packets} <- add_points(ctx, track_id, points, :contract) do
+      packets
+    else
+      _ -> []
+    end
+  end
 
   # -- helpers -----------------------------------------------------------------------------------------
 

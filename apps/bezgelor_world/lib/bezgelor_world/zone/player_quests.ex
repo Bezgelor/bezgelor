@@ -35,6 +35,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   alias BezgelorWorld.Quest.{
     Abilities,
     Communicator,
+    Contracts,
     DesignedCalls,
     EarlyCalls,
     Experience,
@@ -3012,7 +3013,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:delete, quest_id}),
     do: store(info, &Store.impl().delete_quest(&1, quest_id))
 
-  defp perform(info, {:complete, quest}), do: store(info, &Store.impl().complete_quest(&1, quest))
+  defp perform(info, {:complete, quest}) do
+    {info, out} = store(info, &Store.impl().complete_quest(&1, quest))
+    {info, out ++ contract_points(info, quest.id)}
+  end
 
   # A tester command took the quest out of the log and the history.
   defp perform(info, {:forget, quest_id}) do
@@ -3214,6 +3218,19 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp perform(info, {:unhandled_reward, type, reward_id}) do
     Logger.warning("[Quest] Unhandled quest reward type #{type} (Quest2Reward #{reward_id})")
     {info, []}
+  end
+
+  # A PvE contract handed in moves the PvE reward track, in the same transaction as the turn-in.
+  defp contract_points(info, quest_id) do
+    with points when is_integer(points) <- Contracts.track_points(quest_id),
+         id when is_integer(id) <- character_id(info),
+         account_id when is_integer(account_id) <- Map.get(info.character, :account_id) do
+      %{account_id: account_id, character_id: id}
+      |> BezgelorWorld.Rewards.Tracks.contract_completed(points)
+      |> Enum.map(&player/1)
+    else
+      _ -> []
+    end
   end
 
   defp store(info, fun) do
