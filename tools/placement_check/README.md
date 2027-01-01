@@ -7,7 +7,9 @@ and gives the nearest spot where a player can stand. Run it after every change t
 
 ## Run it
 
-1. Use Python 3.11 or newer with NumPy (`tools/traversal/requirements.txt`).
+1. Use Python 3.11 or newer with NumPy (`tools/traversal/requirements.txt`), and have `elixir` on your path (with
+   mise: `eval "$(mise env -s bash)"`). `ELIXIR` names another command; `--no-scripts` runs the check without it and
+   leaves out the units that code places.
 2. Point `WILDSTAR_CLIENT_INDEX` at the `ClientData.index` of your own build 16042 client. The matching
    `ClientData.archive` must be beside it.
 3. Check one world, several worlds, or all of them:
@@ -111,6 +113,12 @@ It reads these units:
 * the new positions in `designed_spawn_moves.json`
 * every unit with a creature and a position in `instances/*.json`, such as spawns, doors, entrances and totems
 
+and, from Elixir code (see [Units that code places](#units-that-code-places)):
+
+* every `{:spawn, creature, position, opts}` of a zone script whose position the source states
+* the units of the housing plugs (`@layouts` of `BezgelorWorld.Housing.PlugChallenges`, `@prop_units` of
+  `BezgelorWorld.Housing.Plugs`), and the units a plug's script places on its plot
+
 It does not check the captured world (`creature_spawns.json`) or the client's own rows. It reads the captured units
 only for the map prop they are bound to: an instance's `entrances` name such a unit by creature and position.
 
@@ -143,6 +151,22 @@ less than 2 m under the terrain on the ground; the check still reports it as sun
 A unit is counted but not judged when it is drawn in place of a prop of the client's own map
 (its own `active_prop_id`; the report still gives its verdict), or when its Creature2 description says it is invisible, a trigger, a light, a
 sign, an arrow, a marker, a barrier, a hologram projector, flying or hovering.
+
+### Units that code places
+
+`script_units.exs` reads the source with Elixir's own parser. It compiles nothing and runs no script. It works out an
+expression made of literals, module attributes, loops over them and the module's own functions, so a position in a table, a
+loop or a helper counts as stated. A lookup in such a table with a key that is only known while the server runs gives each row of
+the table. Where a script picks one of several creatures, the unit has no creature in the report.
+
+`script_units.py` finds the world: the map a script is bound to, the world of its public event, or the world in which the
+creature it is bound to stands. A unit of a housing plug is judged in the plug's own map, at its offset from the middle and
+the ground of the plug's cell, because every plot shows that cell as it is. A unit drawn as the invisible man is counted
+but not judged: the cell draws the thing itself.
+
+A place that is only known while the server runs cannot be checked: beside a player, at another unit, on a platform, or from a
+row of a data file (the data file's own units are checked as such). The report counts these lines, and `not_seen` in
+`report.json` lists them. To have a unit checked, give it its position in a module attribute of its script.
 
 ### The decoration of an event
 
@@ -184,10 +208,11 @@ is judged with that event's decoration.
 * The scene of a unit reaches 40 m above and below the units it holds, so a prop whose only face above the unit is
   further away is not seen.
 * Several worlds share a map. The check reads the map of the unit's world.
-* Units that a script places, rather than a spawn table, are not checked: a quest giver set by a quest script, and
-  the housing challenge units, whose positions are relative to a plot. `settler_structures.json` holds creature
-  ids and no positions, so it adds nothing to the check. This gap is tracked in
-  [issue 2999](https://github.com/Bezgelor/bezgelor/issues/2999).
+* A unit whose place a script works out while it runs is not checked; the report counts those lines (see
+  [Units that code places](#units-that-code-places)). `settler_structures.json` holds creature ids and no positions: a
+  settler's improvement stands at its captured or designed site, and only that site is checked.
+* A unit placed by a script can be meant to hang in the air for a moment, such as a falling pod. It is listed in
+  `baseline.json` like any other known finding.
 
 ## Tests
 
@@ -195,4 +220,4 @@ is judged with that event's decoration.
 python3 -I -m unittest discover -s tools/placement_check -v
 ```
 
-Without `WILDSTAR_CLIENT_INDEX`, only the control-point test is skipped.
+Without `WILDSTAR_CLIENT_INDEX`, the control-point test is skipped; without `elixir`, the tests that read a script's source.

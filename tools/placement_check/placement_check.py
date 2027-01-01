@@ -1,9 +1,10 @@
 """Check the units the project places against the client's own floors, walls and props.
 
 usage: python -I tools/placement_check/placement_check.py --index ClientData.index
-           (--world N ... | --all | --changed-since REF) [--out DIR]
+           (--world N ... | --all | --changed-since REF) [--no-scripts] [--out DIR]
 
-For every unit of ours (tools/placement_check/units.py) in the chosen worlds: the floor under it, whether it
+For every unit of ours in the chosen worlds, those of the data files (tools/placement_check/units.py) and those that
+Elixir code places (script_units.py): the floor under it, whether it
 floats over it, is sunk or stands inside a prop, and the nearest free standing spot. The control points of
 controls.json run first, in every world checked that has some; a world whose control points do not all come out
 as listed is reported as not trusted, and its units are not judged. Writes report.md and report.json in --out.
@@ -25,6 +26,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import script_units  # noqa: E402
 import units as placed  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -120,8 +122,8 @@ def in_the_air(r):
 
 
 def not_judged(r):
-    """A unit not meant to stand on anything, or drawn in place of a prop of the client's own map."""
-    return bool(r.get('on_prop') or NOT_JUDGED.search(r.get('name') or ''))
+    """A unit not meant to stand on anything, drawn in place of a prop of the client's own map, or not drawn at all."""
+    return bool(r.get('on_prop') or r.get('unseen') or NOT_JUDGED.search(r.get('name') or ''))
 
 
 def check_world(geo, world, todo, names):
@@ -187,20 +189,35 @@ def check_world(geo, world, todo, names):
     return out
 
 
+def data_dir():
+    """Where the tables extracted from the client are."""
+    return os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
+        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
+
+
 def creatures():
     """({creature: its Creature2 description}, {the creatures not on the ground}) from the extracted tables. Off the
     ground: Creature2 flag 0x1000 (hover) except for objects (archetype 29), as ServerEntityCreate.creature_mode/2 has
     it, and 0x200 (swimmer). None without the tables."""
-    data = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
-        os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
     names, off_ground = {}, set()
-    for path in glob.glob(os.path.join(data, 'creatures_part*.json')):
+    for path in glob.glob(os.path.join(data_dir(), 'creatures_part*.json')):
         for r in json.load(open(path))['creature2']:
             flags = r.get('flags') or 0
             names[r['ID']] = r.get('description') or ''
             if flags & 0x200 or (flags & 0x1000 and r.get('creature2ArcheTypeId') != 29):
                 off_ground.add(r['ID'])
     return (names, off_ground) if names else None
+
+
+def with_scripts(reader, doc):
+    """(the units of the data files and of the code, the lines of code whose units are not known), from a reader of the
+    data files and the document of script_units.read (None: without the code's)."""
+    units = placed.collect(reader)
+    if doc is None:
+        return units, []
+    more, unseen = script_units.collect(doc, script_units.homes(reader, units),
+                                        script_units.public_event_worlds(data_dir()))
+    return units + more, unseen
 
 
 def with_plugs(controls, reader):
@@ -271,8 +288,8 @@ def write_baseline(path, results, worlds):
         f.write('\n]}\n')
 
 
-def render(results, control_runs, worlds, mapped, seconds, scope):
-    """The Markdown report."""
+def render(results, control_runs, worlds, mapped, seconds, scope, unseen=()):
+    """The Markdown report. `unseen`: the places in the code whose units the check cannot know."""
     lines = ['# Placement check', '',
              'Scope: %s. %d units in %d worlds, %.0f s.' % (scope, len(results), len(worlds), seconds), '',
              'It shows where a player can stand, not whether a player can walk there. Doors are left out. '
@@ -322,6 +339,10 @@ def render(results, control_runs, worlds, mapped, seconds, scope):
         lines += ['- world %d, %s (%s): %s' % (r['world'], r['id'], r['creature'], r['why']) for r in unknown[:50]]
         if len(unknown) > 50:
             lines.append('- and %d more (report.json)' % (len(unknown) - 50))
+    if unseen:
+        lines += ['', '## Places in the code that the check does not see (%d)' % len(unseen), '',
+                  'These lines place a unit at a position that is only known while the server runs, such as beside a '
+                  'player (`not_seen` in report.json lists them).']
     return '\n'.join(lines) + '\n'
 
 
@@ -335,6 +356,8 @@ def main(argv=None):
     scope.add_argument('--changed-since', metavar='REF',
                        help='only the units added, moved or bound to another prop since git commit REF (a batch: the main it started from)')
     ap.add_argument('--controls', default=os.path.join(HERE, 'controls.json'))
+    ap.add_argument('--no-scripts', action='store_true',
+                    help='only the units of the data files, not those that Elixir code places (they need `elixir`)')
     ap.add_argument('--out', default='.', help='directory for report.md and report.json')
     ap.add_argument('--jobs', type=int, default=1, help='worlds checked at once, one process each (default 1)')
     ap.add_argument('--baseline', default=os.path.join(HERE, 'baseline.json'))
@@ -343,6 +366,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if args.write_baseline and args.changed_since:
         ap.error('--write-baseline needs whole worlds (--world or --all), not --changed-since')
+    if args.write_baseline and args.no_scripts:
+        ap.error("--write-baseline needs every unit of a world: --no-scripts would drop the known findings of the scripts")
     if not args.index or not os.path.exists(args.index):
         ap.error('--index (or WILDSTAR_CLIENT_INDEX): the client ClientData.index of build 16042 is needed')
 
@@ -352,9 +377,15 @@ def main(argv=None):
 
     from geometry import Geometry
     started = time.monotonic()
-    every = placed.collect(placed.working_tree())
+    try:
+        every, unseen = with_scripts(placed.working_tree(), None if args.no_scripts else script_units.read(placed.ROOT))
+        before = with_scripts(placed.at_commit(args.changed_since), None if args.no_scripts
+                              else script_units.read_commit(args.changed_since))[0] if args.changed_since else []
+    except script_units.NoElixir as e:
+        ap.error('elixir is needed to read the units that scripts place (ELIXIR names another command; '
+                 '--no-scripts leaves them out): %s' % e)
     if args.changed_since:
-        todo = placed.changed(every, placed.collect(placed.at_commit(args.changed_since)))
+        todo = placed.changed(every, before)
         scope_text = 'units added, moved or bound to another prop since %s' % args.changed_since
     elif args.all:
         todo, scope_text = every, 'every unit we place'
@@ -369,6 +400,7 @@ def main(argv=None):
 
     with Geometry(args.index) as geo:
         mapped = {w for w in worlds if geo.mapped(w)}
+        todo = script_units.lay_out(todo, geo.rows('world')) if any(u.get('plot') for u in todo) else todo
     jobs = [(args.index, w, [u for u in todo if u['world'] == w], [c for c in controls if c['world'] == w], names)
             for w in sorted(mapped, key=lambda w: -sum(u['world'] == w for u in todo))]
     if args.jobs > 1 and len(jobs) > 1:
@@ -388,9 +420,9 @@ def main(argv=None):
         r['new'] = is_finding(r) and baseline_key(r) not in known
 
     os.makedirs(args.out, exist_ok=True)
-    report = render(results, control_runs, worlds, mapped, seconds, scope_text)
+    report = render(results, control_runs, worlds, mapped, seconds, scope_text, unseen)
     open(os.path.join(args.out, 'report.md'), 'w').write(report)
-    json.dump({'scope': scope_text, 'seconds': round(seconds, 1), 'results': results,
+    json.dump({'scope': scope_text, 'seconds': round(seconds, 1), 'results': results, 'not_seen': unseen,
                'controls': {str(w): cs for w, (_, cs) in control_runs.items()}},
               open(os.path.join(args.out, 'report.json'), 'w'), indent=1, default=float)
     wrong = sum(r['judged'] and r['verdict'] != 'fine' for r in results)
