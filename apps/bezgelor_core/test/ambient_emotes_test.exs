@@ -56,4 +56,18 @@ defmodule BezgelorCore.AmbientEmotesTest do
     assert AmbientEmotes.hold_ms(3_001) == 1_500
     assert AmbientEmotes.hold_ms(1) == 1
   end
+
+  test "who eats or drinks stays seated, and sits between the two" do
+    table = %{gap_ms: 6_000, emotes: [{381, 5}, {37, 5}, {380, 5}, {75, 1}]}
+    for emote <- [381, 380, 37], do: assert(AmbientEmotes.stays_seated?(table, emote))
+    refute AmbientEmotes.stays_seated?(table, 75)
+    # A wolf that sits down now and then.
+    refute AmbientEmotes.stays_seated?(%{gap_ms: 30_000, emotes: [{37, 9}, {66, 3}]}, 37)
+  end
+
+  test "what somebody does standing has no drink in it" do
+    entry = %{gap_ms: 8_000, within: 80, emotes: [{381, 74}, {75, 19}, {113, 7}]}
+    assert AmbientEmotes.standing(entry) == %{entry | emotes: [{75, 19}, {113, 7}]}
+    assert AmbientEmotes.standing(%{entry | emotes: [{381, 100}]}) == nil
+  end
 end

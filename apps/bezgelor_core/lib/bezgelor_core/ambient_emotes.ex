@@ -9,7 +9,8 @@ defmodule BezgelorCore.AmbientEmotes do
   `rand` returns a float in [0, 1).
 
   An emote that changes the stand state is held by the client until the stand state changes again, so a played
-  emote is followed by the creature's return to its idle stand state after `hold_ms/1`.
+  emote is followed by the creature's return to its idle stand state after `hold_ms/1`. Not a drink or a meal: these are
+  made sitting, and who has one stays seated until its next emote (`stays_seated?/2`).
   """
 
   @type entry :: %{gap_ms: pos_integer(), emotes: [{pos_integer(), pos_integer()}]}
@@ -33,6 +34,31 @@ defmodule BezgelorCore.AmbientEmotes do
   """
   @spec hold_ms(pos_integer()) :: pos_integer()
   def hold_ms(gap), do: min(@hold_cap_ms, max(div(gap, 2), 1))
+
+  # Emotes that play Default_Emote_Drink_Loop or Default_Emote_Eat_Loop: in the models of people both are made sitting, as
+  # Default_Sit is, not standing.
+  @meals [5, 6, 93, 114, 179, 243, 380, 381]
+  # Default_Sit, which animals play too.
+  @sit 37
+
+  @doc """
+  Does somebody with this entry stay seated after `emote`? After a drink or a meal, and when sitting is what they do between
+  these. An animal that only sits down now and then gets up again.
+  """
+  @spec stays_seated?(entry(), pos_integer()) :: boolean()
+  def stays_seated?(%{emotes: emotes}, @sit),
+    do: Enum.any?(emotes, fn {emote, _} -> emote in @meals end)
+
+  def stays_seated?(_entry, emote), do: emote in @meals
+
+  @doc "What of `entry` is done standing, without the drinks and the meals; nil when nothing is left."
+  @spec standing(entry()) :: entry() | nil
+  def standing(%{emotes: emotes} = entry) do
+    case Enum.reject(emotes, fn {emote, _weight} -> emote in @meals end) do
+      [] -> nil
+      kept -> %{entry | emotes: kept}
+    end
+  end
 
   # Emotes: Talk, Point and Wave open an exchange, No, Shrug and Yes answer; the rest (a laugh, a raised cup) does either.
   @opening [75, 122, 124]

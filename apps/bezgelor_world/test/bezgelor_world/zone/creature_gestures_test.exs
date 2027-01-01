@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
   alias BezgelorCore.AI
   alias BezgelorData.{AmbientEmotes, Store}
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureViewers, DesignedSpawns}
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
@@ -499,5 +500,85 @@ defmodule BezgelorWorld.Zone.CreatureGesturesTest do
 
       assert walked? == walks?, "creature #{id}"
     end
+  end
+
+  # The Emperor's Blessing in Ellevar: patrons on its chairs (36627, 36628, 49126) and on the benches by the wall (36629, 36635),
+  # each captured exactly on top of a seat, and others of the same kinds on the floor.
+  @patrons [36_627, 36_628, 36_629, 36_635, 49_126]
+  @floor -773.2111
+
+  defp patrons do
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    spawns = for d <- defs, d.creature_id in @patrons, do: d
+    {12, cs} = Creatures.load_spawns(Creatures.new(22), spawns: spawns)
+
+    Enum.split_with(Creatures.list(cs), fn %{entity: %{position: {_, y, _}}} ->
+      abs(y - @floor) > 0.1
+    end)
+    |> Tuple.insert_at(0, cs)
+  end
+
+  # The StandState a client is sent with the unit.
+  defp created_in(c) do
+    Enum.find_value(ServerEntityCreate.from_creature(c).stats, 0, fn
+      {12, _type, state} -> trunc(state)
+      _ -> nil
+    end)
+  end
+
+  # What a player who has come in and stands ten metres from `c` is sent of it in two minutes.
+  defp seen_of(cs, %{entity: %{guid: guid, position: {x, y, z}}}) do
+    {pid, player} = viewer(guid, 0.0, :seen)
+    on_exit(fn -> CreatureViewers.remove(guid, pid) end)
+    {_cs, got} = watch(cs, [{pid, %{player | position: {x + 10.0, y, z}}}], 120)
+    Enum.map(got, &elem(&1, 1))
+  end
+
+  test "the patrons on the chairs and benches of The Emperor's Blessing sit, and drink without standing up" do
+    {cs, seated, standing} = patrons()
+    kinds = &Enum.frequencies_by(&1, fn c -> c.entity.creature_id end)
+    on_seats = %{36_627 => 2, 36_628 => 3, 36_629 => 1, 36_635 => 2, 49_126 => 1}
+
+    assert kinds.(seated) == on_seats
+    assert kinds.(standing) == %{36_628 => 1, 36_629 => 1, 36_635 => 1}
+    # StandState 1: Default_Sit.
+    assert Enum.map(seated, &created_in/1) |> Enum.uniq() == [1]
+    assert Enum.map(standing, &created_in/1) |> Enum.uniq() == [0]
+
+    for %{entity: %{creature_id: id}} = c <- seated do
+      drinks = if id in [36_627, 36_628], do: [:server_emote], else: []
+      assert Enum.uniq(seen_of(cs, c)) == drinks, "patron #{id}"
+    end
+
+    # A drink would sit her on the floor beside the bar.
+    for c <- standing, do: assert(seen_of(cs, c) == [], "patron #{c.entity.creature_id}")
+  end
+
+  # Somebody who only drinks (36627), a patron in Whitevale who eats and sits besides (20527), and a wolf that sits down (30263).
+  test "who drinks stays seated until the next sip, and an animal that sits down gets up again",
+       %{cs: cs, guid: guid} do
+    near = viewer(guid, 20.0, :near)
+
+    for id <- [36_627, 20_527] do
+      {_, got} = watch(person(cs, guid, id), [near], 120)
+      assert length(got) > 10, "creature #{id}"
+      assert Enum.uniq(got) == [near: :server_emote], "creature #{id}"
+    end
+
+    {_, got} = watch(person(cs, guid, 30_263), [near], 300)
+    assert {:near, :server_emote} in got
+    assert {:near, :server_entity_stand_state} in got
+  end
+
+  test "a drinker who walks about is stood up, or would slide along sitting", %{
+    cs: cs,
+    guid: guid
+  } do
+    walker = %{wander: @walks, spawn_position: @home, wander_at: 9_000_000}
+    cs = cs |> person(guid, 36_627) |> Creatures.update(guid, &Map.merge(&1, walker))
+    {_, got} = watch(cs, [viewer(guid, 20.0, :near)], 60)
+
+    assert got |> Enum.chunk_every(2, 2, :discard) |> Enum.uniq() ==
+             [[near: :server_emote, near: :server_entity_stand_state]]
   end
 end

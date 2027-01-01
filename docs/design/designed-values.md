@@ -5668,6 +5668,20 @@ Within each area the most gameplay-relevant entries come first.
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
+- **Who eats or drinks stays seated** (#4626). The emotes for a drink (5, 114, 381: Default_Emote_Drink_Loop) and a meal (6, 93,
+  179, 243, 380: Default_Emote_Eat_Loop) are made sitting: in the models of the Human, Draken, Chua, and Mechari they have the
+  height of Default_Sit, not of Default_Stand (Human_M.m3: the middle of the body 0.56, 0.55 and 1.63 m over the unit's place): derived. So no
+  return to the stand state follows them, which stood a patron up on the chair after every sip: the client holds the loop until the next
+  emote, as it did in the recordings, where the next drink comes after 5 to 6 s. The same for Default_Sit (37) of who eats or
+  drinks besides; an animal that sits down now and then gets up as before. Only who stays where it is: who walks about, belongs to a
+  script or a quest's scene, or is fought is put back as before. A drink of our choice (`creature_gestures.json`, 34277 and 36628) is only for a
+  unit the capture has in a pose. It has a StandState (stat 12, the value lost as 0) for 112 of the 124 captured units whose
+  recorded emotes are mostly this drink, and for 16 % of those never recorded with one; the woman at the bar of The Emperor's
+  Blessing and one archaeologist have none and do not drink. And nine patrons of The Emperor's Blessing in Ellevar (36627, 36628, 36629,
+  36635, 49126) are created sitting (StandState 1, `designed_spawn_moves.json`): the capture has each of them exactly on top of a chair
+  or a wall bench of the client's map, and in a pose. Two Chua (36626) stand on chairs there and have no StandState: they are left
+  as captured. Where: `BezgelorCore.AmbientEmotes` `stays_seated?/2` and `standing/1`, `Zone.Creatures` `ambient_entry/1`.
+  Status: derived (the pose, who is in one), designed (which pose the nine have); not tried in a client.
 - **Gestures of people nobody recorded:** 889 kinds of people of the open worlds without an entry in
   `creature_ambient_emotes.json` (1,305 of the 7,381 units without one that are on no round, and 29 we placed ourselves) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,
@@ -5691,7 +5705,7 @@ Within each area the most gameplay-relevant entries come first.
   what is attached, spell4VisualGroupIdAttached), or whose name was recorded at work, sitting, cowering or shouting. Three
   kinds with such a name (17 units: 32007, 34277, 36628) do gesture, as the recorded people of their own series do (`series`:
   the last three parts of Creature2.description are the same, and they stand at the same place, 1 to 19 m from one of those), and
-  34277 and 36628 raise a cup with it (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Of the people we placed
+  34277 and 36628 drink with it, sitting (Emotes 381, Default_Emote_Drink_Loop), which the recorded ones do most. Of the people we placed
   ourselves (`designed_spawns.json`) 23 kinds (29 units) gesture by the same rules, among them the givers of the paths' first quests in the
   four starting areas: those of a role `giver`, `receiver` or `talk`, everywhere they stand, with no pose, height, walk or event of their
   own, no weapon in their row, and no condition on who sees them (`ours`). Which way one of them should look is not known, so whom they stand beside was read by
