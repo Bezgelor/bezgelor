@@ -15031,6 +15031,14 @@ is the instance (kind micro).
   receiver beside the giver when the quest is done in an instance that spawns it
   (its receiver location and an objective marker in the instance's map). Status:
   derived (Cortex Prime, Corrigan) / guess (Lydia).
+- **A Tideborn Prisoner (31630) runs off as the generator beside it is shut down
+  (#4455).** Basis: in the capture of Ellevar each of the eleven Ikthian Stasis
+  Generators (30741, step 10324 of 6681 "free Dominion citizens") has one prisoner
+  1.7 to 3.5 m from it. The prisoner loses the effect it is created with, runs as a
+  thawed animal does (`Zone.Thaw`: 16 m at 8 m/s, away from the player) and is back
+  after its respawn time. Everybody sees it. Where: `Scripts.TidebornPrisoners`.
+  Status: designed (the run and the return); which prisoner belongs to which
+  generator is derived from their places.
 - **Not modelled:** Corrigan following the player in and the scene with Lydia
   that the quest's summary tells. A player whose "Enter the Eldan Tower" was
   already done walks onto the pad the same way. Status: not done.
