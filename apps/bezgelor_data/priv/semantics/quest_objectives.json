@@ -2536,6 +2536,16 @@
      ],
      "issue": "#3428",
      "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@extra_credit_units",
+     "ids": [
+      6619,
+      17629
+     ],
+     "issue": "#1006",
+     "reason": "Derived, not a chosen rule: a fire of Tempest Refuge (17629) counts for 'extinguish fires on burning citizens and burning buildings' (6619, Fire Brigade 4757). The step's TargetGroup names the citizens alone; the cast group of its spell (Spell4Base 13225, TargetGroup 2506) has the fire beside them."
     }
    ],
    "next_experiment": "",

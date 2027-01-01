@@ -1390,6 +1390,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @jump_crystals [@tower_loftite_crystal, @crystallized_water]
   @extra_credit_units %{
     12_905 => [{[:activate], 33_624}],
+    # Fire Brigade (4757; GitHub #1006), "extinguish fires on burning citizens and burning buildings": the step's group
+    # names the citizens alone. The extinguisher's own cast group (Spell4Base 13225, TargetGroup 2506) has the Fire too.
+    6_619 => [{[:activate], 17_629}],
     # Empowered Tower (4485) also says to jump into the crystals. Its target group names only the guardians.
     4485 => [{[:activate], @tower_loftite_crystal}],
     # Into the Undertow (5887 Exile, 5888 Dominion; GitHub #1190), "Collect Crystallized Primal Water samples around
