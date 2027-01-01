@@ -14,23 +14,58 @@ defmodule BezgelorMod.Rulesets.Rules do
 
   @not_a_fall [:player, :stuck, :gm]
 
+  # Trial of Heroism: how far above the character an enemy has to be.
+  @heroic 3
+  # Boaring Adventure: the level at which the hunt begins.
+  @hunt_from 6
+
+  @about_experience [:slow_and_steady, :exhaustion, :trial_of_heroism, :boaring_adventure]
+
   @type active :: [Ruleset.id()]
 
-  @doc "The experience a character with these rulesets gets."
-  @spec xp(XpAward.t(), active(), map()) :: XpAward.t()
-  def xp(%XpAward{} = award, [], _settings), do: award
-  def xp(%XpAward{source: :gm} = award, _active, _settings), do: award
+  @doc """
+  The experience a character with these rulesets gets. `hunted?` says of a creature id whether it is among the beasts of a
+  Boaring Adventure, and is asked only for one.
+  """
+  @spec xp(XpAward.t(), active(), map(), (integer() | nil -> boolean())) :: XpAward.t()
+  def xp(award, active, settings, hunted? \\ fn _creature_id -> false end)
+  def xp(%XpAward{} = award, [], _settings, _hunted?), do: award
+  def xp(%XpAward{source: :gm} = award, _active, _settings, _hunted?), do: award
 
-  def xp(%XpAward{} = award, active, settings),
-    do: Enum.reduce(active, award, &xp_rule(&1, &2, settings))
+  def xp(%XpAward{} = award, active, settings, hunted?),
+    do: Enum.reduce(active, award, &xp_rule(&1, &2, settings, hunted?))
 
-  defp xp_rule(:lunatic, award, _settings), do: %{scale(award, 0.0) | rested: false}
-  defp xp_rule(:exhaustion, award, _settings), do: %{award | rested: false}
+  defp xp_rule(:lunatic, award, _settings, _hunted?), do: none(award)
+  defp xp_rule(:exhaustion, award, _settings, _hunted?), do: %{award | rested: false}
 
-  defp xp_rule(:slow_and_steady, %{source: :kill} = award, settings),
+  defp xp_rule(:slow_and_steady, %{source: :kill} = award, settings, _hunted?),
     do: scale(award, settings.slow_kill_share)
 
-  defp xp_rule(_ruleset, award, _settings), do: award
+  defp xp_rule(:trial_of_heroism, %{source: source} = award, _settings, _hunted?)
+       when source in [:explore, :match],
+       do: none(award)
+
+  defp xp_rule(:trial_of_heroism, %{source: :kill} = award, _settings, _hunted?),
+    do: if(heroic?(award), do: award, else: none(award))
+
+  defp xp_rule(:boaring_adventure, %{level: level} = award, _settings, hunted?)
+       when is_integer(level) and level >= @hunt_from do
+    if award.source == :kill and hunted?.(award.creature_id), do: award, else: none(award)
+  end
+
+  defp xp_rule(_ruleset, award, _settings, _hunted?), do: award
+
+  # Where an instance plays the character at another level, "above" has no meaning.
+  defp heroic?(%{level_adjusted: true}), do: false
+
+  defp heroic?(%{level: level, creature_level: enemy})
+       when is_integer(level) and is_integer(enemy),
+       do: enemy >= level + @heroic
+
+  defp heroic?(_award), do: false
+
+  # Nothing is given, so no rested experience is used up either.
+  defp none(award), do: %{scale(award, 0.0) | rested: false}
 
   defp scale(award, factor) do
     %{
@@ -136,13 +171,13 @@ defmodule BezgelorMod.Rulesets.Rules do
   defp within(_deal, _range), do: :ok
 
   @doc """
-  Why a character with the rulesets `active` cannot take on `id` as well, or nil. Lunatic gives no experience, so the
-  rulesets about earning it make no sense with it.
+  Which of the rulesets `active` keeps a character from taking on `id` as well, or nil. Lunatic gives no experience, so
+  the rulesets about earning it make no sense with it.
   """
   @spec conflict(Ruleset.id(), active()) :: Ruleset.id() | nil
-  def conflict(:lunatic, active), do: Enum.find(active, &(&1 in [:slow_and_steady, :exhaustion]))
+  def conflict(:lunatic, active), do: Enum.find(active, &(&1 in @about_experience))
 
-  def conflict(id, active) when id in [:slow_and_steady, :exhaustion],
+  def conflict(id, active) when id in @about_experience,
     do: if(:lunatic in active, do: :lunatic)
 
   def conflict(_id, _active), do: nil

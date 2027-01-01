@@ -16,7 +16,18 @@ defmodule BezgelorMod.Rulesets.Command do
   alias Bezgelor.Module.{Api, Caller}
   alias BezgelorDb.Characters
   alias BezgelorMod.Rulesets
-  alias BezgelorMod.Rulesets.{Milestones, Rewards, Rules, Ruleset, Run, Runs, Store, Texts}
+
+  alias BezgelorMod.Rulesets.{
+    Beasts,
+    Milestones,
+    Rewards,
+    Rules,
+    Ruleset,
+    Run,
+    Runs,
+    Store,
+    Texts
+  }
 
   @restore "characters.revive"
   @listed 10
@@ -196,18 +207,19 @@ defmodule BezgelorMod.Rulesets.Command do
   defp numbers(_id, _run), do: []
 
   defp rewards(ruleset) do
-    case Rewards.list(ruleset) do
-      [] ->
-        []
+    reward_line("Rewards", Rewards.list(ruleset)) ++
+      reward_line("With #{Ruleset.names(ruleset.with)} as well", Rewards.combined(ruleset))
+  end
 
-      list ->
-        [
-          "Rewards: " <>
-            Enum.map_join(list, "; ", fn {key, gifts} ->
-              "#{Rewards.earned_by(key)}: #{Rewards.describe(gifts)}"
-            end) <> "."
-        ]
-    end
+  defp reward_line(_what, []), do: []
+
+  defp reward_line(what, list) do
+    rewards =
+      Enum.map_join(list, "; ", fn {key, gifts} ->
+        "#{Rewards.earned_by(key)}: #{Rewards.describe(gifts)}"
+      end)
+
+    ["#{what}: #{rewards}."]
   end
 
   defp stands(ruleset, nil, caller) do
@@ -294,7 +306,7 @@ defmodule BezgelorMod.Rulesets.Command do
   end
 
   defp join(ruleset, caller) do
-    case Store.join(caller.character_id, ruleset.id, caller.level) do
+    case Store.join(caller.character_id, ruleset.id, caller.level, data(ruleset.id, caller)) do
       {:ok, _run} ->
         Store.announce(
           ruleset.id,
@@ -315,6 +327,16 @@ defmodule BezgelorMod.Rulesets.Command do
         ["That did not work, and nothing has changed. Please try again later."]
     end
   end
+
+  # A Boaring Adventure hunts the beasts of its side, which is kept with the run: a filter may not look it up.
+  defp data(:boaring_adventure, caller) do
+    case Characters.get_character(caller.character_id) do
+      %{faction_id: faction} -> %{"side" => Beasts.side(faction)}
+      nil -> %{}
+    end
+  end
+
+  defp data(_id, _caller), do: %{}
 
   # Only players who say yes are listed, and this is where they are asked.
   defp may_be_listed(caller) do

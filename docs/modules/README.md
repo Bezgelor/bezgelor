@@ -215,6 +215,8 @@ module offers none until its owner turns one on, each with a setting of its own.
 | Exhaustion | `offer_exhaustion` | No rested experience is stored or used | at level 50 |
 | Vagrant | `offer_vagrant` | Only grey and white gear without runes can be put on; costumes, bags and gathering tools are free | at level 50 |
 | Lunatic | `offer_lunatic` | No experience; milestones for `lunatic_quests` (100) quests, `lunatic_zones` (11) explored zones and the highest standing with a faction | never |
+| Trial of Heroism | `offer_trial_of_heroism` | A kill gives experience only when the enemy is 3 or more levels above; quests give theirs, places found and matches none | at level 48 |
+| Boaring Adventure | `offer_boaring_adventure` | From level 6, experience only from kills of boar-adjacent wildlife: for Exiles buzzbings, canimids, chompacabras and pumeras, for the Dominion cuboars, warpigs, razortails and pumeras | at level 50 |
 
 To start:
 
@@ -234,13 +236,15 @@ What a player types:
 | `/c ruleset public on`, `off` | may this character be on the leaderboards? No, until its player says so |
 | `/c ruleset restore NAME` | for staff with `characters.revive`: give back a Hardcore run that a fault of the server ended |
 
-* Rulesets combine, and every rule applies. Only Lunatic excludes Slow & Steady and Exhaustion. Each can be had once by a
-  character.
+* Rulesets combine, and every rule applies. Only Lunatic excludes those about experience (Slow & Steady,
+  Exhaustion, Trial of Heroism, Boaring Adventure). Each can be had once by a character.
 * A death to another player, in a battleground or an arena, by Stuck or by a Game Master counts for no ruleset.
 * However a run ends, the character keeps its levels, its items and the rewards it has, and plays on.
 * Rewards are settings (`rewards_hardcore` and so on): `10=item:29208;50=title:78,item:77729x2`. Items come by mail. Each
   is given once, and one that could not be given is tried again at the next login or level. A change of the list holds
   for what has not been earned yet.
+* Two combinations have rewards of their own: a Trial of Heroism with Hardcore (`rewards_trial_combined`), and a Boaring
+  Adventure with Slow & Steady and Exhaustion (`rewards_boaring_combined`).
 * Taking a ruleset off offer stops new characters only. Disabling the module suspends every rule, and enabling it again
   brings the runs back; what happens in between is not seen.
 * The runs are in the schema `mod_rulesets`: `runs`, `rewards`, `steps` (toward milestones) and `listed`.

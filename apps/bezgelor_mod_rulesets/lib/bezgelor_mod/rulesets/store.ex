@@ -28,7 +28,7 @@ defmodule BezgelorMod.Rulesets.Store do
   @spec active(integer() | nil) :: [Ruleset.id()]
   def active(character_id) when is_integer(character_id) do
     with true <- :ets.whereis(@table) != :undefined,
-         [{_id, active}] <- :ets.lookup(@table, character_id) do
+         [{_id, active, _side}] <- :ets.lookup(@table, character_id) do
       active
     else
       _ -> []
@@ -37,24 +37,37 @@ defmodule BezgelorMod.Rulesets.Store do
 
   def active(_character_id), do: []
 
+  @doc "The side whose beasts the character hunts in its Boaring Adventure, or nil. Reads memory only."
+  @spec side(integer() | nil) :: String.t() | nil
+  def side(character_id) when is_integer(character_id) do
+    with true <- :ets.whereis(@table) != :undefined,
+         [{_id, _active, side}] <- :ets.lookup(@table, character_id) do
+      side
+    else
+      _ -> nil
+    end
+  end
+
+  def side(_character_id), do: nil
+
   @doc "The characters with an active run of `ruleset`."
   @spec characters(Ruleset.id()) :: [integer()]
   def characters(ruleset) do
     if :ets.whereis(@table) == :undefined,
       do: [],
-      else: for({id, active} <- :ets.tab2list(@table), ruleset in active, do: id)
+      else: for({id, active, _side} <- :ets.tab2list(@table), ruleset in active, do: id)
   end
 
   # -- Changing ------------------------------------------------------------------------------------------
 
   @doc """
   Start a run. What a run asks of a character is looked at by the caller; here only what two requests at once could get
-  wrong: a ruleset is had once, and two that exclude each other are not had together.
+  wrong: a ruleset is had once, and two that exclude each other are not had together. `data` is kept with the run.
   """
-  @spec join(integer(), Ruleset.id(), pos_integer()) ::
+  @spec join(integer(), Ruleset.id(), pos_integer(), map()) ::
           {:ok, Run.t()} | {:error, :had_it | {:conflict, Ruleset.id()} | :failed}
-  def join(character_id, ruleset, level),
-    do: GenServer.call(__MODULE__, {:join, character_id, ruleset, level})
+  def join(character_id, ruleset, level, data \\ %{}),
+    do: GenServer.call(__MODULE__, {:join, character_id, ruleset, level, data})
 
   @doc "Leave a ruleset now, or after `minutes`: `:left`, or `{:leaving, at}`."
   @spec leave(integer(), Ruleset.id(), pos_integer() | nil, non_neg_integer()) ::
@@ -90,7 +103,7 @@ defmodule BezgelorMod.Rulesets.Store do
     :ets.new(@table, [:named_table, :protected, :set, read_concurrency: true])
 
     for {character_id, runs} <- Enum.group_by(runs, & &1.character_id) do
-      :ets.insert(@table, {character_id, known(runs)})
+      :ets.insert(@table, row(character_id, runs))
     end
 
     for %Run{leave_at: %DateTime{} = at} = run <- runs, do: wait(run, at)
@@ -108,10 +121,10 @@ defmodule BezgelorMod.Rulesets.Store do
       {:reply, {:error, :failed}, state}
   end
 
-  defp change({:join, character_id, ruleset, level}, _from, state) do
+  defp change({:join, character_id, ruleset, level, data}, _from, state) do
     answer =
       case Rulesets.Rules.conflict(ruleset, active(character_id)) do
-        nil -> Runs.start(BezgelorCore.Realm.id(), character_id, ruleset, level)
+        nil -> Runs.start(BezgelorCore.Realm.id(), character_id, ruleset, level, data)
         other -> {:error, {:conflict, other}}
       end
 
@@ -224,11 +237,14 @@ defmodule BezgelorMod.Rulesets.Store do
 
   # The table says what the database says.
   defp refresh(character_id) do
-    case character_id |> Runs.of() |> Enum.filter(&(&1.state == "active")) |> known() do
+    case character_id |> Runs.of() |> Enum.filter(&(&1.state == "active")) do
       [] -> :ets.delete(@table, character_id)
-      active -> :ets.insert(@table, {character_id, active})
+      runs -> :ets.insert(@table, row(character_id, runs))
     end
   end
+
+  defp row(character_id, runs),
+    do: {character_id, known(runs), Enum.find_value(runs, & &1.data["side"])}
 
   defp known(runs) do
     names = Enum.map(runs, & &1.ruleset)

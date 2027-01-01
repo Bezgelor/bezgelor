@@ -32847,6 +32847,20 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   | Slow & Steady | level 50 | The title The Grinder, Moss-Covered Snoglug |
   | Vagrant | level 50 | The title The Scrappy, Warpig |
   | Lunatic | quests, zones, reputation | Warpiglet, the title Slacker, Comfortable Hammock |
+  | Trial of Heroism | level 48 | The title The Epic |
+  | Trial of Heroism with Hardcore | level 10, 20, 30, 40, 48 | Skeech Banner, Falkrin Banner, Gear Trophy, Draken Skull and Shields Trophy, Well-Stocked Trophy Cabinet |
+  | Boaring Adventure | level 50 | Warpig |
+  | Boaring Adventure with Slow & Steady and Exhaustion | level 50 | Warpiglet |
+
+- **Trial of Heroism: an enemy 3 levels above pays, one below that pays nothing, until level 48.** Kills for a quest follow
+  the same rule, and a kill where an instance changes the character's level pays nothing. Basis: the specification of the
+  rulesets (#2308). Where: `BezgelorMod.Rulesets.Rules`. Status: designed (#2311).
+- **Boaring Adventure: from level 6 a kill pays only when the creature is of four kinds, which differ by side.** For Exiles
+  the UnitRaces 97 (buzzbings), 115 (canimids), 163 (chompacabras) and 32 (pumeras); for the Dominion 142 (cuboars), 220
+  (warpigs), 139 (razortails) and 32. Basis: the placed creatures. Cuboars and warpigs alone are placed at levels 1 to 9,
+  16 to 18 and from 45 on; with these kinds each side has a beast within 3 levels at every level from 6 to 50, in its own
+  zones and the shared ones. From 31 to 33 there are few, all in Whitevale. Where: `BezgelorMod.Rulesets.Beasts`.
+  Status: designed (#2311).
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

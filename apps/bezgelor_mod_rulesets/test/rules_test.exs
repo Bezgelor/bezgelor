@@ -43,6 +43,37 @@ defmodule BezgelorMod.Rulesets.RulesTest do
       assert %{amount: 101} = xp([:lunatic], source: :gm)
     end
 
+    test "a Trial of Heroism pays for enemies three levels above, and for quests" do
+      trial = &xp([:trial_of_heroism], [level: 10] ++ &1)
+      assert %{amount: 101, rested: true} = trial.(creature_level: 13)
+      assert %{amount: 0, rested: false} = trial.(creature_level: 12)
+      assert %{amount: 0} = trial.(creature_level: nil)
+      assert %{amount: 0} = trial.(creature_level: 13, level_adjusted: true)
+
+      for source <- [:explore, :match], do: assert(%{amount: 0} = trial.(source: source))
+      for source <- [:quest, :event, :other], do: assert(%{amount: 101} = trial.(source: source))
+    end
+
+    test "a Boaring Adventure pays for its beasts alone, from level 6" do
+      hunt = fn active, opts ->
+        award = XpAward.new(101, 2, [source: :kill, creature_id: 7, level: 6] ++ opts)
+        Rules.xp(award, active, @settings, &(&1 == 7)).amount
+      end
+
+      boaring = [:boaring_adventure]
+      assert hunt.(boaring, []) == 101
+      assert hunt.(boaring, creature_id: 8) == 0
+      for source <- [:quest, :explore, :event], do: assert(hunt.(boaring, source: source) == 0)
+      assert hunt.(boaring, level: 5, source: :quest) == 101
+      assert hunt.(boaring, source: :gm) == 101
+
+      # With a Trial of Heroism a beast has to be strong as well.
+      both = [:trial_of_heroism, :boaring_adventure]
+      assert hunt.(both, creature_level: 8) == 0
+      assert hunt.(both, creature_level: 9) == 101
+      assert hunt.(both, creature_level: 9, creature_id: 8) == 0
+    end
+
     test "Hardcore and Vagrant change none" do
       assert %{amount: 101, rested: true, modifiers: []} = xp([:hardcore, :vagrant])
     end
@@ -149,7 +180,7 @@ defmodule BezgelorMod.Rulesets.RulesTest do
   end
 
   test "Lunatic excludes the rulesets about earning experience, both ways" do
-    for other <- [:slow_and_steady, :exhaustion] do
+    for other <- [:slow_and_steady, :exhaustion, :trial_of_heroism, :boaring_adventure] do
       assert Rules.conflict(:lunatic, [:hardcore, other]) == other
       assert Rules.conflict(other, [:lunatic]) == :lunatic
     end
@@ -177,6 +208,8 @@ defmodule BezgelorMod.Rulesets.RulesTest do
       assert Command.parse(~w(public)) == {:public, nil}
       assert Command.parse(~w(restore Ann Bee)) == {:restore, "Ann Bee"}
       assert Command.parse(~w(war)) == {:unknown, "war"}
+      assert {:join, %{id: :trial_of_heroism}} = Command.parse(~w(trial of heroism confirm))
+      assert {:explain, %{id: :boaring_adventure}} = Command.parse(~w(boaring))
     end
   end
 
@@ -219,7 +252,19 @@ defmodule BezgelorMod.Rulesets.RulesTest do
       assert keys.(:hardcore) == ~w(10 20 30 40 50)
       assert keys.(:slow_and_steady) == ~w(10 20 30 40 50)
       assert keys.(:vagrant) == ~w(50)
+      assert keys.(:trial_of_heroism) == ~w(48)
+      assert keys.(:boaring_adventure) == ~w(50)
       assert keys.(:lunatic) == Enum.map(Milestones.goals(), &elem(&1, 0))
+    end
+
+    test "has more for two combinations" do
+      keys = fn id ->
+        Enum.map(Rewards.parse(@settings[Ruleset.combined_key(id)]), &elem(&1, 0))
+      end
+
+      assert keys.(:trial_of_heroism) == ~w(10 20 30 40 48)
+      assert keys.(:boaring_adventure) == ~w(50)
+      for %{with: others} <- Ruleset.all(), id <- others, do: assert(id in Ruleset.ids())
     end
 
     test "each side can explore as many zones as the milestone asks for" do

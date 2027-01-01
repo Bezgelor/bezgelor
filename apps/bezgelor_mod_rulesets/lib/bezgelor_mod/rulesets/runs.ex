@@ -28,9 +28,9 @@ defmodule BezgelorMod.Rulesets.Runs do
     do: Repo.get_by(Run, character_id: character_id, ruleset: Atom.to_string(ruleset))
 
   @doc "Start a run. A character that has had the ruleset before, however it ended, cannot have it again."
-  @spec start(integer(), integer(), Ruleset.id(), pos_integer()) ::
+  @spec start(integer(), integer(), Ruleset.id(), pos_integer(), map()) ::
           {:ok, Run.t()} | {:error, :had_it}
-  def start(realm_id, character_id, ruleset, level) do
+  def start(realm_id, character_id, ruleset, level, data \\ %{}) do
     row = %{
       realm_id: realm_id,
       character_id: character_id,
@@ -38,7 +38,7 @@ defmodule BezgelorMod.Rulesets.Runs do
       state: "active",
       joined_at: now(),
       joined_level: level,
-      data: %{}
+      data: data
     }
 
     case Repo.insert_all(Run, [row],
