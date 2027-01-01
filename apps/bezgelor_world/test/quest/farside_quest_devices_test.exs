@@ -178,12 +178,12 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
 
         refute @beams in for({_, spell} <- casts(sent), do: spell)
 
-        # It runs on along the way, ahead of a player who stands.
+        # It runs on along the way, ahead of a player who stands, as fast as one who sprints (12 m/s).
         from = left(p.at)
 
         assert eventually(
-                 fn -> Enum.any?(orbs(zone, p), &(left(&1.entity.position) < from - 40)) end,
-                 9_000
+                 fn -> Enum.any?(orbs(zone, p), &(left(&1.entity.position) < from - 90)) end,
+                 11_000
                )
 
         {ms, _} = LifeSignsDetected.run()
