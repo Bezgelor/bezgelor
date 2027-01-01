@@ -318,6 +318,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   @trogun_forge {-16.28, -737.08, 998.57}
   @trogun_forge_yaw 119.48
   @trogun_walk 10.0
+  # (this near it, he is at the forge)
+  @trogun_there 2.0
   # The exit portal (Leave the Ruins of Kel Voreth, InstancePortal 42) comes when Trogun is down (a community tester,
   # retail): the map script spawns it on the place the instance data gives its exit (`spawned_by: script`).
   @exit_portal 40_771
@@ -662,16 +664,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # Trogun's forge stage: he walks back to the forge, where he stood for the opening (a community tester's /loc), and
   # only there casts his second Exanite Weapon (the tester, retail); phase 4 comes when it is done.
   defp signal("trogun_forge", _boss, state, ctx) do
-    # (a stationary unit does not take a script's move: a community tester saw him cast where he stood; held, he
-    # makes no move of his own and swings at nobody on the way, as Drokk to his gate)
-    walk =
-      for id <- @trogun, c <- Context.creatures(ctx, id), c.alive?,
-          action <-
-            [{:set_flags, c.guid, %{stationary: false}}, {:hold, c.guid, forge_ms(c) + 500}] ++
-              to_forge(c) ++ [pull_timer({:trogun_at_forge, c.guid}, forge_ms(c) + 200, state)],
-          do: action
-
-    {walk, state}
+    {for(id <- @trogun, c <- Context.creatures(ctx, id), c.alive?, action <- forge_walk(c, state), do: action), state}
   end
 
   # The opening: his first Exanite Weapon, the three waves.
@@ -1332,7 +1325,15 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   def on_timer({:trogun_at_forge, guid}, pull, ctx) do
     state = state(ctx)
 
-    case {this_pull?(state, pull), Context.creature(ctx, guid)} do
+    trogun = Context.creature(ctx, guid)
+    there? = trogun != nil and Context.distance(trogun.position, @trogun_forge) <= @trogun_there
+
+    case {this_pull?(state, pull), trogun} do
+      # Not there: the interrupt of a cast he began before he left ends his hold too, and he goes back to the players.
+      # He walks again (#3659: he cast where he stood).
+      {true, %{alive?: true}} when not there? ->
+        {forge_walk(trogun, state), state}
+
       {true, %{alive?: true, creature_id: id}} ->
         {actions, state} = trogun_weapon(state, 1, @exanite_weapon_ms)
 
@@ -1899,6 +1900,14 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp pull_timer(name, ms, state), do: {:timer, name, ms, {:trogun_pull, trogun_pull(state)}}
 
   defp this_pull?(state, pull), do: Map.get(state, :trogun_on, false) and pull == {:trogun_pull, trogun_pull(state)}
+
+  # Trogun's way back to the forge, and the look at whether he is there.
+  # (a stationary unit does not take a script's move: a community tester saw him cast where he stood; held, he
+  # makes no move of his own and swings at nobody on the way, as Drokk to his gate)
+  defp forge_walk(c, state) do
+    [{:set_flags, c.guid, %{stationary: false}}, {:hold, c.guid, forge_ms(c) + 500}] ++
+      to_forge(c) ++ [pull_timer({:trogun_at_forge, c.guid}, forge_ms(c) + 200, state)]
+  end
 
   defp forge_ms(c), do: round(Context.distance(c.position, @trogun_forge) / @trogun_walk * 1000)
 
