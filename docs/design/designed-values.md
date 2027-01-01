@@ -14707,6 +14707,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   one location), journal entries (no location in the client data), datacubes with two units, and Coldburrow
   Cavern's "Decelerated Gestation" (Creature2 22286), which a map script places. Where:
   `Lore.DatacubeSpawns`, added in `Zone.Creatures.world_spawn_defs/1`. Status: derived place, designed facing.
+- **Three journal entries the capture lacks** (2027-01-01, GitHub #1927, #1937, #3776). A journal entry has no place in the
+  client's tables. "Meeting the Caretaker" (Creature2 45461, the Elder Vault), "Skeech Science" (45459, a skeech camp in
+  Levian Bay) and "Skeech Poetry" (37241, Coldburrow Cavern) stand where the players who missed them stood to report
+  them, on the floor of the client's map, with the captured journals' entity type and respawn time. One of them names
+  retail footage for the spot. Where: `designed_spawns.json` (`MISSED_JOURNALS` of its generator),
+  `test/lore/datacube_spawns_test.exs`. Status: guess (a retail recording of each entry would settle it).
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)
   were captured 6 m above the ground, inside the Dominion Icestalker Cruisers (20990, 20991) that the capture never

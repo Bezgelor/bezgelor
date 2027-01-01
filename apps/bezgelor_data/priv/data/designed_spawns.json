@@ -50780,6 +50780,31 @@
   },
   {
    "world_id": 426,
+   "creature_id": 37241,
+   "entity_type": 10,
+   "position": [
+    5000.8,
+    -720.25,
+    -5731.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 597,
+   "display_info": 27218,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "where a player who missed this journal entry stood to report it (GitHub #3776); the height is the floor's of the client's map",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 426,
    "creature_id": 12484,
    "entity_type": 0,
    "position": [
@@ -74178,6 +74203,56 @@
    "role": "activate",
    "basis": "top-up to count 6 for scan checklist path mission 1365, whose area the capture never saw (WorldLocation2 19383)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 45459,
+   "entity_type": 10,
+   "position": [
+    -1846.8,
+    -955.77,
+    -6231.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3030,
+   "display_info": 26937,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "where a player who missed this journal entry stood to report it (GitHub #1937); the height is the floor's of the client's map",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 45461,
+   "entity_type": 10,
+   "position": [
+    -2673.1,
+    -1324.05,
+    -5965.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1306,
+   "display_info": 27415,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "where a player who missed this journal entry stood to report it (GitHub #1927); the height is the floor's of the client's map",
+   "provenance": "guess"
   },
   {
    "world_id": 1387,

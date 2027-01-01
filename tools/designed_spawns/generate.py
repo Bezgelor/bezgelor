@@ -1402,6 +1402,13 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
 ]
+# Journal entries the capture lacks. A journal has no place in the client's tables; these stand where a player who knew the
+# entry and missed it stood to report it: (world, creature, area id, place, GitHub issue).
+MISSED_JOURNALS = [
+    (1387, 45459, 3030, (-1846.8, -955.77, -6231.5), 1937),    # Skeech Science, in a skeech camp of Levian Bay
+    (1387, 45461, 1306, (-2673.1, -1324.05, -5965.1), 1927),   # Meeting the Caretaker, in the Elder Vault
+    (426, 37241, 597, (5000.8, -720.25, -5731.4), 3776),       # Skeech Poetry, beside an open crate in Coldburrow Cavern
+]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
 # id (ActivePropId)). The objective's other target creatures get no places of their own.
@@ -3027,6 +3034,11 @@ def main():
         if not place(m['worldId'], cid, (m['position0'], m['position1'], m['position2']), area, qid, role,
                      'WorldLocation2 %d, a point of the client for this unit' % mark, RESPAWN_MS, repeat=True):
             sys.exit('OWN_POINTS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
+    for world, cid, area, pos, issue in MISSED_JOURNALS:
+        if not place(world, cid, pos, area, 0, 'activate',
+                     "where a player who missed this journal entry stood to report it (GitHub #%d); the height is the floor's "
+                     "of the client's map" % issue, 300_000, repeat=True, provenance='guess'):
+            sys.exit('MISSED_JOURNALS: the journal %d stands on another unit' % cid)
     # Before the rules, so that they find these units standing.
     for oid, (qid, cid, area, cited, spots) in sorted(SIGHTED_QUEST_PROPS.items()):
         world = wl[objectives[oid]['worldLocationsIdIndicator00']]['worldId']

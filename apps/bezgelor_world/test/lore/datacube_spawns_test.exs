@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Lore.DatacubeSpawnsTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorWorld.Lore.DatacubeSpawns
+  alias BezgelorWorld.Lore.{Datacubes, DatacubeSpawns}
   alias BezgelorWorld.Zone.Creatures
 
   @levian_bay 1387
@@ -42,5 +42,31 @@ defmodule BezgelorWorld.Lore.DatacubeSpawnsTest do
 
     {:ok, defs, _designed} = Creatures.world_spawn_defs(@northern_wilds)
     assert [_captured] = for(d <- defs, d.creature_id == @primal_disruptor, do: d)
+  end
+
+  # Journal entries have no place in the client's tables. Three that the capture lacks stand where a player who missed them
+  # reported them (#1927, #1937, #3776).
+  for {name, world, unit, volume, reporter} <- [
+        {"Meeting the Caretaker", @levian_bay, 45_461, 206, [-2673.1, -1324.0, -5965.1]},
+        {"Skeech Science", @levian_bay, 45_459, 204, [-1846.8, -955.6, -6231.5]},
+        {"Skeech Poetry", @northern_wilds, 37_241, 45, [5000.8, -720.3, -5731.4]}
+      ] do
+    test "the journal entry #{name} is there to be read, where it was missed" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(unquote(world))
+
+      assert [journal] = for(d <- defs, d.creature_id == unquote(unit), do: d)
+      assert dist(journal.position, unquote(reporter)) < 1.0
+      assert journal.entity_type == 10
+      assert journal.respawn_time_ms == 300_000
+
+      # Its use (an activate spell) unlocks the entry's volume.
+      assert {:ok, _state, [%{kind: :volume, id: unquote(volume)}]} =
+               Datacubes.pickup(
+                 Datacubes.new([]),
+                 unquote(unit),
+                 journal[:quest_checklist_idx] || 0,
+                 :cast
+               )
+    end
   end
 end
