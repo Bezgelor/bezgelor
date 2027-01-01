@@ -18382,6 +18382,13 @@ stated.
   Status: client (the restriction), designed (its end with the ride).
 ## Inventory and vendors
 
+- **Items a logout destroys are taken at the next login** (2027-01-01, GitHub #4211). Item2 flag 0x40 is
+  `Item:IsDestroyOnLogout()` in the client (`ItemFlags.DestroyOnLogout` in NexusForever): the Soldier's grenades and
+  tech weapons, the Settler's tech totems and depot gadgets, 35 items in use. They go from the bags, the equipment
+  and the bank before the items are read, so a cut connection is a logout too, and a change of world is none. Flag
+  0x80, `IsDestroyOnZone()`, is not built: which border counts is not known. Where:
+  `BezgelorWorld.Items.LogoutItems`, called by `BezgelorProtocol.MapEntry`. Status: reference (the flag); designed
+  (the moment).
 - **`/c item add <id> [quantity] [level] [quality]` takes a level from 1 to 140**, and only for an item whose level belongs to each
   copy (Item2 flag 0x100000). The copy gets Prime tier 0 and the item's own quality, or a higher one up to
   Legendary (6). Basis: our
