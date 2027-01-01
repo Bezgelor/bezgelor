@@ -254,6 +254,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
       (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
 
+    * 20258 and 22243, the voice of the Wise One in "Following the Elder Voices" (5119, GitHub #3182): unseen units
+      with a song, one at each place the quest leads to. Their rows have no visibility prerequisite; the sapling's
+      (20293) asks for the quest. That nobody else hears them is ours. `step_gates_off` turns each off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -390,6 +394,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     22_312 => {:objective_active, 4733, 1},
     22_313 => {:objective_active, 4733, 1},
     22_318 => {:objective_active, 4733, 1},
+    # The singing voice of Following the Elder Voices (#3182), at each of its places: for who follows it.
+    20_258 => {:quest_held, 5119},
+    22_243 => {:quest_held, 5119},
     # The construction of Horizon's teleporter: from the wait (13760, index 4) on.
     36_601 => {:from_step, 6959, 4},
     # The Loving Mutation of An All-Consuming Passion: on the kill step of either quest (#969).

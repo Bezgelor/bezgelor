@@ -8193,6 +8193,16 @@ first; everything after them is ours and gives way to any recording of the event
   designed spawn stands on the step's marker beside Mitsy (WorldLocation2 14794). The reach is keyed by objective in
   `@watch_units` (`Quest.ObjectiveRules`). No scene is played. No switch. Where:
   `Quest.ObjectiveRules.approach_unit?/1`, `approach_reach/1`. Status: designed, not checked in a client.
+- **The voice of "Following the Elder Voices"** (5119, Whitevale, GitHub #3182): the quest has the player find a song in
+  Snowfade Grounds, follow it over three points to Thermock Lake, kill Frostfist and set a ward on the Wise One's
+  sapling. The song is an unseen unit (22243 "Invis Soul Sprount Song Trail"), and the three steps mark one point each
+  (WorldLocation2 15031, 15032, 15034): one voice stands at each, beside the first in Snowfade Grounds, shown to who has
+  the quest. Retail may have had one voice that moved from point to point; no table has its way. The first step
+  (7342) and the ward (7350) name units with nothing to use (20258, 20293: no activate spell, no prompt, no item used
+  on them), so coming within 10 m of the voice finds it, and within 4 m of the sapling, once Frostfist is dead, sets
+  the ward. Both reaches come on top of the unit's hit radius. Where: `Quest.ObjectiveRules` (`@stand_in_steps`,
+  `@stand_in_reaches`), `Zone.VisibilityGates` (`@step_gates`), `tools/designed_spawns/generate.py` (`UNSEEN_POINTS`).
+  Status: designed, not checked in a client.
 - **The Lopp Caravans of "Convoy to Wigwalli" are boarded from their twins too** (2026-12-15, 5669, report that the
   kurg gives no ride): the kurgs players use, 25221 "[Exiles]" at Thermock Hold and 25417 "[Dominion]", are plain units
   whose activate spell (Spell4 52452, "Board Lopp Caravan - Y/N CSI") holds only an Activate, and the passenger

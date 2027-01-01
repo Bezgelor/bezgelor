@@ -1807,7 +1807,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Find the Torine Pumera Relic" (Torine Battlecall 6558, 10179): the client offers the relic 29736 only while the
   # relic step of Pumera Tamers (6173, 6374) is open (its prerequisiteIdAnimState 10723), so a player with 6558 alone
   # has nothing to press. The quest is no longer offered; this is how a player who holds it finishes it (#3001).
-  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}, 29_736 => {6558, 0}}
+  #
+  # "Following the Elder Voices" (5119, #3182): the client's texts say to seek the voice (20258) and to place a ward at
+  # the Wise One's sapling (20293), and neither unit has an activate spell, a prompt or an item that is used on it. Our
+  # reading: the voice is found by coming near enough to hear it, and the last ward is set by coming up to the sapling
+  # once the gronyx before it is dead.
+  @stand_in_steps %{
+    40_448 => {6341, 2},
+    33_624 => {5925, 3},
+    29_736 => {6558, 0},
+    20_258 => {5119, 0},
+    20_293 => {5119, 5}
+  }
+
+  # How far beyond its hit radius such a unit reaches, for one that is not stood in (metres, ours).
+  @stand_in_reaches %{20_258 => 10.0, 20_293 => 4.0}
 
   # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
   # before offering their activate spell. Dominion quest 9105 uses the same three units.
@@ -1822,6 +1836,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
   @spec stand_in_step(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
   def stand_in_step(creature_id), do: Map.get(@all_stand_in_steps, creature_id)
+
+  @doc "How near a unit of `stand_in_step/1` counts that has a reach of its own, or nil: it is stood in."
+  @spec stand_in_radius(non_neg_integer()) :: float() | nil
+  def stand_in_radius(creature_id) do
+    with reach when reach != nil <- @stand_in_reaches[creature_id],
+         do: BezgelorWorld.Spell.Unit.hit_radius(creature_id) + reach
+  end
 
   @doc "Whether standing in the unit picks it up, using the unit up as a click would."
   @spec stand_in_pickup?(non_neg_integer()) :: boolean()

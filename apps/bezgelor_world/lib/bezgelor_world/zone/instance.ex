@@ -15537,6 +15537,9 @@ defmodule BezgelorWorld.Zone.Instance do
       ObjectiveRules.bursting_unit?(creature_id) ->
         {PassThrough.hit_radius(creature_id), PassThrough.height()}
 
+      radius = ObjectiveRules.stand_in_radius(creature_id) ->
+        {radius, ObjectiveRules.approach_height(creature_id)}
+
       ObjectiveRules.pass_through_unit?(creature_id) or
         PrimalLifeEnergy.anomaly?(creature_id) or
         ObjectiveRules.stand_in_step(creature_id) != nil or
