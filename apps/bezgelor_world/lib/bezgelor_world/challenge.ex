@@ -63,6 +63,7 @@ defmodule BezgelorWorld.Challenge do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ServerChallengeResult, ServerChallengeUpdate}
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Faction
   alias BezgelorWorld.Housing.PlugChallenges
   alias BezgelorWorld.Quest.Relations
 
@@ -1006,9 +1007,10 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   The player is in these zones (its WorldZone and parents): unlock the challenges of those areas, but
-  not one that a unit gives (`given_by/1`), whether or not the player is offered that unit.
+  not one that a unit gives (`given_by/1`), whether or not the player is offered that unit, and not one
+  for the other side (`other_side?/2`, by the player's `faction`).
   """
-  def zones_entered(%__MODULE__{} = s, zones, now) do
+  def zones_entered(%__MODULE__{} = s, zones, now, faction \\ nil) do
     index = area_index()
     given = givers() |> Map.values() |> MapSet.new()
 
@@ -1016,9 +1018,48 @@ defmodule BezgelorWorld.Challenge do
       zones
       |> Enum.flat_map(&Map.get(index, &1, []))
       |> Enum.uniq()
-      |> Enum.reject(&MapSet.member?(given, &1))
+      |> Enum.reject(&(MapSet.member?(given, &1) or other_side?(&1, faction)))
 
     unlock_all(s, ids, now)
+  end
+
+  @doc """
+  Is challenge `id` for the other side: a Combat challenge whose every creature is friendly to a player of
+  `faction`, who could not hurt one of them? Brain Drain is two challenges of one area, "Kill Dominion
+  scientists" (1075) and "Kill Exile scientists" (1076).
+  """
+  @spec other_side?(non_neg_integer(), non_neg_integer() | nil) :: boolean()
+  def other_side?(id, faction) when is_integer(faction) do
+    with %{type: @type_combat, target: target} when target > 0 <- info(id),
+         [_ | _] = creatures <- target_creatures(target) do
+      Enum.all?(creatures, &friendly?(&1, faction))
+    else
+      _ -> false
+    end
+  end
+
+  def other_side?(_id, _faction), do: false
+
+  defp target_creatures(group) do
+    with [] <- BezgelorData.Paths.target_group_creatures(group),
+         do: Relations.faction_group_creatures(group)
+  end
+
+  defp friendly?(creature_id, faction) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, %{factionId: own}} -> Faction.client_disposition(faction, own) == :friendly
+      _ -> false
+    end
+  end
+
+  @doc "Lock the other side's challenges (`other_side?/2`) that a character's records have unlocked."
+  def lock_other_side(%__MODULE__{} = s, faction) do
+    records =
+      Map.new(s.records, fn {id, r} ->
+        {id, if(r.unlocked and other_side?(id, faction), do: %{r | unlocked: false}, else: r)}
+      end)
+
+    %{s | records: records}
   end
 
   @doc """

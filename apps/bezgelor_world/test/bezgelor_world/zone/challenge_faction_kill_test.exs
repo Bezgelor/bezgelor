@@ -32,13 +32,16 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
 
   defp in_emberwood, do: in_world_zone(@emberwood)
 
-  defp in_world_zone(world_zone) do
+  defp unlocked(state),
+    do: Challenge.summary(PlayerChallenges.get(state, @guid).challenges, 0).unlocked
+
+  defp in_world_zone(world_zone, faction \\ nil) do
     state = %{
       zone_id: 51,
       player_challenges: %{
         @guid => %{challenges: %Challenge{}, character_id: nil, zones: nil}
       },
-      player_info: %{},
+      player_info: if(faction, do: %{@guid => %{character: %{faction_id: faction}}}, else: %{}),
       entities: %{}
     }
 
@@ -87,6 +90,47 @@ defmodule BezgelorWorld.Zone.ChallengeFactionKillTest do
 
     count = PlayerChallenges.get(state, @guid).challenges.active[48].count
     assert_in_delta count, 1.75 / 0.52, 1.0e-5
+  end
+
+  # Sonic Plaza in the Defile (WorldZone 2228): "Kill Dominion scientists" and "Kill Exile scientists".
+  test "Brain Drain is the one against the other side" do
+    for {faction, own, others} <- [{167, 1075, 1076}, {166, 1076, 1075}] do
+      state = in_world_zone(2228, faction)
+      assert own in unlocked(state)
+      refute others in unlocked(state)
+    end
+  end
+
+  test "Firestorm Fighter, against the Dominion's forces, is not for a Dominion player" do
+    assert @firestorm_fighter in unlocked(in_world_zone(@emberwood, 167))
+    refute @firestorm_fighter in unlocked(in_world_zone(@emberwood, 166))
+  end
+
+  test "a challenge against creatures of nobody's side is for both" do
+    # Buzz Off (48), and Chompacabra Challenger (221) in the Palerock Wilds (141): some of its creatures
+    # are friendly to all.
+    for faction <- [166, 167], {zone, id} <- [{988, 48}, {141, 221}] do
+      assert id in unlocked(in_world_zone(zone, faction))
+    end
+  end
+
+  test "one that a character unlocked before is locked again" do
+    records = for id <- [1075, 1076], into: %{}, do: {id, %{unlocked_at: DateTime.utc_now()}}
+
+    blank = %{
+      completion_count: 0,
+      failure_count: 0,
+      best_tier: 0,
+      last_tier: 0,
+      reward_points: 0,
+      cooldown_until: nil
+    }
+
+    s = Challenge.load(Map.new(records, fn {id, r} -> {id, Map.merge(blank, r)} end))
+
+    assert Challenge.summary(Challenge.lock_other_side(s, 166), 0).unlocked == [1076]
+    assert Challenge.summary(Challenge.lock_other_side(s, 167), 0).unlocked == [1075]
+    assert Challenge.summary(Challenge.lock_other_side(s, nil), 0).unlocked == [1075, 1076]
   end
 
   test "a creature of another faction does not count" do

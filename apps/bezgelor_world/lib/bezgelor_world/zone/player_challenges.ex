@@ -111,7 +111,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     with %{character: character} <- state.player_info[guid] do
       character_id = Map.get(character, :id)
       records = load_records(character_id)
-      s = Challenge.load(records)
+      s = Challenge.lock_other_side(Challenge.load(records), Map.get(character, :faction_id))
       entry = %{challenges: s, character_id: character_id, zones: nil}
       state = put_players(state, Map.put(players(state), guid, entry))
       state = apply_out(state, guid, [{:send, Challenge.login_packet(s, now())}], effect)
@@ -158,9 +158,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
 
   @doc "ClientZoneChange: the player's zones (unlocks, area checks)."
   def zone_entered(state, guid, world_zone_id, effect) do
+    faction =
+      with %{character: %{faction_id: id}} <- state.player_info[guid], do: id, else: (_ -> nil)
+
     update(state, guid, effect, fn p, now ->
       zones = zone_and_parents(world_zone_id)
-      {s, out} = Challenge.zones_entered(p.challenges, zones, now)
+      {s, out} = Challenge.zones_entered(p.challenges, zones, now, faction)
       {%{p | challenges: s, zones: zones}, out}
     end)
   end
