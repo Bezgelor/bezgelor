@@ -104,21 +104,39 @@ defmodule BezgelorDb.Bots do
     ) || 0
   end
 
-  @doc "Give an offline bot's character a level and the experience it stands for."
-  @spec assign_level(BotProfile.t(), 1..50, non_neg_integer()) ::
+  @doc """
+  Give an offline bot's character a level and the experience it stands for, and with `place` (`%{world_id, zone_id,
+  position, rotation}`) put it there; nil leaves it where it is.
+  """
+  @spec assign_level(BotProfile.t(), 1..50, non_neg_integer(), map() | nil) ::
           {:ok, BotProfile.t()} | {:error, term()}
-  def assign_level(%BotProfile{} = profile, level, total_xp) when level in 1..50 do
+  def assign_level(%BotProfile{} = profile, level, total_xp, place \\ nil) when level in 1..50 do
     Repo.transaction(fn ->
       {1, _} =
         Repo.update_all(
           from(c in Character,
             where: c.id == ^profile.character_id and c.account_id == ^profile.account_id
           ),
-          set: [level: level, total_xp: total_xp, time_played_level: 0]
+          set: [level: level, total_xp: total_xp, time_played_level: 0] ++ stands_at(place)
         )
 
       profile |> BotProfile.changeset(%{assigned_level: level}) |> Repo.update!()
     end)
+  end
+
+  defp stands_at(nil), do: []
+
+  defp stands_at(%{position: {x, y, z}, rotation: {yaw, pitch, roll}} = place) do
+    [
+      world_id: place.world_id,
+      world_zone_id: place.zone_id,
+      location_x: x,
+      location_y: y,
+      location_z: z,
+      rotation_x: yaw,
+      rotation_y: pitch,
+      rotation_z: roll
+    ]
   end
 
   @doc """

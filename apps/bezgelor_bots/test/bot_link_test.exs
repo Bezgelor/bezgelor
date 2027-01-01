@@ -2,10 +2,12 @@ defmodule BezgelorBots.BotLinkTest do
   @moduledoc "Bot Link end to end: a program on a WebSocket, and its bots in a real world."
   use BezgelorBots.Test.LinkCase
 
-  alias BezgelorBots.Body
-  alias BezgelorDb.{Authorization, BotTokens, Bots}
+  alias BezgelorBots.{Body, Roster}
+  alias BezgelorDb.{Authorization, BotTokens, Bots, Inventory}
   alias BezgelorProtocol.ClientMessages
+  alias BezgelorWorld.Ability.Persistence
   alias BezgelorWorld.Handler.SocialHandler
+  alias BezgelorWorld.LevelKit
   alias BezgelorWorld.Social.Presence
 
   @moduletag timeout: 180_000
@@ -136,6 +138,55 @@ defmodule BezgelorBots.BotLinkTest do
 
       assert Enum.find(bots, &(&1["character"] == a["character"]))["assigned_level"] == 12
       assert Enum.all?(bots, &(&1["online"] == false))
+    end
+
+    test "a bot given a level has gear, abilities and a place for it", %{port: port} do
+      owner = person()
+      character!(owner.account, 30)
+      {program, _} = sign_in(port, owner.token)
+
+      {_, [%{"character" => name}, %{"character" => plain}]} =
+        create(program, [Map.put(@warrior, :level, 20), @warrior])
+
+      bot = owned(owner, name)
+      assert bot.character.level == 20
+      assert ready_for?(bot.character, 20)
+
+      # A bot without a level asked for is as any new character.
+      other = owned(owner, plain)
+      assert other.character.level == 3
+      assert {other.character.world_id, other.character.world_zone_id} == {426, 648}
+
+      # Raised later: for the new level. The same level again changes nothing.
+      {:ok, _} = Roster.set_level(%{id: owner.account.id}, bot, 28)
+      raised = owned(owner, name)
+      assert raised.character.level == 28 and raised.assigned_level == 28
+      assert ready_for?(raised.character, 28)
+
+      xp = raised.character.total_xp + 7
+      BezgelorDb.Repo.update!(Ecto.Changeset.change(raised.character, total_xp: xp))
+      {:ok, _} = Roster.set_level(%{id: owner.account.id}, owned(owner, name), 28)
+      again = owned(owner, name)
+      assert again.character.total_xp == xp
+      assert at(again.character) == at(raised.character)
+    end
+
+    defp owned(owner, name), do: Bots.get_owned(owner.account.id, BezgelorCore.Realm.id(), name)
+
+    defp at(c), do: {c.world_id, c.location_x, c.location_y, c.location_z}
+
+    defp ready_for?(character, level) do
+      worn = Map.new(Inventory.get_items(character.id, :equipped), &{&1.slot, &1.item_id})
+      for piece <- LevelKit.gear(character.class, level), do: assert(worn[piece.slot] == piece.item_id)
+
+      {:ok, state} = Persistence.fetch(character)
+      {:ok, wanted} = LevelKit.build(state, character.class, level)
+      assert state.sets[0].slots == wanted.sets[0].slots
+      assert state.sets[0].tiers == wanted.sets[0].tiers
+      assert state.sets[0].amps == wanted.sets[0].amps
+
+      places = LevelKit.places(character.faction_id, level)
+      assert Enum.any?(places, &(at(character) == {&1.world_id, elem(&1.position, 0), elem(&1.position, 1), elem(&1.position, 2)}))
     end
 
     test "the same ref again is the same answer, also on a new connection", %{port: port} do

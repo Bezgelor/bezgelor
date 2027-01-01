@@ -4,7 +4,8 @@ defmodule BezgelorBots.Roster do
 
   A bot is a character like any other: its own account, the normal character creation, a name from the server. What is
   special is the owner, the limits that count by owner, and the level it may be given: at most the highest of the
-  characters on the owner's own account, on this realm.
+  characters on the owner's own account, on this realm. A level given comes with plain gear, abilities and AMPs, and a
+  starting point in a zone for it (`BezgelorWorld.LevelKit`).
   """
 
   alias BezgelorBots.{Config, Names}
@@ -13,6 +14,7 @@ defmodule BezgelorBots.Roster do
   alias BezgelorProtocol.Handler.CharacterCreateHandler
   alias BezgelorProtocol.Packets.World.ClientCharacterCreate
   alias BezgelorProtocol.StarterCharacters
+  alias BezgelorWorld.LevelKit
   alias BezgelorWorld.Quest.Experience
 
   require Logger
@@ -215,11 +217,11 @@ defmodule BezgelorBots.Roster do
       })
 
     BotNames.given(character.name, character.id, origin)
-    {:ok, profile} = if level, do: assign(profile, level), else: {:ok, profile}
-    {:ok, %{profile | character: %{character | level: level || character.level}}}
+    profile = %{profile | character: character}
+    if level, do: assign(profile, level), else: {:ok, profile}
   end
 
-  @doc "Raise an offline bot to `level`, within its owner's cap."
+  @doc "Raise an offline bot to `level`, within its owner's cap. Its own level again changes nothing."
   @spec set_level(map(), BezgelorDb.Schema.BotProfile.t(), integer()) ::
           {:ok, BezgelorDb.Schema.BotProfile.t()} | {:error, atom(), map()}
   def set_level(owner, profile, level) when is_integer(level) and level in 1..50 do
@@ -228,12 +230,21 @@ defmodule BezgelorBots.Roster do
     cond do
       level > max -> {:error, :level_above_owner, %{max: max}}
       level < profile.character.level -> {:error, :level_too_low, %{min: profile.character.level}}
+      level == profile.character.level -> {:ok, profile}
       true -> assign(profile, level)
     end
   end
 
   def set_level(_owner, _profile, _level), do: {:error, :invalid, %{field: "level"}}
 
-  defp assign(profile, level),
-    do: Bots.assign_level(profile, level, Experience.min_xp_for_level(level) || 0)
+  defp assign(%{character: character} = profile, level) do
+    place = LevelKit.place(character.faction_id, character.race, level)
+
+    with {:ok, profile} <-
+           Bots.assign_level(profile, level, Experience.min_xp_for_level(level) || 0, place) do
+      # (A kit that cannot be given is in the log: the bot is made all the same.)
+      LevelKit.give(character, level)
+      {:ok, %{profile | character: %{character | level: level}}}
+    end
+  end
 end
