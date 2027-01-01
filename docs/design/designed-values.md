@@ -27983,14 +27983,27 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   with the film of a retail run (https://www.youtube.com/watch?v=eZsj02Rm_NA at 22:45 and 35:38; reference); that 45855 is
   Hut-Hut's place and 48490 the Prototentiary's arrival is a guess. Where: `routes.rooms[].start`, spawn `up-hut-hut`.
   Status: derived / guess.
-- **The wall across Bev-O-Rage's lane and the Prototentiary's eight laser gates stand open from the start.** Basis: derived for
+- **The wall across Bev-O-Rage's lane and seven of the Prototentiary's eight laser gates stand open from the start; the first opens at
+  the Gate Console.** Basis: derived for
   the props and their door units (Creature2 65751 and 62328); that these units belong to these props is a guess (Creature2 67715,
   a door of the same display group, is placed by nothing either); the film shows
-  the lane open before and during the fight (reference); the gates are designed: in the film the first opens at a console and a
-  later one when its guards are down, and neither is built. The Prototentiary's other seventeen force fields stay shut: they are
+  the lane open before and during the fight (reference); the first gate opens at a console in the film (reference); the others
+  are designed: in the film a later one opens when its guards are down, and it is not known which. The Prototentiary's other seventeen force fields stay shut: they are
   the sides of the way in the film too. A door unit stands in the prop that it drives, so the placement check calls all nine
   "inside a prop"; they are in its baseline for that reason. Where: spawns `up-bev-lane-wall`, `up-prison-gate-1` to `-8`.
-  Status: guess (which unit) / reference (lane open) / designed (gates open).
+  Status: guess (which unit) / reference (lane open, first gate) / designed (the other gates open).
+- **The Prototentiary's first two halls: the first has two Detector Drones, each to and fro over 20 m at 3 m/s with 1.5 s at the ends, the
+  second seven Girrok Traps in two rows, 7 m apart.** Basis: derived for what is there (Creature2 68273 and 62325, one section for the drones,
+  2852, and one for the traps, 2856) and for what they do (72074: 10.5 m over 73.5 degrees and 3.5 m round it; 72091: 2.5 m, 72126: a stun of
+  5 s), guess for the halls, the ways and the number. Where: `routes.rooms.prototentiary.stealth`, `UltimateProtogames.DetectorDrone`,
+  `UltimateProtogames.GirrokTrap`. Status: derived / guess.
+- **The alarm: a drone that sees a player casts Trigger Alarm (72111, 5 s), which an interrupt stops; after it the drone is blind for 8 s. At
+  its end the alarm rings: a Heavy Guard and a Chomper come at once and every 20 s, three times at most, until a player uses the Alarm Panel
+  on the wall of the first hall (WorldLocation2 46215). The guards leave no loot and give no experience; the drones cannot be destroyed.**
+  Basis: derived (the spells, the units, the texts 589253 and 589254), guess (who triggers the alarm, the guards, the place of the panel).
+  Where: `UltimateProtogames.Prototentiary`, `stealth.guards`, `stealth.panel`. Status: guess.
+- **The first gate opens by itself a minute after the Gatekeeper fell.** Basis: ours, so that a console nobody can use shuts no group in.
+  Where: `stealth.gate_ms`. Status: designed.
 - **A player who enters once the run has begun and stands more than 300 m from the start of the room under way is put there; the
   server looks again after 2 s and after 6 s and repeats the move, with a loading screen, if the player is still that far away.**
   Basis: designed. The rooms are islands that only the transfers reach; the portal puts a player in the lobby and a login where

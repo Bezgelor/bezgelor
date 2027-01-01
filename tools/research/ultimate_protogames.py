@@ -888,18 +888,18 @@ def rooms():
         ])
     R['prototentiary'] = dict(
         name='Sneak through the Prototentiary', kind='event', objective=2678, extra_main=[2847, 2864], zone=4333, start=PRISON_START,
-        bosses=[{'enc': 'gatekeeper', 'phase': 5}, {'enc': 'warden', 'phase': 6}], waves=[], done={'boss': 'required'},
+        bosses=[{'enc': 'gatekeeper', 'phase': 5}, {'enc': 'warden', 'phase': 6}], waves=[], done={'boss': 'required'}, stealth=PRISON_STEALTH,
         rules=[
             within(2853, 'challenge', 'Drive-by: defeat the next section\'s gate guardian within the time limit', 120000, 'room', 'boss:gatekeeper', 'from the first step'),
             within(2855, 'optional', 'Undetectable: defeat the Warden within the time limit', 90000, 'engage:warden', 'boss:warden',
                    'from the pull, as with the other bosses of the dungeon: no retail source that says when the clock starts was found (guess)'),
             rule(2857, 'optional', 'no_death', 'No Deaths: complete the current event without anyone in your group dying', 'derived (objective) / guess (scope)', 'client objective 2857'),
             within(2863, 'optional', 'Fast Hands: sneak through the Prototentiary within the time limit', 210000, 'room', 'room', 'from the first step'),
-            unbuilt(2852, 'challenge', 'Shadowstepping: complete the next section without being detected by any drones', 'the stealth is not built: Detector Drones (68273), Spotlights (62329) and traps (62325) have no routes'),
-            unbuilt(2856, 'challenge', 'Keen Senses: complete the next section while avoiding all the traps', 'the Girrok traps (62325) have no positions'),
-            unbuilt(2858, 'optional', 'Ghosts: complete the event without triggering any alarms', 'the alarms (62424) are not built'),
+            ev(2852, 'challenge', 'Shadowstepping: complete the next section without being detected by any drones', 'drone_spotted', 'Lost when a Detector Drone sees a player', none=True),
+            ev(2856, 'challenge', 'Keen Senses: complete the next section while avoiding all the traps', 'trap_sprung', 'Lost when a Girrok Trap closes on a player', none=True),
+            ev(2858, 'optional', 'Ghosts: complete the event without triggering any alarms', 'alarm', 'Lost when a drone ends its Trigger Alarm (interrupted, there is no alarm)', none=True),
             unbuilt(2859, 'challenge', 'Low Profile: complete the next section without attracting the attention of the Sniper', 'the Sniper\'s sight is not built'),
-            unbuilt(4648, 'optional', 'Disable the Alarm', 'the alarms are not built'),
+            ev(4648, 'optional', 'Disable the Alarm', 'alarm_off', 'The Alarm Panel (68916) used while the alarm rings', n=1),
             unbuilt(4657, 'optional', 'Deputy', 'the Deputy (Creature2 68949) has no place in any table'),
         ])
     R['lost_and_found'] = dict(
@@ -1047,6 +1047,23 @@ PRISON_GATES = [
 ]
 
 
+# The first two halls behind gate 1, measured on the client's floors: about 45 m long and 20 to 30 m wide.
+PRISON_STEALTH = {
+    'hack_objective': 2847, 'gate_ms': 60000,
+    'drones': [{'from': [-20831.0, -945.5, -6999.0], 'to': [-20845.0, -946.0, -7013.0]}, {'from': [-20856.0, -946.0, -7010.0], 'to': [-20840.0, -945.5, -6994.0]}],
+    'drone_speed': 3.0, 'drone_pause_ms': 1500, 'drone_blind_ms': 8000,
+    'traps': [[-20878.1, -946.3, -6978.6], [-20872.7, -946.3, -6974.2], [-20867.3, -946.3, -6969.8], [-20861.9, -946.3, -6965.4],
+              [-20884.0, -946.4, -6969.4], [-20878.5, -946.4, -6965.0], [-20873.0, -946.0, -6960.6]],
+    'panel': {'at': [-20825.8, -945.1, -6997.3], 'yaw': -71.0},
+    'guards': {'creatures': [62321, 62323], 'at': [[-20856.0, -946.1, -6989.0], [-20853.0, -946.1, -6986.0]], 'every_ms': 20000, 'waves': 3},
+    'provenance': 'guess',
+    'basis': ('What is in the halls and what it does is derived: Detector Drone 68273 (Detector 72074, Trigger Alarm 72111), Girrok Trap 62325 (72091, 72126), Alarm Panel 68916 (objective 4648), Heavy Guard 62321 and Chomper 62323; '
+              'the objectives name one section for the drones (2852) and one for the traps (2856). The panel is at WorldLocation2 46215, one of six markers 0.9 m up a wall of each hall (derived point; that it is the panel\'s is a guess). '
+              'Guesses: which hall is which section, the two ways of the drones and their 3 m/s, the seven traps, the guards, two every 20 s and three times at most, the 8 s in which a drone that has seen somebody is blind, '
+              'and the minute after the Gatekeeper\'s death when the first gate opens by itself'),
+}
+
+
 def doors():
     def door(sid, creature, name, at, basis):
         prop, pos, yaw = at
@@ -1057,10 +1074,14 @@ def doors():
                 'The invisible wall across the lane between the start and the boss: map prop %d (position and rotation: derived), ' % BEV_WALL[0] + shut % (65751, 'wall')
                 + 'Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: ' + FILM + ', 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known')]
     for n, at in enumerate(PRISON_GATES, 1):
+        opens = ('Shut until the group uses the Gate Console (UltimateProtogames.Prototentiary): in the film of a retail run the first gate opens at the console of objective 2847 (reference: ' + FILM + ', 11:48)') if n == 1 else (
+                 'Open from the start: designed. In the film of a retail run a later gate opens when its guards are down (reference: ' + FILM + ', 13:50); which one is not known, and the tables name no opener')
         out.append(door('up-prison-gate-%d' % n, 62328, 'Prototentiary Gate %d' % n, at,
-                        'Gate %d of 8 on the way from the start to the Warden: map prop %d, a laser fence (position and rotation: derived), ' % (n, at[0]) + shut % (62328, 'room')
-                        + 'Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: ' + FILM
-                        + ', 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener'))
+                        'Gate %d of 8 on the way from the start to the Warden: map prop %d, a laser fence (position and rotation: derived), ' % (n, at[0]) + shut % (62328, 'room') + opens))
+    del out[1]['open']
+    out.append(spawn_entry('up-prison-console', {N: 62987}, 'Gate Console', [-20822.0, -945.4, -7008.8], -28.8,
+                           'Creature2 62987 "[UP] e2678 - Sneaky Prison - Gate Console" (activate spell 72723 "Hack the Gate", 3 s; the client offers it while objective 2847 is active; derived). Within the 5 m of the objective\'s WorldLocation2 49824 (derived), by the wall on the near side of gate 1, on the floor (guess for the offset)',
+                           role='object', phase=LOBBY_PHASE))
     return out
 
 

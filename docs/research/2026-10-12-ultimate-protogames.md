@@ -17,14 +17,14 @@ basis of each choice and a client test checklist. Every placement, ability, rule
 | Slimy Feast | 2 | Hangry buffs; the food rule is ours |
 | Hut-Hut | 2 | the football: a damage threshold stands in for scoring |
 | Elemental Master (and five waves) | 2 | beacons, the intern, toxic air |
-| Gatekeeper and Warden | 2 (kits guessed) | all the stealth |
+| Gatekeeper and Warden (and two halls of stealth) | 2 (kits guessed) | the Spotlights, the Sniper, the keypad, the Cage Console, the Deputy |
 | Mondo's Monstrosity (and 80 crates) | 2 | the crates' random contents, the edge |
 | Bubbles (and six Squirg waves) | 2 | the 55 s channel of Call of the Squirg, Jump Jump |
 | Incinerator and three tanks | 2 | the Incinerator's line does not hurt the tanks |
 | Ruffles (Pest Control) | 2 | Another Jabbit, Damage Control |
 | H.M.S. Phineas | 1-2 | the Cosmic Kick is a kill |
 | Proto-Plunge | 0 | needs the Power Plunge jump action; not drawn |
-| Medals (event 594 by points, optionals and challenges per room) | 2 | all points and thresholds are ours; 44 of the 72 optional and challenge objectives of the ten rooms are built to be earned (the other 28 fail at the room's start; the other 12 of the table are Proto-Plunge's, 2889 "[DELETE]" and ones no room owns, such as 5182 "Guide the rookie") |
+| Medals (event 594 by points, optionals and challenges per room) | 2 | all points and thresholds are ours; 50 of the 72 optional and challenge objectives of the ten rooms are built to be earned (the other 22 fail at the room's start; the other 12 of the table are Proto-Plunge's, 2889 "[DELETE]" and ones no room owns, such as 5182 "Guide the rookie") |
 | Loot (group boss tier) | 1 | no dungeon tables; Jabbithole drops are noted for #250 |
 
 ## Sources used
@@ -76,7 +76,7 @@ failed, food, ink shield, going all the way, run started, `room <key>` done / fa
 
 ## Tests
 
-* `apps/bezgelor_world/test/bezgelor_world/script/ultimate_protogames_test.exs` (49): the data (labels, spells belong to their
+* `apps/bezgelor_world/test/bezgelor_world/script/ultimate_protogames_test.exs` (54): the data (labels, spells belong to their
   room, creatures exist, tuning, Level 1 facts, the rooms and every rule against the event template and its points), the medal
   rule, zone tests with the client oracle on every packet for each boss (Bev-O-Rage's armored cast, interrupt, failure, burst,
   Sparks and Reboot; the food of Slimy Feast, denial, buffs, binge, bomb and Gastric Rupture; Hut-Hut's fumble and score; the forms
@@ -88,6 +88,7 @@ failed, food, ink shield, going all the way, run started, `room <key>` done / fa
   measured under it, the wall and the eight gates as the client is told of them, the player's place at each transfer of a whole
   run, after a wipe, after entering during a run (by a login and by the portal) and after its end, a move that the client lost,
   and a tester's way to a room by its name.
+* `apps/bezgelor_world/test/bezgelor_world/script/prototentiary_test.exs` (5): the drones, the alarm, its guards and its panel, the traps.
 * `apps/bezgelor_world/test/e2e/ultimate_protogames_session_test.exs`: a headless client enters, finds the Start Button and the
   exit in the lobby, presses the button, goes to Bev-O-Rage's room, pulls him, sees Carbonated Destruction as a spell start, interrupts
   it, takes him through his four phases, kills him (objective 2680, the room scored, loot on the floor, no lockout).
@@ -109,5 +110,5 @@ See the client-test issue #246 (steps for every room).
 
 ## Issues
 
-Client test: #246. Leftovers (enhancement): #247 the football, Proto-Plunge and the Cosmic Kick, #248 the Prototentiary's stealth and
+Client test: #246. Leftovers (enhancement): #247 the football, Proto-Plunge and the Cosmic Kick, #248 the rest of the Prototentiary's stealth and
 the Gatekeeper's kit, #249 the challenges failed at the start, #250 Level 3 (tuning, scores, positions, loot pools).

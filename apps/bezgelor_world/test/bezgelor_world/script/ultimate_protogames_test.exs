@@ -168,7 +168,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert doc()["level"]["normal_creature_level"] == 50
 
       phase0 = for s <- Instances.spawns(doc(), :normal), s.phase == 0, do: s.creature_id
-      assert Enum.sort(phase0) == List.duplicate(62_328, 8) ++ [65_751, 65_900, 67_513]
+      assert Enum.sort(phase0) == List.duplicate(62_328, 8) ++ [62_987, 65_751, 65_900, 67_513]
       assert %{entity_type: 14} = Enum.find(Instances.spawns(doc(), :normal), &(&1.id == "up-exit-lobby"))
 
       for id <- [@bev, @slimy, @hut, @gatekeeper, @warden, @mondo], do: assert(%{tier: :group_boss} = BezgelorWorld.Loot.Profile.for_creature(id, 50), "creature #{id}")
@@ -1002,7 +1002,12 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert room.key == "prototentiary"
       assert eventually(fn -> creatures_of(zone, @gatekeeper, {-20_819.11, -940.86, -7_005.36}, 5.0) != [] end, 3_000)
       assert creatures_of(zone, @warden, {-20_711.74, -945.68, -6_945.45}, 5.0) == [], "the Warden comes after"
-      for id <- [2852, 2856, 2858, 2859], do: assert(lost?(zone, id), "unbuilt #{id}")
+      for id <- [2859, 4657], do: assert(lost?(zone, id), "unbuilt #{id}")
+
+      # the stealth: seen once, no trap sprung, one alarm, and it was turned off
+      for id <- [2852, 2856, 2858, 4648], do: refute(status_of(zone, id) in [:failed, :succeeded])
+      for event <- ~w(drone_spotted alarm alarm_off), do: signal(zone, "mechanic", %{"event" => event})
+      assert eventually(fn -> lost?(zone, 2852) and lost?(zone, 2858) and status_of(zone, 4648) == :succeeded end, 2_000)
 
       signal(zone, "boss_down", %{"boss" => "gatekeeper"})
       assert eventually(fn -> status_of(zone, 2853) == :succeeded end, 2_000), "Drive-by"
@@ -1021,6 +1026,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> status_of(zone, 2678) == :succeeded end, 3_000)
       assert status_of(zone, 2855) == :succeeded and status_of(zone, 2857) == :succeeded and status_of(zone, 2863) == :succeeded
       assert status_of(zone, 2847) == :succeeded and status_of(zone, 2864) == :succeeded
+      assert status_of(zone, 2856) == :succeeded, "Keen Senses: no trap closed on anybody"
     end
 
     test "Lost and Found: eighty crates in four waves, the big crate releases Mondo's Monstrosity, who must fall too" do

@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
   alias BezgelorData.Instances
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Scripts.UltimateProtogames, as: Dungeon
+  alias BezgelorWorld.Scripts.UltimateProtogames.Prototentiary
 
   @lobby {-12_543.22, -775.67, -2_762.08}
   @exit_portal 67_513
@@ -72,12 +73,12 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
 
   # -- the doors ----------------------------------------------------------------------------------
 
-  defp dungeon do
+  defp dungeon(more \\ []) do
     start_zone(
       world_id: 2980,
       instance_id: 896_000 + System.unique_integer([:positive]),
       instance: %{kind: :dungeon, owner: {:solo, 1}, difficulty: 0, defeated: []},
-      scripts: [{:map, :all, Dungeon, nil}]
+      scripts: [{:map, :all, Dungeon, nil} | more]
     )
   end
 
@@ -108,11 +109,24 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     assert script_errors(zone) == []
   end
 
-  test "the Prototentiary's eight gates stand open, every one bound to its own prop" do
-    zone = dungeon()
-    for gate <- @gates, do: assert_open_door(zone, gate)
+  test "the Prototentiary's eight gates are bound to their own props: the first opens at the Gate Console, the others stand open" do
+    zone = dungeon([{:map, :all, Prototentiary, nil}])
+    [{id, prop, at} = first | others] = @gates
+    for gate <- others, do: assert_open_door(zone, gate)
 
-    {id, _prop, at} = hd(@gates)
+    shut = zone |> creatures_of(id, at, 0.5) |> Enum.map(&ServerEntityCreate.from_creature/1) |> Enum.find(&(&1.active_prop_id == prop))
+    assert shut.entity_type == 4
+    refute {12, 2, 4} in shut.stats, "the first gate is shut"
+
+    # the console stands within the 5 m of its objective's place, on the near side of the gate
+    console_at = {-20_822.0, -945.4, -7_008.8}
+    assert [console] = creatures_of(zone, 62_987, console_at, 1.0)
+    assert away(console.entity.position, {-20_819.1, console_at |> elem(1), -7_005.4}) < 5.0
+
+    trigger(zone, "Prototentiary", :on_activate, [%{name: "Scripted", guid: 1}, %{creature_id: 62_987, guid: console.entity.guid}, :activate])
+    assert_open_door(zone, first)
+    assert_action(zone, {:public_event, :advance, 594, 2847, 1})
+
     doors = for g <- creatures_of(zone, id, at, 500.0), do: ServerEntityCreate.from_creature(g)
 
     assert Enum.sort(Enum.map(doors, & &1.active_prop_id)) ==

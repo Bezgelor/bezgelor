@@ -708,7 +708,7 @@ fight order is therefore a guess, said so in each record.
 | Slimy Feast | 2 | food and bombs (eat or destroy), four buffs, Gastric Rupture (armor 0, MoO 72392), Acid Reflux, Heat Wave, Sputter, Splattered Parts, Devour; no soup, binge, purge, one of each | Hangry buffs (#249) |
 | Hut-Hut | 2 | Swipe, Tackle, linemen and special teams (fuse), Going All The Way as a shield to break (Fumble, Touchdown Vulnerability) or a score (Celebration Dance) | the football, Teamwork, Slick Moves, Extra Point (#247) |
 | Elemental Master | 2 | five waves of the four elements, then eight forms of 22 s (two rounds), every form below 20% | beacons, the escaping intern, toxic air (#249) |
-| Gatekeeper, Warden | 2 (kits guessed) | two bosses in sequence, Divide and Conquer, Lockdown, Smoke 'em Out, Shield Matrix, Control the Battlefield, Detain; Guillotine, Lunge, Radio Reinforcements, Tear | all the stealth (#248) |
+| Gatekeeper, Warden | 2 (kits guessed) | two bosses in sequence, Divide and Conquer, Lockdown, Smoke 'em Out, Shield Matrix, Control the Battlefield, Detain; Guillotine, Lunge, Radio Reinforcements, Tear; the Gate Console, Detector Drones, the alarm with its guards and its panel, Girrok Traps | Spotlights, the Sniper's sight, the keypad, the Cage Console, the Deputy, guards at the later gates (#248) |
 | Mondo's Monstrosity | 2 | 80 crates in four waves, the big crate, Earthquake, Pounce, Burrowed Pursuit (armor 1, MoO 72820), Entomb, Shield, Crush | crate contents, the edge, Thunderstorm (#249) |
 | Bubbles | 2 | six timed waves (zombies, bombers, belchers with interruptible Squirg Onslaught), Pulverize (15 s, armor 1, MoO 76675, 15 pounds), Squirg Toss, the Ink Shield at 66% and 33% | Call of the Squirg's channel, Jump Jump (#249) |
 | Incinerator, tanks | 2 | three tanks in 180 s, Incinerate, Heal, tank kits (Discharge, Missile Swarm, mines) | the line hurting the tanks (#249) |
@@ -741,8 +741,8 @@ There were two separate causes. **Starts in the wrong place:** three of them wer
 its own points, and the film of a retail run (https://www.youtube.com/watch?v=eZsj02Rm_NA) shows the group arrive there: at the
 far end of Bev-O-Rage's lane (22:45) and in Hut-Hut's end zone (35:38). **Doors without a unit:** the client keeps a door of
 its map shut until a unit bound to it (`active_prop_id`) says that it is open. In the film the Prototentiary's first gate opens
-at a console (11:48) and a later one when its guards are down (13:50); ours stand open from the start until the stealth is
-built (#248). Its seventeen magenta force fields are the sides of the way and stay shut in the film too.
+at the Gate Console (11:48) and a later one when its guards are down (13:50); ours opens the first at the console, and the other
+seven stand open from the start (#248). Its seventeen magenta force fields are the sides of the way and stay shut in the film too.
 
 A player who enters once the run has begun is put at the start of the room under way if they are far from it (300 m): neither the
 lobby, where the portal leads, nor an earlier room, where a login can put them, leads anywhere then. After the end it is the last
