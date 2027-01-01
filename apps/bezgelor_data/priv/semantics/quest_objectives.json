@@ -1263,6 +1263,15 @@
      "reason": "The objectives that ask for an adventure: A Thirst for Adventure (10495, 10497) and Going On an Adventure! (9910)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
+     "match": "@each_key_dungeon",
+     "ids": [
+      18251
+     ],
+     "issue": "#3007",
+     "reason": "The Bronze Age (quest 9558, the Genesis Key's first imbuement): a Bronze medal or better in each of four dungeons on Prime. The row names none of them, only its text does."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/tag_auras.ex",
      "match": "@not_handed_over",
      "ids": [

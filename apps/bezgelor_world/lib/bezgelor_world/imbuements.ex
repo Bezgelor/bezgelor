@@ -10,9 +10,9 @@ defmodule BezgelorWorld.Imbuements do
   and the done ones give their reward: a property bonus adds to its stats
   (`budgets/2`), an item special puts its spell on the wearer (`spells/2`).
 
-  Offered are the imbuements whose quest asks only for kills, and the collecting
-  ones of `collecting/0`. The others (the rest of the collecting ones, and those with
-  activate, enter, dungeon and PvP objectives) are not yet. Which items, quests
+  Offered are the imbuements whose quest asks only for kills, the collecting
+  ones of `collecting/0` and the Genesis Key's round of dungeons. The others (the rest of
+  the collecting ones, and those with activate, enter, other dungeon and PvP objectives) are not yet. Which items, quests
   and rewards: reference (client tables). When the quest is given and what
   counts: designed (docs/design/designed-values.md, "Imbuements").
 
@@ -55,6 +55,10 @@ defmodule BezgelorWorld.Imbuements do
     # nothing collected, four altars used and then a chest: The Secret of Kel
     9312
   ]
+
+  # The Bronze Age, the first of the Genesis Key's four: a medal in each of four Prime dungeons
+  # (`BezgelorWorld.Quest.ContentSteps.marked_by/4`). It gives no reward of its own.
+  @dungeon_rounds [9558]
 
   # ItemImbuementReward type 0: a property bonus.
   @reward_property 0
@@ -114,9 +118,12 @@ defmodule BezgelorWorld.Imbuements do
   @spec collecting() :: [pos_integer()]
   def collecting, do: @collecting
 
-  @doc "Whether the server offers this imbuement quest: every objective is a kill, or it is one of `collecting/0`."
+  @doc """
+  Whether the server offers this imbuement quest: every objective is a kill, or it is one of `collecting/0` or the
+  Genesis Key's round of dungeons.
+  """
   @spec supported?(non_neg_integer()) :: boolean()
-  def supported?(quest_id) when quest_id in @collecting, do: true
+  def supported?(quest_id) when quest_id in @collecting or quest_id in @dungeon_rounds, do: true
 
   def supported?(quest_id) do
     case Info.get(quest_id) do

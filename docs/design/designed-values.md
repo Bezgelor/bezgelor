@@ -31114,6 +31114,19 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   #2448; before, the worn item was asked for there too, so no use, kill or talk ever counted). Where:
   `BezgelorWorld.Imbuements`, `Zone.PlayerQuests.imbuements_changed/1`. Status: designed.
 
+- **The Genesis Key's first imbuement, The Bronze Age (9558)** (2027-01-01, GitHub #3007). "Earn a Bronze medal or
+  higher on Prime difficulty in" Stormtalon's Lair, the Ruins of Kel Voreth, Skullcano and the Sanctuary of the
+  Swordmaiden. The quest, its text, its count of four and its place as the first of the key's four (ItemImbuement 368
+  and 369, items 83765 and 83766) are the client's (reference). The row names no dungeon: the four are read from its
+  text, as for "Steps that ask for any expedition, dungeon or adventure". A dungeon counts once: the objective is of
+  the client's checklist type (10), so each dungeon is one entry of the list, in the order the text names them
+  (derived; the order changes nothing a player sees). It counts at the success of the dungeon's own event on Prime with the
+  run's medal at bronze or better, for every member the event pays who wears the key, which is how every imbuement
+  counts (designed). The next step, Over the Gorge (9503), is not offered: Kythria (59545), whom it asks for in the
+  Prime Ruins of Kel Voreth, has no place or fight on this server. No door on this server asks for the key's imbuements. Where:
+  `Quest.ContentSteps.marked_by/4`, `Zone.PlayerQuests.objective_marked/3`, `Imbuements.supported?/1`. Status: designed
+  (client-derived reading).
+
 - **Collecting imbuements** (2026-12-23). A VirtualCollect (32) step of an imbuement is done as any other: a kill
   leaves the item as loot and the pickup counts ("A kill leaves a collecting step's item as loot"), an object counts
   at its use. The item must be worn, and not broken, for the kill, the pickup and the use; the last one finishes the

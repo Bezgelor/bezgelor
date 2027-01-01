@@ -271,6 +271,60 @@ defmodule BezgelorWorld.Quest.ImbuementTest do
     assert state_of(info, second) == QuestLog.state(:accepted)
   end
 
+  describe "The Bronze Age (9558), the Genesis Key's first imbuement" do
+    @bronze_age 9558
+    @medals 18_251
+
+    test "either side's key gives it, and the four dungeons, one each, finish it", ctx do
+      for key <- [83_765, 83_766] do
+        item = wear_item(ctx.character, key)
+        info = %{ctx.info | character: %{ctx.info.character | level: 50}}
+        {info, _} = PlayerQuests.imbuements_changed(info)
+        assert state_of(info, @bronze_age) == QuestLog.state(:accepted), "key #{key}"
+
+        info = Enum.reduce(0..2, info, &mark(&2, &1))
+        assert state_of(info, @bronze_age) == QuestLog.state(:accepted)
+        assert progress(item) in [nil, 0]
+
+        info = mark(info, 3)
+        assert state_of(info, @bronze_age) == QuestLog.state(:completed)
+        assert progress(item) == 1
+
+        # The next of the key's four is not on offer.
+        {info, _} = PlayerQuests.imbuements_changed(info)
+        assert Enum.all?(PlayerQuests.quest_log(info).quests, fn {_id, q} -> q.state != QuestLog.state(:accepted) end)
+
+        Repo.delete!(item)
+        BezgelorDb.WornCache.invalidate(ctx.character.id)
+      end
+    end
+
+    test "the same dungeon again counts for nothing", ctx do
+      wear_item(ctx.character, 83_766)
+      info = %{ctx.info | character: %{ctx.info.character | level: 50}}
+      {info, _} = PlayerQuests.imbuements_changed(info)
+
+      info = Enum.reduce([1, 1, 1, 1, 1], info, &mark(&2, &1))
+      quest = PlayerQuests.quest_log(info).quests[@bronze_age]
+      assert quest.objectives == [1]
+      {:ok, %{objectives: [step]}} = Info.get(@bronze_age)
+      assert QuestLog.wire_progress(quest, step, 0) == 0b10
+    end
+
+    test "a dungeon done without the key worn does not count", ctx do
+      item = wear_item(ctx.character, 83_766)
+      info = %{ctx.info | character: %{ctx.info.character | level: 50}}
+      {info, _} = PlayerQuests.imbuements_changed(info)
+
+      Repo.delete!(item)
+      BezgelorDb.WornCache.invalidate(ctx.character.id)
+
+      assert PlayerQuests.quest_log(mark(info, 0)).quests[@bronze_age].objectives == [0]
+    end
+
+    defp mark(info, dungeon), do: info |> PlayerQuests.objective_marked(@medals, dungeon) |> elem(0)
+  end
+
   test "the server sets off the proc of every item special an imbuement on offer gives" do
     items = for row <- BezgelorData.Store.list(:item_imbuement_links), Imbuements.offered?(row.id), do: row.id
     spells = items |> Enum.flat_map(&Imbuements.spells(&1, 15)) |> Enum.uniq()
