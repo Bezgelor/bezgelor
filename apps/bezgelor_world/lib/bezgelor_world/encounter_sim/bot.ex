@@ -19,8 +19,12 @@ defmodule BezgelorWorld.EncounterSim.Bot do
        uses it (tank and damage dealers; the healer keeps healing).
     3. **Position**: the strategy's spot for its role (tank in front, melee
        behind, ranged at range, or a mechanic's spot).
-    4. **Act**: the healer heals the most hurt ally under 95%, else attacks;
-       the others cast their damage abilities in turn at the strategy's target.
+    4. **Act**: the healer casts the heal, and faces the ally, that reach the most
+       missing health of the allies under 95% (`EncounterSim.Kit.heal_reach/1`:
+       a heal's telegraph lies where the healer stands and looks); when a heal is
+       ready and none reaches anybody hurt, it walks towards the most hurt ally;
+       with nobody hurt it attacks. The others cast their damage abilities in
+       turn at the strategy's target.
   """
 
   alias BezgelorCore.Telegraph
@@ -34,6 +38,8 @@ defmodule BezgelorWorld.EncounterSim.Bot do
   # itself by the same radius and steps to a spot that clears the edge by 0.8 m (designed).
   @hit_radius 1.0
   @clear_radius 1.6
+  # The healer looks at each of this many allies, the most hurt first, for the best way to face (designed).
+  @faced 5
 
   @type bot :: %{
           guid: integer(),
@@ -150,20 +156,21 @@ defmodule BezgelorWorld.EncounterSim.Bot do
 
     cond do
       spot == nil ->
-        act(bot, me, snap, strategy)
+        act(bot, me, snap, strategy, opts)
 
       Telegraph.distance(me.position, spot) <= @arrive ->
-        act(bot, me, snap, strategy)
+        act(bot, me, snap, strategy, opts)
 
-      not strategy.must_position?(bot, snap) and in_reach?(bot, me, target) ->
-        act(bot, me, snap, strategy)
+      not strategy.must_position?(bot, snap) and
+          (in_reach?(bot, me, target) or can_heal?(bot, me, snap)) ->
+        act(bot, me, snap, strategy, opts)
 
       true ->
         next = step(me.position, spot, opts)
 
         # Don't walk back into a telegraph that is about to land (unless the strategy's mechanic is worse).
         if not through_telegraphs?(bot, snap, strategy) and danger?(next, snap, strategy) and not danger?(me.position, snap, strategy),
-          do: act(bot, me, snap, strategy),
+          do: act(bot, me, snap, strategy, opts),
           else: [{:move, next}]
     end
   end
@@ -186,23 +193,102 @@ defmodule BezgelorWorld.EncounterSim.Bot do
 
   # Within its range of the target (plus a big creature's body, 3 m).
   defp in_reach?(_bot, _me, nil), do: false
-  defp in_reach?(%{role: :healer}, _me, _target), do: true
   defp in_reach?(bot, me, target), do: Telegraph.distance(me.position, target.position) <= bot.range + 3.0
 
-  defp act(%{role: :healer} = bot, me, snap, strategy) do
-    hurt =
-      snap.players
-      |> Map.values()
-      |> Enum.filter(&(&1.alive? and &1.health < &1.max_health * @heal_below))
-      |> Enum.min_by(&(&1.health / max(&1.max_health, 1)), fn -> nil end)
+  defp act(%{role: :healer} = bot, me, snap, strategy, opts) do
+    case {hurt(snap), ready_heals(bot, me, snap)} do
+      {[worst | _] = hurt, [_ | _] = heals} ->
+        case best_heal(bot, me, hurt, heals, snap) do
+          nil -> walk_to(bot, me, worst, snap, strategy, opts)
+          {base, guid} -> [{:cast, base, guid}]
+        end
 
-    case {hurt, Enum.filter(bot.kit.heal, &ready?(me, bot, &1, snap.now))} do
-      {%{guid: guid}, [_ | _] = heals} -> [{:cast, Enum.at(heals, rem(snap.tick + bot.index, length(heals))), guid}]
-      _ -> attack(bot, me, snap, strategy)
+      _ ->
+        attack(bot, me, snap, strategy)
     end
   end
 
-  defp act(bot, me, snap, strategy), do: attack(bot, me, snap, strategy)
+  defp act(bot, me, snap, strategy, _opts), do: attack(bot, me, snap, strategy)
+
+  # -- healing ----------------------------------------------------------------------
+
+  # The allies under 95%, the most hurt first.
+  defp hurt(snap) do
+    snap.players
+    |> Map.values()
+    |> Enum.filter(&(&1.alive? and missing(&1) > 1 - @heal_below))
+    |> Enum.sort_by(&(-missing(&1)))
+  end
+
+  defp missing(player), do: 1 - player.health / max(player.max_health, 1)
+
+  defp ready_heals(bot, me, snap), do: Enum.filter(bot.kit.heal, &ready?(me, bot, &1, snap.now))
+
+  defp can_heal?(%{role: :healer} = bot, me, snap) do
+    case {hurt(snap), ready_heals(bot, me, snap)} do
+      {[_ | _] = hurt, [_ | _] = heals} -> best_heal(bot, me, hurt, heals, snap) != nil
+      _ -> false
+    end
+  end
+
+  defp can_heal?(_bot, _me, _snap), do: false
+
+  # `{base, ally to face}`: the pair that reaches the most missing health; heals that reach the same take turns.
+  # nil: none reaches anybody hurt.
+  defp best_heal(bot, me, hurt, heals, snap) do
+    options =
+      for base <- heals,
+          ally <- Enum.take(hurt, @faced),
+          healed = reached(heal_reach(bot, base), me, ally, hurt),
+          healed > 0,
+          do: {healed, base, ally.guid}
+
+    case options do
+      [] ->
+        nil
+
+      _ ->
+        most = options |> Enum.map(&elem(&1, 0)) |> Enum.max()
+        best = options |> Enum.filter(&(elem(&1, 0) == most)) |> Enum.uniq_by(&elem(&1, 1))
+        {_, base, guid} = Enum.at(best, rem(snap.tick + bot.index, length(best)))
+        {base, guid}
+    end
+  end
+
+  # (a kit that does not say: on the ally it is cast at, wherever it stands)
+  defp heal_reach(bot, base) do
+    kit = Map.get(bot.kit, :heal_reach, %{})
+    Map.get(kit, base, %{rows: [], single?: true, self?: false, limit: nil})
+  end
+
+  # The missing health (each ally's as a share of its own maximum, summed) a heal reaches when the healer faces `ally`.
+  defp reached(reach, me, ally, hurt) do
+    yaw = Telegraph.angle_to(me.position, ally.position)
+    telegraphs = Enum.map(reach.rows, &Telegraph.new(&1, me.position, yaw))
+
+    inside? = fn %{position: at} ->
+      telegraphs == [] or Enum.any?(telegraphs, &Telegraph.inside?(&1, at, @hit_radius))
+    end
+
+    if reach.single? do
+      if inside?.(ally), do: missing(ally), else: 0
+    else
+      {own, others} = Enum.split_with(hurt, &(reach.self? and &1.guid == me.guid))
+      others = Enum.filter(others, inside?)
+      others = if reach.limit, do: Enum.take(others, reach.limit), else: others
+      Enum.sum(Enum.map(own ++ others, &missing/1))
+    end
+  end
+
+  # Towards an ally no ready heal reaches, unless the strategy holds the healer at its spot or the step is a bad one.
+  defp walk_to(bot, me, ally, snap, strategy, opts) do
+    next = step(me.position, ally.position, opts)
+
+    if strategy.must_position?(bot, snap) or danger?(next, snap, strategy) or
+         not safe_spot?(strategy, bot, next, snap),
+       do: attack(bot, me, snap, strategy),
+       else: [{:move, next}]
+  end
 
   defp attack(bot, me, snap, strategy) do
     with %{guid: target} <- strategy.target(bot, snap),

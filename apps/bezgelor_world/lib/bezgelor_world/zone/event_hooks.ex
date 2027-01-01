@@ -70,9 +70,20 @@ defmodule BezgelorWorld.Zone.EventHooks do
 
   def creature_damaged(_state, _attacker, _target, _dealt), do: :ok
 
-  @doc "Damage a player took (and, from another player, the damage that player dealt)."
-  @spec player_damaged(map(), integer(), integer() | nil, non_neg_integer()) :: :ok
-  def player_damaged(state, guid, attacker_guid, dealt) when dealt > 0 do
+  @doc """
+  Damage a player took (and, from another player, the damage that player dealt); `spell4_id` is the
+  spell that did it, nil for a fall, a drain or a script's own damage.
+  """
+  @spec player_damaged(
+          map(),
+          integer(),
+          integer() | nil,
+          non_neg_integer(),
+          non_neg_integer() | nil
+        ) :: :ok
+  def player_damaged(state, guid, attacker_guid, dealt, spell4_id \\ nil)
+
+  def player_damaged(state, guid, attacker_guid, dealt, spell4_id) when dealt > 0 do
     {source_type, source_id} = source(state, attacker_guid)
 
     if cid = character_id(state, guid) do
@@ -82,7 +93,8 @@ defmodule BezgelorWorld.Zone.EventHooks do
         world_id: state.zone_id,
         instance_id: state.instance_id,
         source_type: source_type,
-        source_id: source_id
+        source_id: source_id,
+        spell4_id: spell4_id
       })
     end
 
@@ -100,7 +112,7 @@ defmodule BezgelorWorld.Zone.EventHooks do
     :ok
   end
 
-  def player_damaged(_state, _guid, _attacker, _dealt), do: :ok
+  def player_damaged(_state, _guid, _attacker, _dealt, _spell4_id), do: :ok
 
   @doc "Healing a player received (`healed` is the health actually restored)."
   @spec player_healed(map(), integer(), non_neg_integer()) :: :ok

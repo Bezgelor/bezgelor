@@ -54,18 +54,18 @@ The simulator (`BezgelorWorld.EncounterSim`, `apps/bezgelor_world/lib/bezgelor_w
 * Starts a **real zone instance**: the instance's own spawns, map script and encounter scripts, the real spell pipeline for every ability on both sides, the real AI, threat, interrupt armor and Moments of Opportunity. Nothing is faked on the zone's side; the bots use the same public calls a player's connection does (`cast_spell`, `player_moved`).
 * Fields a **bot group** with roles: a tank, a healer and damage dealers, from a Warrior, Medic, Stalker, Spellslinger and Engineer for a dungeon group, and mixed classes for raids.
 * Gives the bots **level-appropriate gear** from the item tables (green and blue quest gear at level 20; purple dungeon gear at level 50, where a Warrior has about 46,000 health and 10,000 armor).
-* Has them **dodge telegraphs and ground zones**: each bot steps out of a telegraph whose cast gives it half a second or more with a chance of 0.7, and keeps out of a boss's persistent ground zones. It has them **interrupt** a cast when the boss's interrupt armor is finite, and **heal** below 95%.
+* Has them **dodge telegraphs and ground zones**: each bot steps out of a telegraph whose cast gives it half a second or more with a chance of 0.7, and keeps out of a boss's persistent ground zones. It has them **interrupt** a cast when the boss's interrupt armor is finite, and the healers **heal** allies below 95%: each picks the heal, and the way to face, that reaches the most missing health, and walks up when none of its heals reaches the hurt.
 * Handles **raid sizes** (10, 20, 30 players or any other number; one or two tanks, one healer per eight players, the rest damage) and **mid-fight joiners** (players who enter the zone partway through, as a world boss's crowd does).
 * Runs in real time: a pull lasts as long as it would in the game.
 
-**What it measures.** Time to kill, deaths, wipes (and the reset), the phases reached, which mechanics hit whom and how often, damage dealt and taken per bot, and the Moments of Opportunity created. Each run is written to a dated JSON file (schema `bezgelor.encounter_sim.v1`) and a Markdown report with the command that reproduced it, in [test-reports](test-reports/).
+**What it measures.** Time to kill, deaths, wipes (and the reset), the phases reached, which mechanics hit whom and how often, the health each of their spells took, damage dealt and taken per bot, and the Moments of Opportunity created. Each run is written to a dated JSON file (schema `bezgelor.encounter_sim.v1`) and a Markdown report with the command that reproduced it, in [test-reports](test-reports/).
 
 **Known limits** (tracked in [#171](https://github.com/Bezgelor/bezgelor/issues/171)):
 
 * The bots have **unlimited resources**. Their damage is paced only by global cooldown, ability cooldowns and cast times, so it is higher than a real player's. Fights end faster than they should.
-* The **healer logic is simple.** The Medic bot spends most of its global cooldowns attacking, because its heals are telegraphs around itself and the bot does not yet choose where to stand to cover the group.
+* The **healer logic is simple.** It does not weigh how strong a heal is, keep a heal back for a hit that is coming, or use shields.
 * Bots **do not use** tier-upgraded abilities, AMPs, defensive cooldowns, call-outs or positional play. Players do.
-* **Damage per mechanic** is not measured yet: the report counts hits per spell, not damage per spell.
+* **Damage per spell** is health lost. What a shield or an absorb held is not counted. Reports written before it was measured show a dash.
 * Runs are slow (a full Stormtalon's Lair report of five encounters, twice each, takes about 25 minutes of real time).
 * The bots are not real characters, so a few database rows (for example public event history) are refused. That is logged and harmless.
 
