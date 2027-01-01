@@ -225,7 +225,8 @@ defmodule BezgelorWorld.Scripts.Housing.MakingItSnow do
         do: [
           {:spawn, @snowfall, PlugChallenges.place(@ball_spot, area(ctx)),
            keep_height: true, tag: :snowfall},
-          {:set_flags, {:spawned, :snowfall}, scenery()}
+          # (no spell takes it: it lies where the ball does, and would grow in the ball's place)
+          {:set_flags, {:spawned, :snowfall}, Map.put(scenery(), :untargetable, true)}
         ],
         else: []
 

@@ -22735,7 +22735,9 @@ are not listed.
   ("Stack types"): the client multiplies the size by each, draws a unit no more than **10 times** as large
   (0x1405b9160) and is sent no size beside them. The script looks every **500 ms** and keeps the size so far for a client
   that is sent the unit later. The next ball lies there **4 s** after the explosion. Each
-  explosion adds a snowfall (68968), three at most, which stay until **30 s** after the last run. Three Snowblowers
+  explosion adds a snowfall (68968), three at most, which stay until **30 s** after the last run. They lie where the ball
+  does and are `untargetable`: a player's area for allies passes over such a unit (`Spell.AoeTargets`, `for?/4`; GitHub
+  #4480), so Blow Snow, which takes three units, goes into the ball. Three Snowblowers
   (68624) walk rounds at **1.5 m/s**. The challenge runs **2:45**. Basis: a retail recording (the start, the limit, the
   3 explosions, more snow after each, the Detonator by a fir and offered only for a full ball, a vacuumed pile gone at once, the piles in groups, the walking Snowblowers); the
   client's units, spells and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.MakingItSnow`
