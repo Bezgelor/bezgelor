@@ -1,19 +1,20 @@
 defmodule BezgelorWorld.Quest.OvernightDeliveryTest do
   @moduledoc """
-  Overnight Delivery (6431, Farside, GitHub #923, report 2805): "Set off a signal flare to guide Captain Deena's
+  Overnight Delivery (6431, Farside, GitHub #923): "Set off a signal flare to guide Captain Deena's
   client at the landing site" (QuestObjective 9882, type 11 with no `data` and no TargetGroup) stayed at 0/1:
   no table grants the flare, Spell4 33669. It is now the step's quest ability, and its cast at the landing
   site does the step (`BezgelorWorld.Scripts.OvernightDelivery`).
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Quest.{Abilities, MemoryStore, QuestLog}
   alias BezgelorWorld.Scripts.OvernightDelivery
 
   @quest 6431
   @flare 33_669
   @flare_step 9_882
-  # Where report 2805 was filed, 34.6 m from the landing site's centre.
+  # A reported spot, 34.6 m from the landing site's centre.
   @report_at {3664.4, -728.3, -6173.9}
 
   defp log(progress),
@@ -37,18 +38,23 @@ defmodule BezgelorWorld.Quest.OvernightDeliveryTest do
     guid = enter(zone, connection(), id: id, position: position, character: [level: 32, faction_id: 167])
     collect_packets(200)
     Instance.cast_objective_ability(zone, guid, %{spell4_id: @flare, target_id: 0, client_cast_id: 1})
-    id
+    {zone, id}
   end
 
   test "a flare set off at the landing site does the step" do
-    id = at(@report_at)
+    {zone, id} = at(@report_at)
     assert eventually(fn -> progress(id) == [1, 1] end, 6_000), "progress: #{inspect(progress(id))}"
+    refute Enum.any?(actions(zone), &told_where?/1)
   end
 
-  test "a flare set off away from it does not" do
+  defp told_where?({_, {:packet, _, %ServerChat{text: text}}}), do: text =~ "at the landing site"
+  defp told_where?(_action), do: false
+
+  test "a flare set off away from it does not, and the player is told where to" do
     {x, y, z} = @report_at
-    id = at({x + 100.0, y, z})
-    Process.sleep(2_000)
+    {zone, id} = at({x + 100.0, y, z})
+    assert eventually(fn -> Enum.any?(actions(zone), &told_where?/1) end, 6_000)
+    Process.sleep(1_000)
     assert progress(id) == [1, 0]
   end
 end
