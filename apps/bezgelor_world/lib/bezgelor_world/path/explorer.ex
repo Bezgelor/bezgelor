@@ -7,8 +7,10 @@ defmodule BezgelorWorld.Path.Explorer do
   the PathExplorerNode rows of its PathExplorerArea (objectId), each a
   WorldLocation2 with a radius; the objective bit is the node's index (the
   client's GetNumNeeded is the node count). The client reports a reached node
-  with ClientPathExplorerProgressReport (mission, node index) after the path
-  action there. A scavenger hunt (PathExplorerScavengerHunt) is a list of
+  with ClientPathExplorerProgressReport (mission, node index) when the player
+  presses the path action there ("Place"), which it offers within a quarter of
+  the place's radius (`0x14056fbe0`, for areas, vistas and caches alike; the
+  Settler's action `0x1405700f0` does the same). A scavenger hunt (PathExplorerScavengerHunt) is a list of
   clues (PathExplorerScavengerClue: CreatureDrop 0, ActivateCreature 1, Dig 2,
   with a creature / target group or a minimap place and an active radius);
   bit = clue index. A power map (PathExplorerPowerMap, the TRACKING missions) is
@@ -20,9 +22,11 @@ defmodule BezgelorWorld.Path.Explorer do
 
   Designed (docs/design/designed-values.md, "Paths"):
 
-    * a node counts when the player is within the place's radius plus #{10}
-      units (horizontal; #{25} vertical), checked on the client's report and
-      also as the player moves (in case the report never comes);
+    * a node counts on the client's report, when the player is within the
+      place's radius plus #{10} units (horizontal; #{25} vertical);
+    * a node with no proven way near enough for the client to offer the press
+      counts when the player comes that near (`on_arrival?/1`), so no mission is
+      left without an end;
     * Cartography (ExploreZone 16): the mission is the zone map its objectId
       names (`map_zone/1`; the client's tracker shows the revealed share of that
       MapZone); the server completes it when the player has revealed the whole
@@ -54,6 +58,23 @@ defmodule BezgelorWorld.Path.Explorer do
   @slack 10.0
   @vertical 25.0
 
+  # The client offers the press within this share of a place's radius (its constant at 0xC4B1E8 is 1 - share).
+  @press_share 0.25
+  # A press must be within this many units at least, or the spot is too small to find and stand on. Five more places
+  # have less: the vistas 15807, 15808 and 20055 (0.75) and the scout places 29484 (0.9) and 43014 (0.25).
+  @smallest_press 1.0
+
+  # WorldLocation2 ids of the places no way is proven to, as `tools/placement_check/explorer_places.py` prints them
+  # (the client's own ground, props and buildings, with double jumps). Whoever builds the way to one takes it out.
+  @no_way ~w(
+    8912 9050 9051 18270 22306 22555 23066 23414 23416 25718 25719 25720 26901 26902 27620 27625 27627 27768 28883
+    31330 31520 31989 31990 31996 32555 32868 34299 37642 37643 37817 39954 42105 43011 43668 44570 45728 48829 49098
+  ) |> MapSet.new(&String.to_integer/1)
+
+  # Three the tool finds a way to that may not hold: the second vista of the Northern Wilds (36), whose rocks players
+  # fall through as at the first (8912), a moving dock of Whitevale (883) and a place of Halon Ring (3322).
+  @doubtful MapSet.new([9286, 18_267, 31_336])
+
   def node_types, do: [@area, @vista, @scout]
   def hunt_type, do: @hunt
   def explore_zone_type, do: @explore_zone
@@ -61,7 +82,7 @@ defmodule BezgelorWorld.Path.Explorer do
   def door_type, do: @door
 
   @doc """
-  The nodes of a node mission, `[{index, %{position, radius, world}}]`: the
+  The nodes of a node mission, `[{index, %{id, position, radius, world}}]`: the
   PathExplorerNode rows of its area whose WorldLocation2 exists and has a
   radius, indexed in that order - as the client's area cache builds them
   (nodes without a usable place aren't counted there either).
@@ -73,7 +94,14 @@ defmodule BezgelorWorld.Path.Explorer do
     |> Enum.flat_map(fn node ->
       case Store.get(:world_locations, node.worldLocation2Id) do
         {:ok, %{radius: r} = wl} when r > 1.0e-5 ->
-          [%{position: {wl.position0, wl.position1, wl.position2}, radius: r, world: wl.worldId}]
+          [
+            %{
+              id: node.worldLocation2Id,
+              position: {wl.position0, wl.position1, wl.position2},
+              radius: r,
+              world: wl.worldId
+            }
+          ]
 
         _ ->
           []
@@ -82,6 +110,16 @@ defmodule BezgelorWorld.Path.Explorer do
     |> Enum.with_index()
     |> Enum.map(fn {node, index} -> {index, node} end)
   end
+
+  @doc """
+  Does node `node` count when the player arrives? Only where the player may not get near enough for the client to
+  offer the press; every other node waits for the client's report.
+  """
+  @spec on_arrival?(map()) :: boolean()
+  def on_arrival?(%{id: id, radius: r}),
+    do:
+      r * @press_share < @smallest_press or MapSet.member?(@no_way, id) or
+        MapSet.member?(@doubtful, id)
 
   @doc "Is `position` at node `node`?"
   def at_node?(%{position: {nx, ny, nz}, radius: r}, {x, y, z}) do
