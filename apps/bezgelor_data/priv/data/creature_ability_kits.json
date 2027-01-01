@@ -591,6 +591,7 @@
     "36620": {"abilities": [34264, 36414], "source": "kit", "provenance": "derived", "like": [22598, 22642, 23177, 27414]},
     "36657": {"abilities": [34552, 52448], "source": "kit", "provenance": "derived", "like": [20905, 20906]},
     "37369": {"abilities": [75357], "source": "kit", "provenance": "derived", "like": [26187, 27688]},
+    "37469": {"abilities": [34455, 55137, 58483], "source": "page", "provenance": "reference"},
     "37577": {"abilities": [39003, 44448], "source": "kit", "provenance": "derived", "like": [19492, 21534, 50117]},
     "37627": {"abilities": [56683, 56986], "source": "kit", "provenance": "derived", "like": [12751, 12752]},
     "37723": {"abilities": [34552, 52448], "source": "kit", "provenance": "derived", "like": [20905, 20906]},

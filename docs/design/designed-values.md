@@ -5114,9 +5114,9 @@ Within each area the most gameplay-relevant entries come first.
 - **Open-world creatures no source lists cast their kit.** 4,462 hostile
   creatures of the open world have neither a capture nor a page of the levelling
   zones. `creature_ability_kits.json`
-  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 849 of
-  them; `creature_abilities.json` goes first. 15 have an archived page of
-  another zone (`page`, reference). The other 834 (`kit`, derived) rest on
+  (`tools/ground_truth/creature_ability_kits.py`, issue #232) lists 850 of
+  them; `creature_abilities.json` goes first. 16 have an archived page of
+  another zone or one found later (`page`, reference; Bonetalon, 37469, GitHub #4881). The other 834 (`kit`, derived) rest on
   the client's names for its creature spells, which say what body or weapon and
   what role a spell is for ("[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) -
   Triple Threat"): a creature gets those that creatures of its race, weapon in
