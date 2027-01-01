@@ -32956,3 +32956,22 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Guardian Pyralos (9478, Kel Ulgar, 2027-01-01)
+
+The fight on top of the tower of Kel Ulgar. The client's tables hold his spells, their damage and their circles ("Raid Key -
+Fire Elemental", MBC), and his Creature2 names none of them: what ran them was retail's script. Where:
+`BezgelorWorld.Scripts.GuardianPyralos`. Tests: `apps/bezgelor_world/test/bezgelor_world/script/guardian_pyralos_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| His spells | Blaze 69813, Mine Spew 69832, Summon Heat Wave 69842 | `derived` | The spells, the Lava Mine (59549), the Heat Wave (59567), the extinguisher (59569) and he himself carry the same tag and author in the tables, and nothing else uses them |
+| What puts the Heat Wave out | one opened valve, any of the six | `guess` | The valve's spell 69853 "Open Valve" and his 69852 "Dispel Heat Wave" are each only a signal to retail's script; how many valves it took is in no table |
+| Where the Heat Wave stands | the middle of the pit, at the height of the extinguishers | `guess` | Its circle has 20 m (TelegraphDamage 11133) and the six extinguishers stand 19.4 to 19.6 m round the pit |
+| From the Heat Wave's appearing to its fire | 4 s | `guess` | A player beside him walks to the extinguishers in 3 s |
+| How long it burns | until a valve is opened or the fight ends | `derived` | 69831 has no end (spellDuration 0xFFFFFFFF); a round that comes while one burns is left out |
+| How hard the Heat Wave and the mines hit | their own rows at their own stats, not his | `derived` | Damage rows 176273 and 176248; Creature2 59567 and 59549, level 50 |
+| Blaze | 6 s after the pull, then every 18 s, at his target | `guess` | No table says |
+| Mine Spew | 13 s after the pull, then every 30 s: three throws, 1.5 s apart, each at a player picked anew | `guess` | One throw puts one mine (row 176318) |
+| A mine | lands 1.5 s after the throw, arms 1 s later, lies there 60 s | `derived`, the flight `guess` | 69833: channelInitialDelay 1000, channelMaxTime 60000 |
+| Summon Heat Wave | 25 s after the pull, then every 45 s | `guess` | No table says |
