@@ -15936,9 +15936,11 @@ messages; everything below is ours.
   (the nearest captured unit's, 2 to 7 m away, or the client's ground: the page has none); the 60 s are ours. One crate
   stands 2.2 m from its place, which is inside a rock of the map.
 - **The Chua Stink Bomb of "Delaying DRED Disaster!"** (2026-12-28, GitHub #3873). The unit of the third clue (61375, path
-  mission 3209, Illium) is in no capture and on no archived page. It stands on the free ground nearest to the middle of the
+  mission 3209, Illium) is in no capture and on no archived page. It stands on the open street 5 m from the middle of the
   clue's circle (WorldLocation2 42371; `CLUE_UNITS` in `tools/designed_spawns/generate.py`), the client's own search area.
-  Where in it the bomb stood is a **guess**.
+  Where in it the bomb stood is a **guess**. Until 2027-01-01 it stood half a metre from the middle, which is inside the foot
+  of the inn's wall: the floor there is free, but the wall is all round it (GitHub #4906). At the new place the client's map
+  has no wall within 1.3 m and none between the bomb and the street.
 - **Quest steps done by a scan** (#1205, report 1394): the scanbot also scans
   the units of an open quest step whose scan info
   (PathScientistCreatureInfo.prerequisiteIdRawScan) asks for the unit's clear

@@ -381,11 +381,12 @@ SIGHTED_UNITS = {
 }
 # Units of an Explorer hunt that no capture and no archived page has: (creature, {WorldLocation2 row of the clue's circle:
 # the spot}, why). The client gives the circle to search, not the spot in it: that the unit stands in the middle is a
-# guess. `None` is the middle itself; where that hangs in the air or is under the floor, the spot is the nearest one that
-# `tools/placement_check` finds free.
+# guess. `None` is the middle itself; where that hangs in the air, is under the floor or is walled in, the spot is the
+# nearest one out in the open: `tools/placement_check` finds it free, and no wall stands between it and the street.
 CLUE_UNITS = [
-    # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio".
-    (61375, {42371: (-3280.84, -896.25, -1147.75)}, 'clue 516 of path mission 3209'),
+    # "Delaying DRED Disaster!" (3209, Illium; GitHub #3873), clue 516 "a surprise for Malvolio". The middle of the circle
+    # is inside the foot of the inn's wall, where nobody can reach it (GitHub #4906).
+    (61375, {42371: (-3275.94, -896.25, -1150.15)}, 'clue 516 of path mission 3209'),
 ]
 CORRECTED_PLACES = {
     # Units that stood in the air in the client's own map. The heights are the floor under them there
@@ -4291,7 +4292,8 @@ def main():
         for mark, spot in marks.items():
             m = wl[mark]
             if not place(m['worldId'], cid, spot or (m['position0'], m['position1'], m['position2']), m['worldZoneId'], 0,
-                         'activate', 'the middle of the circle of %s (WorldLocation2 %d)' % (why, mark), RESPAWN_MS, repeat=True,
+                         'activate', '%sthe middle of the circle of %s (WorldLocation2 %d)' % (
+                             'the open street near ' if spot else '', why, mark), RESPAWN_MS, repeat=True,
                          provenance='guess'):
                 sys.exit('CLUE_UNITS: creature %d at WorldLocation2 %d stands on another unit' % (cid, mark))
 
