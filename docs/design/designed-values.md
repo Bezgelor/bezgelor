@@ -25076,10 +25076,10 @@ and are *not* listed here.
   least N"** (NexusForever's enum would make 4 "greater than"; the client's
   level-up notices list the 4th slot at level 4 and the prerequisite says 4).
   Slots 8 (gadget) and 9 (path) are treated as open; 10 and 11 (level 100)
-  never. Where: `BezgelorData.Abilities.slot_unlocks/0`. Status: client data;
-  the reading of comparison 4 is now confirmed by the client's comparison
-  helper (FUN_1404a2090: 4 is "at least"; semantic registry). Reading type 177
-  outside the evaluator is a registered special case (#221).
+  never. Where: `BezgelorData.Abilities.slot_unlocks/0`, which asks
+  `BezgelorData.Prerequisites.at_level/2`. Status: client data; the client's
+  comparison helper confirms the reading (FUN_1404a2090: 4 is "at least";
+  semantic registry).
 - **Stances open by `Class.prerequisiteIdInnateAbility0N`** evaluated by the
   existing prerequisite code (Warrior, Engineer, Stalker: level above 6 for the
   second stance, above 10 for the Stalker's third). The client's level-up

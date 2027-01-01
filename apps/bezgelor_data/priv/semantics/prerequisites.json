@@ -3955,7 +3955,7 @@
   },
   "177": {
    "consumers": [
-    "BezgelorData.Abilities.slot_unlock/1 (reads value0 directly)",
+    "BezgelorData.Prerequisites",
     "BezgelorWorld.Spell.Prerequisite"
    ],
    "evidence": [
@@ -3992,18 +3992,11 @@
    ],
    "meaning": "The unit's own (unscaled) level compared with `value` ('True level requirement not met'): the level a LAS slot opens at, and prerequisite 27883 (>= 30) that gates the knock-downs and roots of 59 creature telegraphs on the caster's level.",
    "name": "TrueLevel",
-   "next_experiment": "Read the client's case 177 and route slot unlocks through the evaluator.",
-   "special_cases": [
-    {
-     "ids": [],
-     "issue": "#221",
-     "match": "Map.get(entry, :prerequisiteTypeId0) == 177",
-     "reason": "A second evaluator: reads type 177's value0 directly instead of going through Prerequisite.met?/2.",
-     "where": "apps/bezgelor_data/lib/bezgelor_data/abilities.ex"
-    }
-   ],
+   "next_experiment": "Read the client's case 177.",
+   "special_cases": [],
    "status": "probable",
    "tests": [
+    "apps/bezgelor_data/test/prerequisites_test.exs",
     "apps/bezgelor_world/test/spell/prerequisite_test.exs"
    ]
   },
