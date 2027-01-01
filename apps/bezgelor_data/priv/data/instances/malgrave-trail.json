@@ -26533,9 +26533,9 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource. Last stage of the Explorer trail.",
+    "notes": "Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource and share their Hellrose Nectar, 15 off the fatigue. Last stage of the Explorer trail.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource. Last stage of the Explorer trail.)",
+    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource and share their Hellrose Nectar, 15 off the fatigue. Last stage of the Explorer trail.)",
     "on_success": [
      [
       "resource",
@@ -26552,7 +26552,11 @@
       "feed",
       15
      ]
-    ]
+    ],
+    "nectar": {
+     "objective": 51,
+     "relief": 15
+    }
    },
    "45": {
     "name": "The Flight to Seaview Plateau",
@@ -26730,9 +26734,9 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Eliminate groups of Blacksun Marauders (objective 64; the stills, objective 861, are optional and not built). The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.",
+    "notes": "Eliminate groups of Blacksun Marauders (objective 64). Each Damaged Still that stands when they are gone gives Hellrose Nectar, 5 off the fatigue; the goal to save the stills (objective 861) and setting fire to them are not built. The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Eliminate groups of Blacksun Marauders (objective 64; the stills, objective 861, are optional and not built). The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.)",
+    "basis": "Chain, units and credit: tools/research/malgrave_events.py (Eliminate groups of Blacksun Marauders (objective 64). Each Damaged Still that stands when they are gone gives Hellrose Nectar, 5 off the fatigue; the goal to save the stills (objective 861) and setting fire to them are not built. The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.)",
     "on_success": [
      [
       "resource",
@@ -26751,7 +26755,12 @@
       1,
       "event"
      ]
-    ]
+    ],
+    "nectar": {
+     "objective": 64,
+     "relief": 5,
+     "standing": 20945
+    }
    },
    "54": {
     "name": "Uboshwa",

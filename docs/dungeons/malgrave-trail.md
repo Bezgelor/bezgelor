@@ -1042,6 +1042,10 @@ Greenleaf Ridge 11, Nelly's 16; Rusty's 4, Sunfeather 8, Winged Fury Crest 12 or
 (the Protostar price), Sandyhive 18, Rumbling Fields 14; Bonebreaker 6, Skywing Outpost 10, Seaview 15, Blisterbone 19; stage 5 goes on to Fort Westwatch.
 The easy route of the guide is a path of this graph.
 
+Hellrose Nectar lowers the caravan's fatigue: Sunstorm Village shares its own when its event is won, and at Dusthaven every Damaged Still that is
+whole when the marauders are dead gives some (texts 178650, 178653, 182220 and 178762, derived; the amounts are guesses). Burning the stills and the
+goal to save them (objective 861) are not built (#284).
+
 | Part | Level | What stops it there |
 |---|---|---|
 | Entry (`!instance enter 1181`, Sim Core 53083 in Southern Grimvault), start at Thirsty Creek, no lockout | 1 | the start is the anchor of Braithwait's story (derived anchor, guess) |

@@ -39,6 +39,13 @@ def ev(eid, name, variants, credit=None, counts=None, enter=None, deadline=None,
                    'deadline': deadline or {}, 'gain': gain or [], 'ok': ok or [], 'bad': bad or [], 'notes': notes, 'relative': relative, 'node': node}
 
 
+# Hellrose Nectar: as the objective is done `relief` comes off the caravan's fatigue, once for each living `standing` creature if one is named.
+NECTAR = {
+    41: {'objective': 51, 'relief': 15},
+    51: {'objective': 64, 'relief': 5, 'standing': 20945},
+}
+
+
 def kill(*cs, amount=None):
     d = {'kill': both(cs)}
     if amount:
@@ -217,7 +224,7 @@ ev(51, 'Dusthaven', [('the marauders', [[31], [64]], [
 ])],
    credit={31: interact(*BRAITHWAIT), 64: kill(*BLACKSUN)}, counts={64: 13},
    ok=[res('food', 10), res('water', 10)], bad=[members(1, 'event')],
-   notes='Eliminate groups of Blacksun Marauders (objective 64; the stills, objective 861, are optional and not built). The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.', node='dusthaven')
+   notes='Eliminate groups of Blacksun Marauders (objective 64). Each Damaged Still that stands when they are gone gives Hellrose Nectar, 5 off the fatigue; the goal to save the stills (objective 861) and setting fire to them are not built. The survivors share 10 food and 10 water. The abandoned ship to Sandyhive and Rumbling Fields is event 46.', node='dusthaven')
 
 # -- Explorer 3: Brokenhorn Valley (34) ---------------------------------------------------------------------------------------------------
 BH = A(14232)
@@ -320,7 +327,7 @@ ev(41, 'Sunstorm Village', [
 ],
    credit={19: interact(*BRAITHWAIT), 51: interact(*BRAITHWAIT), 65: kill(33293), 50: kill(33294)}, counts={65: 10, 50: 10},
    ok=[res('water', 15), res('food', 15), res('feed', 15)], bad=[],
-   notes='Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource. Last stage of the Explorer trail.', node='sunstorm')
+   notes='Vote 23 asks which clan the group aids; option 0 (Sunstorm) kills the Bonebreaker warmongers (65), option 1 the Sunstorm warmongers (50). The winners give 15 of each resource and share their Hellrose Nectar, 15 off the fatigue. Last stage of the Explorer trail.', node='sunstorm')
 
 # -- Settler 5: Skywing Village (79) ------------------------------------------------------------------------------------------------------------
 SV = A(14242)

@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail do
       Crest teleporter are legs of their own (a ship event, a cap of members);
     * **arrival**: the caravan master and the kurg appear at the destination, its sub-event begins (a chain, `MalgraveTrail.Event`),
       and when it ends its rewards or losses are applied (`events.<id>.on_success / on_failure`, the resources its objectives gather);
+      Hellrose Nectar, from a village it saved or from stills left whole, eases the caravan's fatigue (`events.<id>.nectar`);
     * **the end**: Uboshwa's Bash Brothers, then the Marauder ship to Fort Westwatch (47) wins; no members left loses; the three unnamed
       main objectives 5222 to 5224 are the medals (bronze 1 survivor, silver 20, gold all 30: each holds unless failed); the
       `instance.completed` event carries the medal.
@@ -36,6 +37,8 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail do
   @world 1181
   @main 53
   @tick_ms 10_000
+  # "The Hellrose Nectar has reduced the caravan's fatigue. It packs quite a kick!"
+  @nectar_shared 178_762
 
   @doc "The adventure's data (`adventure` of the instance document)."
   def adventure, do: (Instances.for_world(@world) || %{})["adventure"] || %{}
@@ -277,6 +280,31 @@ defmodule BezgelorWorld.Scripts.MalgraveTrail do
   def on_public_event_finish(event_id, result, ctx) do
     state = state(ctx)
     if event_id == state.current, do: event_done(event_id, result, state, ctx), else: :ok
+  end
+
+  # Hellrose Nectar is shared out as its objective is done: the event has not ended, so its stills still stand.
+  @impl true
+  def on_public_event_objective(event_id, objective_id, :succeeded, _count, ctx) do
+    state = state(ctx)
+
+    case adventure()["events"][to_string(event_id)] do
+      %{"nectar" => %{"objective" => ^objective_id} = nectar} when event_id == state.current -> share_nectar(nectar, state, ctx)
+      _ -> :ok
+    end
+  end
+
+  def on_public_event_objective(_event_id, _objective_id, _status, _count, _ctx), do: :ok
+
+  defp share_nectar(nectar, state, ctx) do
+    shares = if still = nectar["standing"], do: length(Context.living(ctx, still)), else: 1
+    c = Caravan.ease(state.caravan, nectar["relief"] * shares)
+
+    if c.fatigue < state.caravan.fatigue do
+      mechanic("hellrose nectar", shares)
+      {[{:say, {:creature_id, adventure()["caravan_units"]["master"]}, {:line, @nectar_shared}}], %{state | caravan: c}}
+    else
+      :ok
+    end
   end
 
   defp event_done(event_id, result, %{step: :intro} = state, ctx) do
