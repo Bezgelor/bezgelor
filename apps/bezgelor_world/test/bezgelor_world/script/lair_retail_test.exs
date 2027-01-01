@@ -21,13 +21,16 @@ defmodule BezgelorWorld.Script.LairRetailTest do
   end
 
   test "Normal Cross and Strike occupy separate phases" do
-    [strike, cross | _] = spec(17160).abilities
+    normal = spec(17160).abilities
+    strike = Enum.find(normal, &(&1.spell4_id == 38_751 and 2 in &1.phases))
+    cross = Enum.find(normal, &(&1.spell4_id == 38_786))
     assert strike.phases == [2]
     assert strike.every_ms == 4000
     assert cross.phases == [1]
-    [strike, cross | _] = spec(33405).abilities
+    veteran = spec(33405).abilities
+    cross = Enum.find(veteran, &(&1.spell4_id == 38_786))
     assert cross.phases == [1, 2]
-    assert strike.phases == [1, 2, 3]
+    assert Enum.sort(for a <- veteran, a.spell4_id == 38_751, do: a.phases) == [[2], [3]]
   end
 
   test "Tempest uses its own opening and Torrent resumes after it" do
