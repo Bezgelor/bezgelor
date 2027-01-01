@@ -417,6 +417,14 @@ defmodule BezgelorData.QuestHoldouts do
   @spec about(term()) :: t() | nil
   def about(objective_id), do: get(objective_id) || get(Map.get(index().shown, objective_id))
 
+  @doc """
+  The holdouts that are the same defence as that of `objective_id`, for another quest: the Exiles' and the Dominion's
+  "A Rose Forgotten" (9614, 9615) name one event, one journal, one place and the same waves. Only the quest, its steps and
+  the words said for it differ.
+  """
+  @spec twins(term()) :: [t()]
+  def twins(objective_id), do: Map.get(index().twins, objective_id, [])
+
   @doc "The holdouts in a world."
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
@@ -441,7 +449,14 @@ defmodule BezgelorData.QuestHoldouts do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         all = load()
-        index = %{all: all, by_objective: Map.new(all, &{&1.objective_id, &1}), shown: shown(all)}
+
+        index = %{
+          all: all,
+          by_objective: Map.new(all, &{&1.objective_id, &1}),
+          shown: shown(all),
+          twins: twins_of(all)
+        }
+
         # (nothing is kept while the client's tables are not loaded)
         if all != [], do: :persistent_term.put({__MODULE__, :index}, index)
         index
@@ -449,6 +464,16 @@ defmodule BezgelorData.QuestHoldouts do
       index ->
         index
     end
+  end
+
+  # What a holdout has of its own quest: two that differ in nothing else are one defence.
+  @of_its_quest [:objective_id, :quest_id, :name, :lines, :also_does, :provenance, :basis]
+
+  defp twins_of(all) do
+    for {_defence, [_, _ | _] = same} <- Enum.group_by(all, &Map.drop(&1, @of_its_quest)),
+        h <- same,
+        into: %{},
+        do: {h.objective_id, List.delete(same, h)}
   end
 
   # (the holdout whose event such a step names, by step)

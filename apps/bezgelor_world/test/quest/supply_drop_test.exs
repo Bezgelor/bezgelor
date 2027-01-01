@@ -497,6 +497,37 @@ defmodule BezgelorWorld.Quest.SupplyDropTest do
     end
   end
 
+  # GitHub #3708
+  test "players of both factions at one flare have one defence, and it is won for both", %{
+    id: id,
+    zone: zone
+  } do
+    MemoryStore.reset(id + 1)
+    on_exit(fn -> MemoryStore.reset(id + 1) end)
+    # (each has lit it: the defence opens by itself, as after a lost one)
+    on_quest(id, 7443, [0, 0, 0, 1, 0, 0])
+    on_quest(id + 1, 7442, [0, 0, 0, 1, 0, 0])
+    exile = enter_at(zone, id, @exile, near(@west, 2.0, 3.0))
+    _dominion = enter_at(zone, id + 1, @dominion, near(@west, -2.0, 3.0))
+
+    assert eventually(fn -> length(crates(zone, @west)) >= 3 end, 30_000)
+    assert length(crates(zone, @west)) == 3
+    assert Enum.count(script_list(zone), &(&1.name == "PathHoldout")) == 1
+    assert length(creatures_of(zone, @ship, @west, 500.0)) <= 1
+
+    assert eventually(
+             fn ->
+               kill(zone, exile, @dregs, @west)
+
+               objectives(id, 7443) == [1, 0, 1, 1, 1, 1] and
+                 objectives(id + 1, 7442) == [1, 0, 1, 1, 1, 1]
+             end,
+             60_000
+           )
+
+    assert script_errors(zone) == []
+  end
+
   test "the east: four waves at the crates, and the same steps", %{id: id, zone: zone} do
     on_quest(id, 7443, [0, 0, 0, 0, 0, 0])
     guid = enter_at(zone, id, @exile, near(@east, 2.0, 3.0))
