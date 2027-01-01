@@ -2652,12 +2652,19 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  defp do_objective(s, _quest, _objective, _index, {:location, places}) do
-    Enum.reduce(places, s, fn {world, pos}, s ->
-      s = travel(s, world, pos)
-      {s, _} = pump(s, 600)
-      s
-    end)
+  defp do_objective(s, quest, objective, index, {:location, places}) do
+    s =
+      Enum.reduce(places, s, fn {world, pos}, s ->
+        s = travel(s, world, pos)
+        {s, _} = pump(s, 600)
+        s
+      end)
+
+    # A step done with its quest ability at that place ("Use the detonator from a safe distance", Cornered Prey 3160).
+    case BezgelorWorld.Quest.Abilities.designed_cast_spell(objective.id) do
+      nil -> s
+      spell -> do_objective(s, quest, objective, index, {:spell, spell, []})
+    end
   end
 
   # VirtualCollect from a vendor: open the shop (ClientEntityInteract, Vendor 0x31) and buy one.

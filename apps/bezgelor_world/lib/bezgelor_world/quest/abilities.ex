@@ -106,7 +106,23 @@ defmodule BezgelorWorld.Quest.Abilities do
   # All Broke Up (9958, The Defile; GitHub #3491): the step with the Grapply Hook (QuestObjective 19003, text 678981:
   # ActivateTargetGroupChecklist). A recording (_4jrOVcqjXU 1:36 to 2:38) has the hook on this step, with the T key: Spell4 79640
   # "ARA - Q9958 - Grapply Hook - T-Spell", 80 m, 5 s cooldown, granted by no table. `BezgelorWorld.Scripts.AllBrokeUp` does the step.
-  @designed_casts %{19_003 => 79_640, 10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627, 9_882 => 33_669}
+  #
+  # Cornered Prey (3160, Deradune; GitHub #923): "Use the detonator from a safe distance" (QuestObjective 4115, no `data`, no
+  # TargetGroup) with Spell4 7622 "Q3160 - Detonate Explosives" (`BezgelorWorld.Scripts.CorneredPrey`).
+  #
+  # Augmentations for Analysis (7031, Ellevar; GitHub #923): "Set down an Augment Analyzer, then kill ..." (QuestObjective
+  # 12853) with Spell4 36863 "Augment Analyzer - Ellevar - T2E3 - Q7031". The kills within its circle do the step
+  # (`BezgelorWorld.Scripts.AugmentAnalyzer`). No table grants either spell.
+  @designed_casts %{
+    19_003 => 79_640,
+    10_594 => 34_887,
+    10_595 => 35_581,
+    10_596 => 35_582,
+    10_597 => 35_627,
+    9_882 => 33_669,
+    4115 => 7622,
+    12_853 => 36_863
+  }
 
   # A Rose Forgotten (Exile 9614, Dominion 9615, The Defile; GitHub #3574): the Holographic Tracking Device of the four steps
   # "Track down Doctor Rose". Its Spell4 rows are described "Q9614/Q9615 Objective 1" to "4", and no table grants them; a
@@ -499,6 +515,10 @@ defmodule BezgelorWorld.Quest.Abilities do
       Enum.find_value(@designed_casts, fn {objective, spell} ->
         if spell == spell4_id, do: objective
       end)
+
+  @doc "The designed quest ability of an objective (`@designed_casts`), or nil."
+  @spec designed_cast_spell(non_neg_integer()) :: non_neg_integer() | nil
+  def designed_cast_spell(objective_id), do: Map.get(@designed_casts, objective_id)
 
   @doc "The spells of the designed quest abilities (`@designed_casts`)."
   @spec designed_cast_spells() :: [non_neg_integer()]

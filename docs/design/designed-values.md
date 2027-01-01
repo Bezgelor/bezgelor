@@ -12301,6 +12301,21 @@ first; everything after them is ours and gives way to any recording of the event
   cast within 40 m of the landing site (WorldLocation2 22508, radius 34 m, plus a margin for report 2805's spot)
   while the quest is accepted does the step (`scripts/overnight_delivery.ex`). Status: designed, not checked in a
   client.
+- **Cornered Prey's detonator** (2026-12-31, GitHub #923). "Use the detonator from a safe distance" (Quest2 3160,
+  QuestObjective 4115: ActivateEntity, no `data`, no TargetGroup, marker 41108) was a place, so the charges went off as the
+  player came near it. Spell4 7622 "Q3160 - Detonate Explosives - Quest Self Signal" (a RavelSignal for retail's script,
+  granted by no table) is now the step's quest ability, and its cast does the step (`scripts/cornered_prey.ex`). Ours: a
+  safe distance is 30 m from the middle of the ship (WorldLocation2 6930, whose radius is 19.3 m; the client's marker lies
+  71 m away), the detonator reaches 150 m, and the two lines that tell a player who is too near or too far. Basis: the
+  spell and the places are the client's (reference), the distances are a guess. The ship's own blast is not shown. Status:
+  designed, not checked in a client.
+- **The Augment Analyzer** (2026-12-31, GitHub #923). "Set down an Augment Analyzer, then kill Augmented Rockside Digclaws
+  within its radius" (Augmentations for Analysis 7031, QuestObjective 12853) counted every kill. From the client: Spell4
+  36863 sets the analyzer down (2 s, every 10 s, for 30 s), the unit is Creature2 33369, and its circle is Spell4 39482
+  (15 m, 30 s). Ours (`scripts/augment_analyzer.ex`): 36863 is the step's quest ability, the unit stands where its player
+  stood, a player has one at a time, a kill counts for everybody who takes quest credit for it whoever set the analyzer
+  down, and a creature counts when its body reaches into the circle, as one is hit by a telegraph. Basis: derived (the
+  client's spells, unit and text). Status: designed, not checked in a client.
 - **ActivateEntity with `data` a TargetGroup** (#345, about 30 rows, "Into the Wild" 8565): the group's units count
   by activation, interaction or kill, like `targetGroupIdRewardPane`. A Creature2 id wins over a
   TargetGroup id of the same number. Basis: the rows' data names a TargetGroup and not a creature

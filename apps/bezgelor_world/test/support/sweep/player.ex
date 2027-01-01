@@ -1047,7 +1047,7 @@ defmodule BezgelorWorld.Sweep.Player do
     {p, checks}
   end
 
-  defp drive_location(p, _o, idx, places, max) do
+  defp drive_location(p, o, idx, places, max) do
     since = p.s.pkt_seq
 
     p =
@@ -1058,7 +1058,11 @@ defmodule BezgelorWorld.Sweep.Player do
         if done?(p, idx, max), do: {:halt, p}, else: {:cont, p}
       end)
 
-    moved_checks(p, idx, max, since, "going to the map marker")
+    # A step done with its quest ability at that place ("Use the detonator from a safe distance", Cornered Prey 3160).
+    case BezgelorWorld.Quest.Abilities.designed_cast_spell(o.id) do
+      nil -> moved_checks(p, idx, max, since, "going to the map marker")
+      spell -> drive(p, o, idx, {:spell, spell, []}, max)
+    end
   end
 
   # Repeatedly act on live units of `ids`, place by place, until the objective is full or the quest budget is
