@@ -10775,6 +10775,13 @@ first; everything after them is ours and gives way to any recording of the event
     player on the step: designed.
   - Where: `designed_quest_holdouts.json`, `Scripts.QuestHoldouts`. Status: guess (which of the points each attacker comes
     from), designed (who starts it when the user is gone), the rest from the client and the recording.
+- **The spears of Osun Hurdles (2027-01-01, GitHub #1375).** Quest 6726 has the player "Attach Draken Spears to the Field
+  Barricade" (30861) six times, and nothing was seen of them: the barricade vanished at the use and came back bare. The
+  client has the spears as a unit, 30862 "Draken Spear Wall" (the same author's tag; display 26779,
+  `PRP_Drakken_Spike_Barier_000`), which no table and no capture places. It now stands on the spot of each barricade the
+  player has used, turned as the barricade is, for that player alone, until the hand-in, a dropped quest or the way out of
+  the zone. The barricade stays in view under it (`PlayerQuests.kept_when_used?/1`). Where: `Scripts.OsunHurdles`. Status:
+  derived (the unit), guess (that it stands on the barricade and not in its place, and how long).
 - **The Surge Beacons of Electrical Disturbance (2026-12-26, #3592).** On each overlook stands a mound of earth, the unit
   that is used (36371, 36373), at the step's marker. The beacon (36379) comes down as it is used, with its impact and
   the effects of its Creature2ActionSet 3428: the same recording, 3:02 and 3:30 (reference). Designed: a beacon is seen by its player
