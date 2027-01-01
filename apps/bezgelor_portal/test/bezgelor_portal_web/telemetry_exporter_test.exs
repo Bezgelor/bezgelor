@@ -83,6 +83,16 @@ defmodule BezgelorPortalWeb.Telemetry.ExporterTest do
       refute "bezgelor.zone.tick.stop.duration" in left_out
     end
 
+    test "player bots are in it, and what a program asks is never a label" do
+      names = Enum.map(Export.metrics(), &Enum.join(&1.name, "."))
+
+      for name <-
+            ~w(population.online population.parked asked.count refused.count link.latency_ms),
+          do: assert("bezgelor.bot.#{name}" in names)
+
+      for m <- Export.metrics(), do: refute(:intent in m.tags)
+    end
+
     test "export_metrics/0 is the exported list" do
       assert BezgelorPortalWeb.Telemetry.export_metrics() == Export.metrics()
     end
