@@ -191,18 +191,18 @@ Handled means our code has a generic route that could complete the row; whether 
 | `apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex:341` | id list attribute `@friendly_spent` | 36_312 | #1346 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1222` | comparison with an id `quest_id == 5925` | 5925 | #1778 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:1222` | comparison with an id `id == 12_905` | 12_905 | #1778 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3284` | id list attribute `@kept_when_used` | 24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593 ... | #1479 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3298` | function head with a literal id `def kept_when_used?(20_427)` | 20_427 | #3996 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3302` | membership in literal ids `in [20_478, 20_479, 20_480, 20_481]` | 20_478, 20_479, 20_480, 20_481 | #2465 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3307` | id list attribute `@defense_consoles` | 45_364, 45_365 | #3949 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3317` | membership in literal ids `in [22_429, 17_917]` | 22_429, 17_917 | #3035 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3321` | membership in literal ids `in [20_527, 20_554, 20_555, 21_517]` | 20_527, 20_554, 20_555, 21_517 | #2466 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3325` | id list attribute `@flamethrower_owners` | 24_572, 25_031 | #2992 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3330` | membership in literal ids `in [20_626, 52_811]` | 20_626, 52_811 | #3835 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3346` | function head with a literal id `def done_look?(21_511)` | 21_511 | #2183 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3546` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3550` | id list attribute `@power_suits` | 70_902, 72_523 | #3059 |
-| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3554` | id list attribute `@polymorph_potions` | 50_364, 50_369 | #3324 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3306` | id list attribute `@kept_when_used` | 24_931, 24_934, 39_272, 39_273, 19_368, 19_369, 19_379, 23_593 ... | #1479 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3320` | function head with a literal id `def kept_when_used?(20_427)` | 20_427 | #3996 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3324` | membership in literal ids `in [20_478, 20_479, 20_480, 20_481]` | 20_478, 20_479, 20_480, 20_481 | #2465 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3329` | id list attribute `@defense_consoles` | 45_364, 45_365 | #3949 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3339` | membership in literal ids `in [22_429, 17_917]` | 22_429, 17_917 | #3035 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3343` | membership in literal ids `in [20_527, 20_554, 20_555, 21_517]` | 20_527, 20_554, 20_555, 21_517 | #2466 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3347` | id list attribute `@flamethrower_owners` | 24_572, 25_031 | #2992 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3352` | membership in literal ids `in [20_626, 52_811]` | 20_626, 52_811 | #3835 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3368` | function head with a literal id `def done_look?(21_511)` | 21_511 | #2183 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3568` | id list attribute `@delivery_uniforms` | 67_652, 67_866 | #2937 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3572` | id list attribute `@power_suits` | 70_902, 72_523 | #3059 |
+| `apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex:3576` | id list attribute `@polymorph_potions` | 50_364, 50_369 | #3324 |
 
 Registered outside the linted files:
 

@@ -137,6 +137,8 @@ defmodule BezgelorWorld.Instances.Manager do
 
     case Directory.resolve(state.dir, req, now) do
       {:ok, key, how, dir} ->
+        # Hook instance_created: a module sets the capacity and scale of a new instance, once.
+        dir = if how == :created, do: scaled(dir, key, req), else: dir
         instance = dir.instances[key]
 
         case ensure_running(instance, how) do
@@ -466,8 +468,37 @@ defmodule BezgelorWorld.Instances.Manager do
   defp zone_data(instance) do
     %{
       name: "#{instance.kind} #{instance.world_id}/#{instance.instance_id}",
-      instance: Map.take(instance, [:kind, :owner, :difficulty, :prime_level, :rally, :defeated, :lockout, :max_players])
+      instance:
+        Map.take(instance, [:kind, :owner, :difficulty, :prime_level, :rally, :defeated, :lockout, :max_players, :scale, :forces_level_scaling])
     }
+  end
+
+  # With no module on the hook the instance is left as the directory made it.
+  defp scaled(dir, key, req) do
+    if Bezgelor.Hooks.any?(:instance_created) do
+      instance = dir.instances[key]
+
+      payload = %Bezgelor.Hooks.InstanceCreated{
+        world_id: instance.world_id,
+        instance_id: instance.instance_id,
+        kind: instance.kind,
+        difficulty: instance.difficulty,
+        group_size: Map.get(req, :group_size, 1),
+        capacity: instance.max_players
+      }
+
+      result = Bezgelor.Hooks.filter(:instance_created, payload, %{realm_id: BezgelorCore.Realm.id()})
+
+      instance =
+        instance
+        |> Map.put(:max_players, result.capacity)
+        |> Map.put(:scale, result.scale)
+        |> Map.put(:forces_level_scaling, result.forces_level_scaling)
+
+      put_in(dir.instances[key], instance)
+    else
+      dir
+    end
   end
 
   defp created(instance, req) do

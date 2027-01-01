@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Matching.Core do
     * `{:telemetry, event, measurements, metadata}`, `{:log, level, message}`
   """
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.ModuleChecks
   alias BezgelorWorld.Matching.{Data, Matcher, Messages, Result, Roles, Rules}
 
   defstruct seq: 0,
@@ -59,7 +61,8 @@ defmodule BezgelorWorld.Matching.Core do
   An empty state. `opts` (all optional, for tests and the operator):
   `map` (id -> map record), `maps_for_game_type`, `random_pool`
   (match_type, levels, veteran? -> maps), `available?`, `ignores?`
-  (cid, cid -> boolean), `rating_ok?`, `fill_timeout`, `shuffle`,
+  (cid, cid -> boolean), `may_team?` (member, member -> boolean: what the server
+  modules say), `rating_ok?`, `fill_timeout`, `shuffle`,
   `prerequisite_met?` (player, prerequisite id -> boolean).
   """
   def new(opts \\ []) do
@@ -69,6 +72,7 @@ defmodule BezgelorWorld.Matching.Core do
       random_pool: &Data.random_pool/3,
       available?: &Data.available?/1,
       ignores?: fn _, _ -> false end,
+      may_team?: &ModuleChecks.team?/2,
       prerequisite_met?: &Data.side_met?(&2, &1.faction),
       shuffle: &Enum.shuffle/1
     }
@@ -131,7 +135,15 @@ defmodule BezgelorWorld.Matching.Core do
   """
   @spec queue(t(), map(), integer()) :: {t(), [effect()]}
   def queue(state, req, now) do
-    case validate(state, req, now) do
+    case allowed(req, validate(state, req, now)) do
+      {:deny, text} ->
+        {state,
+         [
+           {:send, req.player.cid, Messages.result(Result.code(:unable_to_queue), 0)},
+           {:send, req.player.cid, ServerChat.system(text)},
+           {:log, :info, "queue refused for #{req.player.name}: a module"}
+         ] ++ refusal_telemetry(req, :module)}
+
       {:error, code} ->
         {state,
          [{:send, req.player.cid, Messages.result(Result.code(code), 0)}] ++
@@ -147,6 +159,10 @@ defmodule BezgelorWorld.Matching.Core do
         end
     end
   end
+
+  # A server module may keep a member out of the group finder, or two from playing together.
+  defp allowed(req, {:ok, _maps} = ok), do: with(:ok <- ModuleChecks.queue(req.members), do: ok)
+  defp allowed(_req, error), do: error
 
   # Whose side the map is for, in chat (nothing we know of shows that the client puts the result into words).
   defp refusal_line(state, req, code) when code in [:dungeon_prerequisite, :not_eligible_for_random] do
@@ -690,6 +706,7 @@ defmodule BezgelorWorld.Matching.Core do
       now: now,
       map: state.opts.map,
       ignores?: state.opts.ignores?,
+      may_team?: state.opts.may_team?,
       rating_ok?: Map.get(state.opts, :rating_ok?),
       fill_timeout: Map.get(state.opts, :fill_timeout, Rules.fill_timeout_ms()),
       shuffle: state.opts.shuffle,

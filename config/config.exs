@@ -222,4 +222,12 @@ config :bezgelor_events,
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
+# Server modules (apps/bezgelor_modules): the modules compiled in, from the manifest.
+config :bezgelor_modules,
+  modules:
+    for(
+      {_id, opts} <- elem(Code.eval_file(Path.expand("modules.exs", __DIR__)), 0),
+      do: Keyword.fetch!(opts, :module)
+    )
+
 import_config "#{config_env()}.exs"

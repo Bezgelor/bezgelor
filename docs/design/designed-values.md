@@ -32755,6 +32755,65 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
   entry.** Why: the zone's records are keyed by unit id. Where:
   `BezgelorWorld.Zone.ReturningPlayer`. Status: designed.
 
+## Server modules (#2252)
+
+- **A module's event process drops events once 10,000 messages wait for it, and counts each drop.** Where:
+  `Bezgelor.Hooks.mailbox_limit/0`. Status: designed.
+- **Account-wide achievements shares completions only, never in-progress counts, and by default never realm
+  firsts, class-specific, path or PvP achievements.** Where: `BezgelorMod.AccountAchievements` (`exclude`).
+  Status: designed.
+- **Shared achievements grant their title too, and the completions already on a realm are read once when the module
+  is first enabled, 1,000 rows at a time.** Where: `BezgelorMod.AccountAchievements` (`share_titles`,
+  `backfill_on_enable`), `Backfill`. Status: designed.
+- **An achievement an account granted does not count towards a realm first, and does not appear in the
+  first-completions list.** Where: `BezgelorDb.Achievements` (`source`). Status: designed.
+- **Dungeon scaling's default curves: health 25%, 50%, 70%, 85%, 100% and damage 40%, 60%, 80%, 90%, 100% for 1 to 5
+  players, for the kinds dungeon, adventure, expedition and raid; players' levels are not scaled.** A map for more
+  than five counts a group as its share of the map's size, out of five. Where: `BezgelorMod.DungeonScaling`. Status:
+  designed.
+- **A module may set an instance's capacity from 1 to 40 and a health or damage scale from 0.05 to 10.** Where:
+  `Bezgelor.Hooks.InstanceCreated`, `Bezgelor.Hooks.SpawnStats`. Status: designed.
+- **The rune broker offers no vendor by default; defaults are levels 1 to 50, quality Good or better, at most 100
+  runes, lowest level first.** Which creatures are the capitals' runecrafting vendors is not in a client table, so
+  the realm lists them. A rune is priced by the client, so the design's price multiplier is not offered. Where:
+  `BezgelorMod.RuneBroker`. Status: designed.
+- **A shop keeps at most 200 entries after a `vendor_stock` filter.** Where: `Bezgelor.Hooks.VendorStock`. Status:
+  designed.
+- **A module's daily mint caps are its own settings (`mint_items_per_day`, `mint_credits_per_day`); a module that
+  sets none mints nothing.** The day is the UTC date. Where: `BezgelorDb.Modules.mint/5`. Status: designed.
+- **A module character is an Exile Human of class 1 at the Veteran start, on an account of kind `module`.** It never
+  logs in, so the race, class and place are placeholders. Where: `BezgelorWorld.ModuleApi.character/2`. Status:
+  designed.
+- **The auction bot's defaults: sells nothing until `commodities` is set; price 1.2 times the item's vendor value;
+  10 commodities every 300 seconds; the buyer is off; daily caps 500 items and 1,000,000 credits; a sell or buy order
+  is at most 200.** Where: `BezgelorMod.AuctionBot`, `Pricing`. Status: designed.
+- **The buyer's limit is the fair price (the value times the multiplier) for `fair` and 60% of it for `stingy`.** The
+  character is named "Exchange Agent". Where: `BezgelorMod.AuctionBot.Pricing`. Status: designed.
+- **`mix bezgelor.module.check` times each filter 2,000 times per fixture payload and compares the 99th percentile
+  with the hook's budget: 50 µs for warm hooks, 5 ms for the cold ones `instance_created` and `progress_loaded`.**
+  The budgets are the design's (3.5); the run count and the percentile are ours. Where:
+  `Mix.Tasks.Bezgelor.Module.Check`. Status: designed.
+- **A module's check that breaks lets the player go on.** A refusal is a rule of the server, and a fault in a module
+  must not take the game from anyone. Where: `Bezgelor.Hooks.check/3`. Status: designed (#2309).
+- **"Near" in an experience award is 100 m in the same zone instance.** Basis: the distance the specification of the
+  rulesets (#2308) asks for, in place of a guess at who helped. Where: `BezgelorWorld.Zone.XpFacts`. Status: designed.
+- **A death that a module makes cost experience takes a share of the whole current level, never goes below the start
+  of the level, and takes nothing at level 50.** The client has no message that lowers experience, so the chat names
+  the amount and the bar follows at the next login. Where: `PlayerQuests.lose_xp/3`. Status: designed (#2309).
+- **A module can lower what goes into the rested pool, not raise it, and never takes what is in it.** Where:
+  `BezgelorProtocol.RestedXp.allowed/3`. Status: designed (#2309).
+- **A module may refuse a mail with credits or items, never a letter.** It is asked when the mail is sent; what is in
+  a mailbox already can be taken. Where: `BezgelorWorld.Mail`. Status: designed (#2309).
+- **What the client shows for a refusal: an item that may not be worn is "not valid for the slot", a trade "not
+  allowed", a group invitation "declined", the group finder "unable to queue"; a line of chat gives the module's own
+  reason.** The client has no result for a server's own rules. Where: `BezgelorWorld.ModuleChecks` and its callers.
+  Status: designed (#2309).
+- **The group finder keeps two characters apart as it keeps those who ignore each other, and asks again for a
+  replacement.** Where: `BezgelorWorld.Matching.Core` (`may_team?`), `Matcher`, `Match`. Status: designed (#2309).
+- **A module's reward mail is paid once per key for all time, and does not count against the daily mint caps.** The
+  key has at most 128 characters. Each reward can be paid once only, so the key is the cap. Where:
+  `BezgelorDb.Modules.reward_once/5`. Status: designed (#2309).
+
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 
 | Spell4 | Where it holds | Provenance | Basis |

@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     ItemSplitHandler
   }
 
+  alias BezgelorWorld.Test.ModuleStub
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @chest 81359
@@ -299,6 +300,88 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
     assert [:server_item_delete] = opcodes(ItemDeleteHandler.handle(payload, state))
     assert Inventory.get_item_at(character.id, :bag, 0, 5) == nil
     refute_receive {:sent, :server_entity_visual_update}
+  end
+
+  # Issue #2309: the hook `may_equip`.
+  describe "a server module that does not allow an item" do
+    defp only(allowed) do
+      test = self()
+
+      ModuleStub.install(
+        check: [
+          may_equip: fn item ->
+            send(test, {:asked, item})
+            if item.item_id in allowed, do: :ok, else: {:deny, "Not this one."}
+          end
+        ]
+      )
+    end
+
+    defp move(state, {from, from_index}, {to, to_index}) do
+      payload =
+        PacketWriter.new() |> location(from, from_index) |> location(to, to_index) |> bytes()
+
+      opcodes(ItemMoveHandler.handle(payload, state))
+    end
+
+    test "keeps it in the bags, and says why", %{items: items, character: character} = ctx do
+      only([])
+      assert [:server_item_error, :server_chat] = move(ctx.state, {1, 3}, {0, 0})
+
+      assert %{container_type: :bag, slot: 3} =
+               Inventory.get_item(character.id, items.other_chest.id)
+
+      assert %{container_type: :equipped, slot: 0} =
+               Inventory.get_item(character.id, items.chest.id)
+
+      refute_received {:sent, :server_entity_visual_update}
+
+      id = character.id
+
+      assert_received {:asked,
+                       %{character_id: ^id, item_id: @other_chest, slot: 0, quality: 4} = asked}
+
+      assert {asked.family_id, asked.category_id, asked.type_id} == {1, 3, 15}
+    end
+
+    test "a worn item dragged onto it does not put it on either", %{items: items} = ctx do
+      only([@chest])
+      assert [:server_item_error, :server_chat] = move(ctx.state, {0, 0}, {1, 3})
+
+      assert %{container_type: :equipped, slot: 0} =
+               Inventory.get_item(ctx.character.id, items.chest.id)
+
+      assert_received {:asked, %{item_id: @other_chest, slot: 0}}
+    end
+
+    test "what it allows is worn as always", ctx do
+      only([@other_chest])
+      assert [:server_item_swap] = move(ctx.state, {1, 3}, {0, 0})
+    end
+
+    test "taking gear off and moving items in the bags asks nobody", ctx do
+      only([])
+      assert [:server_item_move] = move(ctx.state, {0, 16}, {1, 9})
+      assert [:server_item_move] = move(ctx.state, {1, 0}, {1, 11})
+      refute_received {:asked, _}
+    end
+
+    test "a stack split onto the equipment is refused too", %{items: items} = ctx do
+      only([])
+
+      payload =
+        PacketWriter.new()
+        |> PacketWriter.write_uint64(items.stack.id)
+        |> location(0, 0)
+        |> PacketWriter.write_uint32(4)
+        |> bytes()
+
+      assert [:server_item_error, :server_chat] =
+               opcodes(ItemSplitHandler.handle(payload, ctx.state))
+
+      assert_received {:asked, %{item_id: @stackable, slot: 0}}
+      assert %{quantity: 12} = Inventory.get_item(ctx.character.id, items.stack.id)
+    end
   end
 
   # GitHub #3000: an item of the slots a bag takes with it was overwritten by the bag and deleted.

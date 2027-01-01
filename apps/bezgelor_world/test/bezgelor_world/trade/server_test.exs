@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Trade.ServerTest do
   alias BezgelorProtocol.Packets.World.{ServerItemAdd, ServerItemDelete, ServerItemError}
   alias BezgelorProtocol.Packets.World.{ServerP2PTradeInvite, ServerP2PTradeResult, ServerP2PTradeUpdateItem}
   alias BezgelorProtocol.Packets.World.ServerP2PTradeUpdateMoney
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.Test.ModuleStub
   alias BezgelorWorld.Trade.{Rules, Server}
 
   @guid_a 0x2000_00A1
@@ -244,6 +246,30 @@ defmodule BezgelorWorld.Trade.ServerTest do
       pid = start(ctx)
       assert gone?(pid)
       assert results(packets(ctx.a_conn)) == [{:target_not_allowed_to_trade, true}]
+    end
+
+    # Issue #2309: the hook `may_interact`.
+    test "a server module may refuse: the initiator is told why, the target hears nothing", ctx do
+      test = self()
+
+      ModuleStub.install(
+        check: [
+          may_interact: fn asked ->
+            send(test, {:asked, asked})
+            {:deny, "They do not trade."}
+          end
+        ]
+      )
+
+      pid = start(ctx)
+      assert gone?(pid)
+      to_a = packets(ctx.a_conn)
+      assert [%ServerChat{text: "They do not trade."}, %ServerP2PTradeResult{}] = to_a
+      assert results(to_a) == [{:target_not_allowed_to_trade, true}]
+      assert packets(ctx.b_conn) == []
+      assert_receive {:event, :trade_declined, %{phase: :refused, reason: :module}}
+      assert_received {:asked, %{kind: :trade, level: 3, other_level: 3} = asked}
+      assert {asked.character_id, asked.other_character_id} == {ctx.a.id, ctx.b.id}
     end
 
     test "a busy target: the second invite is refused and the first trade is untouched", ctx do

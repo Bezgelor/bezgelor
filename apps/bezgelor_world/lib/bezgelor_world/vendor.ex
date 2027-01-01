@@ -294,6 +294,7 @@ defmodule BezgelorWorld.Vendor do
   @spec open(non_neg_integer(), non_neg_integer(), integer() | nil) :: {:ok, struct()} | :error
   def open(creature_id, guid, character_id \\ nil) do
     with {:ok, vendor} <- resolve_stock(creature_id) do
+      vendor = module_stock(creature_id, vendor)
       put_session(session() |> Map.put(:vendor, vendor) |> Map.put(:unit, guid))
       unmet = unmet_path_goods(vendor, character_id)
 
@@ -305,6 +306,30 @@ defmodule BezgelorWorld.Vendor do
          sell_price_multiplier: vendor.sell_price_multiplier,
          buy_price_multiplier: vendor.buy_price_multiplier
        }}
+    end
+  end
+
+  # The `vendor_stock` filter of a server module (design 5.5). What it returns is made safe here: an entry
+  # without a row in the client's item table, a retired item and a repeat are dropped, at most
+  # `VendorStock.max_items/0` entries stay, and the list is renumbered (index = position, 1-based). Prices are
+  # the client's (`buy_price/1`), whatever a filter does.
+  defp module_stock(creature_id, %{items: items} = vendor) do
+    payload = %Bezgelor.Hooks.VendorStock{creature_id: creature_id, realm_id: BezgelorCore.Realm.id(), items: items}
+
+    case Bezgelor.Hooks.filter(:vendor_stock, payload, %{realm_id: payload.realm_id}) do
+      %{items: ^items} ->
+        vendor
+
+      %{items: filtered} ->
+        kept =
+          filtered
+          |> Enum.filter(&(match?({:ok, _}, Store.get(:items, &1.item_id)) and not Rules.retired_item?(&1.item_id)))
+          |> Enum.uniq_by(& &1.item_id)
+          |> Enum.take(Bezgelor.Hooks.VendorStock.max_items())
+          |> Enum.with_index(1)
+          |> Enum.map(fn {entry, index} -> entry |> Map.put(:index, index) |> Map.put_new(:category_index, 0) end)
+
+        %{vendor | items: kept}
     end
   end
 

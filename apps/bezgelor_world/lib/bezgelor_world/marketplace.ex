@@ -614,7 +614,10 @@ defmodule BezgelorWorld.Marketplace do
   def after_commit(ctx, result, item_deltas, _kind) do
     cid = Map.get(ctx, :character_id)
 
-    for {name, attrs} <- Map.get(result, :events, []), do: Events.emit(name, attrs)
+    for {name, attrs} <- Map.get(result, :events, []) do
+      Events.emit(name, attrs)
+      module_event(name, attrs)
+    end
 
     if cid do
       debits = Map.get(result, :debits, 0)
@@ -624,6 +627,59 @@ defmodule BezgelorWorld.Marketplace do
 
     Notifier.push(result)
   end
+
+  # What the server modules hear of the market (hooks `market_listed` and `market_traded`, design 5.4): the
+  # events a transaction produced, as hook payloads. A call is a table read when no module listens.
+  defp module_event(:market_auction_listed, a) do
+    Bezgelor.Hooks.emit(:market_listed, %Bezgelor.Hooks.MarketListed{
+      kind: :auction,
+      item_id: a.item_id,
+      character_id: a.character_id,
+      quantity: a.quantity,
+      price: a.buyout,
+      auction_id: a.auction_id,
+      min_bid: a.min_bid,
+      buyout: a.buyout
+    })
+  end
+
+  defp module_event(:market_order_placed, %{rests: rests} = o) when rests > 0 do
+    Bezgelor.Hooks.emit(:market_listed, %Bezgelor.Hooks.MarketListed{
+      kind: :order,
+      item_id: o.item_id,
+      character_id: o.character_id,
+      quantity: rests,
+      price: o.unit_price,
+      side: o.side,
+      order_id: o.order_id
+    })
+  end
+
+  defp module_event(:market_trade, t) do
+    Bezgelor.Hooks.emit(:market_traded, %Bezgelor.Hooks.MarketTraded{
+      kind: :trade,
+      item_id: t.item_id,
+      quantity: t.quantity,
+      amount: t.amount,
+      fee: t.fee,
+      buyer_character_id: t.buyer_character_id,
+      seller_character_id: t.seller_character_id
+    })
+  end
+
+  defp module_event(:market_auction_sold, t) do
+    Bezgelor.Hooks.emit(:market_traded, %Bezgelor.Hooks.MarketTraded{
+      kind: :auction,
+      item_id: t.item_id,
+      quantity: t.quantity,
+      amount: t.amount,
+      fee: t.fee,
+      buyer_character_id: t.buyer_character_id,
+      seller_character_id: t.seller_character_id
+    })
+  end
+
+  defp module_event(_name, _attrs), do: :ok
 
   # The purse update when credits left it.
   defp purse(%{debits: debits, balance: balance}) when debits > 0 and is_integer(balance),

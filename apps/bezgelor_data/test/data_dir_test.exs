@@ -157,6 +157,10 @@ defmodule BezgelorData.DataDirTest do
     assert {exclude, []} = DataDir.test_tags()
     refute :test in exclude
 
+    # Exercise the fallback even when the suite requires a complete extraction.
+    required = System.get_env("REQUIRE_CLIENT_DATA")
+    on_exit(fn -> restore_env("REQUIRE_CLIENT_DATA", required) end)
+    System.put_env("REQUIRE_CLIENT_DATA", "0")
     System.put_env("BEZGELOR_NO_CLIENT_DATA", "1")
 
     {exclude, include} = DataDir.test_tags()

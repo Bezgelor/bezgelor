@@ -61,6 +61,28 @@ defmodule BezgelorProtocol.RestedXp do
     wanted |> min(max(cap(level), pool)) |> max(0)
   end
 
+  @doc """
+  What of `gain`, rested experience about to go into `character`'s pool, the server modules let in (hook
+  `rest_accrual`, `Bezgelor.Hooks.RestAccrual`). `source` is `:offline`, `:housing` or `:item`. All of it without a
+  module on the hook; nothing gained, or taken out of the pool, is not asked about.
+  """
+  @spec allowed(integer(), :offline | :housing | :item, map()) :: integer()
+  def allowed(gain, source, character) do
+    if gain > 0 and Bezgelor.Hooks.any?(:rest_accrual) do
+      accrual = %Bezgelor.Hooks.RestAccrual{
+        amount: gain,
+        source: source,
+        character_id: Map.get(character, :id),
+        level: Map.get(character, :level),
+        realm_id: BezgelorCore.Realm.id()
+      }
+
+      min(Bezgelor.Hooks.filter(:rest_accrual, accrual, %{}).amount, gain)
+    else
+      gain
+    end
+  end
+
   @doc "Seconds since the character was last saved (its logout), or 0."
   @spec offline_seconds(map(), DateTime.t()) :: non_neg_integer()
   def offline_seconds(character, now \\ DateTime.utc_now()) do

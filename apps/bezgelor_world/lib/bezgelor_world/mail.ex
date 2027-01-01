@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Mail do
   `ctx` is `%{character_id, character_name, at_mailbox?, near_mailbox?}` where
   `at_mailbox?` is a function from a mailbox unit id to "that unit is a mailbox
   in range" and `near_mailbox?` says whether any mailbox is in range (the
-  handler knows the zone and the player's position).
+  handler knows the zone and the player's position). `:level` is there for the
+  server modules.
   """
 
   import Bitwise, only: [|||: 2]
@@ -31,9 +32,11 @@ defmodule BezgelorWorld.Mail do
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.Mail, as: MailRow
-  alias BezgelorWorld.{EconomyEvents, Inventory, Runecrafting, Vendor}
+  alias BezgelorWorld.{EconomyEvents, Inventory, ModuleChecks, Runecrafting, Vendor}
   alias BezgelorWorld.Mail.{Rules, Service}
   alias BezgelorWorld.Social.Moderation
+
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
 
   alias BezgelorProtocol.Packets.World.{
     ServerCombatReward,
@@ -45,10 +48,11 @@ defmodule BezgelorWorld.Mail do
   require Logger
 
   @type ctx :: %{
-          character_id: integer(),
-          character_name: String.t(),
-          at_mailbox?: (non_neg_integer() -> boolean()),
-          near_mailbox?: (-> boolean())
+          required(:character_id) => integer(),
+          required(:character_name) => String.t(),
+          required(:at_mailbox?) => (non_neg_integer() -> boolean()),
+          required(:near_mailbox?) => (-> boolean()),
+          optional(:level) => pos_integer() | nil
         }
 
   # CurrencyType.Credits
@@ -103,7 +107,11 @@ defmodule BezgelorWorld.Mail do
       same_account?: items != [] and same_account?(recipient, cid)
     }
 
-    case Rules.check_send(req, facts) do
+    case allowed(ctx, req, recipient, Rules.check_send(req, facts)) do
+      {:deny, text} ->
+        refuse(ctx, :send, :module, "to #{inspect(req.name)}")
+        [send_result(0, :mail_cannot_send_attachments), ServerChat.system(text)]
+
       {:error, reason} ->
         refuse(ctx, :send, reason, "to #{inspect(req.name)}")
         [send_result(0, reason)]
@@ -148,6 +156,20 @@ defmodule BezgelorWorld.Mail do
         end
     end
   end
+
+  # A server module may keep credits and items from going between the two (`BezgelorWorld.ModuleChecks`). A letter
+  # always goes.
+  defp allowed(ctx, req, recipient, {:ok, _plan} = ok) do
+    if req.item_guids == [] and req.credits == 0 do
+      ok
+    else
+      sender = %{id: ctx.character_id, name: ctx.character_name, level: ctx[:level]}
+      to = %{id: recipient.id, name: recipient.name, level: recipient.level}
+      with :ok <- ModuleChecks.interact(:mail, sender, to), do: ok
+    end
+  end
+
+  defp allowed(_ctx, _req, _recipient, error), do: error
 
   # One transaction: credits, items, mail, log.
   defp store_player_mail(ctx, req, plan, model, recipient, held_mute_id) do

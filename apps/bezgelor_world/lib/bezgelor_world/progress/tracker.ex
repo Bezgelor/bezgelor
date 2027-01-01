@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Progress.Tracker do
 
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World.ServerAchievementList
-  alias BezgelorWorld.Progress.{Achievements, Effects, Engine, Owed, PlayerCache, Store, Titles}
+  alias BezgelorWorld.Progress.{AccountGrants, Achievements, Effects, Engine, Owed, PlayerCache, Store, Titles}
 
   require Logger
 
@@ -63,11 +63,14 @@ defmodule BezgelorWorld.Progress.Tracker do
   end
 
   defp start(%{character: character, connection: connection}, loaded) do
+    # Hook progress_loaded: what a server module gives this character as it loads.
+    {loaded, granted_titles} = AccountGrants.apply(loaded, character)
+
     engine =
       Engine.new(
         character.id,
         character.name,
-        Map.take(character, [:level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id]),
+        Map.take(character, [:level, :race, :class, :faction_id, :active_path, :world_id, :world_zone_id, :account_id]),
         loaded
       )
 
@@ -101,6 +104,7 @@ defmodule BezgelorWorld.Progress.Tracker do
     # Achievements made of achievements (type 7) for a character that completed the parts
     # before that type was counted (idempotent).
     send(self(), {:progress, {:achievement_sync}})
+    for title_id <- granted_titles, do: send(self(), {:progress, {:title_grant, title_id}})
 
     {:ok, state}
   end

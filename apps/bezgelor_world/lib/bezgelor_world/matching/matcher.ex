@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Matching.Matcher do
     * it is of the same faction (`single_faction?`),
     * nobody in it ignores, or is ignored by, anybody in the team
       (the **ignore list**; NexusForever TODO),
+    * no server module keeps any two of them apart (`may_team?`),
     * the combined roles can still be filled (one tank, one healer, three
       damage dealers) when the match type enforces roles,
     * and the **rating hook** accepts it: `opts.rating_ok?.(team_entries,
@@ -42,6 +43,7 @@ defmodule BezgelorWorld.Matching.Matcher do
           required(:now) => integer(),
           required(:map) => (non_neg_integer() -> map() | nil),
           optional(:ignores?) => (non_neg_integer(), non_neg_integer() -> boolean()),
+          optional(:may_team?) => (map(), map() -> boolean()),
           optional(:rating_ok?) => ([entry()], entry() -> boolean()),
           optional(:fill_timeout) => non_neg_integer() | nil,
           optional(:single_faction?) => (non_neg_integer() -> boolean()),
@@ -255,6 +257,7 @@ defmodule BezgelorWorld.Matching.Matcher do
     members = Enum.flat_map(team, & &1.members) ++ e.members
 
     same_faction?(team, e, map, opts) and not ignoring?(Enum.flat_map(team, & &1.members), e.members, opts) and
+      teamable?(Enum.flat_map(team, & &1.members), e.members, opts) and
       roles_ok?(map, members) and rating_ok?(team, e, opts)
   end
 
@@ -269,6 +272,11 @@ defmodule BezgelorWorld.Matching.Matcher do
     Enum.any?(team_members, fn a ->
       Enum.any?(new_members, fn b -> ignores?.(a.cid, b.cid) or ignores?.(b.cid, a.cid) end)
     end)
+  end
+
+  defp teamable?(team_members, new_members, opts) do
+    may_team? = Map.get(opts, :may_team?, fn _, _ -> true end)
+    Enum.all?(team_members, fn a -> Enum.all?(new_members, &may_team?.(a, &1)) end)
   end
 
   @doc "Can these members fill a team of the map (roles)? Always true where roles are not enforced."

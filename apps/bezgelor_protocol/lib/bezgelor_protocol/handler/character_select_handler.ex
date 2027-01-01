@@ -157,12 +157,14 @@ defmodule BezgelorProtocol.Handler.CharacterSelectHandler do
   defp accrue_rest(character) do
     pool = character.rest_bonus_xp || 0
 
-    rest =
+    accrued =
       BezgelorProtocol.RestedXp.accrue(
         pool,
         character.level || 1,
         BezgelorProtocol.RestedXp.offline_seconds(character)
       )
+
+    rest = pool + BezgelorProtocol.RestedXp.allowed(accrued - pool, :offline, character)
 
     if rest != pool do
       :ok = Characters.set_experience(character.id, character.total_xp || 0, character.level || 1, rest)

@@ -12,6 +12,7 @@ defmodule BezgelorWorld.RestedXpLoginTest do
   alias BezgelorDb.Schema.Character
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.CharacterSelectHandler
+  alias BezgelorWorld.Test.ModuleStub
   alias BezgelorWorld.Zone.InstanceSupervisor
 
   # A small real world without creature spawns.
@@ -63,5 +64,23 @@ defmodule BezgelorWorld.RestedXpLoginTest do
   test "a level 49 character still gains it, up to a level and a half" do
     assert_in_delta pool_after_login(49, 0, 10), 1_249_040, 200
     assert pool_after_login(49, 0, 72) == 3_747_120
+  end
+
+  # Issue #2309: the hook `rest_accrual`.
+  test "a server module may keep the rest of the time away out of the pool; what is in it stays" do
+    test = self()
+
+    ModuleStub.install(
+      filter: [
+        rest_accrual: fn accrual ->
+          send(test, {:accrual, accrual})
+          %{accrual | amount: 0}
+        end
+      ]
+    )
+
+    assert pool_after_login(49, 700, 10) == 700
+    assert_received {:accrual, %{source: :offline, level: 49, amount: amount}}
+    assert_in_delta amount, 1_249_040, 200
   end
 end

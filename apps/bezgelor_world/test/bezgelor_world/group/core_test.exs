@@ -3,7 +3,9 @@ defmodule BezgelorWorld.Group.CoreTest do
   use ExUnit.Case, async: false
   @moduletag :no_client_data
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Group.Core
+  alias BezgelorWorld.Test.ModuleStub
 
   alias BezgelorProtocol.Packets.World.{
     ServerEntityFaction,
@@ -833,6 +835,88 @@ defmodule BezgelorWorld.Group.CoreTest do
       {s, _} = Core.mentor(s, @a, group_id, @b)
       {_s, out} = Core.player_offline(s, @b)
       assert {:mentor_level, @a, nil} in out
+    end
+  end
+
+  # Issue #2309: the hook `may_interact`.
+  describe "a server module that keeps two characters apart" do
+    # No pair of these two in one group, whichever of them asks.
+    defp apart(one, other) do
+      test = self()
+
+      ModuleStub.install(
+        check: [
+          may_interact: fn %{kind: :group} = asked ->
+            pair = Enum.sort([asked.character_id, asked.other_character_id])
+            send(test, {:asked, pair})
+            if pair == Enum.sort([one, other]), do: {:deny, "Not together."}, else: :ok
+          end
+        ]
+      )
+    end
+
+    test "an invitation is refused, and the one who invites is told why" do
+      apart(@a, @b)
+      {s, out} = Core.invite(world(), @a, "Bob", 0)
+      assert Core.group_of(s, @a) == nil
+      assert [%ServerChat{text: "Not together."}] = sent(out, @a, ServerChat)
+      assert [%ServerGroupInviteResult{name: "Bob", result: 1}] = sent(out, @a, ServerGroupInviteResult)
+      assert sent(out, @b, ServerGroupInviteReceived) == []
+    end
+
+    test "every member counts, not the one who invites alone" do
+      apart(@b, @c)
+      {s, out} = Core.invite(group_of_two(), @a, "Cara", 0)
+      assert [%ServerChat{}] = sent(out, @a, ServerChat)
+      assert sent(out, @c, ServerGroupInviteReceived) == []
+      assert Core.member_ids(s, Core.group_of(s, @a)) == [@a, @b]
+    end
+
+    test "an open invitation is refused when it is accepted" do
+      {s, _} = Core.invite(world(), @a, "Bob", 0)
+      apart(@a, @b)
+      {s, out} = Core.invite_response(s, @b, Core.group_of(s, @a), true)
+      assert Core.group_of(s, @b) == nil
+      assert [%ServerChat{text: "Not together."}] = sent(out, @b, ServerChat)
+      assert [%ServerGroupInviteResult{result: 1}] = sent(out, @a, ServerGroupInviteResult)
+    end
+
+    test "asking to join is refused, and so is letting in someone who asked before" do
+      s = group_of_two()
+      group_id = Core.group_of(s, @a)
+      {asked, _} = Core.request_join(s, @c, "Alice", 0)
+      apart(@b, @c)
+
+      {s, out} = Core.request_join(s, @c, "Alice", 0)
+      assert [%ServerChat{}] = sent(out, @c, ServerChat)
+      assert [%ServerGroupRequestJoinResult{result: 1}] = sent(out, @c, ServerGroupRequestJoinResult)
+      assert s.groups[group_id].request == nil
+
+      {s, out} = Core.request_join_response(asked, @a, group_id, true)
+      assert Core.member_ids(s, group_id) == [@a, @b]
+      assert [%ServerChat{}] = sent(out, @a, ServerChat)
+      assert [%ServerChat{}] = sent(out, @c, ServerChat)
+      assert [%ServerGroupRequestJoinResult{result: 1}] = sent(out, @c, ServerGroupRequestJoinResult)
+    end
+
+    test "others group as always, and declining asks nobody" do
+      apart(@b, @c)
+      s = group_of_two()
+      assert Core.member_ids(s, Core.group_of(s, @a)) == [@a, @b]
+      {s, _} = Core.invite(world(), @a, "Bob", 0)
+      assert_received {:asked, [@a, @b]}
+      flush()
+      {_s, out} = Core.invite_response(s, @b, Core.group_of(s, @a), false)
+      refute_received {:asked, _}
+      assert sent(out, @b, ServerChat) == []
+    end
+
+    defp flush do
+      receive do
+        {:asked, _} -> flush()
+      after
+        0 -> :ok
+      end
     end
   end
 

@@ -45,6 +45,7 @@ defmodule BezgelorProtocol.MixProject do
       {:bezgelor_data, in_umbrella: true},
       {:bezgelor_db, in_umbrella: true},
       {:bezgelor_events, in_umbrella: true},
+      {:bezgelor_module_api, in_umbrella: true},
       # Property-based testing for packet fuzzing
       {:stream_data, "~> 1.0", only: [:test, :dev]}
     ]

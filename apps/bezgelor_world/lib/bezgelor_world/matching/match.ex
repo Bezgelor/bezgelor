@@ -664,7 +664,7 @@ defmodule BezgelorWorld.Matching.Match do
     |> Enum.filter(&(&1.status == :waiting and not &1.solo_match? and match.map_id in &1.map_ids and length(&1.members) <= free))
     |> Enum.sort_by(&{&1.queued_at, &1.id})
     |> Enum.find(fn e ->
-      faction_ok?(map, members, e) and not ignoring?(state, members, e) and roles_fit?(match, map, members, e)
+      faction_ok?(map, members, e) and not ignoring?(state, members, e) and teamable?(state, members, e) and roles_fit?(match, map, members, e)
     end)
   end
 
@@ -676,6 +676,9 @@ defmodule BezgelorWorld.Matching.Match do
       Enum.any?(e.members, fn b -> state.opts.ignores?.(a.cid, b.cid) or state.opts.ignores?.(b.cid, a.cid) end)
     end)
   end
+
+  defp teamable?(state, members, e),
+    do: Enum.all?(members, fn a -> Enum.all?(e.members, &state.opts.may_team?.(a, &1)) end)
 
   defp roles_fit?(match, map, members, e) do
     wanted = match.looking.roles

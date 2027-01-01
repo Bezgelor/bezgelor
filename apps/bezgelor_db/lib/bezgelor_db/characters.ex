@@ -24,6 +24,8 @@ defmodule BezgelorDb.Characters do
   """
 
   import Ecto.Query
+  alias Bezgelor.Hooks
+  alias Bezgelor.Hooks.CharacterDeleted
   alias BezgelorDb.{Inventory, Repo}
   alias BezgelorDb.Schema.{Character, CharacterAppearance, CharacterCurrency}
 
@@ -857,12 +859,29 @@ defmodule BezgelorDb.Characters do
   def admin_delete_character(character) do
     case BezgelorDb.Guilds.led_count(character.id) do
       0 ->
-        character
-        |> Character.delete_changeset()
-        |> Repo.update()
+        with {:ok, deleted} <- character |> Character.delete_changeset() |> Repo.update() do
+          if Hooks.event?(:character_deleted),
+            do: Repo.after_transaction(fn -> tell_modules(character) end)
+
+          {:ok, deleted}
+        end
 
       count ->
         {:error, {:guild_leader, count}}
+    end
+  end
+
+  # The server modules that follow deletions (`Bezgelor.Hooks.CharacterDeleted`), once it is stored: this runs after
+  # a transaction that was rolled back as well.
+  defp tell_modules(character) do
+    if Repo.exists?(from(c in Character, where: c.id == ^character.id and not is_nil(c.deleted_at))) do
+      Hooks.emit(:character_deleted, %CharacterDeleted{
+        character_id: character.id,
+        account_id: character.account_id,
+        realm_id: character.realm_id,
+        name: character.name,
+        level: character.level
+      })
     end
   end
 

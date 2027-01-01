@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Progress.Engine do
       {:save_reputation, faction, amount} | {:delete_reputation, faction}
       {:zone_title, title_id}          the zone shows the new active title
       {:realm_first, achievement_id}   announce if nobody completed it before
+      {:module_event, hook, payload}   tell the server modules subscribed to an event hook
       {:log, level, message} | {:telemetry, name, measurements, metadata}
 
   Events cascade inside one call: completing an achievement can grant a title,
@@ -322,14 +323,22 @@ defmodule BezgelorWorld.Progress.Engine do
     end)
   end
 
-  defp completed(state, %{id: id, def: definition}) do
+  defp completed(state, %{id: id, def: definition} = change) do
     points = Achievements.points(state.achievements)
 
     effects = [
       {:log, :info,
        "[Achievement] #{state.name} completed achievement #{id} (#{definition.points} points, #{points} in all)"},
       {:telemetry, [:bezgelor, :achievement, :completed], %{points: definition.points},
-       %{character_id: state.character_id, achievement_id: id, type_id: definition.type_id}}
+       %{character_id: state.character_id, achievement_id: id, type_id: definition.type_id}},
+      # Hook achievement_completed, for the server modules subscribed to it
+      {:module_event, :achievement_completed,
+       %{
+         character_id: state.character_id,
+         account_id: Map.get(state.character, :account_id),
+         achievement_id: id,
+         at: change.row.completed_at
+       }}
     ]
 
     # Tradeskill achievements reward talent points and schematics

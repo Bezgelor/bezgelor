@@ -43,7 +43,10 @@ defmodule BezgelorWorld.Zone.DeathHooks do
     ServerResurrectionUpdate
   }
 
+  alias Bezgelor.Hooks
+  alias Bezgelor.Hooks.PlayerDeath
   alias BezgelorCore.{Entity, EntityId}
+  alias BezgelorWorld.BugReport.Context
   alias BezgelorWorld.{Death, HoloCrypt, Stuck}
   alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Ability.Wallet
@@ -133,6 +136,66 @@ defmodule BezgelorWorld.Zone.DeathHooks do
 
       _ ->
         state
+    end
+  end
+
+  @doc """
+  The death of player `guid` as the server modules are told of it (`Bezgelor.Hooks.PlayerDeath`), after they changed it
+  (the hook `player_death`), and sent to those that only want to know (the event of the same name). Nil without a module
+  on either. `attacker` is the unit that did it, `:falling` or nil.
+  """
+  @spec for_modules(map(), non_neg_integer(), non_neg_integer() | :falling | nil) :: PlayerDeath.t() | nil
+  def for_modules(state, guid, attacker) do
+    with true <- Hooks.any?(:player_death) or Hooks.event?(:player_death),
+         %{character: %{id: id} = character} = info when is_integer(id) <- state.player_info[guid] do
+      {cause, killer} = cause(state, info, attacker)
+      entity = state.entities[guid]
+
+      death = %PlayerDeath{
+        character_id: id,
+        name: character_name(info),
+        level: Map.get(character, :level) || 1,
+        realm_id: BezgelorCore.Realm.id(),
+        place: Death.place(state.zone_id),
+        world_id: state.zone_id,
+        zone_id: (entity && entity.zone_id) || Map.get(character, :world_zone_id),
+        killer: killer,
+        cause: cause
+      }
+
+      death = Hooks.filter(:player_death, death, %{realm_id: death.realm_id, character_id: id})
+      Hooks.emit(:player_death, death)
+      death
+    else
+      _ -> nil
+    end
+  end
+
+  # (A duel ends at 1 health: no death comes of it.)
+  defp cause(_state, %{stuck_death: true}, _attacker), do: {:stuck, nil}
+  defp cause(_state, %{gm_death: true}, _attacker), do: {:gm, nil}
+  defp cause(_state, _info, :falling), do: {:fall, nil}
+
+  defp cause(state, _info, attacker) when is_integer(attacker) do
+    case state.player_info[attacker] || creature(state, attacker) do
+      %{character: %{id: id} = character} ->
+        {:player, %{type: :player, name: Map.get(character, :name), character_id: id, creature_id: nil}}
+
+      %Entity{creature_id: creature_id, name: name} ->
+        name = if name in [nil, ""], do: safely(fn -> Context.creature_name(creature_id) end), else: name
+        {:creature, %{type: :creature, name: name, character_id: nil, creature_id: creature_id}}
+
+      _ ->
+        {:unknown, nil}
+    end
+  end
+
+  defp cause(_state, _info, _attacker), do: {:unknown, nil}
+
+  defp creature(state, guid) do
+    case get_in(state, [:zone_creatures, Access.key(:creatures), guid]) do
+      %{entity: %Entity{} = entity} -> entity
+      _ -> nil
     end
   end
 

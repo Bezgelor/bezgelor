@@ -32,6 +32,38 @@ defmodule BezgelorDb.AchievementsTest do
       assert length(Achievements.list(character.id)) == 2
     end
 
+    test "a completion an account granted is stored with its source and is not a realm first",
+         %{account: account, character: first} do
+      second = create_character!(account.id, %{name: "AchGrant#{System.unique_integer([:positive])}"})
+      at = ~U[2026-10-01 10:00:00Z]
+
+      assert :ok =
+               Achievements.save_account_grants(second.id, [
+                 %{achievement_id: 99_002, data0: 1, data1: 0, date_completed: at}
+               ])
+
+      assert %{source: "account", date_completed: ^at} = Achievements.get(second.id, 99_002)
+      assert Achievements.get(first.id, 99_002) == nil
+
+      # the character that played it first is not told somebody else got there first, and the
+      # earliest-completion list skips rows an account granted
+      refute Achievements.completed_by_others?(first.id, 99_002)
+      assert Achievements.first_completions(ids: [99_002]) == []
+
+      Achievements.save_all(first.id, [%{achievement_id: 99_002, data0: 1, data1: 0, date_completed: at}])
+      assert %{source: "play"} = Achievements.get(first.id, 99_002)
+      assert Achievements.completed_by_others?(second.id, 99_002)
+      assert [%{character_id: id}] = Achievements.first_completions(ids: [99_002])
+      assert id == first.id
+    end
+
+    test "saving a granted row again with save_all keeps its source", %{character: character} do
+      at = ~U[2026-10-01 10:00:00Z]
+      Achievements.save_account_grants(character.id, [%{achievement_id: 99_003, data0: 1, data1: 0, date_completed: at}])
+      Achievements.save_all(character.id, [%{achievement_id: 99_003, data0: 2, data1: 0, date_completed: at}])
+      assert %{source: "account", data0: 2} = Achievements.get(character.id, 99_003)
+    end
+
     test "delete removes the row", %{character: character} do
       Achievements.save_all(character.id, [
         %{achievement_id: 7, data0: 1, data1: 0, date_completed: nil}

@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
       cap = RestedXp.cap(level)
       gain = acc + RestedXp.online_gain(level, seconds, bonus)
       whole = trunc(gain)
-      new_pool = min(pool + whole, max(cap, pool))
+      new_pool = min(pool + RestedXp.allowed(whole, :housing, character), max(cap, pool))
 
       if new_pool != pool do
         character = Map.put(character, :rest_bonus_xp, new_pool)
@@ -124,7 +124,8 @@ defmodule BezgelorWorld.Zone.HousingBuffs do
         :telemetry.execute([:bezgelor, :housing, :rested], %{xp: new_pool - pool}, %{bonus: bonus})
         {gain - whole, put_in(state.player_info[guid], %{info | character: character})}
       else
-        {if(pool >= cap, do: 0.0, else: gain), state}
+        # (Nothing whole yet, or a server module gave none of it: only the fraction is carried on.)
+        {if(pool >= cap, do: 0.0, else: gain - whole), state}
       end
     else
       true -> {acc + waited(state, guid, bonus, seconds), state}
