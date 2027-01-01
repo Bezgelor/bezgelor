@@ -4562,7 +4562,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A pet's life is over (`DesignedLinks.life_end_ms/1`): it dies, by nobody's hand.
+  # A pet's life is over (`DesignedLinks.life_end_ms/1`): it dies, by nobody's hand. One that a save keeps alive is left
+  # 1 health and what the save heals, until its time is up and it goes (retail's Phantoms with Mending Probes).
   def handle_info({:pet_life_end, guid}, state) do
     with owner when is_integer(owner) <- Pets.owner(state, guid),
          %{ai: %{state: ai_state}} when ai_state != :dead <-
@@ -4570,8 +4571,14 @@ defmodule BezgelorWorld.Zone.Instance do
          {:dies, state} <- hold_pet_death(state, guid, nil) do
       {:noreply, pet_dies_alone(state, guid)}
     else
-      {:held, state} -> {:noreply, state}
-      _ -> {:noreply, state}
+      {:held, state} ->
+        case state.zone_creatures.creatures[guid] do
+          %{pending_death: _} -> {:noreply, state}
+          _ -> {:noreply, %{state | zone_creatures: Creatures.leave_one_health(state.zone_creatures, guid)}}
+        end
+
+      _ ->
+        {:noreply, state}
     end
   end
 
@@ -4720,6 +4727,16 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         {:noreply, execute.(state)}
     end
+  end
+
+  # A death save whose caster is dead or gone (`cast_from_copy/4`).
+  def handle_info({:cast_from_copy, guid, copy, request}, state) do
+    pet = Creatures.get(state.zone_creatures, guid, now())
+
+    if (is_map_key(state.player_info, guid) and is_map_key(state.entities, guid)) or
+         (pet != nil and pet.ai.state != :dead),
+      do: {:noreply, cast_from_copy(state, guid, copy, request)},
+      else: {:noreply, state}
   end
 
   # The player's bags could not be read when they changed (PlayerQuests): count them now.
@@ -10875,7 +10892,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
         # While a mode 2 death is pending, only its callback may finish it.
         # Other holds expire by time and are genuine death saves.
-        Map.has_key?(info, :pending_death) or held?(info, now) ->
+        Map.has_key?(info, :pending_death) or held?(info, now) or saving?(state, info, guid, now) ->
           {state, 1}
 
         true ->
@@ -10891,34 +10908,105 @@ defmodule BezgelorWorld.Zone.Instance do
   defp held?(%{death_held_until: until}, now), do: until > now
   defp held?(_info, _now), do: false
 
-  defp save_or_hold(state, guid, info, entity, now, attacker, source) do
-    unit = spell_unit(state, entity, info)
+  # A death save's spell runs on a message of its own, after the blow that set it off, and the marker of its cooldown
+  # (To the Pain's 41138) on a later one still. Blows that came together found neither, and each cast the save again:
+  # To the Pain gave its half of the maximum health twice, a full heal. So a save on its way holds the player as one
+  # with a hold time does, and a save with a Prerequisite does not go off again until its marker had time to land.
+  @save_marker_ms 1_000
 
-    info
-    |> Map.get(:auras, %{})
-    |> BezgelorWorld.Spell.Auras.delay_deaths()
-    |> Enum.find(&BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
-    |> case do
-      nil ->
-        {state, 0}
+  # Is a save of the player's on its way, its spell not yet executed?
+  defp saving?(state, info, guid, now) do
+    Enum.any?(Map.get(info, :death_saves, %{}), fn {_spell4_id, %{at: at, caster: caster}} ->
+      now - at < @save_marker_ms and
+        state.player_info
+        |> get_in([caster, :caster])
+        |> save_pending?(guid)
+    end)
+  end
 
-      %{delay_death: d} = aura ->
-        state = cast_delay_death(state, guid, aura, now)
+  defp save_pending?(%{pending: pending}, guid),
+    do: Enum.any?(pending, fn {_id, cast} -> cast[:death_save] == true and cast[:target_id] == guid end)
 
-        cond do
-          d.mode == 2 and d.hold_ms <= 0 ->
-            {state, 0}
+  defp save_pending?(_caster, _guid), do: false
 
-          d.mode == 2 ->
-            ref = make_ref()
-            Process.send_after(self(), {:delayed_death, guid, ref}, d.hold_ms)
-            {put_in(state.player_info[guid][:pending_death], {ref, attacker, source}), 1}
-
-          true ->
-            {put_in(state.player_info[guid][:death_held_until], now + d.hold_ms), 1}
-        end
+  # Did this save go off a moment ago, so that its marker may not be up yet?
+  defp spent?(info, %{spell4_id: spell4_id, delay_death: %{mode: mode, prerequisite: prerequisite, hold_ms: hold_ms}}, now)
+       when mode != 2 and prerequisite > 0 do
+    case Map.get(info, :death_saves) do
+      %{^spell4_id => %{at: at}} -> now - at < hold_ms + @save_marker_ms
+      _ -> false
     end
   end
+
+  defp spent?(_info, _aura, _now), do: false
+
+  # A save goes before an on-death effect (mode 2), whichever was put on first: a death that is prevented is none
+  # ("Taking damage that kills you", "Upon dying"). The effects stay on for the death that does come.
+  defp save_or_hold(state, guid, info, entity, now, attacker, source) do
+    case usable_delay_deaths(info, spell_unit(state, entity, info), now) do
+      {effects, []} -> on_death_effects(state, guid, effects, now, attacker, source)
+      {_effects, [save | _]} -> {set_off_save(state, guid, save, now), 1}
+    end
+  end
+
+  # The on-death effects (mode 2) and the saves that `holder` (a player's info or a pet's state) could use now.
+  defp usable_delay_deaths(holder, unit, now) do
+    holder
+    |> Map.get(:auras, %{})
+    |> Auras.delay_deaths()
+    |> Enum.filter(
+      &(not spent?(holder, &1, now) and
+          BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
+    )
+    |> Enum.split_with(&(&1.delay_death.mode == 2))
+  end
+
+  # A save goes off on a player or a pet: its spell is cast, and nothing kills the holder for its hold.
+  defp set_off_save(state, guid, %{delay_death: d} = aura, now) do
+    note = fn holder ->
+      saves = Map.put(Map.get(holder, :death_saves, %{}), aura.spell4_id, %{at: now, caster: aura.caster_guid})
+      Map.merge(holder, %{death_held_until: now + d.hold_ms, death_saves: saves})
+    end
+
+    state = cast_delay_death(state, guid, aura, now)
+
+    state =
+      if is_map_key(state.player_info, guid),
+        do: update_player_info(state, guid, note),
+        else: update_pet(state, guid, note)
+
+    use_up_save(state, guid, aura)
+  end
+
+  # Every on-death effect of the player goes off at the blow that kills, once for each spell, and the player dies once,
+  # after the longest of their holds (an Esper with Cheat Death and From the Grave: the heal at the blow, the death 6 s
+  # later). As a pet's do (`hold_pet_death/3`).
+  defp on_death_effects(state, guid, effects, now, attacker, source) do
+    effects = Enum.uniq_by(effects, & &1.delay_death.spell4_id)
+    state = Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now))
+
+    case effects |> Enum.map(& &1.delay_death.hold_ms) |> Enum.max(fn -> 0 end) do
+      hold_ms when hold_ms > 0 ->
+        # (after the casts: `last_cast/4` takes the mark of a pending death away)
+        ref = make_ref()
+        Process.send_after(self(), {:delayed_death, guid, ref}, hold_ms)
+        {put_in(state.player_info[guid][:pending_death], {ref, attacker, source}), 1}
+
+      _ ->
+        {state, 0}
+    end
+  end
+
+  # A save of mode 1 (Astral Infusion's two rows, 205008 and 205009) is used up as it goes off: that one aura leaves, and
+  # the hold it gave stays. Nothing in the tables ends it otherwise: no condition of its own (dataBits03), no row that
+  # takes it off, and a time longer than its hold, so it saved again and again for its 5 s. The other auras of its cast
+  # (the healing, the Defense) go on, and with them the buff the client shows (`AuraPackets.for_events/3` tells it a
+  # cast is gone only when nothing of it is left).
+  defp use_up_save(state, guid, %{delay_death: %{mode: 1}, effect_unique_id: id}) do
+    aura_action(state, guid, {:remove_auras, guid, {:effect_unique_id, id}, :removed, [whole_application: false]})
+  end
+
+  defp use_up_save(state, _guid, _aura), do: state
 
   # A DelayDeath goes off on `guid`: the aura's caster casts the spell on it (a Medic's Mending
   # Probes casts its heal on the ally), and the combat log names the holder. `placed` puts the
@@ -10938,6 +11026,11 @@ defmodule BezgelorWorld.Zone.Instance do
             is_map_key(state.player_info, guid) ->
           last_cast(state, guid, request, now)
 
+        # After the blow, which still has to leave its holder at 1 health.
+        is_map(d[:caster]) and not casts?(state, aura.caster_guid, now) ->
+          send(self(), {:cast_from_copy, guid, d.caster, request})
+          state
+
         true ->
           cast_for(state, aura.caster_guid, request, now)
       end
@@ -10956,6 +11049,68 @@ defmodule BezgelorWorld.Zone.Instance do
     })
 
     state
+  end
+
+  # Can this unit cast now: in the zone and alive?
+  defp casts?(state, guid, now) do
+    case state.player_info[guid] do
+      nil -> match?(%{alive?: true}, unit_of(state, guid, now))
+      info -> info[:ghost] == nil and is_map_key(state.entities, guid)
+    end
+  end
+
+  # A save on `guid` whose caster is dead or has left the zone. Its spell is what heals the holder, takes the save off
+  # (Mending Probes' detonation 60225) and puts "Recently Saved" on it. `update_caster/3` runs nothing for a dead or
+  # missing player, so the save stayed and held every killing blow until it ran out. The client's tables ask nothing of
+  # the caster of these spells (79535, 60225, 78208 and 78209: Spell4Conditions 4, an empty mask), so the spell
+  # goes off all the same, from the caster as it was when it put the save on, with all that it casts in turn.
+  # The client knows no unit that has left: the spell's packets go out only while the caster's body is here.
+  defp cast_from_copy(state, guid, copy, request) do
+    now = now()
+    here = state.player_info[copy.guid]
+    # (stored without the zone's creature lookup, `Spell.Unit.storable/1`)
+    holder = state.entities[guid] || state.zone_creatures.creatures[guid].entity
+    unit = Map.merge(copy, %{position: holder.position, creature_near?: creature_near_fun(state)})
+    caster = if here, do: here.caster, else: Caster.new()
+    request = Map.put(request, :user_initiated, false)
+
+    {caster, actions} =
+      caster
+      |> Caster.cast(request, unit, now, spell_world(state))
+      |> run_out(Map.keys(caster.pending), unit, now, spell_world(state))
+
+    # (a pet's heal comes as an `:impact`, which a caster who is gone lands no more, `{:spell_impact, ...}`: at once)
+    {state_actions, others} =
+      actions
+      |> Enum.flat_map(fn
+        {:impact, _ms, ^guid, landed, _blocked} when here == nil -> landed
+        action -> [action]
+      end)
+      |> Enum.reject(&(elem(&1, 0) in [:schedule, :execute_cast]))
+      |> Enum.split_with(&state_action?/1)
+
+    state =
+      if here do
+        Enum.each(others, &perform_spell_action(state, copy.guid, here, &1))
+        put_in(state.player_info[copy.guid].caster, caster)
+      else
+        state
+      end
+
+    Enum.reduce(state_actions, state, &apply_state_action(&2, copy.guid, &1))
+  end
+
+  # Execute the casts that are not among `before`, and those they start, until none is left.
+  defp run_out({caster, actions}, before, unit, now, world) do
+    case Map.keys(caster.pending) -- before do
+      [] ->
+        {caster, actions}
+
+      [cast_id | _] ->
+        {caster, more} = Caster.execute(caster, cast_id, unit, now, world)
+        # (one with a later step is not waited for)
+        run_out({caster, actions ++ more}, [cast_id | before], unit, now, world)
+    end
   end
 
   # The on-death spell of a player who dies at once (a mode 2 DelayDeath with no hold: Final Salvo 56710). An
@@ -10996,7 +11151,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # Cast each on-death effect (mode 2 DelayDeath) the pet holds, once per spell (both of a
+  # A death save on the pet (a Medic's Mending Probes) goes first, as a player's does (`save_or_hold/7`): the pet lives.
+  # Else cast each on-death effect (mode 2 DelayDeath) it holds, once per spell (both of a
   # Phantom's bites put 55715 on it), and hold its death for the longest of their times.
   defp hold_pet_death(state, guid, attacker) do
     now = now()
@@ -11010,32 +11166,32 @@ defmodule BezgelorWorld.Zone.Instance do
         {:held, state}
 
       nil ->
-        unit = Unit.from_creature(creature)
-
-        effects =
-          creature
-          |> Map.get(:auras, %{})
-          |> Auras.delay_deaths()
-          |> Enum.filter(
-            &(&1.delay_death.mode == 2 and
-                BezgelorWorld.Spell.Prerequisite.met?(&1.delay_death.prerequisite, unit))
-          )
-          |> Enum.uniq_by(& &1.delay_death.spell4_id)
-
-        # The explosions have no telegraph: their foes are those round the point they are cast at.
-        placed = %{ground_position: creature.entity.position}
-
-        case effects |> Enum.map(& &1.delay_death.hold_ms) |> Enum.max(fn -> 0 end) do
-          hold_ms when hold_ms > 0 ->
-            ref = make_ref()
-            Process.send_after(self(), {:delayed_pet_death, guid, ref}, hold_ms)
-            # Before the casts: a hit they bring back on the pet finds its death already held.
-            state = put_pending_death(state, guid, %{ref: ref, attacker: attacker, source: nil})
-            {:held, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
-
-          _ ->
-            {:dies, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
+        if held?(creature, now) or saving?(state, creature, guid, now) do
+          {:held, state}
+        else
+          case usable_delay_deaths(creature, Unit.from_creature(creature), now) do
+            {effects, []} -> pet_death_effects(state, guid, creature, effects, now, attacker)
+            {_effects, [save | _]} -> {:held, set_off_save(state, guid, save, now)}
+          end
         end
+    end
+  end
+
+  defp pet_death_effects(state, guid, creature, effects, now, attacker) do
+    effects = Enum.uniq_by(effects, & &1.delay_death.spell4_id)
+    # The explosions have no telegraph: their foes are those round the point they are cast at.
+    placed = %{ground_position: creature.entity.position}
+
+    case effects |> Enum.map(& &1.delay_death.hold_ms) |> Enum.max(fn -> 0 end) do
+      hold_ms when hold_ms > 0 ->
+        ref = make_ref()
+        Process.send_after(self(), {:delayed_pet_death, guid, ref}, hold_ms)
+        # Before the casts: a hit they bring back on the pet finds its death already held.
+        state = put_pending_death(state, guid, %{ref: ref, attacker: attacker, source: nil})
+        {:held, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
+
+      _ ->
+        {:dies, Enum.reduce(effects, state, &cast_delay_death(&2, guid, &1, now, placed))}
     end
   end
 

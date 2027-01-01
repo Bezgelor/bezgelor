@@ -1460,6 +1460,19 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc "A living creature is left 1 health by no attacker's hit (a pet saved as its life ran out)."
+  @spec leave_one_health(t(), non_neg_integer()) :: t()
+  def leave_one_health(%__MODULE__{} = cs, guid) do
+    case Map.get(cs.creatures, guid) do
+      %{entity: %{health: health}, ai: %{state: state}} = creature when state != :dead and is_integer(health) and health > 1 ->
+        broadcast_to_viewers(guid, health_update(guid, 1))
+        put(cs, put_in(creature.entity.health, 1))
+
+      _ ->
+        cs
+    end
+  end
+
   @doc "A hit took `amount` of a creature's shield (`Zone.CreatureShield`): its viewers are told what is left."
   @spec consume_shield(t(), non_neg_integer(), non_neg_integer(), integer()) :: t()
   def consume_shield(%__MODULE__{} = cs, guid, amount, now),
