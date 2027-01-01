@@ -13190,6 +13190,11 @@ provenance derived): by the Creature2 description ("[SUMMON]", "[SPELL]", "[TELE
 13 units whose description has no such mark (our reading of the description; the list gives each reason). 10 of the 78,027
 captured spawns of the other worlds have such a description. What players had set up and others can use stays: Settlers'
 campfires, stations, guards, vendors, taxis and broken banners, Soldiers' supply drops, a dance device.
+The budding plants are left out the same way (2027-01-01, #4490): 339 of them (eight kinds; 147 on Farside, 47 in the Northern
+Wastes, 38 in Star-Comm Basin, 107 in the Crimson Badlands) stood beside the plants to gather and gave nothing. Creature2 calls
+them "Harvesting - Farming - Random Add" and gives them no harvesting entry, and the captured worlds have 216 overgrown plants and no
+budding one: they came up for a while. That they came up where somebody gathered is our reading. The archive saw players get the
+plant and its seeds from them; the server does not bring them yet. Derived.
 The objects a challenge counts (its reward pane's units: an activation spell, no combat difficulty) that
 the world does not spawn stand at every place Jabbithole's users saw one within 300 units of the
 challenge's indicator, one spawn per sighting (sightings within 2 units are one), respawning after 60 s

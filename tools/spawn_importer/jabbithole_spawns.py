@@ -138,6 +138,8 @@ units per captured spawn there):
       of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
+      The budding plants go too (`BUDDING`: "... - Harvesting - Farming - Random Add"): the client's table gives them
+      no harvesting entry, and none stands in the captured worlds, which have 216 overgrown plants.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -207,7 +209,9 @@ EVENT_UNITS = frozenset({
 
 # Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
 TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
-# The same, where the description has no such mark.
+# Plants that come up for a while where somebody gathers. They are no nodes and a player gets nothing from one.
+BUDDING = re.compile(r"Harvesting - Farming - (Random |Global )?Add$")
+# The same as TRANSIENT, where the description has no such mark.
 TRANSIENT_UNITS = {
     33916: "the anchor of a Tether (GameFormula 646)",
     58782: "the anchor of a Storm Tether",
@@ -1241,6 +1245,8 @@ def transient(creature_id, row):
         return "made for a while: " + TRANSIENT_UNITS[creature_id]
     if TRANSIENT.search(row.get("description") or ""):
         return "made for a while by an ability (description)"
+    if BUDDING.search(row.get("description") or ""):
+        return "made for a while: a budding plant where somebody gathers (description)"
     return None
 
 
