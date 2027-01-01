@@ -8,11 +8,15 @@ defmodule BezgelorProtocol.StandingSpells do
   Freeze 28262 "Deep Freeze - Suspended Animation" (Spell4Effects 48594, a Fluff effect with no duration) on
   themselves. The cast id is derived from the unit's guid and never stored: no real cast reaches it (casts count up
   from 1), so it is the same for every viewer and after every respawn.
+
+  The Everstar Grove's Elderoot Tendrils (52367) are created in their burrow the same way: 54551 "Elderoot Tendril
+  Burrow" (Spell4Effects 129346, a Fluff effect with no duration), whose visual is the looping animation "Default_Cast_Burrow_Loop"
+  of their own model. It is taken off as one strikes and put on again after (`BezgelorWorld.Zone.Hazards`, `surfaced/2`).
   """
 
   import Bitwise, only: [bor: 2, band: 2]
 
-  # The frozen animals and their standing spell's effect: {spell4_id, spell4_effect_id}.
+  # The frozen animals, the buried tendrils and their standing spell's effect: {spell4_id, spell4_effect_id}.
   @spells %{
     19_950 => {28_262, 48_594},
     19_968 => {28_262, 48_594},
@@ -21,7 +25,8 @@ defmodule BezgelorProtocol.StandingSpells do
     22_764 => {28_262, 48_594},
     22_765 => {28_262, 48_594},
     22_766 => {28_262, 48_594},
-    22_767 => {28_262, 48_594}
+    22_767 => {28_262, 48_594},
+    52_367 => {54_551, 129_346}
   }
 
   @doc "The spell a creature wears, `{spell4_id, effect_id}`, or nil."

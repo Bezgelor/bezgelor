@@ -3245,8 +3245,18 @@ defmodule BezgelorWorld.Zone.Creatures do
       end
 
     {creature_state, new_casts} = Hazards.cast(Map.fetch!(cs.creatures, guid), players, now)
+    {shows, creature_state} = Hazards.surfaced(creature_state, now)
+    show_surfaced(shows, creature_state)
     {put(cs, creature_state), new_casts ++ casts}
   end
+
+  # A hazard that lies in the ground comes out of it for its strike, and goes back (`Hazards.surfaced/2`).
+  defp show_surfaced(:out, %{entity: %{guid: guid}}), do: broadcast_to_viewers(guid, thaw_packet(guid))
+
+  defp show_surfaced(:back, %{entity: %{guid: guid}} = c),
+    do: c |> CreatureView.standing_spell_packets() |> Enum.each(&broadcast_to_viewers(guid, &1))
+
+  defp show_surfaced(nil, _creature_state), do: :ok
 
   defp plain_object?(%{spawn_def: %{plain: true}}), do: true
 

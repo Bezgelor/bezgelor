@@ -9,7 +9,8 @@ defmodule BezgelorWorld.Zone.HazardsTest do
   use BezgelorDb.DataCase
 
   alias BezgelorCore.{AI, Entity, EntityId}
-  alias BezgelorProtocol.{CreatureView, PacketReader}
+  alias BezgelorProtocol.{CreatureView, PacketReader, StandingSpells}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
   alias BezgelorWorld.Spell.Caster
   alias BezgelorWorld.Test.SpellPacketDecode
@@ -297,6 +298,61 @@ defmodule BezgelorWorld.Zone.HazardsTest do
       CreatureViewers.add(guid, self())
       anew? = &(match?([%{type: 0x11}], &1) and hd(&1).cast_id != before)
       assert eventually?(fn -> anew?.(auras_of(zone, guid)) end, 3_000)
+    end
+  end
+
+  # GitHub #1322: the tendrils stood in the open like any other creature. The client's Burrow (54551) plays the loop of
+  # lying in the ground, and the strike has a row that takes it off.
+  describe "the Elderoot Tendril (52367)" do
+    @tendril 52_367
+    @burrow 54_551
+
+    test "the client's rows: an endless Burrow, which the strike takes off" do
+      assert [%{id: row, durationTime: 0}] =
+               Enum.filter(BezgelorData.Store.get_spell4_effects(@burrow), &(&1.effectType == 0x11))
+
+      assert StandingSpells.of(@tendril) == {@burrow, row}
+      strike = BezgelorData.Store.get_spell4_effects(Hazards.all()[@tendril].spell)
+      assert Enum.any?(strike, &(&1.effectType == 0x50 and &1.dataBits01 == @burrow))
+    end
+
+    test "it lies in the ground for who comes to see it, comes out for its strike and goes back", %{zone: zone, world_id: w} do
+      enter(zone, 167, self())
+      guid = hazard(w, @tendril, {1000.5, 10.0, 1000.0})
+      cast = StandingSpells.cast_id(guid)
+
+      assert [%{spell4_id: @burrow, server_unique_id: ^cast}] =
+               zone |> creature(guid) |> ServerEntityCreate.from_creature() |> Map.fetch!(:spell_inits)
+
+      CreatureViewers.add(guid, self())
+
+      # (server_unique_id, a count of 32 bits, the units)
+      assert_receive {:"$gen_cast", {:send_packet, :server_spell_buff_remove, <<^cast::little-32, 1::little-32, ^guid::little-32, _::bits>>}},
+                     15_000
+
+      assert_receive {:"$gen_cast", {:send_packet, :server_spell_go, <<^cast::little-32, _::bits>>}}, 10_000
+      assert_receive {:"$gen_cast", {:send_packet, :server_spell_finish, <<^cast::little-32, _::bits>>}}, 1_000
+    end
+
+    test "it comes out as the strike falls, and is in the ground again before the next one" do
+      {tendril, near} = in_reach(@tendril, {1000.5, 10.0, 1000.0})
+      %{every_ms: every, out_ms: {out, back}, spell: strike} = Hazards.all()[@tendril]
+      assert out == strike |> BezgelorData.Store.get_spell_phases() |> Enum.map(& &1.phaseDelay) |> Enum.sum()
+      assert out < back and back < every
+
+      assert {nil, ^tendril} = Hazards.surfaced(tendril, 0)
+      assert {struck, [_strike]} = Hazards.cast(tendril, near, 0)
+      assert {nil, ^struck} = Hazards.surfaced(struck, out - 1)
+      assert {:out, struck} = Hazards.surfaced(struck, out)
+      assert {nil, ^struck} = Hazards.surfaced(struck, back - 1)
+      assert {:back, struck} = Hazards.surfaced(struck, back)
+      assert {nil, ^struck} = Hazards.surfaced(struck, every)
+    end
+
+    test "a dead one is not put back into the ground" do
+      {tendril, _near} = in_reach(@tendril, {1000.5, 10.0, 1000.0})
+      assert [_ | _] = CreatureView.standing_spell_packets(tendril)
+      assert CreatureView.standing_spell_packets(%{tendril | ai: %{tendril.ai | state: :dead}}) == []
     end
   end
 
