@@ -5465,11 +5465,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
       %{view: view, forget: forget} ->
         positions = player_positions(state)
+        plan = PlayerViews.planner(positions, view, forget)
 
         Enum.reduce(
           Enum.sort(Map.keys(positions)),
           state,
-          &sync_player_view(&2, &1, positions, view, forget)
+          &sync_player_view(&2, &1, plan)
         )
     end
   end
@@ -5481,15 +5482,15 @@ defmodule BezgelorWorld.Zone.Instance do
         state
 
       %{view: view, forget: forget} ->
-        sync_player_view(state, guid, player_positions(state), view, forget)
+        positions = player_positions(state)
+        sync_player_view(state, guid, &PlayerViews.plan(positions, &1, &2, view, forget))
     end
   end
 
   # The pairs `guid` is in: those that came into its range are created both ways, those that went out of it
   # destroyed both ways, and the links kept in pairs.
-  defp sync_player_view(state, guid, positions, view, forget) do
-    {entering, leaving} =
-      PlayerViews.plan(positions, guid, PlayerViews.seen(player_views(state), guid), view, forget)
+  defp sync_player_view(state, guid, plan) do
+    {entering, leaving} = plan.(guid, PlayerViews.seen(player_views(state), guid))
 
     state =
       Enum.reduce(leaving, state, fn other, state ->
