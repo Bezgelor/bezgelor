@@ -684,6 +684,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       rotation: e.rotation,
       level: e.level,
       faction: e.faction,
+      display_info: Map.get(e, :display_info),
+      outfit_info: Map.get(e, :outfit_info),
       health: e.health,
       max_health: e.max_health,
       health_pct: pct(e.health, e.max_health),
