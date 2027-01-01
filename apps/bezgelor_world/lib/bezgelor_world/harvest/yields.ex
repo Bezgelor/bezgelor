@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Harvest.Yields do
   | Mining (13) | the tier's ore chunk: Iron, Titanium, Platinum, Xenocite, Galactium | its crystal: Luminite, Zyphyrite, Hydrogem, Shadeslate, Novacite | its gem: Quartz, Sapphire, Diamond, Chrysalus, Starshard |
   | Relic Hunter (18) | the tier's Omni-Plasm: Standard to Kinetic | its Eldan part: Transformer to Acceleron | a reclaimed Eldan relic (tiers 2-5) |
   | Survivalist (15) | the tier's wood: Knotted Heartwood, Ironbark, Ancient, Augmented Hardwood, Primal Hardwood | - | - |
-  | Farmer (20) | the plant of the node's look (Spirovine, Yellowbell, ...: one Creature2 display group per plant); an overgrown node (TradeskillHarvestingInfo 169-188) gives 3-6 | - | - |
+  | Farmer (20) | the plant of the node's look (Spirovine, Yellowbell, ...: one Creature2 display group per plant); an overgrown node (TradeskillHarvestingInfo 169-188) gives 3-6 | the plant's own seeds: 10%, overgrown 50% (`seeds/1`) | - |
 
   An ore or relic node's primary count follows its health instead of 2-4: retail spawned
   each with 2 to 5 steps of health (`BezgelorData.NodeHealthSteps`), and it gives 2 chunks
@@ -77,6 +77,34 @@ defmodule BezgelorWorld.Harvest.Yields do
     27_517 => 15_647,
     27_509 => 15_771
   }
+  # Each herb's seeds, the item to plant in a garden (Item2 of category 104 whose spell sows that herb, effect
+  # HousingPlantSeed). Derived: matched through the English names, 20 of 20.
+  @seeds %{
+    3_908 => 4_687,
+    12_815 => 4_685,
+    12_816 => 4_686,
+    14_181 => 14_182,
+    14_196 => 14_197,
+    14_203 => 14_204,
+    14_426 => 14_427,
+    14_615 => 14_616,
+    14_649 => 15_646,
+    15_482 => 15_483,
+    15_624 => 15_625,
+    15_626 => 15_627,
+    15_628 => 15_629,
+    15_630 => 15_631,
+    15_632 => 15_633,
+    15_634 => 15_635,
+    15_640 => 15_641,
+    15_642 => 15_643,
+    15_647 => 15_648,
+    15_771 => 15_772
+  }
+  # "Farmers gather plants and their seeds" (client text 235999); retail gave them more often from an overgrown
+  # plant, not always (GitHub #1790). No source says how often: both chances are designed.
+  @seed_chance 0.1
+  @overgrown_seed_chance 0.5
   # TradeskillHarvestingInfo 169-188: the overgrown nodes ("Giant Growth"), one per herb.
   @overgrown_infos 169..188
 
@@ -97,6 +125,20 @@ defmodule BezgelorWorld.Harvest.Yields do
   end
 
   def table(_node), do: nil
+
+  @doc "The seeds a plant node can give besides its herb, `{item_id, chance}`, or nil (no plant)."
+  @spec seeds(map() | nil) :: {pos_integer(), float()} | nil
+  def seeds(%{tradeskill_id: @farmer_id} = node) do
+    with {herb, _, _, _} <- table(node),
+         {:ok, seeds} <- Map.fetch(@seeds, herb) do
+      overgrown? = Map.get(node, :harvesting_info_id) in @overgrown_infos
+      {seeds, if(overgrown?, do: @overgrown_seed_chance, else: @seed_chance)}
+    else
+      _ -> nil
+    end
+  end
+
+  def seeds(_node), do: nil
 
   # An ore or relic node gives as many chunks as its health has steps (BezgelorData.NodeHealthSteps), up to one
   # more: 2 steps 2, 3 steps 3-4, 4 steps 4-5, 5 steps 5. Fitted to chunks counted on retail recordings (2 from
@@ -134,11 +176,15 @@ defmodule BezgelorWorld.Harvest.Yields do
         [
           drop(primary, low + trunc(rand.() * (high - low + 1))),
           if(secondary && rand.() < secondary_chance, do: drop(secondary, 1)),
-          if(rare && rand.() < @rare_chance, do: drop(rare, 1))
+          if(rare && rand.() < @rare_chance, do: drop(rare, 1)),
+          roll_seeds(seeds(node), rand)
         ]
         |> Enum.reject(&is_nil/1)
     end
   end
+
+  defp roll_seeds({seeds, chance}, rand), do: if(rand.() < chance, do: drop(seeds, 1))
+  defp roll_seeds(nil, _rand), do: nil
 
   defp drop(item_id, count) do
     quality =

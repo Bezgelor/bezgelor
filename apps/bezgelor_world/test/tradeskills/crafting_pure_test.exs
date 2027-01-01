@@ -140,8 +140,31 @@ defmodule BezgelorWorld.Crafting.PureTest do
       assert %{item_id: 14_781} = hd(Yields.roll(Data.harvest_node(26_369)))
       assert %{item_id: 14_700} = hd(Yields.roll(Data.harvest_node(24_861)))
       assert %{item_id: 12_816} = hd(Yields.roll(Data.harvest_node(20_528)))
-      assert [%{item_id: 12_816, count: c}] = Yields.roll(Data.harvest_node(26_130), fn -> 0.0 end)
+
+      assert [%{item_id: 12_816, count: c}, %{item_id: 4_686}] =
+               Yields.roll(Data.harvest_node(26_130), fn -> 0.0 end)
+
       assert c == 3
+    end
+
+    test "a plant sometimes gives its own seeds, an overgrown one more often" do
+      # Spirovine 20528 and its overgrown one, 26130; Spirovine Seeds.
+      plain = Data.harvest_node(20_528)
+      overgrown = Data.harvest_node(26_130)
+
+      assert [%{item_id: 12_816}, %{item_id: 4_686, count: 1, source: :harvest}] =
+               Yields.roll(plain, fn -> 0.05 end)
+
+      assert [%{item_id: 12_816}] = Yields.roll(plain, fn -> 0.2 end)
+
+      assert [%{item_id: 12_816}, %{item_id: 4_686, count: 1}] =
+               Yields.roll(overgrown, fn -> 0.2 end)
+
+      assert [%{item_id: 12_816}] = Yields.roll(overgrown, fn -> 0.6 end)
+    end
+
+    test "ore, wood and relic nodes give no seeds" do
+      for id <- [18_563, 26_369, 24_861], do: assert(Yields.seeds(Data.harvest_node(id)) == nil)
     end
 
     test "the Fallen Trees give nothing and need no tradeskill" do

@@ -138,6 +138,21 @@ defmodule BezgelorWorld.Tradeskills.RunesAndHerbsTablesTest do
     assert Enum.count(given, fn {_, range} -> range == {3, 6} end) == 20
   end
 
+  test "every herb node can give the seeds of its own herb" do
+    seeds_by_herb =
+      for {id, "" <> name} <- farm_nodes(),
+          {seeds, chance} <- [Yields.seeds(Tradeskills.harvest_node(id))] do
+        {:ok, item} = BezgelorData.get_item(seeds)
+        herb = String.replace_prefix(name, "Overgrown ", "")
+        assert text(item.name_text_id) =~ ~r/^#{herb} Seeds/, "#{id} #{name}: #{seeds}"
+        assert chance == if(herb == name, do: 0.1, else: 0.5)
+        {herb, seeds}
+      end
+
+    assert length(seeds_by_herb) == 60
+    assert seeds_by_herb |> Enum.uniq() |> length() == 20
+  end
+
   test "rune elements do not depend on the language of the text table" do
     items = rune_family_items() |> Enum.uniq_by(& &1.type_id)
     before = Map.new(items, &{&1.id, Runes.rune_elements(&1.id)})
