@@ -12,6 +12,9 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
   These tests replay those steps as the log gives them. The way in (14032) kept its 1.5 m until report 2690
   (1.2.3, "portal to Morek Throg's Lair", The Final Showdown 3930): that player stood 2.8 m from its centre, on
   the portal as it is drawn, and it did nothing. It is the same model as the way out, and takes the same 4.0 m.
+
+  GitHub #953: the lair has a second portal that looks the same, the Throg Flavor Portal (47880), 25 m before the way
+  out. Players walked into that one and nothing happened. It leads out now, too.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -87,6 +90,26 @@ defmodule BezgelorWorld.Zone.MorekLairOutTest do
 
     replay(zone, guid, {{x - 1.0, y, z + 6.0}, {x + 1.0, y, z + 6.0}})
     refute_receive {:connection_message, {:use_portal, _}}, 500
+  end
+
+  # The arrival in the lair (WorldLocation2 28399), and where one of the reports was made: on the floor under the nearer portal.
+  @arrival {3729.3, -1130.2, -4177.6}
+  @reported {3751.8, -1130.6, -4174.9}
+  @nearer_portal 47_880
+
+  test "#953: the nearer of the lair's two portals leads out as well", %{id: id} do
+    {zone, guid} = lair(id, @arrival)
+    way_out = unit(zone, @lair_out, @lair_out_at)
+    {x, y, z} = @reported
+    assert [_] = creatures_of(zone, @nearer_portal, {x, y + 8.0, z}, 3.0)
+
+    # Halfway there nothing happens, and the player is not taken back out on arriving.
+    Instance.player_moved(zone, guid, {3729.5, -1130.2, -4177.5}, nil)
+    Instance.player_moved(zone, guid, {3741.0, -1130.4, -4176.0}, nil)
+    refute_receive {:connection_message, {:use_portal, _}}, 300
+
+    Instance.player_moved(zone, guid, @reported, nil)
+    assert_receive {:connection_message, {:use_portal, ^way_out}}, 3_000
   end
 
   # The portal shows only for a player of The Final Showdown (its visibility prerequisite 7976).

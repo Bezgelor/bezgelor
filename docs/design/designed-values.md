@@ -15378,6 +15378,12 @@ script.
   within 20 m. The way in (14032) kept 1.5 m until report 2690 (next entry). A pass is now logged
   up to 2 m outside a trigger wider than 4 m. Where: transport_ships.json `wide_trigger_radius`, `PortalPads.radius_of/1`.
   Status: designed (guess, from production steps).
+- **Morek Throg's Lair has one way out with two portals** (2026-12-31, issue 953). The lair has a captured portal that leads
+  nowhere by itself, the Throg Flavor Portal (47880, at 3752.4 -1122.4 -4174.0). It is drawn like the way out (17855, display
+  23695) and stands 25 m before it, so players walked into it, came out behind it and went on into the empty caves. The floor
+  under it (8 m below its centre, as at Stormtalon's Lair In) is now a second trigger of 17855, 4.0 m round. The arrival in
+  the lair (28399) is 23 m away. Where: transport_ships.json `triggers`, `PortalPads.triggers_of/1`. Status: designed (that
+  this portal leads out), derived (its place).
 - **Morek Throg's Lair In (14032) takes the way out's 4.0 m trigger** (2026-12-15, report 2690 on 1.2.3, "The Final
   Showdown" 3930: the portal does nothing). The reporter stood 2.8 m from its centre, outside the 1.5 m above; the portal
   is the way out's model (display 26282). Arriving players are not caught: the way out lands 17 m away (13038). Where: transport_ships.json `wide_trigger_radius`, `morek_lair_out_test.exs`.

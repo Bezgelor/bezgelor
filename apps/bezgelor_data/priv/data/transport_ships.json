@@ -1,5 +1,5 @@
 {
- "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead of it. Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `biome_portals` are the portals of the housing Biome plugs (clicked; BezgelorWorld.Housing.Plugs stands them on the plot): `to` is a place as above or `{\"ship\": creature}`, the arrival of that entry of `ships`, and `to_by_faction` gives a portal both factions use a `to` for each. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
+ "_comment": "Transport ships: InstancePortal units that carry the player to a place in the open world (docs/design/designed-values.md, Transport ships; BezgelorWorld.TransportShips). `creature` is the unit's Creature2; `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `provenance` and `basis` say how the destination was found. `world_change: true` moves the player by the full world change even within the same world. `trigger_radius` (metres, walk-in portals only) is the size of the trigger round the portal's centre where the portal drawn is wider than half its unit's hit radius (designed); `wide_trigger_radius` is a wider designed trigger taken instead of it; `triggers` are further places where the portal is walked into. Ids and numbers only: no client text. `portals` are InstancePortal units a player walks into (no click), with the same fields. `biome_portals` are the portals of the housing Biome plugs (clicked; BezgelorWorld.Housing.Plugs stands them on the plot): `to` is a place as above or `{\"ship\": creature}`, the arrival of that entry of `ships`, and `to_by_faction` gives a portal both factions use a `to` for each. `held_back` lists ships whose destination is known but which are not offered yet; the server does not read it.",
  "portals": [
   {
    "creature": 14032,
@@ -15,6 +15,18 @@
    "creature": 17855,
    "trigger_radius": 1.5,
    "wide_trigger_radius": 4.0,
+   "triggers": [
+    {
+     "position": [
+      3752.4,
+      -1130.6,
+      -4174.0
+     ],
+     "radius": 4.0,
+     "provenance": "derived",
+     "basis": "The floor under the Throg Flavor Portal (Creature2 47880, captured at 3752.4 -1122.4 -4174.0), which is drawn with the same display (23695) and stands 25 m nearer to the arrival 28399, on the way to the unit. Players walk into it and go on into the empty caves (issue 953; one of its reports was made 1 m from this point). In front of Stormtalon's Lair In, too, a drawn portal hangs 8 m above the place where players walk in."
+    }
+   ],
    "to": {
     "world_location": 13038
    },

@@ -143,17 +143,19 @@ defmodule BezgelorWorld.Zone.PortalPads do
 
   @doc """
   The further triggers of walk-in portal `creature_id`, `[%{position, radius}]`: places away from its
-  unit's centre where players stand to walk into it, from its entrance in the instance data
-  (`triggers`). Stormtalon's Lair In (23700, reports 418 and 837): its unit stands 7.6 m above and 6 m
+  unit's centre where players stand to walk into it, from its entrance in the instance data or its entry in
+  transport_ships.json (`triggers`). Stormtalon's Lair In (23700, reports 418 and 837): its unit stands 7.6 m above and 6 m
   to one side of the ground where the players who tried to walk in stood.
   The Ruins of Kel Voreth (33528) and the Sanctuary of the Swordmaiden (52411): the unit is the middle
   of a portal 33 m in radius, 17 and 19 m above its floor; the triggers cover the floor behind it.
+  Morek Throg's Lair Out (17855, GitHub #953): the floor under the lair's other portal, which players meet first.
   """
   @spec triggers_of(non_neg_integer()) :: [
           %{position: {float(), float(), float()}, radius: float()}
         ]
   def triggers_of(creature_id) do
-    case BezgelorData.Instances.portals()[creature_id] do
+    case BezgelorWorld.TransportShips.walk_in(creature_id) ||
+           BezgelorData.Instances.portals()[creature_id] do
       %{triggers: triggers} -> triggers
       _ -> []
     end

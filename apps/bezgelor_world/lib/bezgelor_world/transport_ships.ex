@@ -98,7 +98,8 @@ defmodule BezgelorWorld.TransportShips do
            %{creature: creature, to: with_world_change(to, e["world_change"])}
            |> with_faction(e["faction"])
            |> with_trigger_radius(e["trigger_radius"])
-           |> with_wide_trigger_radius(e["wide_trigger_radius"])}
+           |> with_wide_trigger_radius(e["wide_trigger_radius"])
+           |> with_triggers(e["triggers"])}
   end
 
   def parse(_), do: %{}
@@ -128,6 +129,19 @@ defmodule BezgelorWorld.TransportShips do
     do: Map.put(entry, :wide_trigger_radius, r / 1)
 
   defp with_wide_trigger_radius(entry, _), do: entry
+
+  # Optional further `triggers` (`position`, `radius`): places away from the unit where players walk into the portal
+  # (`PortalPads.triggers_of/1`).
+  defp with_triggers(entry, list) when is_list(list) do
+    triggers =
+      for %{"position" => [x, y, z], "radius" => r} <- list,
+          is_number(r) and r > 0,
+          do: %{position: {x / 1, y / 1, z / 1}, radius: r / 1}
+
+    if triggers == [], do: entry, else: Map.put(entry, :triggers, triggers)
+  end
+
+  defp with_triggers(entry, _), do: entry
 
   @doc false
   def parse_biome_portals(list, ships) when is_list(list) do
