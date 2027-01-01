@@ -128,6 +128,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     * the Pure Loftite Crystals of Shardspire Canyon (35884, A Purer Form 7434 and Upstairs Management 7432):
       a crystal gives the high jump of its own spell (39926, 30 s), counts, breaks and goes, quest or no quest.
       Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`).
+      The same crystals round Shardspire Canyon and Highbed Creek that show an Explorer the way up (36772) give the
+      same jump; no quest counts them.
 
   A unit that both counts and goes (`activates` and `despawn`) is a thing to pick up, not a creature
   (`pickup?/1`): it cannot be attacked and is sent at its captured height (`Zone.SceneProps.mark/2`).
