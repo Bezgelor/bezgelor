@@ -766,6 +766,14 @@ defmodule BezgelorWorld.Quest.QuestLog do
       else: level_met?(info, ctx) and prerequisite_quests_met?(log, info)
   end
 
+  @doc """
+  Are the quests `info` follows (Quest2 `preq_quest0-2`) done in `log`? True as well when the level alone can
+  open the quest (`level_or_previous_quests?/1`).
+  """
+  @spec previous_quests_met?(t(), Info.t()) :: boolean()
+  def previous_quests_met?(log, info),
+    do: level_or_previous_quests?(info) or prerequisite_quests_met?(log, info)
+
   defp prerequisite_quests_met?(_log, %Info{prerequisite_quests: []}), do: true
 
   defp prerequisite_quests_met?(log, info) do
