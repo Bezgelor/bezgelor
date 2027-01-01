@@ -13853,8 +13853,14 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     the table (35:55) to "Speak with Lucent", then to the hand-in.
   - *Not done.* There the remains count 1.3 s after the 3 s cast, as a turquoise shield stands over them for 2 s, and the
     table counts 5 s after its cast, as Lucent appears beside it. Here both count with the use, no shield is drawn, and
-    Lucent stands at the table from the start (seen in the client, 2026-12-28). A hidden step's count is not on the screen,
-    so that it goes with the visible one is ours.
+    Lucent appears with the count. A hidden step's count is not on the screen, so that it goes with the visible one is ours.
+  - *Lucent (#4908).* He stood at the table from the start, and the Exiles' one (37899) on 16 more places of Farside. In the
+    same recording nobody stands there until the table is used (35:50) — reference. He is shown by the client's conditions
+    24729 (Exiles) and 24724 (Dominion): the table used, and Lucent not yet met in the Progenitor's Hideaway (7726, 7727).
+    No client table names them — derived (`Zone.VisibilityGates`). The Exiles' one stands on the marker of "Speak with
+    Lucent" (WorldLocation2 30668), 4.9 m from the table; the archive's 17 sightings of his name are left out
+    (`WRONG_ROWS` of `tools/spawn_importer/jabbithole_spawns.py`), since his hologram (38493) and the unit of the last
+    fight (38556) have the same name — derived.
   - *Saved quests (ours).* A quest saved before takes the visible step's count and bits for the hidden one when it is
     loaded, so a player who stands at the table goes on.
 - **The munitions of the Squirg Cave blow up** (2026-12-29; `Scripts.SquirgBomb`, `designed_scenery.json`,

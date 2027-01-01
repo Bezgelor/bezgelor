@@ -77381,6 +77381,31 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 37899,
+   "entity_type": 0,
+   "position": [
+    1105.378,
+    -919.86,
+    -1263.204
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2090,
+   "display_info": 28573,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 30,
+   "respawn_time_ms": 0,
+   "quest_id": 7720,
+   "role": "talk",
+   "basis": "objective 14182 marker WorldLocation2 30668 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 37901,
    "entity_type": 0,
    "position": [
