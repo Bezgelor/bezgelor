@@ -25,6 +25,8 @@ Hooks in 1.0.0:
 | `instance_created` | filter, cold | `BezgelorWorld.Instances.Manager`, when an instanced map is created, before anyone is in it. A filter may set the capacity, a health and damage scale and the level scaling flag (`Bezgelor.Hooks.InstanceCreated`); core never asks again for that instance |
 | `creature_spawn_stats` | filter, warm | `BezgelorWorld.Zone.Creatures`, as a creature is created from a spawn definition; a filter multiplies its health and damage (`Bezgelor.Hooks.SpawnStats`). `instance` says which instanced map and its scale; creatures a script spawns after the map has loaded carry none |
 | `vendor_stock` | filter, warm | `BezgelorWorld.Vendor.open/2`, as a vendor's shop opens; a filter adds or removes entries (`Bezgelor.Hooks.VendorStock`). Core then drops entries the client has no item row for, retired items and repeats, keeps at most 200 and renumbers; prices stay the client's |
+| `market_listed` | event | `BezgelorWorld.Marketplace.after_commit/4`, when an auction is listed or a commodity order rests on the book after matching (`Bezgelor.Hooks.MarketListed`: `kind`, `item_id`, `character_id`, `quantity`, `price`, `side`, `order_id` or `auction_id`, `min_bid`, `buyout`) |
+| `market_traded` | event | the same, when a commodity trade fills or an auction sells (`Bezgelor.Hooks.MarketTraded`: `kind`, `item_id`, `quantity`, `amount`, `fee`, `buyer_character_id`, `seller_character_id`) |
 | `achievement_completed` | event | `BezgelorWorld.Progress.Engine`, when a character completes an achievement by play, a GM grant or the portal (`Bezgelor.Hooks.AchievementCompleted`) |
 
 ## Writing a module
@@ -161,3 +163,15 @@ through game state. Every call takes the module's context, `%{module: id, settin
   `mint_items_per_day`.
 
 What a module mints shows in the economy events as `source: module`, `module: <id>`.
+
+## Auction bot
+
+`bezgelor_mod_auction_bot`: for realms where the market is empty. Both markets are shared between the factions, so
+the bot is one module character, "Exchange Agent". The seller keeps the commodities named in `commodities`
+(`item:count`, comma separated; empty: it sells nothing) on the commodity exchange, at the item's value times
+`price_multiplier`, topping up `listings_per_cycle` of them every `cycle_seconds`. The buyer answers `market_listed`:
+with `buyer` set to `fair` it buys what a player lists at or under the fair price, with `stingy` at 60% of it (an
+auction at its buyout, a commodity sell order in full); `off` buys nothing. `markets` limits the buyer to
+`commodity`, `auction` or both. What it sells and the credits it buys with are minted, counted against
+`mint_items_per_day` and `mint_credits_per_day`, so it is an economy faucet by design and every event it causes
+carries `module: auction_bot`. It does not list gear.

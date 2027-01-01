@@ -32784,6 +32784,11 @@ quadrants, groups of 13 to 19 lost far more often than smaller and larger ones.
 - **A module character is an Exile Human of class 1 at the Veteran start, on an account of kind `module`.** It never
   logs in, so the race, class and place are placeholders. Where: `BezgelorWorld.ModuleApi.character/2`. Status:
   designed.
+- **The auction bot's defaults: sells nothing until `commodities` is set; price 1.2 times the item's vendor value;
+  10 commodities every 300 seconds; the buyer is off; daily caps 500 items and 1,000,000 credits; a sell or buy order
+  is at most 200.** Where: `BezgelorMod.AuctionBot`, `Pricing`. Status: designed.
+- **The buyer's limit is the fair price (the value times the multiplier) for `fair` and 60% of it for `stingy`.** The
+  character is named "Exchange Agent". Where: `BezgelorMod.AuctionBot.Pricing`. Status: designed.
 
 ## Zone auras: the low gravity and helmets of Farside, the Halon Ring and Palaver Point (2026-12-22)
 

@@ -201,6 +201,18 @@ defmodule BezgelorWorld.ModuleApi do
 
   def bid(_ctx, _who, _bid), do: {:error, :bad_request}
 
+  @impl true
+  def item_value(_ctx, item_id), do: BezgelorWorld.Vendor.item_value(item_id)
+
+  @impl true
+  def open_quantity(_ctx, %{id: character_id}, item_id) do
+    character_id
+    |> Marketplace.owned_orders()
+    |> Enum.filter(&(&1.item_id == item_id and &1.side == :sell))
+    |> Enum.map(& &1.remaining)
+    |> Enum.sum()
+  end
+
   # -- helpers ----------------------------------------------------------------------
 
   # What a transaction does once it has committed (events, mail pushes), and the gain of the minted items.

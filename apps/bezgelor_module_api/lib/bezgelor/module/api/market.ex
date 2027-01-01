@@ -33,4 +33,13 @@ defmodule Bezgelor.Module.Api.Market do
   @doc "Bid on an auction: `%{auction_id: id, amount: copper}`."
   @spec bid(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
   def bid(ctx, who, bid), do: Api.call(:bid, [ctx, who, bid])
+
+  @doc "An item's value in copper, the price a vendor and the market's fees work from (0 for an unknown item)."
+  @spec item_value(Api.ctx(), non_neg_integer()) :: non_neg_integer() | {:error, term()}
+  def item_value(ctx, item_id), do: Api.call(:item_value, [ctx, item_id])
+
+  @doc "How many units of a commodity the character has resting on the book as sell orders."
+  @spec open_quantity(Api.ctx(), Api.character(), non_neg_integer()) ::
+          non_neg_integer() | {:error, term()}
+  def open_quantity(ctx, who, item_id), do: Api.call(:open_quantity, [ctx, who, item_id])
 end

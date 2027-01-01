@@ -8,5 +8,7 @@ defmodule Bezgelor.Module.Api.Backend do
   @callback place_order(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
   @callback post_auction(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
   @callback buy(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
+  @callback item_value(Api.ctx(), non_neg_integer()) :: non_neg_integer()
+  @callback open_quantity(Api.ctx(), Api.character(), non_neg_integer()) :: non_neg_integer()
   @callback bid(Api.ctx(), Api.character(), map()) :: {:ok, map()} | {:error, term()}
 end

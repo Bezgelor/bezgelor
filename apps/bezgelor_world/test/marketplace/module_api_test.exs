@@ -275,4 +275,113 @@ defmodule BezgelorWorld.ModuleApiTest do
       assert {:error, :own_item} = Market.buy(@ctx, a, %{auction_id: id, buyout: 2_000})
     end
   end
+
+  describe "the market hooks" do
+    alias Bezgelor.Hooks.{MarketListed, MarketTraded}
+
+    setup do
+      Process.register(self(), :market_hook_probe)
+
+      Bezgelor.Hooks.put_table(%{
+        {:event, :market_listed} => [{:probe, :market_hook_probe}],
+        {:event, :market_traded} => [{:probe, :market_hook_probe}]
+      })
+
+      on_exit(fn -> Bezgelor.Hooks.put_table(%{}) end)
+    end
+
+    test "a listing and a resting sell order are heard as market_listed", %{a: a} do
+      :ok = Api.mint(:credits, %{character_id: a.id, amount: 100_000}, @ctx)
+
+      {:ok, %{auction_id: id}} =
+        Market.post_auction(@ctx, a, %{item_id: @weapon, count: 1, min_bid: 500, buyout: 2_000})
+
+      assert_receive {:bezgelor_event, :market_listed,
+                      %MarketListed{
+                        kind: :auction,
+                        item_id: @weapon,
+                        auction_id: ^id,
+                        buyout: 2_000,
+                        price: 2_000,
+                        min_bid: 500,
+                        character_id: seller
+                      }}
+
+      assert seller == a.id
+
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 10, price: 100})
+
+      assert_receive {:bezgelor_event, :market_listed,
+                      %MarketListed{
+                        kind: :order,
+                        side: :sell,
+                        item_id: @commodity,
+                        quantity: 10,
+                        price: 100
+                      }}
+    end
+
+    test "a sale and a trade are heard as market_traded", %{a: a, b: b} do
+      :ok = Api.mint(:credits, %{character_id: a.id, amount: 100_000}, @ctx)
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 100_000}, @ctx)
+
+      {:ok, %{auction_id: id}} =
+        Market.post_auction(@ctx, a, %{item_id: @weapon, count: 1, min_bid: 500, buyout: 2_000})
+
+      {:ok, _} = Market.buy(@ctx, b, %{auction_id: id, buyout: 2_000})
+
+      assert_receive {:bezgelor_event, :market_traded,
+                      %MarketTraded{kind: :auction, item_id: @weapon, amount: 2_000, fee: fee} =
+                        sale}
+
+      assert is_integer(fee) and fee > 0
+      assert sale.buyer_character_id == b.id and sale.seller_character_id == a.id
+
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 5, price: 100})
+
+      {:ok, _} =
+        Market.place_order(@ctx, b, %{side: :buy, item_id: @commodity, count: 5, price: 100})
+
+      assert_receive {:bezgelor_event, :market_traded,
+                      %MarketTraded{kind: :trade, item_id: @commodity, quantity: 5}}
+    end
+
+    test "what rests of a partly filled order is what is announced", %{a: a, b: b} do
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 100_000}, @ctx)
+
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 3, price: 100})
+
+      {:ok, %{filled: 3, rests: 2}} =
+        Market.place_order(@ctx, b, %{side: :buy, item_id: @commodity, count: 5, price: 100})
+
+      assert_receive {:bezgelor_event, :market_listed,
+                      %MarketListed{kind: :order, side: :buy, quantity: 2}}
+    end
+
+    test "a buy order that rests is announced with its side, so a listener can tell it from a sale",
+         %{b: b} do
+      :ok = Api.mint(:credits, %{character_id: b.id, amount: 100_000}, @ctx)
+
+      {:ok, _} =
+        Market.place_order(@ctx, b, %{side: :buy, item_id: @commodity, count: 5, price: 100})
+
+      assert_receive {:bezgelor_event, :market_listed, %MarketListed{kind: :order, side: :buy}}
+    end
+  end
+
+  describe "item_value/2 and open_quantity/3" do
+    test "the value is the vendor's, the quantity what rests as sell orders", %{a: a} do
+      assert Market.item_value(@ctx, @commodity) == BezgelorWorld.Vendor.item_value(@commodity)
+      assert Market.item_value(@ctx, 999_999_999) == 0
+      assert Market.open_quantity(@ctx, a, @commodity) == 0
+
+      {:ok, _} =
+        Market.place_order(@ctx, a, %{side: :sell, item_id: @commodity, count: 7, price: 100})
+
+      assert Market.open_quantity(@ctx, a, @commodity) == 7
+    end
+  end
 end
