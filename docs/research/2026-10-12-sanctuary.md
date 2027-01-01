@@ -18,10 +18,10 @@ entrance portal in Wilderrun.
 | Spawns and trash (37 kits, 106 spawns; every optional objective reaches its count) | 2 for kits, 1 for places | places are clusters/rings in the derived areas (guess); no capture of the dungeon exists |
 | Deadringer Shallaos | 2 | the shrine places, chime roaming and the Phonic Concordance pull are guesses/not built; no hard numbers for health |
 | Ondu Lifeweaver | 2 | the bombs' role and the totem pedestal places are ours; Blighted Ground is the Splatter clover |
-| Moldwood Overlord Skash | 2 | Tentacle Wrath's infinite armor is not modelled (one armor value); the veteran Revolver's use is a guess |
+| Moldwood Overlord Skash | 2 | the veteran Revolver's use is a guess |
 | Rayna Darkspeaker | 2 | the safe-spot markers (80442..80446) are not cast; the order of the wall variants is a guess; 1503 (Totem of Flame) fails when the totems' Righteous Fire (43610) hits a player before Rayna is down |
 | Spiritmother Selene | 2 | thresholds, durations and her armor are guesses; the light zones are 2 moving circles, Blackout is cast around her |
-| Seven minibosses (Torian, Khalee, Dareia, Moldjaw, Guardian, Demon, Ravager) | 2 | Blade Dance's blade auras, the Demon's summon (c32199) and Khalee's Tainted Radiance armor are not modelled |
+| Seven minibosses (Torian, Khalee, Dareia, Moldjaw, Guardian, Demon, Ravager) | 2 | Blade Dance's blade auras, and the Demon's summon (c32199) are not modelled |
 | The Spiritual Revival (event 202) | 2 | wave places, 50 s cadence and the Echo's damage are guesses |
 | Loot (F5, Group Prime / Superior tiers) | 1 | no dungeon tables exist in the client; the creatures have no model, so a ranked creature without one is a humanoid for loot (designed) |
 | Medals (points: bronze 9400 / silver 11600 / gold 14300, 10 challenges, timer bonus, Kill Enemies) | 2 | thresholds are a guess; Kill Enemies (5346) counts trash-pack kills (designed) |

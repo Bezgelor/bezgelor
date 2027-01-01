@@ -8739,12 +8739,13 @@
       {
        "name": "Tentacle Wrath",
        "spell4_id": 42070,
+       "interrupt_armor": -1,
        "first_ms": 8000,
        "every_ms": 80000,
        "jitter_ms": 1500,
        "target": "self",
        "provenance": "guess",
-       "basis": "Spell4 42070 \"Tentacle Wrath\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. 33 squares of 15 m with gaps, forced move; infinite interrupt armor after https://wildstar.fandom.com/wiki/Patch_09/29/2015 (not modelled: the generic runner has one armor value)"
+       "basis": "Spell4 42070 \"Tentacle Wrath\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. 33 squares of 15 m with gaps, forced move; infinite interrupt armor after https://wildstar.fandom.com/wiki/Patch_09/29/2015"
       },
       {
        "name": "Corruption Heartseeker",
@@ -12230,12 +12231,16 @@
       {
        "name": "Tainted Radiance",
        "spell4_id": 63588,
+       "interrupt_armor": {
+        "normal": -1,
+        "veteran": null
+       },
        "first_ms": 6000,
        "every_ms": 20000,
        "jitter_ms": 0,
        "target": "self",
        "provenance": "guess",
-       "basis": "Spell4 63588 \"Tainted Radiance\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. a 30 m blind (the \"asterisk\"); uninterruptible on normal after https://wildstar.fandom.com/wiki/Patch_09/29/2015 (not modelled)"
+       "basis": "Spell4 63588 \"Tainted Radiance\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. a 30 m blind (the \"asterisk\"); uninterruptible on normal after https://wildstar.fandom.com/wiki/Patch_09/29/2015"
       },
       {
        "name": "Well of Life",

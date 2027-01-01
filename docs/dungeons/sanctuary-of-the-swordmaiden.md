@@ -720,7 +720,7 @@ choices: `docs/design/designed-values.md`, "Sanctuary of the Swordmaiden").
 
 Not built (labelled in the data, filed as enhancement issues): the Reloaded
 "one wing less" run, the decoy splorg of objective 627, the Phonic Concordance pull and Shallaos' targeting by
-Resonance, per-spell interrupt armor (Tentacle Wrath), the Torine Route Door, the
+Resonance, the Torine Route Door, the
 hub's air orbs, and any position that is not an anchor of the tables (rings and
 lines in the areas are guesses).
 
