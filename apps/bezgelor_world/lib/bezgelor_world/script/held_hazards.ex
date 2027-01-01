@@ -34,12 +34,11 @@ end
 
 defmodule BezgelorWorld.Script.HeldHazards do
   @moduledoc """
-  What still hits at the damage scale it had before the dungeons, adventures, expeditions and world bosses went to the
-  client's own damage (December 2026): a normal boss at 0.08 (Aethros 0.05, a world boss 0.35), a spell thrown from a unit
-  on a player at 0.08 on every difficulty. Their documents say 1.0 now, and this list says where that does not count yet.
+  Damage reductions for adventures, expeditions and world bosses. Dungeons and raids
+  use their encounter documents without these simulator reductions.
 
   The one list is `held_attacks.json` in `bezgelor_data`'s `priv/data`, one record each; this module reads it when it is
-  compiled. Whatever no group has fought and won at the full damage is on it (docs/design/designed-values.md, "Attacks held
+  compiled. It records the remaining exceptions (docs/design/designed-values.md, "Attacks held
   at the old damage scale"). Four kinds of record:
 
     * `places`: a whole instance. Every damage scale its document names is multiplied by the record's `scale` on normal (a
