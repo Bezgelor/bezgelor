@@ -55,17 +55,12 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Repair up to four Moisture Collectors (objective 40, 240 s) with scrap, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Repair up to four Moisture Collectors (objective 40, 240 s), each with a pipe, a bucket and a wheel carried to it from the scrap piles, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.",
       "credit": {
         "16": {
           "interact": [
             33173,
             53379
-          ]
-        },
-        "40": {
-          "activate": [
-            19717
           ]
         }
       },
@@ -194,17 +189,12 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Search the scrap piles for three parts of the Teleporter Controls in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Search the scrap piles for the three parts of the Teleporter Controls and carry each to them in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).",
       "credit": {
         "26": {
           "interact": [
             33173,
             53379
-          ]
-        },
-        "43": {
-          "activate": [
-            21161
           ]
         }
       },

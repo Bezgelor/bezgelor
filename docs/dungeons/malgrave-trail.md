@@ -1047,7 +1047,7 @@ The easy route of the guide is a path of this graph.
 | Entry (`!instance enter 1181`, Sim Core 53083 in Southern Grimvault), start at Thirsty Creek, no lockout | 1 | the start is the anchor of Braithwait's story (derived anchor, guess) |
 | The adventure (Exodus, 19 votes, 20 destinations with their events, the road, the camp, the ships and the teleporter, Fort Westwatch, medals) | 2 | the graph between destinations and every rate are ours (guess) |
 | The caravan (members, food, water, kurg feed, fatigue, the Paths' buffs, the Reloaded tuning) | 2 | the numbers are guesses; no resource bar (#284) |
-| The 33 events (chains, creatures, credit, deadlines, gains and costs; road events at the place where the caravan stops) | 2 | places are anchors or rings (guess); Path-gated actions and carrying stand in (#282) |
+| The 33 events (chains, creatures, credit, deadlines, gains and costs; road events at the place where the caravan stops) | 2 | places are anchors or rings (guess); the parts at Rusty's Scrapyard and Winged Fury Crest are carried, other carrying and Path-gated actions stand in (#282) |
 | Gurk and Murk, Elemental Horror, Blisterbone Dreglord, Ob'mar, Skywing Stormmother, Sunfeather Eviscerator | 2 | cadences and thresholds are guesses; the Horror's shared health and spin attack are not built (#283) |
 | Trash (62 kits from the archived ability lists; 20 packs of ambient fauna) | 2 | cadences are guesses |
 | Medals | 2 | bronze 1 member, silver 20, gold all 30 as three held objectives (guess that 5222-5224 are the medals) |
@@ -1055,7 +1055,7 @@ The easy route of the guide is a path of this graph.
 | Veteran | 2 | health from the archived veteran pages; one Creature2 row serves both difficulties (#283) |
 
 Not built (labelled in the data, filed): the Abandoned Mine, the Dusthaven stills, the Sandyhive hellfire flowers, veteran food poisoning, the
-Caravan Event Action Bar, the rookie challenge (5187), achievements, the caravan walking with the group (#284); Path actions, carried items, the
+Caravan Event Action Bar, the rookie challenge (5187), achievements, the caravan walking with the group (#284); Path actions, the other carried items, the
 virtual items Bug Bomb and Medical Grenade, the hub vendors (#282).
 
 ## Open questions

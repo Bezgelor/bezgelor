@@ -15,7 +15,7 @@ sub-events into `public_event_dungeons.json` (both already in `provenance.json`)
 | Entry (`!instance enter 1181`, Sim Core 53083), start at Thirsty Creek, no lockout | 1 | the start is the anchor of Braithwait's story (guess) |
 | The adventure: Exodus, the 19 route votes, 20 destinations, the road and its events, the camp, ships, the teleporter, Fort Westwatch, medals | 2 | the graph between destinations is our reading of the votes and trails (guess) |
 | The caravan: members, food, water, kurg feed, fatigue, Path buffs, Reloaded tuning | 2 | every rate is a guess (#285) |
-| The 33 events | 2 | places are anchors or rings (guess); Path-gated actions and carrying stand in (#282) |
+| The 33 events | 2 | places are anchors or rings (guess); the parts at Rusty's Scrapyard and Winged Fury Crest are carried, other carrying and Path-gated actions stand in (#282) |
 | Gurk and Murk, Elemental Horror, Blisterbone Dreglord, Ob'mar, Skywing Stormmother, Sunfeather Eviscerator | 2 | cadences and thresholds are guesses; the Horror's shared health and spin attack are not built (#283) |
 | Trash (62 kits, 20 ambient packs) | 2 | cadences are guesses |
 | Medals | 2 | three held objectives (guess that 5222-5224 are the medals) |
@@ -103,6 +103,6 @@ See the client-test issue #281.
 
 ## Issues
 
-Client test: #281. Leftovers (enhancement): #282 Path-gated actions, carrying and virtual items; #283 boss mechanics beyond the ability lists; #284 the Abandoned Mine,
+Client test: #281. Leftovers (enhancement): #282 Path-gated actions, the rest of the carrying and virtual items; #283 boss mechanics beyond the ability lists; #284 the Abandoned Mine,
 stills, hellfire flowers, veteran food, the resource bar, the rookie challenge, achievements, a walking caravan; #285 Level 3. The registry lint (#242) finds no per-id
 objective references in the new scripts: the chains, the credit and the gains are data.

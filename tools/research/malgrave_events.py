@@ -33,10 +33,12 @@ def U(stage, cid, n, at, r=4.0, role='enemy', note=None):
     return {'stage': stage, 'cid': cid, 'n': n, 'at': list(at), 'r': r, 'role': role, 'note': note}
 
 
-def ev(eid, name, variants, credit=None, counts=None, enter=None, deadline=None, gain=None, ok=None, bad=None, notes='', relative=False, node=None):
-    """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)]."""
+def ev(eid, name, variants, credit=None, counts=None, enter=None, deadline=None, gain=None, ok=None, bad=None, notes='', relative=False, node=None, carry=None):
+    """variants: list of (label, chain, units). chain = [[objective ids], ...]; units = [U(...)].
+
+    carry: the parts that are searched for and carried (Scripts.MalgraveTrail.Parts): pile, parts (the Carrying spells), to, objective, per (part or unit), repaired."""
     EVENTS[eid] = {'id': eid, 'name': name, 'variants': variants, 'credit': credit or {}, 'counts': counts or {}, 'enter': enter or [],
-                   'deadline': deadline or {}, 'gain': gain or [], 'ok': ok or [], 'bad': bad or [], 'notes': notes, 'relative': relative, 'node': node}
+                   'deadline': deadline or {}, 'gain': gain or [], 'ok': ok or [], 'bad': bad or [], 'notes': notes, 'relative': relative, 'node': node, 'carry': carry}
 
 
 def kill(*cs, amount=None):
@@ -156,9 +158,10 @@ ev(33, "Rusty's Scrapyard", [('the moisture collectors', [[16], [40], [3262]], [
     U(1, 19717, 4, off(RU, 0, 0), 14, 'object', 'Broken Well: a Moisture Collector to repair (objective 40 counts 4)'),
     U(1, 19763, 6, off(RU, 0, 0), 40, 'enemy', 'Scrapsting Pincher (Explorer 2): the scrapyard\'s vermin'),
 ])],
-   credit={16: interact(*BRAITHWAIT), 40: activate(19717)}, counts={40: 4},
+   credit={16: interact(*BRAITHWAIT)}, counts={40: 4},
+   carry={'pile': 19702, 'parts': [28101, 28102, 28103], 'to': 19717, 'objective': 40, 'per': 'unit', 'repaired': 40110},
    gain=[{'objective': 40, 'resource': 'water', 'per': 8}],
-   notes='Repair up to four Moisture Collectors (objective 40, 240 s) with scrap, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.', node='rustys')
+   notes='Repair up to four Moisture Collectors (objective 40, 240 s), each with a pipe, a bucket and a wheel carried to it from the scrap piles, then wait for them to gather water (3262, 240 s): 8 water for each one repaired.', node='rustys')
 
 # -- Settler 2: Sunfeather Nesting Grounds (38) -----------------------------------------------------------------------------------
 SF = A(14236)
@@ -201,8 +204,9 @@ ev(36, 'Winged Fury Crest', [('the teleporter', [[26], [43]], [
     U(1, 20706, 3, off(WF_, 14, 10), 10, 'enemy', 'Pell Ritualist: the Pell who keep to themselves, until disturbed'),
     U(1, 20708, 1, off(WF_, -14, 10), 0, 'enemy', 'Pell Summoner'),
 ])],
-   credit={26: interact(*BRAITHWAIT), 43: activate(21161)}, counts={43: 3},
-   notes='Search the scrap piles for three parts of the Teleporter Controls in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).', node='wfc')
+   credit={26: interact(*BRAITHWAIT)}, counts={43: 3},
+   carry={'pile': 21161, 'parts': [28048, 28050, 28049], 'to': 19669, 'objective': 43, 'per': 'part'},
+   notes='Search the scrap piles for the three parts of the Teleporter Controls and carry each to them in 240 s (objective 43). Repaired in time the teleporter is good (vote 12: up to 20 members to Seaview Plateau); too late it is rough (vote 13: 25 to Rumbling Fields, 15 to Seaview).', node='wfc')
 
 # -- Soldier 2: Dusthaven (51) --------------------------------------------------------------------------------------------------------
 DH = A(14250)

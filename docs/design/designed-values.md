@@ -28357,7 +28357,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 
 Data and scripts: `malgrave-trail.json` (written by `tools/research/malgrave.py` and its modules; `encounters`, `trash`, `spawns`, `adventure`),
 `public_event_dungeons.json` (events 53 and the 33 sub-events), `Scripts.MalgraveTrail` (map script), `.Event` (one script per running event),
-`.Caravan` and `.Route` (pure functions), `Scripts.AdventureChain` (the chain of a sub-event, shared with the Crimelords of Whitevale),
+`.Caravan`, `.Route` and `.Parts` (pure functions), `Scripts.AdventureChain` (the chain of a sub-event, shared with the Crimelords of Whitevale),
 `Script.Encounter`. Research: `docs/research/2026-10-13-malgrave-trail.md`, `docs/dungeons/malgrave-trail.md`. The client tables give the 34
 events, their 100 objectives, the votes 2 to 23 and 55, every spell ("... - Malgrave Adventure"), and in the creature rows' descriptions the
 **setpiece of each creature** ("Water Hole Trail - Explorer 1 to Explorer 2", "Settler 3 to Scientist 4" for the taxis): the Paths' trails of
@@ -28395,6 +28395,16 @@ caravan survive (the guide page is not in the Wayback Machine, the research doc'
   the creatures of the setpiece named in the objective text for kills and activations.** Basis: derived (Creature2 descriptions and the
   texts), guess where a row is missing (the Blisterbone Torchers of Sandyhive are Raiders, the Gorgeflies are Desert Drones, the pirates of
   the wrecked ship are the Intro Sequence Runts). Where: `credit`, `counts`. Status: guess.
+- **Carried parts: a scrap pile gives one part to empty hands, and what is repaired takes each of its parts once. At Rusty's
+  Scrapyard a Moisture Collector needs a pipe, a bucket and a wheel, and a whole one counts (objective 40) and gives its 8 water; at
+  Winged Fury Crest each of the three parts of the Teleporter Controls counts (objective 43).** Basis: derived (the Broken Well 19717 is
+  used with Placing Pipe, Bucket or Wheel, 38171 to 38173, each only under the matching "Carrying ..." spell, 28101 to 28103:
+  prerequisites 12790 to 12792; the controls 19669 the same with 28048 to 28050: 12867 to 12869; the piles 19702 and 21161 are open
+  while the objective runs to who carries nothing: 6283, 23908; the three spells share a stack group of one; the carrier's bar 179 has
+  the one button "Drop Object", 40820; Repaired Well 40110), guess (that a collector needs all three: the client's rows do not tell
+  a collector with a pipe from one without; that a pile gives a part still missing, for the repair nearest to done first; that a
+  dropped part is gone and another pile gives it again). Any player may carry: none of these rows asks for a Path. Where:
+  `events.33.carry`, `events.36.carry`, `Scripts.MalgraveTrail.Parts`. Status: guess (#282).
 - **The graph between the destinations.** Each Path has a trail of five stages: Explorer (Granite Lake, Rusty's Scrapyard, Brokenhorn Valley,
   Bonebreaker Village, Sunstorm Village), Settler (Braithwait Ranch, Sunfeather Nesting Grounds, Area 77, Skywing Outpost, Skywing Village),
   Scientist (Greenleaf Ridge, Winged Fury Crest, Sandyhive, Seaview Plateau, Clunk's Scrap-O-Teria), Soldier (Nelly's, Dusthaven, Rumbling
