@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
     * **Challenges** (derived objectives, script-held: they succeed when their
       boss dies unless failed): Immortal (2572-2577: a death while the boss is
       engaged), Skywalker (2702, from X-89), Deadly Dance Revolution (2498: an
-      Overload or Tainted Ventilation hit), Clear The Air (2499, 2615),
+      Overload or Tainted Ventilation hit), Clear The Air (2499),
       Event Horizon (2500), Production Halted (2604: Forced Production
       completed), Preemptive Strike (2501), Power Conservation (2502); Merely
       the Prototype! (2605) when the four Prototypes challenges hold.
@@ -61,7 +61,7 @@ defmodule BezgelorWorld.Scripts.GeneticArchives do
   @bosses %{
     "experiment_x89" => {410, [2702], 2572},
     "kuralak" => {412, [2498], 2573},
-    "phage_maw" => {411, [2499, 2615], 2574},
+    "phage_maw" => {411, [2499], 2574},
     "phagetech_prototypes" => {413, [2500, 2602, 2603, 2604], 2575},
     "phageborn_convergence" => {416, [2501], 2576},
     "dreadphage_ohmna" => {415, [2502], 2577}

@@ -822,7 +822,8 @@ def write_event(doc):
         'start': {'kind': 'script'},
         'scope': 'instance',
         'sequence': [[385], [395, 396, 397], [398], [399]],
-        'bonus': branch + challenges + immortal,
+        # not the ones with a failure time of their own: the event would count it from its start (their fight opens them)
+        'bonus': branch + [c for c in challenges if c not in (2515, 2517, 2518, 2520, 2526)] + immortal,
         'counts': counts,
         'credit': credit,
     })

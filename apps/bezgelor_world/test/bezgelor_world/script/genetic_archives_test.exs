@@ -710,6 +710,15 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       ohmna = unit(zone, @ohmna, @ohmna_at)
       assert eventually(fn -> Map.get(Instance.get_creature(zone, ohmna), :script_flags, %{})[:invulnerable] end, 3_000)
 
+      # (the event's steps in the raid's order: the Fetid Miscreation opens the way to Act 2, then the seal, then Ohmna)
+      fetid = unit(zone, 56_377, {-464.18, -93.36, -490.14})
+
+      {:ok, :killed, _} =
+        damage(zone, fetid, player, Instance.get_creature(zone, fetid).entity.health + 1)
+
+      assert eventually(fn -> status_of(zone, 2388) == :active end, 3_000),
+             "the seal's step opens"
+
       for {id, at} <- [{56_174, {2624.7, -330.8, -376.7}}, {56_106, {2962.0, -330.8, -376.5}}, {54_935, {2624.8, -330.8, 135.0}}, {55_066, {2962.0, -330.8, 134.4}}] do
         g = unit(zone, id, at)
         assert g, "miniboss #{id}"
@@ -718,6 +727,7 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
 
       assert eventually(fn -> not Map.get(Instance.get_creature(zone, ohmna), :script_flags, %{})[:invulnerable] end, 3_000), "the seal is broken"
       assert MapSet.size(map_state(zone).seal) == 4
+      assert eventually(fn -> status_of(zone, 415) == :active end, 3_000), "Ohmna's step opens"
 
       {:ok, :damaged, _} = damage(zone, ohmna, player, 10)
       assert eventually(fn -> sstate(zone, DreadphageOhmna, ohmna).phase == 1 end, 2_000)
@@ -735,6 +745,10 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       assert eventually(fn -> public_events(zone)[159].status == :success end, 5_000), "the event completes"
       assert eventually(fn -> creatures_of(zone, 54_969, {2793.2, -450.0, -159.6}, 5.0) != [] end, 3_000), "the exit portal"
       assert_receive {:event, :instance_completed, %{world_id: @world, outcome: "success"}}, 5_000
+      # her challenges are settled before the event is over (5022 and 5052, GitHub #2371)
+      assert status_of(zone, 415) == :succeeded
+      assert status_of(zone, 2577) == :succeeded, "Immortal: Dreadphage Ohmna"
+      assert status_of(zone, 2502) == :succeeded, "Power Conservation"
       drain_packets()
     end
   end

@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Scripts.Datascape, as: Raid
+  alias BezgelorWorld.Zone.Scripts
 
   alias BezgelorWorld.Scripts.Datascape.{
     Avatus,
@@ -358,6 +359,95 @@ defmodule BezgelorWorld.Script.DatascapeTest do
           do: assert(creatures_of(zone, probe, at, 10.0) != [], "probe #{probe}")
 
       assert creatures_of(zone, 31_669, {60.0, -227.0, -100.0}, 10.0) != [], "an Anti-Viral Core Protector pack"
+      assert script_errors(zone) == []
+    end
+  end
+
+  # Where the instance's data places a creature that stands there once.
+  defp stands_at(creature_id) do
+    %{"position" => [x, y, z]} =
+      Enum.find(doc()["spawns"], &(&1["creature_id"]["normal"] == creature_id))
+
+    {x, y, z}
+  end
+
+  # A player at a miniboss, who hits it once: its guid and the player's.
+  defp pull(zone, creature_id, character_id) do
+    {x, y, z} = at = stands_at(creature_id)
+    player = join(zone, {x, y, z + 6.0}, character_id)
+    boss = unit(zone, creature_id, at)
+    assert boss, "no #{creature_id} at #{inspect(at)}"
+    hold_timers(zone, script_id(zone, Encounter, boss))
+    {:ok, :damaged, _} = damage(zone, boss, player, 10)
+    {boss, player}
+  end
+
+  defp kill(zone, boss, player),
+    do:
+      {:ok, :killed, _} =
+        damage(zone, boss, player, Instance.get_creature(zone, boss).entity.health + 1)
+
+  # `ms` later for the map script: the fight with `boss` began that much earlier.
+  defp fight_began_earlier({world_id, instance_id} = zone, boss, ms) do
+    key = script_id(zone, Raid, nil)
+
+    :sys.replace_state(Instance.via_tuple(world_id, instance_id), fn state ->
+      earlier = &update_in(&1.state.engaged_at[boss], fn at -> at - ms end)
+
+      %{
+        state
+        | scripts: Scripts.update(state.scripts, Scripts.key_from_id(state.scripts, key), earlier)
+      }
+    end)
+  end
+
+  describe "the timed challenges of the minibosses" do
+    test "Defy Perspective (2526): two of the three leave it open, the third finishes it" do
+      zone = raid_zone()
+      refute status_of(zone, 2526) == :active
+
+      for {id, n} <- Enum.with_index([49_985, 48_065, 48_374], 1) do
+        {boss, player} = pull(zone, id, 7_710 + n)
+
+        assert eventually(fn -> status_of(zone, 2526) == :active end, 3_000),
+               "open after #{n - 1}"
+
+        kill(zone, boss, player)
+        assert eventually(fn -> MapSet.size(map_state(zone).escher) == n end, 3_000)
+
+        if n < 3,
+          do:
+            refute(
+              eventually(fn -> status_of(zone, 2526) != :active end, 1_000),
+              "#{n} of three: #{status_of(zone, 2526)}"
+            )
+      end
+
+      assert eventually(fn -> status_of(zone, 2526) == :succeeded end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Cool Running (2518): the Avalanche dead within its two minutes earns it, its time opens with the fight" do
+      zone = raid_zone()
+      refute status_of(zone, 2518) == :active
+      {boss, player} = pull(zone, 31_677, 7_720)
+      assert eventually(fn -> status_of(zone, 2518) == :active end, 3_000)
+      kill(zone, boss, player)
+      assert eventually(fn -> status_of(zone, 2518) == :succeeded end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Cool Running is lost when the two minutes are over first" do
+      zone = raid_zone()
+      {boss, player} = pull(zone, 31_677, 7_721)
+      assert eventually(fn -> status_of(zone, 2518) == :active end, 3_000)
+
+      fight_began_earlier(zone, "frost_boulder_avalanche", 120_000)
+      fire(zone, Raid, nil, :on_timer, [:cool_running, nil])
+      assert eventually(fn -> status_of(zone, 2518) == :failed end, 3_000)
+
+      kill(zone, boss, player)
+      refute eventually(fn -> status_of(zone, 2518) == :succeeded end, 1_000)
       assert script_errors(zone) == []
     end
   end
@@ -1073,6 +1163,11 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       {f, g} = map_state(zone).roster.alpha
       assert eventually(fn -> status_of(zone, 2584) == :succeeded end, 3_000), "Immortal: Megalith (#{f})"
       assert eventually(fn -> status_of(zone, %{{:earth, :air} => 2506, {:earth, :fire} => 2507, {:earth, :logic} => 2508}[{f, g}]) == :succeeded end, 3_000), "the pair's challenge"
+      # "Megalith and ...": the pairing's own achievement (GitHub #2371)
+      pairing =
+        %{{:earth, :air} => 5836, {:earth, :fire} => 5837, {:earth, :logic} => 5838}[{f, g}]
+
+      assert_action(zone, {:award, _, ^pairing})
       refute status_of(zone, 398) == :succeeded
 
       kill_pair(zone, player, :beta)
@@ -1089,6 +1184,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     test "grids and Holo Hands or Cannons by main phase; the portals at 75 % (two color rooms) and 50 %; the Final Showdown at 25 %; the kill completes the raid and opens the exit" do
       Bezgelor.Events.TestHelpers.subscribe([:instance_completed])
       zone = raid_zone()
+      refute status_of(zone, 2515) == :active
       {ax, ay, az} = @avatus_at
       tank = join(zone, {ax + 4.0, ay, az})
       for v <- [:alpha, :beta, :delta], do: kill_pair(zone, tank, v)
@@ -1127,7 +1223,18 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       # 50 %: red and blue; Tactical Strike lost by the clock
       health_pct(zone, av, tank, 49)
       assert eventually(fn -> sstate(zone, Avatus, av).portals == 2 end, 2_000)
-      assert eventually(fn -> unit(zone, 46_268, @avatus_at, 60.0) && unit(zone, 46_266, @avatus_at, 60.0) end, 3_000), "red and blue"
+
+      assert eventually(
+               fn ->
+                 unit(zone, 46_268, @avatus_at, 60.0) && unit(zone, 46_266, @avatus_at, 60.0)
+               end,
+               3_000
+             ),
+             "red and blue"
+
+      assert status_of(zone, 2515) == :active,
+             "Tactical Strike's time runs from the opening of the red room"
+
       fire(zone, Avatus, av, :on_timer, [:tactical_strike, nil])
       assert eventually(fn -> status_of(zone, 2515) == :failed end, 3_000), "Tactical Strike lost"
 
@@ -1157,6 +1264,49 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert eventually(fn -> creatures_of(zone, 65_316, {618.0, -196.0, -156.0}, 5.0) != [] end, 3_000), "the exit portal"
       assert_receive {:event, :instance_completed, %{world_id: @world, outcome: "success"}}, 5_000
       drain_packets()
+    end
+
+    test "Tactical Strike (2515) is lost when the portals close with the red room's boss alive, also for the kill right after" do
+      zone = raid_zone()
+      {ax, ay, az} = @avatus_at
+      tank = join(zone, {ax + 4.0, ay, az})
+      for v <- [:alpha, :beta, :delta], do: kill_pair(zone, tank, v)
+      av = unit(zone, @avatus, @avatus_at)
+
+      assert eventually(
+               fn ->
+                 not Map.get(Instance.get_creature(zone, av), :script_flags, %{})[:invulnerable]
+               end,
+               3_000
+             )
+
+      hold_timers(zone, script_id(zone, Avatus, av))
+      {:ok, :damaged, _} = damage(zone, av, tank, 10)
+      assert eventually(fn -> sstate(zone, Avatus, av).phase == 1 end, 2_000)
+
+      health_pct(zone, av, tank, 74)
+      assert eventually(fn -> sstate(zone, Avatus, av).portals == 1 end, 2_000)
+      fire(zone, Avatus, av, :on_timer, [:portal_over, nil])
+      assert eventually(fn -> sstate(zone, Avatus, av).phase == 2 end, 3_000), "phase 2"
+      refute status_of(zone, 2515) in [:active, :failed], "the first portals have no red room"
+
+      health_pct(zone, av, tank, 49)
+      assert eventually(fn -> sstate(zone, Avatus, av).portals == 2 end, 2_000)
+      assert eventually(fn -> status_of(zone, 2515) == :active end, 3_000)
+      assert unit(zone, 46_268, @avatus_at, 60.0), "the red room's boss"
+
+      fire(zone, Avatus, av, :on_timer, [:portal_over, nil])
+
+      assert eventually(fn -> status_of(zone, 2515) == :failed end, 3_000),
+             "lost with the portals"
+
+      assert eventually(fn -> sstate(zone, Avatus, av).phase == 3 end, 3_000), "phase 3"
+
+      kill(zone, av, tank)
+      assert eventually(fn -> public_events(zone)[157].status == :success end, 5_000)
+      assert status_of(zone, 2515) == :failed
+      refute Enum.any?(actions(zone), &match?({_, {:award, _, 5810}}, &1))
+      assert script_errors(zone) == []
     end
   end
 

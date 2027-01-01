@@ -1531,6 +1531,11 @@ defmodule BezgelorWorld.PublicEvent do
 
   def raise_pool(e, _objective_id, _amount, _now), do: {e, []}
 
+  @doc "How often anybody who took part has died in the event."
+  @spec deaths(t()) :: number()
+  def deaths(%__MODULE__{participants: participants}),
+    do: participants |> Map.values() |> Enum.map(&Map.get(&1.stats, :deaths, 0)) |> Enum.sum()
+
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)
 
