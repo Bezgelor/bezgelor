@@ -34496,6 +34496,13 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   Status: derived (the achievement from the lily's description, visibility prerequisite and the achievement text); the
   activation's 2 s cast bar is not played (the unit has no spell to cast).
 
+  2027-01-01, Celestion (GitHub #3554, #3519, #4520): the Royal Pillows before Queen Myala Everstar (44859 "A2798 -
+  Celestion", 54126 "A2798 - Thayd") and the Mystery Slank of Grimhold (45261 "A2805 - Friendly Slank") opened their
+  windows and nothing awarded 2798 ("Royal Respects") and 2805 ("Rat-Tag Duo"), both type 12 with value 1.
+  `Scripts.CelestionFinds` awards 2798 on a yes at a pillow and 2805 on the slank's bandaging, the last of its two
+  steps, and takes the slank out of that player's view (its visibility prerequisite 23257: 2805 not held). Status:
+  derived (the achievements from the units' descriptions, their prerequisites and the achievements' texts).
+
   2026-12-12, Outpost M-13: achievement 1937 ("Bug Hunt: Save Outpost M-13 from alien parasites", type 12, zone
   1582, title "The Bug Hunter") was never awarded (a community tester's run); `ScriptedAwards` awards it when the
   Hive Queen (23513, 69078 on veteran), the run's last boss, dies. Status: derived (the achievement's text).
