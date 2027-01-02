@@ -376,6 +376,39 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
       assert assert_all_kept(character, before).bags[1].slots == 20
     end
 
+    # The client showed nothing: the bag stayed, and no message said why.
+    test "destroyed with items that fit nowhere else, it is refused by name", ctx do
+      %{character: character} = ctx
+      bag = insert_item(character, @bag4, :equipped, 17, 1)
+
+      for slot <- 0..16,
+          slot not in [0, 3],
+          do: insert_item(character, @other_chest, :bag, slot, 1)
+
+      before = held(character)
+      payload = PacketWriter.new() |> location(0, 17) |> bytes()
+
+      assert {:reply_multi_world_encrypted, [{:server_item_error, error}], _state} =
+               ItemDeleteHandler.handle(payload, ctx.state)
+
+      # ItemBagMustBeEmpty (0x23), for the bag
+      assert error == <<bag.id::little-64, 0x23::little-32>>
+      assert assert_all_kept(character, before).bags[1].slots == 20
+    end
+
+    test "destroyed with room for its items, it takes only itself", ctx do
+      %{character: character} = ctx
+      bag = insert_item(character, @bag4, :equipped, 17, 1)
+      insert_item(character, @stackable, :bag, 18, 7)
+      before = held(character)
+      payload = PacketWriter.new() |> location(0, 17) |> bytes()
+
+      assert [:server_item_move, :server_item_delete] =
+               opcodes(ItemDeleteHandler.handle(payload, ctx.state))
+
+      assert assert_all_kept(character, Map.delete(before, bag.id)).bags[1].slots == 16
+    end
+
     test "a bank bag loses nothing either", %{character: character} do
       bag = insert_item(character, @bag4, :equipped, 21, 1)
       insert_item(character, @stackable, :bank, 33, 7)

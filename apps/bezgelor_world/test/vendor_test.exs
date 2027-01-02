@@ -188,6 +188,24 @@ defmodule BezgelorWorld.VendorTest do
     assert {:ignore, :no_item} = Vendor.purchase(model(), %{1 => 1_000_000}, 17, 1)
   end
 
+  test "an equipped bag is not sold while its items fit nowhere else" do
+    {:ok, _} = Vendor.open(@mazzu, 77)
+    item = %{quantity: 1, max_stack: 1, durability: 100, bound: false}
+    bag = Map.merge(item, %{id: 20, item_id: 4753, container_type: :equipped, slot: 17})
+
+    held =
+      for i <- 0..16,
+          do: Map.merge(item, %{id: 100 + i, item_id: @item, container_type: :bag, slot: i})
+
+    equipped = %{location: 0, bag_index: 17}
+
+    assert {:error, %ServerItemError{item_guid: 20, error_code: :item_bag_must_be_empty}} =
+             Vendor.sell(Inventory.new(1, [bag | held]), equipped, 1)
+
+    assert {:ok, model, _, _} = Vendor.sell(Inventory.new(1, [bag | tl(held)]), equipped, 1)
+    assert model.bags[1].slots == 16
+  end
+
   test "a damaged item sells for less: the repair cost comes off (the client's GetSellPrice)" do
     {:ok, _} = Vendor.open(@mazzu, 77)
 
