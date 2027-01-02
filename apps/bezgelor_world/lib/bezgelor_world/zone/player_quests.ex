@@ -2302,7 +2302,11 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   #   * Accepted: CollectItem objectives count the items already in the bags,
   #     and CompleteQuest objectives for quests already completed are done.
   #   * Completed: CompleteQuest (24) objectives naming it progress.
+  #   * Neither Accepted nor Achieved: the steps of a cast that still wait for it go (`LateSteps.drop/2`).
   defp state_changed(info, quest_id, state) do
+    open? = state in [QuestLog.state(:accepted), QuestLog.state(:achieved)]
+    info = if open?, do: info, else: LateSteps.drop(info, quest_id)
+
     cond do
       state == QuestLog.state(:accepted) ->
         emit(info, :quest_accepted, %{quest_id: quest_id})

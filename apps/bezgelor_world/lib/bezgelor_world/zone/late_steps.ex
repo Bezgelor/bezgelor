@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Zone.LateSteps do
   The zone keeps them with the player (`info.late_steps`), and no step is lost: one is counted at its time whether the
   player lives or not, and one still waiting is counted as the player leaves the zone. None counts twice: the use of the unit,
   which would count the same step at once, leaves it out while it waits (`pending?/4`), and a unit counts once for a step
-  however many casts of it wait.
+  however many casts of it wait. A step belongs to the quest as it was when the unit was used: a quest given up, failed or
+  handed in takes its steps along (`drop/2`), so that none counts for the same quest taken again.
   """
 
   alias BezgelorWorld.Quest.Info
@@ -36,6 +37,15 @@ defmodule BezgelorWorld.Zone.LateSteps do
   @doc "The steps still waiting, by their references."
   @spec all(map()) :: %{reference() => step()}
   def all(info), do: Map.get(info, :late_steps) || %{}
+
+  @doc "Takes out the waiting steps of a quest that is no longer open."
+  @spec drop(map(), non_neg_integer()) :: map()
+  def drop(info, quest_id) do
+    case Map.reject(all(info), fn {_ref, step} -> step.quest == quest_id end) do
+      left when left == %{} and not is_map_key(info, :late_steps) -> info
+      left -> Map.put(info, :late_steps, left)
+    end
+  end
 
   @doc "Does a step of the player's wait that counts the unit of `key` for this objective?"
   @spec pending?(map(), non_neg_integer(), non_neg_integer(), term()) :: boolean()
