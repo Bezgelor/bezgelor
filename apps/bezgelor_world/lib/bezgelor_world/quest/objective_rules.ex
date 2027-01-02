@@ -1359,11 +1359,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # are the Skeech Remains 38413, in view while their bit of it is clear (`prerequisiteIdVisibility` 14897; no other
   # creature reads these bits), the five the visible step before it asks for (14074, 14075): one use counts for both.
   # Derived from the client's tables.
-  @remains_of_step %{14_170 => 14_074, 14_169 => 14_075}
+  # "Predators and Prey" (6620, 10516; GitHub #4138) has the same: count 4, beside "Open Bonerazer Cages" (10292), which
+  # asks for the four cages 30762. The Captured Villagers in them (31019, 31020) are in view while the bit of their cage is
+  # clear in it (prerequisite 11071).
+  @counted_with_step %{
+    14_170 => {14_074, 38_413},
+    14_169 => {14_075, 38_413},
+    10_516 => {10_292, 30_762}
+  }
   @designed_credit_units Map.merge(
                            @designed_credit_units,
-                           Map.new(@remains_of_step, fn {hidden, _step} ->
-                             {hidden, [{[:activate], 38_413}]}
+                           Map.new(@counted_with_step, fn {hidden, {_step, unit}} ->
+                             {hidden, [{[:activate], unit}]}
                            end)
                          )
 
@@ -1372,7 +1379,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   hidden step had units has counted them for the visible one alone (`QuestLog.new/1`).
   """
   @spec counted_with(non_neg_integer()) :: non_neg_integer() | nil
-  def counted_with(objective_id), do: Map.get(@remains_of_step, objective_id)
+  def counted_with(objective_id) do
+    with {step, _unit} <- Map.get(@counted_with_step, objective_id), do: step
+  end
 
   # "Survive Apprentice Laveka's demonstration" (A Meeting in Darkness 5925, 12905, sequential after the
   # holdout 8924): an ActivateEntity whose TargetGroup 7875 is Laveka 25491, 216 m from the step's marker (the

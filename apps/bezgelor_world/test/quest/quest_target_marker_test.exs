@@ -36,9 +36,16 @@ defmodule BezgelorWorld.Quest.QuestTargetMarkerTest do
   # the circuit is whole (`BezgelorWorld.Quest.TempleCircuit`). A log with the generator done and the circuit open is one
   # from before the circuit was counted, which the server mends as it reads it. The same for a hidden step that counts
   # together with a visible one before it (`ObjectiveRules.counted_with/1`): "Strange Skeech" (7720) and "The Prime Skeech"
-  # (7721), the five Skeech Remains. So is a log of "The Black Hoods" (5070) with both agents found (7452) and the talk
-  # with Agent Zero (7465) open (`BezgelorWorld.Scripts.BlackHoods.mend/2`).
-  @done_after %{11_491 => 11_509, 14_074 => 14_170, 14_075 => 14_169, 7_452 => 7_465}
+  # (7721), the five Skeech Remains, and "Predators and Prey" (6620), the four cages. So is
+  # a log of "The Black Hoods" (5070) with both agents found (7452) and the talk with Agent Zero (7465) open
+  # (`BezgelorWorld.Scripts.BlackHoods.mend/2`).
+  @done_after %{
+    11_491 => 11_509,
+    14_074 => 14_170,
+    14_075 => 14_169,
+    10_292 => 10_516,
+    7_452 => 7_465
+  }
 
   defp init_flags(log) do
     [%{flags: flags}] = QuestLog.init_packet(log).active

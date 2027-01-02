@@ -9360,7 +9360,7 @@ first; everything after them is ours and gives way to any recording of the event
   take their canister's. Every unit of such a creature in the zone must stand within **8 m** of
   one (they stand 0.2 to 5.9 m away; the 8 m are ours), or none follows: the fires of 6673 stand
   16 to 240 m from the fires the step counts and stay. Left out as well: three NPCs of 4944 44 to
-  80 m from the recruits, gates on an objective that names no unit (4947, 5917, 6620) or is no
+  80 m from the recruits, gates on an objective that names no unit (4947, 5917) or is no
   checklist (5627), a gate with a condition the server does not read, and the Power Conduits
   45720 and 52383 of 8785, shown only once their bit is set although the step uses them. Where:
   `zone/visibility_gates.ex` `checklist_gate/1`, `follower_gate/1`, `checklist_hidden/3`;
@@ -13857,6 +13857,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     so that it goes with the visible one is ours.
   - *Saved quests (ours).* A quest saved before takes the visible step's count and bits for the hidden one when it is
     loaded, so a player who stands at the table goes on.
+- **The freed villagers of Predators and Prey leave their cages** (2027-01-01, #4138; `ObjectiveRules`,
+  `freed_villagers_test.exs`). "Predators and Prey" (6620, Celestion) has a hidden step of the same shape, 10516 (count 4, no data,
+  no group). Evidence: the four Captured Villagers (31019, 31020) stand in the four Bonerazer Cages (30762) with their
+  checklist indices, and are in view while their bit of that step is clear (prerequisite 11071). So opening a cage counts for
+  it and for the visible step (10292), and the villager leaves the view of the player who opened it, with the calls for
+  help. Status: derived. That they go at once, and do not run off first, is ours: no source shows it. The villagers of 4947 and
+  5917 read such a step too, and their units are not worked out.
 - **The munitions of the Squirg Cave blow up** (2026-12-29; `Scripts.SquirgBomb`, `designed_scenery.json`,
   `squirg_bomb_test.exs`). "Place and Detonate the Munitions" (If You Can't Beat Them, Blow Them Up 5532 / 5719,
   Whitevale, 8274 / 8531). Before, the step was done as the 5 s cast ended, and nothing else was seen.
