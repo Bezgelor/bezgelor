@@ -601,6 +601,18 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       Map.get(@channel_hit_buffs, Map.get(spell4, :id), [])
   end
 
+  # The channels that carry their own "while channeling" buff: Blade Dance from Tier 4 up, whose Swiftness is a row of the
+  # channel itself (2.5 s, put on anew by each of its five pulses).
+  @channels_with_own_buff 54_365..54_369
+
+  @doc """
+  The channel's own spell when it carries a buff its tooltip gives "while channeling" (Blade Dance's Swiftness from
+  Tier 4 up, text 507897): what it left on its caster goes with the channel, whoever cast it.
+  """
+  @spec own_channel_buff(map()) :: [non_neg_integer()]
+  def own_channel_buff(%{id: id}) when id in @channels_with_own_buff, do: [id]
+  def own_channel_buff(_spell4), do: []
+
   @doc """
   Is Spell4 `id` a buff that lasts while its ability channels (`while_channeling/1`)? The channel
   holds it, not the caster persistence of its own Spell4 row: 55281's (prerequisite 43670, type 191

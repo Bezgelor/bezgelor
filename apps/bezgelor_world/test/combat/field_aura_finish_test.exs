@@ -63,12 +63,14 @@ defmodule BezgelorWorld.Combat.FieldAuraFinishTest do
     assert waited < 1_000, "its Finish waited #{waited} ms after the last pulse"
   end
 
-  test "Blade Dance ends at its last pulse, with its buff still on", ctx do
+  test "Blade Dance ends at its last pulse, and its buff with it", ctx do
     cast(ctx.zone, ctx.player, {:spell4, @blade_dance}, ctx.foe)
     told = until_finished(@blade_dance)
-    assert Enum.take(told, -2) == [:go, :finish], "its Finish waited: #{inspect(told)}"
+    waited = System.monotonic_time(:millisecond) - Process.get(:last_go_at)
+    assert Enum.count(told, &(&1 == :go)) == 5
+    assert List.last(told) == :finish and waited < 300, "its Finish waited #{waited} ms: #{inspect(told)}"
 
-    assert Enum.any?(zone_state(ctx.zone).player_info[ctx.player].auras, fn {_, a} ->
+    refute Enum.any?(zone_state(ctx.zone).player_info[ctx.player].auras, fn {_, a} ->
              a.spell4_id == @blade_dance
            end)
   end
