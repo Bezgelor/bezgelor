@@ -2033,10 +2033,11 @@
             39279,
             70394,
             41355,
-            36374
+            36374,
+            32138
           ],
           "issue": "#3265",
-          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of E.D.P. Attack (Player) (36374, #2474) are flown by the player's client; recordings show the first and the last, the other two are read from their names and rows. No column read so far tells them from the other rows of these kinds"
+          "reason": "The kind 4 rows of Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 row of E.D.P. Attack (Player) (36374, #2474) are flown by the player's client; recordings show the Land Mine's and the station's, the other two are read from their names and rows, and so is the kind 12 row of a Snow Devil's Knockback (32138, #3224). No column read so far tells them from the other rows of these kinds"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",

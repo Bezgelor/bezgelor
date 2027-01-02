@@ -10,10 +10,11 @@ defmodule BezgelorWorld.Zone.Hazards do
   the spells but not which unit casts one when. Each entry of the list was checked on its own:
   the spell is the unit's recorded ability (`BezgelorData.CreatureAbilities.spell_ids/1`; the Strainpod's,
   the Strain Mine's, the Wilderrun Trap's and the Sunderstone mine's only by their spell base's names, "Strainpod
-  Proximity", "Strain Mine", "Wilderrun Trap" and "Sunderstone Mine Explosion", the mines' of the
+  Proximity", "Strain Mine", "Wilderrun Trap" and "Sunderstone Mine Explosion", the Snow Devil's by its
+  description, the mines' of the
   Northern Wastes by "Mine Detonation", the Land Mine's and the Soulrot
   Canister's by the ability their archived pages name, "Land Mine Proximity" and "Soulrot Mist"), and a zone test
-  shows that the cast hurts a player in reach. Reach and period are designed values, but for the period of the
+  shows that the cast hurts a player in reach (the Snow Devil's throws them). Reach and period are designed values, but for the period of the
   Soulrot Canister, the tickTime of its spell's Damage row.
 
   The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
@@ -163,6 +164,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Soulrot Canister (Wilderrun, Kel Ulgar; Soulrot Survivor 7907, GitHub #3644): its standing aura, the Soulrot Mist
     # (69079), by its Damage row: 0.2 of the target's maximum health every 500 ms in its 5 m circle.
     38_434 => %{spell: 69_079, reach: 5.0, every_ms: 500, standing: true},
+    # Snow Devil (Whitevale, ZubbleBubble Crash Site; GitHub #3224): who comes into one is thrown 50 m away, up an arc of
+    # 100 m in 5 s ("Knockback - Snow Devil Proxy - Whitevale Tract 4", 32138), and has Safe Fall for 9 s (32139). The
+    # reach is the 8 m circle of its "Snow Devil - Knockback and Safe Fall - Whitevale Tract 4" (32137), the pause that
+    # spell's tickTime. An aura takes a unit as it comes in, so `once`.
+    26_731 => %{spell: 32_138, reach: 8.0, every_ms: 750, once: true},
     # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
     # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth of a player's
     # maximum health. Rage Logic's damage value goes for a puddle's shock too (`Scripts.RageLogicVents`). The spells are named for them, no table links them; the reach and the pause are guesses.

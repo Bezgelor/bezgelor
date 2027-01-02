@@ -2630,7 +2630,8 @@ Within each area the most gameplay-relevant entries come first.
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
   Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 rows of
-  Snow Blast (83902) and E.D.P. Attack (Player) (36374, "Units used in a set order"); others nothing.
+  Snow Blast (83902), E.D.P. Attack (Player) (36374, "Units used in a set order") and the Snow Devil's Knockback (32138,
+  "Hazards"); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
   designed (from how the tables use the kinds); kind 1 derived: the client's
@@ -6538,6 +6539,7 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   | Sunderstone Proximity Mine (23151) | 34072 (picture only), then 29856 | 0.5 m | 10 s |
   | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 34072 (picture only), then 38258 at itself | 0.5 m | 10 s |
   | Soulrot Canister, Kel Ulgar (38434) | 69079 | 5 m | 0.5 s |
+  | Snow Devil, ZubbleBubble Crash Site (26731) | 32138 | 8 m | 0.75 s, each player once until they have left it |
 
   The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
   its base spell on for as long as anyone has it in view, so its circle is seen
@@ -6627,6 +6629,14 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   and is gone with it, or within 250 ms when the player is freed, dies, is moved more than 10 m away or leaves. A
   shield takes its share of the trap's damage first: of the third of the health,
   a shield that takes 62.5 % of a hit leaves about an eighth.
+  The Snow Devils of Whitevale (2027-01-01, GitHub #3224; 13 captured, 12 of them on a path) had no spell, and players
+  walked through them. Two spells are named for them, "Snow Devil - Knockback and Safe Fall - Whitevale Tract 4" (32137,
+  an endless aura in an 8 m circle) and "Knockback - Snow Devil Proxy - Whitevale Tract 4" (32138). Both carry the same
+  rows: a throw 50 m straight away from the devil, up an arc of 100 m in 5 s (ForcedMove kind 12), and Safe Fall (32139:
+  no fall damage for 9 s, three times the speed for 5 s). The devil casts the second one at whoever comes into the circle
+  of the first. Derived: the spells, by their descriptions; no table links them to the unit. The reach is the circle's 8 m,
+  and the 0.75 s is the aura's tickTime. Ours: one cast for each time a player comes in, as an aura takes a unit. Who flies
+  the throw is the player's client (`Spell.SupportEffects`, `@thrown_away`). Not checked in a client.
   The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
   and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
   22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.

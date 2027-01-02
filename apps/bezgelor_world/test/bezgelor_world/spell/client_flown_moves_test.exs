@@ -7,9 +7,10 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.AI
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.{CreatureManager, Faction}
+  alias BezgelorWorld.{CreatureManager, CreatureViewers, Faction}
   alias BezgelorWorld.Spell.SupportEffects
   alias BezgelorWorld.Zone.FallDamage
 
@@ -38,6 +39,10 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   @vent 69_530
   @trampoline 73_051
   @meteorite 34_060
+  # The Snow Devil of Whitevale, its throw and the Safe Fall that goes with it.
+  @snow_devil 26_731
+  @snow_devil_throw 32_138
+  @safe_fall 32_139
   # Throws that begin some time after the cast (delayTime).
   @delayed %{53_398 => {11, 1_500}, 86_763 => {6, 2_500}, 80_165 => {11, 10_000}}
 
@@ -162,6 +167,13 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     station = unit(9, :creature, 219)
     assert land(36_374, station, [{player(), 0x04}]) == {%{7 => [12]}, []}
     assert thrown(36_374, station, player(), 0x04) == [{:thrown, 7, 0, 500}]
+  end
+
+  # "Knockback - Snow Devil Proxy" (GitHub #3224): a Snow Devil has no faction, and its spell does no damage. Kind 12.
+  test "a Snow Devil throws who comes into it" do
+    assert %{dataBits00: 12, dataBits03: 5_000} = move(@snow_devil_throw)
+    devil = unit(9, :creature, 0)
+    assert land(@snow_devil_throw, devil, [{player(), 0x06}]) == {%{7 => [12]}, []}
   end
 
   test "a creature is not moved by these kinds" do
@@ -381,6 +393,34 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     listed = await_go(cast_id, guid)
 
     assert move(@thrust).id in listed
+    assert script_errors(zone) == []
+  end
+
+  # Nothing cast the Snow Devil's spell: a player walked through it.
+  test "in a zone: a Snow Devil throws a player who comes near, and they fall safely" do
+    zone = start_zone()
+    # It is there before the player, whose client has it.
+    {:ok, devil} = CreatureManager.spawn_creature(1, {5.0, 0.0, 0.0}, zone)
+
+    :ok =
+      Instance.update_creature(zone, devil, fn c ->
+        %{
+          c
+          | entity: %{c.entity | creature_id: @snow_devil, faction: 0},
+            ai: AI.new({5.0, 0.0, 0.0}, wander_enabled: false)
+        }
+        |> Map.put(:spawn_position, {5.0, 0.0, 0.0})
+        |> Map.put(:spawn_def, %{faction1: 0, faction2: 0, entity_type: 0})
+      end)
+
+    client = connection()
+    CreatureViewers.add(devil, client)
+    guid = enter(zone, client, luck: false)
+    <<cast_id::little-32, _::bits>> = await_spell_start(@snow_devil_throw, 5_000)
+    assert move(@snow_devil_throw).id in await_go(cast_id, guid)
+
+    safe? = fn -> Enum.any?(zone_state(zone).player_info[guid].auras, fn {_, a} -> a[:spell4_id] == @safe_fall end) end
+    assert eventually(safe?, 2_000), "no Safe Fall"
     assert script_errors(zone) == []
   end
 
