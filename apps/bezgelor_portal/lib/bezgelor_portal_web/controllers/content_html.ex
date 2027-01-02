@@ -4,6 +4,8 @@ defmodule BezgelorPortalWeb.ContentHTML do
   """
   use BezgelorPortalWeb, :html
 
+  alias BezgelorPortalWeb.Language
+
   embed_templates "content_html/*"
 
   # The release notes page: each section's icon and its colour class (assets/css/site.css).
@@ -72,6 +74,44 @@ defmodule BezgelorPortalWeb.ContentHTML do
   defp display_group(%{field_kit: kit}) when is_binary(kit), do: "Field Kit #{kit}"
   defp display_group(item), do: item.group
 
+  attr :languages, :list, required: true
+  attr :language, :string, required: true
+
+  # The languages the release notes have a translation in, each a link under its own name.
+  defp language_switch(assigns) do
+    ~H"""
+    <nav id="release-languages" class="rel-languages" aria-label="Language of the release notes">
+      <ul>
+        <li :for={code <- @languages}>
+          <a
+            href={~p"/community/release-notes?#{[lang: code]}"}
+            lang={code}
+            hreflang={code}
+            aria-current={if code == @language, do: "true"}
+          >
+            {Language.name(code)}
+          </a>
+        </li>
+      </ul>
+      <p>A line without a translation is shown in English.</p>
+    </nav>
+    """
+  end
+
+  attr :item, :map, required: true
+
+  # A line and its credit. A translated text names its language, for screen readers and hyphenation; the
+  # page and the credit are in English.
+  defp note(assigns) do
+    ~H"""
+    <span :if={@item[:language]} lang={@item.language}>{@item.text}</span>
+    {if !@item[:language], do: @item.text}
+    <%!-- The text sits right against the tag's edges: a space inside the tag lets the line break
+         after its left border and leave a sliver of the tag at the end of the line. --%>
+    <span :if={@item.credit} class="credit">{@item.credit}</span>
+    """
+  end
+
   defp hotfix_term, do: BezgelorWorld.BugReport.ReleaseNotes.Parser.point_release_term()
 
   attr :release, :map, required: true
@@ -91,10 +131,7 @@ defmodule BezgelorPortalWeb.ContentHTML do
         </time>
       </p>
       <ul>
-        <li :for={item <- @release.items}>
-          {item.text}
-          <span :if={item.credit} class="credit">{item.credit}</span>
-        </li>
+        <li :for={item <- @release.items}><.note item={item} /></li>
       </ul>
     </div>
     """
@@ -134,7 +171,7 @@ defmodule BezgelorPortalWeb.ContentHTML do
         </time>
       </div>
       <div class="rel-body">
-        <h2>{@entry.title}</h2>
+        <h2 lang={@entry[:language]}>{@entry.title}</h2>
 
         <.hotfix :for={release <- Map.get(@entry, :point_releases, [])} release={release} />
 
@@ -148,12 +185,7 @@ defmodule BezgelorPortalWeb.ContentHTML do
               <.group_icon group={group} />{group}
             </h4>
             <ul>
-              <li :for={item <- items}>
-                {item.text}
-                <%!-- The text sits right against the tag's edges: a space inside the tag lets the line break
-                     after its left border and leave a sliver of the tag at the end of the line. --%>
-                <span :if={item.credit} class="credit">{item.credit}</span>
-              </li>
+              <li :for={item <- items}><.note item={item} /></li>
             </ul>
           <% end %>
         </section>

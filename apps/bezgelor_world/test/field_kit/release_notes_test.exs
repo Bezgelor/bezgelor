@@ -155,8 +155,13 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
         refute text =~ ~r/\Aknown issue/i, "#{e["date"]} #{key}: #{text}"
       end
 
-      for e <- with_known, text <- e["known_issues"] do
-        assert is_binary(text), "a known issue is plain text, without a credit"
+      for e <- with_known, item <- e["known_issues"] do
+        text = if is_map(item), do: item["text"], else: item
+
+        if is_map(item),
+          do: assert(Map.keys(item) == ["locale", "text"], "a known issue is plain text, without a credit")
+
+        assert is_binary(text)
         refute text =~ ~r/\Aknown issue/i, "the section's heading names it: #{text}"
       end
     end
@@ -410,6 +415,96 @@ defmodule BezgelorWorld.FieldKit.ReleaseNotesTest do
         assert r.date >= e.date
         assert r.items != []
       end
+    end
+  end
+
+  describe "translations" do
+    defp translated(text, locale), do: %{"text" => text, "locale" => locale}
+
+    defp translated_entry do
+      %{
+        "date" => "2026-12-18",
+        "version" => "1.2.5",
+        "locale" => %{"de" => "(de) A release"},
+        "fixed" => [
+          translated("Both.", %{"fr" => "(fr) Both.", "de" => "(de) Both."}),
+          Map.put(translated("One.", %{"fr" => "(fr) One."}), "credit", "Reported by players"),
+          "None."
+        ],
+        "point_releases" => [
+          %{
+            "version" => "1.2.5.1",
+            "date" => "2026-12-18",
+            "fixed" => [translated("Hotfix.", %{"fr" => "(fr) Hotfix."})]
+          }
+        ]
+      }
+    end
+
+    defp texts(entry), do: Enum.map(items(entry), &{&1.text, &1[:language]})
+
+    test "a line with a translation reads as it, and one without stays in English" do
+      assert {:ok, entries} = ReleaseNotes.parse(file([entry(translated_entry())]))
+
+      assert [french] = ReleaseNotes.in_language(entries, "fr")
+      assert texts(french) == [{"(fr) Both.", "fr"}, {"(fr) One.", "fr"}, {"None.", nil}]
+      assert Enum.map(items(french), & &1.credit) == [nil, "Reported by players", nil]
+      assert french.title == "A release"
+      assert [%{items: [%{text: "(fr) Hotfix.", language: "fr"}]}] = french.point_releases
+
+      assert [german] = ReleaseNotes.in_language(entries, "de")
+      assert texts(german) == [{"(de) Both.", "de"}, {"One.", nil}, {"None.", nil}]
+      assert %{title: "(de) A release", language: "de"} = german
+
+      assert ReleaseNotes.in_language(entries, "en") == entries
+    end
+
+    test "the languages on offer are those with a translation anywhere: a title, a line or a hotfix" do
+      for {attrs, languages} <- [
+            {%{}, []},
+            {translated_entry(), ["fr", "de"]},
+            {%{"locale" => %{"de" => "(de) A release"}}, ["de"]},
+            {Map.take(translated_entry(), ["date", "version", "point_releases"]), ["fr"]}
+          ] do
+        assert {:ok, entries} = ReleaseNotes.parse(file([entry(attrs)]))
+        assert ReleaseNotes.languages(entries) == languages
+      end
+    end
+
+    test "the game's News tab and /c news stay in English" do
+      plain =
+        entry(%{
+          translated_entry()
+          | "fixed" => ["Both.", %{"text" => "One.", "credit" => "Reported by players"}, "None."],
+            "point_releases" => [%{"version" => "1.2.5.1", "date" => "2026-12-18", "fixed" => ["Hotfix."]}]
+        })
+
+      assert {:ok, [e]} = ReleaseNotes.parse(file([entry(translated_entry())]))
+      assert {:ok, [p]} = ReleaseNotes.parse(file([plain]))
+      assert {e.server, ReleaseNotes.body(e), e.title} == {p.server, ReleaseNotes.body(p), p.title}
+    end
+
+    test "a translation is checked like the English, and may be longer" do
+      parse = &ReleaseNotes.parse(file([entry(%{"fixed" => [translated("A fix.", &1)]})]))
+
+      assert {:ok, _} = parse.(%{"fr" => String.duplicate("x", 320)})
+
+      for {locale, reason} <- [
+            {%{"fr" => String.duplicate("x", 321)}, "longer than 320"},
+            {%{"fr" => "<b>x</b>"}, "markup"},
+            {%{"de" => ""}, "empty text in fixed locale de"},
+            {%{"de" => 1}, "must be text"},
+            {%{"en" => "x"}, "unknown language"},
+            {%{"fr-CA" => "x"}, "unknown language"},
+            {%{}, "at least one language"},
+            {"fr", "at least one language"}
+          ] do
+        assert {:error, said} = parse.(locale)
+        assert said =~ reason, said
+      end
+
+      assert {:error, said} = ReleaseNotes.parse(file([entry(%{"locale" => %{"fr" => ""}})]))
+      assert said =~ "empty text in title locale fr"
     end
   end
 

@@ -5,6 +5,7 @@
     trail={[{"Community", ~p"/community"}]}
     subtitle="What changed in Bezgelor, release by release, and who helped. Dates are in UTC."
   />
+  <.language_switch :if={length(@languages) > 1} languages={@languages} language={@language} />
   <section class="section-gaming" style="background: var(--gaming-bg-dark);">
     <div class="max-w-6xl mx-auto notes">
       <.release_entry :for={entry <- @newest} entry={entry} />

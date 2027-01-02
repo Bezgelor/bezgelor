@@ -1,7 +1,8 @@
 defmodule BezgelorPortalWeb.ContentController do
   use BezgelorPortalWeb, :controller
 
-  alias BezgelorPortalWeb.News
+  alias BezgelorPortalWeb.{Language, News}
+  alias BezgelorWorld.BugReport.ReleaseNotes
 
   def about(conn, _params) do
     render_page(
@@ -69,14 +70,23 @@ defmodule BezgelorPortalWeb.ContentController do
   # The newest releases show open; every older one sits in a collapsed "Earlier releases" block.
   @open_releases 3
 
-  def release_notes(conn, _params) do
-    {newest, earlier} = Enum.split(BezgelorWorld.BugReport.ReleaseNotes.entries(), @open_releases)
+  # The notes read in the reader's language where they are translated. The rest of the page is in English.
+  def release_notes(conn, params) do
+    entries = conn.assigns[:release_entries] || ReleaseNotes.entries()
+    languages = [Language.default() | ReleaseNotes.languages(entries)]
+    accepted = conn |> get_req_header("accept-language") |> Enum.join(",")
+    language = Language.choose(params["lang"], accepted, languages)
+    {newest, earlier} = entries |> ReleaseNotes.in_language(language) |> Enum.split(@open_releases)
 
-    render_page(
-      conn,
+    conn
+    # A cache between here and the reader must not give one reader's language to the next.
+    |> put_resp_header("vary", "accept-language")
+    |> render_page(
       :release_notes,
       "Release notes",
       "What changed in Bezgelor, release by release: new features, improvements and fixes, and who helped.",
+      language: language,
+      languages: languages,
       newest: newest,
       earlier: earlier
     )

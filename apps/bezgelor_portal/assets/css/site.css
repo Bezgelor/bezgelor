@@ -707,6 +707,12 @@
 .site .rel-hotfix ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .site .rel-hotfix li { position: relative; padding-left: 18px; color: var(--ink); font-size: 0.95rem; }
 .site .rel-hotfix li::before { content: ""; position: absolute; left: 2px; top: 0.78em; width: 8px; height: 2px; background: var(--faint); }
+/* The languages of the release notes, above the newest release. */
+.site .rel-languages { max-width: 72rem; margin: 0 auto; padding: 20px 24px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; color: var(--dust); font-size: 0.9rem; }
+.site .rel-languages ul { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; }
+.site .rel-languages p { margin: 0; }
+.site .rel-languages a { color: var(--ink); text-decoration: underline; }
+.site .rel-languages a[aria-current] { color: var(--exile); font-weight: 700; text-decoration: none; }
 .site .earlier-releases > summary { font-family: var(--f-hud); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 
 /* ---------- Sign-in pages (Layouts.auth) ---------- */
