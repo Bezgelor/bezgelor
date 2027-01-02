@@ -38,7 +38,7 @@ defmodule BezgelorDb.Schema.AdminAuditLog do
     field :target_type, :string
     field :target_id, :integer
     field :details, :map
-    field :ip_address, :string
+    field :ip_address, BezgelorDb.Schema.InetText
     field :realm_id, :integer
 
     timestamps(updated_at: false, type: :utc_datetime)
