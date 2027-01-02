@@ -86,6 +86,94 @@ defmodule BezgelorPortalWeb.Admin.ServerLiveTest do
     refute_receive {:other_zone_got, _}
   end
 
+  describe "a planned restart (#1638)" do
+    setup do
+      on_exit(fn -> BezgelorWorld.RestartNotice.cancel() end)
+    end
+
+    # What the test process, as a player's connection, is told next.
+    defp told do
+      assert_receive {:"$gen_cast", {:send_packet, :server_realm_broadcast, payload}}
+      decode_broadcast(payload)
+    end
+
+    test "is announced to everybody with the minutes given, and called off; both audited", %{
+      conn: conn,
+      admin: admin
+    } do
+      online_player("Forewarned")
+      {:ok, view, _html} = live(conn, ~p"/admin/server")
+      view |> element("button", "Broadcast") |> render_click()
+      refute has_element?(view, "#restart-status")
+
+      html = view |> form("#restart-form", %{"minutes" => "20"}) |> render_submit()
+      assert html =~ ~r/Restart in 20 min announced: told \d+ connection/
+      assert told() == {1, "The server restarts in 20 minutes."}
+      assert view |> element("#restart-status") |> render() =~ "about 20 min left"
+
+      view |> element("#cancel-restart") |> render_click()
+      assert told() == {1, "The server restart is called off."}
+      refute has_element?(view, "#restart-status")
+
+      log = Authorization.list_audit_log(admin_id: admin.id)
+
+      assert Enum.sort(Enum.map(log, & &1.action)) == [
+               "server.announce_restart",
+               "server.cancel_restart"
+             ]
+
+      assert Enum.find(log, &(&1.action == "server.announce_restart")).details["minutes"] == 20
+    end
+
+    test "keeps the minutes the operator typed while the countdown runs", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/server")
+      view |> element("button", "Broadcast") |> render_click()
+      assert has_element?(view, ~s(#restart-form input[value="15"]))
+
+      # A new time is being typed while the countdown draws the card again.
+      view |> form("#restart-form", %{"minutes" => "20"}) |> render_submit()
+      view |> form("#restart-form", %{"minutes" => "45"}) |> render_change()
+      {:ok, _} = BezgelorWorld.RestartNotice.announce(3)
+      send(view.pid, :refresh)
+
+      assert view |> element("#restart-status") |> render() =~ "about 3 min left"
+      assert has_element?(view, ~s(#restart-form input[value="45"]))
+    end
+
+    test "says that a restart of the server process loses the countdown", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/server")
+
+      assert view |> element("button", "Broadcast") |> render_click() =~
+               "lost when the server process restarts"
+    end
+
+    test "needs a number of minutes", %{conn: conn, admin: admin} do
+      online_player("Undisturbed")
+      {:ok, view, _html} = live(conn, ~p"/admin/server")
+
+      for minutes <- ["", "0", "soon", "100000"],
+          do:
+            assert(
+              render_click(view, "announce_restart", %{"minutes" => minutes}) =~ "Enter 1 to"
+            )
+
+      refute_received {:"$gen_cast", {:send_packet, :server_realm_broadcast, _}}
+      assert Authorization.list_audit_log(admin_id: admin.id) == []
+    end
+
+    @tag permissions: ["server.view_logs"]
+    test "needs the permission to broadcast", %{conn: conn} do
+      online_player("Unwarned")
+      {:ok, view, _html} = live(conn, ~p"/admin/server")
+
+      assert render_click(view, "announce_restart", %{"minutes" => "5"}) =~
+               "events.broadcast_message"
+
+      assert render_click(view, "cancel_restart", %{}) =~ "events.broadcast_message"
+      refute_received {:"$gen_cast", {:send_packet, :server_realm_broadcast, _}}
+    end
+  end
+
   test "kicking a player disconnects its connection and is audited", %{conn: conn, admin: admin} do
     account_id = online_player("Kickee")
     {:ok, view, _html} = live(conn, ~p"/admin/server")

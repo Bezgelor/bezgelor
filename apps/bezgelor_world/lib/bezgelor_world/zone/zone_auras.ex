@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Zone.ZoneAuras do
   together are the place (docs/design/designed-values.md, "Zone auras").
 
   **When.** `Zone.Instance` asks `missing/2` where the answer can change: a player joins the map (login,
-  relog, a world change), the client reports another WorldZone, and a player wakes from death. An aura goes within 250 ms of the
+  relog, a world change), the client reports another WorldZone or a teleport within the world names one, and a player wakes from death. An aura goes within 250 ms of the
   player leaving its place, on the check the zone runs for every aura that lasts on a condition
   (`Zone.PlayerAuras.check_persistence/3`, with `left?/2` for the zones above).
 

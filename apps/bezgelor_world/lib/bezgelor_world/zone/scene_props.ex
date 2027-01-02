@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.SceneProps do
   Deadstars, Cartel outlaws, Megadroids, a Dak-Buun Relic, a Mysterious Apparition. The
   archetype 29 creation type 0 clause (#1578) adds 10 more with 42 captured spawns: the
   Chua Datacenter Interface, three Grim Slave Pen fence walls, an Auroria forge door, an
-  Augmentor, a Celestion Science Bot and three Drusera Apparitions.
+  Augmentor, a Celestion Science Bot and three Drusera Apparitions. One more is named one by one (`@listed`).
 
   What the server does with one (designed; docs/design/designed-values.md,
   Combat: creatures): it is not attackable (`BezgelorWorld.Spell.Unit.attackable?/1`
@@ -52,6 +52,11 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # Creature2ModelInfo of the six captured holograms that keep their height: 4576 (23836), 4745 (26213), 4746 (23479,
   # 23582, 23583, 26214). Other units have these rows too: 42570, a Falkrin hologram, has 4745.
   @hologram_models [4576, 4745, 4746]
+
+  # Scene props the rule misses, because their row has no visibility prerequisite (designed, #2284): the Ikthian
+  # Abductor Ship over each Protostar Employee of Abduction Junction (8842), a hostile object without a nameplate or
+  # a selection that area attacks hit. Without the prerequisite the rule would take 173 spawned creatures.
+  @listed MapSet.new([26_136])
 
   @interaction_fields [
                         :spell4IdActivate00,
@@ -79,9 +84,15 @@ defmodule BezgelorWorld.Zone.SceneProps do
                             String.to_atom("questIdReceive" <> String.pad_leading("#{i}", 2, "0"))
                         )
 
-  @doc "Is Creature2 `creature_id` a scene prop (see the moduledoc)?"
+  @doc "Is Creature2 `creature_id` a scene prop (see the moduledoc), by the rule or by name?"
   @spec scene_prop?(non_neg_integer() | nil) :: boolean()
   def scene_prop?(creature_id) when is_integer(creature_id) do
+    MapSet.member?(@listed, creature_id) or by_rule?(creature_id)
+  end
+
+  def scene_prop?(_creature_id), do: false
+
+  defp by_rule?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, row} -> row_scene_prop?(row) and not BezgelorData.Paths.path_unit?(creature_id)
       _ -> false
@@ -89,8 +100,6 @@ defmodule BezgelorWorld.Zone.SceneProps do
   rescue
     ArgumentError -> false
   end
-
-  def scene_prop?(_creature_id), do: false
 
   @doc "The rule on a Creature2 row (atom keys, as the data store holds it), without the path unit check."
   @spec row_scene_prop?(map()) :: boolean()
@@ -213,10 +222,23 @@ defmodule BezgelorWorld.Zone.SceneProps do
   @spec passive_ids() :: [non_neg_integer()]
   def passive_ids, do: MapSet.to_list(@passive)
 
+  # The Ultraform vulcarrions that fly their rounds over Grimvault and Blighthaven, five times their
+  # size: two Ultraform Reapers and the Ultraform Swooper, 97 captured spawns, every one on a patrol path. Their
+  # Creature2 flags have bit 0, with which the client refuses a unit as a target, so an area attack hit what
+  # nobody could select (GitHub #2722). The bit alone does not say it: bosses a quest wants killed have it too.
+  # Kill steps name the three beside others that fight, so no step needs them (scene_flyers_test.exs).
+  # And two the client's tables call flavor, with the same flags and a path in the air, that nothing names:
+  # the Aloft Broadwing over Wilderrun (58290, 1 spawn) and the Dominion Warblimps over Whitevale (34612, 3).
+  @flyers [58_265, 58_281, 62_825, 58_290, 34_612]
+
+  @doc "The creatures that only fly over: never attackable."
+  @spec flyers() :: [pos_integer()]
+  def flyers, do: @flyers
+
   @doc """
   A spawn definition marked by its creature: a scene prop (`scene_prop`, `keep_height`: never
   attackable, never aggroes), a corpse with nothing to use likewise but lowered onto the ground
-  as before (`scene_prop` only), a corpse a quest uses (`corpse`: it never starts a fight,
+  as before (`scene_prop` only), one of the `flyers/0` likewise (`scene_prop` only), a corpse a quest uses (`corpse`: it never starts a fight,
   `Zone.CreatureCombat.aggro_target/3`, and stays usable), and a hologram `hologram?/2` picks (`keep_height` only).
   A thing taken by touch (`Zone.PassThrough.breaks?/1`) is marked as a scene prop is: a Loftite Crystal hangs in
   the air and is no target.
@@ -228,9 +250,19 @@ defmodule BezgelorWorld.Zone.SceneProps do
       # Not `keep_height` (2026-12-03): a corpse's captured height is not where the client drew
       # it. Sent at that height, a Dead Crash Victim floated about 1 m above the ground (tester
       # report); the Walk state lowers it onto the ground, as it did when it was a creature.
-      :corpse_prop -> Map.put(spawn_def, :scene_prop, true)
-      :corpse -> Map.put(spawn_def, :corpse, true)
-      nil -> if hologram?(spawn_def, creature_id), do: Map.put(spawn_def, :keep_height, true), else: spawn_def
+      :corpse_prop ->
+        Map.put(spawn_def, :scene_prop, true)
+
+      :flyer ->
+        Map.put(spawn_def, :scene_prop, true)
+
+      :corpse ->
+        Map.put(spawn_def, :corpse, true)
+
+      nil ->
+        if hologram?(spawn_def, creature_id),
+          do: Map.put(spawn_def, :keep_height, true),
+          else: spawn_def
     end
   end
 
@@ -254,6 +286,8 @@ defmodule BezgelorWorld.Zone.SceneProps do
 
   defp hologram?(_spawn_def, _creature_id), do: false
 
+  defp classify(creature_id) when creature_id in @flyers, do: :flyer
+
   defp classify(creature_id) when is_integer(creature_id) do
     with {:ok, row} <- Store.get_creature_full(creature_id) do
       path_unit? = BezgelorData.Paths.path_unit?(creature_id)
@@ -262,6 +296,7 @@ defmodule BezgelorWorld.Zone.SceneProps do
       corpse? = row_corpse?(row) and not BezgelorWorld.Faction.kill_target?(creature_id)
 
       cond do
+        MapSet.member?(@listed, creature_id) -> :scene_prop
         row_scene_prop?(row) and not path_unit? -> :scene_prop
         BezgelorWorld.Zone.PassThrough.breaks?(creature_id) -> :scene_prop
         corpse? and (interactive?(row) or path_unit?) -> :corpse

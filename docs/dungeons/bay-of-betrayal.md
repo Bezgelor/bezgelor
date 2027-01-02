@@ -387,13 +387,13 @@ shore, the forest and the Stalker's Den (49003-49005, 49582, 49583, 48410), Seas
 Theta (48412, 49574, 49575, 48413), the Elder Vault (49576, 49577, 49580, 48619, 48420), Security Hub Sigma (48408, 49578, 49579, 48409). The batteries of the rivals' balcony
 (48608-48613) are 37.7 higher than the hall ("run upstairs", [QT]). The three tiers of Fractured Symmetry (Spell4 78263 / 79402 / 79403 and their casts) are the tailored
 difficulty; the five Terminus Blast rows are the five states of the batteries; the Discharge rows are the four quadrants; the Defense Grid, Defense Plate and Thumping rows are the
-corridors. Only the Unstable Node, the three security panels, the grapple receptacle and the pads have an activate row: the pylons, batteries, constructs and the rest are
-targets of the player's Technopathy, which this server cannot give (#336).
+corridors. Of the machines only the three security panels, the grapple receptacle and the Teleporter Control Panel have an activate spell: the pylons, batteries, constructs and the rest are
+targets of the player's Technopathy (Spell4 76094), which is on the event tracker for the whole run (#336).
 
 | Part | Level | What stops it there |
 |---|---|---|
 | Entry, arrival, exit, no lockout | 1 | the way in from Star-Comm Basin has no capture |
-| The run, the trials, Technopathy, the rival teams, the canimids, the corridors, the gauntlet, Calidor, medals | 2 | places, numbers and the stand-in for Technopathy are guesses (#335-#338) |
+| The run, the trials, Technopathy, the rival teams, the canimids, the corridors, the gauntlet, Calidor, medals | 2 | places and numbers are guesses (#335-#338); whether the original showed Technopathy on the tracker or on a bar of its own is open |
 | Loot | 1 | group boss tier |
 
 ## Appendix: other derived abilities

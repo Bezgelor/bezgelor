@@ -151,7 +151,7 @@ Roles [OJ]: 2 tanks, 2-3 healers, 15-16 DPS; a DPS check.
 | Shred (Rend) | 85445 | circle r9 | - | Tank stacks | derived; reference |
 | Summon Squirglings / Squirgling Smasher | 85597, 85598, 85706, 85707 / 86804 | cast 2.5s | - | +5% damage and healing per stack | derived; reference |
 | Noxious Ink / Flaming Ink Pool / Inksplosion | 85530-85540 / 85547 / 85702, 85710 | pools grow 5.5→17.5 every 7.5s | - | - | derived; reference |
-| Chaos Orb / Tether / Amplifier / Nova | 85578-85580, 87046 / 85583-85584 / 86876 / 85585 | circle r15; cast 5s | first at 85%, then ~80-85s | - | derived; reference |
+| Chaos Orb / Tether / Amplifier / Nova | 85578-85580, 87046 / 85583-85584 / 86876 / 85585 | circle r15; cast 5s | first at 85%, then ~80-85s | The Nova (85585) is the detonation of an orb and reaches the whole deck. **Not cast yet:** our orbs cannot be destroyed; they leave after 30 s and hurt nobody. | derived; reference |
 | Supernova / Astral Shield / Astral Shard | 85642, 85705 / 85643, 85656, 85679 / 85610-85625 | cast 25s | midphase at **65/35/5%** | Wipe 25s after the cast | derived; reference |
 | Jetpack / 30mm Cannons | 85427-86807 / 85406 | rect 20 x 90 | - | Deck ships | derived |
 
@@ -246,13 +246,13 @@ All seven bosses are Level 3: tuned with a 20-bot raid (`docs/community/test-rep
 | Encounter | Level | Built | Not built |
 |---|---|---|---|
 | Entry, lockout, event | 1 | console 75506 on Palaver Point, start on the deck (WL 52907), event 705 (Lockjaw, the bosses in order, turrets), weekly lockout of every boss and miniboss, the Teleportation Console and return panels, the Brig seal, the Navigation Core's start of the simulation, exit ship 75507, challenges | the loot tables, the Triploon vendor, the intro quests |
-| Swabbie Ski'Li | 3 | the walk (legs), add waves at 11/45/66 %, two saws with a safe lane, Scrubber Bubbles launching Risen | the Shredder's pull, Oozing Bile, the Grund champion's interrupts; health 15,000,000 (6:58) |
-| Robomination | 3 | Crush, laser, belch, the arms every 45 s, the maze at 75 and 50 % (designed); health 6,000,000 and the arms and Eye at the same ratio (5:35) | the compactor rows and columns of the maze |
+| Swabbie Ski'Li | 3 | the walk (legs), add waves at 11/45/66 %, two saws with a safe lane, Scrubber Bubbles launching Risen | the Shredder's pull, Oozing Bile, the Grund champion's interrupts; the simulator killed him at 15,000,000 health (6:58) |
+| Robomination | 3 | Crush, laser, belch, the arms every 45 s, the maze at 75 and 50 % (designed); the simulator killed it at 6,000,000 health, the arms and Eye at the same ratio (5:35) | the compactor rows and columns of the maze |
 | Redmoon Engineers | 3 | platforms, cores, Engine Heat, Rev Up, Rocket Jump, the Supercharger; health 10,000,000 each (6:03) | Electroshock's swap, the fire orb, Ion Clash, Insulation, the cores' spells |
 | Mordechai Redmoon | 3 | the four airlocks, anchors, junk, the void, the orb discharge, the 4-minute clock; health set by the simulator (5,000,000; 5:55, no deaths) | Decompression's pull, orb link/fixation, Shocking Attraction |
-| Star-Eater the Voracious | 3 | Chaos Orbs, the Supernova with the Astral Shield and Shards, the wipe, the 18 s interrupt; health 11,000,000 (7:47) | Tether Bombs, jetpacks, the Oxygen meter, the ink pools' growth |
-| Navigation Core (Starmap) | 3 | the simulation's start, asteroids and World Enders, Deep Impact, the sun killing planets; health 8,000,000 (6:36) | orbits, resurrections, wormholes, the black hole, Solar Winds stacks |
-| Laveka | 3 | barriers with 25 Apparitions, adds, Soul Eater, Expulsion, Essence Void; health 7,000,000 (5:35) | the two realms, Echoes of the Afterlife, the orbs' orbits, the Shade (hard mode) |
+| Star-Eater the Voracious | 3 | Chaos Orbs, the Supernova with the Astral Shield and Shards, the wipe, the 18 s interrupt; the simulator killed him at 11,000,000 health (7:47) | Tether Bombs, jetpacks, the Oxygen meter, the ink pools' growth |
+| Navigation Core (Starmap) | 3 | the simulation's start, asteroids and World Enders, Deep Impact, the sun killing planets; the simulator killed it at 8,000,000 health (6:36) | orbits, resurrections, wormholes, the black hole, Solar Winds stacks |
+| Laveka | 3 | barriers with 25 Apparitions, adds, Soul Eater, Expulsion, Essence Void; the simulator killed her at 7,000,000 health (5:35) | the two realms, Echoes of the Afterlife, the orbs' orbits, the Shade (hard mode) |
 | Minibosses (15), trash (22 kits, 15 packs) | 1 | kits on timers, tuning, kill credit | the bespoke mechanics, places from a capture |
 
 **Chosen values** are in `docs/design/designed-values.md` ("Redmoon Terror (raid, Levels 1-3)").

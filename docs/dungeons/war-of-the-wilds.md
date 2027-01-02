@@ -479,7 +479,7 @@ Skeech army grows with captured totems (reference, [AW]).
 - **Control points are Energy Nodes** (Creature2 25429 / 52464, TargetGroup 2727) activated with Building Skeech Totem (31568: 3 s cast, 3 s channel; veteran 54657:
   9 s cast); a Moodie Totem (26292) is activated with the same spell; a Skeech Totem (26291) has none. Capture Control Point (43691) and the guards' check-in
   spells (43714, 43716) are server signals (RavelSignal, Spell4 effect 81, whose handlers the retail server held).
-- **Promotions** cost points: Promote to a tier-2 unit (31725-31727) a RavelSignal of -5, to a tier-3 unit (31728-31733, 31785-31790) -10. The huts
+- **Promotions** cost points: Promote to a tier-2 unit (31725-31727) a RavelSignal of -5, to a tier-3 unit (31728-31733) -10; the shrine bars' buttons (31785-31790) send 1 or 2 and cost nothing. The huts
   (Creature2 26704-26706) and the shrine action bars (Spell4 31782-31784, ActionBarSet 246-248) are how a player chose.
 - **Request Assistance** (player: Spell4 31967, 6 s cast, cooldown 45 s, sets a Portable Teleporter Pad, 26482, down; AI: 32069, 5 s) and Assist Ally (31962,
   1.5 s cast) are the "T" of [TTH]; "(Optional) Assist Your Ally!" (event 165) is its 25 s objective.
@@ -493,10 +493,10 @@ Built to **Level 2** (`docs/research/2026-10-13-war-of-the-wilds.md`; client tes
 
 | Part | Level | What stops it there |
 |---|---|---|
-| Entry (`!instance enter 1393`, Sim Core 52541 in Whitevale), the way in at WorldLocation2 20275, no lockout, the exits | 1 | the start is an anchor east of the cavern (guess) |
-| The intro "The Short Straw" (events 170 / 171): ten objectives in order, the professor, the rootbrutes, the first totem, the retake, the warrior, the commander, the 41 s briefing | 2 | the places are the objectives' anchors (derived); no briefing speech, a second professor appears outside |
-| The war: 13 control points with guards, capture, recapture, the Skeech and Moodie armies and their fight, the army level, the HUD (the client's own LuaEvents) | 2 | the 13 places, the army numbers and the level's rules are guesses (#313, #314) |
-| Promotions at the three huts, the shrine lines (Battle, Magic, Hunt), their upgrades 1 and 2 | 2 | the Promote spells are not on a bar; huts stand in for them (#314, #317) |
+| Entry (`!instance enter 1393`, Sim Core 52541 in Whitevale), the way in at WorldLocation2 38048, no lockout, the exits | 1 | the start is the middle of a line of five places in the cavern (guess) |
+| The intro "The Short Straw" (events 170 / 171): ten objectives in the order of their texts, the professor, the rootbrutes, the first totem, out of the cave, the retake, the warrior, the commander, the 41 s briefing | 2 | the places are the objectives' anchors (derived); the lines are ours, a second professor appears outside |
+| The war: 13 control points with guards, capture, recapture, the Skeech and Moodie armies and their fight, the army level, the HUD (the client's own LuaEvents) | 2 | the order of the 13 control points, the army numbers and the level's rules are guesses (#313, #314) |
+| Promotions at the three huts, the shrine lines (Battle, Magic, Hunt), their upgrades 1 and 2 | 2 | an upgrade is picked on the shrine's own bar; the huts' Promote spells are not on a bar, the hut promotes by itself (#314, #317) |
 | The five champions (ten classes, two skins): kits, healing, roaming, Request Assistance, respawn | 2 | the heals and the roaming are scripted guesses; several class spells are not built (#315) |
 | The three shrine bosses, the Chieftain (Dark Energy by level), the Giant Totems and the Queen | 2 | boss mechanics beyond the ability lists (#316) |
 | The strategy objectives (events 175 / 176), Request Assistance (165), the medals (5228-5230) | 2 | the order and timing are a union of two sources; the carriers are a guess (#314) |
@@ -509,7 +509,8 @@ telegraph and Strain Overgrowth's follow (#316).
 
 ## Open questions
 
-1. Totem positions and lane geometry: the 13 control points are laid along a route we drew between the derived anchors; the terrain is not extracted (#313).
+1. Totem order and lane geometry: twelve of the 13 control points stand at the retail totems' places (archived Jabbithole pages), the first at the intro's retake point; which of them
+   retail counted first, which started with the Moodies and the lanes between them are ours (#313).
 2. Champion AI (ability rotations of class kits): the archived ability lists give the spells, the cadences and the roaming are ours (#315).
 3. The Moodie Shaman's scaling per totem: settled by Spell4 31711's prerequisites (the army level, not the count of totems); what raises the level is ours (#314).
 4. The two sources for the medals and the strategy objectives' timing disagree ([AW] against [OC]); both are written down in the data and the designed values.

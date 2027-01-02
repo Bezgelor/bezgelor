@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Combat.HeldFacingTest do
   @moduledoc """
-  A creature that cannot act does not turn. Its viewers' clients keep turning it to the unit it was
+  A creature that cannot act does not turn. One stunned from behind by the hit that opens the fight turns to the
+  player when it is free (GitHub #1502). Its viewers' clients keep turning it to the unit it was
   told to face (SetRotationFaceUnit), so under a crowd control that stops it acting (a stun, a
   knockdown, a Moment of Opportunity) it is sent the facing it has (SetRotation), and it is told to
   face its target again when the crowd control ends (`CreatureCombat`, `freeze_facing/3`). A unit
@@ -12,6 +13,7 @@ defmodule BezgelorWorld.Combat.HeldFacingTest do
 
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.PlayerAuras
 
   # Kick: a knockdown.
   @kick 38017
@@ -69,6 +71,48 @@ defmodule BezgelorWorld.Combat.HeldFacingTest do
     eventually(fn -> {:face_unit, player} in turns(collect(200, 1), creature) end, 3_000, "it did not face its target again")
     refute Map.has_key?(creature(ctx.zone, creature), :cc_facing)
     assert_consistent(ctx.zone)
+  end
+
+  # A hit that stuns for 4 s at 5 m, no cast time (Spell4 5854). (A stun without damage starts no fight.)
+  @stun {:spell4, 5_854}
+  # Stealth (Spell4 46073).
+  @stealth {:spell4, 46_073}
+
+  # The player opens the fight from behind a creature that has not seen anybody (`passive`: it starts no fight itself).
+  for {name, opener, stealth?} <- [
+        {"a stun", @stun, false},
+        {"a knockdown", @kick, false},
+        {"a stun out of stealth", @stun, true}
+      ] do
+    @opener opener
+    @from_stealth stealth?
+    test "#{name} from behind does not turn a creature round: it faces the player once it is free", ctx do
+      player = enter_player(ctx.zone, 1, position: @pos, yaw: 0.0, health: 1_000_000)
+      creature = spawn_creature(ctx.world_id, ahead(@pos, 0.0, 3.0), health: 100_000)
+      :ok = Instance.update_creature(ctx.zone, creature, &Map.put(&1, :script_flags, %{passive: true}))
+      view(creature, zone_state(ctx.zone).player_info[player].connection)
+
+      if @from_stealth do
+        cast(ctx.zone, player, @stealth)
+        stealthed? = fn -> PlayerAuras.stealthed?(zone_state(ctx.zone).player_info[player]) end
+        eventually(stealthed?, 3_000, "the player is not in stealth")
+      end
+
+      flush_sent()
+      cast(ctx.zone, player, @opener, creature, 2)
+      eventually(fn -> held?(ctx.zone, creature) end, 3_000, "the opener did not hold the creature")
+
+      # Several ticks under it: whatever it is sent keeps the heading it was made with (yaw 0, away from the player).
+      held = turns(collect(1_200, 1), creature)
+      assert Enum.all?(held, fn turn -> match?({:set_rotation, yaw} when abs(yaw) < 0.01, turn) end), inspect(held)
+      assert held?(ctx.zone, creature)
+      assert creature(ctx.zone, creature).ai.state == :combat
+
+      eventually(fn -> not held?(ctx.zone, creature) end, 9_000, "the crowd control did not end")
+      faces? = fn -> {:face_unit, player} in turns(collect(200, 1), creature) end
+      eventually(faces?, 3_000, "it did not turn to the player")
+      assert_consistent(ctx.zone)
+    end
   end
 
   # Wrathbone (2026-12-10): a chase begun the moment his channel broke went on, in place, through his Moment of Opportunity.

@@ -707,10 +707,13 @@
      "match": "@extra_credit_units",
      "ids": [
       12905,
-      33624
+      14006,
+      14554,
+      33624,
+      48398
      ],
      "issue": "bez-6t8",
-     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): a use of the totem 33624 counts for the demonstration 12905 of A Meeting in Darkness 5925 (reports 1476, 1804, 1833), beside the approach rule that already counts coming up to Laveka. Switch laveka_totem_stand_in."
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): a use of the totem 33624 counts for the demonstration 12905 of A Meeting in Darkness 5925 (reports 1476, 1804, 1833), beside the approach rule that already counts coming up to Laveka. Switch laveka_totem_stand_in. Read from a recording of the retail quest (same page, The wrecks of Edge of Twilight): a kill of the Hungry Cinderskin Slitherer 48398 counts for 14554 (Edge of Twilight 8051, the Exiles; GitHub #3883); derived for 14006, the same step of the Dominion (7661), which no recording shows."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
@@ -946,6 +949,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
+     "match": "@designed_cast_after",
+     "ids": [7977],
+     "issue": "#1385",
+     "reason": "Designed (docs/design/designed-values.md, Coming Down Hard 5390): the rocket launcher 44248 of \"Launch Rockets\" 7977 is on the tracker once \"Access the Watchtowers\" 8079 is done. That step is optional, so the quest's own order does not hold the launcher back."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@revealing",
      "ids": [
       7306,
@@ -1010,10 +1020,21 @@
      "match": "@anywhere",
      "ids": [
       28343,
-      38040
+      38040,
+      56427,
+      60935
      ],
      "issue": "#3742",
-     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679)."
+     "reason": "The Covert-A-Tron Detection Device may be used with nothing near: in a recording it then says so (text 406772), which its spell's Proxy rows 43713 and 43720 decide. The vind's Dig (38040, Sylvan Test of Spirit 7023, #3918) goes off anywhere: the last of its rows is for a dig beyond 5 m of all three Dig Spots (prerequisite 12679). Focused Totality of Willpower (9063, 9122; #4073) is aimed and used without a target in the recording."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@hints",
+     "ids": [
+      47427
+     ],
+     "issue": "#1227",
+     "reason": "The Bomb Beacon (47427) searches within 15 m, but the objective marker covers a radius of 187 m. A scan that finds nothing directs the player towards the middle. This hint can go when the marker shows where the device works."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
@@ -1073,6 +1094,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@psionic_dynamos",
+     "ids": [60192, 60193],
+     "issue": "#4073",
+     "reason": "The Psionic Portal Dynamos of Psychic Rescue in Progress (9063, 9122) stay beside the couch after their use, as in the recording. No table tells which used units stay."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@delivery_uniforms",
      "ids": [
       67652,
@@ -1086,10 +1114,12 @@
      "match": "@power_suits",
      "ids": [
       70902,
-      72523
+      72523,
+      70436,
+      70437
      ],
      "issue": "#3059",
-     "reason": "Designed: the power suits of Snowblower Stoppage stay usable until the quest's steps are done, since the jumpstarts are a button on the suit's bar and the quest has a step of its own for putting it on again. The rule that would cover the uniforms of Dicey Deliveries would cover these too."
+     "reason": "Designed: the power suits of Snowblower Stoppage, and the suit and charger of Anti-Primal Antics (10014, #3872), stay usable until the quest's steps are done, since the quest's work is done in the suit, which can come off (Snowblower Stoppage has a step of its own for putting it on again). The rule that would cover the uniforms of Dicey Deliveries would cover these too."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
@@ -1270,6 +1300,16 @@
      ],
      "issue": "#3349",
      "reason": "A unit offered only while the player is not under a spell gives that spell when used. Left out: the tag of the Poisoned Farmers of 4745, which nothing here takes off as the farmer arrives, so the next farmer would not be offered while the player has it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@abduction_beam_sets",
+     "ids": [
+      642,
+      2259
+     ],
+     "issue": "#3162",
+     "reason": "The action sets of the two beams that hold a captive in the air, the Ikthian 26137 (Abduction Junction 5833) and the Exile one 47714 (Stasis, Interrupted): the beam leaves with the last captive it holds. Their other columns are those of any unseen unit, so the look is what tells them."
     }
    ],
    "next_experiment": "Client test Q1 (does 'Investigate ship wreckage' complete where the client shows it?) and find the client's activation trigger for data-0 rows.",
@@ -1397,6 +1437,15 @@
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
    "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
+     "match": "@tallies",
+     "ids": [
+      17804
+     ],
+     "issue": "#2583",
+     "reason": "Derived (docs/design/designed-values.md, Quests): the hidden checklist 17804 of Defense Breach 4753 names no units; the Groundswell Drill 20414 stands in its end state while a bit of it is set (prerequisite 26534), after it has played its way out on the same bit of 6596 (26533)."
+    },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/info.ex",
      "match": "def undriven?(%{id: 14_311})",
@@ -1646,6 +1695,13 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(33_699)",
+     "ids": [33699],
+     "issue": "#1438",
+     "reason": "The Cargo Lifter of Swapping Troubles (7003) stays in view, empty, once the eggs are picked up, as a recording of the quest shows."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "@kept_when_used",
      "ids": [
       24931,
@@ -1662,6 +1718,22 @@
      ],
      "issue": "#1479",
      "reason": "The two consoles of Terminated! (5696), the two panels of Symptoms May Include (7754, #3344), the four units of Closing the Circuit (4825, #3602) and the pieces of the circuit of The Sunken Temple (6794) stay in view once used, as the recording of each quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "kept_when_used?(46_632)",
+     "ids": [
+      46632
+     ],
+     "issue": "#1479",
+     "reason": "Arvine Moonleaf's grave marker (In Memory 8813) stays in view once used: the flowers the client shows after the step (46635, prerequisite 18875) lie at it."
+     },
+     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@reading_steps",
+     "ids": [16373, 16557],
+     "issue": "#3173",
+     "reason": "\"Activate the Progress Panel\" of Synthesis (8996) and Containing the Destruction (9005): a reading counts only while no reading is ahead of the reagents (index 4 of the quest). A Catalyzer offers its number pad only for the matching pair of counts (prerequisites 23224 and 23225), so readings further ahead would lock both steps. Derived from the client's tables."
     }
    ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
@@ -2457,6 +2529,15 @@
    "special_cases": [
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@covers",
+     "ids": [
+      13184
+     ],
+     "issue": "#1405",
+     "reason": "Derived (docs/design/designed-values.md, Quests): 'Recover the Lopp remains from beneath Sandstone' 13184 of Rocks Fall, Everyone Dies 7143 has the Sandstone 34714 and two Dead Lopps in its TargetGroup 8898. The lopps' activation reads 'Recovering Lopp Body', so the lopp gives the remains and the stone does not."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
      "match": "@looted_objectives",
      "ids": [
       21444,
@@ -2993,7 +3074,12 @@
    {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/uncounted_steps.ex",
     "match": "@placed_worlds",
-    "reason": "World ids (Arcterra 3335), not objective ids: the worlds that hold only what we placed, where a quest whose units do not stand is not handed out"
+    "reason": "World ids (Arcterra 3335, the Techno-Core 1982), not objective ids: the worlds that hold only what we placed, where a quest whose units do not stand is not handed out"
+   },
+   {
+    "where": "apps/bezgelor_world/lib/bezgelor_world/quest/uncounted_steps.ex",
+    "match": "@asked_of_all_worlds",
+    "reason": "quests, not objectives (Journey into OMNICore-1 9716, 9729), that are not handed out while the people they name stand in no world; no objective rule"
    },
    {
     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/task_hand_in.ex",

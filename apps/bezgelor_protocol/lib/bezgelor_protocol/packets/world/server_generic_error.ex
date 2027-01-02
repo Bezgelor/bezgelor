@@ -3,7 +3,8 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
   ServerGenericError (0x0106): a GenericError code the client shows as an
   error message (NexusForever `Player.SendGenericError`). `error` 8 bits.
 
-  Codes (NexusForever `GenericError`) used so far:
+  Codes (NexusForever `GenericError`) used so far (the client has words for them in `FUN_1403cc530`):
+  `params/0` (0x01), `vendor_not_enough_to_fill_quantity/0` (0x13), `faction_at_max/0` (0x79) for a conversion,
   `instance_transfer_pending/0` (0x7F), `instance_invalid_destination/0` (0x80),
   for purchases `vendor_failed_pre_req/0` (0x0F), for sales `vendor_i_wont_buy_that/0` (0x17),
   for taxis `vendor_too_far/0` (0x11), `vendor_not_enough_cash/0` (0x14),
@@ -31,6 +32,15 @@ defmodule BezgelorProtocol.Packets.World.ServerGenericError do
 
   @doc "GenericError.VendorFailedPreReq: a purchase requirement is unmet."
   def vendor_failed_pre_req, do: 0x0F
+
+  @doc "GenericError.Params: \"Invalid Parameters\"."
+  def params, do: 0x01
+
+  @doc "GenericError.VendorNotEnoughToFillQuantity: \"Not enough to fill quantity\"."
+  def vendor_not_enough_to_fill_quantity, do: 0x13
+
+  @doc "GenericError.FactionAtMax: \"You have already maxed out this reputation\"."
+  def faction_at_max, do: 0x79
 
   @doc "GenericError.VendorTooFar."
   def vendor_too_far, do: 0x11

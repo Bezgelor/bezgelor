@@ -40,10 +40,11 @@ defmodule BezgelorWorld.Vendor do
 
   alias BezgelorWorld.Account.Items
   alias BezgelorWorld.Crafting.Materials
-  alias BezgelorWorld.{Durability, Inventory, LiveEvents, SupplySatchel}
+  alias BezgelorWorld.{Durability, Inventory, LiveEvents, Runecrafting, SupplySatchel}
   alias BezgelorWorld.Marketplace.Rules
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Vendor.PathGoods
+  alias BezgelorWorld.Vendor.Groups
 
   require Logger
 
@@ -369,7 +370,8 @@ defmodule BezgelorWorld.Vendor do
   issue 1264). An empty list gives `:error` and so an empty shop.
 
   The page names no categories, so the items carry category 0 and no tabs are sent: the client files
-  an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). Index = position on
+  an item whose group it does not know under "General" (`Vendor:ArrangeGroups`). The two shops of over
+  a thousand items get groups of ours (`Vendor.Groups`, GitHub #2634). Index = position on
   the page, 1-based. Price multipliers are 1.0 as for the captured vendor; prices are the client's
   (`buy_price/1`), not the archived ones. Only a good the client gives no buy price, and the page a price in
   another currency or in items (`retail_costs`), carries that as `:costs`: it is what this vendor sells it for.
@@ -404,7 +406,8 @@ defmodule BezgelorWorld.Vendor do
             put_costs(entry, item)
           end)
 
-        {:ok, %{shop(entries) | categories: Enum.map(groups, fn {id, i} -> %{index: i, localised_text_id: id} end)}}
+        categories = Enum.map(groups, fn {id, i} -> %{index: i, localised_text_id: id} end)
+        {:ok, Groups.arrange(%{shop(entries) | categories: categories}, creature_id)}
 
       _ ->
         :error
@@ -744,20 +747,28 @@ defmodule BezgelorWorld.Vendor do
         currencies: buyback_currency(currency),
         durability: item.stored.durability,
         # The state the item comes back with; NexusForever's buyback list holds the sold Item itself.
+        # Its runes and its number as a mail keeps them.
         stored:
-          Map.take(item.stored, [
+          item.stored
+          |> Map.take([
             :durability,
             :bound,
             :max_durability,
             :charges,
-            :random_seed,
             :enchant_id,
             :gem_ids,
             :circuit,
-            :runes,
             :imbuement_progress
             | ScaledItems.fields()
-          ]),
+          ])
+          |> Map.put(:random_seed, Inventory.kept_number(item))
+          |> Map.put(
+            :runes,
+            Runecrafting.kept_runes(
+              Map.merge(ScaledItems.carry(item.stored), %{id: item.id, item_id: item.item_id}),
+              Map.get(item.stored, :runes)
+            )
+          ),
         sold_at: System.monotonic_time(:millisecond)
       }
 

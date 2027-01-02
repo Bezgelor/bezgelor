@@ -188,6 +188,17 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       assert adv()["votes"]["13"]["caps"] == %{"rumbling" => 25, "seaview" => 15}
     end
 
+    test "a point behind the caravan lies on the road it has come, and not before the place it left" do
+      {a, b} = {"thirsty_creek", "greenleaf_ridge"}
+      flat = fn {ax, _, az}, {bx, _, bz} -> :math.sqrt(:math.pow(ax - bx, 2) + :math.pow(az - bz, 2)) end
+      start = Route.along(adv(), a, b, 0.0)
+      half = Route.along(adv(), a, b, 0.5)
+      back = Route.behind(adv(), a, b, 0.5, 40.0)
+      assert_in_delta flat.(half, back), 40.0, 0.01
+      assert flat.(start, back) < flat.(start, half)
+      assert Route.behind(adv(), a, b, 0.0, 40.0) == start
+    end
+
     test "the ship and teleporter legs name their events and volumes; the walk time follows the distance and the caravan's speed" do
       for {key, leg} <- adv()["legs"] do
         [a, b] = String.split(key, ">")
@@ -326,6 +337,13 @@ defmodule BezgelorWorld.Script.MalgraveTest do
         mine = Enum.filter(spawns, &(&1.phase >= low and &1.phase < low + 100))
         assert mine != [], "event #{id} variant #{vi}"
 
+        for step <- v["chain"], o <- step, ability = defn.abilities[o] do
+          have = Enum.count(mine, &(&1.creature_id in ability.creatures))
+
+          assert have >= defn.counts[o],
+                 "event #{id} variant #{vi} objective #{o}: needs #{defn.counts[o]}, spawns #{have} its ability counts on"
+        end
+
         for step <- v["chain"], o <- step, c = defn.credit[o], c != nil do
           needed = Map.get(defn.counts, o) || Enum.find_value(template.objectives, &if(&1.id == o, do: &1.count))
           needed = max(needed || 1, 1)
@@ -340,6 +358,17 @@ defmodule BezgelorWorld.Script.MalgraveTest do
                  "event #{id} variant #{vi} objective #{o}: needs #{needed}, spawns #{have} of #{inspect(ids)}"
         end
       end
+    end
+
+    # Clunk's Scrap-O-Teria: the client offers a use of the turret crates and the mines, none of a Freebot.
+    test "objective 47 asks for no more than the crates and mines that stand there" do
+      defn = Definitions.get(40)
+      assert Enum.sort(defn.credit[47].activate) == [19_863, 19_864]
+
+      usable =
+        doc() |> Instances.spawns(:normal) |> Enum.count(&(&1.creature_id in [19_863, 19_864]))
+
+      assert defn.counts[47] <= usable
     end
 
     test "each event is won on the pure event engine by crediting its objectives in chain order (every variant)" do
@@ -398,8 +427,16 @@ defmodule BezgelorWorld.Script.MalgraveTest do
       obj = e.objectives[o]
       n = PublicEvent.required(obj)
       c = defn.credit[o]
+      ability = defn.abilities[o]
 
       cond do
+        ability != nil ->
+          credit_n(e, n, fn e, k ->
+            creature = Enum.at(ability.creatures, rem(k, length(ability.creatures)))
+            units = [{10_000 + k, creature}]
+            elem(PublicEvent.ability_cast(e, 1, ability.spell4_id, [creature], 30, units), 0)
+          end)
+
         o in defn.enter ->
           elem(PublicEvent.tick(e, 20, %{o => 1}), 0)
 

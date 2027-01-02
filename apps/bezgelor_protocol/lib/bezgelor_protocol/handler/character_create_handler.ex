@@ -13,7 +13,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   ## Validation
 
-  - Name format (3-29 characters, alphanumeric + spaces)
+  - Name format (3-30 characters, alphanumeric + spaces; the space counts)
   - Name availability (case-insensitive)
   - Valid character creation template
   - Character slots: the account's slots as the client counts them (the base 2 plus the
@@ -29,7 +29,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
   }
 
   alias BezgelorProtocol.{PacketReader, PacketWriter}
-  alias BezgelorData.Store
+  alias BezgelorData.{RandomStats, Store}
   alias BezgelorDb.{Characters, Inventory}
   alias BezgelorCore.Zone
   alias BezgelorProtocol.{CreationStart, Customization}
@@ -47,6 +47,10 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
   @max_bone_count 200
   @max_bone_value 10.0
   @min_bone_value -10.0
+
+  # Starting items left out: the Veteran's Utility Crate of the Level 50 rows. No client table says what it holds and
+  # the server has no contents for it, so it would never open.
+  @no_contents [91_208]
 
   @impl true
   def handle(payload, state) do
@@ -332,8 +336,10 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
     item_keys
     |> Enum.map(fn key -> get_item_id(creation_entry, key) end)
-    |> Enum.filter(&(&1 > 0))
-    |> Enum.reduce(MapSet.new(), fn item_id, used -> add_equipped_item(character_id, item_id, used) end)
+    |> Enum.filter(&(&1 > 0 and &1 not in @no_contents))
+    |> Enum.reduce(MapSet.new(), fn item_id, used ->
+      add_starting_item(character_id, item_id, used)
+    end)
   end
 
   # Generate the key for itemId fields (itemId0, itemId01, itemId02, etc.)
@@ -347,8 +353,10 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
   # Equip a starting item at the first free EquippedItem index its ItemSlot
   # allows (NexusForever Inventory(owner, CharacterCreationEntry) -> ItemCreate
-  # -> Bag.GetFirstAvailableBagIndex(ItemSlot)). Returns the used indexes.
-  defp add_equipped_item(character_id, item_id, used) do
+  # -> Bag.GetFirstAvailableBagIndex(ItemSlot)); one that fits none goes to the
+  # bags, as in NexusForever (the Veteran rows' Protostar's Revolutionary
+  # Rucksack 1). Returns the used indexes.
+  defp add_starting_item(character_id, item_id, used) do
     index =
       (Store.get_item_slot(item_id) || 0)
       |> BezgelorProtocol.EquippedSlot.indexes()
@@ -361,15 +369,16 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
       end
 
     if index do
-      attrs = %{
-        character_id: character_id,
-        item_id: item_id,
-        container_type: :equipped,
-        bag_index: 0,
-        slot: index,
-        quantity: 1,
-        max_stack: max_stack
-      }
+      attrs =
+        Map.merge(RandomStats.new_item(item_id), %{
+          character_id: character_id,
+          item_id: item_id,
+          container_type: :equipped,
+          bag_index: 0,
+          slot: index,
+          quantity: 1,
+          max_stack: max_stack
+        })
 
       case BezgelorDb.Repo.insert(
              BezgelorDb.Schema.InventoryItem.changeset(%BezgelorDb.Schema.InventoryItem{}, attrs)
@@ -383,9 +392,14 @@ defmodule BezgelorProtocol.Handler.CharacterCreateHandler do
 
       MapSet.put(used, index)
     else
-      # NexusForever puts non-equippable creation items in the Inventory; the
-      # creation table only lists gear, so this doesn't happen in practice.
-      Logger.debug("Starting item #{item_id} is not equippable, skipping")
+      case Inventory.add_item(character_id, item_id, 1, %{max_stack: max_stack}) do
+        {:ok, _items} ->
+          Logger.debug("Added starting item #{item_id} to the bags")
+
+        {:error, reason} ->
+          Logger.warning("Failed to add starting item #{item_id} to the bags: #{inspect(reason)}")
+      end
+
       used
     end
   end

@@ -7,6 +7,7 @@ defmodule BezgelorData.CreatureRespawns do
 
   The delay of the Freebot Miner 59261 is chosen too, between two looks of a recording, and that of the Loftite
   Crystal 28229, above the 85 s after which a recording still shows one gone.
+  That of the Defiled Protector 41884 is chosen (quest 8604).
   """
 
   @file_name "creature_respawns.json"

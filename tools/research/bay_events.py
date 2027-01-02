@@ -274,12 +274,14 @@ def event_definitions():
     out = []
     out.append({
         'id': 673, 'name': 'Levian Bay Adventure (Bay of Betrayal)', 'start': {'kind': 'script'}, 'scope': 'instance', 'cooldown_ms': 0, 'idle_reset_ms': 3_600_000,
-        'medal': 'points', 'thresholds': [1000, 2000, 3000], 'bonus': list(MEDALS), 'hold_unless_failed': list(MEDALS), 'may_fail': list(MEDALS),
+        'medal': 'points', 'thresholds': [1000, 2000, 3000], 'bonus': list(MEDALS), 'hold_unless_failed': list(MEDALS), 'may_fail': list(MEDALS) + [4360, 4361, 4629],
+        'abilities': {'4358': {'spell4_id': 76094, 'creatures': []}},
         'points': {str(m): 1000 for m in MEDALS}, 'counts': {'4358': 1, '4713': 1, '4714': 1, '4715': 1, '4359': 1, '4360': 5, '4361': 5, '4629': 1, '4638': 1, '4689': 1, '5188': 1},
         'locations': {'4652': SIGMA_CONFRONT_WL}, 'no_complete': [4358, 4713, 4714, 4715], 'provenance': 'guess',
         'basis': BASIS + ('The adventure\'s own event: "Survive the Trials" (4358) with the three trials (4713 / 4714 / 4715), the race against the rival teams (4629 "Quickly Engage Your Competition", 45 s; 4360 and 4361 "Kill Your Competition"; 4638 "Stop your Competitors", 240 s), '
                            'Calidor (4652 confront, 4689 the 38 s meeting, 4359 the kill), the rookie challenge (5188, not built) and three unnamed initial Script objectives 5243-5245 (derived: flags 0x2000205, no text) taken for the bronze, silver and gold medal (guess, as the other adventures\' carriers): '
-                           'bronze holds for completion, silver unless the group wiped or no rival team could be killed, gold unless the group wiped or a rival team moved on unengaged; each worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed)')})
+                           'bronze holds for completion, silver unless the group wiped or no rival team could be killed, gold unless the group wiped or a rival team moved on unengaged; each worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed).'
+                           ' Technopathy (Spell4 76094) stands on the tracker beside 4358 for the whole run (`abilities`; it credits nothing itself). A team that is not engaged in its 45 s (4629) or not killed (4360, 4361) is missed and does not lose the run (`may_fail`): the client offers the teleporter only once none of 4360, 4361 and 4638 is active, so they end without a kill too (derived, prerequisite 36881)')})
     ev = {672: ('The Truth Will Set You Free (Bay of Betrayal)', 'The Truth Will Set You Free', e672()), 674: ('Trial of Will (Bay of Betrayal)', 'Trial of Will', e674()), 675: ('Trial of Cunning (Bay of Betrayal)', 'Trial of Cunning', e675()),
           676: ('Trial of Endurance (Bay of Betrayal)', 'Trial of Endurance', e676()), 695: ('Charging Station (Bay of Betrayal)', 'Charging Station', e695())}
     for eid, (name, _short, d) in ev.items():

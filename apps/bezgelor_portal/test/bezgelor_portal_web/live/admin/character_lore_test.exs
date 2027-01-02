@@ -172,6 +172,23 @@ defmodule BezgelorPortalWeb.Admin.CharacterLoreTest do
     end
   end
 
+  describe "challenges in the zone completion" do
+    test "a completed challenge counts towards its zone, one only unlocked or failed does not", %{
+      conn: conn
+    } do
+      character = character()
+
+      {:ok, _} =
+        BezgelorDb.Challenges.upsert(character.id, 105, %{completion_count: 4, best_tier: 1})
+
+      {:ok, _} = BezgelorDb.Challenges.upsert(character.id, 103, %{failure_count: 2})
+
+      {view, html} = open(conn, character, "Zones")
+      assert has_element?(view, "#zone-1-1", "1/3")
+      refute html =~ "not tracked yet"
+    end
+  end
+
   describe "tutorials" do
     test "send a zone tutorial, see it sent, reset it", %{conn: conn, admin: admin} do
       character = character()

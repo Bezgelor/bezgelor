@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
       of `looted?/1` the unit drops the virtual item instead, as a pinata the player loots, and
       the loot is the progress (`BezgelorWorld.Zone.Loot.virtual_dropped/4`).
+      A unit that only covers what is collected (`covers?/2`) counts for nothing itself.
     * **Unknown10 (10)**, data a TargetGroup of activatable objects ("Overload
       the Dominion Cannons", TargetGroup 1322 = Dominion Cannon 11251, which
       has an activate spell): progresses on activation. With `data` 0 the
@@ -111,6 +112,21 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @spec looted?(map()) :: boolean()
   def looted?(%{id: id}), do: MapSet.member?(@looted_objectives, id)
   def looted?(_objective), do: false
+
+  # VirtualCollect objective => the unit of its TargetGroup that covers what is collected. "Recover
+  # $(vitem=314) from beneath $m(creature=34714)" (Rocks Fall, Everyone Dies 7143): the remains come from
+  # the Dead Lopps of the same group, whose activation reads "Recovering Lopp Body", and destroying the
+  # Sandstone uncovers one (`BezgelorWorld.Scripts.LoppsBeneathSandstones`). Of the client's VirtualCollect
+  # objectives whose group holds both units to fight and collectables, the only one that says "from beneath".
+  @covers %{13_184 => 34_714}
+
+  @doc """
+  Does the unit `creature_id` only cover what `objective` collects? Its kill then does not count: what
+  it uncovers does.
+  """
+  @spec covers?(map(), non_neg_integer()) :: boolean()
+  def covers?(objective, creature_id),
+    do: Map.get(@covers, Map.get(objective, :id)) == creature_id
 
   @doc """
   Is the creature used by pressing F with no activate spell (Creature2
@@ -306,7 +322,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     * the Primal Air Anomaly 59392 of "Heartbreaker" (7770, 18078), as another shows
       (https://www.youtube.com/watch?v=8EfoXXA_Xxg&t=584, 9:59).
 
-  A step that a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is left to it. The unit is one a
+  A step that a script does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is left to it: that of
+  "Heartbreaker" is `BezgelorWorld.Scripts.Heartbreaker`'s, so its anomaly is not in the list. The unit is one a
   player passes through (`pass_through_unit?/1`), where its model hangs (`BezgelorWorld.Zone.PassThrough.body_trigger/1`).
   A touch breaks it for everybody, with the step open or not (`BezgelorWorld.Zone.PassThrough.breaks?/1`), and its kill
   counts nothing. docs/design/designed-values.md, Quests.
@@ -507,9 +524,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Whether `creature_id` is a unit of the step's TargetGroup that is fought with the step though its own death does not
-  count for it: Beastlord Renkel's pets (`@sole_kill_units`) and Purifier Mark I (`@last_kill_only`). `matches?/3` is
-  false for their kill, so `BezgelorWorld.Faction.kill_target?/1`, which reads the steps for the units a player fights,
-  asks this too.
+  count for it: Beastlord Renkel's pets (`@sole_kill_units`), Purifier Mark I (`@last_kill_only`) and the Sandstone
+  that covers what is collected (`covers?/2`). `matches?/3` is false for their kill, so
+  `BezgelorWorld.Faction.kill_target?/1`, which reads the steps for the units a player fights, asks this too.
   """
   @spec fought_without_credit?(map(), non_neg_integer(), [non_neg_integer()] | MapSet.t()) :: boolean()
   def fought_without_credit?(%{id: id} = objective, creature_id, groups)
@@ -518,7 +535,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     creature_id != credited and Enum.any?([objective.data, objective.target_group], &(&1 in groups))
   end
 
-  def fought_without_credit?(_objective, _creature_id, _groups), do: false
+  def fought_without_credit?(objective, creature_id, _groups), do: covers?(objective, creature_id)
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -903,6 +920,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     event_success_objectives()
     prime_event_success_objectives()
     BezgelorWorld.Quest.ContentSteps.veteran_adventure_steps()
+    BezgelorWorld.Quest.ContentSteps.sim_core_steps()
     emote_ids(%{id: 0})
     talk_units()
     use_steps()
@@ -1460,7 +1478,23 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # ones (14624) has the Dominion's group too; the Exiles' own are the rows described "Circuit C/D/F False - Q8096".
     14_622 => Enum.map([50_601, 50_603, 50_604, 50_605, 50_606, 50_607], &{[:activate], &1}),
     13_965 => Enum.map([39_974, 39_975, 39_976, 39_977, 39_978], &{[:activate], &1}),
-    14_624 => Enum.map([50_608, 50_609, 50_610, 50_695, 50_696, 50_697], &{[:activate], &1})
+    14_624 => Enum.map([50_608, 50_609, 50_610, 50_695, 50_696, 50_697], &{[:activate], &1}),
+    # "Attempt to rescue injured troopers from the crash site" (Edge of Twilight 8051 Exile, 7661 Dominion; GitHub #3883):
+    # the step's group names Zynell and Fraric, whom a Hungry Cinderskin Slitherer 48398 hunts. On a recording of the retail
+    # quest its kill counts one for the Exiles; for the Dominion that is derived (docs/design/designed-values.md, "The wrecks
+    # of Edge of Twilight").
+    14_554 => [{[:kill], 48_398}],
+    14_006 => [{[:kill], 48_398}],
+    # "Synthesis" (8996) and its Dominion twin "Containing the Destruction" (9005), sent through the Progress
+    # Panels 52832 and 54338: "Have Lucy Lazarin step on the Synthesizer" (16374, 16556) and "Retrieve the
+    # Synthesized Cure" / "Weapon" (16371, 16559). Retail handed the player Lucy (52747) or Furlo Gre (54337) to
+    # walk there. The client still offers the panel's "Contacting Lucy" spell (59994, 60665; prerequisites 24170,
+    # 24323) for the contact step and for exactly these two, so a press then has them do it. The player can also
+    # go: see `@stand_in_steps` and `@stand_in_pickups`.
+    16_374 => [{[:activate], 52_832}],
+    16_371 => [{[:activate], 52_832}],
+    16_556 => [{[:activate], 54_338}],
+    16_559 => [{[:activate], 54_338}]
   }
 
   @designed_credit_switches %{
@@ -1862,7 +1896,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # "Find the Torine Pumera Relic" (Torine Battlecall 6558, 10179): the client offers the relic 29736 only while the
   # relic step of Pumera Tamers (6173, 6374) is open (its prerequisiteIdAnimState 10723), so a player with 6558 alone
   # has nothing to press. The quest is no longer offered; this is how a player who holds it finishes it (#3001).
-  @stand_in_steps %{40_448 => {6341, 2}, 33_624 => {5925, 3}, 29_736 => {6558, 0}}
+  #
+  # The Synthesizer plates of "Synthesis" and "Containing the Destruction" (53000, 54341) have nothing to press:
+  # whoever goes there, sent by the step's arrow, steps on the plate in Lucy's or Furlo's place.
+  @stand_in_steps %{
+    40_448 => {6341, 2},
+    33_624 => {5925, 3},
+    29_736 => {6558, 0},
+    53_000 => {8996, 2},
+    54_341 => {9005, 2}
+  }
 
   # The Special Delivery supplies (TargetGroup 6286) check the Exile quest 5837 in the client
   # before offering their activate spell. Dominion quest 9105 uses the same three units.
@@ -1870,9 +1913,40 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   @stand_in_pickups %{
     26_429 => @special_delivery_step,
     26_667 => @special_delivery_step,
-    26_668 => @special_delivery_step
+    26_668 => @special_delivery_step,
+    # The Synthesized Cure and the Synthesized Weapon: no activate spell, so the client offers no press.
+    53_203 => {8996, 5},
+    54_345 => {9005, 5}
   }
   @all_stand_in_steps Map.merge(@stand_in_steps, @stand_in_pickups)
+
+  # "Activate the Progress Panel" (16373, 16557; four times) names the amount for the next press of "Enter the
+  # proper amount of reagent" (index 4 of both quests, five times), and the two steps are open together. A
+  # Catalyzer offers its number pad only for the matching pair of counts: the first with one reading and no
+  # reagent (prerequisite 23224), the second with two and one (23225). With readings further ahead it offers
+  # only the "Empty" spells (56546, 57436), whose pad (ClientSideInteraction 990, 1000) no number solves. So a
+  # reading counts only while no reading is ahead of the reagents, and the steps cannot lock each other. The
+  # capture has one panel in each lab, so all four readings can be taken from the same one.
+  @reading_steps %{16_373 => 4, 16_557 => 4}
+
+  @doc "Is `objective_id` the readings of a Progress Panel, which count the same panel again (`waits_for_step/3`)?"
+  @spec reading_step?(non_neg_integer() | nil) :: boolean()
+  def reading_step?(objective_id), do: Map.has_key?(@reading_steps, objective_id)
+
+  @doc """
+  The index of the step that must catch up before QuestObjective `objective_id`, now at `current`, counts again
+  (`progress`: the quest's counts by index), or nil: the readings of the Progress Panels wait for the reagents.
+  """
+  @spec waits_for_step(non_neg_integer(), non_neg_integer(), [non_neg_integer()]) ::
+          non_neg_integer() | nil
+  def waits_for_step(objective_id, current, progress) do
+    with index when is_integer(index) <- Map.get(@reading_steps, objective_id),
+         true <- current > (Enum.at(progress, index) || 0) do
+      index
+    else
+      _ -> nil
+    end
+  end
 
   @doc "The step `{quest_id, index}` done by standing in Creature2 `creature_id`, or nil."
   @spec stand_in_step(non_neg_integer()) :: {non_neg_integer(), non_neg_integer()} | nil
@@ -2187,11 +2261,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
       {:kill, @virtual_collect} ->
         # A unit that drops the item as loot (`looted?/1`) is left to the loot, as for the text units.
+        # One that covers the thing to collect (`covers?/2`) is left to what it uncovers.
         # The TargetGroup can also be a FactionIdGroup ("Collect Ancient Embers from Flamewalker Pell", 17755 of 9284:
         # faction 1115; the souls of Arcterra, 19165, 19166 and 19322).
         # A unit that is only touched is not fought (`touched_unit?/1`).
         not touched_unit?(creature_id) and
-          (in_group?.(tg) or virtual_text_names?(objective, creature_id) or
+          ((in_group?.(tg) and not covers?(objective, creature_id)) or
+             virtual_text_names?(objective, creature_id) or
              (not looted?(objective) and creature_id in virtual_collect_reference(objective).kill) or
              (BezgelorWorld.Quest.Relations.faction_group?(tg) and
                 tg in BezgelorWorld.Quest.Relations.faction_groups(creature_id)))
@@ -2368,7 +2444,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations), nor an ActivateEntity
   that says to move through its target (`pass_through_text?/1`): "Collect Fireflies by jumping through them"
   (Nature's Nightlight 6680, 10491) has no `data`, and its 80 to 160 m markers only show where some of the
-  fireflies are; nor a ride whose vehicle stands at the marker (`ride_steps/0`: Ish'amel's Leaky Blimp).
+  fireflies are; nor a ride whose vehicle stands at the marker (`ride_steps/0`: Ish'amel's Leaky Blimp); nor a step
+  that asks to complete an adventure (`Quest.ContentSteps.step?/1`: "Complete the Hycrest Insurrection adventure in Sim
+  Core H-01", 16522), whose direction only leads to the Sim Core.
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
@@ -2383,6 +2461,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          marker_step?(objective)) and
       not (Map.has_key?(event_success_objectives(), Map.get(objective, :id)) and
              Map.get(objective, :id) not in @event_success_keeps_marker) and
+      not BezgelorWorld.Quest.ContentSteps.step?(Map.get(objective, :id)) and
       not BezgelorWorld.Tutorial.unit_objective?(Map.get(objective, :id)) and
       is_nil(scripted_purchase(objective)) and
       not BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(Map.get(objective, :id)) and
@@ -2831,10 +2910,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     end
   end
 
+  # The action sets of the Ikthian and the Exile Abduction Beam (Creature2Action 1260 and 5051): an invisible
+  # unit that plays the beam (VisualEffect 13298, 15260).
+  @abduction_beam_sets [642, 2259]
+
+  @doc """
+  Is `creature_id` a beam that holds a captive in the air: the Ikthian Abduction Beam 26137 of "Abduction
+  Junction" (5833) or the Exile one 47714 of "Stasis, Interrupted"? The Ikthian one has no faction and is no
+  Simple entity, so it is no `scenery_object?/1`.
+  """
+  @spec abduction_beam?(non_neg_integer()) :: boolean()
+  def abduction_beam?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} -> Map.get(creature, :creature2ActionSetId) in @abduction_beam_sets
+      _ -> false
+    end
+  end
+
   @doc """
   CompleteEvent (25) objective whose public event the server doesn't run: the
   seven Exile 1-15 quests that name one ("Ghost Intel" 314, "Coming in Hot!"
-  99, "Primal Extraction" 336, and "Gallow's Departed" 92, "Ravenous Dusk" 334,
+  99, and "Primal Extraction" 336, "Gallow's Departed" 92, "Ravenous Dusk" 334,
   "The Lifeblood Pool" 319 and "Rowsdower at Stake" 316, see below)
   point at events that are missing from PublicEvent.tbl (92, 316), have no
   objectives (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
@@ -2914,9 +3010,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `data`; the Prime dungeon quests (Stormtalon's Lair 9843, 9844) kill that very creature "on Prime difficulty". The
   Prime matching types (MatchingGameType 82, 88) run the maps at veteran difficulty (`Matching.Data.difficulty/1`),
   so the step is done by the event's success in a veteran instance (`Zone.PublicEvents`), not in a normal one. That
-  the event's success is what did the step is a reading (designed-values.md, Quests). Outpost M-13 (9915, 9916) and
-  Rage Logic (9919, 9920) are not here: their quests' WorldZones (1184, 1642) are not their events' (1582; 1644 and
-  2395).
+  the event's success is what did the step is a reading (designed-values.md, Quests).
+
+  Outpost M-13 (9915, 9916) and Rage Logic (9919, 9920) have the same step, but their quests' WorldZones (1184, 1642)
+  are not their events' (1582; 1644 and 2395). Their title leads to the event: "Expedition: Prime " and the event's
+  name, as the finder's Prime lists name the two maps. Of Rage Logic's two events the title takes 214, the one that ends
+  the run (`titled_expedition_steps/3`).
   """
   @spec prime_event_success_objectives() :: %{non_neg_integer() => non_neg_integer()}
   def prime_event_success_objectives do
@@ -2951,7 +3050,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # The ActivateEntity objectives with no marker of the type-7 expedition quests whose title is the name of one
   # expedition event that ends its run (it has a RewardRotationContent; Rage Logic's first half, 213, has none).
-  defp titled_expedition_steps(quests, events) do
+  defp titled_expedition_steps(quests, events, event_names \\ &[&1]) do
     by_name =
       events
       |> Enum.filter(
@@ -2964,7 +3063,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
         Map.get(quest, :type) == @titled_expedition_quest_type,
         Map.get(quest, :questContentFinderTypeEnum) == @expedition_content,
         title = BezgelorData.Names.text(Map.get(quest, :localizedTextIdTitle)),
-        [event] <- [Map.get(by_name, title, [])],
+        [event] <- [Enum.flat_map(event_names.(title), &Map.get(by_name, &1, []))],
         key <- @quest_objective_keys,
         (oid = Map.get(quest, key) || 0) != 0,
         {:ok, row} <- [Store.get_quest_objective(oid)],
@@ -2977,9 +3076,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp build_prime_event_success_objectives(quests, events) do
     for {oid, row, event} <- expedition_steps(quests, events, @prime_expedition_quest_type),
         not Enum.any?(@indicator_keys, &((Map.get(row, &1) || 0) != 0)),
-        into: %{},
+        into: titled_expedition_steps(quests, events, &prime_event_names/1),
         do: {oid, Map.get(event, :ID) || Map.get(event, :id)}
   end
+
+  # Some of the events are called "Expedition: ..." themselves.
+  defp prime_event_names("Expedition: Prime " <> name), do: [name, "Expedition: " <> name]
+  defp prime_event_names(_title), do: []
 
   # The ActivateEntity objectives with no TargetGroup of the quests of `quest_type` whose WorldZone is the WorldZone
   # of exactly one expedition event (type 11: or lies inside it, `quest_zone_events/3`): `{objective id, objective
@@ -3003,8 +3106,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # The expedition events of a quest's WorldZone. A type-11 quest also takes those of the nearest zone its WorldZone
   # is inside (parentZoneId): "Expedition: Outpost M-13" (10125) is in WorldZone 1184, inside 2014, inside 1582,
-  # event 108's. The Prime rule keeps to the quest's own WorldZone (Outpost M-13's 9915/9916 and Rage Logic's are
-  # not in it: `prime_event_success_objectives/0`).
+  # event 108's. The Prime rule keeps to the quest's own WorldZone, and finds the others by their title
+  # (`prime_event_success_objectives/0`).
   defp quest_zone_events(by_zone, zone_id, @expedition_quest_type), do: zone_events(by_zone, zone_id, 0)
   defp quest_zone_events(by_zone, zone_id, _quest_type), do: Map.get(by_zone, zone_id, [])
 
@@ -3037,9 +3140,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   CompleteEvent (25) objective that has neither an event the server runs for
-  this quest nor a map marker: "Primal Extraction" (6995)'s three defences
-  (336 and 337 are missing from PublicEvent.tbl; 338 is a Crimelords of
-  Whitevale step). An event is run for a quest when it has a definition and
+  this quest nor a map marker, and that is no holdout with a record: 12 steps
+  of 11 quests, as the Osun Echoes of "The Iceblood Barrow" (10435, 633)
+  after the tomb is opened. An event is run for a quest when it has a definition and
   is open-world, or instanced in one of the quest's worlds (`quest_worlds`,
   set by `BezgelorWorld.Quest.Info`). The objective completes with the one
   before it (`BezgelorWorld.Quest.QuestLog`), which is where the defence
@@ -3047,7 +3150,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   only for a definition: a quest outside a dungeon that names the dungeon's
   event (20 of the 24 defined ones) is completed by the run, not by walking
   to its entrance. A holdout the server runs (`BezgelorData.QuestHoldouts`,
-  "Terminated!") is not one either: winning it does the step.
+  "Terminated!" and the three defences of "Primal Extraction") is not one
+  either: winning it does the step.
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
@@ -3376,7 +3480,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # (`quest_worlds`, see `BezgelorWorld.Quest.Info`). An instanced event of another world is started by a
   # run of that dungeon or adventure, which this quest's players never enter: PublicEvent 338 "Data
   # Distribution" is a Crimelords of Whitevale step (world 1323), but the third defence of "Primal Extraction"
-  # (Algoroc, world 51) names it. A quest that names no world can't be told apart: a definition counts.
+  # (Celestion, world 51) names it. A quest that names no world can't be told apart: a definition counts.
   defp event_runs_for_quest?(objective) do
     if unserved?(objective), do: false, else: event_runs_for_quest_in_reach?(objective)
   end
@@ -3391,7 +3495,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
   #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
   #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`), as are Come Out and Play (8095),
-  #     Frozen Dinners (7068, 7069) and Stop the Scouts (7464). 7670 names Leveling
+  #     Frozen Dinners (7068, 7069), Stop the Scouts (7464) and Rescuing the Chief Mineralogist (7426). 7670 names Leveling
   #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
   #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
   #     reduced from five to three");

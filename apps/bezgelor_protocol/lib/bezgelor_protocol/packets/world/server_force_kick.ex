@@ -45,13 +45,16 @@ defmodule BezgelorProtocol.Packets.World.ServerForceKick do
   The reason to give for a disconnect the server chose (`{:disconnect, reason}` to the
   connection): a long time without input (`BezgelorProtocol.Inactivity`) has a text of its own;
   a sustained packet flood or a suspension (`BezgelorWorld.SuspensionKick`, whose
-  reasons start "Your account has been") disconnect the account; an arrival whose zone did not load, or whose
+  reasons start "Your account has been") disconnect the account, as does the character's entry on another
+  connection or that of another character of the account (`BezgelorProtocol.EntryHandover`); an arrival whose zone did not load, or whose
   saved progress could not be read, has lost the world server; any other kick comes from an administrator
   (`BezgelorWorld.Portal.kick_player/2`).
   """
   @spec for_disconnect(term()) :: non_neg_integer()
   def for_disconnect(:inactivity), do: reason(:inactivity)
   def for_disconnect(:packet_flood), do: reason(:account_disconnected)
+  def for_disconnect(:replaced), do: reason(:account_disconnected)
+  def for_disconnect(:other_character), do: reason(:account_disconnected)
   def for_disconnect("Your account has been" <> _), do: reason(:account_disconnected)
   def for_disconnect(:zone_not_loaded), do: reason(:lost_world_server)
   def for_disconnect(_reason), do: reason(:logged_out_by_gm)

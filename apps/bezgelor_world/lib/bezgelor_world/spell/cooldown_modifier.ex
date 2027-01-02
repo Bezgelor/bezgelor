@@ -30,7 +30,9 @@ defmodule BezgelorWorld.Spell.CooldownModifier do
   while it lasts and applied to cooldowns as they start (0x14046a890, used by
   `Spell:GetCooldownTime`). The server reads these auras when starting personal
   and shared cooldowns. Finite shared-group resets to zero keep their separate
-  deadline so a tap window or stack replacement cannot end the reset early.
+  deadline so a tap window or stack replacement cannot end the reset early; a
+  SpellForceRemove that names the spell ends it (surged Rapid Fire's, by the
+  first tap of a normal chain).
   Only reductions that pass `AuraEffects.shortens_cooldown?/1` are kept
   as auras. The global cooldown has its own evaluator.
   """

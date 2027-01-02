@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Matching.Manager do
       `{:run, ...}` message: a dead or loading player is retried by the
       match's clock);
     * a finished match's reward goes to the player's zone instance
-      (`Zone.Instance.grant_reward/3`);
+      (`Zone.Instance.grant_reward/3`, and the group finder's bonus of the
+      reward rotation, `Zone.Instance.grant_rotation/4`);
     * logs and `[:bezgelor, :matching, ...]` telemetry (the game event stream's
       source for the group finder).
 
@@ -405,6 +406,8 @@ defmodule BezgelorWorld.Matching.Manager do
           Logger.info("[Matching] reward for #{m.name} (match #{match.id}): #{inspect(actions)}")
           BezgelorWorld.Zone.Instance.grant_reward(key, cid, actions)
         end
+
+        rotation(key, cid, Rewards.rotation_content(match, Map.get(m, :random?, false)), m.level)
       end
     end
 
@@ -444,6 +447,10 @@ defmodule BezgelorWorld.Matching.Manager do
     Logger.warning("[Matching] unknown effect #{inspect(other, limit: 5)}")
     state
   end
+
+  # The bonus of the reward rotation (`BezgelorWorld.Rewards.Rotations`) for content the group finder ends itself.
+  defp rotation(_key, _cid, nil, _level), do: :ok
+  defp rotation(key, cid, content, level), do: BezgelorWorld.Zone.Instance.grant_rotation(key, cid, content, level)
 
   # The proposal was accepted: one group, one fresh instance bound to it.
   defp form_match(state, match_id, now) do

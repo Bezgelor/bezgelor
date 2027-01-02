@@ -6,8 +6,8 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
   ClientHousingPlugUpdate (charged the plug's price), the plot is built, its
   four ore nodes stand on the plot, the character gathers one with
   ClientActivateUnit (loot pinatas, the supply satchel, Mining XP); placing a
-  usable decor sends ServerHousingAttachUnitToDecorItem; standing in the house
-  with buff decor puts the interior buffs on without a packet the client
+  usable decor sends ServerHousingAttachUnitToDecorItem; placing buff decor
+  puts its buff on without a packet the client
   rejects. (Decay and Repair are in the zone-level plug flow test.)
   """
   use BezgelorDb.DataCase
@@ -229,7 +229,7 @@ defmodule BezgelorWorld.E2E.HousingPlugsSessionTest do
     {client, _} = TestClient.expect(client, :server_housing_residence_decor)
     {client, _} = TestClient.expect(client, :server_housing_attach_unit_to_decor_item)
 
-    # Buff decor and standing in the house: the interior buffs go on (the client parses whatever is sent).
+    # Buff decor: its buff goes on, inside the house too (the client parses whatever is sent).
     {buff_info, buff_spell} =
       Enum.find(for(d <- BezgelorData.Housing.decor_list(), d.housingDecorTypeId == 4, s = d.spell4IdInteriorBuff, s > 0 and s < 0xFFFF_FFFF, do: {d.id, s}), fn _ -> true end)
 

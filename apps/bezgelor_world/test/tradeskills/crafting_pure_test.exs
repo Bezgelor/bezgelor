@@ -85,28 +85,66 @@ defmodule BezgelorWorld.Crafting.PureTest do
       assert Materials.craftable([{100, 2}], %{100 => 3}, %{7 => 2}, material_of) == 2
     end
 
+    test "the plan over three places: satchel first, then bags, bank last" do
+      material_of = fn
+        100 -> 7
+        _ -> nil
+      end
+
+      assert {:ok, %{satchel: %{7 => 3}, bags: %{100 => 4, 200 => 1}, bank: %{200 => 1}}} =
+               Materials.plan(
+                 [{100, 7}, {200, 2}],
+                 %{100 => 9, 200 => 1},
+                 %{7 => 3},
+                 material_of,
+                 %{100 => 2, 200 => 1}
+               )
+
+      assert {:ok, %{satchel: %{}, bags: %{}, bank: %{100 => 5}}} =
+               Materials.plan([{100, 5}], %{}, %{}, material_of, %{100 => 5})
+
+      assert {:error, {:missing, 100, 1}} =
+               Materials.plan([{100, 5}], %{100 => 1}, %{7 => 3}, material_of, %{100 => 0})
+
+      assert Materials.taken(%{satchel: %{7 => 1}, bags: %{100 => 1}, bank: %{100 => 1}}, fn 7 ->
+               100
+             end) == %{100 => 3}
+    end
+
     property "conservation: a plan takes exactly what the recipe needs" do
       check all recipe <- list_of(tuple({integer(1..6), integer(1..5)}), min_length: 1, max_length: 5),
                 count <- integer(1..10),
                 bag_counts <- list_of(integer(0..80), length: 6),
-                satchel_counts <- list_of(integer(0..80), length: 3) do
+                satchel_counts <- list_of(integer(0..80), length: 3),
+                bank_counts <- list_of(integer(0..80), length: 6) do
+        bank_stock = bank_counts |> Enum.with_index(1) |> Map.new(fn {n, i} -> {i, n} end)
         bag_stock = bag_counts |> Enum.with_index(1) |> Map.new(fn {n, i} -> {i, n} end)
         satchel_stock = satchel_counts |> Enum.with_index(1) |> Map.new(fn {n, i} -> {i, n} end)
         material_of = fn item -> if item <= 3, do: item, else: nil end
         needs = Materials.needs(recipe, count)
 
-        case Materials.plan(needs, bag_stock, satchel_stock, material_of) do
+        have = fn item ->
+          Map.get(bag_stock, item, 0) + Map.get(bank_stock, item, 0) +
+            if(material_of.(item), do: Map.get(satchel_stock, item, 0), else: 0)
+        end
+
+        short = for {item, n} <- needs, have.(item) < n, do: {item, n - have.(item)}
+
+        case Materials.plan(needs, bag_stock, satchel_stock, material_of, bank_stock) do
           {:ok, plan} ->
+            assert short == []
             taken = Materials.taken(plan, & &1)
             assert taken == Map.new(needs)
             # never more than the stock
             for {m, n} <- plan.satchel, do: assert(n <= Map.get(satchel_stock, m, 0))
             for {i, n} <- plan.bags, do: assert(n <= Map.get(bag_stock, i, 0))
+            for {i, n} <- plan.bank, do: assert(n <= Map.get(bank_stock, i, 0))
+            # the bank only when satchel and bags hold no more
+            for {i, _} <- plan.bank,
+                do: assert(Map.get(plan.bags, i, 0) == Map.get(bag_stock, i, 0))
 
-          {:error, {:missing, item, short}} ->
-            need = needs |> Map.new() |> Map.fetch!(item)
-            have = Map.get(bag_stock, item, 0) + if(material_of.(item), do: Map.get(satchel_stock, item, 0), else: 0)
-            assert short > 0 and have < need
+          {:error, {:missing, item, n}} ->
+            assert hd(short) == {item, n}
         end
       end
     end

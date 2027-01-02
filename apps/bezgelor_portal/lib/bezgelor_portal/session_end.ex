@@ -11,9 +11,9 @@ defmodule BezgelorPortal.SessionEnd do
   (`BezgelorPortal.Auth.open_account/3`) and go to the sign-in page, which says why.
 
   Only the account's own sessions are named, so the admin who issued the ban keeps theirs. A
-  password change on the settings page is left out: it already ends the account's other sessions
-  at their next page or event, and a broadcast would also cut the page that changed it before it
-  signs its own browser in again.
+  password change on the settings page does not come through here: that page disconnects the
+  account's other pages itself (`BezgelorPortal.Auth.end_other_sessions/2`), because a broadcast
+  to all of them would also cut the page before it signs its own browser in again.
 
   An account that loses permissions is disconnected the same way: a role taken from it or deleted
   (`[:bezgelor, :account, :role_removed]`, `BezgelorDb.Authorization.remove_role/2` and

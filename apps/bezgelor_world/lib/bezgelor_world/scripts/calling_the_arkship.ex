@@ -37,6 +37,9 @@ defmodule BezgelorWorld.Scripts.CallingTheArkship do
   @done [2, 3]
 
   @nanci 18_761
+  # Where the world's Nanci is placed (designed_spawns.json), and how she stands there.
+  @place {5245.442, -882.4587, -2349.449}
+  @yaw 2.123731
   # "Q4926 - Calling Arkship - Invisible Unit".
   @mortar 18_784
   @mortar_shot 27_300
@@ -215,13 +218,12 @@ defmodule BezgelorWorld.Scripts.CallingTheArkship do
   defp own_nanci(ctx, player) do
     with true <- open?(ctx, player),
          [] <- Context.spawned(ctx, tag(player)),
-         [unit | _] <- world_nanci(ctx),
-         %{position: position, rotation: {yaw, _, _}} <- Context.creature(ctx, unit) do
-      [
-        {:hide_from, player, unit},
-        {:spawn, @nanci, position, only_for: player, tag: tag(player), yaw: yaw},
-        {:set_flags, nanci(player), %{passive: true}}
-      ]
+         [_ | _] = units <- world_nanci(ctx) do
+      for(unit <- units, do: {:hide_from, player, unit}) ++
+        [
+          {:spawn, @nanci, @place, only_for: player, tag: tag(player), yaw: @yaw},
+          {:set_flags, nanci(player), %{passive: true}}
+        ]
     else
       _ -> []
     end
@@ -245,10 +247,12 @@ defmodule BezgelorWorld.Scripts.CallingTheArkship do
   defp progress(ctx, player),
     do: Enum.at(Context.quest_objectives(ctx, player, @quest) || [], @index, 0)
 
-  # Not the copies this script spawned.
+  # Not the copies this script spawned. By her place, alive or dead: killed she is back after a minute, and stays out of
+  # the view of who entered meanwhile (GitHub #3707).
   defp world_nanci(ctx) do
+    {x, _y, z} = @place
     copies = ctx.spawned |> Map.values() |> List.flatten()
-    for %{guid: guid} <- Context.creatures(ctx, @nanci), guid not in copies, do: guid
+    Context.placed_at(ctx, @nanci, {x, z}, 1.0) -- copies
   end
 
   # The text opens her gesture by its `$(self.visual=1362)` tag, which a chat line would print (`@working_gesture`).

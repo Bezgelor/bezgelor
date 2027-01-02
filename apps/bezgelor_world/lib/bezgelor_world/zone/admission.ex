@@ -3,9 +3,22 @@ defmodule BezgelorWorld.Zone.Admission do
   Login under the account lock. Only the connection waits for other processes.
   The destination accepts a handover before the old zone retires the exact
   visit. The last zone with the old unit owns the single cancellation gate.
+
+  A zone that has taken the entry is waited for a while longer (`answer_ms/0`, for the old and the new zone together;
+  the install has a sixth of it in any case). One that has not answered by then hangs:
+  the login fails, which ends the connection and gives the account's lock back. What the zone may still install goes
+  with that connection.
   """
 
   alias BezgelorWorld.{ProcessLookup, Progress, WorldManager, ZoneRegistry}
+
+  require Logger
+
+  @answer_ms 30_000
+
+  @doc "How long a zone that has taken an entry is waited for, in milliseconds."
+  @spec answer_ms() :: pos_integer()
+  def answer_ms, do: Application.get_env(:bezgelor_world, :admission_answer_ms, @answer_ms)
 
   def enter(zone, key, entity, character, session, spells, timeout) do
     deadline = System.monotonic_time(:millisecond) + timeout
@@ -19,7 +32,15 @@ defmodule BezgelorWorld.Zone.Admission do
 
     with :ready <- prepare(zone, probe, deadline),
          {:ok, tracker} <- Progress.reserve_login(character, gate, remaining(deadline)) do
-      guard = %{zone: zone, timer: timer, deadline: deadline, tracker: tracker, gate: gate}
+      guard = %{
+        zone: zone,
+        timer: timer,
+        deadline: deadline,
+        answer_until: deadline + answer_ms(),
+        tracker: tracker,
+        gate: gate
+      }
+
       request = {:enter, entity, character, self(), %{}, ref, spells}
 
       try do
@@ -87,16 +108,18 @@ defmodule BezgelorWorld.Zone.Admission do
     do: put_elem(request, 6, spells |> Map.delete(:stored_buffs) |> Map.put(:carried_buffs, buffs))
 
   # The destination has accepted and the old zone won the gate. As with
-  # same-zone entry after claim, only process failure can interrupt install.
+  # same-zone entry after claim, only a zone that fails or hangs can interrupt install.
   defp install(request, guard) do
-    GenServer.call(guard.zone, {:install_login, request, guard}, :infinity)
+    GenServer.call(guard.zone, {:install_login, request, guard}, answer_left(guard))
   catch
+    :exit, {:timeout, _} -> given_up(guard.zone, guard)
     :exit, _ -> {:error, :zone_down}
   end
 
   # A GenServer timeout alone leaves a live request in the queue. Race
   # cancellation against dequeue, not against the reply. If the callback
-  # already took the request, collect its answer or the monitored PID's DOWN.
+  # already took the request, collect its answer or the monitored PID's DOWN,
+  # unless it hangs there.
   defp ask(zone, request, guard) do
     id = :gen_server.send_request(zone, Tuple.insert_at(request, tuple_size(request), guard))
 
@@ -108,7 +131,10 @@ defmodule BezgelorWorld.Zone.Admission do
             {:error, :timeout}
 
           1 ->
-            response(:gen_server.receive_response(id, :infinity))
+            case :gen_server.receive_response(id, answer_left(guard)) do
+              :timeout -> given_up(zone, guard)
+              result -> response(result)
+            end
         end
 
       result ->
@@ -116,10 +142,23 @@ defmodule BezgelorWorld.Zone.Admission do
     end
   end
 
+  # (an install that still waits in the zone's queue does nothing then)
+  defp given_up(zone, guard) do
+    :atomics.put(guard.gate, 1, 2)
+
+    Logger.error(
+      "Zone #{inspect(zone)} took a login and has not answered #{answer_ms()} ms after the entry's time: it is given up"
+    )
+
+    {:error, :timeout}
+  end
+
   defp response({:reply, result}), do: result
   defp response({:error, _}), do: {:error, :zone_down}
 
   defp remaining(deadline), do: max(0, deadline - System.monotonic_time(:millisecond))
+
+  defp answer_left(guard), do: max(remaining(guard.answer_until), div(answer_ms(), 6))
 
   @doc false
   def current?(nil), do: true

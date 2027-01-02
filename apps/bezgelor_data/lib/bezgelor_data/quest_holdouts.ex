@@ -93,7 +93,15 @@ defmodule BezgelorData.QuestHoldouts do
       is `won` and one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature
       are said by it alone, not by another holdout's. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
       way, `ms` before it is gone. `step` is a QuestObjective of the quest that the copy's arrival at the end of the path
-      does for its player ("In Too Deep": Samantha Dustland runs to where she takes the quest in);
+      does for its player ("In Too Deep": Samantha Dustland runs to where she takes the quest in). One who is there from the
+      start can come later and from elsewhere too: `appear_ms` after the start, by the points of `come` or along a row of the
+      client's Spline2 (`"come": {"spline": id}`, from its first point to its last, which `at` names), at `speed`; there it turns to
+      its `look` and holds the `pose` (a Spell4 that is one) until it goes. (What it mutters meanwhile is its
+      GossipSet, if it has one: the client plays that by itself);
+    * `escape` is who runs for safety at the victory, the unit itself for everybody to see, where the quest's next step is
+      to see them away (`creature_id`, after `leave_ms` along `path` at `speed`): at the end of the way that step
+      (`objective_id`) is done for the players who won, and they go back to where they stood. The Chief Mineralogist
+      (7426) goes from a player's view as that step is done (his visibility prerequisite). Until then he starts no new run;
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
@@ -109,6 +117,8 @@ defmodule BezgelorData.QuestHoldouts do
     * `through` (`[x, y, z]`) is the doorway the attackers run through, side by side, before they go for the players
       ("Breaking and Entering": straight at a player inside they would pass through the wall);
     * `loot` (false) is for attackers who drop nothing: a recording shows none after their deaths. Their experience stays;
+    * `experience` lists the attackers (Creature2 ids) whose deaths give experience, where a recording shows that the others'
+      give none (of "Primal Extraction", 6995, Matron Althea alone does); without it all do;
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
       `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
     * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
@@ -119,11 +129,12 @@ defmodule BezgelorData.QuestHoldouts do
       without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
       and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
       (`distance`), and go when they are there (`after_ms` can be a list, one for each place, for those who go one
-      after another); meanwhile no new run of it starts, so a record with `leave` has no
+      after another); a `leave` without a `speed` has them stand where they are until then; meanwhile no new run of it starts, so a record with `leave` has no
       `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
       there. Where `arrive` (`from`, a point `[x, y, z]` for each place, a `speed` above 0, and where wanted `look`, a
       point for each place, and `pose`, a Spell4) is given, they appear at those points and run to their places, turn
-      there to their `look` and take the pose until it ends. Where `works` (`emote`, `back_ms`) is given, they work from
+      there to their `look` and take the pose until it ends. `splines` in place of `from` names a Spline2 row of the client for
+      each: they go along it, from its first point to its last, which `at` names (the drills of "Primal Extraction"). Where `works` (`emote`, `back_ms`) is given, they work from
       `after_ms` (0) after they appear, in the pose of that Emotes row (`modelSequenceIdStandState`): one that is hit
       stands up, weapon in hand, and works again once nobody has hit it for `back_ms`, and until it runs off after the victory. Where `attacked` (`share`, `every_ms`, and where wanted
       `text_ids`, a list for each place) is given, the attackers go for them, not for the players, until a player
@@ -224,6 +235,7 @@ defmodule BezgelorData.QuestHoldouts do
           at_health: %{pos_integer() => [{number(), pos_integer()}]},
           vigor?: boolean(),
           loot?: boolean(),
+          experience: [pos_integer()] | nil,
           through: {float(), float(), float()} | nil,
           defend: [pos_integer()],
           defend_at: [{float(), float(), float()}],
@@ -232,7 +244,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend_leave:
             %{
               after_ms: [non_neg_integer()],
-              speed: float(),
+              speed: float() | nil,
               to: {float(), float(), float()} | nil,
               distance: float() | nil
             }
@@ -245,6 +257,7 @@ defmodule BezgelorData.QuestHoldouts do
           defend_arrive:
             %{
               from: [{float(), float(), float()}],
+              splines: [pos_integer()] | nil,
               speed: float(),
               look: [{float(), float(), float()}] | nil,
               pose: pos_integer() | nil
@@ -333,6 +346,15 @@ defmodule BezgelorData.QuestHoldouts do
               step: pos_integer() | nil
             }
           ],
+          escape:
+            %{
+              creature_id: pos_integer(),
+              objective_id: pos_integer(),
+              leave_ms: non_neg_integer(),
+              path: [{float(), float(), float()}],
+              speed: float()
+            }
+            | nil,
           deliveries:
             %{
               creatures: [pos_integer()],
@@ -524,6 +546,7 @@ defmodule BezgelorData.QuestHoldouts do
         at_health: at_health(r["at_health"] || []),
         vigor?: r["vigor"] == true,
         loot?: r["loot"] != false,
+        experience: experience(r["experience"], r["waves"]),
         through: through(r["through"]),
         defend: defenders.creatures,
         defend_at: defenders.at,
@@ -550,6 +573,7 @@ defmodule BezgelorData.QuestHoldouts do
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
+        escape: escape(r["escape"]),
         deliveries: deliveries(r["deliveries"]),
         props: props(r["props"]),
         look: look(r["look"]),
@@ -651,10 +675,22 @@ defmodule BezgelorData.QuestHoldouts do
   end
 
   defp leaver(l) do
+    if l["on"] != "start" and (is_map(l["come"]) or l["pose"] != nil),
+      do:
+        raise(
+          ArgumentError,
+          "leavers: a spline or a pose is for who is there from the start, #{inspect(l)}"
+        )
+
+    if is_map(l["come"]) and not (is_number(l["speed"]) and l["speed"] > 0),
+      do: raise(ArgumentError, "leavers: a spline needs a speed above 0, #{inspect(l)}")
+
     %{
       creature_id: l["creature_id"],
       on: on(Map.put_new(l, "on", "won")),
-      come: Enum.map(l["come"] || [], &place/1),
+      come: come(l["come"], l["at"]),
+      come_spline: with(%{"spline" => id} <- l["come"], do: id) |> spline_id(),
+      pose: l["pose"],
       at: place(l["at"]),
       appear_ms: l["appear_ms"] || 0,
       body: l["body"],
@@ -671,6 +707,57 @@ defmodule BezgelorData.QuestHoldouts do
       dies: l["dies"] == true,
       step: l["step"]
     }
+  end
+
+  defp escape(nil), do: nil
+
+  defp escape(e) do
+    %{
+      creature_id: e["creature_id"],
+      objective_id: e["objective_id"],
+      leave_ms: e["leave_ms"],
+      path: Enum.map(e["path"], &place/1),
+      speed: e["speed"] / 1
+    }
+  end
+
+  # (of the record's own attackers; an empty list: none of them gives any)
+  defp experience(nil, _waves), do: nil
+
+  defp experience(creatures, waves) do
+    attackers =
+      for wave <- waves, [creature | _] <- if(is_map(wave), do: wave["spawns"], else: wave), do: creature
+
+    if is_list(creatures) and creatures -- Enum.uniq(attackers) == [],
+      do: creatures,
+      else: raise(ArgumentError, "experience: a list of the waves' own attackers, #{inspect(creatures)}")
+  end
+
+  # The points before `at`: those of the record, or the first of its spline.
+  defp come(nil, _at), do: []
+  defp come(%{"spline" => id}, at), do: [way_in(id, at)]
+  defp come(points, _at), do: Enum.map(points, &place/1)
+
+  defp spline_id(id) when is_integer(id), do: id
+  defp spline_id(_points), do: nil
+
+  # Where a unit that goes along a Spline2 row to `at` starts. The client goes from the row's second node to its last but one (the
+  # outer two are control points, `BezgelorCore.Spline`), so `at` is the last but one.
+  defp way_in(spline_id, at) do
+    nodes =
+      for n <- Store.get_spline_nodes(spline_id), do: {n.position0, n.position1, n.position2}
+
+    {x, y, z} = place(at)
+
+    case {Enum.at(nodes, 1), Enum.at(nodes, -2)} do
+      {from, {ex, ey, ez}}
+      when length(nodes) >= 4 and abs(ex - x) < 1 and abs(ey - y) < 1 and abs(ez - z) < 1 ->
+        from
+
+      {_from, last} ->
+        raise ArgumentError,
+              "Spline2 #{inspect(spline_id)} does not end at #{inspect(at)} but at #{inspect(last)}"
+    end
   end
 
   defp casts(c) do
@@ -792,7 +879,7 @@ defmodule BezgelorData.QuestHoldouts do
       yaws: d["yaws"] && yaws(d["yaws"], length(at)),
       cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
       leave: d["leave"] && leave(d["leave"], length(at)),
-      arrive: d["arrive"] && arrive(d["arrive"], length(at)),
+      arrive: d["arrive"] && arrive(d["arrive"], at),
       works: d["works"] && works(d["works"]),
       attacked: d["attacked"] && attacked(d["attacked"], length(at)),
       starter: false,
@@ -844,22 +931,34 @@ defmodule BezgelorData.QuestHoldouts do
   defp mends_ms(ms) when is_integer(ms) and ms > 0, do: ms
   defp mends_ms(ms), do: raise(ArgumentError, "defenders' mends_ms: above 0, #{inspect(ms)}")
 
-  defp arrive(%{"from" => from, "speed" => speed} = a, places)
-       when is_number(speed) and speed > 0 and length(from) == places do
+  defp arrive(%{"splines" => splines} = a, at) when length(splines) == length(at) do
+    from =
+      for {spline, place} <- Enum.zip(splines, at), do: spline |> way_in(place) |> Tuple.to_list()
+
+    a
+    |> Map.delete("splines")
+    |> Map.put("from", from)
+    |> arrive(at)
+    |> Map.put(:splines, splines)
+  end
+
+  defp arrive(%{"from" => from, "speed" => speed} = a, at)
+       when is_number(speed) and speed > 0 and length(from) == length(at) do
     look = a["look"]
 
-    if look && length(look) != places,
+    if look && length(look) != length(at),
       do: raise(ArgumentError, "defenders' arrive: one look for each place, #{inspect(a)}")
 
     %{
       from: Enum.map(from, &place/1),
+      splines: nil,
       speed: speed / 1,
       look: look && Enum.map(look, &place/1),
       pose: a["pose"]
     }
   end
 
-  defp arrive(a, _places),
+  defp arrive(a, _at),
     do:
       raise(
         ArgumentError,
@@ -948,6 +1047,12 @@ defmodule BezgelorData.QuestHoldouts do
         raise ArgumentError, "defenders' leave: a `to` [x, y, z] or a `distance`, #{inspect(l)}"
     end
   end
+
+  # (nowhere: they stand there until then)
+  defp leave(%{"after_ms" => _} = l, places)
+       when not is_map_key(l, "speed") and not is_map_key(l, "to") and
+              not is_map_key(l, "distance"),
+       do: %{after_ms: after_ms(l, places), speed: nil, to: nil, distance: nil}
 
   defp leave(l, _places),
     do: raise(ArgumentError, "defenders' leave: a speed above 0, #{inspect(l)}")

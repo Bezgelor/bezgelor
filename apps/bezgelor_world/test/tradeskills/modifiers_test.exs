@@ -86,10 +86,13 @@ defmodule BezgelorWorld.Tradeskills.ModifiersTest do
       assert Modifiers.output_count(entries([162]), @weaponsmith, 285, 2) == 2
     end
 
-    test "cheaper materials by type, never below 1 (Cooking 152: meat costs 1 less)" do
+    test "cheaper materials by type, down to none (Cooking 152: meat costs 1 less)" do
       mods = entries([152])
       assert [{1, 3}, {2, 2}] = Modifiers.reduce_materials([{1, 4}, {2, 2}], mods, @cooking, 285, &type_of/1)
-      assert [{1, 1}] = Modifiers.reduce_materials([{1, 1}], mods, @cooking, 285, &type_of/1)
+      # one that is saved whole is not needed: the client's CraftItem skips it
+      assert [{2, 2}] =
+               Modifiers.reduce_materials([{1, 1}, {2, 2}], mods, @cooking, 285, &type_of/1)
+
       # the reduction names the material's type, not the output's
       assert [{1, 3}] = Modifiers.reduce_materials([{1, 4}], mods, @cooking, 286, &type_of/1)
       # another tradeskill: none
@@ -150,7 +153,7 @@ defmodule BezgelorWorld.Tradeskills.ModifiersTest do
   end
 
   describe "properties over every bonus row" do
-    property "materials are reduced but never below 1, nor raised" do
+    property "materials are reduced or not needed, never raised" do
       check all ids <- list_of(member_of(all_ids()), max_length: 12),
                 ts <- member_of([1, 2, 12, 14, 16, 17, 21]),
                 out <- member_of([0, 155, 285, 328, 391]),
@@ -159,10 +162,16 @@ defmodule BezgelorWorld.Tradeskills.ModifiersTest do
         mats = mats |> Enum.uniq_by(&elem(&1, 0))
         reduced = Modifiers.reduce_materials(mats, mods, ts, out, &type_of/1)
 
-        for {{item, n}, {item2, m}} <- Enum.zip(mats, reduced) do
-          assert item == item2
-          assert m >= 1 and m <= n
+        counts = Map.new(mats)
+        assert length(reduced) <= length(mats)
+        for {item, m} <- reduced, do: assert(m >= 1 and m <= Map.fetch!(counts, item))
+
+        # only one that is saved whole is left out
+        for {item, n} <- mats, not List.keymember?(reduced, item, 0) do
+          assert Modifiers.sum(mods, 6, ts, item_type: out, material_type: type_of(item)) >= n
         end
+
+        if Modifiers.select(mods, 6, ts, item_type: out) == [], do: assert(reduced == mats)
       end
     end
 

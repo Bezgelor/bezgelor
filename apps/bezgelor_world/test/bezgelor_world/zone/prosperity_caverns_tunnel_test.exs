@@ -65,4 +65,54 @@ defmodule BezgelorWorld.Zone.ProsperityCavernsTunnelTest do
     assert location.world_id == @world
     assert distance(location.position, {-2056.66, -658.27, -2824.75}) < 0.5
   end
+
+  # Each station: its place, the conduits every player without the quest sees (captured), those the quest's
+  # step counts (Creature2 "Personal", gate 22777: the quest held), and the step's index.
+  @stations [
+    {{-2990.0, -1171.4, -2862.0}, 45_720, 52_373, 0},
+    {{-2765.0, -1154.6, -2467.0}, 52_383, 52_384, 1}
+  ]
+
+  # GitHub #1961, report 3361: the personal conduits stood on the surface, at the quest's way in.
+  test "the Power Conduits of the quest stand at Stations Alpha and Beta, in the place of the world's, and count",
+       %{id: id} do
+    MemoryStore.save_quest(id, %{
+      id: 8785,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0, 0, 0, 0],
+      reset: nil
+    })
+
+    zone = start_zone(world_id: @world, instance_id: 800_000 + System.unique_integer([:positive]))
+    [{alpha, _, _, _} | _] = @stations
+    here = [position: alpha, character: [level: 14, faction_id: 166], health: 10_000]
+    guid = enter(zone, connection(), [id: id] ++ here)
+    other = enter(zone, connection(), here)
+
+    for {at, world, personal, index} <- @stations do
+      theirs = creatures_of(zone, world, at, 12.0)
+      ours = creatures_of(zone, personal, at, 12.0)
+      assert length(theirs) == 3
+      assert length(ours) == 3
+
+      for %{entity: %{position: p}} <- ours,
+          do: assert(Enum.any?(theirs, &(distance(&1.entity.position, p) < 0.1)))
+
+      hidden = Instance.hidden_units(zone, guid)
+      assert Enum.all?(theirs, &MapSet.member?(hidden, &1.entity.guid))
+      refute Enum.any?(ours, &MapSet.member?(hidden, &1.entity.guid))
+
+      hidden = Instance.hidden_units(zone, other)
+      assert Enum.all?(ours, &MapSet.member?(hidden, &1.entity.guid))
+      refute Enum.any?(theirs, &MapSet.member?(hidden, &1.entity.guid))
+
+      for %{entity: %{guid: unit}} <- ours, do: damage(zone, unit, guid, 1_000_000)
+
+      assert eventually(
+               fn -> Enum.at(MemoryStore.dump(id).quests[8785].objectives, index) == 3 end,
+               5_000
+             )
+    end
+  end
 end

@@ -6,6 +6,7 @@ defmodule BezgelorApiTest do
   import Plug.Conn
 
   alias BezgelorApi.Router
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @opts Router.init([])
 
@@ -94,6 +95,65 @@ defmodule BezgelorApiTest do
 
       assert [instance] = detail["instances"]
       assert is_number(instance["lateness_p95_ms"])
+    end
+  end
+
+  describe "a zone that ends while the zones are asked for" do
+    setup do
+      zone_id = System.unique_integer([:positive])
+      {:ok, zone} = InstanceSupervisor.start_instance(zone_id, 1, %{id: zone_id, name: "Ending"})
+      {:ok, _} = InstanceSupervisor.start_instance(zone_id, 2, %{id: zone_id, name: "Staying"})
+      :ok = Instance.await_loaded(zone)
+      on_exit(fn -> for i <- [1, 2], do: InstanceSupervisor.stop_instance(zone_id, i) end)
+      %{zone_id: zone_id, zone: zone}
+    end
+
+    test "is left out when it ended before it was asked", %{zone_id: zone_id, zone: zone} do
+      # (the registry takes an ended zone off its list a moment later: here not before the answers are in)
+      partitions =
+        for {_, pid, _, _} <- Supervisor.which_children(BezgelorWorld.ZoneRegistry), do: pid
+
+      Enum.each(partitions, &:sys.suspend/1)
+
+      try do
+        :ok = InstanceSupervisor.stop_instance(zone_id, 1)
+        refute Process.alive?(zone)
+        assert {zone_id, 1, zone} in InstanceSupervisor.list_instances()
+
+        assert instances("/api/v1/zones", zone_id) == [2]
+        assert instances("/api/v1/zones/#{zone_id}", zone_id) == [2]
+      after
+        Enum.each(partitions, &:sys.resume/1)
+      end
+    end
+
+    test "is left out when it ends before it has answered", %{zone_id: zone_id, zone: zone} do
+      :sys.suspend(zone)
+      asked = Task.async(fn -> instances("/api/v1/zones/#{zone_id}", zone_id) end)
+      assert waiting?(zone)
+
+      :ok = InstanceSupervisor.stop_instance(zone_id, 1)
+      assert Task.await(asked) == [2]
+    end
+
+    defp instances(path, zone_id) do
+      conn = :get |> conn(path) |> Router.call(@opts)
+      assert conn.status == 200
+
+      body = Jason.decode!(conn.resp_body)
+      zones = body["instances"] || Enum.filter(body["zones"], &(&1["zone_id"] == zone_id))
+      zones |> Enum.map(& &1["instance_id"]) |> Enum.sort()
+    end
+
+    # Is a question in its mailbox (it answers none while it is suspended)?
+    defp waiting?(zone, tries \\ 100) do
+      {:messages, messages} = Process.info(zone, :messages)
+
+      cond do
+        Enum.any?(messages, &match?({:"$gen_call", _, :info}, &1)) -> true
+        tries == 0 -> false
+        true -> Process.sleep(20) && waiting?(zone, tries - 1)
+      end
     end
   end
 

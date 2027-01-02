@@ -72,7 +72,7 @@ defmodule BezgelorWorld.Scripts.Renhakul do
 
   @boss_faction 1416
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(70_445)
 
   @boss_name "Tower-Engineer Renhakul"
@@ -251,12 +251,11 @@ defmodule BezgelorWorld.Scripts.Renhakul do
     end
   end
 
-  # Flash Freeze: Ice Sheets under three random players, once the 1.2 s delay has run.
+  # Flash Freeze: Ice Sheets under three random players in the spell's circle (40 m), once the 1.2 s delay has run.
   defp after_cast(@multiple_flash_freeze, ctx) do
     positions =
       ctx
-      |> Context.players()
-      |> Enum.filter(& &1.alive?)
+      |> Context.within_reach(BossKit.group(ctx, @multiple_flash_freeze))
       |> Enum.shuffle()
       |> Enum.take(@ice_sheets)
       |> Enum.map(& &1.position)

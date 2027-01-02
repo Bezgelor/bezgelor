@@ -1,4 +1,7 @@
 {
+ "_designed": {
+  "61989": "Battlesworn Slaughterer, 40000 ms: our own value, not a capture. Three stand in the Ruins of Kel Voreth in Auroria, and the 12 of gold of Battlesworn Medallion Collector (challenge 492) were out of reach in its five minutes with the 90 to 150 s of its rank."
+ },
  "creature_respawns": {
   "12836": 22668,
   "12844": 24829,
@@ -36,6 +39,7 @@
   "38223": 32042,
   "38510": 31461,
   "39544": 18442,
+  "41884": 45000,
   "44132": 37325,
   "45344": 52870,
   "45868": 16170,
@@ -44,11 +48,14 @@
   "47167": 80064,
   "47602": 26794,
   "47603": 37301,
+  "48360": 56000,
+  "49053": 56000,
   "49796": 31195,
   "50204": 16010,
   "50206": 16011,
   "58829": 300,
   "59261": 30000,
+  "61989": 40000,
   "63526": 60000,
   "71004": 5560,
   "71005": 5631,

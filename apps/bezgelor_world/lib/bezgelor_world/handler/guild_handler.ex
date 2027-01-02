@@ -24,7 +24,9 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   and recruitment. Each is parsed by `Packets.World.ClientGuild`, checked for a
   player who is in the world, and handed to `BezgelorWorld.Guild.Manager`
   (the rules and state) or `BezgelorWorld.Guild.Bank` (the bank's database
-  transactions, run here in the player's connection process like mail).
+  transactions, run here in the player's connection process like mail). Where a
+  player wears the holomark is the character's own setting: it goes into the
+  character's flags and to the zone.
 
   ## Registering
 
@@ -36,11 +38,13 @@ defmodule BezgelorWorld.Handler.GuildHandler do
 
   import BezgelorWorld.Handler.GuildHandler.Macros
 
-  alias BezgelorProtocol.Packets.World.ClientGuild
+  alias BezgelorProtocol.Holomark
+  alias BezgelorProtocol.Packets.World.{ClientGuild, ServerCharacterFlagsUpdated}
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorWorld.Guild.{Bank, Manager, Result, Types}
   alias BezgelorWorld.{Interaction, Social}
   alias BezgelorWorld.Social.Presence
+  alias BezgelorWorld.Zone.Instance, as: ZoneInstance
 
   require Logger
 
@@ -128,8 +132,25 @@ defmodule BezgelorWorld.Handler.GuildHandler do
   end
 
   defp run(:client_guild_holomark_update, m, character, state) do
-    Manager.holomark_options(character.id, m)
-    {:ok, state}
+    mask = Holomark.flag_mask()
+    flags = Holomark.flags(m)
+
+    case BezgelorDb.Characters.set_flags(character.id, mask, flags) do
+      {:ok, all} ->
+        zone = {state.session_data[:world_id], state.session_data[:instance_id] || 1}
+        ZoneInstance.set_holomark(zone, state.session_data[:entity_guid], flags)
+
+        # A teleport sends the session's character again.
+        state = put_in(state.session_data[:character], Map.put(character, :flags, all))
+        reply([%ServerCharacterFlagsUpdated{flags: all}], state)
+
+      {:error, reason} ->
+        Logger.warning(
+          "[Guild] #{character.name}'s holomark choice was not saved: #{inspect(reason)}"
+        )
+
+        {:ok, state}
+    end
   end
 
   defp run(op, m, character, state) when op in [:client_guild_standard_modify, :client_guild_set_standard] do

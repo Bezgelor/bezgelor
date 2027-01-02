@@ -486,7 +486,7 @@ defmodule BezgelorProtocol.Packets.World.ServerGroupLootRulesChange do
   @behaviour BezgelorProtocol.Packet.Writable
   alias BezgelorProtocol.PacketWriter
 
-  defstruct group_id: 0, loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1
+  defstruct group_id: 0, loot_rule: 1, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1
 
   @impl true
   def opcode, do: :server_group_loot_rules_change

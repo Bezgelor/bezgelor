@@ -34,6 +34,23 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
                [:server_amp_power_update, :server_cooldown_list, :server_stance_changed]
   end
 
+  test "every action set holds the client's gadget button in slot 8, whatever was saved there" do
+    set = %{
+      BezgelorDb.ActionSets.empty_set()
+      | slots: %{0 => 18_309, 8 => 34_496},
+        shortcuts: %{12 => {3, 26}}
+    }
+
+    state = %{BezgelorDb.ActionSets.new_state() | sets: %{0 => set}}
+
+    packet = AbilityPackets.action_set_packet(state, 0, 10)
+    assert packet.spells == %{0 => 18_309}
+    assert packet.shortcuts == %{8 => {3, 0}, 12 => {3, 26}}
+
+    # a set never saved
+    assert AbilityPackets.action_set_packet(state, 1, 10).shortcuts == %{8 => {3, 0}}
+  end
+
   describe "the recall spells (the Recall button's GameCommands)" do
     alias BezgelorProtocol.Packets.World.{ServerAbilityBook, ServerItemAdd}
 
@@ -71,6 +88,14 @@ defmodule BezgelorProtocol.AbilityPacketsTest do
       assert Enum.map(spells, & &1.spell4_base_id) == [7575, 22919, 25520]
       assert Enum.all?(spells, &(&1.spec_index == 0))
     end
+  end
+
+  test "a path ability is in the book at its path level's tier, not at a set's (#2549)" do
+    # Settler's Campfire; without its tier it is at 1.
+    state = BezgelorDb.ActionSets.new_state()
+    book = AbilityPackets.ability_book([18_975], state, [], [], %{18_975 => 2})
+    assert [%{spell4_base_id: 18_975, tier: 2, spec_index: 0}] = book.spells
+    assert [%{tier: 1}] = AbilityPackets.ability_book([18_975], state).spells
   end
 
   describe "built from a saved state" do

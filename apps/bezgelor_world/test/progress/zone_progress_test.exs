@@ -296,13 +296,17 @@ defmodule BezgelorWorld.Progress.ZoneProgressTest do
     assert %{quest_id: @quest, state: 3} = receive_packet(:server_quest_state_change)
 
     # Quest Finder: Algoroc (3529): this quest is one of its 27 rows
-    assert %{completed: false, data0: bits} = achievement_update(3529)
+    assert %{completed: false, data0: 1, data1: 0} = achievement_update(3529)
     row = Enum.find(BezgelorData.Store.get_achievement_checklists(3529), &(&1.objectId == @quest))
-    assert bits == Bitwise.bsl(1, row.bit)
-
+    # The client counts quests. The tracker and store keep the individual bits for duplicate detection.
+    bits = Bitwise.bsl(1, row.bit)
     {:ok, state} = sync(@character_id)
+    assert %{data0: ^bits, data1: 0} = state.achievements.rows[3529]
     assert state.reputation[@algoroc] == 188.0
-    assert MemoryStore.load(@character_id).reputations[@algoroc] == 188.0
+
+    stored = MemoryStore.load(@character_id)
+    assert %{data0: ^bits, data1: 0} = Enum.find(stored.achievements, &(&1.achievement_id == 3529))
+    assert stored.reputations[@algoroc] == 188.0
 
     drain_and_check()
   end

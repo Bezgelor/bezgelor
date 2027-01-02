@@ -1894,14 +1894,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Invulnotron",
-    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms). On normal he never auto-attacks, shielded or not: his casts are all he does (guess: a tester's report, GitHub #2305; his normal kit has no auto-attack row, derived: the only \"e4342 - Invulnotron - Auto Attack\" rows of Spell4 are the veteran ones, 80564 and 80565, which veteran keeps)",
+    "basis": "derived (spells, interrupt armor, Moment of Opportunity) / reference (health, the cycle, 4 interrupts, tether and disarm) / guess (cadence, health thresholds of the cycles, what failing does, veteran); Spell4 \"e4342 - Invulnotron - IA Cycle -...\" rows are his kit (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy is a 30 s cast that wipes the group unless it is interrupted; a successful interrupt gives a 10 s Moment of Opportunity; the second cast pushes back and tethers, the third pushes back and disarms. https://wildstar.fandom.com/wiki/Patch_03/30/2016 and (Shielded 76103 gives 3 interrupt armor, so the fourth interrupt gets through). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/invulnotron-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms). On normal he never auto-attacks, shielded or not: his casts are all he does (guess: a tester's report, GitHub #2305; his normal kit has no auto-attack row, derived: the only \"e4342 - Invulnotron - Auto Attack\" rows of Spell4 are the veteran ones, 80564 and 80565, which veteran keeps)",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 49350
       },
       "veteran": {
-       "health": 394800
+       "health": 1200000
       }
      },
      "stationary": true,
@@ -1961,8 +1961,18 @@
        "every_ms": 18000,
        "jitter_ms": 1500,
        "target": "random_player",
+       "hazard": {
+        "creature": 56572,
+        "linger_ms": 9000,
+        "level": {
+         "normal": 10,
+         "veteran": 50
+        },
+        "faction": "owner",
+        "own_reach": true
+       },
        "difficulty": "veteran",
-       "basis": "derived (spell: a 80 m x 4 m line, 3 s cast, snare, damage proxy 81711) / guess (cadence); Spell4 80556 \"e4342 - Invulnotron - Disintegrate - Base (V)\"",
+       "basis": "derived (spell: a 80 m x 4 m line, 3 s cast, snare, damage proxy 81711) / guess (cadence) / designed (a unit where the player stood casts it: the warning and the beam lie at the cast's target, and nobody could step out of one that goes with them; the beam stays 6 s, the spell names no end); Spell4 80556 \"e4342 - Invulnotron - Disintegrate - Base (V)\"",
        "provenance": "guess"
       },
       {
@@ -2695,14 +2705,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Gromka",
-    "basis": "derived (spells, telegraphs, teleport anchors, interrupt armor) / reference (health, the three stages, totems and waves) / guess (cadence, stage thresholds); Spell4 \"e4496 - Gromka - ...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy (35 s, interrupt armor 3, a 5 s Moment of Opportunity); the fight starts with Fire Totems spinning cones, then she teleports to the other end with red Flame Waves crossing the room, then both at once. https://wildstar.fandom.com/wiki/Patch_03/03/2015 and https://wildstar.fandom.com/wiki/Patch_09/29/2015: totems no longer rotate in the final phase and Flame Waves come slightly less often. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/gromka-the-flamewitch-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, telegraphs, teleport anchors, interrupt armor) / reference (health, the three stages, totems and waves) / guess (cadence, stage thresholds); Spell4 \"e4496 - Gromka - ...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Shield and Destroy (35 s, interrupt armor 3, a 5 s Moment of Opportunity); the fight starts with Fire Totems spinning cones, then she teleports to the other end with red Flame Waves crossing the room, then both at once. https://wildstar.fandom.com/wiki/Patch_03/03/2015 and https://wildstar.fandom.com/wiki/Patch_09/29/2015: totems no longer rotate in the final phase and Flame Waves come slightly less often. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/gromka-the-flamewitch-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 65690
       },
       "veteran": {
-       "health": 525520
+       "health": 1750000
       }
      },
      "leash_range": 150.0,
@@ -2793,7 +2803,12 @@
        ],
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3200,
+        "linger_ms": 30000,
+        "leaves": {
+         "spell4_id": 82114,
+         "after_ms": 3000,
+         "every_ms": 1000
+        },
         "level": {
          "normal": 10,
          "veteran": 50
@@ -2801,7 +2816,7 @@
         "faction": "owner"
        },
        "difficulty": "veteran",
-       "basis": "derived (spell: 8 m circle, 3 s cast, dmg magic 2.5, forced move; veteran) / guess (cadence; the Demon's Step units 71446 / Inferno 71906 are not built); Spell4 82164 \"e4496 - Gromka - Demon's Step - Base\"",
+       "basis": "derived (spell: 8 m circle, 3 s cast, dmg magic 2.5, forced move; veteran) / guess (cadence; the Demon's Step units 71446 / Inferno 71906 are not built) / designed (the fire it leaves, 82114, 1 s apart, names no end: it lies until the next one is thrown, 30 s); Spell4 82164 \"e4496 - Gromka - Demon's Step - Base\"",
        "provenance": "guess"
       }
      ],
@@ -4260,14 +4275,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Iruki",
-    "basis": "derived (spells, telegraphs, interrupt armor, Moment of Opportunity, donut casts, Meteor Fire's chain) / reference (health, Annihilate, Meteor Fire, Shield and Destroy) / guess (the order and thresholds, the safe places, the timings: a tester's review of reference videos, 2026-12-08); Spell4 \"e4495 - Iruki -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Annihilate shields him and a safe bubble appears while the rest of the room fills red and wipes everyone outside; Meteor Fire follows each player, then stays and lands; Shield and Destroy 15 s, interrupt armor 2. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/iruki-boldbeard-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, telegraphs, interrupt armor, Moment of Opportunity, donut casts, Meteor Fire's chain) / reference (health, Annihilate, Meteor Fire, Shield and Destroy) / guess (the order and thresholds, the safe places, the timings: a tester's review of reference videos, 2026-12-08); Spell4 \"e4495 - Iruki -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: Annihilate shields him and a safe bubble appears while the rest of the room fills red and wipes everyone outside; Meteor Fire follows each player, then stays and lands; Shield and Destroy 15 s, interrupt armor 2. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/iruki-boldbeard-471 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 65690
       },
       "veteran": {
-       "health": 525520
+       "health": 1396641
       }
      },
      "leash_range": 120.0,
@@ -4859,14 +4874,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.SeekNSlaughter",
-    "basis": "derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage); Spell4 \"e4497 - Seek-N-Slaughter -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: a tank-and-spank with Barrage (8 s, interrupt armor 2, aimed at the tank), a red circle that fills twice on one player, and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/seek-n-slaughter-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, telegraphs, interrupt armor of Barrage, Bomb-O-Tron) / reference (health, Barrage, the circle, Bomb-O-Tron) / guess (cadence, interrupt armor outside Barrage); Spell4 \"e4497 - Seek-N-Slaughter -...\" rows (derived). https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/: a tank-and-spank with Barrage (8 s, interrupt armor 2, aimed at the tank), a red circle that fills twice on one player, and Bomb-O-Tron adds that explode unless they are cleaved down; objective 4497. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/seek-n-slaughter-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 105000
       },
       "veteran": {
-       "health": 840000
+       "health": 1396641
       }
      },
      "leash_range": 80.0,
@@ -5571,14 +5586,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Icebox",
-    "basis": "derived (spells, telegraphs, Frost Machine, Melee Mechs) / reference (health, challenges) / guess (the fight as a tester read it from reference videos, 2026-12-05, 2026-12-08 and 2026-12-09; the Blast cadence, where the machine stands and how its quadrants lie are ours); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, telegraphs, Frost Machine, Melee Mechs) / reference (health, challenges) / guess (the fight as a tester read it from reference videos, 2026-12-05, 2026-12-08 and 2026-12-09; the Blast cadence, where the machine stands and how its quadrants lie are ours); Spell4 \"e4498 - Icebox Mk. 2 - ...\" rows (derived). The walkthrough https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops after Seek-N-Slaughter (its Icebox text is a copy of the Barrage text, interrupt armor 2). Client objective texts: \"Defeat the Icebox Mk. 2\" and the challenge \"without anyone being hit by the Frost Machine\" (4518), \"never more than 6 Melee Mechs\" (4934). The archived Jabbithole page calls the boss Borerbot. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/borerbot-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 105000
       },
       "veteran": {
-       "health": 840000
+       "health": 1396641
       }
      },
      "leash_range": 80.0,
@@ -6153,14 +6168,14 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.SuperInvulnotron",
-    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester's review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars' places, the Botherbots' speed); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 76981 / 77139, Tower Signal 78985, Botherbot Smashy 77081 and Force Move 77084). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. From a tester's review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room's four quadrants, for the last in its middle; the tank brings him to the pillar, which explodes on him (Electrical Field 78985's proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step's pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
+    "basis": "derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester's review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars' places, the Botherbots' speed); Spell4 \"e4499 - Super-Invulnotron - ...\" rows (derived: Super ProtoShield 77001, Moment of Opportunity 77002, Pillar Explosion 76981 / 77139, Tower Signal 78985, Botherbot Smashy 77081 and Force Move 77084). No walkthrough covers him (https://wsguides.wordpress.com/eine-seite/dungeon-guides/protogames-academy-level-10/ stops earlier); the objective texts say \"Defeat the Super-Invulnotron\" and the challenge \"without anyone being hit by Botherbots\" (4519); veteran 4935 wants five Botherbots destroyed. From a tester's review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room's four quadrants, for the last in its middle; the tank brings him to the pillar, which explodes on him (Electrical Field 78985's proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; two Botherbots come as his health reaches 90% on normal (reference: seven retail recordings, 2015-08-31 to 2017-07-14, 2.5 to 23 s after the pull, each time as his health passes 90%) and 10 s into the fight on veteran (guess), and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step's pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/super-invulnotron-472 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10). Immune to crowd control (`cc_immune`), as Wrathbone: an interrupt that gets past the armor interrupts the cast and earns the Moment of Opportunity, and its state (a Root, a Pull) does not land and does not move the boss (a player report, 2026-12-15: a Warrior's Grapple used as the interrupt pulled the bosses round their rooms).",
     "encounter": {
      "tuning": {
       "normal": {
        "health": 110000
       },
       "veteran": {
-       "health": 880000
+       "health": 1620000
       }
      },
      "leash_range": 90.0,
@@ -6311,7 +6326,14 @@
        "faction": 1322,
        "speed": 10.0,
        "edge_m": 2.5,
-       "first_ms": 10000,
+       "first_below": {
+        "normal": 90,
+        "veteran": null
+       },
+       "first_ms": {
+        "normal": null,
+        "veteran": 10000
+       },
        "first_count": 2
       },
       "texts": {
@@ -6359,7 +6381,7 @@
        ],
        "y": -946.84
       },
-      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); two Botherbots (Creature2 68101 / 71213, bots.first_count) 10 s into the fight (bots.first_ms) and three more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10, and of retail footage, 2026-12-12: two at the start, three with each later wave); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
+      "basis": "Super ProtoShield 77001 (no damage, derived) at 75%, 50% and 25% (phases 2 to 4), each time one Energized Generator (Creature2 68062): the first two in one of the four quadrants of the room (NE, SE, SW as a tester marked them, chosen at random, never one used before), the last in the middle; a step he is taken past while unshielded gives no shield of its own but its pillar comes with the next shield (75% to under 25% at once: one shield, a quadrant pillar and the middle one, either breaks it, and only that one goes: the other stays, its line too; guess: a tester's reference video, 2026-12-10); the quadrants are never used twice, and none begins during his Moment of Opportunity (moo_ms, its 10 s: derived, Spell4 77002); two Botherbots (Creature2 68101 / 71213, bots.first_count) as his health reaches 90% on normal (bots.first_below, reference: seven retail recordings, 2015-08-31 to 2017-07-14, https://github.com/Bezgelor/bezgelor/issues/226#issuecomment-8236160000), 10 s into the fight on veteran (bots.first_ms, guess: its recordings have them about 2 s after the pull, GitHub #224), and three more (bots.count) as each Moment of Opportunity ends, which stay, each appearing at the walls (guess: a tester's review of reference videos, 2026-12-10, and of retail footage, 2026-12-12: two at the start, three with each later wave); the first wave shows 635016 \"DANGER! Botherbot defensive measures enabled!\" and Phineas says 642042, each later one 635017 \"More Botherbots arrive to make your life miserable!\" (texts, lines: derived that the texts are the client's; when they show: guess, a tester's account of the live fight, 2026-12-10). pillars: the quadrant spots NE, SE and SW, marked on the client by a tester (2026-12-10, /c script mark: where the pillars stood in reference videos), with their floor height; none in the NW, the front of the room where the ready circle and the teleporter are (a tester: no pillar went there in the videos); and the middle, WL50174 (designed). bots.speed: 10 m/s, the run speed of their model (derived: Creature2ModelInfo 22, runLand 10); bots.edge_m: a Botherbot turns 2.5 m short of a wall, its body (designed: a tester saw them sink into the walls at 1.5 m in the 75 m octagon); faction 1322, the boss's (derived: Creature2 68101). room: the floor of the Seminar as a regular octagon about WL50174, its walls 70 m from it (a tester saw the Botherbots go a little past the floor's edge at 75 m), facing the world's axes and diagonals, at the boss's floor height (guess: no table gives the walls; Phineas's scene phineas2 has the back wall 79 m from WL50174 along a diagonal, and a tester saw the Botherbots stop well short of the walls in the 48.7 m circle used before); a tester can mark the walls' corners with /c script mark and put them in room.points; beam_spell 79016 (\"[UPJ] Room 3 - Boss - Energy Bolt\", a Fluff of this dungeon): the line from him to each pillar, the gold shock beam Shock_Beam_GLD from his CHESTCTR to the pillar's FX_MISC01 (derived: Spell4Missile 79016, Spell4ClientMissile 11401, ModelAttachment 46 / 21; guess: that it is this fight's line, no row of the fight draws one, a tester saw a yellow electric line to the pillar's top, and that FX_MISC01 is the top of the pillar's model). run_speed: 10 m/s, the run speed of 4,082 of the client's 4,328 creature models (Creature2ModelInfo runLand); his Creature2 row names none, which gave him the server's 7 m/s default, a player's run, and a tester could walk away from him (guess: a tester's review of reference videos, 2026-12-10, faster than a player)"
      },
      "helpers_inherit": true
     },
@@ -7639,7 +7661,7 @@
    "sources": [],
    "script": {
     "module": "ProtogamesAcademy.Wrathbone",
-    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room's edge, the fireball rings; `ability_gap_ms`: 3 s between the end of one ability and the next, so they never run into each other; the abilities' first times, cooldowns (`every_ms`) and times after a transition (`resume_ms`) (a tester's timed fight, 2026-12-10: Flame Breath at 10, 32, 65, 140, 168, 252, 275 s; Ground and Pound at 20, 52, 85, 150, 179, 241 s, each interrupted 5-9 s in; Magma Rock at 40, 73, 134, 160, 188, 236, 258 s; 66% at 96 s, 33% at 195 s; one simulation of cooldowns, gap and a 4 s Moment of Opportunity fitted to it: Flame Breath 23 s, Magma Rock 28 s, Ground and Pound 33 s, gap 3 s, Magma Rock first 4 s after a transition; mean error about 2 s)); his Moment of Opportunity when an interrupt breaks Ground and Pound's armor is 5 s (reference: a tester's review of the reference videos, 2026-12-12), the client's generic dungeon Moment of Opportunity of that length, \"[Dungeon] MoO - 5s - Ignore CC\" (Spell4 54211: Vulnerability and its visual for 5 s, as the 4 s default 30334 he had before; derived). The cadence above was fitted with 4 s and was not refitted; Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran 8 times normal (guess: no veteran figure found); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)",
+    "basis": "derived (spells, telegraphs, Flamelings, Ground and Pound interrupt armor, Inevitable Destruction) / reference (health, phase transitions, Magma Rock, the leap) / guess (the enrage step, cadence, the room's edge, the fireball rings; `ability_gap_ms`: 3 s between the end of one ability and the next, so they never run into each other; the abilities' first times, cooldowns (`every_ms`) and times after a transition (`resume_ms`) (a tester's timed fight, 2026-12-10: Flame Breath at 10, 32, 65, 140, 168, 252, 275 s; Ground and Pound at 20, 52, 85, 150, 179, 241 s, each interrupted 5-9 s in; Magma Rock at 40, 73, 134, 160, 188, 236, 258 s; 66% at 96 s, 33% at 195 s; one simulation of cooldowns, gap and a 4 s Moment of Opportunity fitted to it: Flame Breath 23 s, Magma Rock 28 s, Ground and Pound 33 s, gap 3 s, Magma Rock first 4 s after a transition; mean error about 2 s)); his Moment of Opportunity when an interrupt breaks Ground and Pound's armor is 5 s (reference: a tester's review of the reference videos, 2026-12-12), the client's generic dungeon Moment of Opportunity of that length, \"[Dungeon] MoO - 5s - Ignore CC\" (Spell4 54211: Vulnerability and its visual for 5 s, as the 4 s default 30334 he had before; derived). The cadence above was fitted with 4 s and was not refitted; Spell4 \"e4346 - Room 3 -...\" rows (derived). https://wildstar.fandom.com/wiki/Patch_09/29/2015. Client texts: \"Defeat Wrathbone\" with the challenges \"without anyone being hit by Magma Rock or Magma Shard\" (4487) and, on veteran, \"after killing 15 Flamelings within 10 seconds\" (4936). health: normal https://web.archive.org/web/20150417id_/http://www.jabbithole.com/npcs/wrathbone-473 (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client's creature formula at level 50 (derived: no veteran page exists); no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)",
     "encounter": {
      "helpers_inherit": true,
      "tuning": {
@@ -7647,7 +7669,7 @@
        "health": 130690
       },
       "veteran": {
-       "health": 1045520
+       "health": 2000000
       }
      },
      "leash_range": 100.0,
@@ -8965,7 +8987,7 @@
     "normal": 67724,
     "veteran": 71204
    },
-   "basis": "Creature2 67724 / 71204 \"e4497 - Seek-N-Slaughter - Bomb\"; health a guess (none found: the group must kill it inside 20 s); challenge 4517 (normal) fails when one goes off, 4933 (veteran) when one stands for 18 s; veteran: Short Fuse 81663 burns 3.3% of its health a second and it explodes (81665) when destroyed (ProtogamesAcademy.BombOTron); killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester's reference videos, 2026-12-09)",
+   "basis": "Creature2 67724 / 71204 \"e4497 - Seek-N-Slaughter - Bomb\"; health the client's creature formula (derived; the group must kill it inside 20 s); challenge 4517 (normal) fails when one goes off, 4933 (veteran) when one stands for 18 s; veteran: Short Fuse 81663 burns 3.3% of its health a second and it explodes (81665) when destroyed (ProtogamesAcademy.BombOTron); killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester's reference videos, 2026-12-09)",
    "script": {
     "module": "ProtogamesAcademy.BombOTron",
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
@@ -9003,10 +9025,10 @@
      "stationary": true,
      "tuning": {
       "normal": {
-       "health": 5000
+       "health": 9721
       },
       "veteran": {
-       "health": 60000
+       "health": 160000
       }
      },
      "helpers_inherit": true
@@ -9071,7 +9093,7 @@
     "normal": 68242,
     "veteran": 71208
    },
-   "basis": "Creature2 68242 / 71208 \"e4498 - Icebox Mk. 2 - Probe\"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran a guess",
+   "basis": "Creature2 68242 / 71208 \"e4498 - Icebox Mk. 2 - Probe\"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -9113,7 +9135,7 @@
        "health": 7300
       },
       "veteran": {
-       "health": 30000
+       "health": 65000
       }
      },
      "helpers_inherit": true
@@ -9130,7 +9152,7 @@
     "normal": 68101,
     "veteran": 71213
    },
-   "basis": "Creature2 68101 / 71213 \"e4499 - Super-Invulnotron - Botherbot\"; health a guess; veteran challenge 4935 wants five destroyed",
+   "basis": "Creature2 68101 / 71213 \"e4499 - Super-Invulnotron - Botherbot\"; health the client's creature formula (derived); veteran challenge 4935 wants five destroyed",
    "script": {
     "basis": "derived (spells) / guess (health); it attacks nobody: it holds Smashy 77081 on as it appears (a 2 s cast, then an endless 6 m circle about it that hurts every 250 ms) and runs about the room, steered by Super-Invulnotron's script (Scripts.ProtogamesAcademy.Botherbot; a tester's review of reference videos, 2026-12-08); on normal it takes no damage and no spell takes it as a target (guess)",
     "encounter": {
@@ -9148,10 +9170,10 @@
      ],
      "tuning": {
       "normal": {
-       "health": 6000
+       "health": 29993
       },
       "veteran": {
-       "health": 50000
+       "health": 625996
       }
      },
      "helpers_inherit": true
@@ -9207,7 +9229,7 @@
     "normal": 67977,
     "veteran": 71229
    },
-   "basis": "Creature2 67977 / 71229 \"e4346 - Room 3 - Boss - Fire Add\"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran a guess; it detonates (Spell4 76781, \"Adds (Detonate)\") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s",
+   "basis": "Creature2 67977 / 71229 \"e4346 - Room 3 - Boss - Fire Add\"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran the client's creature formula (derived); it detonates (Spell4 76781, \"Adds (Detonate)\") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (health); its swings are Burn, Spell4 76774 / 76776 (auto-attacks #1 and #2, 7 m, phys 0.25 / 1.2, derived), so it reaches only as far as they do (a tester, 2026-12-10: cast as a timed ability it hit from across the room); leash 200 m, the whole room (a tester, 2026-12-10: at 60 m it reset when pulled away from where it appeared)",
     "encounter": {
@@ -9231,7 +9253,7 @@
        "health": 11300
       },
       "veteran": {
-       "health": 20000
+       "health": 166109
       }
      },
      "helpers_inherit": true

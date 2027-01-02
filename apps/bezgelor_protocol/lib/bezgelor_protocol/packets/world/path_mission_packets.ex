@@ -410,6 +410,24 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   )
 
   defmessage(
+    W.ServerPathSettlerHubUpdate,
+    :server_path_settler_hub_update,
+    [
+      path_settler_hub_id: 14,
+      avenue_economy: 32,
+      avenue_security: 32,
+      avenue_quality_of_life: 32
+    ],
+    doc: """
+    ServerPathSettlerHubUpdate (0x08B7): how far a hub's three avenues have come, in contribution points:
+    the bars of the Expansion mission window. The client reads 14 bits and three u32 (unpack function
+    `0x1400981c0`) and its handler (`0x140611eb0`) puts them in the hub's object; `GetSettlerHubValues`
+    (`0x1406ef8d0`) gives the window each value, at most PathSettlerHub maxAvenueEconomy,
+    maxAvenueSecurity and maxAvenueQualityOfLife.
+    """
+  )
+
+  defmessage(
     W.ServerPathSettlerAddImprovementInfoToUnit,
     :server_path_settler_add_improvement_info_to_unit,
     [
@@ -426,10 +444,12 @@ defmodule BezgelorProtocol.Packets.World.PathMissionPackets do
   defmessage(
     W.ServerPathSettlerInfrastructureUpdated,
     :server_path_settler_infrastructure_updated,
-    [path_mission_id: 32, state: 2, percent_complete: :float],
+    [path_settler_infrastructure_id: 32, state: 2, percent_complete: :float],
     doc: """
     ServerPathSettlerInfrastructureUpdated (0x0674): a project's state
-    (SettlerInfrastructureState Inactive 0, Building 1, Built 2) and percent done.
+    (SettlerInfrastructureState Inactive 0, Building 1, Built 2) and its percent (0 to 100): delivered
+    while building, time left once built. The id is the PathSettlerInfrastructure row's (the client's
+    lookup at 0x1403ed09d; NexusForever's model names the field PathMissionId).
     """
   )
 

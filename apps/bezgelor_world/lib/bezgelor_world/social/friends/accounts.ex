@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
   none (display names) they are designed here.
   """
 
-  alias BezgelorDb.{AccountFriends, Friendships}
+  alias BezgelorDb.{AccountFriends, Characters, Friendships}
   alias BezgelorProtocol.Packets.World.Friendship, as: Packet
   alias BezgelorWorld.Social
   alias BezgelorWorld.Social.{Config, Presence}
@@ -226,6 +226,9 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
       name == "" or String.length(name) > 32 or not Regex.match?(~r/^[\p{L}\p{N} _.'-]+$/u, name) ->
         result(player, :invalid_display_name)
 
+      Characters.name_of_another?(name, player.account_id) ->
+        result(player, :name_unavailable)
+
       true ->
         case AccountFriends.update_social(player.account_id, %{nickname: name}) do
           {:ok, social} ->
@@ -348,7 +351,8 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
       for {invite, inviter_account} <- AccountFriends.invites_for(account_id) do
         %{
           id: invite.id,
-          display_name: account_label(inviter_account.id),
+          # (not friends yet: no character's name)
+          display_name: AccountFriends.invitation_name(inviter_account.id),
           note: invite.note,
           expiry_days: Core.days_left(invite.expires_at, now),
           seen: Core.seen_flag(invite.seen)
@@ -370,7 +374,7 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
       public_note: social.public_note || "",
       days_since_login: if(online != [] and not invisible?, do: 0.0, else: days_since_login(account_id)),
       private_note: note || "",
-      display_name: social.nickname || account_label(account_id),
+      display_name: social.nickname || AccountFriends.display_name(account_id),
       presence: social.presence,
       characters: if(invisible?, do: [], else: Enum.map(online, &character_data/1))
     }
@@ -420,10 +424,6 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
 
   defp days_since_login(account_id),
     do: Core.days_offline(AccountFriends.last_online(account_id), DateTime.utc_now())
-
-  # The name an account shows to its friends: the nickname it set, else a
-  # neutral label (never the email address).
-  defp account_label(account_id), do: AccountFriends.display_name(account_id)
 
   defp flags(social), do: if(social.ignore_strangers, do: 1, else: 0)
 

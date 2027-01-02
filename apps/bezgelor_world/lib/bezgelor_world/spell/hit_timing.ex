@@ -142,7 +142,8 @@ defmodule BezgelorWorld.Spell.HitTiming do
   @doc """
   The model a unit shows and the ModelSequenceByWeapon index of its weapon: a creature's
   Creature2DisplayInfo model and the weapon its Creature2 row gives it (`Store.held_weapon/1`), a player's
-  Race model and class weapon. `nil` when unknown.
+  Race model and class weapon. A pet that wears its owner's look (`mimic`, the Stalker's Clone) has its owner's model
+  and weapon. `nil` when unknown.
   """
   @spec caster_model(map()) :: {pos_integer(), non_neg_integer()} | nil
   def caster_model(%{type: :player} = unit) do
@@ -151,6 +152,9 @@ defmodule BezgelorWorld.Spell.HitTiming do
       model -> {model, Map.get(@class_weapons, Map.get(unit, :class), 0)}
     end
   end
+
+  def caster_model(%{mimic: %{race: _, sex: _, class: _} = owner}),
+    do: owner |> Map.take([:race, :sex, :class]) |> Map.put(:type, :player) |> caster_model()
 
   def caster_model(unit) do
     with {model, _} = shown <- Store.display_model(Map.get(unit, :display_info)) do

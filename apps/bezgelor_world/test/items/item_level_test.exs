@@ -289,7 +289,11 @@ defmodule BezgelorWorld.ItemLevelTest do
       ctx = %{character: Map.take(p.character, [:id, :name]), session: %{}}
 
       add = fn item_id ->
-        Runecrafting.add_slot(ctx, %{item_guid: find(p, item_id).id, not_fusion: false})
+        Runecrafting.add_slot(ctx, %{
+          item_guid: find(p, item_id).id,
+          not_fusion: false,
+          rune_type: 0
+        })
       end
 
       saved = level(@claws, 80)
@@ -307,21 +311,20 @@ defmodule BezgelorWorld.ItemLevelTest do
       assert {:error, :rune_slot_limit} = add.(@scalpels)
     end
 
-    test "its rune costs go by its own level and quality" do
-      cost = fn attrs ->
-        Runecrafting.cost(
-          :recover,
-          Runecrafting.state(Map.merge(attrs, %{id: 1, item_id: @claws}), nil)
-        )
+    test "its rune prices go by its own level and quality" do
+      price = fn attrs ->
+        %{row: row} = Runecrafting.state(Map.merge(attrs, %{id: 1, item_id: @claws}), nil)
+        Runecrafting.Prices.credits(:recover, row)
       end
 
-      {:ok, blue} = Store.get(:item_qualities, 4)
-      {:ok, purple} = Store.get(:item_qualities, 5)
-      assert_in_delta cost.(level(@claws, 80)) / cost.(%{}), 80 / 5, 0.01
+      assert price.(level(@claws, 80)) ==
+               Runecrafting.Prices.credits(:recover, %{quality_id: 4, power_level: 80})
 
-      assert_in_delta cost.(purple(@claws, 80)) / cost.(level(@claws, 80)),
-                      purple.runeCostMultiplier / blue.runeCostMultiplier,
-                      0.01
+      assert price.(purple(@claws, 80)) ==
+               Runecrafting.Prices.credits(:recover, %{quality_id: 5, power_level: 80})
+
+      assert price.(%{}) ==
+               Runecrafting.Prices.credits(:recover, %{quality_id: 4, power_level: 5})
     end
   end
 
@@ -345,7 +348,6 @@ defmodule BezgelorWorld.ItemLevelTest do
     test "level 65 gives the ratings and secondary stats of the client's tooltip" do
       props = ItemProperties.sum([Map.put(level(@scalpels, 65), :item_id, @scalpels)])
 
-      # Assault and support are 1% below the tooltip on all gear, a separate matter.
       assert_in_delta props[@assault], 5429, 5429 * 0.011
       assert_in_delta props[@support], 1809, 1809 * 0.011
 
