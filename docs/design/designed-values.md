@@ -32956,3 +32956,20 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Pell Water Totem Event (public event 442, Ellevar; GitHub #371)
+
+No capture or recording of the event is known. The client's rows name its parts, and the capture has its eight totems and
+the springs. Where: `BezgelorWorld.Scripts.PellWaterTotems`, `BezgelorWorld.Path.LoreScans`,
+`public_event_definitions.json`. Test: `apps/bezgelor_world/test/bezgelor_world/scripts/pell_water_totems_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Where the water comes from | a Scientist's scan of a Primal Water Spring (47623), with the scan info 654 | `derived` | the row is named "Scientist Raw Scan Ellevar"; 654 is the one raw scan info whose spell is "Spawn Water Ball" (46099); no table joins them |
+| The ball of water | Creature2 47624, 2 s after the scan, at the spring | `derived` | its row, "Water Ball Spring (Geyser) - Scientist Raw Scan Ellevar"; 2 s is the cast time of 46099 |
+| How long it stays, how near | 60 s, 4 m | `guess` | time for a group to come to it; no table has either |
+| What it gives, to whom | Primal Water Infusion (46035, two minutes) to everybody who comes to it | `guess` | the spell is the client's; that it is not the scientist's alone is the reading of a public event |
+| What a throw costs | the infusion, unless it hit nobody or a totem that has its water | `guess` | the client has "Lose Water Ball" (46037); the Defile's throws do the same; the exception spares a walk back for a mistake |
+| What counts | the first throw at each of the eight totems (47991) | `derived` | the throw's row for a totem (46292) only signals the server; eight are wanted and eight stand |
+| The start | as a player comes within 450 m of the totems; five minutes between two runs | `guess` | the three nearest springs (192, 360 and 417 m) and the centre of the step's marker (WorldLocation2 24490, 432 m) lie inside; the rest is the other open-world events' |
+| The end | the eighth totem wins it | `derived` | the event has no other objective; the client counts this one as a challenge, which ends no event by itself |

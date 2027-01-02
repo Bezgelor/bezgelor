@@ -4092,6 +4092,15 @@
      ],
      "issue": "#2347",
      "reason": "Straining to be Heard (event 448): the sterilizer (1913) stands beside the steps from 2105 on; the script leaves it out when it opens a step."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/pell_water_totems.ex",
+     "match": "@totems 1729",
+     "ids": [
+      1729
+     ],
+     "issue": "#371",
+     "reason": "The script of the Pell Water Totem Event (442) counts a throw of water at each of its eight totems for objective 1729 (type 5). The throw's row for a totem only signals the server."
     }
    ],
    "next_experiment": "",
