@@ -26,6 +26,7 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
     ServerEntityTargetUnit,
+    ServerEntityThreatUpdate,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
@@ -255,9 +256,9 @@ defmodule BezgelorProtocol.CreatureView do
         _ -> []
       end
 
-    # One in a staged fight has its weapons out (BezgelorWorld.Zone.Sparring, told once a bout): the create carries the
-    # spawn's own stats, and many of them are put away.
-    weapons_out = if Map.get(creature_state, :spar_stance) == true and ai.state == :idle, do: weapons_out(create.guid), else: []
+    # One in a fight, or in a staged one (BezgelorWorld.Zone.Sparring, told once a bout), has its weapons out: the create
+    # carries the spawn's own stats, and many of them are put away.
+    weapons_out = if weapons_out?(creature_state), do: weapons_out(create.guid), else: []
 
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
@@ -299,11 +300,21 @@ defmodule BezgelorProtocol.CreatureView do
     ]
   end
 
-  # The fight it is in, for who comes later: that it is in combat, and the unit it was last said to target. The create
-  # carries neither. The client plays its battle music for a unit that is in combat (unit +0x2ac) and targets the player
-  # (+0x108), and picks how intense by the levels of the two (WildStar64.exe 0x1404731da), so without the first a boss
-  # met in mid-fight had none, whomever it turned to. The threat only has to be there (0 erases the target's entry in
-  # the unit's threat map): its value is not kept current (`BezgelorWorld.Zone.CreatureCombat`, `sync_hostility/1`).
+  # A training dummy takes no stance in a fight (`BezgelorWorld.Zone.CreatureCombat.combat_stance/2`). What the zone adds
+  # for a viewer who is out of the Void again (`:catch_up`) has the stance in it.
+  defp weapons_out?(%{ai: %{state: :combat}} = creature_state),
+    do: Map.get(creature_state, :catch_up, []) == [] and not match?(%{spawn_def: %{training_dummy: true}}, creature_state)
+
+  defp weapons_out?(%{ai: %{state: state}} = creature_state),
+    do: state == :idle and Map.get(creature_state, :spar_stance) == true
+
+  # The fight it is in, for who comes later: that it is in combat, the unit it was last said to target, and the others it
+  # holds threat against (a neutral creature is hostile only to those it was told to hold threat against, and a player who
+  # comes back into view is not told again by `sync_hostility/1`). The create carries none of it.
+  # The client plays its battle music for a unit that is in combat (unit +0x2ac) and targets the player (+0x108), and
+  # picks how intense by the levels of the two (WildStar64.exe 0x1404731da), so without the first a boss met in mid-fight
+  # had none, whomever it turned to. The threat only has to be there (0 erases the target's entry in the unit's threat
+  # map): its value is not kept current (`BezgelorWorld.Zone.CreatureCombat`, `sync_hostility/1`).
   defp fight_packets(%{ai: %{state: :combat}, entity: %{guid: guid}} = creature_state) do
     target =
       case Map.get(creature_state, :announced_target) do
@@ -311,7 +322,12 @@ defmodule BezgelorProtocol.CreatureView do
         target_guid -> [%ServerEntityTargetUnit{unit_id: guid, new_target_id: target_guid, threat_level: 1}]
       end
 
-    for %module{} = packet <- [%ServerUnitEnteredCombat{unit_id: guid, in_combat: true} | target] do
+    others =
+      for other <- Map.get(creature_state, :threat_shown) || [], other != Map.get(creature_state, :announced_target) do
+        %ServerEntityThreatUpdate{unit_id: guid, target_id: other, threat_level: 1}
+      end
+
+    for %module{} = packet <- [%ServerUnitEnteredCombat{unit_id: guid, in_combat: true} | target ++ others] do
       {:ok, writer} = module.write(packet, PacketWriter.new())
       {module.opcode(), PacketWriter.to_binary(writer)}
     end

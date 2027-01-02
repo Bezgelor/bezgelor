@@ -1032,6 +1032,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # compares the packets).
   @view_keys [
     :announced_target,
+    :threat_shown,
+    :spar_stance,
     :burrowed_display,
     :entity,
     :template,
@@ -1101,6 +1103,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :socket_id,
     :stat_overrides,
     :swims,
+    :training_dummy,
     :unit_vehicle_id,
     :vendor,
     :visible_items,
