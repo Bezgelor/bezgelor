@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Scripts.MessageInABottleTest do
   test "each bottle stands in Algoroc once, and the three messages are three texts" do
     texts =
       for {bottle, item} <- MessageInABottle.messages() do
-        assert [%{position: [_, _, _]}] = Store.get_spawns_for_creature(bottle)
+        assert [%{position: [_, _, _]}] = placed(bottle)
         assert {:ok, %{name_text_id: name, tooltip_text_id: text}} = Store.get(:items, item)
         assert Names.text(name) == "Cryptic Message"
         Names.text(text)
@@ -129,9 +129,13 @@ defmodule BezgelorWorld.Scripts.MessageInABottleTest do
     end
   end
 
+  # Where the captured world has it: among the objects, as what is picked up is.
+  defp placed(bottle),
+    do: for(s <- Store.get_object_spawns(@algoroc), s.creature_id == bottle, do: s)
+
   defp at_bottle(bottle) do
     {_account, character} = account_with_character(%{world_id: @algoroc})
-    [%{position: [x, y, z]}] = Store.get_spawns_for_creature(bottle)
+    [%{position: [x, y, z]}] = placed(bottle)
 
     zone =
       start_zone(
