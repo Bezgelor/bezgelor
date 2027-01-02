@@ -139,6 +139,16 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
     assert failures == []
   end
 
+  test "a route goes to a player without its points, however many it has" do
+    nodes = for i <- 1..800, do: %{position: {i * 5.0, 0.0, rem(i, 7) * 1.0}, delay: 0.0}
+    {:ok, route} = Spline.new(2903, nodes, 1, 2, 3.0)
+    creature = spline_patrol(base())
+    view = Creatures.view_state(%{creature | ai: %{creature.ai | patrol_spline: route}})
+
+    assert view.ai.patrol_spline.spline_id == 2903
+    assert :erts_debug.flat_size(view.ai.patrol_spline) < 100
+  end
+
   test "a unit kept for one player stays kept from the others through its view state" do
     owned = put_spawn(base(), :only_for, EntityId.player(7))
 

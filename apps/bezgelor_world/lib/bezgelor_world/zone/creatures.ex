@@ -1214,8 +1214,11 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # Of a route of the client's table the packets name the number, the speed, the mode and the time along it
   # (`CreatureMovement.spline_commands/2`): its points stay here, up to 24,000 words for one ship.
-  defp project_route(%{ai: %{patrol_spline: %Spline{} = route} = ai} = view),
-    do: %{view | ai: %{ai | patrol_spline: %{route | points: [], tangents: [], arrive: [], depart: []}}}
+  defp project_route(%{ai: %{patrol_spline: %Spline{} = route} = ai} = view) do
+    route = %{route | points: [], tangents: [], arrive: [], depart: []}
+    # (`by_index` holds them too; a route built before it had one has no such key)
+    %{view | ai: %{ai | patrol_spline: Map.put(route, :by_index, nil)}}
+  end
 
   defp project_route(view), do: view
 
