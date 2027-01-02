@@ -31560,7 +31560,7 @@ Data and scripts: `crimelords-of-whitevale.json` (written by `tools/research/cri
 `spawns`, `adventure`), `public_event_dungeons.json` (events 146 and the 41 sub-events), `Scripts.CrimelordsOfWhitevale`
 (map script), `.Event` (one script per running event), `.Flow` (the rounds as pure functions), `Script.Encounter`. Research:
 `docs/research/2026-10-13-crimelords-of-whitevale.md`, `docs/dungeons/crimelords-of-whitevale.md`. The client tables give the 43 events,
-their 244 objectives (text, count, failure time, flags), the votes 24, 28-38 and every spell ("... - Whitevale Adventure", "PE<n> - ...");
+their 244 objectives (text, count, failure time, flags), the votes 24, 28-37 and every spell ("... - Whitevale Adventure", "PE<n> - ...");
 archived Jabbithole pages give the level 40 and 50 health and the ability lists of every boss and gang creature. No walkthrough with
 numbers survives (the one wiki page the research doc cites is not in the Wayback Machine), so **the order inside a fight, the
 cadences, the thresholds and the rule that picks the next event are ours.** [WOA] is the research doc's wiki page, [JH] Jabbithole.
@@ -31637,8 +31637,18 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
 - **Medals: the three unnamed initial objectives 5225-5227 are bronze (holds unless the adventure is lost), silver (unless an hour
   passes) and gold (unless somebody dies), 1000 points each, thresholds 1000 / 2000 / 3000.** Basis: reference for the criteria (the
   achievements "under 60 minutes" and "no team deaths", category 82; [WOA] "medals combine deaths, completion time and notoriety"),
-  guess that these objectives are the medals; notoriety is not built. Where: event 146's `points`, `hold_unless_failed`, `thresholds`.
-  Status: guess.
+  guess that these objectives are the medals; the medals do not read the notoriety. Where: event 146's `points`, `hold_unless_failed`,
+  `thresholds`. Status: guess.
+- **Notoriety, a bar of 0 to 100 in the client's window for this adventure: +14 for each won round (Vengeance, Alliance, Criminal
+  Enterprise, War in the Streets), +4 for a won interlude, +12 for the defence of the Null Point; +4 more for a War in the Streets once
+  the Sons of Ravok are allied and for a Criminal Enterprise once the Geargrinders are; -3 for a player's death and -3 when the attack on
+  the Null Point is not beaten after 120 s, again every 60 s. A lost event gives nothing.** Basis: derived for what raises and lowers it
+  (the client's texts 391165, 391482, 391492 and 624270) and for the window (the AdventureWhitevale add-on, LuaEvents 42
+  `WhitevaleAdvResource` and 46 `WhitevaleAdvShow`), guess for every number: six won rounds, one interlude and the defence make a full bar.
+  The window's three marks for a gang are its alliance events that were won (derived: three marks, three events). The panel "You have lost
+  notoriety!" (StoryPanel 2329, 8 s) comes with a death and not with a slow defence, as it says that the medal suffers, which here only a
+  death does (designed). The police, who take notoriety in the client's text, are not built. Where: `adventure.notoriety`,
+  `Scripts.CrimelordsOfWhitevale.Notoriety`. Status: guess.
 - **The start is in the Blood Scions Clubhouse at WorldLocation2 32423 (facing 34.3 degrees), 75 units from the clubhouse anchor 32286
   that the "Get to the clubhouse" objectives use as their goal; the instance is entered with `!instance enter 1323` or the Sim Core
   51915 in Wilderrun.** Basis: derived (the rows, portal), guess (that the retail run began there; 32423 is the start in contributed

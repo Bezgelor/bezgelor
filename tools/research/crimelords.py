@@ -229,7 +229,7 @@ def adventure():
     return {
         'main_event': 146, 'intro_event': 109, 'defend_event': 151,
         'provenance': 'guess',
-        'basis': ('The tables hold the events, their objectives and the votes (derived: PublicEvent, PublicEventObjective, PublicEventVote 24 and 28-37, 38) but not the rule '
+        'basis': ('The tables hold the events, their objectives and the votes (derived: PublicEvent, PublicEventObjective, PublicEventVote 24 and 28-37) but not the rule '
                   'that picks the next event; the documented gold route is Redmoon blackmail, Rocktown Rollers alliance and curfew, a random Criminal Enterprise, Rollers gang war, '
                   'jailbreak, Void\'s Fury, clubhouse defence ([WOA], reference). The flow below is our reading of it.'),
         'retaliation': {'vote': 24, 'options': ['darkspur', 'redmoon', 'protostar'], 'default': 'redmoon',
@@ -248,7 +248,15 @@ def adventure():
         'finale_objectives': {'367': {'onslaught': 1399, 'boss': 1400}, '368': {'onslaught': 1395, 'boss': 1397}, '369': {'onslaught': 1413, 'boss': 1414}},
         'main_objectives': {'mount': 309, 'find_out': 315, 'gangsters': 318, 'return': 1482, 'survive': 1483, 'avenge': 1484},
         'medal_objectives': {'bronze': 5225, 'silver': 5226, 'gold': 5227}, 'timer_minutes': 60,
-        'rematch_vote': 38,
+        # LuaEvent 42 WhitevaleAdvResource (iiii) and 46 WhitevaleAdvShow (b), read by the client's AdventureWhitevale add-on.
+        'notoriety': {'lua': {'resource': 42, 'show': 46},
+                      'gains': {'vengeance': 14, 'alliance': 14, 'criminal': 14, 'war': 14, 'interlude': 4, 'defend': 12},
+                      'bonuses': {'ravok': {'category': 'war', 'points': 4}, 'geargrinders': {'category': 'criminal', 'points': 4}},
+                      'death': 3, 'slow_defence': {'from_objective': 331, 'after_ms': 120_000, 'every_ms': 60_000, 'points': 3},
+                      'loss_panel': {'text_id': 541747, 'ms': 8_000},
+                      'provenance': 'guess',
+                      'basis': 'What raises and lowers it is the client\'s (texts 391165, 391482, 391492, 624270; derived) and so is the window (the add-on, LuaEvents 42 and 46; derived), '
+                               'the panel is StoryPanel 2329 (derived); the numbers are ours (guess): six won rounds, one interlude and the defence of the Null Point make 100.'},
         'events': evs,
     }
 
