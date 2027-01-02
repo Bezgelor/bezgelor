@@ -965,8 +965,7 @@ defmodule BezgelorWorld.Challenge do
   rows whose description names the challenge, by its number ("Dominion Bio-Mech Security - Challenge
   504 - ...", "stray flame - ch467 target", "Darkspur Speeder - C424") or by its name ("Eldan Relay -
   ... - Shifting Priorities"), with the units that have the same name and the same activate spell (the
-  Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954: the world has only the first, in both
-  halls). A label alone also names what starts a challenge (a beacon, a cabinet, a rider), so one of
+  Fire Motes 45263 and 45271 of the two Hot Feet, 952 and 954, each in its own side's hall). A label alone also names what starts a challenge (a beacon, a cabinet, a rider), so one of
   these must hold too:
 
     * the use takes the unit away (an activate spell with a DespawnUnit effect);
@@ -1091,8 +1090,8 @@ defmodule BezgelorWorld.Challenge do
   Hellrose Has Its Thorn (585), twelve Alchemical Supplies (37391) for the eight of Seek and Destroy (620).
 
   Those two are the General challenges it decides. Six that their labels decide have the same units by this
-  rule: 424, 437, 490, 504, 505 and 710. For Waterlogged (603) and Hot Feet (952) it finds one of the units their
-  labels name; the labels decide those too (docs/design/designed-values.md, Challenges).
+  rule: 424, 437, 490, 504, 505 and 710. For Waterlogged (603) it finds one of the units its labels name; the
+  labels decide that one too (docs/design/designed-values.md, Challenges).
   """
   @spec offered_creatures(non_neg_integer()) :: [non_neg_integer()]
   def offered_creatures(id) do
