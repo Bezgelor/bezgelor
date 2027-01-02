@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Zone.Platforms do
   ## What is retail and what is ours
 
   The unit, its place, its spline and, for most, its mode are the capture's. A captured platform on the
-  spline of a designed lift (`Zone.Lifts`: the Algoroc cliff's cars, the Celestion lifts) is not spawned: the
+  spline of a designed lift (`Zone.Lifts`: the Algoroc cliff's cars, the silo's lift at Exo-Site N22) is not spawned: the
   lift is that unit, and both would stand at each end. The three units on one-way splines (mode 0
   or 3), Whitevale's two skyboats and its ferry, make a round (below). Platform units that are doors (`@doors`) are left out: a door swinging all day is not what
   their one-way spline is for. When the zone loads, each platform starts at the point
