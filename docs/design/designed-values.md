@@ -6901,6 +6901,13 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   checked; the jitter, the first delay and the exclusions are ours. Where: `BezgelorCore.AmbientEmotes`,
   `Zone.Creatures` `ambient_emote/4`. Status: reference (data, on the contributor's account) and designed
   (schedule); not tried in a client.
+- **Ordnance Recovery (5596).** Three Scrab Corpse Feeders (25029) face fallen Dominion Demolitions Experts
+  (24703) on Crimson Isle. They stand 3.3 to 4.9 m away and the other nine are at least 29 m away, so
+  the zone pairs them within 5 m at load. Only players who see both units see the gesture, since searching
+  the body can hide it for that player. While idle the feeders use Emotes 71 and 72 equally. Scrab.m3 lacks the eat
+  and sit sequences (1839 and 1467). It has both swings (1515 and 1516) of the Scrab's non-combat attacks
+  (Spell4 35868 and 35869). The 4 s gap with jitter and 40 m audience follow staged fights. These gestures
+  deal no damage and start no fight. The motion and timing are designed. See `Zone.Creatures.ambient_entry/2`.
 - **Gestures of people nobody recorded:** 889 kinds of people of the open worlds without an entry in
   `creature_ambient_emotes.json` (1,305 of the 7,381 units without one that are on no round, and 29 we placed ourselves) play the gestures in
   `creature_gestures.json`, on the schedule above. Only what a person makes standing: talk, laugh, nod, shake of the head,

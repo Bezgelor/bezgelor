@@ -3694,7 +3694,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       not CreatureRest.rests?(c) and
       not Map.has_key?(c, :emote_ends_at) and
       ((is_integer(Map.get(c, :next_emote_at)) and c.next_emote_at > now) or
-         BezgelorData.AmbientEmotes.get(c.entity.creature_id) == nil)
+         ambient_entry(c.entity.creature_id, c) == nil)
   end
 
   defp quiet_idle?(_c, _scan?, _now), do: false
@@ -3777,16 +3777,23 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # Scrab.m3 lacks /eat and its fallback. Emotes 71 and 72 play the same swings as
+  # the Scrab's non-combat attacks (Spell4 35868 and 35869).
+  defp ambient_entry(25_029, %{feeding_on: _}),
+    do: %{gap_ms: 4_000, within: 40, emotes: [{71, 1}, {72, 1}]}
+
+  defp ambient_entry(id, _c), do: BezgelorData.AmbientEmotes.get(id)
+
   # Are its gestures our choice?
-  defp ours?(%{entity: %{creature_id: id}}),
-    do: match?(%{within: _}, BezgelorData.AmbientEmotes.get(id))
+  defp ours?(%{entity: %{creature_id: id}} = c),
+    do: match?(%{within: _}, ambient_entry(id, c))
 
   defp play_ambient_emote(cs, guid, players, now) do
     with %{ai: %{state: state}, entity: %{creature_id: creature_id}} = c when state in [:idle, :patrol, :wandering] <-
            Map.get(cs.creatures, guid),
          # Not due yet: `AmbientEmotes.step/3` waits and keeps the time, whoever may emote.
          false <- emote_not_due?(c, now),
-         %{gap_ms: gap} = entry <- BezgelorData.AmbientEmotes.get(creature_id),
+         %{gap_ms: gap} = entry <- ambient_entry(creature_id, c),
          true <- may_emote?(c, now) and not posed?(entry, c),
          # One that walks about emotes when it stands: an emote sets its stand state, and it would slide along.
          false <- state == :wandering and Map.has_key?(c, :wander),
@@ -3796,9 +3803,17 @@ defmodule BezgelorWorld.Zone.Creatures do
 
       watchers =
         case what do
-          :play -> watchers(entry, c, players)
-          {:answer, other} -> entry |> watchers(c, players) |> who_have(other)
-          :wait -> %{}
+          :play when is_map_key(c, :feeding_on) ->
+            entry |> watchers(c, players) |> who_have(c.feeding_on)
+
+          :play ->
+            watchers(entry, c, players)
+
+          {:answer, other} ->
+            entry |> watchers(c, players) |> who_have(other)
+
+          :wait ->
+            %{}
         end
 
       c = Map.delete(c, :reply)
@@ -4173,8 +4188,24 @@ defmodule BezgelorWorld.Zone.Creatures do
         end
       end)
 
-    {count, cs}
+    {count, mark_feeders(cs)}
   end
+
+  # Ordnance Recovery: three Scrab Corpse Feeders face a fallen expert 3.3 to 4.9 m away.
+  # Keep the expert's guid because searching it hides it from just that player.
+  defp mark_feeders(%{world_id: 870} = cs) do
+    units = units_by_creature(cs)
+
+    for {scrab, _} <- Map.get(units, 25_029, %{}),
+        position = cs.creatures[scrab].entity.position,
+        {expert, _} <- Map.get(units, 24_703, %{}),
+        AI.distance(position, cs.creatures[expert].entity.position) <= 5.0,
+        reduce: cs do
+      cs -> update(cs, scrab, &Map.put(&1, :feeding_on, expert))
+    end
+  end
+
+  defp mark_feeders(cs), do: cs
 
   defp spawn_creature_from_def(spawn_def, world_id) do
     with {:ok, creature_state, _templates} <- spawn_creature_from_def(spawn_def, world_id, %{}),
@@ -5079,7 +5110,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   def autonomous?(%{ai: %AI{} = ai, entity: %{creature_id: creature_id}} = c) do
     ai.state in [:patrol, :wandering] or ai.patrol_enabled or ai.wander_enabled or
       Map.has_key?(c, :script_flags) or Map.has_key?(c, :spar_partner) or Hazards.hazard?(c) or
-      BezgelorData.AmbientEmotes.get(creature_id) != nil or CreatureRest.rests?(c)
+      ambient_entry(creature_id, c) != nil or CreatureRest.rests?(c)
   end
 
   def autonomous?(_c), do: true
