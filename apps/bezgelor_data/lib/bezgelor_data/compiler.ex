@@ -190,11 +190,11 @@ defmodule BezgelorData.Compiler do
     end
   end
 
-  @doc "Load data from a JSON file."
+  @doc "Load data from a JSON file. Its texts are copies, not parts of the file (`BezgelorData.JsonCache` says why)."
   @spec load_json(String.t(), String.t()) :: {:ok, term()} | {:error, term()}
   def load_json(json_path, key) do
     with {:ok, content} <- File.read(json_path),
-         {:ok, data} <- Jason.decode(content, keys: :atoms) do
+         {:ok, data} <- Jason.decode(content, keys: :atoms, strings: :copy) do
       {:ok, Map.get(data, String.to_atom(key), [])}
     end
   end

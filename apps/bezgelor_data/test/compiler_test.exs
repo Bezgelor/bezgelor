@@ -277,6 +277,20 @@ defmodule BezgelorData.CompilerTest do
     end
   end
 
+  test "load_json/2: the texts hold no part of the file they were read from", ctx do
+    name = String.duplicate("long ", 40)
+
+    write_json(ctx.src, "creatures.json", %{
+      creatures: [%{id: 1, name: name}],
+      rest: String.duplicate("x", 100_000)
+    })
+
+    assert {:ok, [%{name: ^name = read}]} =
+             Compiler.load_json(Path.join(ctx.src, "creatures.json"), "creatures")
+
+    assert :binary.referenced_byte_size(read) == 200
+  end
+
   describe "load_data/2 reads the compiled file only when the manifest lists it" do
     setup ctx do
       # The outer setup restores the environment after each test.

@@ -10,6 +10,10 @@ defmodule BezgelorData.JsonCache do
   A copy is written whole or not at all, and one that cannot be read is made again. Where the directory is not
   writable the file is parsed at every start.
 
+  What is parsed gets texts of its own (`strings: :copy`). Jason's default cuts them out of the file: one description of
+  a creature then kept the 62 MB it came from in memory, and every read of its row weighed as much, so a zone that
+  loaded cleaned its memory after nearly each. The parsed copies never had that.
+
   The largest tables have copies of their own, with a manifest and stricter rules (`BezgelorData.Compiler`).
   """
 
@@ -25,7 +29,7 @@ defmodule BezgelorData.JsonCache do
 
     with {:ok, json} <- File.read(json_path) do
       with :error <- read(copy, json),
-           {:ok, data} <- Jason.decode(json, keys: :atoms) do
+           {:ok, data} <- Jason.decode(json, keys: :atoms, strings: :copy) do
         write(copy, encode(json, data))
         {:ok, data}
       end
