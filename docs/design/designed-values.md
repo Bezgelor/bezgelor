@@ -7165,12 +7165,6 @@ first; everything after them is ours and gives way to any recording of the event
   speaks of a datachron), the world boss Information Terminals (72080 and 72082, two rows each), the Ship Log of
   Farside (28790, two entries), Redmoon Propaganda (67658, five rows, no spawn), the terminals of rows 1945 to 1950 (no
   unit found) and the things of Lightreach Mission a Scientist scans (rows 1853 to 1858: no activate spell).
-- **The museum cards of the Explorers Union Headquarters** (2026-12-22, #1443). The seven artifacts in Sylvan Glade
-  (Creature2 47944 and 47951 to 47956) are read with the generic activation and name no text. Their cards are StoryPanel
-  2164 to 2170, whose bodies open with the artifacts' names, in the order of the creatures; no row links the two. The
-  reader gets the card's text with the row's window (1, Default), duration (15 s) and style (0), as
-  ServerStoryPanelCustomShow. Where: `Scripts.ExplorersUnionMuseum`. Basis: the names. Status: derived (the pairing); the
-  message is our choice, no capture shows it.
 - **Exile Status Report in Greyshore** (2026-12-11). Creature2 51022 says "Read" and its activate spell is gated
   on completing "Girrok Ate My Status Report" (8964, Prerequisite 20950). The cast now shows the authored Greyshore
   report (LocalizedText 464282) to the reader only. A default story panel tagged Paper for 10 seconds is our choice, based

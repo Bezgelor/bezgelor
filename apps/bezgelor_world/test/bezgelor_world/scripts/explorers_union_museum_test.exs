@@ -1,10 +1,13 @@
 defmodule BezgelorWorld.Scripts.ExplorersUnionMuseumTest do
-  @moduledoc "The seven artifacts of the Explorers Union Headquarters show their cards (#1443)."
+  @moduledoc """
+  The seven artifacts of the Explorers Union Headquarters in Sylvan Glade, Celestion, show their cards (#1443). They are
+  records of `designed_object_panels.json` (`BezgelorWorld.ObjectPanels`).
+  """
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{Names, Store}
+  alias BezgelorWorld.ObjectPanels
   alias BezgelorWorld.Script.Registry
-  alias BezgelorWorld.Scripts.ExplorersUnionMuseum
 
   # `{Creature2, the first words of its card, the card's text}`
   @artifacts [
@@ -22,13 +25,14 @@ defmodule BezgelorWorld.Scripts.ExplorersUnionMuseumTest do
   defp plain(text), do: text |> String.downcase() |> String.replace(~r/[^a-z]/, "")
 
   test "each card opens with the name of its artifact" do
-    assert ExplorersUnionMuseum.cards() == Map.new(@artifacts, fn {id, _, text} -> {id, text} end)
+    cards = for %{creature_id: id, text_id: text} <- ObjectPanels.all(), into: %{}, do: {id, text}
 
     for {id, opening, text_id} <- @artifacts do
       {:ok, creature} = Store.get_creature_full(id)
       name = Names.text(creature.localizedTextIdName)
       card = Names.text(text_id)
 
+      assert cards[id] == text_id
       assert String.starts_with?(card, opening)
       assert String.contains?(plain(opening), plain(name))
     end
