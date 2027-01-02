@@ -117,6 +117,44 @@ defmodule BezgelorProtocol.ConnectionCreatureCommandFilterTest do
     assert sent?()
   end
 
+  test "moves sent together are one write of the same packets, without those for a creature it was not sent" do
+    state = world_state(%{entity_guid: @player, visible_creatures: MapSet.new([@creature])})
+
+    singly =
+      for guid <- [@player, @creature] do
+        cast(state, guid)
+        assert_received {:sent, packet}
+        IO.iodata_to_binary(packet)
+      end
+
+    moves = Enum.map([@player, @other_creature, @creature], &command/1)
+    {:noreply, ^state} = Connection.handle_cast({:send_moves, moves}, state)
+    assert_received {:sent, together}
+    assert IO.iodata_to_binary(together) == Enum.join(singly)
+    refute sent?()
+  end
+
+  test "moves sent together are held to the same rules as one: in no zone only the player's own, standing by none" do
+    moves = Enum.map([@other_player, @vehicle, @player], &command/1)
+    after_teleport() |> cast(@player)
+    assert_received {:sent, own}
+
+    Connection.handle_cast({:send_moves, moves}, after_teleport())
+    assert_received {:sent, together}
+    assert IO.iodata_to_binary(together) == IO.iodata_to_binary(own)
+
+    standing_by = Map.put(world_state(%{entity_guid: @player}), :standing_by, %{})
+    assert Connection.handle_cast({:send_moves, moves}, standing_by) == {:noreply, standing_by}
+    refute sent?()
+  end
+
+  test "moves with none left to send write nothing, and a closed connection takes none" do
+    state = world_state(%{entity_guid: @player, visible_creatures: MapSet.new()})
+    Connection.handle_cast({:send_moves, [command(@creature), command(@creature)]}, state)
+    Connection.handle_cast({:send_moves, [command(@player), command(@player)]}, %{state | state: :disconnected})
+    refute sent?()
+  end
+
   test "a creature the left map sent while the player teleports is not remembered" do
     {:noreply, state} = Connection.handle_info({:remember_creature, @creature}, after_teleport())
     cast(state, @creature)

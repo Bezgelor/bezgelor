@@ -75,6 +75,9 @@ config :bezgelor_world, :warmup, false
 # the line set it themselves.
 config :bezgelor_world, zone_slow_tick_ms: nil
 
+# Movement is relayed at once in tests, a packet for a move. The tests of the window turn it on (Zone.MoveBatch).
+config :bezgelor_world, movement_batch_ms: 0
+
 # The tests of one file share one database connection: an answer that waits for it is not a slow database
 # (`BezgelorWorld.Zone.Stored`).
 config :bezgelor_world, database_slow_ms: 5_000

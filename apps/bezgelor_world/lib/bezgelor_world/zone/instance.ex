@@ -83,6 +83,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Zone.{
     Mounts,
+    MoveBatch,
     PendingSaves,
     Pets,
     PlayerAuras,
@@ -2314,8 +2315,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   def handle_cast({:relay_from_player, guid, opcode, data}, state) do
-    if opcode != :server_entity_command or moves_unit?(state, guid, data),
-      do: send_near_player(state, guid, opcode, data, guid)
+    cond do
+      opcode != :server_entity_command -> send_near_player(state, guid, opcode, data, guid)
+      moves_unit?(state, guid, data) -> relay_move(state, guid, data)
+      true -> :ok
+    end
 
     {:noreply, state}
   end
@@ -5169,6 +5173,12 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, state}
   end
 
+  # The moves that waited for the window (`Zone.MoveBatch`).
+  def handle_info(:flush_moves, state) do
+    flush_moves(state)
+    {:noreply, state}
+  end
+
   # Creature AI: combat every tick, idle movement and aggro every @idle_ticks.
   # The message carries the monotonic microsecond it was due at: the tick's
   # lateness (start minus due) is the time it waited in the mailbox behind
@@ -5590,6 +5600,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Remove a player and tell the remaining players it's gone.
   defp drop_player(state, guid, reason, transition \\ :leave) do
+    # Moves that wait go before its destroy, and before the create of one who enters (both come this way).
+    flush_moves(state)
     # First, so that no bar taken off on the way out brings the house's back.
     state = update_player_info(state, guid, &BezgelorWorld.Zone.HouseBar.left/1)
     # (the same guid may come back before the next tick, which would put it on the platform the old unit rode)
@@ -5703,6 +5715,11 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   defp send_to_players(state, opcode, data, exclude_guid) do
+    flush_moves(state)
+    send_to_all(state, opcode, data, exclude_guid)
+  end
+
+  defp send_to_all(state, opcode, data, exclude_guid) do
     Enum.each(state.player_info, fn {guid, info} ->
       if guid != exclude_guid, do: Connection.send_packet(info.connection, opcode, data)
     end)
@@ -5729,9 +5746,12 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp send_near_player(state, guid, opcode, data, exclude_guid) do
     views = player_views(state)
+    here? = Map.has_key?(state.player_info, guid)
 
-    if PlayerViews.settings() != nil and
-         (Map.has_key?(state.player_info, guid) or Map.has_key?(views, guid)) do
+    # (one not here may be a player's ghost: whose moves those are is not known by its guid)
+    if here?, do: flush_moves_of(state, guid), else: flush_moves(state)
+
+    if PlayerViews.settings() != nil and (here? or Map.has_key?(views, guid)) do
       for target <- [guid | MapSet.to_list(PlayerViews.seen(views, guid))],
           target != exclude_guid,
           %{connection: connection} <- [state.player_info[target]] do
@@ -5740,8 +5760,49 @@ defmodule BezgelorWorld.Zone.Instance do
 
       :ok
     else
-      send_to_players(state, opcode, data, exclude_guid)
+      send_to_all(state, opcode, data, exclude_guid)
     end
+  end
+
+  # A player's move for the players who have it: with the others of the next few milliseconds (`Zone.MoveBatch`).
+  defp relay_move(state, guid, data) do
+    case MoveBatch.window_ms() do
+      0 ->
+        send_near_player(state, guid, :server_entity_command, data, guid)
+
+      ms ->
+        if MoveBatch.add(guid, data) == :first, do: Process.send_after(self(), :flush_moves, ms)
+        :ok
+    end
+  end
+
+  # The moves that wait go now: all of them, or one player's. Called before anything else is sent about a player, so
+  # that no client is sent a move of a unit that has been destroyed for it, or an older place after a newer one.
+  # (The timer still comes, and finds what has been added since.)
+  defp flush_moves(state), do: send_moves(state, MoveBatch.take())
+  defp flush_moves_of(state, guid), do: send_moves(state, MoveBatch.take(guid))
+
+  defp send_moves(_state, []), do: :ok
+
+  defp send_moves(state, moves) do
+    moves
+    |> MoveBatch.by_connection(&move_viewers(state, &1))
+    |> Enum.each(fn {connection, packets} -> Connection.send_moves(connection, packets) end)
+  end
+
+  # The connections that are sent a player's moves: as `send_near_player/5`, without the player.
+  defp move_viewers(state, guid) do
+    viewers =
+      cond do
+        not Map.has_key?(state.player_info, guid) -> []
+        PlayerViews.settings() == nil -> Map.keys(state.player_info)
+        true -> PlayerViews.seen(player_views(state), guid)
+      end
+
+    for viewer <- viewers,
+        viewer != guid,
+        %{connection: connection} <- [state.player_info[viewer]],
+        do: connection
   end
 
   # Whether an entity command (its first field is the unit's guid) is for a unit player `guid` moves now: itself, its
@@ -5815,6 +5876,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp sync_player_view(state, guid, positions, view, forget) do
     {entering, leaving} =
       PlayerViews.plan(positions, guid, PlayerViews.seen(player_views(state), guid), view, forget)
+
+    # (to those who have each player now, before the creates and destroys)
+    if entering != [] or leaving != [], do: flush_moves(state)
 
     state =
       Enum.reduce(leaving, state, fn other, state ->

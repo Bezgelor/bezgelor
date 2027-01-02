@@ -1005,6 +1005,15 @@ defmodule BezgelorProtocol.Connection do
     GenServer.cast(pid, {:send_packet, opcode, payload})
   end
 
+  @doc """
+  Send a world connection several ServerEntityCommand payloads, in order, as one message and one write to its
+  socket (`BezgelorWorld.Zone.MoveBatch`). To the client they are the same packets as from `send_packet/3`.
+  """
+  @spec send_moves(pid(), [binary()]) :: :ok
+  def send_moves(_pid, []), do: :ok
+  def send_moves(pid, [payload]), do: send_packet(pid, :server_entity_command, payload)
+  def send_moves(pid, payloads), do: GenServer.cast(pid, {:send_moves, payloads})
+
   @doc "Publish ability slots and their packets together for one map entry."
   @spec update_ability_slots(pid(), reference() | nil, list() | nil, [{atom(), binary()}]) :: :ok
   def update_ability_slots(pid, ref, slots, packets) do
@@ -1094,6 +1103,18 @@ defmodule BezgelorProtocol.Connection do
            end)}
       end
     end
+  end
+
+  def handle_cast({:send_moves, _payloads}, %{standing_by: %{}} = state), do: {:noreply, state}
+
+  # (each is looked at as one sent by itself is)
+  def handle_cast({:send_moves, payloads}, state) do
+    stale? = fn payload ->
+      stale_creature_command?(:server_entity_command, payload, state) or
+        stale_unit_command?(:server_entity_command, payload, state)
+    end
+
+    {:noreply, deliver_moves(state, Enum.reject(payloads, stale?))}
   end
 
   # Movement for a creature this client was not sent (or no longer has: destroyed when it left view)
@@ -1308,17 +1329,52 @@ defmodule BezgelorProtocol.Connection do
     state
   end
 
-  defp do_send_encrypted_world_packet(
-         %{
-           socket: socket,
-           transport: transport,
-           connection_type: conn_type,
-           encryption: encryption
-         } = state,
-         opcode,
-         payload
-       ) do
-    opcode_int = opcode
+  defp do_send_encrypted_world_packet(%{connection_type: conn_type} = state, opcode, payload) do
+    case encode_world_packet(state, opcode, payload) do
+      {:ok, packet} ->
+        Logger.debug(
+          "[#{server_name(conn_type)}] Sending encrypted (world): #{Opcode.name(opcode)} (#{byte_size(payload)} bytes)"
+        )
+
+        write(state, packet)
+
+      :error ->
+        state
+    end
+  end
+
+  # Several ServerEntityCommands: each in its own envelope, as always, and all in one write.
+  # (A session with no socket, and one that is not a world connection, get them one by one.)
+  defp deliver_moves(state, []), do: state
+  defp deliver_moves(%{state: :disconnected} = state, _payloads), do: state
+
+  defp deliver_moves(%{client: client} = state, payloads) when is_pid(client),
+    do: Enum.reduce(payloads, state, &deliver(&2, :server_entity_command, &1))
+
+  defp deliver_moves(%{connection_type: :world} = state, payloads) do
+    opcode = Opcode.to_integer(:server_entity_command)
+
+    packets =
+      for payload <- payloads, {:ok, packet} <- [encode_world_packet(state, opcode, payload)], do: packet
+
+    Logger.debug("[#{server_name(:world)}] Sending #{length(packets)} ServerEntityCommands in one write")
+    write(state, packets)
+  end
+
+  defp deliver_moves(state, payloads),
+    do: Enum.reduce(payloads, state, &deliver(&2, :server_entity_command, &1))
+
+  defp write(state, []), do: state
+
+  defp write(%{socket: socket, transport: transport} = state, data) do
+    case transport.send(socket, data) do
+      :ok -> state
+      {:error, reason} -> handle_send_error(state, reason)
+    end
+  end
+
+  # A packet as it goes on the wire: encrypted, in a ServerRealmEncrypted envelope, framed.
+  defp encode_world_packet(%{connection_type: conn_type, encryption: encryption}, opcode_int, payload) do
     stats_started = PacketStats.sent_start()
 
     # The client skips a message over its size limit and says nothing to the player (the
@@ -1355,25 +1411,14 @@ defmodule BezgelorProtocol.Connection do
           Framing.frame_packet(Opcode.to_integer(:server_realm_encrypted), encrypted_payload)
 
         PacketStats.sent_stop(stats_started, opcode_int, byte_size(packet))
-
-        case transport.send(socket, packet) do
-          :ok ->
-            Logger.debug(
-              "[#{server_name(conn_type)}] Sent encrypted (world): #{Opcode.name(opcode)} (#{byte_size(payload)} bytes)"
-            )
-
-            state
-
-          {:error, reason} ->
-            handle_send_error(state, reason)
-        end
+        {:ok, packet}
 
       {:error, reason} ->
         Logger.error(
-          "[#{server_name(conn_type)}] Encryption failed for #{Opcode.name(opcode)}: #{inspect(reason)}"
+          "[#{server_name(conn_type)}] Encryption failed for #{Opcode.name(opcode_int)}: #{inspect(reason)}"
         )
 
-        state
+        :error
     end
   end
 

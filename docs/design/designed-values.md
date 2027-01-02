@@ -36110,6 +36110,13 @@ Design: `docs/design/player-commands.md`. Retail had no such command; all of it 
 - **A creature's cast packets go to the connections that have it** (`CreatureViewers`, the same set its movement goes
   to) when the player view range is on (the default), not to every player in the zone. Basis: the client reports a
   packet about a unit it was never sent. Status: designed.
+- **Players' movement is relayed in windows of 20 ms** (`config :bezgelor_world, :movement_batch_ms`,
+  `MOVEMENT_BATCH_MS`). A zone collects the moves of that long and sends each player its share in one message, which
+  its connection writes to the socket at once; no move is dropped, merged or sent out of order. Other players are seen up to
+  20 ms later; a player's own movement and everything that is not relayed movement do not wait. 0 relays each move at
+  once, as before. Basis: our choice. It is small beside the 125 ms between a client's own updates, and the World of
+  Warcraft server projects' default map update is 10 ms (TrinityCore, AzerothCore) to 100 ms (CMaNGOS, vMaNGOS).
+  Where: `Zone.MoveBatch`, `Zone.Instance` (`relay_move/3`). Status: designed, not checked in a client.
 - **A map with no zone file is looked for again after 30 s** (`config :bezgelor_data, :zone_map_retry_ms`,
   `ZONE_MAP_RETRY_MS`). A present file is read once and kept in memory (about 5 to 6 MB a map, 45 MB for the eight
   the server uses at most); a file regenerated under a running server is read after a restart or `ZoneMap.reload/0`.
