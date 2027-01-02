@@ -18347,8 +18347,11 @@ messages; everything below is ours.
   "Mineral Coated" with no circle drawn (39023, mission 779, https://www.youtube.com/watch?v=QUjK5lhiiCk, 2016, 28:13).
   A spell for allies of a beast that is no ally of the scientist's (777, 781, 782, 873, 875) reaches them because this cast
   alone is made for them (`made_for`, `Spell.Caster`), as a pet's heal is for its owner; the same spell in a fight of the
-  beast is its own. What the spells take is left as the tables give it. Status: reference (the seven missions named),
-  derived (the other 29, from the same columns of the tables).
+  beast is its own. In such a cast players come before creatures (ours): the gas of a Primal Vent (41478, missions
+  2254 and 2255) is for one unit, the nearest, and the scanbot over the vent or a Sand Runt beside it would take it
+  (`Spell.AoeTargets`). Another player who stands nearer gets it in the scientist's place. What the spells take is left
+  as the tables give it. Status: reference (the seven missions named), derived (the other 29, from the same columns of
+  the tables), designed (players first).
 - **A scan's spell begins with the scan's beam** (2027-01-02), not when the scan is over. On the recordings the circle of
   2216, 1517, 1518 and 777 is there from the beam's first moment, and 1057's Battlebot is hacked 5.0 to 5.4 s after it,
   the cast time of 30955. Which missions count is read then. Ours: a spell that takes its own unit away before the scan

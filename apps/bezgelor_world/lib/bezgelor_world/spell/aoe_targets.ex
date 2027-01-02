@@ -331,8 +331,19 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       |> Enum.split_with(&(preferred != nil and Prerequisite.met?(preferred, &1, caster)))
 
     (order(first, selection, origin) ++ order(rest, selection, origin))
+    |> players_first(cast)
     |> then(&if(count > 0, do: Enum.take(&1, count), else: &1))
   end
+
+  # A cast made for a player (`made_for`, `Spell.Caster`: the spell of a unit their scanbot scans): players come first,
+  # the nearest of them as the tables say, then creatures (designed). The gas of a Primal Vent (41478) is for one unit:
+  # the scanbot, which hovers over the vent it scans, or a Sand Runt beside it would take it from the scientist.
+  defp players_first(units, %{made_for: player}) when is_integer(player) do
+    {players, creatures} = Enum.split_with(units, &(Map.get(&1, :type) == :player))
+    players ++ creatures
+  end
+
+  defp players_first(units, _cast), do: units
 
   # The spell's AoE target prerequisite (Spell4 `prerequisiteIdAoeTarget`): only units that meet it are
   # taken. Checked only when every condition has a rule here (`Prerequisite.handled?/1`), so a prerequisite
