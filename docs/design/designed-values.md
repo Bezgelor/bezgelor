@@ -21226,10 +21226,19 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   to tune.
 - **Perk purchase: influence cost, the prerequisite perks and achievement
   from GuildPerk must be done; an activatable perk (`activateInfluenceCost`)
-  runs for one day.** The day is ours. Where: `Guild.Core` `@perk_days`.
-  Status: designed, to tune.
-- **Perk effects (the buff spells, XP, loot and repair bonuses) are not
-  applied yet; the perk is unlocked and shown only.** Where: `Guild.Core`
+  runs as long as its spell (`spell4IdActivate`): seven days for the enhancers
+  ("Lasts for 7 days", text 429431), ten minutes for the two summons.** One
+  whose spell names no time would run for a day; none does. Where:
+  `Guild.Rules.perk_days/1`. Status: client table.
+- **The Guild Influence Enhancer (perk 10) makes the experience that counts
+  for influence 8 % more while it is active.** The factor is that of its
+  spell's row (45838: property 116, 1.08). Ours: it raises the experience
+  before the ten for one, so nothing is lost to rounding, and the day's
+  200,000 stay the most a guild earns. Where:
+  `Guild.Rules.influence_experience/3`. Status: derived.
+- **The other perk effects (the buff spells for experience, prestige,
+  reputation, renown and money, the flasks, the summons) are not applied yet;
+  the perk is unlocked and shown only.** Where: `Guild.Core`
   `{:perk_buff, ...}` effect (no consumer). Status: designed gap.
 - **A game master unlocks a perk free, ignoring cost and prerequisites
   (`!guild perk`, portal).** Where: `Guild.Core.admin_unlock_perk/5`. Status:

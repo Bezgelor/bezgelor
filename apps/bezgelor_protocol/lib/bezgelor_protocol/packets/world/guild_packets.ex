@@ -160,13 +160,14 @@ defmodule BezgelorProtocol.Packets.World.Guild do
   end
 
   @doc """
-  Perk bits as the 16 bytes the client reads: perk id `n` is bit `n - 1`... in
-  NexusForever's words "GuildPerkId = 1 is bit 0", least significant bit first.
+  The unlocked perks as the 16 bytes the client keeps: perk id `n` is bit `n`, least significant bit
+  first. The client tests bit `id & 63` of the 64-bit word `id >> 6` for a perk's `bIsUnlocked`
+  (0x140580541), and sets the same one on ServerGuildPerkUnlocked (0x14057d900).
   """
   def perk_bits(perk_ids) do
     value =
-      Enum.reduce(perk_ids, 0, fn id, acc when id >= 1 and id <= 128 ->
-        Bitwise.bor(acc, Bitwise.bsl(1, id - 1))
+      Enum.reduce(perk_ids, 0, fn id, acc when id >= 1 and id <= 127 ->
+        Bitwise.bor(acc, Bitwise.bsl(1, id))
       end)
 
     <<value::little-128>>

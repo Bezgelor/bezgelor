@@ -41,7 +41,7 @@ defmodule BezgelorWorld.Guild.Manager do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.Guild.Messages, as: P
   alias BezgelorWorld.Group.Manager, as: Groups
-  alias BezgelorWorld.Guild.{Core, Operations, Result, Store, Types, View}
+  alias BezgelorWorld.Guild.{Core, Operations, Result, Rules, Store, Types, View}
   alias BezgelorWorld.Social.Presence
 
   require Logger
@@ -416,6 +416,7 @@ defmodule BezgelorWorld.Guild.Manager do
 
     with %{} = guild <- Core.guild_of_type(state.core, cid, 1),
          true <- Core.guild_party?(state.core, guild, cid, party) do
+      xp = Rules.influence_experience(guild.perks, xp, DateTime.utc_now())
       {:noreply, %{state | earned: Map.update(state.earned, guild.id, xp, &(&1 + xp))}}
     else
       _ -> {:noreply, state}

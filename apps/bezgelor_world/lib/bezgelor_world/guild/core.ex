@@ -58,7 +58,6 @@ defmodule BezgelorWorld.Guild.Core do
   @invite_seconds 120
   @vote_seconds 86_400
   @vote_cooldown_seconds 7 * 86_400
-  @perk_days 1.0
   @lowest_rank 9
 
   @type state :: map()
@@ -1244,15 +1243,15 @@ defmodule BezgelorWorld.Guild.Core do
 
   @doc """
   `ClientGuildPerkActivate`: activate an unlocked perk that has an activation
-  cost for a day. Rank with `SpendInfluence`.
+  cost, for as long as its spell lasts (`Rules.perk_days/1`). Rank with `SpendInfluence`.
   """
   @spec activate_perk(state(), integer(), integer(), integer(), DateTime.t()) :: {state(), effects()}
   def activate_perk(state, actor, gid, perk_id, now) do
     with {:ok, guild} <- member_guild(state, actor, gid),
          :ok <- perk_guild(guild),
          :ok <- need(guild, actor, :spend_influence),
-         {:ok, cost} <- perk_activatable(guild, perk_id, now) do
-      until = DateTime.add(now, round(@perk_days * 86_400), :second)
+         {:ok, cost, days} <- perk_activatable(guild, perk_id, now) do
+      until = DateTime.add(now, round(days * 86_400), :second)
       guild = %{guild | influence: guild.influence - cost, perks: Map.put(guild.perks, perk_id, until)}
       state = %{state | guilds: Map.put(state.guilds, gid, guild)}
 
@@ -1260,7 +1259,7 @@ defmodule BezgelorWorld.Guild.Core do
        [
          {:persist, {:spend_influence, gid, cost}},
          {:persist, {:perk, gid, perk_id, %{active_until: until}}},
-         {:guild, gid, %P.PerkActivated{id: gid, perk: perk_id, days: @perk_days}},
+         {:guild, gid, %P.PerkActivated{id: gid, perk: perk_id, days: days}},
          {:guild, gid, influence_packet(guild, now)},
          {:event, gid, %{type: 2, character_id: perk_id, at: now}},
          {:perk_buff, gid, perk_id, :on},
@@ -1281,7 +1280,7 @@ defmodule BezgelorWorld.Guild.Core do
         cost <= 0 -> {:error, :perk_not_activateable, ""}
         active != nil and DateTime.compare(active, now) == :gt -> {:error, :perk_is_already_active, ""}
         guild.influence < cost -> {:error, :insufficient_influence, ""}
-        true -> {:ok, cost}
+        true -> {:ok, cost, Rules.perk_days(perk)}
       end
     end
   end
@@ -1300,7 +1299,7 @@ defmodule BezgelorWorld.Guild.Core do
     end
   end
 
-  @doc "End the perks whose day is over; the guild is told."
+  @doc "End the perks whose time is over; the guild is told."
   @spec expire_perks(state(), DateTime.t()) :: {state(), effects()}
   def expire_perks(state, now) do
     Enum.reduce(state.guilds, {state, []}, fn {gid, guild}, {st, acc} ->

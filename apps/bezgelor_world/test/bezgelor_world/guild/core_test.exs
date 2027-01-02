@@ -800,14 +800,14 @@ defmodule BezgelorWorld.Guild.CoreTest do
       assert refused?(e, 1, :not_a_guild)
     end
 
-    test "activation costs influence, lasts a day and ends" do
+    test "activation costs influence, lasts the seven days of its spell and ends" do
       s = setup_state(influence: 500_000, perks: %{10 => nil})
       {s1, e} = Core.activate_perk(s, 1, 7, 10, now())
-      until = DateTime.add(now(), 86_400, :second)
+      until = DateTime.add(now(), 7 * 86_400, :second)
 
       assert guild_in(s1).perks[10] == until
       assert guild_in(s1).influence == 350_000
-      assert Enum.any?(broadcast(e), &match?(%P.PerkActivated{perk: 10, days: 1.0}, &1))
+      assert Enum.any?(broadcast(e), &match?(%P.PerkActivated{perk: 10, days: 7.0}, &1))
 
       {_, e} = Core.activate_perk(s1, 1, 7, 10, DateTime.add(now(), 60, :second))
       assert refused?(e, 1, :perk_is_already_active)
