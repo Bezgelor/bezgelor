@@ -21,8 +21,10 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   import BezgelorWorld.CombatCase, only: [cast: 4]
 
   alias BezgelorData.Instances
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Script.{Encounter, Registry}
+  alias BezgelorWorld.ClientGate
   alias BezgelorWorld.Scripts.Datascape, as: Raid
   alias BezgelorWorld.Spell.{Caster, TelegraphRows, Unit}
   alias BezgelorWorld.Zone.{CreatureAbilityRotation, CreatureCombat}
@@ -117,7 +119,7 @@ defmodule BezgelorWorld.Script.DatascapeTest do
 
     test "the creatures the scripts spawn exist" do
       for id <- [43_024, 43_036, 43_504, 43_081, 45_451, 45_452, 45_453, 48_058, 48_096, 48_283, 44_566, 45_620, 44_569, 44_568, 44_563, 48_439, 48_771, 48_483,
-                 30_499, 30_500, 30_501, 30_502, 30_503, 30_504, 48_977, 47_771, 32_378, 46_267, 32_272, 46_268, 46_266, 65_631, 65_632, 65_316, 59_189] do
+                 30_499, 30_500, 30_501, 30_502, 30_503, 30_504, 48_977, 47_771, 32_378, 46_267, 32_272, 46_268, 46_266, 65_631, 65_632, 65_719, 65_316, 59_189] do
         assert {:ok, _} = BezgelorData.Store.get_creature_full(id), "Creature2 #{id}"
       end
     end
@@ -708,35 +710,101 @@ defmodule BezgelorWorld.Script.DatascapeTest do
   end
 
   describe "the map script" do
-    test "a Teleporter takes a player to the Oculus; the console sends them on, a destination at a time, and puts a way back there" do
+    test "each button of the consoles' two bars leads to the script's destination" do
+      at = Map.new(Raid.destinations(), fn {key, _name, position, _unlock} -> {key, position} end)
+
+      for {console, set, keys} <- menus() do
+        {:ok, creature} = BezgelorData.Store.get_creature_full(console)
+        spell = creature.spell4IdActivate00
+        assert set in bar_sets(spell), "console #{console} (#{spell}) shows set #{set}"
+
+        buttons = bar_spells(set)
+        assert length(buttons) == length(keys), "set #{set}: #{inspect(buttons)}"
+
+        for {button, key} <- Enum.zip(buttons, keys),
+            do: assert_near_m(teleport_of(button), at[key], 1.0)
+      end
+    end
+
+    test "the Teleporter leads to the Oculus, and a console's button to the place it names" do
       zone = raid_zone(defeated: ["system_daemons"])
-      assert eventually(fn -> status_of(zone, 385) == :succeeded end, 3_000), "a saved instance has the Daemons' objective done"
-      assert eventually(fn -> creatures_of(zone, 65_632, Raid.console_at(), 5.0) != [] end, 3_000), "console from the start"
+
+      assert eventually(fn -> status_of(zone, 385) == :succeeded end, 3_000),
+             "a saved instance has the Daemons' objective done"
+
       assert creatures_of(zone, @null, @null_at, 30.0) == [], "the Daemons are not spawned again"
 
-      player = join(zone, {133.2, -225.9, -112.0})
+      player = join(zone, {133.2, -225.9, -120.0})
+      assert unit(zone, 65_631, {133.2, -225.9, -110.0}, 2.0), "the Daemons' Teleporter"
       Instance.player_moved(zone, player, {133.2, -225.9, -110.0}, {0.0, 0.0, 0.0})
-      {ox, _, oz} = Raid.oculus_arrival()
+      assert_carried(zone, player, Raid.oculus_arrival())
 
-      assert eventually(fn ->
-               {:ok, %{position: {px, _, pz}}} = Instance.get_entity(zone, player)
-               abs(px - ox) < 8.0 and abs(pz - oz) < 8.0
-             end, 3_000), "the Teleporter leads to the Oculus"
+      for {console, set, keys} <- menus() do
+        at = if console == 65_632, do: Raid.console_at(), else: Raid.rooms_console_at()
+        assert unit(zone, console, at, 1.0), "console #{console}"
+        [unit] = creatures_of(zone, console, at, 1.0)
+        # (an activate spell's reach is 5 m)
+        {x, y, z} = at
+        Instance.player_moved(zone, player, {x - 3.0, y, z}, {0.0, 0.0, 0.0})
+        ClientGate.assert_offered(zone, player, unit)
+        Instance.activate_unit(zone, player, unit.entity.guid, :cast, 1)
+        assert_bar(player, set)
 
-      view = %{guid: player, name: "Scripted"}
-      console = %{creature_id: 65_632}
-      [{:earth, _, {ex, _, ez}, :daemons} | _] = Raid.destinations()
-      fire(zone, Raid, nil, :on_activate, [view, console, :interact])
+        # The last button: a place the bar before it does not name.
+        index = length(keys) - 1
+        button = %{set: 7, index: index, target: 0, position: nil, client_cast_id: 2}
+        assert Instance.bar_button(zone, player, button) == :cast
 
-      assert eventually(fn ->
-               {:ok, %{position: {px, _, pz}}} = Instance.get_entity(zone, player)
-               abs(px - ex) < 1.0 and abs(pz - ez) < 1.0
-             end, 3_000), "the first destination: the Earthen Biomes"
+        key = List.last(keys)
+        {^key, _name, to, :daemons} = List.keyfind(Raid.destinations(), key, 0)
+        assert_receive {:teleport_to, %{position: position}}, 6_000
+        assert_near_m(position, to, 1.0)
+        drain_packets()
+      end
+    end
 
-      assert eventually(fn -> creatures_of(zone, 65_631, {ex + 6.0, -793.7, ez + 6.0}, 5.0) != [] end, 3_000), "a Teleporter back"
-      fire(zone, Raid, nil, :on_activate, [view, console, :interact])
-      assert map_state(zone).console[player] == 1
-      assert Enum.all?(Raid.destinations(), fn {k, _, _, unlock} -> (k in [:alpha, :beta, :delta]) == (unlock == :branch) end)
+    test "every destination has a Teleporter back, out of reach of who arrives" do
+      zone = raid_zone(defeated: ["system_daemons", "volatility_lattice"])
+      keys = Enum.map(Raid.destinations(), &elem(&1, 0))
+      assert Enum.sort(Map.keys(Raid.ways_back())) == Enum.sort(keys)
+
+      for {key, _name, arrival, _unlock} <- Raid.destinations() do
+        back = Raid.ways_back()[key]
+        assert metres(back, arrival) > 6.0 and metres(back, arrival) < 12.0, "#{key}"
+        assert unit(zone, 65_631, back, 1.0), "a Teleporter at #{key}"
+      end
+
+      {:earth, _, arrival, _} = List.keyfind(Raid.destinations(), :earth, 0)
+      player = join(zone, arrival)
+      Instance.player_moved(zone, player, Raid.ways_back().earth, {0.0, 0.0, 0.0})
+      assert_carried(zone, player, Raid.oculus_arrival())
+      drain_packets()
+    end
+
+    test "the ways to the vortices come up with the first branch room, each to its own vortex" do
+      zone = raid_zone(defeated: ["system_daemons"])
+      player = join(zone, Raid.oculus_arrival())
+      assert unit(zone, 65_632, Raid.console_at(), 1.0)
+
+      for {v, at} <- Raid.vortex_ways(),
+          do: assert(creatures_of(zone, 65_631, at, 1.0) == [], "#{v} is shut")
+
+      fire(zone, Raid, nil, :on_signal, [:room_cleared, %{room: "volatility_lattice"}])
+
+      for {vortex, at} <- Raid.vortex_ways() do
+        assert unit(zone, 65_631, at, 1.0), "the way to #{vortex}"
+        {^vortex, _name, to, :branch} = List.keyfind(Raid.destinations(), vortex, 0)
+        Instance.player_moved(zone, player, at, {0.0, 0.0, 0.0})
+        assert_carried(zone, player, to)
+      end
+
+      # A second room opens nothing twice.
+      fire(zone, Raid, nil, :on_signal, [:room_cleared, %{room: "limbo_infomatrix"}])
+      assert "limbo_infomatrix" in map_state(zone).done
+
+      for {v, at} <- Raid.vortex_ways(),
+          do: assert(length(creatures_of(zone, 65_631, at, 1.0)) == 1, "one way to #{v}")
+
       drain_packets()
     end
 
@@ -1603,6 +1671,59 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert_receive {:event, :instance_completed, %{world_id: @world, outcome: "success"}}, 5_000
       drain_packets()
     end
+  end
+
+  # The client's two consoles: the bar each shows and, button by button, the script's destination.
+  defp menus do
+    [
+      {65_632, 1560, [:earth, :water, :fire]},
+      {65_719, 1561, [:lattice, :limbo, :maelstrom, :escher, :gloomclaw]}
+    ]
+  end
+
+  # The ActionBarShortcutSets a spell shows: its own ActionBarSet effects (23) and those of the spells it proxies (26).
+  defp bar_sets(spell4_id) do
+    Enum.flat_map(BezgelorData.Store.get_spell4_effects(spell4_id), fn
+      %{effectType: 23, dataBits00: set} -> [set]
+      %{effectType: 26, dataBits00: proxied} when proxied != spell4_id -> bar_sets(proxied)
+      _ -> []
+    end)
+  end
+
+  defp bar_spells(set) do
+    for index <- 0..11,
+        {6, spell4_id} <- [BezgelorData.Store.action_bar_shortcut(set, index)],
+        do: spell4_id
+  end
+
+  # Where a spell's Teleport effect (65) leads.
+  defp teleport_of(spell4_id) do
+    row = Enum.find(BezgelorData.Store.get_spell4_effects(spell4_id), &(&1.effectType == 65))
+    assert row, "#{spell4_id} teleports"
+    {:ok, at} = BezgelorData.Store.get_world_location(row.dataBits00)
+    assert at.worldId == @world
+    {at.position0, at.position1, at.position2}
+  end
+
+  defp metres({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
+
+  defp assert_near_m(a, b, metres),
+    do: assert(metres(a, b) <= metres, "#{inspect(a)} is not at #{inspect(b)}")
+
+  # The player is carried there behind a loading screen.
+  defp assert_carried(zone, player, to) do
+    assert_receive {:connection_message, {:server_carried, ^to, [loading_screen: true]}}, 3_000
+    assert {:ok, %{position: ^to}} = Instance.get_entity(zone, player)
+  end
+
+  # ServerShowActionBar: the slot (4 bits; 7 the floating bar), the ActionBarShortcutSet (14) and the unit (32).
+  defp assert_bar(player, set) do
+    data = await_packet(:server_show_action_bar, 5_000)
+    {:ok, slot, reader} = PacketReader.read_bits(PacketReader.new(data), 4)
+    {:ok, shown, reader} = PacketReader.read_bits(reader, 14)
+    {:ok, unit, _reader} = PacketReader.read_bits(reader, 32)
+    if {slot, shown, unit} != {7, set, player}, do: assert_bar(player, set)
   end
 
   defp vortex(:alpha), do: {-14_307.55, -551.83, 17_876.13}

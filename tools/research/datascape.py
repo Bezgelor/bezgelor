@@ -585,7 +585,7 @@ def ring(centre, n, radius):
 
 
 # Progression teleporters (derived: Spell4 75061-75090 "Teleport to X - Progression Teleporters", Teleport effect
-# -> WorldLocation2). The in-game menu is an action bar (ActionBarSet, not built): the console cycles instead.
+# -> WorldLocation2). The in-game menu is an action bar (ActionBarSet) that the consoles 65632 and 65719 show.
 TELEPORTS = [
     ('halls', 75090, 47472, 'Halls of the Infinite Mind', (-44.1, -227.2, -54.2)),
     ('earth', 75061, 47449, 'Earthen Biomes', (3299.0, -793.7, 3490.7)),

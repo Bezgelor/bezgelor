@@ -14,13 +14,16 @@ defmodule BezgelorWorld.Scripts.Datascape do
       Avatus (399). The branch bosses (Maelstrom Authority, Gloomclaw, Limbo
       Infomatrix, Volatility Lattice), the wings' minibosses and the challenges
       are bonus objectives, in any order.
-    * **Getting around** (designed; the client's own menu is an action bar,
-      `ActionBarSet`, which is not built): the System Daemons' death brings a
-      Teleporter (65631) to their room, which leads to the Oculus, where a
-      Teleportation Console (65632) sends whoever activates it to the next
-      destination of the progression teleporters (Spell4 75061-75090, derived
-      WorldLocation2 47449-47456, 47472), the vortices once a branch room is
-      cleared; a Teleporter at each destination brings the player back.
+    * **Getting around**: the System Daemons' death brings a Teleporter (65631)
+      to their room, which leads to the Oculus, and the client's two
+      Teleportation Consoles there. Using one shows its menu, an action bar of 30
+      seconds (derived: 65632 casts 75459, which proxies 75079, ActionBarSet
+      1560, the three elemental wings; 65719 casts 75460, which proxies 75081,
+      ActionBarSet 1561, the five branch rooms). Each button is a teleport of the
+      client's own (3 s, Spell4 75061-75082 to WorldLocation2 47449-47456), so
+      the spells do it all and this script only places the units. No bar names
+      the vortices: three Teleporters in the Oculus lead there once a branch room
+      is cleared (designed). A Teleporter at each destination leads back.
     * **The weekly pairs** (reference: "Earth, Water and Life fixed, each paired
       with Fire, Air or Logic", wiki Elemental Guardians): a seeded permutation of
       Air, Fire and Logic over the vortices Alpha, Beta, Delta, from the lockout
@@ -53,7 +56,9 @@ defmodule BezgelorWorld.Scripts.Datascape do
   @event 157
   @world 1333
 
+  # "Teleportation Console" and "Teleportation Console 2": the wings' menu and the branch rooms'.
   @console 65_632
+  @rooms_console 65_719
   @teleporter 65_631
   @exit_portal 65_316
   @instance_portal 14
@@ -67,12 +72,22 @@ defmodule BezgelorWorld.Scripts.Datascape do
   @targresh 48_177
   @escher_minis [49_985, 48_065, 48_374]
 
-  @oculus_arrival {618.0, -205.0, -330.0}
-  @console_at {622.0, -205.0, -330.0}
+  # WorldLocation2 49660, where the test realm's "Teleport to Oculus Core" (Spell4 79282) leads. The client has a floor
+  # here and under the units round it.
+  @oculus_arrival {492.36, -198.86, -178.4}
+  @console_at {496.36, -198.86, -178.4}
+  @rooms_console_at {496.36, -198.85, -184.4}
+  # The Teleporters to the vortices, Alpha nearest to the consoles: 10 m apart, so that one's reach is not another's.
+  @vortex_ways [
+    alpha: {508.4, -198.99, -190.4},
+    beta: {518.4, -198.99, -190.4},
+    delta: {528.4, -199.0, -190.4}
+  ]
   @daemons_teleporter_at {133.2, -225.9, -110.0}
   @exit_at {618.0, -196.0, -156.0}
 
-  # the progression teleporters' destinations: key, name, position (derived, WorldLocation2 47449-47456), unlock
+  # the progression teleporters' destinations: key, name, position (derived, WorldLocation2 47449-47456; the vortices'
+  # are designed, 35 m before the pair), unlock
   @destinations [
     {:earth, "Earthen Biomes", {3299.0, -793.7, 3490.7}, :daemons},
     {:water, "Glacial Fortress", {3212.8, -694.9, -3599.5}, :daemons},
@@ -86,6 +101,22 @@ defmodule BezgelorWorld.Scripts.Datascape do
     {:beta, "Elemental Vortex Beta", {-4052.0, -578.0, 17_844.0}, :branch},
     {:delta, "Elemental Vortex Delta", {9742.0, -526.0, 17_839.0}, :branch}
   ]
+
+  # Where the Teleporter back stands at each destination: on the client's floor, some 8 m from the arrival, so nobody
+  # arrives in its reach.
+  @ways_back %{
+    earth: {3305.0, -794.7, 3496.7},
+    water: {3217.8, -696.4, -3594.0},
+    fire: {-4383.4, -826.5, 2635.7},
+    escher: {-21_894.6, 815.6, -14_377.5},
+    maelstrom: {7329.3, -253.5, -12_029.7},
+    gloomclaw: {4302.1, -569.5, -17_087.2},
+    limbo: {-9810.6, -723.9, -16_398.2},
+    lattice: {16_828.6, -359.1, -17_814.4},
+    alpha: {-14_301.5, -551.6, 17_835.0},
+    beta: {-4046.0, -577.7, 17_838.0},
+    delta: {9748.0, -525.9, 17_833.0}
+  }
 
   @vortices %{alpha: {-14_307.55, -551.83, 17_876.13}, beta: {-4052.0, -578.0, 17_879.0}, delta: {9742.0, -526.0, 17_874.0}}
   @floating [:air, :fire, :logic]
@@ -118,6 +149,8 @@ defmodule BezgelorWorld.Scripts.Datascape do
     "avatus" => {399, [2512], 2583}
   }
 
+  @vortices_open "The Teleporters along the wall lead to the Elemental Vortices: Alpha, then Beta, then Delta."
+
   @avalanche_key "frost_boulder_avalanche"
   @escher_keys ~w(abstract_augmentation_algorithm hyper_accelerated_skeledroid augmented_herald_of_avatus)
   @havok_objective 2521
@@ -133,6 +166,9 @@ defmodule BezgelorWorld.Scripts.Datascape do
   def public_event, do: @event
   def oculus_arrival, do: @oculus_arrival
   def console_at, do: @console_at
+  def rooms_console_at, do: @rooms_console_at
+  def vortex_ways, do: @vortex_ways
+  def ways_back, do: @ways_back
   def destinations, do: @destinations
 
   @doc """
@@ -171,6 +207,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
     pairs_done = MapSet.new(for {v, _} <- roster, "pair_#{v}" in defeated, do: v)
     daemons? = "system_daemons" in defeated
+    done = MapSet.new(defeated)
 
     spawns =
       for {v, {fixed, floating}} <- roster, not MapSet.member?(pairs_done, v), g <- [fixed, floating] do
@@ -181,6 +218,7 @@ defmodule BezgelorWorld.Scripts.Datascape do
 
     reopened =
       (if daemons?, do: [{:public_event, :advance, @event, 385, 1}] ++ oculus_gear(), else: []) ++
+        if(unlocked?(:branch, %{done: done}), do: open_vortices(), else: []) ++
         for(v <- pairs_done, do: {:public_event, :advance, @event, @vortex_objective[v], 1})
 
     {[{:public_event, :start, @event}, {:timer, :seal, 500}] ++ spawns ++ reopened,
@@ -189,12 +227,10 @@ defmodule BezgelorWorld.Scripts.Datascape do
        engaged: MapSet.new(),
        engaged_at: %{},
        failed: MapSet.new(),
-       done: MapSet.new(for e <- defeated, do: e),
+       done: done,
        roster: roster,
        dead: %{},
        pairs_done: pairs_done,
-       console: %{},
-       returns: MapSet.new(),
        probes: MapSet.new(),
        escher: MapSet.new(),
        antlions: 0,
@@ -207,9 +243,19 @@ defmodule BezgelorWorld.Scripts.Datascape do
   defp oculus_gear do
     [
       {:spawn, @console, @console_at, %{tag: :console}},
-      {:spawn, @teleporter, @daemons_teleporter_at, %{tag: :daemons_teleporter}},
-      {:timer, :gear_flags, 300}
-    ]
+      {:spawn, @rooms_console, @rooms_console_at, %{tag: :console}},
+      {:spawn, @teleporter, @daemons_teleporter_at, %{tag: :daemons_teleporter}}
+    ] ++ ways_back(:daemons) ++ [{:timer, :gear_flags, 300}]
+  end
+
+  defp open_vortices do
+    ways = for {v, at} <- @vortex_ways, do: {:spawn, @teleporter, at, %{tag: {:vortex_way, v}}}
+    ways ++ ways_back(:branch) ++ [{:timer, :gear_flags, 300}]
+  end
+
+  defp ways_back(unlock) do
+    for {key, _name, _at, ^unlock} <- @destinations,
+        do: {:spawn, @teleporter, @ways_back[key], %{tag: :return_teleporter}}
   end
 
   @impl true
@@ -220,7 +266,9 @@ defmodule BezgelorWorld.Scripts.Datascape do
   end
 
   def on_timer(:gear_flags, _data, _ctx) do
-    for tag <- [:console, :daemons_teleporter, :return_teleporter], reduce: [] do
+    vortex_ways = for {v, _at} <- @vortex_ways, do: {:vortex_way, v}
+
+    for tag <- [:console, :daemons_teleporter, :return_teleporter] ++ vortex_ways, reduce: [] do
       acc ->
         acc ++ [{:set_flags, {:spawned, tag}, %{invulnerable: true, passive: true, stationary: true}}, {:auto_attack, {:spawned, tag}, false}]
     end
@@ -287,10 +335,15 @@ defmodule BezgelorWorld.Scripts.Datascape do
     {held, %{s | antlions: s.antlions + 1}}
   end
 
-  defp signal("teleporter_used", player, _ctx) do
-    Logger.info("[Raid] #{inspect(player)} takes the teleporter to the Oculus", zone_id: @world)
-    {x, y, z} = @oculus_arrival
-    [{:push, player, {x + :rand.uniform() * 6, y, z + :rand.uniform() * 6}}]
+  # Each place is far from the last, so the client gets its loading screen: the floor has to be there on arrival.
+  defp signal("teleporter_used", %{player: player, unit: unit}, ctx) do
+    {name, to} =
+      Enum.find_value(@destinations, {"The Oculus", @oculus_arrival}, fn {key, name, at, _} ->
+        if unit in Context.spawned(ctx, {:vortex_way, key}), do: {name, at}
+      end)
+
+    Logger.info("[Raid] #{inspect(player)} takes the teleporter to #{name}", zone_id: @world)
+    [{:push, player, to, loading_screen: true}]
   end
 
   defp signal(_name, _data, _ctx), do: :ok
@@ -394,8 +447,12 @@ defmodule BezgelorWorld.Scripts.Datascape do
     held = for o <- challenges ++ [immortal], not MapSet.member?(s.failed, o), do: o
     Logger.info("[Raid] #{boss} defeated; challenges held: #{inspect(held)}", zone_id: @world)
 
-    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}),
-     %{s | engaged: MapSet.delete(s.engaged, boss), done: MapSet.put(s.done, boss)}}
+    after_ = %{s | engaged: MapSet.delete(s.engaged, boss), done: MapSet.put(s.done, boss)}
+
+    opened =
+      if unlocked?(:branch, after_) and not unlocked?(:branch, s), do: open_vortices(), else: []
+
+    {Enum.map(held, &{:public_event, :advance, @event, &1, 1}) ++ opened, after_}
   end
 
   defp room_down(ctx, room) when room in ["limbo_infomatrix", "volatility_lattice"] do
@@ -495,36 +552,23 @@ defmodule BezgelorWorld.Scripts.Datascape do
     end
   end
 
-  # -- the console ------------------------------------------------------------------------
+  # -- the consoles -----------------------------------------------------------------------
 
+  # The console's own spell shows its menu. What no button says is where the ways to the vortices are.
   @impl true
-  def on_activate(player, %{creature_id: @console}, kind, ctx) when kind in [:activate, :plain, :interact] do
+  def on_activate(player, %{creature_id: id}, kind, ctx)
+      when id in [@console, @rooms_console] and kind in [:activate, :plain, :interact] do
     s = state(ctx)
-    open = for {_k, _n, _p, unlock} = d <- @destinations, unlocked?(unlock, s), do: d
 
-    if open == [] do
-      :ok
-    else
-      idx = rem(Map.get(s.console, player.guid, -1) + 1, length(open))
-      {key, name, {x, y, z}, _} = Enum.at(open, idx)
-      Logger.info("[Raid] #{player.name} uses the Teleportation Console: #{name}", zone_id: @world)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Datascape", mechanic: "console", outcome: Atom.to_string(key)})
+    told =
+      if unlocked?(:branch, s),
+        do: [{:whisper, {:creature_id, id}, player.guid, @vortices_open}],
+        else: []
 
-      {[
-         {:whisper, {:creature_id, @console}, player.guid, "Teleporting to #{name}. Use the console again for the next destination."},
-         {:push, player.guid, {x, y, z}}
-       ] ++ return_teleporter(s, key, {x, y, z}), %{s | console: Map.put(s.console, player.guid, idx), returns: MapSet.put(s.returns, key)}}
-    end
+    {told, s}
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
-
-  # A Teleporter at each destination, once (back to the Oculus).
-  defp return_teleporter(s, key, {x, y, z}) do
-    if MapSet.member?(s.returns, key),
-      do: [],
-      else: [{:spawn, @teleporter, {x + 6.0, y, z + 6.0}, %{tag: :return_teleporter}}, {:timer, :gear_flags, 300}]
-  end
 
   defp unlocked?(:daemons, s), do: MapSet.member?(s.done, "system_daemons")
   defp unlocked?(:branch, s), do: Enum.any?(~w(limbo_infomatrix volatility_lattice gloomclaw), &MapSet.member?(s.done, &1))
@@ -576,12 +620,15 @@ end
 defmodule BezgelorWorld.Scripts.Datascape.Teleporter do
   @moduledoc """
   The Datascape's progression Teleporter (Creature2 65631, derived): a player
-  stepping onto it (4 m) is moved to the Oculus by the map script
-  (`BezgelorWorld.Scripts.Datascape`). The unit has no activate spell in the
-  client tables we read, so the trigger is its range (designed).
+  stepping onto it (4 m) is moved by the map script
+  (`BezgelorWorld.Scripts.Datascape`), which knows where each one leads: to a
+  vortex from the three in the Oculus, else to the Oculus. The unit has no
+  activate spell in the client tables we read, so the trigger is its range
+  (designed).
   """
   use BezgelorWorld.Script, creature: [65_631], range: 4.0
 
   @impl true
-  def on_enter_range(player, _ctx), do: [{:signal, :map, :teleporter_used, player.guid}]
+  def on_enter_range(player, ctx),
+    do: [{:signal, :map, :teleporter_used, %{player: player.guid, unit: ctx.owner}}]
 end
