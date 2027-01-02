@@ -174,6 +174,43 @@ defmodule BezgelorWorld.Quest.YeWannaBeAPirateTest do
         fight(ctx, ctx.s.drunkard, 87_572, [1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 0, 0], 1223)
       end
 
+      # GitHub #4975: a piece lies for three minutes, and the next Drunkard is out of its reach. The player as in the
+      # report: an Esper in the disguise's third stage.
+      test "a Jacket left lying at one Drunkard: the next one robbed drops it beside him", ctx do
+        save(ctx, [1, 1, 1, 0, 0, 0])
+        {creature, _} = ctx.s.drunkard
+        [first | others] = creatures_of(ctx.zone, creature, ctx.s.camp, 600.0)
+        away = &apart(&1.entity.position, first.entity.position)
+        next = others |> Enum.filter(&(away.(&1) > 35.0)) |> Enum.min_by(away)
+
+        guid = enter_at(ctx, first.entity.position, class: 3)
+        Instance.zone_entered(ctx.zone, guid, 1)
+        assert eventually(fn -> worn(ctx.zone, guid) == [87_491] end, 5_000)
+
+        interact(ctx.zone, guid, first.entity.guid, 87_572, @succeeded)
+        assert eventually(fn -> virtual(ctx.zone) != [] end, 5_000)
+        [%{id: left}] = virtual(ctx.zone)
+
+        Instance.player_moved(ctx.zone, guid, next.entity.position, {0.0, 0.0, 0.0})
+        interact(ctx.zone, guid, next.entity.guid, 87_572, @succeeded)
+
+        assert eventually(
+                 fn -> match?([%{id: id}] when id != left, virtual(ctx.zone)) end,
+                 5_000
+               ),
+               "no Jacket from the second Drunkard: #{inspect(virtual(ctx.zone))}"
+
+        [%{id: drop, position: at, drop: %{item_id: 1223}, members: [^guid]}] = virtual(ctx.zone)
+        assert apart(at, next.entity.position) < 5.0
+
+        Instance.loot(ctx.zone, guid, {:loot_item, drop})
+
+        assert eventually(fn -> quest(ctx).objectives == [1, 1, 1, 1, 0, 0] end, 3_000),
+               inspect(quest(ctx))
+
+        assert virtual(ctx.zone) == []
+      end
+
       test "a player without it gets the stage they had on entering the world, once", ctx do
         save(ctx, [1, 1, 0, 0, 0, 0])
         guid = enter_at(ctx, ctx.s.camp)
@@ -418,14 +455,17 @@ defmodule BezgelorWorld.Quest.YeWannaBeAPirateTest do
     Instance.client_side_interaction(zone, guid, cast, answer)
   end
 
-  defp enter_at(ctx, position),
+  defp enter_at(ctx, position, character \\ []),
     do:
       enter(ctx.zone, connection(),
         id: ctx.id,
         position: position,
-        character: [level: 50, faction_id: ctx.s.faction],
+        character: [level: 50, faction_id: ctx.s.faction] ++ character,
         health: 100_000
       )
+
+  defp apart({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
   defp marker(s) do
     {:ok, w} = BezgelorData.Store.get_world_location(s.marker)

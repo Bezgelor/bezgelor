@@ -12540,7 +12540,9 @@ first; everything after them is ours and gives way to any recording of the event
   75485), the Pugilist (75497, 75489), the Footlocker (75358, 75359) and the Drunkard (75496, 75487) stand in for
   them. Using the Clothesline or the Footlocker, or winning the window of the Pugilist (87571 rapid tap) or the
   Drunkard (87572 metronome), drops the piece as a loot pinata (LootItemType VirtualItem) for that player alone, and looting it completes the step. The use itself counts
-  for nothing, and a piece waiting on the ground is not dropped again. Nothing goes in the bags. Basis: the two
+  for nothing, and a piece waiting on the ground is not dropped again by a unit within loot range of it (30 m).
+  **Our choice** (guess, on no recording): one left further off is taken away, and the unit used drops it anew
+  (2027-01-01, GitHub #4975). Nothing goes in the bags. Basis: the two
   recordings named in the next entry (4:36 to 5:20 of the first, 0:13 to 1:21 of the second), where each piece flies
   out, lies there and counts when it is picked up; the
   client tables do not link the units to a drop. Where: `quest/objective_rules.ex` (`@looted_objectives`),
