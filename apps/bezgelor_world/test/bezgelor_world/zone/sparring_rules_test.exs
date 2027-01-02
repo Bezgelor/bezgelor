@@ -115,13 +115,12 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
       end
     end
 
-    test "stops while either of the two is in a fight, dead, gone, walked away or too far off", ctx do
+    test "stops while the partner is dead, gone, walked away or too far off", ctx do
       %{cs: cs, yeti: yeti, survivor: survivor} = ctx
       now = System.monotonic_time(:millisecond)
       {x, y, z} = Map.fetch!(cs.creatures, yeti).entity.position
 
       kept_from = %{
-        "in a fight" => &%{&1 | ai: AI.enter_combat(&1.ai, 1)},
         "dead" => &%{&1 | ai: AI.set_dead(&1.ai)},
         "gone" => &Map.put(&1, :despawned, true),
         "walked away" => &Map.put(&1, :move, %{}),
@@ -140,6 +139,38 @@ defmodule BezgelorWorld.Zone.SparringRulesTest do
         back = Map.fetch!(cs.creatures, survivor)
         {_cs, packets} = stopped |> Creatures.update(survivor, fn _ -> back end) |> swing_due(now + 5_000, ctx)
         assert casts(packets) == [{yeti, survivor}]
+      end
+    end
+
+    test "goes on as a player fights the partner, until that is behind it, far off or dead", ctx do
+      %{cs: cs, yeti: yeti, survivor: survivor} = ctx
+      now = System.monotonic_time(:millisecond)
+      {x, y, z} = Map.fetch!(cs.creatures, yeti).entity.position
+      {px, py, pz} = Map.fetch!(cs.creatures, survivor).entity.position
+      far = 9.0 / :math.sqrt((px - x) * (px - x) + (pz - z) * (pz - z))
+      at = fn c, position -> %{c | entity: %{c.entity | position: position}} end
+      fight = &%{&1 | ai: AI.enter_combat(&1.ai, 1)}
+
+      {cs, packets} = swing_due(cs, now, ctx)
+      assert casts(packets) == [{yeti, survivor}]
+
+      {on, packets} = cs |> Creatures.update(survivor, fight) |> swing_due(now + 3_000, ctx)
+      assert casts(packets) == [{yeti, survivor}], "the fighter stops as its foe turns to a player"
+      assert stances(packets, yeti) == [], "its weapons go away"
+      assert Map.fetch!(on.creatures, yeti).ai.state == :idle
+
+      foe = Map.fetch!(on.creatures, survivor)
+      assert foe.entity.health == foe.entity.max_health
+
+      stops = %{
+        "behind it" => &at.(&1, {2 * x - px, py, 2 * z - pz}),
+        "too far off" => &at.(&1, {x + far * (px - x), y, z + far * (pz - z)}),
+        "dead" => &%{&1 | ai: AI.set_dead(&1.ai)}
+      }
+
+      for {what, change} <- stops do
+        {_cs, packets} = on |> Creatures.update(survivor, change) |> swing_due(now + 6_000, ctx)
+        assert casts(packets) == [], "a blow at a foe that is #{what}"
       end
     end
 

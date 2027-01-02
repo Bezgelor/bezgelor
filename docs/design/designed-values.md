@@ -5066,8 +5066,11 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   and ServerSpellFinish a tick later, to the players within 40 m who see both, weapons out once per bout (a
   swing after 6 s without one starts a new bout). Sent to every player in view at first, the Landing Site's
   56 fighters filled the client's sound channels and the music and ambience cut out (player report). No damage,
-  threat or combat state; a player engaging or using (SetBusy) either one, or a death, stops it until both are
-  idle again, and after a real fight the next swing brings the weapons out again.
+  threat or combat state; a player using (SetBusy) either one, or a death, stops it until both are
+  idle again, and after a real fight the next swing brings the weapons out again. One that a player engages fights the
+  player, and its partner goes on striking at it, for show as before, while it is at hand and within 60 degrees of where the
+  partner faces (2027-01-01, #4935; until then the partner stood by with its weapons away). In an instance's own staged
+  fight both stop.
   A fighter whose captured idle emote is a cower (Emotes 92 and its kin: both kinds of Crash Survivor, every 5 to 7 s,
   `creature_ambient_emotes.json`) does not swing back: it cowers and its partner attacks it. One that swings plays no
   ambient emotes during the bout, as each ends in the idle stance, which would put its fighting pose away.

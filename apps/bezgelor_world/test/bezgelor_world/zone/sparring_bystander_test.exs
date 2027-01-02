@@ -249,11 +249,16 @@ defmodule BezgelorWorld.Zone.SparringBystanderTest do
     assert eventually(fn -> health(zone, player) < health end, 20_000), "it never hit the player"
     refute Map.has_key?(unit(zone, guard_id).ai.threat_table, player)
 
-    # The bout is over for the guard too: it leaves the inmate alone while that fights, and once it is dead.
+    # The guard goes on striking at the inmate while that fights the player, for show (#4935), until it is dead.
     # (An inmate that killed the player would go back to its show, so the player gets a bar that outlasts the test.)
     :ok = Instance.update_entity(zone, player, &%{&1 | health: 1_000_000, max_health: 1_000_000})
     _ = collect_packets_for(500)
-    assert starts(collect_packets_for(7_000), [guard]) == [], "the guard strikes at an inmate that fights a player"
+    packets = watcher_packets(20_000, &(starts(&1, [guard]) != []))
+    assert Enum.uniq(starts(packets, [guard])) == [{guard_id, inmate_id}], "the guard stands by as the inmate fights a player"
+    fighting = unit(zone, inmate_id)
+    assert fighting.ai.state == :combat
+    assert Map.keys(fighting.ai.threat_table) == [player]
+    assert fighting.entity.health == fighting.entity.max_health
     damage(zone, inmate_id, player, 1_000_000)
     assert eventually(fn -> AI.dead?(unit(zone, inmate_id).ai) end, 5_000)
     _ = collect_packets_for(500)
