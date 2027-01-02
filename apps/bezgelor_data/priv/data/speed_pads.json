@@ -619,6 +619,51 @@
         "provenance": "guess",
         "basis": "The runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle: 2.5 m keeps the middle, where a leap should land, free. Half of the spells' 5 m range."
       }
+    },
+    {
+      "creature_id": 20791,
+      "spell4_id": 28651,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 20791, 'Q5183 - Flying Whimfiber - Galeras - Object' (no activate spell), and Spell4 28651, 'Q5183 - Jump boost': the same quest tag in their internal names. Out on a Whim (5183) asks to 'jump through flying Whimfibers' (TargetGroup 7618 = 20791, 20870, 20875); most of the captured ones fly 5 to 15 m above the ground. The spell's own text is 'Increases jump height and Movement Speed.': JumpHeight x3, MoveSpeedMultiplier x1.4 and SlowFallMultiplier x2 for 15 s on its primary target. No other unit or spell of the client tables casts it.",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "height": 8.0,
+        "provenance": "guess",
+        "basis": "The column a Whimfiber is collected in (Zone.PassThrough: its hit radius 1.0 and 2.0 m, 8 m above and below), so that a fiber that counts for the quest always gives its boost."
+      }
+    },
+    {
+      "creature_id": 20870,
+      "spell4_id": 28651,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 20870, 'Q5183 - Circle Flying Whimfiber - Galeras - Object', and Spell4 28651: as 20791.",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "height": 8.0,
+        "provenance": "guess",
+        "basis": "As 20791."
+      }
+    },
+    {
+      "creature_id": 20875,
+      "spell4_id": 28651,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "provenance": "derived",
+      "basis": "Creature2 20875, 'Q5183 - Circle Flying Whimfiber2 - Galeras - Object', and Spell4 28651: as 20791.",
+      "trigger": {
+        "radius": 3.0,
+        "center_height": 0.0,
+        "height": 8.0,
+        "provenance": "guess",
+        "basis": "As 20791."
+      }
     }
   ]
 }
