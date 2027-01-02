@@ -16049,12 +16049,16 @@ messages; everything below is ours.
     only 0.5 below for a depot that stands more than 0.75 above its own terrain,
     which is on a floor (233 depots with a station are within 0.7 of their
     terrain, 23 are 1.0 or more above).
-- **Settler depot of Savage Coast** (2026-12-19): the depot (Creature2 24882,
-  "Scrap Part Repository") of hub mission 1155 on Crimson Isle, which the
-  captured world data lacks, stands at the display point of its three
-  improvements (WorldLocation2 19243), where 282 of 295 captured depot kinds
+- **Settler depots of Crimson Isle** (2026-12-19, 2027-01-01, GitHub 4954): the
+  depot (Creature2 24882, "Scrap Part Repository") of hub mission 1155 (Savage
+  Coast), which the captured world data lacks, stands at the display point of its
+  three improvements (WorldLocation2 19243), where 282 of 295 captured depot kinds
   stand within 1 m of theirs, and faces as that point says, turned half round
-  (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
+  (146 of the 282; a choice for the rest). So do the three of 1166 (Bloodstone
+  Canyon: 24975 to 24977, points 18507 to 18509) and the one of 1185 (Megatech
+  Station: 25222, point 18695). Their Invasion Point, Vendbot 9000 and Supply Drop
+  put up no unit: no creature names their display spells (40757, 40766, 40758),
+  and nobody's sighting of them is known. Where: `SETTLER_DEPOT_MISSIONS` in
   `tools/designed_spawns/generate.py`. Status: derived.
 - **Settler vendors, banks, mailboxes, taxis and guards** (2026-12-20, GitHub
   2580): the display spells of these tiers ("Merchant - Settler Improvemnt -

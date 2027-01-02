@@ -68,7 +68,7 @@ where the quest says they are, from the client's own tables:
     Dominion and one for the Exiles, and the world data has one of the two; the other stands
     on the same spot (`place_faction_twins`);
   * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
-    (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
+    (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; the three hubs of Crimson Isle);
   * the unit a quest holdout is started with (designed_quest_holdouts.json, `start` use or
     talk): the record's place, else the step's first map marker (Brawn and Brains 9183);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
@@ -1438,9 +1438,9 @@ SIGHTED_QUEST_PROPS = {
 MISSION_UNIT_RESPAWN_MS = 300_000   # the captured ones' own
 # Prerequisites that ask for the player's faction and nothing else: 18 Dominion (166), 19 Exile (167).
 FACTION_GATES = (18, 19)
-# Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
-# and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
-SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
+# Settler hub missions whose depots this tool places (PathMission ids): Savage Coast, Bloodstone Canyon (three depots)
+# and Megatech Station, the three of Crimson Isle. The other hubs without one are left as they are.
+SETTLER_DEPOT_MISSIONS = (1155, 1166, 1185)
 # Citizens of Thayd of our own design, no captured or client data place them: a few who stroll (role `citizen`, tools/idle_wander makes their
 # walks) and pairs and threes who stand in a talk (role `talker`), at places where the people of Shade's Eve stood all year. Printed by
 # citizens.py: role, place, creature, x, y, z, yaw, and a look of that creature as captured in Thayd (display, outfit, level).
