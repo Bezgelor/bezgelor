@@ -755,7 +755,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     for {tag, unit} <- units(ctx),
         reduce: %{strain: [], sproutlings: [], primals: [], constructs: [], anti_primals: []} do
       field ->
-        walking? = Map.get(s.arrivals, tag, 0) > now(ctx)
+        # (the clock is the BEAM's, which is below 0: a unit without an arrival has none to wait for)
+        arrives = s.arrivals[tag]
+        walking? = arrives != nil and arrives > now(ctx)
 
         case tag do
           {:strain, wave, quadrant, _} ->
