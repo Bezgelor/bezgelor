@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
   @moduledoc """
   The Settler mission Savage Coast (1155, hub 102, Crimson Isle) in the real zone: its depot (Creature2
   24882) stands at the display point of its improvements (WorldLocation2 19243; `designed_spawns.json`,
-  derived), and with that one depot a Dominion Settler completes the mission.
+  derived), and with that one depot a Dominion Settler completes the mission. So do the three depots of Bloodstone Canyon
+  (1166) and the one of Megatech Station (1185), which stood nowhere (GitHub #4954, #3922).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -23,8 +24,10 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
   @salvaged_parts 14_400
   # Their row in the client's TradeskillMaterial table: a material, so it goes to the supply satchel.
   @parts_material 192
-  # The other hubs of Crimson Isle: Bloodstone Canyon (104) and Megatech Station (106).
-  @other_depots [24_975, 24_976, 24_977, 25_222]
+  # The depots of the other hubs of Crimson Isle, each with the display point it stands at: Bloodstone Canyon (104, mission
+  # 1166) and Megatech Station (106, mission 1185).
+  @bloodstone %{24_975 => 18_507, 24_976 => 18_508, 24_977 => 18_509}
+  @megatech %{25_222 => 18_695}
 
   # Each improvement group of the hub and the unit it puts up.
   @structures %{
@@ -105,11 +108,11 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
     {result, group}
   end
 
-  defp mission_update do
+  defp mission_update(mission \\ @mission) do
     r = PacketReader.new(await_packet(:server_path_mission_update, 60_000))
     {:ok, id, r} = PacketReader.read_bits(r, 15)
     {:ok, completed, _} = PacketReader.read_bits(r, 1)
-    if id == @mission, do: completed == 1, else: mission_update()
+    if id == mission, do: completed == 1, else: mission_update(mission)
   end
 
   test "the mission's three improvements all belong to this depot" do
@@ -121,17 +124,24 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
              Paths.row(:settler_hub, @hub).missionCount
   end
 
-  test "only this depot of Crimson Isle is placed, marked as derived, at the display point" do
+  test "each depot of Crimson Isle is placed once, marked as derived, at its display point" do
     spawns = DesignedSpawns.for_world(@crimson_isle)
-    assert [depot] = for(s <- spawns, s.creature_id == @depot, do: s)
+    places = @bloodstone |> Map.merge(@megatech) |> Map.put(@depot, @display_point)
 
-    for {a, b} <- Enum.zip(depot.position, Tuple.to_list(display_point())),
-        do: assert_in_delta(a, b, 0.01)
+    for {creature, point} <- places do
+      assert [depot] = for(s <- spawns, s.creature_id == creature, do: s)
+
+      for {a, b} <- Enum.zip(depot.position, Tuple.to_list(location(point))),
+          do: assert_in_delta(a, b, 0.01)
+    end
 
     file = Application.app_dir(:bezgelor_data, "priv/data/designed_spawns.json")
     entries = file |> File.read!() |> Jason.decode!() |> Map.fetch!("spawns")
-    assert [%{"provenance" => "derived"}] = Enum.filter(entries, &(&1["creature_id"] == @depot))
-    assert Enum.filter(spawns, &(&1.creature_id in @other_depots)) == []
+
+    for {creature, _} <- places do
+      assert [%{"provenance" => "derived"}] =
+               Enum.filter(entries, &(&1["creature_id"] == creature))
+    end
   end
 
   test "a Settler gathers Salvaged Parts at the hub's resource place" do
@@ -156,7 +166,6 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
     {zone, guid, character} = settler(point)
 
     assert [depot] = standing(zone, @depot, point, 1.0)
-    for id <- @other_depots, do: assert(creatures_of(zone, id, point, 5_000.0) == [])
 
     hub = Paths.row(:settler_hub, @hub)
     ids = @structures |> Map.keys() |> Enum.sort()
@@ -203,5 +212,62 @@ defmodule BezgelorWorld.Zone.SavageCoastDepotTest do
           do: c.entity.position
 
     assert length(Enum.uniq(places)) == 3
+  end
+
+  # The reports: only a broken banner stood at the three places, and repairing it is no build (report 5139).
+  for {name, mission, depots} <- [
+        {"Bloodstone Canyon", 1166, @bloodstone},
+        {"Megatech Station", 1185, @megatech}
+      ] do
+    @other {mission, depots}
+    test "a Settler builds at each depot of #{name} and completes the mission" do
+      {mission, depots} = @other
+      [{_, first} | _] = Enum.sort(depots)
+      {zone, guid, character} = settler(location(first))
+
+      builds =
+        for {depot, point} <- Enum.sort(depots) do
+          # (The Vendbot 9000 of a Bloodstone depot waits for its Invasion Point.)
+          group =
+            depot
+            |> Paths.improvement_groups_for_depot()
+            |> Enum.find(&(Map.get(&1, :pathSettlerImprovementGroupIdOutpostRequired, 0) == 0))
+
+          {depot, location(point), group}
+        end
+
+      hub = Paths.row(:settler_hub, hd(builds) |> elem(2) |> Map.fetch!(:pathSettlerHubId))
+      assert hub.missionCount == length(builds)
+
+      parts =
+        for {_, _, group} <- builds,
+            {@salvaged_parts, n} <- Settler.costs(hub, Settler.tier(group, 0)),
+            do: n
+
+      {:ok, model} =
+        Inventory.create(
+          Inventory.load(character.id),
+          @salvaged_parts,
+          Enum.sum(parts),
+          :path_reward
+        )
+
+      {:ok, _} = Inventory.commit(model)
+
+      completed =
+        for {depot, point, group} <- builds do
+          Instance.update_entity_position(zone, guid, point)
+          assert [unit] = standing(zone, depot, point, 1.0)
+          Instance.activate_unit(zone, guid, unit.entity.guid)
+          _ = await_packet(:server_path_settler_build_invoke, 60_000)
+          Instance.path_mission(zone, guid, {:build_tier, group.id, 0})
+          assert build_result() == {0, group.id}
+          mission_update(mission)
+        end
+
+      assert List.last(completed)
+      assert Enum.count(completed, & &1) == 1
+      assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 0
+    end
   end
 end

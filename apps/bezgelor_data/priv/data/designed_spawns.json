@@ -51156,6 +51156,106 @@
   },
   {
    "world_id": 870,
+   "creature_id": 24975,
+   "entity_type": 10,
+   "position": [
+    -7109.282,
+    -991.662,
+    -748.878
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1218,
+   "display_info": 23966,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "depot of Settler hub mission 1166 at the display point of its improvements (WorldLocation2 18507)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
+   "creature_id": 24976,
+   "entity_type": 10,
+   "position": [
+    -7375.318,
+    -991.112,
+    -985.699
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1218,
+   "display_info": 23966,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "depot of Settler hub mission 1166 at the display point of its improvements (WorldLocation2 18508)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
+   "creature_id": 24977,
+   "entity_type": 10,
+   "position": [
+    -7172.646,
+    -971.608,
+    -1147.194
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1218,
+   "display_info": 23966,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "depot of Settler hub mission 1166 at the display point of its improvements (WorldLocation2 18509)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
+   "creature_id": 25222,
+   "entity_type": 10,
+   "position": [
+    -7735.612,
+    -950.254,
+    -1377.429
+   ],
+   "rotation": [
+    3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 1219,
+   "display_info": 23966,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "depot of Settler hub mission 1185 at the display point of its improvements (WorldLocation2 18695)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 870,
    "creature_id": 24338,
    "entity_type": 0,
    "position": [
