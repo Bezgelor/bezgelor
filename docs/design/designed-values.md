@@ -20049,8 +20049,10 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   a raised platform of Spaceport Alpha (WorldLocation2 49914) or, for Thayd, in Spaceport Horizon (49939, with
   Wilderrun's). Wilderrun's ship to Illium arrives on the north platform, which has no marker: -3575.2 -862.3
   -538.0, facing as computed from the two platforms that have one (the marker is 13.2 m from the platform's ship
-  marker, 7.8 m below it, at the same angle to the ship's heading). The Star-Comm Basin transports (70678, 70681)
-  have no entry and stay refused. Where: `BezgelorWorld.TransportShips`, `Instances.portal/1`
+  marker, 7.8 m below it, at the same angle to the ship's heading). The Star-Comm Basin transports (70678 in
+  Illium, 70681 in Thayd; 2026-12-31, GitHub #3408) had no entry and were refused. They land where the housing portal to the
+  basin (68017) does, on the platform of the camp at the Auxiliary Control Hub; their own spell (Spell4 72882) names no place
+  (guess). Their returns are Farside's ships home (44779, 44777), 3 m on either side of the arrival. Where: `BezgelorWorld.TransportShips`, `Instances.portal/1`
   (`direction: :travel`).
   **Farside's ships between a landing and the moon** (2026-12-28, issue 3952, report 4348). Four InstancePortal
   units (Creature2 43985 and 29721 of the Exiles, 43850 and 29723 of the Dominion) stood nowhere: the import of the

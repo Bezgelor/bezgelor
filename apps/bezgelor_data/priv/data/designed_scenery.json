@@ -4032,6 +4032,56 @@
    "provenance": "guess"
   },
   {
+   "world_id": 2979,
+   "creature_id": 44779,
+   "entity_type": 10,
+   "position": [
+    -300.0,
+    -1073.1,
+    3.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4206,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70678 arrives here; the unit (Creature2 44779, a ship home to the departure's capital for faction 166 with an entry of its own, drawn and clickable from level 50; no row the captures do not use is described as transport there) stands 3 m from the arrival and takes the player where its own entry says. Placement a designed value.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 44777,
+   "entity_type": 10,
+   "position": [
+    -306.0,
+    -1073.1,
+    3.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4206,
+   "display_info": 24632,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Default way back of a one-way ship (2026-12-05): the one-way ship 70681 arrives here; the unit (Creature2 44777, a ship home to the departure's capital for faction 167 with an entry of its own, drawn and clickable from level 50; no row the captures do not use is described as transport there) stands 3 m from the arrival and takes the player where its own entry says. Placement a designed value.",
+   "provenance": "guess"
+  },
+  {
    "world_id": 1061,
    "creature_id": 25454,
    "entity_type": 10,
