@@ -218,6 +218,94 @@ defmodule BezgelorWorld.Zone.CreaturesViewDiffIndexTest do
     end
   end
 
+  describe "a creature that stands is judged by the position its cell holds" do
+    # One creature in the middle of a cell (40 m, from 5000 on), and a player 205 m east of it: inside the forget range,
+    # outside the view range. A metre towards the player does not change its cell.
+    setup do
+      now = t0()
+      {{:ok, guid}, cs} = Creatures.spawn(Creatures.new(@world), 1, {5_010.0, 0.0, 5_010.0})
+      %{cs: cs, guid: guid, now: now, player: {5_215.0, 0.0, 5_010.0}}
+    end
+
+    defp move_to(cs, guid, position),
+      do: Creatures.update(cs, guid, &%{&1 | entity: %{&1.entity | position: position}})
+
+    test "a step within its cell brings it into view, and another takes it out",
+         %{cs: cs, guid: guid, now: now} = ctx do
+      {none, known} = {MapSet.new(), MapSet.new([guid])}
+      assert {[], []} = assert_same(cs, ctx.player, none, none, now, "205 m away")
+
+      near = move_to(cs, guid, {5_016.0, 0.0, 5_010.0})
+      assert near.grid_cells == cs.grid_cells
+      assert Creatures.index_consistent?(near)
+
+      assert {[{^guid, %{entity: %{position: {5_016.0, _, _}}}}], []} =
+               assert_same(near, ctx.player, none, none, now, "199 m away")
+
+      away = near |> move_to(guid, {5_001.0, 0.0, 5_010.0})
+      assert Creatures.index_consistent?(away)
+      far = {5_001.0 + @forget + 1.0, 0.0, 5_010.0}
+      assert {[], []} = assert_same(near, far, known, none, now, "206 m away, known")
+      assert {[], [^guid]} = assert_same(away, far, known, none, now, "221 m away, known")
+    end
+
+    test "gone without a step, back again, and aboard a platform", %{cs: cs, guid: guid, now: now} do
+      {none, known, here} = {MapSet.new(), MapSet.new([guid]), {5_010.0, 0.0, 5_010.0}}
+
+      gone = Creatures.update(cs, guid, &Map.put(&1, :despawned, true))
+      assert Creatures.index_consistent?(gone)
+      assert {[], [^guid]} = assert_same(gone, here, known, none, now, "despawned, known")
+      assert {[], []} = assert_same(gone, here, none, none, now, "despawned, not known")
+
+      back = Creatures.update(gone, guid, &Map.put(&1, :despawned, false))
+      assert Creatures.index_consistent?(back)
+      assert {[{^guid, _}], []} = assert_same(back, here, none, none, now, "back")
+
+      # (it is seen from where its platform is: `Zone.Platforms.seen_from/2`)
+      aboard =
+        Creatures.update(back, guid, &Map.put(&1, :aboard, %{seen_from: {5_200.0, 0.0, 5_010.0}}))
+
+      assert Creatures.index_consistent?(aboard)
+      west = {4_990.0, 0.0, 5_010.0}
+      assert {[{^guid, _}], []} = assert_same(back, west, none, none, now, "20 m away")
+      assert {[], []} = assert_same(aboard, west, none, none, now, "its platform is 210 m away")
+    end
+
+    test "only newcomers and creatures under way are looked up" do
+      now = t0()
+      cs = zone(5_000, 1_000.0, {71, 72, 73}, now, :calm)
+      position = {5000.0, 0.0, 5000.0}
+
+      known =
+        cs
+        |> Creatures.view_diff_walk(position, @view, @forget, MapSet.new(), MapSet.new(), now)
+        |> elem(0)
+        |> MapSet.new(&elem(&1, 0))
+
+      others =
+        for {_cell, members} <- cs.grid,
+            {guid, true} <- members,
+            into: MapSet.new(Map.keys(cs.grid_mobile)),
+            do: guid
+
+      :erlang.trace_pattern({Creatures, :position_now, 2}, true, [:local, :call_count])
+      :erlang.trace_pattern({Creatures, :position_now, 2}, :restart, [:local, :call_count])
+      answer = Creatures.view_diff_index(cs, position, @view, @forget, known, MapSet.new(), now)
+      {:call_count, count} = :erlang.trace_info({Creatures, :position_now, 2}, :call_count)
+      :erlang.trace_pattern({Creatures, :position_now, 2}, false, [:local, :call_count])
+
+      assert answer == {[], []}
+      # (about 650 creatures are in view here; some 80 of those looked at are not simply standing)
+      assert MapSet.size(known) > 400
+
+      assert count <= MapSet.size(others),
+             "looked up #{count} creatures, #{MapSet.size(others)} are not simply standing"
+
+      assert count * 5 < MapSet.size(known),
+             "looked up #{count} creatures with #{MapSet.size(known)} in view"
+    end
+  end
+
   describe "view_diff/7 follows the creature index switch" do
     test "on, off and the sampled check give the same answer" do
       now = t0()

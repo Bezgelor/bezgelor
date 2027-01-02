@@ -32071,6 +32071,14 @@ the 679 entry of `public_event_definitions.json`, and the engine's public-event 
   positions): a query at 25 m walks in 2.8 to 3.5 ms and takes 9 to 22 us from the index; at 60 m, 2.8 to 2.9 ms
   against 29 to 50 us; at 200 m (the view range), 2.9 ms against 163 us. The index costs 3.1 MB per world 51 zone,
   adds 0.3 to 1.9 us to a creature write, and adds 0.25 to 0.4 s to a zone's boot.
+- **A cell holds the position of a creature that stands** (2027-01-02, `Zone.Creatures.grid_place/1`): what comes into and
+  goes out of a player's view (`view_diff/7`, asked about once a second for each player who moves) is then told without
+  looking the creature up, unless it is a newcomer. One under way, aboard a platform, despawned or seen from afar is
+  looked up as before. Measured (world 51, 30,211 creatures, index on, test environment, a shared host, 6 schedulers;
+  a simulated crowd within 40 m in Thayd, each player taking four steps a second (assumed) and nobody fighting; the old
+  and the new code in turn under the same crowd): one answer 0.75 to 0.98 ms before and 0.16 to 0.23 ms after; the
+  zone's process busy 46 to 48 % of the time before and 28 to 32 % after with 120 players, 64 % and 40 % with 150, 93 %
+  and 54 % with 200. Not measured: fights, and a live server.
 - **Why:** on a 2-vCPU test copy of 1.1.5 with 30 bots fighting in Celestion, `in_range/5` was on the zone 51 process's
   stack about 80% of the time and `lateness_p95_ms` was about 9.7 s; with the grid it was about 2.7 s (a contributor's
   measurement, not reproduced here). Status: off in the release until it has soaked on vm1 (designed, to tune).
