@@ -958,8 +958,9 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       room = room(zone, 0)
       assert room.key == "elemental_hospital"
       assert status_of(zone, 2674) == :active
-      for id <- [2886, 2887, 2891, 2892], do: assert(lost?(zone, id), "unbuilt #{id} is failed at the start")
+      for id <- [2887, 2891, 2892], do: assert(lost?(zone, id), "unbuilt #{id} is failed at the start")
       refute lost?(zone, 2885)
+      refute lost?(zone, 2886)
 
       centre = {-24_991.94, -957.21, -11_038.58}
 
@@ -973,6 +974,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       end
 
       assert status_of(zone, 2885) == :succeeded, "Panic Pronto: a wave in under 30 s"
+      assert status_of(zone, 2886) == :succeeded, "Claustrophobic Skip: a wave without a telegraph hit"
 
       # the sixth step is the Master himself
       timer(zone, {:wave, 0, 5})
@@ -981,7 +983,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       signal(zone, "boss_down", %{"boss" => "elemental_master"})
       assert eventually(fn -> status_of(zone, 2674) == :succeeded end, 3_000), "objective 2674"
       assert status_of(zone, 2888) == :succeeded and status_of(zone, 2890) == :succeeded
-      assert points(zone) == 1000 + 250 + 250 + 500, inspect(statuses(zone))
+      assert points(zone) == 1000 + 250 + 250 + 250 + 500, inspect(statuses(zone))
       assert run_state(zone).room.done
       assert_action(zone, {:timer, {:next, 1}, 6_000})
     end
@@ -993,7 +995,8 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert room.key == "bev_o_rage"
       assert eventually(fn -> creatures_of(zone, @bev, {-12_737.13, -797.09, 1_326.35}, 5.0) != [] end, 3_000), "Bev-O-Rage at his anchor"
       assert status_of(zone, 4669) in [:succeeded, :active]
-      assert lost?(zone, 3208) and lost?(zone, 3209), "unbuilt"
+      assert lost?(zone, 3209), "unbuilt"
+      refute lost?(zone, 3208)
 
       signal(zone, "boss_engaged", %{"boss" => "bev_o_rage"})
       for _ <- 1..3, do: signal(zone, "mechanic", %{"event" => "carbonated_destruction", "boss" => "bev_o_rage"})
@@ -1012,9 +1015,109 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       signal(zone, "boss_down", %{"boss" => "bev_o_rage"})
       assert eventually(fn -> status_of(zone, 2680) == :succeeded end, 3_000)
       assert status_of(zone, 3206) == :succeeded, "Caffeinated: well within seven minutes"
-      assert points(zone) == 1500 + 500 + 500 + 250 and Enum.all?([2680, 3206, 3207, 3210], &(status_of(zone, &1) == :succeeded)), inspect(statuses(zone))
+      assert points(zone) == 1500 + 500 + 500 + 250 + 250 and Enum.all?([2680, 3206, 3207, 3208, 3210], &(status_of(zone, &1) == :succeeded)), inspect(statuses(zone))
       # a boss room gives the loot time before the next room
       assert_action(zone, {:timer, {:next, 4}, 20_000})
+    end
+
+    test "Happy Feet: thirty seconds from the pull with fewer than five Tri Burst hits; the fifth loses it; a wipe starts the time again" do
+      fight = fn ->
+        zone = dungeon_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
+        player = join(zone, position: {0.0, 0.0, 0.0})
+        room(zone, 3)
+        {zone, player, fn n -> for(_ <- 1..n, do: dungeon(zone, :on_creature_spell, [%{guid: 1}, 71_182, [player]])) end}
+      end
+
+      pull = fn zone ->
+        signal(zone, "boss_engaged", %{"boss" => "bev_o_rage"})
+        assert eventually(fn -> is_integer(run_state(zone).room.rules[3208].start) end, 2_000), "the pull starts the clock"
+        run_state(zone).room.rules[3208].start
+      end
+
+      {zone, _player, hit} = fight.()
+      # before the pull there is no clock, so nothing counts
+      hit.(5)
+      refute lost?(zone, 3208)
+      start = pull.(zone)
+      assert_action(zone, {:timer, {:hits_over, 3, 3208, ^start}, 30_000})
+      hit.(4)
+      refute status_of(zone, 3208) == :succeeded, "before the time is over"
+      timer(zone, {:hits_over, 3, 3208, start})
+      assert eventually(fn -> status_of(zone, 3208) == :succeeded end, 2_000), "four hits in thirty seconds"
+
+      {zone, _player, hit} = fight.()
+      pull.(zone)
+      hit.(5)
+      assert eventually(fn -> lost?(zone, 3208) end, 2_000), "the fifth hit"
+
+      # a wipe: the old clock no longer decides, and the next pull begins with no hits
+      {zone, _player, hit} = fight.()
+      old = pull.(zone)
+      hit.(4)
+      signal(zone, "boss_reset", %{"boss" => "bev_o_rage"})
+      assert eventually(fn -> run_state(zone).room.rules[3208].start == nil end, 2_000)
+      timer(zone, {:hits_over, 3, 3208, old})
+      refute status_of(zone, 3208) == :succeeded, "nobody fights him"
+      start = pull.(zone)
+      hit.(4)
+      refute lost?(zone, 3208), "the hits before the wipe are forgotten"
+      timer(zone, {:hits_over, 3, 3208, start})
+      assert eventually(fn -> status_of(zone, 3208) == :succeeded end, 2_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Claustrophobic Skip: a wave with a telegraph hit does not count, the next one without does" do
+      zone = dungeon_zone(["elemental_hospital", "petting_zoo", "hms_phineas"])
+      player = join(zone, position: {0.0, 0.0, 0.0})
+      room(zone, 0)
+      centre = {-24_991.94, -957.21, -11_038.58}
+
+      clear = fn ids, wave ->
+        for id <- ids, c <- creatures_of(zone, id, centre, 60.0), do: damage(zone, c.entity.guid, player, 1_000_000_000)
+        assert eventually(fn -> count_of(zone, 2674) == wave + 1 end, 3_000), "wave #{wave + 1} cleared"
+      end
+
+      arrive = fn ids, wave ->
+        timer(zone, {:wave, 0, wave})
+        assert eventually(fn -> Enum.all?(ids, &(creatures_of(zone, &1, centre, 60.0) != [])) end, 3_000), "wave #{wave + 1}"
+      end
+
+      arrive.([62_451, 62_452], 0)
+      # Growing Purge, a telegraph of the first wave's Smoldering Stumpkin
+      dungeon(zone, :on_creature_spell, [%{guid: 1}, 72_947, [player]])
+      clear.([62_451, 62_452], 0)
+      refute status_of(zone, 2886) == :succeeded, "the first wave hit a player"
+      refute lost?(zone, 2886), "there are more waves"
+
+      arrive.([62_468, 62_469], 1)
+      # its plain swing is no telegraph
+      dungeon(zone, :on_creature_spell, [%{guid: 1}, 72_956, [player]])
+      clear.([62_468, 62_469], 1)
+      assert eventually(fn -> status_of(zone, 2886) == :succeeded end, 2_000)
+      assert script_errors(zone) == []
+    end
+
+    test "Sixth Sense: twenty-five seconds from the first wave of marauders with at most five telegraph hits" do
+      board = fn hits ->
+        zone = dungeon_zone(["hms_phineas", "petting_zoo", "squirgnasium"])
+        player = join(zone, position: {0.0, 0.0, 0.0})
+        room(zone, 0)
+        refute lost?(zone, 2953)
+        timer(zone, {:wave, 0, 0})
+        assert eventually(fn -> is_integer(run_state(zone).room.rules[2953].start) end, 3_000), "the first wave starts the clock"
+        start = run_state(zone).room.rules[2953].start
+        for _ <- 1..hits, do: dungeon(zone, :on_creature_spell, [%{guid: 1}, 72_478, [player]])
+        # (the second wave does not start it again)
+        timer(zone, {:wave, 0, 1})
+        assert eventually(fn -> run_state(zone).room.waves_spawned == 2 end, 3_000)
+        {zone, start}
+      end
+
+      {zone, start} = board.(5)
+      timer(zone, {:hits_over, 0, 2953, start})
+      assert eventually(fn -> status_of(zone, 2953) == :succeeded end, 2_000), "five hits"
+      {zone, _start} = board.(6)
+      assert eventually(fn -> lost?(zone, 2953) end, 2_000), "six hits"
     end
 
     test "a death loses No Deaths (an optional of the Prototentiary and the Derby) once; a wipe puts the group back at the room's start" do
@@ -1226,7 +1329,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert eventually(fn -> run_state(zone).room.done end, 3_000)
       assert status_of(zone, 2677) == :succeeded and status_of(zone, 2700) == :succeeded
       for id <- [2922, 2923, 2954, 2955, 2956], do: assert(status_of(zone, id) == :succeeded, "kick challenge #{id}")
-      for id <- [2953, 2957], do: assert(lost?(zone, id), "unbuilt #{id}")
+      assert lost?(zone, 2957), "unbuilt"
       assert status_of(zone, 2952) == :succeeded, "no marauder outlived 25 s"
     end
 

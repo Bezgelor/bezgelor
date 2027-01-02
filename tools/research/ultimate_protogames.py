@@ -863,7 +863,9 @@ def rooms():
             within(3206, 'optional', 'Caffeinated: defeat Bev-O-Rage within the time limit', 420000, 'engage:bev_o_rage', 'boss:bev_o_rage', 'from the pull'),
             ev(3207, 'optional', 'Make It Rain: collect 75 coins by stopping his anti-theft attempts', 'carbonated_destruction', 'Each interrupt of Carbonated Destruction gives 25 coins here; three interrupts are 75 (guess)', n=3),
             ev(3210, 'challenge', 'Out of Order: deal 20% of his health within 15 s', 'burst_20', 'The boss counts the damage in a sliding 15 s window', n=1),
-            unbuilt(3208, 'challenge', 'Happy Feet: as a group, get hit by Tri Burst less than five times within 30 s', 'the start of the 30 s window is not in any table'),
+            rule(3208, 'challenge', 'hits', 'Happy Feet: as a group, get hit by Tri Burst less than five times within 30 s', 'derived (objective, its count and time) / guess (what starts the clock)',
+                 'client objective 3208 (five, failureTimeMs 30 s); Tri Burst is Spell4 71182; the 30 s run from the pull, a pull that ends without him down starts them again at the next one',
+                 spells=[71182], max=4, ms=30000, **{'from': 'engage:bev_o_rage'}),
             unbuilt(3209, 'challenge', 'Lightning Round!: complete the obstacle course within 70 s', 'the Reboot gauntlet is a cast of the Barrel Roll spell, its obstacle course has no positions'),
         ])
     R['slimy_feast'] = dict(
@@ -904,7 +906,9 @@ def rooms():
             ev(2885, 'challenge', 'Panic Pronto: complete the next wave in under 30 s', 'wave_fast', 'A wave cleared within 30 s of appearing', n=1),
             within(2888, 'challenge', 'Quick Visit: defeat the Elemental Master in under 3 minutes', 180000, 'engage:elemental_master', 'boss:elemental_master', 'from the pull'),
             within(2890, 'optional', 'Chronophobia: complete the event in under 10 minutes', 600000, 'room', 'room', 'from the first wave'),
-            unbuilt(2886, 'challenge', 'Claustrophobic Skip: complete the next wave without taking any telegraph damage', 'telegraph hits by wave are not tracked'),
+            rule(2886, 'challenge', 'wave_unhurt', 'Claustrophobic Skip: complete the next wave without taking any telegraph damage', 'derived (objective) / guess (which wave, which spells)',
+                 'client objective 2886. Any of the five waves cleared with nobody hit by a telegraph of its creatures since it arrived, as Panic Pronto takes any wave; the spells are the rows of the waves\' kits that carry a telegraph and damage',
+                 spells=[72947, 72948, 76061, 72954, 72955, 72958, 57311, 44290, 72971, 72975, 72976, 72984, 72986, 72992, 72993, 76064]),
             unbuilt(2887, 'challenge', 'Escaped Patient: stop the Protostar Intern from escaping and deliver a punishment', 'the escaping intern (Creature2 67452) has no route in any table'),
             unbuilt(2891, 'optional', 'Atychiphobia: complete the event without buffing a creature with Elemental Overload', 'the beacon carrying (Porta-Beacon 62274 and its shields) is not built'),
             unbuilt(2892, 'optional', 'Toxophobia: complete the event without breathing in any toxic air', 'the room hazard Toxic Air (72234) has no cloud positions'),
@@ -1014,7 +1018,9 @@ def rooms():
             rule(2956, 'challenge', 'kills', 'Kick 80 Marauders', 'derived (objective, its count) / guess (a kick is a kill)', 'client objective 2956', creatures=marauders, n=80),
             rule(2922, 'challenge', 'kills', 'Rapid Fire: kick 3 marauders within 10 s of each other', 'derived (objective) / guess', 'client objective 2922', creatures=marauders, n=3, ms=10000),
             rule(2952, 'optional', 'lifetime', 'Accelerated Eradication: do not allow any Marauder to live longer than 25 s', 'derived (objective, its time) / guess (the age counted from its wave\'s arrival)', 'client objective 2952: a marauder of a wave still alive 25 s after the wave arrived fails it', creatures=marauders, ms=25000),
-            unbuilt(2953, 'challenge', 'Sixth Sense: as a group, do not get hit by more than 5 telegraphs within 25 s', 'the 25 s window has no start in any table'),
+            rule(2953, 'challenge', 'hits', 'Sixth Sense: as a group, do not get hit by more than 5 telegraphs within 25 s', 'derived (objective, its count and time) / guess (what starts the clock, which spells)',
+                 'client objective 2953 (five, failureTimeMs 25 s); the 25 s run from the first wave\'s arrival; the spells are the damage of the marauders\' telegraphs',
+                 spells=[72478, 72482, 72483, 72490, 72491], max=5, ms=25000, **{'from': 'wave:1'}),
             unbuilt(2957, 'optional', 'Perfect Precision: never miss with a Cosmic Kick', 'the Cosmic Kick (71680) is a player action bar the kill model does not see'),
         ])
     # points for the mains, flags

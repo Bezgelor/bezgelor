@@ -31524,6 +31524,13 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   Where: `rule.timed`, `activate_main`. Status: designed.
 - **Objectives the rooms do not build are failed when the room begins, so that they give no points.** Basis: designed (the
   same rule as the other dungeons). Where: `kind: "unbuilt"` rules. Status: designed.
+- **Happy Feet (3208): the 30 s run from the pull of Bev-O-Rage, and start again at the next pull after a wipe; the group may be
+  hit by Tri Burst (71182) four times. Sixth Sense (2953): the 25 s run from the arrival of the first wave of marauders; the group
+  may be hit by five of their telegraphs (72478, 72482, 72483, 72490, 72491). Claustrophobic Skip (2886): one of the five waves of
+  the Elemental Hospital, whichever, cleared with nobody hit by a telegraph of its creatures. 250 points each, as the other
+  challenges.** Basis: derived (the objectives' texts, counts and times; the spells of the kits), guess (no table or recording says
+  when the clocks start, or which wave is "the next wave"; any wave counts, as for Panic Pronto). Where: rules of `kind: "hits"` with
+  `from` and `ms`, `kind: "wave_unhurt"`, `Scripts.UltimateProtogames`. Status: designed.
 - **Redemption Value (2870) is done when all three tanks of the Destruct-O-Derby stand at 50% of their health or less at one
   moment, looked at every 0.5 s; a tank destroyed before that loses it; 250 points, as the other challenges.** Basis: derived
   (the objective's text: "Get all of the tanks to 50% health without destroying any of them"), guess (that it is done at

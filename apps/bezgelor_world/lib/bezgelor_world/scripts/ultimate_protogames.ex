@@ -13,7 +13,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
     * a **room** (`Rooms`' data) is a start position, waves of creatures (timed, or each after the one before is down),
       bosses (the phase of the instance spawns), a way to be done (the boss down, the waves cleared, a timer, a kill count)
       and the **rules** that the client's optional and challenge objectives become: `within` (a clock between two moments),
-      `no_death`, `hits` (a spell must not hit a player more than `max` times), `kills` (n of a kind, in a window), `event`
+      `no_death`, `hits` (a spell must not hit a player more than `max` times; with `ms`, only in that time after the
+      moment `from`), `wave_unhurt` (a wave cleared without one of the spells hitting a player), `kills` (n of a kind, in a window), `event`
       (something a boss or the room reports, counted or forbidden), `lifetime` (a creature of a wave must not outlive `ms`
       from its wave's arrival), `health_low` (each of its creatures stands at `pct` percent of its health or less at one
       moment, before one of them is destroyed) and `unbuilt` (failed when the room begins, so that no
@@ -201,7 +202,9 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   end
 
   defp signal("boss_reset", data, %{room: %{done: false} = room} = s, _ctx) do
-    {[], %{s | room: update_in(room.engage_t, &Map.delete(&1, boss(data)))}}
+    id = boss(data)
+    room = update_in(room.engage_t, &Map.delete(&1, id))
+    {[], %{s | room: close_windows(room, "engage:" <> to_string(id))}}
   end
 
   defp signal("boss_down", data, %{room: %{done: false} = room} = s, ctx) do
@@ -241,6 +244,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def on_timer({:wave, index, n}, _data, ctx), do: guard(state(ctx), index, &spawn_wave(&1, ctx, n))
   def on_timer({:next_boss, index}, _data, ctx), do: guard(state(ctx), index, &spawn_boss(&1, ctx))
   def on_timer({:within, index, id}, _data, ctx), do: guard(state(ctx), index, &within_expired(&1, ctx, id))
+  def on_timer({:hits_over, index, id, start}, _data, ctx), do: guard(state(ctx), index, &hits_over(&1, id, start))
   def on_timer({:lifetime, index, id, n}, _data, ctx), do: guard(state(ctx), index, &lifetime_expired(&1, ctx, id, n))
   def on_timer({:health_low, index}, _data, ctx), do: guard(state(ctx), index, &health_low(&1, ctx))
   def on_timer({:room_time, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, true))
@@ -424,9 +428,10 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         creatures = wave["spawn"]
         spawns = wave_spawns(cfg, wave, n, creatures)
         {boss, s} = if wave["boss"], do: spawn_boss(s, ctx), else: {[], s}
+        {clocks, s} = s |> wave_hits(0) |> start_clocks(ctx, "wave:#{n + 1}")
         # A wave with nothing to kill is cleared as it appears (the Elemental Master's).
         {cleared, s} = if creatures == [], do: wave_cleared(s, ctx, n), else: {[], s}
-        {late ++ spawns ++ boss ++ cleared ++ lifetime_timers(s.room, creatures, n), s}
+        {late ++ spawns ++ boss ++ clocks ++ cleared ++ lifetime_timers(s.room, creatures, n), s}
     end
   end
 
@@ -472,6 +477,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       s = %{s | room: %{room | wave_cleared: MapSet.put(room.wave_cleared, n)}}
       since = t - Map.get(room.wave_t, n, t)
       {fast, s} = if since <= @fast_wave_ms and Enum.at(cfg["waves"], n)["spawn"] != [], do: event(s, ctx, "wave_fast"), else: {[], s}
+      {unhurt, s} = if Enum.at(cfg["waves"], n)["spawn"] != [], do: wave_unhurt(s), else: {[], s}
       advance = if cfg["advance_per_wave"] == true and Enum.at(cfg["waves"], n)["spawn"] != [], do: [{:public_event, :advance, @event, cfg["objective"], 1}], else: []
 
       next =
@@ -481,7 +487,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
       Logger.info("[Dungeon] Ultimate Protogames: wave #{n + 1} of #{room.key} cleared in #{div(since, 1000)} s", zone_id: @world)
       {d, s} = check_done(s, ctx)
-      {fast ++ advance ++ next ++ d, s}
+      {fast ++ unhurt ++ advance ++ next ++ d, s}
     end
   end
 
@@ -612,7 +618,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       Enum.reduce(room.rules, {[], room.rules}, fn {id, r}, {acc, rules} ->
         case r.status do
           :hold ->
-            if win? and holds?(r.cfg), do: {acc ++ ensure(r.cfg, id), Map.put(rules, id, %{r | status: :done})}, else: {acc ++ [{:public_event, :fail, @event, id}], Map.put(rules, id, %{r | status: :failed})}
+            if win? and holds?(r), do: {acc ++ ensure(r.cfg, id), Map.put(rules, id, %{r | status: :done})}, else: {acc ++ [{:public_event, :fail, @event, id}], Map.put(rules, id, %{r | status: :failed})}
 
           _ ->
             {acc, rules}
@@ -650,8 +656,10 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   end
 
   # Rules that are held to the end succeed; the ones that need something to happen failed if it did not.
-  defp holds?(%{"kind" => kind}) when kind in ["no_death", "hits", "lifetime"], do: true
-  defp holds?(%{"kind" => "event", "none" => true}), do: true
+  # A `hits` rule with a clock that never started was not played.
+  defp holds?(%{start: nil, cfg: %{"kind" => "hits", "ms" => _}}), do: false
+  defp holds?(%{cfg: %{"kind" => kind}}) when kind in ["no_death", "hits", "lifetime"], do: true
+  defp holds?(%{cfg: %{"kind" => "event", "none" => true}}), do: true
   defp holds?(_), do: false
 
   defp ensure_main(id, cfg) do
@@ -829,7 +837,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   # -- rules --------------------------------------------------------------------------------------------------
 
-  # A moment the clocks wait for ("room", "engage:<boss>", "spawn:<boss>"): `within` rules starting there get their timers.
+  # A moment the clocks wait for ("room", "engage:<boss>", "spawn:<boss>", "wave:<n>"): `within` rules starting there get
+  # their timers, and so do the `hits` rules that have a time.
   defp start_clocks(%{room: room} = s, ctx, moment) do
     t = now(ctx)
 
@@ -838,6 +847,10 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
         %{status: :hold, start: nil, cfg: %{"kind" => "within", "from" => ^moment, "ms" => ms}} ->
           s = put_in(s.room.rules[id], %{r | start: t})
           {acc ++ [{:timer, {:within, room.index, id}, ms}], s}
+
+        %{status: :hold, start: nil, cfg: %{"kind" => "hits", "from" => ^moment, "ms" => ms}} ->
+          s = put_in(s.room.rules[id], %{r | start: t, hits: MapSet.new(), hit_count: 0})
+          {acc ++ [{:timer, {:hits_over, room.index, id, t}, ms}], s}
 
         _ ->
           {acc, s}
@@ -873,6 +886,42 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
       _ ->
         :ok
     end
+  end
+
+  # A `hits` rule's time is over and it was not lost: done. `start` tells its clock from one that a wipe ended.
+  defp hits_over(%{room: room} = s, id, start) do
+    case room.rules[id] do
+      %{status: :hold, start: ^start, cfg: cfg} -> {ensure(cfg, id), put_rule(s, id, :done)}
+      _ -> :ok
+    end
+  end
+
+  # The boss went home: the clock of a `hits` rule from his pull starts again with the next one.
+  defp close_windows(room, moment) do
+    update_in(room.rules, fn rules ->
+      Map.new(rules, fn
+        {id, %{status: :hold, cfg: %{"kind" => "hits", "from" => ^moment}} = r} -> {id, %{r | start: nil}}
+        rule -> rule
+      end)
+    end)
+  end
+
+  # `wave_unhurt` rules ("complete the next wave without taking any telegraph damage"): the hits since the wave arrived.
+  defp wave_hits(%{room: room} = s, count) do
+    rules =
+      Map.new(room.rules, fn
+        {id, %{cfg: %{"kind" => "wave_unhurt"}} = r} -> {id, %{r | hit_count: count}}
+        rule -> rule
+      end)
+
+    %{s | room: %{room | rules: rules}}
+  end
+
+  defp wave_unhurt(%{room: room} = s) do
+    Enum.reduce(room.rules, {[], s}, fn
+      {id, %{status: :hold, hit_count: 0, cfg: %{"kind" => "wave_unhurt"} = rc}}, {acc, s} -> {acc ++ ensure(rc, id), put_rule(s, id, :done)}
+      _, acc -> acc
+    end)
   end
 
   defp fail_rules(%{room: room} = s, kind) do
@@ -975,6 +1024,13 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
           {actions, s} =
             Enum.reduce(rules, {[], s}, fn {id, r}, {acc, s} ->
               case r do
+                # (its time has not begun)
+                %{start: nil, cfg: %{"kind" => "hits", "ms" => _}} ->
+                  {acc, s}
+
+                %{status: :hold, cfg: %{"kind" => "wave_unhurt", "spells" => spells}} ->
+                  if spell4_id in spells, do: {acc, put_in(s.room.rules[id].hit_count, r.hit_count + length(players))}, else: {acc, s}
+
                 %{status: :hold, cfg: %{"kind" => "hits", "spells" => spells} = rc} ->
                   if spell4_id in spells do
                     {hits, hit_count} =

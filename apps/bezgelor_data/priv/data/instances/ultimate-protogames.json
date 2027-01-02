@@ -25351,10 +25351,16 @@
      {
       "id": 3208,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "hits",
       "text": "Happy Feet: as a group, get hit by Tri Burst less than five times within 30 s",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 3208: Happy Feet: as a group, get hit by Tri Burst less than five times within 30 s. Not built: the start of the 30 s window is not in any table. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective, its count and time) / guess (what starts the clock); client objective 3208 (five, failureTimeMs 30 s); Tri Burst is Spell4 71182; the 30 s run from the pull, a pull that ends without him down starts them again at the next one",
+      "spells": [
+       71182
+      ],
+      "max": 4,
+      "ms": 30000,
+      "from": "engage:bev_o_rage",
       "timed": true,
       "provenance": "guess"
      },
@@ -25727,10 +25733,28 @@
      {
       "id": 2886,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "wave_unhurt",
       "text": "Claustrophobic Skip: complete the next wave without taking any telegraph damage",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 2886: Claustrophobic Skip: complete the next wave without taking any telegraph damage. Not built: telegraph hits by wave are not tracked. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective) / guess (which wave, which spells); client objective 2886. Any of the five waves cleared with nobody hit by a telegraph of its creatures since it arrived, as Panic Pronto takes any wave; the spells are the rows of the waves' kits that carry a telegraph and damage",
+      "spells": [
+       72947,
+       72948,
+       76061,
+       72954,
+       72955,
+       72958,
+       57311,
+       44290,
+       72971,
+       72975,
+       72976,
+       72984,
+       72986,
+       72992,
+       72993,
+       76064
+      ],
       "timed": false,
       "provenance": "guess"
      },
@@ -27722,10 +27746,20 @@
      {
       "id": 2953,
       "category": "challenge",
-      "kind": "unbuilt",
+      "kind": "hits",
       "text": "Sixth Sense: as a group, do not get hit by more than 5 telegraphs within 25 s",
       "points": 250,
-      "basis": "derived (objective) / guess (not built); client objective 2953: Sixth Sense: as a group, do not get hit by more than 5 telegraphs within 25 s. Not built: the 25 s window has no start in any table. It is failed when the room begins, so that no points are given for it (leftover issue)",
+      "basis": "derived (objective, its count and time) / guess (what starts the clock, which spells); client objective 2953 (five, failureTimeMs 25 s); the 25 s run from the first wave's arrival; the spells are the damage of the marauders' telegraphs",
+      "spells": [
+       72478,
+       72482,
+       72483,
+       72490,
+       72491
+      ],
+      "max": 5,
+      "ms": 25000,
+      "from": "wave:1",
       "timed": true,
       "provenance": "guess"
      },
