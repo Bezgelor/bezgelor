@@ -1903,7 +1903,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # (its own step last: the others can be ones the quest needs too)
-  defp rewards(%{plan: %{objective_id: objective} = plan}, player),
+  defp rewards(%{plan: %{step_id: objective} = plan}, player),
     do: for(id <- Map.get(plan, :also_does, []) ++ [objective], do: {:advance_objective, player, id, 1})
 
   defp rewards(s, player), do: [{:path_mission, player, s.mission, :complete}]
@@ -1936,10 +1936,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   defp beacon_goes(_s, _reason, _ctx), do: []
 
-  defp label(%{plan: %{objective_id: objective, quest_id: quest}}), do: "Quest #{quest} (objective #{objective})"
+  defp label(%{plan: %{step_id: objective, quest_id: quest}}), do: "Quest #{quest} (objective #{objective})"
   defp label(s), do: "Mission #{s.mission}"
 
-  defp telemetry(%{plan: %{objective_id: objective}}), do: %{objective_id: objective}
+  defp telemetry(%{plan: %{step_id: objective}}), do: %{objective_id: objective}
   defp telemetry(s), do: %{mission_id: s.mission}
 
   defp ending(s, reason),

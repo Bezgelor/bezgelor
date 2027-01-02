@@ -4133,6 +4133,128 @@
    "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=436 (7:16 to 8:46): the Dominion's twin of \"No More Pellementals\" (7940), at the other pit, with the same waves (38658, 44516, 38675), the same pause and the console (40031) red before and green while it runs. The points are the client's WorldLocation2 rows 32125 to 32128 round the place, which none of its tables names; the recording shows attackers come in from there, as at the Exiles' pit, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record."
   },
   {
+   "objective_id": 14144,
+   "quest_id": 7924,
+   "name": "Primal Transformation",
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "start": {
+    "on": "use",
+    "creature_id": 38552
+   },
+   "event": 416,
+   "marker": 1,
+   "points": {
+    "31130": [1261.395, -933.941, -891.804]
+   },
+   "waves": [
+    [[38133, 1, "31130"]],
+    [[38128, 1, "31130"]],
+    [[38250, 1, "31130"]]
+   ],
+   "also_at": [
+    {
+     "start": {
+      "on": "use",
+      "creature_id": 38553
+     },
+     "event": 417,
+     "marker": 0,
+     "points": {
+      "31129": [1797.762, -933.941, -887.41]
+     },
+     "waves": [
+      [[38133, 1, "31129"]],
+      [[38128, 1, "31129"]],
+      [[38250, 1, "31129"]]
+     ],
+     "field_provenance": {
+      "start": "derived",
+      "event": "derived",
+      "points": "derived",
+      "waves": "derived",
+      "ring": "derived",
+      "vigor": "derived",
+      "clear_pause_ms": "derived"
+     },
+     "basis": "The eastern platform, of which no recording was found: the same quest, step and console by name, the step's other marker (WorldLocation2 32085), the other event of the pair and the one unnamed WorldLocation2 row beside it (31129); the waves of the western one (38133, 38128, 38250)."
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "event": "derived",
+    "points": "derived",
+    "waves": "reference",
+    "ring": "reference",
+    "vigor": "reference",
+    "clear_pause_ms": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 76] (2015), https://www.youtube.com/watch?v=4euUaA8luac&t=687 (11:27 to 13:00), on the western of the two platforms, one player. Using the console (38552, a cast of 2 s) starts it; the platform is empty before. The waves, by their name plates: Frenzied Garr (38133), Spastic Razortail (38128), Hardened Boulderback (38250), one each; the client describes all three with the quest's number. The next one is announced 9.8 and 9.9 s after the last is dead. The ring with four arrows and Vigor are there from \"Holdout starting!\" on. The step is done with \"VICTORY!\", 92 s after the press. Nobody speaks. Which event is which console's: none of the client's tables names 416 and 417; they have this fight's three waves and times, and are given in the order of the consoles' ids (38552, 38553). Both are the same but for the number. The point is the client's WorldLocation2 row 31130, the only one within 70 m of the console beside the step's marker, which none of its tables names; the recording shows them come from that side."
+  },
+  {
+   "objective_id": 14485,
+   "quest_id": 7999,
+   "name": "Primal Empowerment",
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "start": {
+    "on": "use",
+    "creature_id": 39940
+   },
+   "event": 435,
+   "marker": 1,
+   "points": {
+    "32070": [1265.492, -927.849, -2185.596]
+   },
+   "waves": [
+    [[38133, 1, "32070"]],
+    [[38128, 1, "32070"]],
+    [[38250, 1, "32070"]]
+   ],
+   "also_at": [
+    {
+     "start": {
+      "on": "use",
+      "creature_id": 39941
+     },
+     "event": 437,
+     "marker": 0,
+     "points": {
+      "32067": [1790.503, -933.963, -2187.124]
+     },
+     "waves": [
+      [[38133, 1, "32067"]],
+      [[38128, 1, "32067"]],
+      [[38250, 1, "32067"]]
+     ],
+     "field_provenance": {
+      "start": "derived",
+      "event": "derived",
+      "points": "derived",
+      "waves": "derived",
+      "ring": "derived",
+      "vigor": "derived",
+      "clear_pause_ms": "derived"
+     },
+     "basis": "The eastern platform, of which no recording was found: the same quest, step and console by name, the step's other marker (WorldLocation2 32078), the other event of the pair and the one unnamed WorldLocation2 row beside it (32067); the waves of the western one (38133, 38128, 38250)."
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "event": "derived",
+    "points": "derived",
+    "waves": "reference",
+    "ring": "reference",
+    "vigor": "derived",
+    "clear_pause_ms": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: FlamingGnats, part 31 (2018), https://www.youtube.com/watch?v=5VBcHQuKVWI&t=2489 (41:29 to 42:38), on the western of the two platforms, one player. Using the console (39940, a cast of 2 s) starts it; the platform is empty before. The waves, by their name plates: Frenzied Garr (38133), Spastic Razortail (38128), Hardened Boulderback (38250), one each, as in the Exiles' \"Primal Transformation\" (7924), whose number the client describes them with. The next one is announced 10.3 and 10.0 s after the last is dead. The ring with four arrows is there from the start on. The step is done with the victory, 66 s after the press. Nobody speaks. Vigor: seen in the Exiles' recording, not in this one. Which event is which console's: none of the client's tables names 435 and 437; they have this fight's three waves and times, and are given in the order of the consoles' ids (39940, 39941). Both are the same but for the number. The point is the client's WorldLocation2 row 32070, the only one within 70 m of the console beside the step's marker, which none of its tables names; the recording shows them come from there. It lies on the bank beside the platform, 6.1 m above its floor (the client's ground there is at -927.82): in the recording they run down it (41:59.1 to 41:59.9)."
+  },
+  {
    "objective_id": 9933,
    "quest_id": 6159,
    "name": "Showdown With Harlock",

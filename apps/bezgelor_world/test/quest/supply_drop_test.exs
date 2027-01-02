@@ -491,7 +491,7 @@ defmodule BezgelorWorld.Quest.SupplyDropTest do
     test "has the same units, places and waves, and its own giver's words" do
       for {exile, dominion} <- [{@exile.west, @dominion.west}, {@exile.east, @dominion.east}] do
         [e, d] = for id <- [exile, dominion], do: QuestHoldouts.get(id)
-        own = [:objective_id, :quest_id, :name, :lines, :also_does, :provenance, :basis]
+        own = [:objective_id, :step_id, :quest_id, :name, :lines, :also_does, :provenance, :basis]
         assert Map.drop(e, own) == Map.drop(d, own)
         assert d.quest_id == @dominion.quest
       end

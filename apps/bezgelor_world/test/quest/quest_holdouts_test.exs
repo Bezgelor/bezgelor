@@ -235,10 +235,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       for h <- QuestHoldouts.all() do
         {:ok, info} = Info.get(h.quest_id)
-        step = Enum.find(info.objectives, &(&1.id == h.objective_id))
+        step = Enum.find(info.objectives, &(&1.id == h.step_id))
         event = h.event
 
-        case Enum.find(@stones, &(elem(&1, 0) == h.objective_id)) do
+        case Enum.find(@stones, &(elem(&1, 0) == h.step_id)) do
+          # (the consoles of Farside's Bio-Dome 3, whose step counts no unit of its own: `PrimalConsolesTest`)
+          nil when h.quest_id in [7924, 7999] -> assert %{type: 5, data: 0} = step
           nil -> assert %{type: 25, data: ^event} = step
           {_, stone, ^event, _, _} -> assert %{type: 12, data: ^stone} = step
         end
@@ -374,7 +376,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "not its marker, and not the public event that has the same number" do
       for h <- QuestHoldouts.all() do
         {:ok, info} = Info.get(h.quest_id)
-        step = Enum.find_index(info.objectives, &(&1.id == h.objective_id))
+        step = Enum.find_index(info.objectives, &(&1.id == h.step_id))
         objective = Enum.at(info.objectives, step)
         refute ObjectiveRules.event_stand_in?(objective), h.name
         refute ObjectiveRules.location_objective?(objective), h.name

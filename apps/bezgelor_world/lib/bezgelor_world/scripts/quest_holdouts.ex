@@ -18,9 +18,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Frozen Dinners" when the Signal Flare is used, "Electrical Disturbance" after the World Destroyer Control Panel is
   used, not at once (its record's `after_ms`, 2.75 s; until that is over neither another use nor a player at its place
   starts it),
-  "A Rose Forgotten" when the last of her journals is read,
-  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
-  loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
+  "A Rose Forgotten" when the last of her journals is read, "Primal Transformation" when the Experimental Console of one
+  of its two platforms is used,
+  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time
+  (of a step with several places, its record's `also_at`, one at each), loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up) or the last wave's `boss` is dead, or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
   a player of this map loses them when the quest is turned in or dropped.
@@ -214,7 +215,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     begun =
       for %{start: {how, ^creature_id}} = h <- QuestHoldouts.in_world(ctx.world_id),
           kind in kinds(how),
-          not StepPlaces.elsewhere?(h.objective_id, unit[:position]),
+          not StepPlaces.elsewhere?(h.step_id, unit[:position]),
           in_turn?(ctx, guid, h),
           do: h
 
@@ -942,6 +943,6 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # The step's index in its quest.
   defp step(h) do
     with {:ok, info} <- Info.get(h.quest_id),
-         do: Enum.find_index(info.objectives, &(&1.id == h.objective_id))
+         do: Enum.find_index(info.objectives, &(&1.id == h.step_id))
   end
 end

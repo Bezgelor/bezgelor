@@ -162,8 +162,8 @@ units per captured spawn there):
       purpose (Maw 62005, Kalifa 50623), the ravenok and the Banespore of the quests there stay. A dot has no name, so
       which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
       stood round its beacon for good; the holdout brings them itself.
-      The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and four pairs
-      of quests, 69 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
+      The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and five pairs
+      of quests, 82 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
       not begun; of "Skeech Security" (2248, 2349) none was found. Left as they are: the Farside Scrounger (28214) of "Alien
       Ambush" (1565, 1607), which "Aggressive Aliens" counts too and no recording shows missing; what starts a fight (40031, 43720).
 
@@ -1521,6 +1521,10 @@ _THIRD_GROUP_X = "recording: Exile, youtube.com/watch?v=MZImxQcGYB4&t=314 (2015)
 _THIRD_GROUP_D = "recording: Dominion, youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (2018)"
 _RITUAL_X = "recording: Exile, youtube.com/watch?v=H9FYIfKf7dA&t=636 (2015)"
 _RITUAL_D = "recording: Dominion, youtube.com/watch?v=qH9foYuzoBc&t=436 (2018)"
+_CONSOLE_X = "recording: Exile, the western platform before the press, youtube.com/watch?v=4euUaA8luac&t=670 (2015)"
+_CONSOLE_D = "recording: Dominion, the western platform before the press, youtube.com/watch?v=5VBcHQuKVWI&t=2475 (2018)"
+_CONSOLE_X_EAST = "recording: as on the western platform of the same step, 520 m off, youtube.com/watch?v=4euUaA8luac&t=670 (2015); none of this one found"
+_CONSOLE_D_EAST = "recording: as on the western platform of the same step, 520 m off, youtube.com/watch?v=5VBcHQuKVWI&t=2475 (2018); none of this one found"
 HOLDOUT_ATTACKERS = {
     1421: [
         # Darktide Engineer, Invader, Infester, Infecter
@@ -1602,6 +1606,22 @@ HOLDOUT_ATTACKERS = {
         (38658, 5071, -1815, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
         (44516, 5067, -1813, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
         (38675, 5057, -1810, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        # Frenzied Garr, Spastic Razortail, Hardened Boulderback
+        (38128, 1268, -909, "Q7924/Q7999 Primal Transformation", _CONSOLE_X),
+        (38133, 1267, -906, "Q7924/Q7999 Primal Transformation", _CONSOLE_X),
+        (38250, 1264, -905, "Q7924/Q7999 Primal Transformation", _CONSOLE_X),
+        # the same, on the eastern platform
+        (38128, 1793, -902, "Q7924/Q7999 Primal Transformation", _CONSOLE_X_EAST),
+        (38133, 1792, -903, "Q7924/Q7999 Primal Transformation", _CONSOLE_X_EAST),
+        (38133, 1816, -913, "Q7924/Q7999 Primal Transformation", _CONSOLE_X_EAST),
+        (38250, 1793, -897, "Q7924/Q7999 Primal Transformation", _CONSOLE_X_EAST),
+        # the same, on the Dominion's two
+        (38128, 1274, -2159, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D),
+        (38133, 1272, -2159, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D),
+        (38250, 1269, -2163, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D),
+        (38128, 1791, -2163, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D_EAST),
+        (38133, 1791, -2150, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D_EAST),
+        (38250, 1790, -2166, "Q7924/Q7999 Primal Empowerment", _CONSOLE_D_EAST),
     ],
 }
 

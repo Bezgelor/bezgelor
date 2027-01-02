@@ -3524,7 +3524,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             (((Info.counts_again?(o) or not QuestLog.unit_used?(quest, o.id, unit_key)) and
                 (ObjectiveRules.matches?(o, {:activate, creature_id}, groups) or
                    BezgelorWorld.Escorts.ride_vehicle(o.id) == creature_id)) or
-               BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(o.id)) == creature_id or
+               BezgelorData.QuestHoldouts.starts?(o.id, creature_id) or
                kill_wanted_now?(log(info), quest.id, index, o, creature_id))
         end)
     end)

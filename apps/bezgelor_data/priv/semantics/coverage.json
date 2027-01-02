@@ -4900,8 +4900,7 @@
       "routes": {
         "event": 1,
         "public_event": 77,
-        "quest_script": 72,
-        "spell_effect": 1,
+        "quest_script": 73,
         "undriven": 1
       },
       "rows": 152,
@@ -5280,11 +5279,11 @@
         "location": 298,
         "purchase": 1,
         "quest_ability": 56,
-        "quest_script": 72,
+        "quest_script": 74,
         "redeem": 1,
         "reputation": 3,
         "ride": 11,
-        "spell_effect": 100,
+        "spell_effect": 98,
         "undriven": 71
       },
       "rows": 1556,

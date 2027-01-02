@@ -11857,6 +11857,25 @@ first; everything after them is ours and gives way to any recording of the event
     "Staying Hydrated"; here nobody hurts them.
   Where: `designed_quest_holdouts.json`, `FIGHT_UNITS` of `tools/designed_spawns/generate.py`,
   `designed_spawn_moves.json`. Status: derived, the designed ones as named, the rest from the client and the recordings.
+- **Quest holdouts "Primal Transformation" and "Primal Empowerment" (2027-01-02):** 7924 (Exile, step 14144) and 7999
+  (Dominion, step 14485), Farside's Bio-Dome 3, run as the quest holdouts above. The step "Activate the Experimental
+  Console, then kill the creatures" (type 5, which names no event) was done by the use of the console, and no creature came.
+  Each side has two platforms with a console each and one step for both, so a record can have a second place (`also_at`):
+  each platform has a run of its own, and its victory does the step for who took part there. Reference, by two recordings,
+  both on the western platform: the use starts it, one creature a wave (38133, 38128, 38250), the next one 10 s after the
+  last is dead, the ring and, on the Exiles' side, Vigor, the step with the victory. Ours:
+  - Derived: the two eastern platforms, of which no recording was found, have the same fight.
+  - Derived: the events. Spell4 41289 and 41905 are "q7924 - holdout victory" and "q7999 - holdout victory", and of the
+    PathSoldierEvents that no table names four have this fight's three waves: 416, 417, 435, 437, between those of this
+    area's other quests. They are the same but for the number: which of a pair is which console's goes by the order of
+    both lists.
+  - Derived: where the creatures come from: beside each console stands one WorldLocation2 row that no table names (31130,
+    31129, 32070, 32067), on the side they come from in the recordings.
+  - Derived: Vigor on the Dominion's side.
+  - Designed: a fight that is lost or left, a second player, and a use while it runs go as in the other quest holdouts; no
+    recording shows them.
+  Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts` (`step_id`). Status: derived, the designed one as
+  named, the rest from the client and the recordings.
 - **Quest holdout "To the Dishonor" (2027-01-01):** 6164 (step 9480) and 6496 (10063), event 250, Farside, run as the quest
   holdouts above, by the recordings their records name.
   - Derived: the attackers' points, out of the client's points round the ring (WorldLocation2 rows that none of its tables
@@ -14232,25 +14251,26 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   and "Destructive Potential" (7854, 7855) 81 of 111 animals are left. Of world 1421's creatures
   1,655 walk now, 1,681 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
   there), designed (15 m, 20 %, 100 frames).
-- **The attackers of Farside's defence fights come with the fight** (world 1421; 2027-01-01). The import let 69 units stand for
+- **The attackers of Farside's defence fights come with the fight** (world 1421; 2027-01-01). The import let 82 units stand for
   good that the archive had seen while somebody fought them: 16 at "Ikthian Infestation" (missions 1536, 1604), 11 at "Skeech
-  Security" (2248, 2349), and those of four pairs of quests: 3 of "To the Dishonor" (6164, 6496), 8 of "Staying Hydrated" and
+  Security" (2248, 2349), and those of five pairs of quests: 3 of "To the Dishonor" (6164, 6496), 8 of "Staying Hydrated" and
   "Surveyor Support" (7744, 7745), 6 of "No More Pellementals" and "Summoning Shutdown" (7940, 8006), 25 of "Element of Surprise"
   (6179, 6471): 7 thieves, 4 crystals, and 14 Darkspur who fight beside the thieves (28120, 28948, 29710), all that stood in the
-  two holds. Step 13 of `tools/spawn_importer/jabbithole_spawns.py` leaves them out (`HOLDOUT_ATTACKERS`, each row with its
-  basis). Basis: the client's descriptions, which name the fight, and recordings that show nobody at the place before it, of each
+  two holds; 13 of "Primal Transformation" and "Primal Empowerment" (7924, 7999), on all four platforms. Step 13 of
+  `tools/spawn_importer/jabbithole_spawns.py` leaves them out (`HOLDOUT_ATTACKERS`, each row with its basis). Basis: the client's descriptions, which name the fight, and recordings that show nobody at the place before it, of each
   side: [1536](https://www.youtube.com/watch?v=RNgAII7nko8&t=1822), [6164](https://www.youtube.com/watch?v=vepsji3-5TI&t=530),
   [6496](https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498), [6179](https://www.youtube.com/watch?v=0TpuU-roO4M&t=1908),
   [6471](https://www.youtube.com/watch?v=qH9foYuzoBc&t=2190), [7744](https://www.youtube.com/watch?v=MZImxQcGYB4&t=314),
   [7745](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111), [7940](https://www.youtube.com/watch?v=H9FYIfKf7dA&t=636),
-  [8006](https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The descriptions of 28120 and 28948 name 6182 instead, whose Darkspur
+  [8006](https://www.youtube.com/watch?v=qH9foYuzoBc&t=436), [7924](https://www.youtube.com/watch?v=4euUaA8luac&t=670),
+  [7999](https://www.youtube.com/watch?v=5VBcHQuKVWI&t=2475) (the last two on their western platform). The descriptions of 28120 and 28948 name 6182 instead, whose Darkspur
   come with its script in Fatalis Fields, and that of 29710 names none: the name plates of the fight's recording do. No recording
   of the Dominion's beacon of 1604 (its Exile twin stands 81 m off) or of 2248 and 2349 was found: there the description says it,
   and that the mission brings the same units itself. Of those left out other quests count two: the Aggravated Snapperling (7746,
   7747: 136 units are left for 16 kills) and the Acolyte Smoke-Seeker (7944, 8010: 181 for 22). Scan mission 1561 takes the
   Darktide Bodyguard as one of 15 kinds. Left standing for want of a proof: the eight Farside Scroungers (28214) of "Alien Ambush"
   (1565, 1607), whom "Aggressive Aliens" (6183, 6546) counts as well, and the third Acolyte, 44 m from the ritual. Of world 1421's
-  creatures 1,631 walk now, 24 fewer (`idle_wander.json`). Status: reference (the places with a recording), derived (1604, 2248,
+  creatures 1,624 walk now (`idle_wander.json`). Status: reference (the places with a recording), derived (1604, 2248,
   2349).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
   2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the

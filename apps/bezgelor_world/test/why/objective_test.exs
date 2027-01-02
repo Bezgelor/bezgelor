@@ -169,7 +169,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)
-      step = Enum.find_index(info.objectives, &(&1.id == holdout.objective_id))
+      step = Enum.find_index(info.objectives, &(&1.id == holdout.step_id))
 
       {:ok, result} =
         Objective.explain(holdout.quest_id, step, snap(%{log: in_progress(holdout.quest_id)}))

@@ -155,7 +155,8 @@ defmodule BezgelorData.StoreJabbitholeSpawnsTest do
           # (28120 and 28948 name 6182 as well: its script brings them, in Fatalis Fields)
           {"Element of Surprise (quests 6179, 6471), who fights beside the thieves", [28_120, 28_948, 29_710]},
           {"Staying Hydrated, Surveyor Support (quests 7744, 7745)", [38_712, 38_713, 38_714]},
-          {"No More Pellementals, Summoning Shutdown (quests 7940, 8006)", [38_658, 44_516]}
+          {"No More Pellementals, Summoning Shutdown (quests 7940, 8006)", [38_658, 44_516]},
+          {"Primal Transformation, Primal Empowerment (quests 7924, 7999)", [38_133, 38_128, 38_250]}
         ] do
       test "nobody of #{fight} stands there without the fight", %{places: places} do
         assert Map.take(places, unquote(units)) == %{}
