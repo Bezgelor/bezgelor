@@ -8487,8 +8487,8 @@ first; everything after them is ours and gives way to any recording of the event
     captures of PR #408 included; counted per capital, all rows of the event) are: plushies 61 in Illium (72197 x7,
     72198 x10, 72231 x14, 72232 x15, 72233 x8, 72234 x7) and 46 in Thayd (72197 x7, 72198 x10, 72231 x8, 72232 x6,
     72233 x6, 72234 x9); Dominion's proselytizers 26 in Illium (72248), Exile's watchers 23 in Thayd (72257); Failed
-    Deliveries 27 in Illium (72269) and 35 in Thayd (72283); Hesitant Customers 38 in each (Illium 72379 x13, 72388 x11,
-    72389 x14; Thayd 72519 x11, 72520 x12, 72521 x15). Of the event's rows, the city decoration captures of PR #408
+    Deliveries 27 in Illium (72269) and 35 in Thayd (72283); Hesitant Customers 28 in Illium (72379 x13, 72388 x9,
+    72389 x6) and 24 in Thayd (72519 x11, 72520 x8, 72521 x5), one a spot. Of the event's rows, the city decoration captures of PR #408
     (731517926) replaced 46 of ours and added 432 (Illium 246, Thayd 186). The play test (`winterfest_dailies_b_play_test.exs`) takes these
     counts from the rows at run time and asserts that the units in reach are exactly the rows in reach. Each step
     still carries flag 0x4. The flag is **not** read on its own: objective 8247 ("Disarm
@@ -35119,9 +35119,16 @@ Part 10", 2018-11-23 (https://www.youtube.com/watch?v=sVtq91ypp1s, 26:40 to 30:5
   Thayd holds 22 recipients and 24 customers, both more than the 8 units Dicey Deliveries and Skinflint Savings
   count. The skins of one NPC share a name, a TargetGroup and every other field the client reads, so which one
   stays does not change what a player can do; that retail showed one skin a spot is our reading of the capture.
-  Illium's units are stacked the same way and are as captured until they have been looked at. Where:
+  Illium's units are stacked the same way and follow the same rule (next entry). Where:
   `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: designed (guess that one skin a spot is what
   retail showed).
+- **Illium keeps one skin of the Package Recipient and the Hesitant Customer on each spot** (the rule of the entry
+  above, for the Dominion's capital). The #408 capture stacks the Package Recipients 67677, 67867, 67868 and 67869 (46
+  spots with 79 rows) and the Hesitant Customers 72379, 72388 and 72389 (28 spots with 38 rows) the same way, and
+  players saw each of them with two or three nameplates. The first row of each spot stays and the 43 later ones are
+  out, so Illium holds 46 recipients and 28 customers, more than the 8 units each of the two dailies counts, and every
+  skin still stands somewhere in the city. Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`.
+  Status: designed (guess that one skin a spot is what retail showed).
 - **The Sky Remodel (85125) is not sold, and it unlocks the sky** (decided 2026-12-19: held off sale until the remodel is shown to change the plot's sky end to end; the unit tests cover the lock, not the client's view of the sky or a relog). Before that decision it was priced at 75 ColdCash, our choice between the 30 of the consumables and the 100 of the Orbitron mount, provenance guess; that price is gone from `designed_vendor_stock.json`. Using the item completes
   achievement 6873 (its checklist row 10416 names the item, type 80), and sky 205 (HousingWallpaperInfo, worldSkyId 727)
   is locked by prerequisite 43891, which that achievement meets. `Housing.Rules.remodel/3` refuses a sky (or any
