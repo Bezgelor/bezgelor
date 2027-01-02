@@ -7,6 +7,7 @@ defmodule BezgelorWorld.Zone.ZoneBorderTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.ServerMessages
+  alias BezgelorWorld.Zone.BorderHooks
   alias BezgelorWorld.ZoneBorder
 
   @northern_wilds 426
@@ -83,20 +84,15 @@ defmodule BezgelorWorld.Zone.ZoneBorderTest do
     {world, instance} = zone
     pid = GenServer.whereis(Instance.via_tuple(world, instance))
 
-    # (held in the fight: the zone ends one that nobody hits in)
-    fight = fn on? ->
-      :sys.replace_state(pid, fn s ->
-        change = if on?, do: &MapSet.put/2, else: &MapSet.delete/2
-        %{s | players_in_combat: change.(s.players_in_combat, guid)}
-      end)
-    end
+    # (the wait ends in the same step as the fight is there: the zone itself ends a fight that nobody hits in)
+    :sys.replace_state(pid, fn %{players_in_combat: fighting} = s ->
+      token = s.player_info[guid].border
+      s = BorderHooks.due(%{s | players_in_combat: MapSet.put(fighting, guid)}, guid, token)
+      # (a player who is taken back has no wait any more)
+      assert is_reference(s.player_info[guid][:border]) and s.player_info[guid].border != token
+      %{s | players_in_combat: fighting}
+    end)
 
-    for _ <- 1..15 do
-      fight.(true)
-      refute_receive {:teleport_to, _}, 80
-    end
-
-    fight.(false)
     assert_receive {:teleport_to, _}, 3_000
   end
 
