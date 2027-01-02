@@ -14,7 +14,7 @@ Whitevale"). The generator is `tools/research/crimelords.py` (with `crimelords_b
 |---|---|---|
 | Entry (`!instance enter 1323`, Sim Core 51915), start at the clubhouse, no lockout | 1 | the start position is the clubhouse anchor (guess) |
 | The adventure flow (intro, Retaliation vote, six rounds, interludes, Null Point, finale, medals) | 2 | the rule that picks the next event is ours (the tables give the votes, not the rule) |
-| The 41 sub-events (chains, creatures, credit, counts, deadlines, variants) | 2 | places are anchors or ring points (guess); bikes, carrying, CSI, escorts and finding objectives stand in or are missing (#263, #264) |
+| The 41 sub-events (chains, creatures, credit, counts, deadlines, variants) | 2 | places are anchors or ring points (guess); bikes, carrying, CSI and two of the finding objectives stand in or are missing (#263, #264); the escorts and the hideouts are built |
 | Goonbot, Captain Onghr, Cap'n Barugh, Tragg, Overbot, Haggar the Hammer | 2 | cadences and thresholds are guesses; Barugh's Blazing Sword chase and laser, Overbot's shield, Onghr's tether are not built (#265) |
 | Bad Cop Skarn (and the K-9 hound), Kozrek, "Ma" and "Pa" Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice), the Hackerbot | 2 | the archived ability lists with guessed cadences; the antidote, stealth, gates and barrels are not built (#265) |
 | Gang trash (32 kits) | 2 | cadences are guesses |
@@ -101,3 +101,26 @@ mechanics beyond the ability lists, #266 notoriety, the rookie challenge, the re
 Entrance (2026-12): the group now arrives at WorldLocation2 32423 (zone 2244, the Blood Scions Clubhouse, facing 34.3 degrees),
 the start in contributed world data (michaeln23), instead of the clubhouse anchor 32286 that objectives 1394, 1398 and 1411 ("Get
 to the Blood Scions Clubhouse") use as their goal (guess; `tools/research/crimelords.py`).
+
+## The hideouts (2027-01, #264)
+
+Seven events play in four interiors, which lie in the same world as the city, 430 to 920 m from their doors. Until now their creatures
+stood in the street in front of the doors, since nothing led inside. What the client has:
+
+| Hideout | Zone | Pad outside, inside (WorldLocation2; map props) | Captive, and the spline from there to the pad | Outside |
+|---|---|---|---|---|
+| The Meatlocker | 2556 | 18197, 18198; 2461582, 2461581 | 30739, Spline2 11654 | 30745 |
+| The Void's Fury | 2558 | 18202, 18200; 2461584, 2461583 | 30740, 11655 | 30746 |
+| Sub-Basement 101 | 2496 | 18201, 18199; 2461578, 2461577 | 30741, 11656 | 30747 |
+| The Holding Cells | 2565 | 32003, 32004; 2461580, 2461579 | 32017, 11952 | 32044 |
+
+* The eight props are `PRP_Quest_Teleporter_000`. The units of that model outside are 38961, 38962, 38963 and 39855 ("(Teleporter)"); inside it
+  is 45167 "Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)". None has an activate spell, so they work by being stepped onto
+  (`eldan_teleporters.json`).
+* The four splines lie on the floor all the way and are used by nothing else in the tables. They were walked on the client's geometry with
+  `tools/placement_check`: three shut doors stand in the way (see "Crimelords of Whitevale" in `docs/design/designed-values.md`), the rest
+  is open, with ledges of 0.8 to 1.7 m.
+* "Find" a hostage (1175, 1180, 1185 and their like) has a failure time of 180 s.
+
+Still open in #264: the minigames of events 286 and 288, the finding objectives of the Deserters and the Assassination, the police of the
+curfew (313), the poison gas (55491), and the gates between the contractors' rooms (Spell4 41548, 41560 to 41562).

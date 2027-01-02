@@ -1160,11 +1160,13 @@ Built to **Level 2** (`docs/research/2026-10-13-crimelords-of-whitevale.md`; cli
 | The 42 events | `public_event_dungeons.json`: each sub-event is a chain of steps (objectives, creatures, credit by kill / activation / conversation / presence, counts, deadlines); variants for districts, gangs and prisons |
 | Goonbot, Onghr, Cap'n Barugh, Tragg, Overbot, Haggar, Bad Cop Skarn, Kozrek, Ma and Pa Thrasher, the three deserters, the three contractors, the four Krogg lieutenants (twice: Galixio's list and the Meatlocker), the Hackerbot | encounter scripts from the archived ability lists and health (reference), phases where a source names them, waves, mines and hounds |
 | Trash | 32 kits (`trash[]`) for the gang creatures of the events: the archived ability lists; nine base-population packs and eight citizens |
+| The hideouts | the Meatlocker, the Void's Fury, Sub-Basement 101 and the Holding Cells: the teleporter pads in and out, the doors inside, and the events 290, 292, 293, 296, 308, 320 and 321 in their rooms |
+| The escorts | find the hostage within 180 s, free them and bring them out along the client's own way, with waves of the gang; First Mate Barugh the same way, past Bad Cop Skarn (`.Escort`, `.WayOut`) |
 | Medals | bronze / silver / gold = the objectives 5225-5227 held unless the adventure is lost, an hour passes, someone dies (1000 points each) |
 
 Not built (labelled in the data, filed as enhancement issues): the Hoverbikes (mounting, the ride, the theft), carrying (crates, parts,
-loot), the CSI minigames (hacking, disabling, reviving), the escort of the hostages and of First Mate Barugh, the finding objectives
-(Deserters, Assassination, hostages), the poison gas and the blizzard's cold, the gates between the contractors' rooms, Cap'n Barugh's
+loot), the CSI minigames (hacking, disabling, reviving), the finding objectives of
+the Deserters and the Assassination, the poison gas and the blizzard's cold, the gates between the contractors' rooms, Cap'n Barugh's
 Blazing Sword chase and veteran laser, Overbot's Power Surge shield, Kozrek's antidote, notoriety, the rookie challenge (5186), the
 Octagon rematch (vote 38) and the vendors and upgrade depots of the hub, and every position that is not an anchor of the tables.
 

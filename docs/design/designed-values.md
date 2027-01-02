@@ -31645,6 +31645,36 @@ cadences, the thresholds and the rule that picks the next event are ours.** [WOA
   world data, michaeln23; until 2026-12 the start was 32286 itself). Status: guess.
 - **The city's base population: three packs of three of each gang near its scouting anchor, eight citizens at the Null Point.**
   Basis: guess. Status: guess.
+- **The four hideouts (the Meatlocker, the Void's Fury, Sub-Basement 101, the Holding Cells) are entered and left by their teleporter
+  pads, at any time.** Basis: derived for the pads (props 2461577 to 2461584 of the client's map, one under each of WorldLocation2
+  18197/18198, 18202/18200, 18201/18199 and 32003/32004; the text of objective 1131, "using the teleport inside the Hilltop Gentlemen's
+  Club"), designed for the rest: 4 m (the general radius), nobody is carried back on arrival, no event has to be active. Where:
+  `eldan_teleporters.json` (`crimelords-*`). Status: derived.
+- **Three doors inside stand open from the start (props 51445120577630 in the Void's Fury, 2364454 and 2364494 in Sub-Basement 101).**
+  Basis: derived for the need (the client keeps a door prop shut that no unit is bound to, and each closes the only way to a place of an
+  event) and for the unit (39677 "Shiphand Door - Can Open - Whitevale Adventure"); designed that they are never shut, so that no part
+  of a group is locked out. Status: designed.
+- **"Get inside" a hideout (events 290, 292, 293, 308, 320, 321) is done within 20 m of the pad inside; a hostage is found within 12 m.**
+  Basis: derived for the places, designed for the distances (the client's rows mark the door outside and have no radius). The 180 s to
+  find the hostage are the client's own failure time of the objective. Where: `centers` and `radii` of the events. Status: designed.
+- **The freed person of a Hostage Rescue (308, 320, 321) and First Mate Barugh (292) walk out at 6 units a second along the client's own
+  spline (Spline2 11654, 11655, 11656, 11952), are out within 4 m of the pad, and stand outside at WorldLocation2 30745, 30746, 30747 or
+  32044.** They walk while a living player is within 25 m and no enemy within 26 m. Their death loses the event; the group is not asked
+  again. Basis: derived for the ways (each spline starts at the captive's place, ends at the pad, and nothing else uses it) and the
+  places; the 25 m are `Escorts.wait_range/0`; the 6 units a second, 4 m and 26 m are designed. Where:
+  `Scripts.CrimelordsOfWhitevale.WayOut` and `.Escort`, `escort` of the variants. Status: designed.
+- **On the way out of a Hostage Rescue three waves come (3, 3 and 4 of the hideout's gang: 23807, 23840 or 23823), one on the way out of the
+  Holding Cells (3 of 40952), each when 22 m are left to its place.** An attacker that no player has drawn goes for the freed person and
+  costs them 2 % of their health a second within 12 m, 10 % at most for all together (the values of the quests' escorts). Basis:
+  designed; the places are beside the client's arrows on the way (QuestDirection 585 to 599). Status: guess.
+- **The captors of a hostage are three and two of the gang whose hideout it is, on the way out near the captive.** Basis: guess (they were
+  Redmoon everywhere). Status: guess.
+- **Events 290, 292, 293 and 296 play inside their hideout:** the lieutenants round WorldLocation2 32140 and Tragg at 35288, Onghr at 32026,
+  Barugh in his cell at 32017 and Skarn at the arrow 38529, the conference at 31638, its door release at 37692 and the vice president at
+  31838. Basis: derived for these markers and arrows (all within the hideouts, named by the events' directions or beside the props they
+  speak of), guess for the gang members between them. Where: `crimelords_events.py`. Status: guess.
+- **The Gate Controls open Barugh's cell by taking the Prison Gate (39878) away.** Basis: derived (the client draws this unit shut for
+  everybody: the prerequisite of its open state cannot be met). Status: designed.
 
 ## The Hycrest Insurrection (adventure, Level 1 and 2)
 

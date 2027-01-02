@@ -372,16 +372,22 @@ defmodule BezgelorData.InstancesTest do
     defp normal(%{"normal" => id}), do: id
     defp normal(id), do: id
 
+    # (normal and veteran; a unit without a veteran row of its own is the same one at both, as the loader reads it)
+    defp both(%{} = ids), do: {ids["normal"], ids["veteran"] || ids["normal"]}
+    defp both(id), do: {id, id}
+
     test "names a creature of the same name which an earlier phase of the document brings in" do
       replacing = for i <- Instances.all(), s <- named(i), s["replaces"], do: {i, s}
       assert replacing != []
 
       for {i, s} <- replacing do
+        # (one creature for each difficulty where the client has two: the earlier spawn names the same pair)
         assert Enum.any?(named(i), fn earlier ->
-                 normal(earlier["creature_id"]) == s["replaces"] and earlier["name"] == s["name"] and
+                 both(earlier["creature_id"]) == both(s["replaces"]) and
+                   earlier["name"] == s["name"] and
                    earlier["phase"] < s["phase"]
                end),
-               "#{i["slug"]}: #{s["id"]} replaces #{s["replaces"]}, which no earlier phase spawns under its name"
+               "#{i["slug"]}: #{s["id"]} replaces #{inspect(s["replaces"])}, which no earlier phase spawns under its name"
       end
     end
 

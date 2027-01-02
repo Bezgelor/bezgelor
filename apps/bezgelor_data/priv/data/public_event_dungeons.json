@@ -4366,7 +4366,17 @@
       },
       "enter": [
         1131
-      ]
+      ],
+      "centers": {
+        "1131": [
+          4826.81,
+          -908.05,
+          -1294.75
+        ]
+      },
+      "radii": {
+        "1131": 20
+      }
     },
     {
       "id": 291,
@@ -4411,18 +4421,11 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get into the Holding Cells, deactivate the gate controls, fight out past Bad Cop Skarn and talk to First Mate Barugh. (Protect First Mate Barugh, 1368, is not built.)",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get into the Holding Cells, deactivate the gate controls, bring First Mate Barugh out alive past Bad Cop Skarn and talk to him.",
       "credit": {
         "1367": {
           "activate": [
             39877
-          ]
-        },
-        "1369": {
-          "kill": [
-            68151,
-            68152,
-            68152
           ]
         },
         "1370": {
@@ -4435,7 +4438,20 @@
       },
       "enter": [
         1133
-      ]
+      ],
+      "counts": {
+        "1369": 1
+      },
+      "centers": {
+        "1133": [
+          4961.64,
+          -997.84,
+          -1016.4
+        ]
+      },
+      "radii": {
+        "1133": 20
+      }
     },
     {
       "id": 293,
@@ -4468,7 +4484,17 @@
       },
       "enter": [
         1431
-      ]
+      ],
+      "centers": {
+        "1431": [
+          5052.96,
+          -1024.45,
+          -1172.64
+        ]
+      },
+      "radii": {
+        "1431": 20
+      }
     },
     {
       "id": 294,
@@ -4572,7 +4598,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Attend the conference, survive the ambush, vent the gas and confront the VP.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Attend the conference in Sub-Basement 101, survive the ambush, vent the gas and confront the VP.",
       "credit": {
         "1137": {
           "interact": [
@@ -4753,7 +4779,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
       "credit": {
         "1176": {
           "activate": [
@@ -4788,9 +4814,52 @@
       },
       "enter": [
         1147,
+        1175,
         1179,
-        1184
-      ]
+        1180,
+        1184,
+        1185
+      ],
+      "centers": {
+        "1147": [
+          4826.81,
+          -908.05,
+          -1294.75
+        ],
+        "1175": [
+          4593.34,
+          -912.19,
+          -1208.36
+        ],
+        "1179": [
+          5052.96,
+          -1024.45,
+          -1172.64
+        ],
+        "1180": [
+          4796.01,
+          -1018.69,
+          -1149.25
+        ],
+        "1184": [
+          5004.08,
+          -957.87,
+          -1303.56
+        ],
+        "1185": [
+          4824.33,
+          -966.29,
+          -1348.97
+        ]
+      },
+      "radii": {
+        "1147": 20,
+        "1175": 12,
+        "1179": 20,
+        "1180": 12,
+        "1184": 20,
+        "1185": 12
+      }
     },
     {
       "id": 309,
@@ -4964,7 +5033,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
       "credit": {
         "1191": {
           "activate": [
@@ -4999,9 +5068,52 @@
       },
       "enter": [
         1189,
+        1190,
         1194,
-        1199
-      ]
+        1195,
+        1199,
+        1200
+      ],
+      "centers": {
+        "1189": [
+          4826.81,
+          -908.05,
+          -1294.75
+        ],
+        "1190": [
+          4593.34,
+          -912.19,
+          -1208.36
+        ],
+        "1194": [
+          5052.96,
+          -1024.45,
+          -1172.64
+        ],
+        "1195": [
+          4796.01,
+          -1018.69,
+          -1149.25
+        ],
+        "1199": [
+          5004.08,
+          -957.87,
+          -1303.56
+        ],
+        "1200": [
+          4824.33,
+          -966.29,
+          -1348.97
+        ]
+      },
+      "radii": {
+        "1189": 20,
+        "1190": 12,
+        "1194": 20,
+        "1195": 12,
+        "1199": 20,
+        "1200": 12
+      }
     },
     {
       "id": 321,
@@ -5013,7 +5125,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+      "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the event (derived). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Crimelords_of_Whitevale (reference). Places: the objectives' WorldLocation2 anchors or points near them (guess). The order and the creatures that credit each objective are designed: see the adventure block of crimelords-of-whitevale.json and docs/research/2026-10-13-crimelords-of-whitevale.md. Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
       "credit": {
         "1206": {
           "activate": [
@@ -5048,9 +5160,52 @@
       },
       "enter": [
         1204,
+        1205,
         1209,
-        1214
-      ]
+        1210,
+        1214,
+        1215
+      ],
+      "centers": {
+        "1204": [
+          4826.81,
+          -908.05,
+          -1294.75
+        ],
+        "1205": [
+          4593.34,
+          -912.19,
+          -1208.36
+        ],
+        "1209": [
+          5052.96,
+          -1024.45,
+          -1172.64
+        ],
+        "1210": [
+          4796.01,
+          -1018.69,
+          -1149.25
+        ],
+        "1214": [
+          5004.08,
+          -957.87,
+          -1303.56
+        ],
+        "1215": [
+          4824.33,
+          -966.29,
+          -1348.97
+        ]
+      },
+      "radii": {
+        "1204": 20,
+        "1205": 12,
+        "1209": 20,
+        "1210": 12,
+        "1214": 20,
+        "1215": 12
+      }
     },
     {
       "id": 338,

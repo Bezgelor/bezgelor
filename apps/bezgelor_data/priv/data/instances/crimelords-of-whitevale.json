@@ -11447,6 +11447,235 @@
    "provenance": "guess"
   },
   {
+   "id": "cw-pad-meatlocker-out",
+   "creature_id": {
+    "normal": 38961
+   },
+   "name": "Darkspur HQ",
+   "position": [
+    4511.298,
+    -876.64,
+    -930.352
+   ],
+   "yaw": -172.87,
+   "basis": "The pad outside the Meatlocker: prop 2461582, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18197; Creature2 38961 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461582,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-meatlocker-in",
+   "creature_id": {
+    "normal": 45167
+   },
+   "name": "Teleport Pad",
+   "position": [
+    4826.869,
+    -908.52,
+    -1294.761
+   ],
+   "yaw": -165.93,
+   "basis": "The pad inside the Meatlocker: prop 2461581, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18198; Creature2 45167 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461581,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-void-out",
+   "creature_id": {
+    "normal": 38962
+   },
+   "name": "Marauder HQ",
+   "position": [
+    4412.97,
+    -939.684,
+    -518.643
+   ],
+   "yaw": 144.56,
+   "basis": "The pad outside the Void's Fury: prop 2461584, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18202; Creature2 38962 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461584,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-void-in",
+   "creature_id": {
+    "normal": 45167
+   },
+   "name": "Teleport Pad",
+   "position": [
+    5052.971,
+    -1024.887,
+    -1172.646
+   ],
+   "yaw": -176.44,
+   "basis": "The pad inside the Void's Fury: prop 2461583, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18200; Creature2 45167 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461583,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-basement-out",
+   "creature_id": {
+    "normal": 38963
+   },
+   "name": "Protostar HQ",
+   "position": [
+    4870.923,
+    -933.973,
+    -570.565
+   ],
+   "yaw": -161.68,
+   "basis": "The pad outside Sub-Basement 101: prop 2461578, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18201; Creature2 38963 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461578,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-basement-in",
+   "creature_id": {
+    "normal": 45167
+   },
+   "name": "Teleport Pad",
+   "position": [
+    5004.094,
+    -958.336,
+    -1303.528
+   ],
+   "yaw": -180.0,
+   "basis": "The pad inside Sub-Basement 101: prop 2461577, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 18199; Creature2 45167 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461577,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-cells-out",
+   "creature_id": {
+    "normal": 39855
+   },
+   "name": "Holding Cells",
+   "position": [
+    4565.891,
+    -884.211,
+    -894.976
+   ],
+   "yaw": 137.9,
+   "basis": "The pad outside the Holding Cells: prop 2461580, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 32003; Creature2 39855 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461580,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-pad-cells-in",
+   "creature_id": {
+    "normal": 45167
+   },
+   "name": "Teleport Pad",
+   "position": [
+    4961.646,
+    -998.273,
+    -1016.388
+   ],
+   "yaw": -180.0,
+   "basis": "The pad inside the Holding Cells: prop 2461579, PRP_Quest_Teleporter_000, of Map/AdventureWhitevale (place and rotation: derived) under WorldLocation2 32004; Creature2 45167 has the same model (derived). It carries who steps onto it by eldan_teleporters.json",
+   "role": "object",
+   "phase": 0,
+   "active_prop_id": 2461579,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-door-void-0",
+   "creature_id": {
+    "normal": 39677
+   },
+   "name": "Door",
+   "position": [
+    4891.328,
+    -1024.674,
+    -1168.007
+   ],
+   "yaw": 91.82,
+   "basis": "The door between the deck and the cabins, at the arrow of WorldLocation2 38499 in the Void's Fury: prop 51445120577630, PRP_Shiphand_Door_000 (place and rotation: derived), bound by ActivePropId, since the client keeps an unbound door prop shut. Creature2 39677 \"Shiphand Door - Can Open - Whitevale Adventure\" (derived). Open from the start: designed, so that no door can lock a part of the group out",
+   "role": "door",
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 51445120577630,
+   "open": true,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-door-basement-1",
+   "creature_id": {
+    "normal": 39677
+   },
+   "name": "Door",
+   "position": [
+    4869.389,
+    -963.234,
+    -1266.497
+   ],
+   "yaw": -180.0,
+   "basis": "The door of the conference hall, beside the Emergency Door Release (WorldLocation2 37692) in Sub-Basement 101: prop 2364454, PRP_Shiphand_Door_000 (place and rotation: derived), bound by ActivePropId, since the client keeps an unbound door prop shut. Creature2 39677 \"Shiphand Door - Can Open - Whitevale Adventure\" (derived). Open from the start: designed, so that no door can lock a part of the group out",
+   "role": "door",
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2364454,
+   "open": true,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
+   "id": "cw-door-basement-2",
+   "creature_id": {
+    "normal": 39677
+   },
+   "name": "Door",
+   "position": [
+    4902.065,
+    -955.611,
+    -1303.57
+   ],
+   "yaw": -90.0,
+   "basis": "The door of the vice president's office (WorldLocation2 31838) in Sub-Basement 101: prop 2364494, PRP_Shiphand_Door_000 (place and rotation: derived), bound by ActivePropId, since the client keeps an unbound door prop shut. Creature2 39677 \"Shiphand Door - Can Open - Whitevale Adventure\" (derived). Open from the start: designed, so that no door can lock a part of the group out",
+   "role": "door",
+   "phase": 0,
+   "entity_type": 4,
+   "display_info": 24764,
+   "active_prop_id": 2364494,
+   "open": true,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "derived"
+  },
+  {
    "id": "cw-109-1-0-0",
    "creature_id": {
     "normal": 40297
@@ -21186,9 +21415,9 @@
    },
    "name": "Tragg",
    "position": [
-    4523.27,
-    -876.26,
-    -924.37
+    4598.19,
+    -913.11,
+    -1213.33
    ],
    "yaw": 0,
    "basis": "Tragg, the Darkspur boss (objective 1489 confront); event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23801 and its veteran row 52091 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21208,9 +21437,9 @@
    },
    "name": "\"Scars\" Bragg",
    "position": [
-    4503.27,
-    -876.26,
-    -922.37
+    4618.39,
+    -915.12,
+    -1228.37
    ],
    "yaw": 0,
    "basis": "\"Scars\" Bragg (PE290); event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 45227 and its veteran row 52198 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21230,9 +21459,9 @@
    },
    "name": "\"Hot Stuff\" Grazati",
    "position": [
-    4519.27,
-    -876.26,
-    -940.37
+    4610.39,
+    -915.12,
+    -1225.37
    ],
    "yaw": 0,
    "basis": "\"Hot Stuff\" Grazati (PE290); event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 45228 and its veteran row 52199 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21252,9 +21481,9 @@
    },
    "name": "\"Double Tap\" Vincenzok",
    "position": [
-    4497.27,
-    -876.26,
-    -934.37
+    4600.39,
+    -915.12,
+    -1233.37
    ],
    "yaw": 0,
    "basis": "\"Double Tap\" Vincenzok (PE290); event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 45229 and its veteran row 52200 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21274,9 +21503,9 @@
    },
    "name": "\"Bigtime\" Zorgg",
    "position": [
-    4527.27,
-    -876.26,
-    -916.37
+    4622.39,
+    -915.12,
+    -1239.37
    ],
    "yaw": 0,
    "basis": "\"Bigtime\" Zorgg (PE290); event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 45230 and its veteran row 52201 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21296,9 +21525,9 @@
    },
    "name": "Darkspur Gunman",
    "position": [
-    4512.14,
-    -876.26,
-    -902.41
+    4668.26,
+    -910.5,
+    -1238.01
    ],
    "yaw": 0,
    "basis": "Darkspur Gunman; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21318,9 +21547,9 @@
    },
    "name": "Darkspur Gunman",
    "position": [
-    4501.31,
-    -876.26,
-    -911.5
+    4665.01,
+    -910.5,
+    -1240.74
    ],
    "yaw": 0,
    "basis": "Darkspur Gunman; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21340,9 +21569,9 @@
    },
    "name": "Darkspur Gunman",
    "position": [
-    4510.4,
-    -876.26,
-    -922.33
+    4667.74,
+    -910.5,
+    -1243.99
    ],
    "yaw": 0,
    "basis": "Darkspur Gunman; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21362,9 +21591,9 @@
    },
    "name": "Darkspur Gunman",
    "position": [
-    4521.23,
-    -876.26,
-    -913.24
+    4670.99,
+    -910.5,
+    -1241.26
    ],
    "yaw": 0,
    "basis": "Darkspur Gunman; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21384,9 +21613,9 @@
    },
    "name": "Darkspur Enforcer",
    "position": [
-    4509.19,
-    -876.26,
-    -938.59
+    4711.38,
+    -909.3,
+    -1311.07
    ],
    "yaw": 0,
    "basis": "Darkspur Enforcer; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21406,9 +21635,9 @@
    },
    "name": "Darkspur Enforcer",
    "position": [
-    4503.84,
-    -876.26,
-    -955.06
+    4709.77,
+    -909.3,
+    -1316.01
    ],
    "yaw": 0,
    "basis": "Darkspur Enforcer; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21428,9 +21657,9 @@
    },
    "name": "Darkspur Enforcer",
    "position": [
-    4520.78,
-    -876.26,
-    -951.46
+    4714.85,
+    -909.3,
+    -1314.93
    ],
    "yaw": 0,
    "basis": "Darkspur Enforcer; event 290 \"The Meatlocker\", the Darkspur line, 3, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21600,9 +21829,9 @@
    },
    "name": "Gate Controls",
    "position": [
-    4580.09,
-    -884.23,
-    -895.17
+    4963.0,
+    -992.1,
+    -893.5
    ],
    "yaw": 0,
    "basis": "Gate Controls (objective 1367); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 39877 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21621,12 +21850,12 @@
    },
    "name": "Prison Gate",
    "position": [
-    4576.09,
-    -884.23,
-    -895.17
+    4961.0,
+    -992.05,
+    -890.0
    ],
    "yaw": 0,
-   "basis": "Prison Gate; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 39878 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Prison Gate, which the controls open; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 39878 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "object",
    "phase": 292101,
    "event": 292,
@@ -21643,9 +21872,9 @@
    },
    "name": "Escaped Prisoner",
    "position": [
-    4572.72,
-    -884.23,
-    -876.7
+    4949.07,
+    -995.1,
+    -927.6
    ],
    "yaw": 0,
    "basis": "Escaped Prisoner; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 40952 and its veteran row 52193 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21665,9 +21894,9 @@
    },
    "name": "Escaped Prisoner",
    "position": [
-    4558.9,
-    -884.23,
-    -877.66
+    4944.75,
+    -995.1,
+    -927.9
    ],
    "yaw": 0,
    "basis": "Escaped Prisoner; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 40952 and its veteran row 52193 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21687,9 +21916,9 @@
    },
    "name": "Escaped Prisoner",
    "position": [
-    4566.65,
-    -884.23,
-    -889.15
+    4947.17,
+    -995.1,
+    -931.49
    ],
    "yaw": 0,
    "basis": "Escaped Prisoner; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 40952 and its veteran row 52193 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21709,9 +21938,9 @@
    },
    "name": "Escaped Prisoner",
    "position": [
-    4560.09,
-    -884.23,
-    -881.17
+    4938.0,
+    -995.1,
+    -954.0
    ],
    "yaw": 0,
    "basis": "Escaped Prisoner (Lasersaw); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 40951 and its veteran row 52192 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21726,17 +21955,39 @@
   {
    "id": "cw-292-1-4-0",
    "creature_id": {
+    "normal": 39853,
+    "veteran": 52177
+   },
+   "name": "First Mate Barugh",
+   "position": [
+    4961.7,
+    -991.88,
+    -871.78
+   ],
+   "yaw": 0,
+   "basis": "First Mate Barugh in his cell; event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 1 of the chain. Creature2 39853 and its veteran row 52177 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 292101,
+   "event": 292,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-292-1-5-0",
+   "creature_id": {
     "normal": 68151,
     "veteran": 68152
    },
    "name": "Bad Cop Skarn",
    "position": [
-    4554.09,
-    -884.23,
-    -895.17
+    4961.64,
+    -998.07,
+    -982.62
    ],
    "yaw": 0,
-   "basis": "Bad Cop Skarn, jailer of the Holding Cells (the escape, objective 1369); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 68151 and its veteran row 68152 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Bad Cop Skarn, jailer of the Holding Cells, who stands in the way (the escape, objective 1369); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 68151 and its veteran row 68152 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "boss",
    "phase": 292102,
    "event": 292,
@@ -21746,49 +21997,49 @@
    "provenance": "guess"
   },
   {
-   "id": "cw-292-1-5-0",
-   "creature_id": {
-    "normal": 40949
-   },
-   "name": "Police Constable",
-   "position": [
-    4558.44,
-    -884.23,
-    -883.19
-   ],
-   "yaw": 0,
-   "basis": "Police Constable (dead); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 40949 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "object",
-   "phase": 292102,
-   "event": 292,
-   "variant": 1,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
-  },
-  {
-   "id": "cw-292-1-5-1",
-   "creature_id": {
-    "normal": 40949
-   },
-   "name": "Police Constable",
-   "position": [
-    4557.74,
-    -884.23,
-    -891.15
-   ],
-   "yaw": 0,
-   "basis": "Police Constable (dead); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 40949 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
-   "role": "object",
-   "phase": 292102,
-   "event": 292,
-   "variant": 1,
-   "faction1": 219,
-   "faction2": 219,
-   "provenance": "guess"
-  },
-  {
    "id": "cw-292-1-6-0",
+   "creature_id": {
+    "normal": 40949
+   },
+   "name": "Police Constable",
+   "position": [
+    4953.69,
+    -998.3,
+    -969.53
+   ],
+   "yaw": 0,
+   "basis": "Police Constable (dead); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 40949 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 292102,
+   "event": 292,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-292-1-6-1",
+   "creature_id": {
+    "normal": 40949
+   },
+   "name": "Police Constable",
+   "position": [
+    4954.31,
+    -998.3,
+    -972.47
+   ],
+   "yaw": 0,
+   "basis": "Police Constable (dead); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 2 of the chain. Creature2 40949 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "object",
+   "phase": 292102,
+   "event": 292,
+   "variant": 1,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-292-1-7-0",
    "creature_id": {
     "normal": 39853,
     "veteran": 52177
@@ -21800,11 +22051,15 @@
     -872.63
    ],
    "yaw": 0,
-   "basis": "First Mate Barugh, freed (objectives 1368 protect, 1370 talk); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 3 of the chain. Creature2 39853 and its veteran row 52177 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "First Mate Barugh, freed (objective 1370 talk); event 292 \"Redmoon Rescue\", the Redmoon line, 2, step 3 of the chain. Creature2 39853 and its veteran row 52177 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
    "phase": 292103,
    "event": 292,
    "variant": 1,
+   "replaces": {
+    "normal": 39853,
+    "veteran": 52177
+   },
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -21839,12 +22094,12 @@
    },
    "name": "Captain Onghr",
    "position": [
-    4420.95,
-    -939.22,
-    -518.64
+    4803.56,
+    -1018.69,
+    -1165.56
    ],
    "yaw": 0,
-   "basis": "Captain Onghr on the Void's Fury (objective 1371); event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23832 and its veteran row 52102 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Captain Onghr in the cabin of the Void's Fury (objective 1371); event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23832 and its veteran row 52102 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "boss",
    "phase": 293101,
    "event": 293,
@@ -21861,9 +22116,9 @@
    },
    "name": "Redmoon Pirate",
    "position": [
-    4415.24,
-    -939.22,
-    -507.05
+    4934.19,
+    -1024.7,
+    -1167.62
    ],
    "yaw": 0,
    "basis": "Redmoon Pirate; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23839 and its veteran row 52106 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21883,9 +22138,9 @@
    },
    "name": "Redmoon Pirate",
    "position": [
-    4397.96,
-    -939.22,
-    -508.26
+    4929.0,
+    -1024.7,
+    -1167.98
    ],
    "yaw": 0,
    "basis": "Redmoon Pirate; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23839 and its veteran row 52106 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21905,9 +22160,9 @@
    },
    "name": "Redmoon Pirate",
    "position": [
-    4407.65,
-    -939.22,
-    -522.62
+    4931.91,
+    -1024.7,
+    -1172.29
    ],
    "yaw": 0,
    "basis": "Redmoon Pirate; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23839 and its veteran row 52106 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21927,9 +22182,9 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4425.24,
-    -939.22,
-    -518.87
+    4849.57,
+    -1021.7,
+    -1148.06
    ],
    "yaw": 0,
    "basis": "Redmoon Privateer; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21949,9 +22204,9 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4409.07,
-    -939.22,
-    -525.08
+    4845.53,
+    -1021.7,
+    -1149.61
    ],
    "yaw": 0,
    "basis": "Redmoon Privateer; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21971,9 +22226,9 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4422.53,
-    -939.22,
-    -535.98
+    4848.9,
+    -1021.7,
+    -1152.33
    ],
    "yaw": 0,
    "basis": "Redmoon Privateer; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -21993,9 +22248,9 @@
    },
    "name": "Redmoon Scallywag",
    "position": [
-    4415.95,
-    -939.22,
-    -499.22
+    4873.75,
+    -1021.6,
+    -1139.15
    ],
    "yaw": 0,
    "basis": "Redmoon Scallywag; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23841 and its veteran row 52109 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22015,9 +22270,9 @@
    },
    "name": "Redmoon Scallywag",
    "position": [
-    4409.95,
-    -939.22,
-    -514.06
+    4872.25,
+    -1021.6,
+    -1142.85
    ],
    "yaw": 0,
    "basis": "Redmoon Scallywag; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23841 and its veteran row 52109 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22037,9 +22292,9 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4401.82,
-    -939.22,
-    -514.68
+    5011.26,
+    -1024.8,
+    -1169.01
    ],
    "yaw": 0,
    "basis": "Redmoon Deckhand; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22059,9 +22314,9 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4391.89,
-    -939.22,
-    -528.87
+    5008.28,
+    -1024.8,
+    -1173.27
    ],
    "yaw": 0,
    "basis": "Redmoon Deckhand; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22081,9 +22336,9 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4409.14,
-    -939.22,
-    -530.38
+    5013.46,
+    -1024.8,
+    -1173.72
    ],
    "yaw": 0,
    "basis": "Redmoon Deckhand; event 293 \"I, Captain\", the Redmoon line, 3, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22404,9 +22659,9 @@
    },
    "name": "Protostar Executive",
    "position": [
-    4615.55,
-    -913.28,
-    -841.83
+    4858.01,
+    -966.19,
+    -1336.82
    ],
    "yaw": 0,
    "basis": "Protostar Executive hologram: attend the Consumer Conference (objective 1137); event 296 \"Consumer Conference\", the Protostar line, 3, step 0 of the chain. Creature2 39641 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22426,9 +22681,9 @@
    },
    "name": "Protostar Hammerbot",
    "position": [
-    4607.11,
-    -913.28,
-    -818.91
+    4868.78,
+    -966.3,
+    -1307.54
    ],
    "yaw": 0,
    "basis": "Protostar Hammerbot: the ambush (objective 1355); event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22448,9 +22703,9 @@
    },
    "name": "Protostar Hammerbot",
    "position": [
-    4594.63,
-    -913.28,
-    -812.27
+    4862.54,
+    -966.3,
+    -1304.22
    ],
    "yaw": 0,
    "basis": "Protostar Hammerbot: the ambush (objective 1355); event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22470,9 +22725,9 @@
    },
    "name": "Protostar Hammerbot",
    "position": [
-    4587.99,
-    -913.28,
-    -824.75
+    4859.22,
+    -966.3,
+    -1310.46
    ],
    "yaw": 0,
    "basis": "Protostar Hammerbot: the ambush (objective 1355); event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22492,9 +22747,9 @@
    },
    "name": "Protostar Hammerbot",
    "position": [
-    4600.47,
-    -913.28,
-    -831.39
+    4865.46,
+    -966.3,
+    -1313.78
    ],
    "yaw": 0,
    "basis": "Protostar Hammerbot: the ambush (objective 1355); event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22514,9 +22769,9 @@
    },
    "name": "Protostar Battlebot",
    "position": [
-    4615.84,
-    -913.28,
-    -812.24
+    4848.49,
+    -966.3,
+    -1331.32
    ],
    "yaw": 0,
    "basis": "Protostar Battlebot; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23816 and its veteran row 52099 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22536,9 +22791,9 @@
    },
    "name": "Protostar Battlebot",
    "position": [
-    4598.56,
-    -913.28,
-    -813.45
+    4843.3,
+    -966.3,
+    -1331.68
    ],
    "yaw": 0,
    "basis": "Protostar Battlebot; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23816 and its veteran row 52099 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22558,9 +22813,9 @@
    },
    "name": "Protostar Battlebot",
    "position": [
-    4608.25,
-    -913.28,
-    -827.81
+    4846.21,
+    -966.3,
+    -1335.99
    ],
    "yaw": 0,
    "basis": "Protostar Battlebot; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23816 and its veteran row 52099 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22580,9 +22835,9 @@
    },
    "name": "Protostar Saboteur",
    "position": [
-    4593.84,
-    -913.28,
-    -810.06
+    4836.89,
+    -966.3,
+    -1339.67
    ],
    "yaw": 0,
    "basis": "Protostar Saboteur; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22602,9 +22857,9 @@
    },
    "name": "Protostar Saboteur",
    "position": [
-    4577.67,
-    -913.28,
-    -816.27
+    4832.04,
+    -966.3,
+    -1341.53
    ],
    "yaw": 0,
    "basis": "Protostar Saboteur; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22624,9 +22879,9 @@
    },
    "name": "Protostar Saboteur",
    "position": [
-    4591.13,
-    -913.28,
-    -827.17
+    4836.08,
+    -966.3,
+    -1344.8
    ],
    "yaw": 0,
    "basis": "Protostar Saboteur; event 296 \"Consumer Conference\", the Protostar line, 3, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22645,9 +22900,9 @@
    },
    "name": "Emergency Door Release",
    "position": [
-    4577.55,
-    -913.28,
-    -835.83
+    4875.16,
+    -963.37,
+    -1270.28
    ],
    "yaw": 0,
    "basis": "Emergency Door Release: open the door and vent the gas (objective 1426); event 296 \"Consumer Conference\", the Protostar line, 3, step 2 of the chain. Creature2 40801 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -22666,9 +22921,9 @@
    },
    "name": "VP of Alternative Investments",
    "position": [
-    4597.55,
-    -913.28,
-    -863.83
+    4890.79,
+    -955.82,
+    -1305.03
    ],
    "yaw": 0,
    "basis": "VP of Alternative Investments: confront (objective 1356); event 296 \"Consumer Conference\", the Protostar line, 3, step 3 of the chain. Creature2 23859 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -23592,9 +23847,9 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
    "basis": "Mercenary Krugar, held captive (objective 1176); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 38621 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -23609,111 +23864,111 @@
   {
    "id": "cw-308-1-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4510.92,
-    -876.26,
-    -922.03
+    4611.39,
+    -913.5,
+    -1217.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308101,
    "event": 308,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-308-1-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4497.42,
-    -876.26,
-    -918.91
+    4607.17,
+    -913.5,
+    -1216.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308101,
    "event": 308,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-308-1-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4501.47,
-    -876.26,
-    -932.16
+    4608.44,
+    -913.5,
+    -1220.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308101,
    "event": 308,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-308-1-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4527.9,
-    -876.26,
-    -931.9
+    4636.07,
+    -914.4,
+    -1227.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308101,
    "event": 308,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-308-1-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4514.64,
-    -876.26,
-    -940.84
+    4631.93,
+    -914.4,
+    -1230.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308101,
    "event": 308,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
@@ -23723,17 +23978,39 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
-   "basis": "Mercenary Krugar, freed (objective 1178); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 2 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Mercenary Krugar, freed: to be protected on the way out (objective 1177); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 3 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 308102,
+   "phase": 308103,
    "event": 308,
    "variant": 1,
    "replaces": 38621,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-308-1-4-0",
+   "creature_id": {
+    "normal": 42897
+   },
+   "name": "Mercenary Krugar",
+   "position": [
+    4498.29,
+    -880.46,
+    -877.18
+   ],
+   "yaw": 0,
+   "basis": "Mercenary Krugar, outside (objective 1178); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Meatlocker, step 4 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 308104,
+   "event": 308,
+   "variant": 1,
+   "replaces": 42897,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -23745,9 +24022,9 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
    "basis": "Mercenary Krugar, held captive (objective 1181); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 38621 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -23767,12 +24044,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4412.6,
-    -939.22,
-    -510.3
+    4806.39,
+    -1018.7,
+    -1151.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308201,
    "event": 308,
@@ -23789,12 +24066,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4399.1,
-    -939.22,
-    -507.18
+    4802.17,
+    -1018.7,
+    -1150.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308201,
    "event": 308,
@@ -23811,12 +24088,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4403.15,
-    -939.22,
-    -520.43
+    4803.44,
+    -1018.7,
+    -1154.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308201,
    "event": 308,
@@ -23833,12 +24110,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4429.58,
-    -939.22,
-    -520.17
+    4840.07,
+    -1021.7,
+    -1147.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308201,
    "event": 308,
@@ -23855,12 +24132,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4416.32,
-    -939.22,
-    -529.11
+    4835.93,
+    -1021.7,
+    -1150.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308201,
    "event": 308,
@@ -23876,17 +24153,39 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
-   "basis": "Mercenary Krugar, freed (objective 1183); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 2 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Mercenary Krugar, freed: to be protected on the way out (objective 1182); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 3 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 308202,
+   "phase": 308203,
    "event": 308,
    "variant": 2,
    "replaces": 38621,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-308-2-4-0",
+   "creature_id": {
+    "normal": 42897
+   },
+   "name": "Mercenary Krugar",
+   "position": [
+    4418.44,
+    -939.64,
+    -525.89
+   ],
+   "yaw": 0,
+   "basis": "Mercenary Krugar, outside (objective 1183); event 308 \"Hostage Rescue (Mercenary Krugar)\", the Void's Fury, step 4 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 308204,
+   "event": 308,
+   "variant": 2,
+   "replaces": 42897,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -23898,9 +24197,9 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
    "basis": "Mercenary Krugar, held captive (objective 1186); event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 38621 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -23915,111 +24214,111 @@
   {
    "id": "cw-308-3-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4870.56,
-    -933.64,
-    -562.25
+    4848.39,
+    -966.3,
+    -1332.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308301,
    "event": 308,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-308-3-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4857.06,
-    -933.64,
-    -559.13
+    4844.17,
+    -966.3,
+    -1331.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308301,
    "event": 308,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-308-3-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4861.11,
-    -933.64,
-    -572.38
+    4845.44,
+    -966.3,
+    -1335.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308301,
    "event": 308,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-308-3-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4887.54,
-    -933.64,
-    -572.12
+    4866.07,
+    -966.3,
+    -1307.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308301,
    "event": 308,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-308-3-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4874.28,
-    -933.64,
-    -581.06
+    4861.93,
+    -966.3,
+    -1310.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 308301,
    "event": 308,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
@@ -24029,17 +24328,39 @@
    },
    "name": "Mercenary Krugar",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
-   "basis": "Mercenary Krugar, freed (objective 1188); event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 2 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Mercenary Krugar, freed: to be protected on the way out (objective 1187); event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 3 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 308302,
+   "phase": 308303,
    "event": 308,
    "variant": 3,
    "replaces": 38621,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-308-3-4-0",
+   "creature_id": {
+    "normal": 42897
+   },
+   "name": "Mercenary Krugar",
+   "position": [
+    4834.12,
+    -941.64,
+    -558.5
+   ],
+   "yaw": 0,
+   "basis": "Mercenary Krugar, outside (objective 1188); event 308 \"Hostage Rescue (Mercenary Krugar)\", Sub-Basement 101, step 4 of the chain. Creature2 42897 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 308304,
+   "event": 308,
+   "variant": 3,
+   "replaces": 42897,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26028,9 +26349,9 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
    "basis": "Bloody Zena, held captive (objective 1191); event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 38619 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26045,111 +26366,111 @@
   {
    "id": "cw-320-1-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4510.92,
-    -876.26,
-    -922.03
+    4611.39,
+    -913.5,
+    -1217.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320101,
    "event": 320,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-320-1-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4497.42,
-    -876.26,
-    -918.91
+    4607.17,
+    -913.5,
+    -1216.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320101,
    "event": 320,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-320-1-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4501.47,
-    -876.26,
-    -932.16
+    4608.44,
+    -913.5,
+    -1220.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320101,
    "event": 320,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-320-1-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4527.9,
-    -876.26,
-    -931.9
+    4636.07,
+    -914.4,
+    -1227.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320101,
    "event": 320,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-320-1-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4514.64,
-    -876.26,
-    -940.84
+    4631.93,
+    -914.4,
+    -1230.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320101,
    "event": 320,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
@@ -26159,17 +26480,39 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
-   "basis": "Bloody Zena, freed (objective 1193); event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 2 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Bloody Zena, freed: to be protected on the way out (objective 1192); event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 3 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 320102,
+   "phase": 320103,
    "event": 320,
    "variant": 1,
    "replaces": 38619,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-320-1-4-0",
+   "creature_id": {
+    "normal": 42896
+   },
+   "name": "Bloody Zena",
+   "position": [
+    4498.29,
+    -880.46,
+    -877.18
+   ],
+   "yaw": 0,
+   "basis": "Bloody Zena, outside (objective 1193); event 320 \"Hostage Rescue (Bloody Zena)\", the Meatlocker, step 4 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 320104,
+   "event": 320,
+   "variant": 1,
+   "replaces": 42896,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26181,9 +26524,9 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
    "basis": "Bloody Zena, held captive (objective 1196); event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 38619 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26203,12 +26546,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4412.6,
-    -939.22,
-    -510.3
+    4806.39,
+    -1018.7,
+    -1151.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320201,
    "event": 320,
@@ -26225,12 +26568,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4399.1,
-    -939.22,
-    -507.18
+    4802.17,
+    -1018.7,
+    -1150.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320201,
    "event": 320,
@@ -26247,12 +26590,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4403.15,
-    -939.22,
-    -520.43
+    4803.44,
+    -1018.7,
+    -1154.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320201,
    "event": 320,
@@ -26269,12 +26612,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4429.58,
-    -939.22,
-    -520.17
+    4840.07,
+    -1021.7,
+    -1147.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320201,
    "event": 320,
@@ -26291,12 +26634,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4416.32,
-    -939.22,
-    -529.11
+    4835.93,
+    -1021.7,
+    -1150.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320201,
    "event": 320,
@@ -26312,17 +26655,39 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
-   "basis": "Bloody Zena, freed (objective 1198); event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 2 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Bloody Zena, freed: to be protected on the way out (objective 1197); event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 3 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 320202,
+   "phase": 320203,
    "event": 320,
    "variant": 2,
    "replaces": 38619,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-320-2-4-0",
+   "creature_id": {
+    "normal": 42896
+   },
+   "name": "Bloody Zena",
+   "position": [
+    4418.44,
+    -939.64,
+    -525.89
+   ],
+   "yaw": 0,
+   "basis": "Bloody Zena, outside (objective 1198); event 320 \"Hostage Rescue (Bloody Zena)\", the Void's Fury, step 4 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 320204,
+   "event": 320,
+   "variant": 2,
+   "replaces": 42896,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26334,9 +26699,9 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
    "basis": "Bloody Zena, held captive (objective 1201); event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 38619 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26351,111 +26716,111 @@
   {
    "id": "cw-320-3-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4870.56,
-    -933.64,
-    -562.25
+    4848.39,
+    -966.3,
+    -1332.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320301,
    "event": 320,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-320-3-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4857.06,
-    -933.64,
-    -559.13
+    4844.17,
+    -966.3,
+    -1331.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320301,
    "event": 320,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-320-3-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4861.11,
-    -933.64,
-    -572.38
+    4845.44,
+    -966.3,
+    -1335.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320301,
    "event": 320,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-320-3-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4887.54,
-    -933.64,
-    -572.12
+    4866.07,
+    -966.3,
+    -1307.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320301,
    "event": 320,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-320-3-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4874.28,
-    -933.64,
-    -581.06
+    4861.93,
+    -966.3,
+    -1310.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 320301,
    "event": 320,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
@@ -26465,17 +26830,39 @@
    },
    "name": "Bloody Zena",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
-   "basis": "Bloody Zena, freed (objective 1203); event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 2 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Bloody Zena, freed: to be protected on the way out (objective 1202); event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 3 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 320302,
+   "phase": 320303,
    "event": 320,
    "variant": 3,
    "replaces": 38619,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-320-3-4-0",
+   "creature_id": {
+    "normal": 42896
+   },
+   "name": "Bloody Zena",
+   "position": [
+    4834.12,
+    -941.64,
+    -558.5
+   ],
+   "yaw": 0,
+   "basis": "Bloody Zena, outside (objective 1203); event 320 \"Hostage Rescue (Bloody Zena)\", Sub-Basement 101, step 4 of the chain. Creature2 42896 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 320304,
+   "event": 320,
+   "variant": 3,
+   "replaces": 42896,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26487,9 +26874,9 @@
    },
    "name": "Cogs",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
    "basis": "Cogs, held captive (objective 1206); event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 38618 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26504,111 +26891,111 @@
   {
    "id": "cw-321-1-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4510.92,
-    -876.26,
-    -922.03
+    4611.39,
+    -913.5,
+    -1217.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321101,
    "event": 321,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-321-1-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4497.42,
-    -876.26,
-    -918.91
+    4607.17,
+    -913.5,
+    -1216.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321101,
    "event": 321,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-321-1-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23805,
+    "veteran": 52093
    },
-   "name": "Redmoon Deckhand",
+   "name": "Darkspur Gunman",
    "position": [
-    4501.47,
-    -876.26,
-    -932.16
+    4608.44,
+    -913.5,
+    -1220.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23805 and its veteran row 52093 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321101,
    "event": 321,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-321-1-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4527.9,
-    -876.26,
-    -931.9
+    4636.07,
+    -914.4,
+    -1227.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321101,
    "event": 321,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
    "id": "cw-321-1-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23807,
+    "veteran": 52095
    },
-   "name": "Redmoon Privateer",
+   "name": "Darkspur Enforcer",
    "position": [
-    4514.64,
-    -876.26,
-    -940.84
+    4631.93,
+    -914.4,
+    -1230.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 1 of the chain. Creature2 23807 and its veteran row 52095 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321101,
    "event": 321,
    "variant": 1,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 709,
+   "faction2": 709,
    "provenance": "guess"
   },
   {
@@ -26618,17 +27005,39 @@
    },
    "name": "Cogs",
    "position": [
-    4517.27,
-    -876.26,
-    -926.37
+    4593.34,
+    -912.19,
+    -1208.36
    ],
    "yaw": 0,
-   "basis": "Cogs, freed (objective 1208); event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 2 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Cogs, freed: to be protected on the way out (objective 1207); event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 3 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 321102,
+   "phase": 321103,
    "event": 321,
    "variant": 1,
    "replaces": 38618,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-321-1-4-0",
+   "creature_id": {
+    "normal": 42895
+   },
+   "name": "Cogs",
+   "position": [
+    4498.29,
+    -880.46,
+    -877.18
+   ],
+   "yaw": 0,
+   "basis": "Cogs, outside (objective 1208); event 321 \"Hostage Rescue (Cogs)\", the Meatlocker, step 4 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 321104,
+   "event": 321,
+   "variant": 1,
+   "replaces": 42895,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26640,9 +27049,9 @@
    },
    "name": "Cogs",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
    "basis": "Cogs, held captive (objective 1211); event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 38618 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26662,12 +27071,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4412.6,
-    -939.22,
-    -510.3
+    4806.39,
+    -1018.7,
+    -1151.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321201,
    "event": 321,
@@ -26684,12 +27093,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4399.1,
-    -939.22,
-    -507.18
+    4802.17,
+    -1018.7,
+    -1150.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321201,
    "event": 321,
@@ -26706,12 +27115,12 @@
    },
    "name": "Redmoon Deckhand",
    "position": [
-    4403.15,
-    -939.22,
-    -520.43
+    4803.44,
+    -1018.7,
+    -1154.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321201,
    "event": 321,
@@ -26728,12 +27137,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4429.58,
-    -939.22,
-    -520.17
+    4840.07,
+    -1021.7,
+    -1147.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321201,
    "event": 321,
@@ -26750,12 +27159,12 @@
    },
    "name": "Redmoon Privateer",
    "position": [
-    4416.32,
-    -939.22,
-    -529.11
+    4835.93,
+    -1021.7,
+    -1150.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321201,
    "event": 321,
@@ -26771,17 +27180,39 @@
    },
    "name": "Cogs",
    "position": [
-    4418.95,
-    -939.22,
-    -514.64
+    4796.01,
+    -1018.69,
+    -1149.25
    ],
    "yaw": 0,
-   "basis": "Cogs, freed (objective 1213); event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 2 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Cogs, freed: to be protected on the way out (objective 1212); event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 3 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 321202,
+   "phase": 321203,
    "event": 321,
    "variant": 2,
    "replaces": 38618,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-321-2-4-0",
+   "creature_id": {
+    "normal": 42895
+   },
+   "name": "Cogs",
+   "position": [
+    4418.44,
+    -939.64,
+    -525.89
+   ],
+   "yaw": 0,
+   "basis": "Cogs, outside (objective 1213); event 321 \"Hostage Rescue (Cogs)\", the Void's Fury, step 4 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 321204,
+   "event": 321,
+   "variant": 2,
+   "replaces": 42895,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -26793,9 +27224,9 @@
    },
    "name": "Cogs",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
    "basis": "Cogs, held captive (objective 1216); event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 38618 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
@@ -26810,111 +27241,111 @@
   {
    "id": "cw-321-3-1-0",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4870.56,
-    -933.64,
-    -562.25
+    4848.39,
+    -966.3,
+    -1332.27
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321301,
    "event": 321,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-321-3-1-1",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4857.06,
-    -933.64,
-    -559.13
+    4844.17,
+    -966.3,
+    -1331.3
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321301,
    "event": 321,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-321-3-1-2",
    "creature_id": {
-    "normal": 23842,
-    "veteran": 52110
+    "normal": 23818,
+    "veteran": 52100
    },
-   "name": "Redmoon Deckhand",
+   "name": "Protostar Hammerbot",
    "position": [
-    4861.11,
-    -933.64,
-    -572.38
+    4845.44,
+    -966.3,
+    -1335.44
    ],
    "yaw": 0,
-   "basis": "Redmoon Deckhand: the captors; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23842 and its veteran row 52110 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23818 and its veteran row 52100 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321301,
    "event": 321,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-321-3-2-0",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4887.54,
-    -933.64,
-    -572.12
+    4866.07,
+    -966.3,
+    -1307.6
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321301,
    "event": 321,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
    "id": "cw-321-3-2-1",
    "creature_id": {
-    "normal": 23840,
-    "veteran": 52107
+    "normal": 23823,
+    "veteran": 52101
    },
-   "name": "Redmoon Privateer",
+   "name": "Protostar Saboteur",
    "position": [
-    4874.28,
-    -933.64,
-    -581.06
+    4861.93,
+    -966.3,
+    -1310.4
    ],
    "yaw": 0,
-   "basis": "Redmoon Privateer; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23840 and its veteran row 52107 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "the captors, of the gang of the hideout; event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 1 of the chain. Creature2 23823 and its veteran row 52101 (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "enemy",
    "phase": 321301,
    "event": 321,
    "variant": 3,
-   "faction1": 390,
-   "faction2": 390,
+   "faction1": 233,
+   "faction2": 233,
    "provenance": "guess"
   },
   {
@@ -26924,17 +27355,39 @@
    },
    "name": "Cogs",
    "position": [
-    4876.91,
-    -933.64,
-    -566.59
+    4824.33,
+    -966.29,
+    -1348.97
    ],
    "yaw": 0,
-   "basis": "Cogs, freed (objective 1218); event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 2 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "basis": "Cogs, freed: to be protected on the way out (objective 1217); event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 3 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
    "role": "npc",
-   "phase": 321302,
+   "phase": 321303,
    "event": 321,
    "variant": 3,
    "replaces": 38618,
+   "faction1": 219,
+   "faction2": 219,
+   "provenance": "guess"
+  },
+  {
+   "id": "cw-321-3-4-0",
+   "creature_id": {
+    "normal": 42895
+   },
+   "name": "Cogs",
+   "position": [
+    4834.12,
+    -941.64,
+    -558.5
+   ],
+   "yaw": 0,
+   "basis": "Cogs, outside (objective 1218); event 321 \"Hostage Rescue (Cogs)\", Sub-Basement 101, step 4 of the chain. Creature2 42895 (no veteran row) (derived). The place is the objective's WorldLocation2 anchor or a point on a ring around one (guess)",
+   "role": "npc",
+   "phase": 321304,
+   "event": 321,
+   "variant": 3,
+   "replaces": 42895,
    "faction1": 219,
    "faction2": 219,
    "provenance": "guess"
@@ -34054,6 +34507,7 @@
         1367
        ],
        [
+        1368,
         1369
        ],
        [
@@ -34064,13 +34518,52 @@
        "1": 292101,
        "2": 292102,
        "3": 292103
+      },
+      "escort": {
+       "unit": [
+        39853,
+        52177
+       ],
+       "spline": 11952,
+       "to": [
+        4961.64,
+        -997.84,
+        -1016.4
+       ],
+       "objectives": [
+        1368,
+        1369
+       ],
+       "waves": [
+        {
+         "at": [
+          4947.0,
+          -995.1,
+          -934.0
+         ],
+         "creature_id": {
+          "normal": 40952,
+          "veteran": 52193
+         },
+         "count": 3
+        }
+       ],
+       "foes": [
+        40952,
+        52193,
+        40951,
+        52192,
+        68151,
+        68152
+       ],
+       "gate": 39878
       }
      }
     ],
     "deadline_ms": {},
-    "notes": "Get into the Holding Cells, deactivate the gate controls, fight out past Bad Cop Skarn and talk to First Mate Barugh. (Protect First Mate Barugh, 1368, is not built.)",
+    "notes": "Get into the Holding Cells, deactivate the gate controls, bring First Mate Barugh out alive past Bad Cop Skarn and talk to him.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get into the Holding Cells, deactivate the gate controls, fight out past Bad Cop Skarn and talk to First Mate Barugh. (Protect First Mate Barugh, 1368, is not built.))"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get into the Holding Cells, deactivate the gate controls, bring First Mate Barugh out alive past Bad Cop Skarn and talk to him.)"
    },
    "293": {
     "name": "I, Captain",
@@ -34203,9 +34696,9 @@
      }
     ],
     "deadline_ms": {},
-    "notes": "Attend the conference, survive the ambush, vent the gas and confront the VP.",
+    "notes": "Attend the conference in Sub-Basement 101, survive the ambush, vent the gas and confront the VP.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Attend the conference, survive the ambush, vent the gas and confront the VP.)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Attend the conference in Sub-Basement 101, survive the ambush, vent the gas and confront the VP.)"
    },
    "298": {
     "name": "The Battle of Rocktown",
@@ -34349,7 +34842,13 @@
         1147
        ],
        [
+        1175
+       ],
+       [
         1176
+       ],
+       [
+        1177
        ],
        [
         1178
@@ -34357,7 +34856,66 @@
       ],
       "phases": {
        "1": 308101,
-       "2": 308102
+       "3": 308103,
+       "4": 308104
+      },
+      "escort": {
+       "unit": [
+        42897
+       ],
+       "spline": 11654,
+       "to": [
+        4826.81,
+        -908.05,
+        -1294.75
+       ],
+       "objectives": [
+        1177
+       ],
+       "waves": [
+        {
+         "at": [
+          4683.0,
+          -907.6,
+          -1266.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4720.7,
+          -910.7,
+          -1311.8
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4773.0,
+          -911.2,
+          -1294.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23805,
+        52093,
+        23807,
+        52095
+       ]
       }
      },
      {
@@ -34367,7 +34925,13 @@
         1179
        ],
        [
+        1180
+       ],
+       [
         1181
+       ],
+       [
+        1182
        ],
        [
         1183
@@ -34375,7 +34939,66 @@
       ],
       "phases": {
        "1": 308201,
-       "2": 308202
+       "3": 308203,
+       "4": 308204
+      },
+      "escort": {
+       "unit": [
+        42897
+       ],
+       "spline": 11655,
+       "to": [
+        5052.96,
+        -1024.45,
+        -1172.64
+       ],
+       "objectives": [
+        1182
+       ],
+       "waves": [
+        {
+         "at": [
+          4848.0,
+          -1021.7,
+          -1150.0
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4931.7,
+          -1024.7,
+          -1169.3
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          5019.5,
+          -1024.7,
+          -1171.5
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23842,
+        52110,
+        23840,
+        52107
+       ]
       }
      },
      {
@@ -34385,7 +35008,13 @@
         1184
        ],
        [
+        1185
+       ],
+       [
         1186
+       ],
+       [
+        1187
        ],
        [
         1188
@@ -34393,14 +35022,73 @@
       ],
       "phases": {
        "1": 308301,
-       "2": 308302
+       "3": 308303,
+       "4": 308304
+      },
+      "escort": {
+       "unit": [
+        42897
+       ],
+       "spline": 11656,
+       "to": [
+        5004.08,
+        -957.87,
+        -1303.56
+       ],
+       "objectives": [
+        1187
+       ],
+       "waves": [
+        {
+         "at": [
+          4869.2,
+          -963.4,
+          -1268.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4924.0,
+          -958.5,
+          -1273.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4969.0,
+          -958.3,
+          -1304.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23818,
+        52100,
+        23823,
+        52101
+       ]
       }
      }
     ],
     "deadline_ms": {},
-    "notes": "Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+    "notes": "Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.)"
    },
    "309": {
     "name": "Protect Your Reputation",
@@ -34590,7 +35278,13 @@
         1189
        ],
        [
+        1190
+       ],
+       [
         1191
+       ],
+       [
+        1192
        ],
        [
         1193
@@ -34598,7 +35292,66 @@
       ],
       "phases": {
        "1": 320101,
-       "2": 320102
+       "3": 320103,
+       "4": 320104
+      },
+      "escort": {
+       "unit": [
+        42896
+       ],
+       "spline": 11654,
+       "to": [
+        4826.81,
+        -908.05,
+        -1294.75
+       ],
+       "objectives": [
+        1192
+       ],
+       "waves": [
+        {
+         "at": [
+          4683.0,
+          -907.6,
+          -1266.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4720.7,
+          -910.7,
+          -1311.8
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4773.0,
+          -911.2,
+          -1294.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23805,
+        52093,
+        23807,
+        52095
+       ]
       }
      },
      {
@@ -34608,7 +35361,13 @@
         1194
        ],
        [
+        1195
+       ],
+       [
         1196
+       ],
+       [
+        1197
        ],
        [
         1198
@@ -34616,7 +35375,66 @@
       ],
       "phases": {
        "1": 320201,
-       "2": 320202
+       "3": 320203,
+       "4": 320204
+      },
+      "escort": {
+       "unit": [
+        42896
+       ],
+       "spline": 11655,
+       "to": [
+        5052.96,
+        -1024.45,
+        -1172.64
+       ],
+       "objectives": [
+        1197
+       ],
+       "waves": [
+        {
+         "at": [
+          4848.0,
+          -1021.7,
+          -1150.0
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4931.7,
+          -1024.7,
+          -1169.3
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          5019.5,
+          -1024.7,
+          -1171.5
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23842,
+        52110,
+        23840,
+        52107
+       ]
       }
      },
      {
@@ -34626,7 +35444,13 @@
         1199
        ],
        [
+        1200
+       ],
+       [
         1201
+       ],
+       [
+        1202
        ],
        [
         1203
@@ -34634,14 +35458,73 @@
       ],
       "phases": {
        "1": 320301,
-       "2": 320302
+       "3": 320303,
+       "4": 320304
+      },
+      "escort": {
+       "unit": [
+        42896
+       ],
+       "spline": 11656,
+       "to": [
+        5004.08,
+        -957.87,
+        -1303.56
+       ],
+       "objectives": [
+        1202
+       ],
+       "waves": [
+        {
+         "at": [
+          4869.2,
+          -963.4,
+          -1268.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4924.0,
+          -958.5,
+          -1273.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4969.0,
+          -958.3,
+          -1304.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23818,
+        52100,
+        23823,
+        52101
+       ]
       }
      }
     ],
     "deadline_ms": {},
-    "notes": "Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+    "notes": "Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.)"
    },
    "321": {
     "name": "Hostage Rescue (Cogs)",
@@ -34655,7 +35538,13 @@
         1204
        ],
        [
+        1205
+       ],
+       [
         1206
+       ],
+       [
+        1207
        ],
        [
         1208
@@ -34663,7 +35552,66 @@
       ],
       "phases": {
        "1": 321101,
-       "2": 321102
+       "3": 321103,
+       "4": 321104
+      },
+      "escort": {
+       "unit": [
+        42895
+       ],
+       "spline": 11654,
+       "to": [
+        4826.81,
+        -908.05,
+        -1294.75
+       ],
+       "objectives": [
+        1207
+       ],
+       "waves": [
+        {
+         "at": [
+          4683.0,
+          -907.6,
+          -1266.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4720.7,
+          -910.7,
+          -1311.8
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4773.0,
+          -911.2,
+          -1294.0
+         ],
+         "creature_id": {
+          "normal": 23807,
+          "veteran": 52095
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23805,
+        52093,
+        23807,
+        52095
+       ]
       }
      },
      {
@@ -34673,7 +35621,13 @@
         1209
        ],
        [
+        1210
+       ],
+       [
         1211
+       ],
+       [
+        1212
        ],
        [
         1213
@@ -34681,7 +35635,66 @@
       ],
       "phases": {
        "1": 321201,
-       "2": 321202
+       "3": 321203,
+       "4": 321204
+      },
+      "escort": {
+       "unit": [
+        42895
+       ],
+       "spline": 11655,
+       "to": [
+        5052.96,
+        -1024.45,
+        -1172.64
+       ],
+       "objectives": [
+        1212
+       ],
+       "waves": [
+        {
+         "at": [
+          4848.0,
+          -1021.7,
+          -1150.0
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4931.7,
+          -1024.7,
+          -1169.3
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          5019.5,
+          -1024.7,
+          -1171.5
+         ],
+         "creature_id": {
+          "normal": 23840,
+          "veteran": 52107
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23842,
+        52110,
+        23840,
+        52107
+       ]
       }
      },
      {
@@ -34691,7 +35704,13 @@
         1214
        ],
        [
+        1215
+       ],
+       [
         1216
+       ],
+       [
+        1217
        ],
        [
         1218
@@ -34699,14 +35718,73 @@
       ],
       "phases": {
        "1": 321301,
-       "2": 321302
+       "3": 321303,
+       "4": 321304
+      },
+      "escort": {
+       "unit": [
+        42895
+       ],
+       "spline": 11656,
+       "to": [
+        5004.08,
+        -957.87,
+        -1303.56
+       ],
+       "objectives": [
+        1217
+       ],
+       "waves": [
+        {
+         "at": [
+          4869.2,
+          -963.4,
+          -1268.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4924.0,
+          -958.5,
+          -1273.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 3
+        },
+        {
+         "at": [
+          4969.0,
+          -958.3,
+          -1304.0
+         ],
+         "creature_id": {
+          "normal": 23823,
+          "veteran": 52101
+         },
+         "count": 4
+        }
+       ],
+       "foes": [
+        23818,
+        52100,
+        23823,
+        52101
+       ]
       }
      }
     ],
     "deadline_ms": {},
-    "notes": "Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.",
+    "notes": "Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.",
     "provenance": "guess",
-    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get to a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.)"
+    "basis": "Chain, units and credit: tools/research/crimelords_events.py (Get into a prison (the Meatlocker, the Void's Fury or Sub-Basement 101), find the hostage within the client's 180 s, free and bring out the hostage, and talk outside.)"
    },
    "338": {
     "name": "Data Distribution",

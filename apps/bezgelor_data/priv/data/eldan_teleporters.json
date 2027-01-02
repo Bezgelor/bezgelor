@@ -6454,6 +6454,358 @@
    "to_marker": 32354
   },
   {
+   "basis": "The gang hideout the Meatlocker of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1131, 1147, 1189, 1204 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18197, which stands on a pad of the client's map (prop 2461582, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38961 \"(Teleporter)\". Inside, WorldLocation2 18198 (zone 2556) stands on the same pad (prop 2461581), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4511.27,
+     -876.26,
+     -930.37
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2208
+   },
+   "from_marker": 18197,
+   "id": "crimelords-meatlocker:in",
+   "name": "Crimelords of Whitevale: into the Meatlocker",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-meatlocker:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4826.808,
+     -908.052,
+     -1294.747
+    ],
+    "position": [
+     4826.808,
+     -908.052,
+     -1294.747
+    ],
+    "rotation": [
+     1.8915,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2556
+   },
+   "to_marker": 18198
+  },
+  {
+   "basis": "The gang hideout the Meatlocker of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1131, 1147, 1189, 1204 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18197, which stands on a pad of the client's map (prop 2461582, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38961 \"(Teleporter)\". Inside, WorldLocation2 18198 (zone 2556) stands on the same pad (prop 2461581), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4826.808,
+     -908.052,
+     -1294.747
+    ],
+    "rotation": [
+     1.8915,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2556
+   },
+   "from_marker": 18198,
+   "id": "crimelords-meatlocker:out",
+   "name": "Crimelords of Whitevale: out of the Meatlocker",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-meatlocker:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4511.27,
+     -876.26,
+     -930.37
+    ],
+    "position": [
+     4511.27,
+     -876.26,
+     -930.37
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2208
+   },
+   "to_marker": 18197
+  },
+  {
+   "basis": "The gang hideout the Void's Fury of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1431, 1179, 1194, 1209 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18202, which stands on a pad of the client's map (prop 2461584, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38962 \"(Teleporter)\". Inside, WorldLocation2 18200 (zone 2558) stands on the same pad (prop 2461583), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4412.946,
+     -939.222,
+     -518.642
+    ],
+    "rotation": [
+     -0.6475,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2151
+   },
+   "from_marker": 18202,
+   "id": "crimelords-void:in",
+   "name": "Crimelords of Whitevale: into the Void's Fury",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-void:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5052.96,
+     -1024.45,
+     -1172.642
+    ],
+    "position": [
+     5052.96,
+     -1024.45,
+     -1172.642
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2558
+   },
+   "to_marker": 18200
+  },
+  {
+   "basis": "The gang hideout the Void's Fury of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1431, 1179, 1194, 1209 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18202, which stands on a pad of the client's map (prop 2461584, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38962 \"(Teleporter)\". Inside, WorldLocation2 18200 (zone 2558) stands on the same pad (prop 2461583), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5052.96,
+     -1024.45,
+     -1172.642
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2558
+   },
+   "from_marker": 18200,
+   "id": "crimelords-void:out",
+   "name": "Crimelords of Whitevale: out of the Void's Fury",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-void:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4412.946,
+     -939.222,
+     -518.642
+    ],
+    "position": [
+     4412.946,
+     -939.222,
+     -518.642
+    ],
+    "rotation": [
+     -0.6475,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2151
+   },
+   "to_marker": 18202
+  },
+  {
+   "basis": "The gang hideout Sub-Basement 101 of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1184, 1199, 1214 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18201, which stands on a pad of the client's map (prop 2461578, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38963 \"(Teleporter)\". Inside, WorldLocation2 18199 (zone 2496) stands on the same pad (prop 2461577), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4870.909,
+     -933.639,
+     -570.588
+    ],
+    "rotation": [
+     2.0383,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2157
+   },
+   "from_marker": 18201,
+   "id": "crimelords-basement:in",
+   "name": "Crimelords of Whitevale: into Sub-Basement 101",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-basement:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5004.08,
+     -957.868,
+     -1303.561
+    ],
+    "position": [
+     5004.08,
+     -957.868,
+     -1303.561
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2496
+   },
+   "to_marker": 18199
+  },
+  {
+   "basis": "The gang hideout Sub-Basement 101 of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1184, 1199, 1214 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 18201, which stands on a pad of the client's map (prop 2461578, PRP_Quest_Teleporter_000); the unit of that model is Creature2 38963 \"(Teleporter)\". Inside, WorldLocation2 18199 (zone 2496) stands on the same pad (prop 2461577), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5004.08,
+     -957.868,
+     -1303.561
+    ],
+    "rotation": [
+     1.5708,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2496
+   },
+   "from_marker": 18199,
+   "id": "crimelords-basement:out",
+   "name": "Crimelords of Whitevale: out of Sub-Basement 101",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-basement:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4870.909,
+     -933.639,
+     -570.588
+    ],
+    "position": [
+     4870.909,
+     -933.639,
+     -570.588
+    ],
+    "rotation": [
+     2.0383,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2157
+   },
+   "to_marker": 18201
+  },
+  {
+   "basis": "The gang hideout the Holding Cells of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1133 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 32003, which stands on a pad of the client's map (prop 2461580, PRP_Quest_Teleporter_000); the unit of that model is Creature2 39855 \"(Teleporter)\". Inside, WorldLocation2 32004 (zone 2565) stands on the same pad (prop 2461579), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4566.087,
+     -884.229,
+     -895.174
+    ],
+    "rotation": [
+     2.5305,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2149
+   },
+   "from_marker": 32003,
+   "id": "crimelords-cells:in",
+   "name": "Crimelords of Whitevale: into the Holding Cells",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-cells:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4961.645,
+     -997.836,
+     -1016.404
+    ],
+    "position": [
+     4961.645,
+     -997.836,
+     -1016.404
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2565
+   },
+   "to_marker": 32004
+  },
+  {
+   "basis": "The gang hideout the Holding Cells of the Crimelords of Whitevale (world 1323) is an interior of the same world. Objectives 1133 (\"Get to\" or \"Get inside\", a Turnstile) have WorldLocation2 32003, which stands on a pad of the client's map (prop 2461580, PRP_Quest_Teleporter_000); the unit of that model is Creature2 39855 \"(Teleporter)\". Inside, WorldLocation2 32004 (zone 2565) stands on the same pad (prop 2461579), at the end of the one spline that leads there from the captive's place; its unit is Creature2 45167 \"Teleport Pad - Generic Micro Exit - AdvWhitevale (Teleporter)\" (derived). Neither unit has an activate spell. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     4961.645,
+     -997.836,
+     -1016.404
+    ],
+    "rotation": [
+     3.1416,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2565
+   },
+   "from_marker": 32004,
+   "id": "crimelords-cells:out",
+   "name": "Crimelords of Whitevale: out of the Holding Cells",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "crimelords-cells:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     4566.087,
+     -884.229,
+     -895.174
+    ],
+    "position": [
+     4566.087,
+     -884.229,
+     -895.174
+    ],
+    "rotation": [
+     2.5305,
+     0.0,
+     0.0
+    ],
+    "world_id": 1323,
+    "zone_id": 2149
+   },
+   "to_marker": 32003
+  },
+  {
    "basis": "QuestDirection 845, 847, 848, 849, 850, 851, 852, 853, 854, 861 lists a door (WorldLocation2 41219, zone 2877 The Nursery) after the entries of Nursery Checkpoint; WorldZone 2858 exits at WorldLocation2 41222 (the pad inside); both ends are the map markers (no captured pad unit within 30). A recording of the live game goes through all the pads, both ways (https://www.youtube.com/watch?v=pELeR-F4CAE, 26:32 to 51:24): the entrance hall, the Nursery Checkpoint, the Observation Rooms (30:13), the Transfusion Chamber (37:17), the Genesis Chamber (39:07) and the six chambers one after the other (41:57 to 47:18); which of the six pads leads to which chamber is read from the directions (rule zone_chain). A player arrives on its map marker.",
    "from": {
     "position": [

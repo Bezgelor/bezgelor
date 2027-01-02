@@ -9,6 +9,7 @@ Written into instances/crimelords-of-whitevale.json (`adventure`, `spawns`) and 
 """
 from crimelords_common import *  # noqa: F401,F403
 from crimelords_common import A, off, ring, lerp, ids, nv, N, V, vet_of  # noqa: E402
+from crimelords_hideouts import HIDEOUTS, escort, hostage_escort, inside  # noqa: E402
 
 NULL = A(18018)      # the Null Point / Geargrinder headquarters: the hub
 CLUB = A(32286)      # the Blood Scions Clubhouse
@@ -36,6 +37,9 @@ def U(stage, cid, n, at, r=4.0, role='enemy', note=None, ids_=None, yaw=0.0, rep
 DISTRICT = [off(NULL, 90, 40), off(NULL, -100, 60), off(NULL, 20, -110)]
 
 EVENTS = {}
+# Of the events that happen in a hideout: where an `enter` objective is reached when that is not its own WorldLocation2 ({objective: (place,
+# metres)}), and the escort of each variant (`crimelords_hideouts.escort`).
+AREAS, ESCORTS = {}, {}
 
 
 def ev(eid, name, cat, variants, credit=None, counts=None, enter=None, gang=None, deadline=None, step_of=None, bonus=None, notes='', finish_last=True,
@@ -264,15 +268,18 @@ ev(289, "Galixio's List", 'vengeance',
    credit={1130: interact(40069, 40237, 52185), 1376: kill(40047), 1377: kill(40051), 1378: kill(40052), 1379: kill(40054)}, gang='darkspur',
    deadline={1: 360000}, notes='Talk to Galixio, then kill the four Krogg lieutenants in 360 s.')
 
-MEAT = A(18197)
+# The leaders stand in the room behind the captive's place (WorldLocation2 32140, 30 m wide, which the client's arrow for them names), Tragg
+# at his own marker 35288.
+LEADERS = A(32140)
 ev(290, 'The Meatlocker', 'vengeance',
    [('the Darkspur line, 3', [[1131], [1372]], [
-       U(1, 23801, 1, off(MEAT, 12, 6), 0, 'boss', 'Tragg, the Darkspur boss (objective 1489 confront)'),
-       U(1, 45227, 1, off(MEAT, -8, 8), 0, 'boss', '"Scars" Bragg (PE290)'), U(1, 45228, 1, off(MEAT, 8, -10), 0, 'boss', '"Hot Stuff" Grazati (PE290)'),
-       U(1, 45229, 1, off(MEAT, -14, -4), 0, 'boss', '"Double Tap" Vincenzok (PE290)'), U(1, 45230, 1, off(MEAT, 16, 14), 0, 'boss', '"Bigtime" Zorgg (PE290)'),
-       U(1, 23805, 4, off(MEAT, 0, 18), 10, 'enemy', 'Darkspur Gunman'), U(1, 23807, 3, off(MEAT, 0, -18), 10, 'enemy', 'Darkspur Enforcer')])],
+       U(1, 23801, 1, A(35288), 0, 'boss', 'Tragg, the Darkspur boss (objective 1489 confront)'),
+       U(1, 45227, 1, off(LEADERS, 11, 6), 0, 'boss', '"Scars" Bragg (PE290)'), U(1, 45228, 1, off(LEADERS, 3, 9), 0, 'boss', '"Hot Stuff" Grazati (PE290)'),
+       U(1, 45229, 1, off(LEADERS, -7, 1), 0, 'boss', '"Double Tap" Vincenzok (PE290)'), U(1, 45230, 1, off(LEADERS, 15, -5), 0, 'boss', '"Bigtime" Zorgg (PE290)'),
+       U(1, 23805, 4, [4668.0, -910.5, -1241.0], 3, 'enemy', 'Darkspur Gunman'), U(1, 23807, 3, [4712.0, -909.3, -1314.0], 3, 'enemy', 'Darkspur Enforcer')])],
    credit={1372: kill(23801, 45227, 45228, 45229, 45230), 1489: kill(23801)}, counts={1372: 5}, enter=[1131], gang='darkspur',
    notes='Get inside the Meatlocker, kill the four Darkspur leaders and Tragg.')
+AREAS[290] = {1131: (inside('meatlocker'), 20)}
 
 ev(291, 'Liquid Leverage', 'vengeance',
    [('the Redmoon line, 1', [[1132], [1365], [1425]], [
@@ -282,26 +289,29 @@ ev(291, 'Liquid Leverage', 'vengeance',
    credit={1132: kill(39785), 1365: interact(39793, 52174), 1425: activate(39793, 52174)}, gang='redmoon',
    notes='Steal Mama Barugh\'s Moonshine, talk to First Mate Barugh and blackmail him with it.')
 
-HOLD, BARUGH2 = A(32003), A(32044)
+# The cell at the far end of the Holding Cells (Barugh at WorldLocation2 32017), the way out past the cages, Skarn at the client's arrow 38529.
 ev(292, 'Redmoon Rescue', 'vengeance',
-   [('the Redmoon line, 2', [[1133], [1367], [1369], [1370]], [
-       U(1, 39877, 1, off(HOLD, 14, 0), 0, 'object', 'Gate Controls (objective 1367)'), U(1, 39878, 1, off(HOLD, 10, 0), 0, 'object', 'Prison Gate'),
-       U(1, 40952, 3, off(HOLD, 0, 14), 8, 'enemy', 'Escaped Prisoner'), U(1, 40951, 1, off(HOLD, -6, 14), 4, 'enemy', 'Escaped Prisoner (Lasersaw)'),
-       U(2, 68151, 1, off(HOLD, -12, 0), 0, 'boss', 'Bad Cop Skarn, jailer of the Holding Cells (the escape, objective 1369)'),
-       U(2, 40949, 2, off(HOLD, -8, 8), 4, 'object', 'Police Constable (dead)'),
-       U(3, 39853, 1, BARUGH2, 0, 'npc', 'First Mate Barugh, freed (objectives 1368 protect, 1370 talk)')])],
-   credit={1367: activate(39877), 1369: kill(68151, 68152), 1370: interact(39853, 52177)}, enter=[1133], gang='redmoon',
-   notes='Get into the Holding Cells, deactivate the gate controls, fight out past Bad Cop Skarn and talk to First Mate Barugh. (Protect First Mate Barugh, 1368, is not built.)')
+   [('the Redmoon line, 2', [[1133], [1367], [1368, 1369], [1370]], [
+       U(1, 39877, 1, [4963.0, -992.1, -893.5], 0, 'object', 'Gate Controls (objective 1367)'), U(1, 39878, 1, [4961.0, -992.05, -890.0], 0, 'object', 'Prison Gate, which the controls open'),
+       U(1, 40952, 3, [4947.0, -995.1, -929.0], 2.5, 'enemy', 'Escaped Prisoner'), U(1, 40951, 1, [4938.0, -995.1, -954.0], 0, 'enemy', 'Escaped Prisoner (Lasersaw)'),
+       U(1, 39853, 1, A(32017), 0, 'npc', 'First Mate Barugh in his cell'),
+       U(2, 68151, 1, A(38529), 0, 'boss', 'Bad Cop Skarn, jailer of the Holding Cells, who stands in the way (the escape, objective 1369)'),
+       U(2, 40949, 2, [4954.0, -998.3, -971.0], 1.5, 'object', 'Police Constable (dead)'),
+       U(3, 39853, 1, A(32044), 0, 'npc', 'First Mate Barugh, freed (objective 1370 talk)', replaces=39853)])],
+   credit={1367: activate(39877), 1370: interact(39853, 52177)}, counts={1369: 1}, enter=[1133], gang='redmoon',
+   notes='Get into the Holding Cells, deactivate the gate controls, bring First Mate Barugh out alive past Bad Cop Skarn and talk to him.')
+AREAS[292] = {1133: (inside('cells'), 20)}
+ESCORTS[292] = [escort('cells', 39853, [1368, 1369], [([4947.0, -995.1, -934.0], 40952, 3)], foes=[40952, 40951, 68151], gate=39878)]
 
-VOID = A(18202)
 ev(293, 'I, Captain', 'vengeance',
    [('the Redmoon line, 3', [[1134], [1431], [1371]], [
        U(0, 43478, 1, off(NULL, 40, 30), 0, 'npc', 'First Mate Barugh: meet up (objective 1134)'),
-       U(1, 23832, 1, off(VOID, 8, 0), 0, 'boss', "Captain Onghr on the Void's Fury (objective 1371)"),
-       U(1, 23839, 3, off(VOID, -6, 6), 10, 'enemy', 'Redmoon Pirate'), U(1, 23840, 3, off(VOID, 6, -8), 10, 'enemy', 'Redmoon Privateer'),
-       U(1, 23841, 2, off(VOID, 0, 12), 8, 'enemy', 'Redmoon Scallywag'), U(1, 23842, 3, off(VOID, -12, -6), 10, 'enemy', 'Redmoon Deckhand')])],
+       U(1, 23832, 1, A(32026), 0, 'boss', "Captain Onghr in the cabin of the Void's Fury (objective 1371)"),
+       U(1, 23839, 3, [4931.7, -1024.7, -1169.3], 3, 'enemy', 'Redmoon Pirate'), U(1, 23840, 3, [4848.0, -1021.7, -1150.0], 2.5, 'enemy', 'Redmoon Privateer'),
+       U(1, 23841, 2, [4873.0, -1021.6, -1141.0], 2, 'enemy', 'Redmoon Scallywag'), U(1, 23842, 3, [5011.0, -1024.8, -1172.0], 3, 'enemy', 'Redmoon Deckhand')])],
    credit={1134: interact(43478, 52194), 1371: kill(23832)}, enter=[1431], gang='redmoon',
    notes="Meet First Mate Barugh, board the Void's Fury and kill Captain Onghr.")
+AREAS[293] = {1431: (inside('void'), 20)}
 
 LEDGER = A(31607)
 ev(294, 'Cornering the Market', 'vengeance',
@@ -322,15 +332,16 @@ ev(295, 'The Contractors', 'vengeance',
    counts={1136: 1, 1344: 1, 1346: 1}, gang='protostar',
    notes='Three rooms: find the dead recruits, then kill the assassin who killed them (Wric, Jensen, Alcina). The gates between the rooms are not built.')
 
+# In Sub-Basement 101: the hologram at WorldLocation2 31638, the ambush in the hall (38503), the door release at 37692, the office at 31838.
 ev(296, 'Consumer Conference', 'vengeance',
    [('the Protostar line, 3', [[1137], [1355], [1426], [1356]], [
-       U(0, 39641, 1, off(LEDGER, 18, 0), 0, 'npc', "Protostar Executive hologram: attend the Consumer Conference (objective 1137)"),
-       U(1, 23818, 4, off(LEDGER, 0, 20), 10, 'enemy', 'Protostar Hammerbot: the ambush (objective 1355)'), U(1, 23816, 3, off(LEDGER, 10, 24), 10, 'enemy', 'Protostar Battlebot'),
-       U(1, 23823, 3, off(LEDGER, -10, 24), 10, 'enemy', 'Protostar Saboteur'),
-       U(2, 40801, 1, off(LEDGER, -20, 6), 0, 'object', 'Emergency Door Release: open the door and vent the gas (objective 1426)'),
-       U(3, 23859, 1, off(LEDGER, 0, -22), 0, 'npc', 'VP of Alternative Investments: confront (objective 1356)')])],
+       U(0, 39641, 1, A(31638), 0, 'npc', "Protostar Executive hologram: attend the Consumer Conference (objective 1137)"),
+       U(1, 23818, 4, [4864.0, -966.3, -1309.0], 5, 'enemy', 'Protostar Hammerbot: the ambush (objective 1355)'), U(1, 23816, 3, [4846.0, -966.3, -1333.0], 3, 'enemy', 'Protostar Battlebot'),
+       U(1, 23823, 3, [4835.0, -966.3, -1342.0], 3, 'enemy', 'Protostar Saboteur'),
+       U(2, 40801, 1, A(37692), 0, 'object', 'Emergency Door Release: open the door and vent the gas (objective 1426)'),
+       U(3, 23859, 1, A(31838), 0, 'npc', 'VP of Alternative Investments: confront (objective 1356)')])],
    credit={1137: interact(39641), 1355: kill(23818, 23816, 23823), 1426: activate(40801), 1356: interact(23859)}, counts={1355: 10}, gang='protostar',
-   notes='Attend the conference, survive the ambush, vent the gas and confront the VP.')
+   notes='Attend the conference in Sub-Basement 101, survive the ambush, vent the gas and confront the VP.')
 
 # -- alliances ----------------------------------------------------------------------------------------------------------------------------
 ev(350, 'The Rocktown Rollers', 'alliance',
@@ -373,20 +384,29 @@ ev(340, 'The Salvagers', 'alliance',
 
 # -- interludes and the Null Point ------------------------------------------------------------------------------------------------------------------
 HOST = {308: (38621, 42897, 'Mercenary Krugar'), 320: (38619, 42896, 'Bloody Zena'), 321: (38618, 42895, 'Cogs')}
-LOCS = [('the Meatlocker', A(18197)), ("the Void's Fury", A(18202)), ('Sub-Basement 101', A(18201))]
+LOCS = ['meatlocker', 'void', 'basement']
+# The captors: a floor beside the captive, on the way out (two spots of each hideout).
+CAPTORS = {'meatlocker': ([4609.0, -913.5, -1218.0], [4634.0, -914.4, -1229.0]), 'void': ([4804.0, -1018.7, -1152.0], [4838.0, -1021.7, -1149.0]),
+           'basement': ([4846.0, -966.3, -1333.0], [4864.0, -966.3, -1309.0])}
 # Hostage Rescue is written out per location (objective ids from the tables: get, find, free, protect, talk).
 HRES = {308: [(1147, 1175, 1176, 1177, 1178), (1179, 1180, 1181, 1182, 1183), (1184, 1185, 1186, 1187, 1188)],
         320: [(1189, 1190, 1191, 1192, 1193), (1194, 1195, 1196, 1197, 1198), (1199, 1200, 1201, 1202, 1203)],
         321: [(1204, 1205, 1206, 1207, 1208), (1209, 1210, 1211, 1212, 1213), (1214, 1215, 1216, 1217, 1218)]}
 for eid, (hc, freed, hn) in HOST.items():
     vs = []
-    for (lab, at), (get, find, free, prot, talk) in zip(LOCS, HRES[eid]):
-        vs.append((lab, [[get], [free], [talk]], [U(1, hc, 1, off(at, 6, 4), 0, 'npc', '%s, held captive (objective %d)' % (hn, free)),
-                                                  U(1, 23842, 3, off(at, -8, 6), 8, 'enemy', 'Redmoon Deckhand: the captors'), U(1, 23840, 2, off(at, 10, -6), 8, 'enemy', 'Redmoon Privateer'),
-                                                  U(2, freed, 1, off(at, 6, 4), 0, 'npc', '%s, freed (objective %d)' % (hn, talk), replaces=hc)]))
+    for key, (get, find, free, prot, talk) in zip(LOCS, HRES[eid]):
+        h, (near, far) = HIDEOUTS[key], CAPTORS[key]
+        gang = h['gang']
+        vs.append((h['name'], [[get], [find], [free], [prot], [talk]], [
+            U(1, hc, 1, A(h['captive']), 0, 'npc', '%s, held captive (objective %d)' % (hn, free)),
+            U(1, G_MINION[gang], 3, near, 2.5, 'enemy', 'the captors, of the gang of the hideout'), U(1, G_GRUNT[gang], 2, far, 2.5, 'enemy', 'the captors, of the gang of the hideout'),
+            U(3, freed, 1, A(h['captive']), 0, 'npc', '%s, freed: to be protected on the way out (objective %d)' % (hn, prot), replaces=hc),
+            U(4, freed, 1, A(h['talk']), 0, 'npc', '%s, outside (objective %d)' % (hn, talk), replaces=freed)]))
+        AREAS.setdefault(eid, {}).update({get: (inside(key), 20), find: (A(h['captive']), 12)})
+        ESCORTS.setdefault(eid, []).append(hostage_escort(key, freed, prot, [G_MINION[gang], G_GRUNT[gang]]))
     ev(eid, 'Hostage Rescue (%s)' % hn, 'interlude', vs,
-       credit={**{f[2]: activate(hc) for f in HRES[eid]}, **{f[4]: interact(freed) for f in HRES[eid]}}, enter=[f[0] for f in HRES[eid]],
-       notes='Get to a prison (the Meatlocker, the Void\'s Fury or Sub-Basement 101), free the hostage and talk to him. Finding him (timed) and the escort out are not built.')
+       credit={**{f[2]: activate(hc) for f in HRES[eid]}, **{f[4]: interact(freed) for f in HRES[eid]}}, enter=[o for f in HRES[eid] for o in f[:2]],
+       notes='Get into a prison (the Meatlocker, the Void\'s Fury or Sub-Basement 101), find the hostage within the client\'s 180 s, free and bring out the hostage, and talk outside.')
 
 ev(309, 'Protect Your Reputation', 'interlude',
    [('the street', [[1174]], [U(0, 38583, 2, A(30744), 8, 'enemy', 'Thermock Hater (objective 1174: 6 in 210 s)'), U(0, 38584, 2, off(A(30744), 6, 6), 8, 'enemy', ''),

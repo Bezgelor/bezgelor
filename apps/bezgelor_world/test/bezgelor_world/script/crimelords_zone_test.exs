@@ -9,6 +9,8 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest.Driver do
   def on_signal(:advance, {event, objective, amount}, _ctx), do: [{:public_event, :advance, event, objective, amount}]
   def on_signal(:hurt, {amount, source}, _ctx), do: [{:hurt, :players, amount, source}]
   def on_signal(:kill_player, guid, _ctx), do: [{:hurt, guid, 200_000_000, nil}]
+  def on_signal(:carry, {creature_id, to}, _ctx), do: [{:move_to, {:creature_id, creature_id}, to, 100_000.0}]
+  def on_signal(:kill_unit, creature_id, _ctx), do: [{:kill, {:creature_id, creature_id}}]
   def on_signal(_name, _data, _ctx), do: :ok
 end
 
@@ -23,7 +25,7 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
   alias BezgelorWorld.Script.{Encounter, Registry}
   alias BezgelorWorld.Script.CrimelordsZoneTest.Driver
   alias BezgelorWorld.Scripts.CrimelordsOfWhitevale, as: Adventure
-  alias BezgelorWorld.Scripts.CrimelordsOfWhitevale.{Event, Flow}
+  alias BezgelorWorld.Scripts.CrimelordsOfWhitevale.{Escort, Event, Flow}
 
   @sturdy 100_000_000
   @event_ids [109, 111, 112, 113, 114, 146, 151, 281, 282, 283, 284, 285, 286, 288, 289, 290, 291, 292, 293, 294, 295, 296, 298, 299, 300, 301, 302, 308, 309, 310,
@@ -306,7 +308,7 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
   defp adventure_zone(difficulty \\ 0, extra \\ []) do
     zone =
       start_zone(
-        scripts: [{:map, :all, Driver, nil}, {:map, :all, Adventure, nil}, {:public_event, @event_ids, Event, nil}] ++ extra,
+        scripts: [{:map, :all, Driver, nil}, {:map, :all, Adventure, nil}, {:public_event, @event_ids, Event, nil}, {:public_event, [292, 308, 320, 321], Escort, nil}] ++ extra,
         instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}
       )
 
@@ -443,60 +445,133 @@ defmodule BezgelorWorld.Script.CrimelordsZoneTest do
     end
   end
 
-  describe "Hostage Rescue" do
-    # The hostage held captive and the same person freed are two Creature2 rows at one place: the captive has to go when
-    # the freed one comes, or two of them stand in each other.
-    @everywhere 100_000.0
-    @hostages [
-      {308, 38_621, 42_897, [{1147, 1176, 1178}, {1179, 1181, 1183}, {1184, 1186, 1188}]},
-      {320, 38_619, 42_896, [{1189, 1191, 1193}, {1194, 1196, 1198}, {1199, 1201, 1203}]},
-      {321, 38_618, 42_895, [{1204, 1206, 1208}, {1209, 1211, 1213}, {1214, 1216, 1218}]}
-    ]
+  # -- the hideouts -------------------------------------------------------------------------------------------
 
-    for {event, captive, freed, prisons} <- @hostages do
-      test "event #{event}: the freed hostage takes the captive's place" do
-        {event, captive, freed, prisons} = unquote(Macro.escape({event, captive, freed, prisons}))
+  @everywhere 100_000.0
+  @middle {4500.0, -900.0, -600.0}
+
+  defp standing(zone, id), do: creatures_of(zone, id, @middle, @everywhere)
+  defp place(zone, id), do: hd(standing(zone, id)).entity.position
+  defp apart({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
+  defp at([x, y, z]), do: {x, y, z}
+
+  # Starts the event and gives the variant the map script chose.
+  defp played(zone, event) do
+    signal(zone, "event_#{event}")
+    variants = adv()["events"][to_string(event)]["variants"]
+    active = fn -> Enum.find(variants, &(status_of(zone, event, hd(hd(&1["chain"]))) == :active)) end
+    step_until(zone, active, "event #{event} begins")
+    active.()
+  end
+
+  # The steps up to the walk, and the player beside the one who walks.
+  defp set_off(zone, player, event, unit) do
+    variant = played(zone, event)
+    steps = Enum.take_while(variant["chain"], &(hd(&1) != hd(variant["escort"]["objectives"])))
+    for step <- steps, o <- step, do: done(zone, event, o)
+    step_until(zone, fn -> standing(zone, unit) != [] end, "#{unit} is there")
+    Instance.player_moved(zone, player, place(zone, unit), nil)
+    variant
+  end
+
+  defp done(zone, event, objective) do
+    step_until(zone, fn -> status_of(zone, event, objective) == :active end, "#{objective} opens")
+    advance(zone, event, objective, 1)
+    step_until(zone, fn -> status_of(zone, event, objective) == :succeeded end, "#{objective} is done")
+  end
+
+  describe "Hostage Rescue" do
+    # The hostage held captive, the same person on the way out and outside: one of them at a time.
+    for {event, captive, freed} <- [{308, 38_621, 42_897}, {320, 38_619, 42_896}, {321, 38_618, 42_895}] do
+      test "event #{event}: get in, find, free, bring out and talk outside; the person is there once" do
+        {event, captive, freed} = unquote(Macro.escape({event, captive, freed}))
         zone = adventure_zone()
         player = join(zone, position: {4650.0, -934.0, -230.0})
-        signal(zone, "event_#{event}")
+        [[get_in], [find], [free], [protect], [talk]] = (variant = played(zone, event))["chain"]
 
-        active = fn ->
-          Enum.find(prisons, fn {get_there, _, _} ->
-            status_of(zone, event, get_there) == :active
-          end)
-        end
+        done(zone, event, get_in)
+        step_until(zone, fn -> length(standing(zone, captive)) == 1 end, "the captive is in the cell")
+        assert standing(zone, freed) == []
+        assert status_of(zone, event, free) != :active
 
-        step_until(zone, active, "a prison is chosen")
-        {get_there, free, talk} = active.()
-
-        standing = fn id ->
-          length(creatures_of(zone, id, {4500.0, -900.0, -600.0}, @everywhere))
-        end
-
-        advance(zone, event, get_there, 1)
+        # Whoever reaches the cell has found the captive.
+        Instance.player_moved(zone, player, place(zone, captive), nil)
+        step_until(zone, fn -> status_of(zone, event, find) == :succeeded end, "the captive is found")
         step_until(zone, fn -> status_of(zone, event, free) == :active end, "free the hostage")
 
-        assert eventually(fn -> standing.(captive) == 1 end, 3_000),
-               "the captive is in the prison"
-
-        assert standing.(freed) == 0
-
         # The player frees them by using the captive, who goes while the use is still being counted.
-        [%{entity: held}] = creatures_of(zone, captive, {4500.0, -900.0, -600.0}, @everywhere)
-        Instance.player_moved(zone, player, held.position, nil)
+        [%{entity: held}] = standing(zone, captive)
         Instance.activate_unit(zone, player, held.guid, :cast, 1)
         # (the use is a 4 s cast)
-        talk? = fn -> status_of(zone, event, talk) == :active end
-        step_until(zone, talk?, "talk to the hostage", 12_000)
+        step_until(zone, fn -> status_of(zone, event, protect) == :active end, "protect the hostage", 12_000)
+        step_until(zone, fn -> length(standing(zone, freed)) == 1 end, "the freed hostage is there")
+        step_until(zone, fn -> standing(zone, captive) == [] end, "the captive still stands where the freed one is")
 
-        assert eventually(fn -> standing.(freed) == 1 end, 3_000),
-               "the freed hostage is there to talk to"
+        # The pad: the walk is done, and the hostage stands outside to talk to.
+        signal(zone, :carry, {freed, at(variant["escort"]["to"])})
+        step_until(zone, fn -> status_of(zone, event, protect) == :succeeded end, "the hostage is out")
+        step_until(zone, fn -> status_of(zone, event, talk) == :active end, "talk to the hostage")
 
-        assert eventually(fn -> standing.(captive) == 0 end, 3_000),
-               "the captive still stands where the freed one is"
-
+        step_until(zone, fn -> match?([_], standing(zone, freed)) and elem(place(zone, freed), 1) > -950.0 end, "one freed hostage, outside")
         assert script_errors(zone) == []
       end
+    end
+
+    test "the freed hostage walks while a player is beside them, and stands while nobody is" do
+      zone = adventure_zone()
+      player = join(zone, position: {4650.0, -934.0, -230.0})
+      variant = set_off(zone, player, 308, 42_897)
+      for id <- variant["escort"]["foes"], do: signal(zone, :kill_unit, id)
+      from = place(zone, 42_897)
+      step_until(zone, fn -> apart(place(zone, 42_897), from) > 4.0 end, "the hostage walks")
+
+      Instance.player_moved(zone, player, {4650.0, -934.0, -230.0}, nil)
+      Process.sleep(1_200)
+      stands = place(zone, 42_897)
+      Process.sleep(1_200)
+      assert apart(place(zone, 42_897), stands) < 0.5, "the hostage walks on alone"
+
+      Instance.player_moved(zone, player, stands, nil)
+      step_until(zone, fn -> apart(place(zone, 42_897), stands) > 4.0 end, "the hostage goes on")
+      assert script_errors(zone) == []
+    end
+
+    test "a hostage who dies on the way loses the event" do
+      zone = adventure_zone()
+      player = join(zone, position: {4650.0, -934.0, -230.0})
+      set_off(zone, player, 320, 42_896)
+      signal(zone, :kill_unit, 42_896)
+      step_until(zone, fn -> public_events(zone)[320] == nil or public_events(zone)[320][:status] in [:failure, :failed] end, "the event is lost")
+    end
+  end
+
+  describe "Redmoon Rescue" do
+    test "the controls open the cell; Skarn holds Barugh up; the pad ends the escape" do
+      zone = adventure_zone()
+      player = join(zone, position: {4650.0, -934.0, -230.0})
+      variant = played(zone, 292)
+      done(zone, 292, 1133)
+      step_until(zone, fn -> standing(zone, 39_878) != [] and standing(zone, 39_853) != [] end, "Barugh is behind the gate")
+      done(zone, 292, 1367)
+      step_until(zone, fn -> standing(zone, 39_878) == [] end, "the gate is open")
+      step_until(zone, fn -> status_of(zone, 292, 1368) == :active and status_of(zone, 292, 1369) == :active end, "protect and escape")
+
+      # Beside Skarn nobody gets on, and his death alone does not end the escape.
+      for id <- [40_952, 40_951], do: signal(zone, :kill_unit, id)
+      step_until(zone, fn -> standing(zone, 68_151) != [] end, "Skarn is there")
+      {x, y, z} = place(zone, 68_151)
+      signal(zone, :carry, {39_853, {x, y, z - 10.0}})
+      Instance.player_moved(zone, player, {x, y, z - 12.0}, nil)
+      Process.sleep(1_500)
+      assert apart(place(zone, 39_853), {x, y, z - 10.0}) < 2.0, "Barugh walks past Skarn"
+      signal(zone, :kill_unit, 68_151)
+      Process.sleep(200)
+      assert status_of(zone, 292, 1369) == :active
+
+      signal(zone, :carry, {39_853, at(variant["escort"]["to"])})
+      step_until(zone, fn -> status_of(zone, 292, 1369) == :succeeded and status_of(zone, 292, 1370) == :active end, "the escape")
+      step_until(zone, fn -> match?([_], standing(zone, 39_853)) and elem(place(zone, 39_853), 1) > -900.0 end, "Barugh stands outside")
+      assert script_errors(zone) == []
     end
   end
 
