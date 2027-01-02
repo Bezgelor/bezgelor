@@ -134,13 +134,30 @@ defmodule BezgelorWorld.Zone.Mobility do
   """
   @spec regen_blocked(map()) :: [non_neg_integer()]
   def regen_blocked(info) do
-    for %{modifier: %{property: property, percentage: p, flat: f, per_level: l}} <-
-          info |> Map.get(:auras, %{}) |> Map.values(),
-        p == 0.0 and f == 0.0 and l == 0.0,
+    for property <- valueless_properties(info),
         vital = regen_vital(property),
         vital != nil,
         uniq: true,
         do: vital
+  end
+
+  # HealthRegenMultiplier.
+  @health_regen 8
+
+  @doc """
+  Does an aura stop the health the player regains out of combat: a UnitPropertyModifier on HealthRegenMultiplier (8)
+  with no value? It is the only row of "Regeneration to Zero" (60876). To the Pain's drain (41137) has one, and the
+  debuffs and poisons of the hazards (40192, 40375, 50276).
+  """
+  @spec health_regen_stopped?(map()) :: boolean()
+  def health_regen_stopped?(info), do: @health_regen in valueless_properties(info)
+
+  # The properties of the player's UnitPropertyModifier auras that have no value at all.
+  defp valueless_properties(info) do
+    for %{modifier: %{property: property, percentage: p, flat: f, per_level: l}} <-
+          info |> Map.get(:auras, %{}) |> Map.values(),
+        p == 0.0 and f == 0.0 and l == 0.0,
+        do: property
   end
 
   defp regen_vital(property) do
