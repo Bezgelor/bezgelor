@@ -242,14 +242,34 @@ Within each area the most gameplay-relevant entries come first.
   (SpellAlreadyCasting 0x0D to the client's object for the press; a
   continuous-casting resend without one is ignored) and the cast goes on:
   a double-tap never cancels or repeats the cast. The check comes before the
-  global cooldown queue. Not for RapidTap, ChargeRelease and PressHold, whose
+  global cooldown queue. Not for RapidTap (next entry), ChargeRelease and PressHold, whose
   presses belong to the cast. Basis: the client's own check (WildStar64.exe
   0x1403afb10) refuses a press with SpellAlreadyCasting while the current
   cast has more time left than its queue window, and queues it within the
-  window; the window's length is not read yet, so the server treats it as 0.
+  window (500 ms by default, player.abilityQueueMax); the server does not
+  queue such a press, as if the window were 0 here.
   NF starts a second cast. Where: `spell/caster.ex` `check_not_casting/5`,
   `spell/cast_method.ex` `repress_belongs_to_cast?/1`. Status: designed
-  (client check read; window unread).
+  (client check read).
+- **The next tap of a RapidTap ability (castMethod 6) waits until the shot before it has been cast** (2027-01-01). A
+  tap in the last 500 ms of the cast bar is kept and goes off as the bar ends; an earlier one is refused with
+  SpellAlreadyCasting, or dropped without a word when it came as ClientCastSpellContinuous. A held key's repeats are
+  kept the same way. Before, a tap went by the global cooldown alone, so True Shot's second shot (cast 1000 ms) began
+  1000 ms into the first (cast 2000 ms, global cooldown 1000) and both landed together. Basis (reference): the
+  client's cast check (0x1403afb10), which a tap passes through as any press does (0x1403be120), makes no exception
+  for the method; a shot with a cast time is the client's current cast, also when the server started it (0x1407a1820).
+  The 500 ms are the client's queue length (vtable slot 0x78 of its spell manager, 0x1405653e0: cvar
+  player.abilityQueueMax, default 500). Retail combat logs of August 2016 and later agree: 9 volleys of True Shot in 4
+  reports land 1.00, 0.51 and 0.25 s apart (the rows' casts are 1000, 500 and 250 ms), 57 surged ones in 15 reports 0.66,
+  0.34 and 0.26 s (650, 333 and 250 ms; all medians). A volley here is one player's hits in one fight, each at most
+  1.6 s after the one before, at three or more different times; a fight logged or uploaded twice counts once. Unsurged
+  are those with first gaps within 130 ms of 1000 and 500 ms, surged those within 90 ms of 660 and 340 ms, and 9 others
+  fit neither. True Shot, surged or not, is the only class ability whose bar outlasts its global cooldown; for the others
+  nothing changes. **Our choice** (guess): with the hold option on, a tap too early to be kept is dropped without a
+  message (whether retail kept it is unknown); a tap that waits is dropped when the cast before it is interrupted or
+  cancelled, as both casts stopped before; and the 500 ms hold whatever the player's own setting is, which no packet
+  tells. Where: `spell/caster.ex` `check_own_bar/4`, `drop_next_taps/2`. Status: derived (the rule), designed (the last
+  three).
 - **A second press of a spell with a cooldown of its own is refused while the first has still to execute** (CastResult
   SpellCooldown). The cooldown starts with the execution, so two presses that reach the zone together were two casts
   of a spell that no global cooldown holds back (the rocket of 6181, Spell4 32565). Not for a spell with charges or
