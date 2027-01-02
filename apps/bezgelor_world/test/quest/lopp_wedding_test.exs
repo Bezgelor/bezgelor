@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Quest.LoppWeddingTest do
       guid = guest(zone, first, [1, 0, 0])
       lay_relic(zone, guid)
       assert_action(zone, {:cinematic, ^guid, Scene}, @patience)
-      {:ok, _} = Instance.quest_command(zone, guid, {:abandon, @quest})
+      Instance.quest_abandon(zone, guid, @quest)
       assert eventually(fn -> watching(zone) == MapSet.new() end, @patience)
 
       guid = guest(zone, second, [1, 0, 0])
