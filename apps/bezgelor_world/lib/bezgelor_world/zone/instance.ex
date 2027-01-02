@@ -118,7 +118,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.Arrival
   alias BezgelorWorld.Quest.{LiveEventGivers, PrimalLifeEnergy, QuestLog, Relations}
   alias BezgelorWorld.Zone.PathHooks
-  alias BezgelorWorld.Zone.{EventFoes, KillClusters, QuestFoes}
+  alias BezgelorWorld.Zone.{EventFoes, EventTargets, KillClusters, QuestFoes}
   alias BezgelorWorld.Progress.{ReputationCache, ReputationOverrides}
   alias BezgelorWorld.Zone.DuelHooks
   alias BezgelorWorld.Zone.TradeHooks
@@ -1953,6 +1953,13 @@ defmodule BezgelorWorld.Zone.Instance do
     :exit, _ -> MapSet.new()
   end
 
+  @doc """
+  The view of player `guid` has sent their client the units `guids`: the zone tells it which of them are the targets of a
+  public event's open objectives (`Zone.EventTargets.shown/3`).
+  """
+  @spec units_shown(pid() | {non_neg_integer(), instance_id()}, non_neg_integer(), [non_neg_integer()]) :: :ok
+  def units_shown(zone, guid, guids), do: GenServer.cast(view_target(zone), {:units_shown, guid, guids})
+
   defp view_target(pid) when is_pid(pid), do: pid
   defp view_target({zone_id, instance_id}), do: via_tuple(zone_id, instance_id)
 
@@ -2788,6 +2795,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:player_grounded, guid}, state),
     do: {:noreply, state |> BezgelorWorld.Zone.Platforms.platform_changed(guid, 0, now()) |> BezgelorWorld.Zone.FallDamage.grounded(guid)}
+
+  def handle_cast({:units_shown, guid, guids}, state) do
+    EventTargets.shown(state, guid, guids)
+    {:noreply, state}
+  end
 
   def handle_cast({:player_moved, guid, position, rotation}, state) do
     ghost = get_in(state.player_info, [guid, :ghost])
@@ -7885,8 +7897,10 @@ defmodule BezgelorWorld.Zone.Instance do
           unless Creatures.kept_from_afar?(unit, at, position) or rides?(info, guid), do: take_unit(guid, connection)
         else
           if Creatures.seen_from_afar?(unit, at, position) and not unseen?(info, guid) and
-               BezgelorProtocol.CreatureView.shown_to?(unit, player),
-             do: show_unit(unit, connection)
+               BezgelorProtocol.CreatureView.shown_to?(unit, player) do
+            show_unit(unit, connection)
+            EventTargets.shown(state, player, [guid])
+          end
         end
       end
     end
@@ -7952,6 +7966,8 @@ defmodule BezgelorWorld.Zone.Instance do
         Enum.each(packets, fn {opcode, data} ->
           Connection.send_packet(connection, opcode, data)
         end)
+
+        EventTargets.shown(state, player_guid, [guid])
       end
     end
 
@@ -16843,6 +16859,9 @@ defmodule BezgelorWorld.Zone.Instance do
         for {:challenge, _} = c <- ActivityHooks.crediting(state, guid, kind, creature_id), do: c
 
       fresh = Enum.uniq(before ++ started) -- (counted ++ each_use)
+
+      EventTargets.used(state, guid, unit_id, fresh)
+      EventTargets.used(state, :group, unit_id, once)
 
       state
       |> record_event_unit(guid, fresh, key, period)

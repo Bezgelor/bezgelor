@@ -788,7 +788,8 @@ defmodule BezgelorProtocol.Packets.World.ServerPublicEventUnitAdd do
   ServerPublicEventUnitAdd (0x08BB): a unit's event memberships. `UnitId u32
   (missing from NF), count u32 + (ObjectId u32, Operation 3)` where the
   operation is PublicEventOperationType (0 AddToEvent: ObjectId is the event,
-  2 AddToObjective: ObjectId is the objective).
+  2 AddToObjective: ObjectId is the objective). The client reads only these two here (0x1403edc6b), and drops the
+  message when it does not have the unit.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
@@ -814,7 +815,8 @@ end
 defmodule BezgelorProtocol.Packets.World.ServerPublicEventUnitUpdate do
   @moduledoc """
   ServerPublicEventUnitUpdate (0x08BC): one membership change of a unit.
-  `UnitId u32, ObjectId u32, Operation 3` (PublicEventOperationType).
+  `UnitId u32, ObjectId u32, Operation 3` (PublicEventOperationType: 0 and 2 as in ServerPublicEventUnitAdd, 1 and 3
+  take the unit out of the event or the objective again, 0x1403edd03).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

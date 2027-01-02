@@ -79,6 +79,9 @@ defmodule BezgelorWorld.Scripts.PowerByProxy do
   @doc "Count objective `id` of the event."
   def advance(id, n \\ 1), do: {:public_event, :advance, @event, id, n}
 
+  @doc "Unit `guid` has done its part for objective `id` and stays standing."
+  def spent(id, guid), do: {:public_event, :spent, @event, {id, guid}}
+
   @doc "Drusera's line `text_id`, after `ms`."
   def line(text_id, ms), do: {:timer, {:line, text_id}, ms}
 

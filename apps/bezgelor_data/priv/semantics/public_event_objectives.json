@@ -338,13 +338,25 @@
      "next_experiment": ""
     },
     "0x1000": {
-     "name": "Unknown1000",
-     "meaning": "Unknown; mostly Exterminate, Script and ActivateTargetGroup objectives of SubEvents. Set on 376 of 3703 rows.",
-     "status": "unknown",
+     "name": "PublicEventTarget",
+     "meaning": "The client marks the objective's units on the minimap and the zone map while the objective is active: those of its reward pane TargetGroup and those the server says belong to it. Set on 376 of 3703 rows.",
+     "status": "established",
      "hypotheses": [],
-     "evidence": [],
-     "consumers": [],
-     "tests": [],
+     "evidence": [
+      {
+       "kind": "client-decompile",
+       "source": "WildStar64.exe 1.7.8.16042, the walk over the active events' objectives for one unit",
+       "note": "sets the unit's activation entry 98 (PublicEventTarget) when the objective is active, the row's flag 0x1000 is set and the unit is a member of the objective (ServerPublicEventUnitAdd 0x08BB) or of its targetGroupIdRewardPane; Unit:GetMiniMapMarkers lists it",
+       "address": "0x1405f5860"
+      }
+     ],
+     "consumers": [
+      "BezgelorWorld.PublicEvent.open_targets/1",
+      "BezgelorWorld.Zone.EventTargets"
+     ],
+     "tests": [
+      "apps/bezgelor_world/test/bezgelor_world/public_event/event_targets_test.exs"
+     ],
      "special_cases": [],
      "next_experiment": ""
     },

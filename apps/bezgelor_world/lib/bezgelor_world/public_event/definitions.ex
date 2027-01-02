@@ -69,6 +69,10 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
       An objective the client flags initial that is listed here does not open with the event either.
+    * `targets` - `%{objective_id => [creature ids]}`: the creatures whose units an objective asks for where neither the
+      client's row nor the event's units say so (a Script objective, type 5: Power by Proxy's seed pods, 2226). The
+      client marks the units of an open objective with its flag 0x1000 on the maps (`Zone.EventTargets`), and the script says
+      when one that stays standing is done (`{:public_event, :spent, event_id, {objective_id, guid}}`).
     * `script_counts` - objectives only a script counts (`{:public_event, :advance, ...}`): what a member does with
       the units of their target group adds nothing by itself. For a unit whose use only opens a choice, and the
       choice is what counts (Guardians of the Grove's Seeds of Hope, 2582: a seed is planted when its form is chosen).
@@ -388,6 +392,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       no_complete: e["no_complete"] || [],
       script_activates: e["script_activates"] || [],
       script_counts: e["script_counts"] || [],
+      targets: int_map(e["targets"], & &1),
       scope: Map.get(%{"instance" => :instance, "zone" => :zone, "script" => :script}, e["scope"], :area),
       medal: Map.get(%{"bonus" => :bonus, "points" => :points, "took_part" => :took_part}, e["medal"], :contribution),
       bonus: e["bonus"] || [],

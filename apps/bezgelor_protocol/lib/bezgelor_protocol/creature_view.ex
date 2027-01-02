@@ -86,6 +86,7 @@ defmodule BezgelorProtocol.CreatureView do
     packets = Enum.flat_map(creatures, &packets_for/1)
     guids = MapSet.new(creatures, & &1.entity.guid)
     Enum.each(guids, &CreatureViewers.add(&1, self()))
+    units_shown(zone, session_data[:entity_guid], MapSet.to_list(guids))
 
     Logger.info("Zone entry: #{MapSet.size(guids)} creatures in view")
 
@@ -674,6 +675,8 @@ defmodule BezgelorProtocol.CreatureView do
       Connection.send_packet(self(), opcode, data)
     end)
 
+    units_shown(zone(session_data, world_id), session_data[:entity_guid], Enum.map(entering, &elem(&1, 0)))
+
     Enum.each(leaving, fn guid ->
       CreatureViewers.remove(guid, self())
 
@@ -697,6 +700,12 @@ defmodule BezgelorProtocol.CreatureView do
     |> Map.put(:last_view_sync, {position, now()})
     |> after_portion(full?, taken(leaving, hidden, in_world?, waiting))
   end
+
+  # What the zone has to say about these units beyond their creates (the targets of a public event's objective) comes
+  # back to this connection, and so after the creates.
+  defp units_shown(_zone, nil, _guids), do: :ok
+  defp units_shown(_zone, _guid, []), do: :ok
+  defp units_shown(zone, guid, guids), do: CreatureManager.units_shown(zone, guid, guids)
 
   # The messages that wait here, copied once for each answer that needs a look at them.
   defp waiting_messages do
