@@ -8221,7 +8221,7 @@
   "53757": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":505974}},
   "53814": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":507404}},
   "53817": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":507410}},
-  "53820": {"instance":"infestation","encounter":{"text_id":655337},"name":{"text_id":655337},"guesses":[{"what":"the fight as a whole","basis":"the rotation is ours (guess, tools/research/shiphand_kits.py)."},{"what":{"text_id":330192},"basis":"the order and the timing are ours (guess)"},{"what":{"text_id":586138},"basis":"the order and the timing are ours (guess)"},{"what":{"text_id":586139},"basis":"the order and the timing are ours (guess)"}],"placed":[5,6]},
+  "53820": {"instance":"infestation","encounter":{"text_id":655337},"name":{"text_id":655337},"guesses":[{"what":"the fight as a whole","basis":"the rotation is ours (guess, tools/research/shiphand_kits.py)."},{"what":{"text_id":330192},"basis":"the order and the timing are ours (guess)"},{"what":{"text_id":586138},"basis":"the order and the timing are ours (guess)"},{"what":{"text_id":586139},"basis":"the order and the timing are ours (guess)"}]},
   "53824": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":507464}},
   "53827": {"guesses":[{"what":"drops"}]},
   "53835": {"quest_spawn":true,"guesses":[],"placed":[1,1],"name":{"text_id":507591}},
