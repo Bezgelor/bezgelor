@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Spell.FoodBuffTest do
   @moduledoc """
-  Crafted food (Spell.FoodBuffs): eating is a channel that restores health and focus each
+  Food and drink (Spell.FoodBuffs): eating is a channel that restores health and focus each
   pulse; the buff the food's tooltip promises after eating is linked by no client table and is
   cast on the eater when the channel's last pulse executes. Item 18489 casts Spell4 82357
   (ItemSpecial 4941): a 6 s channel pulsing every second after 1 s, each pulse proxying 82351;
@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Spell.FoodBuffTest do
   """
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorWorld.Spell.{Caster, FoodBuffs, PlayerProperties}
 
   @food_spell 82357
@@ -97,6 +98,29 @@ defmodule BezgelorWorld.Spell.FoodBuffTest do
              uniq: true,
              do: guid
            ) == [player().guid]
+  end
+
+  # A vendor's drink: its tooltip promises "Movement Speed will increase by 5% for 30 minutes", and only the names of
+  # the two spells pair them. Item 31810 casts 53917; 53916 adds 0.05 to the movement speed.
+  test "a vendor's drink gives its buff the same way" do
+    assert Store.get_item_special(31_810).spell4IdOnActivate == 53_917
+
+    {_caster, timed} = run(%{spell4_id: 53_917, tier: 1}, 60_000)
+
+    assert [{6_000, aura}] =
+             for(
+               {t, {:apply_aura, _guid, %{spell4_id: 53_916} = aura}} <- timed,
+               uniq: true,
+               do: {t, aura}
+             )
+
+    assert %{property: 100, flat: flat} = aura.modifier
+    assert_in_delta flat, 0.05, 0.0001
+  end
+
+  test "a drink whose tooltip promises nothing gives no buff" do
+    # Greko's Black Label promises no buff in its tooltip.
+    assert FoodBuffs.buff(59_856) == nil
   end
 
   test "a meal stopped before its last pulse gives no buff" do

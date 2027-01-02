@@ -4752,7 +4752,12 @@ Within each area the most gameplay-relevant entries come first.
   tooltip (Spell4 34816, two UnitPropertyModifier rows of 1,800,000 ms), but
   no client table links the two. The link is derived from the tooltip by
   `tools/food_buffs.py` (the rule is in its docstring: 16 channel spells, cast
-  by 267 items) into `apps/bezgelor_data/priv/data/designed_food_buffs.json`. The buff
+  by 267 items) into `apps/bezgelor_data/priv/data/designed_food_buffs.json`. Food and
+  drink of the vendors promise theirs in words ("After drinking for 6s you will become
+  Energized and your Movement Speed will increase by 5% for 30 minutes."); there the
+  client's names of the two spells make the pair (59 spells, 68 items: Gladedancer Brew
+  53917 and "Energized!- Gladedancer Brew" 53916). The four Star-Comm drinks are left
+  out: what comes after their buff (the crash) is not built. The buff
   is cast on the eater when the channel's last pulse executes; a meal stopped
   earlier (cancelled, or interrupted where the spell is Stationary) gives none.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
