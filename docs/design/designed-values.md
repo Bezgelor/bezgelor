@@ -2149,7 +2149,7 @@ Within each area the most gameplay-relevant entries come first.
   caster); 9, 10 to the primary target (the caster) or pulled to the caster
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
-  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 rows of
+  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355), a Sandstorm's (63813) and the kind 12 rows of
   Snow Blast (83902) and E.D.P. Attack (Player) (36374, "Units used in a set order"); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
@@ -5303,7 +5303,7 @@ Within each area the most gameplay-relevant entries come first.
   cast (reports 551, 1058, 1448). A designed list gives each one its
   spell, its reach (ground distance plus the player's hit radius, at most 3 m up
   or down) and the least time between casts. The spell is the unit's recorded
-  ability, but for the Strainpod's, the Strain Mine's, the Land Mine's, the Sunderstone mine's, the Wilderrun Trap's and the Soulrot Canister's; the client tables do not say when a unit casts it.
+  ability, but for the Strainpod's, the Strain Mine's, the Land Mine's, the Sunderstone mine's, the Wilderrun Trap's, the Soulrot Canister's and the Sandstorm's; the client tables do not say when a unit casts it.
 
   | Hazard (Creature2) | Spell4 | Reach | Every |
   |---|---|---|---|
@@ -5323,6 +5323,7 @@ Within each area the most gameplay-relevant entries come first.
   | Sunderstone Proximity Mine (23151) | 34072 (picture only), then 29856 | 0.5 m | 10 s |
   | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 34072 (picture only), then 38258 at itself | 0.5 m | 10 s |
   | Soulrot Canister, Kel Ulgar (38434) | 69079 | 5 m | 0.5 s |
+  | Sandstorm, Malgrave (44545) | 63813 | 7 m | 0.5 s, each player once until they have left it |
 
   The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
   its base spell on for as long as anyone has it in view, so its circle is seen
@@ -5444,6 +5445,18 @@ Within each area the most gameplay-relevant entries come first.
   has no ServerSpellFinish. The recording shows nobody
   standing in it, so the amount is the table's alone. Who wakes up from death is spared by mists and by the mines with a respite
   for 5 s (ours, `@wake_respite_ms` in `Zone.Instance`): Wake Here wakes a player where they fell. Status: reference (circle, mist, pair), derived (damage), designed (who is struck).
+- **The Sandstorms of Malgrave throw who comes into them** (GitHub #3736, #4053). The 14 captured ones (44545, "Sandstorm -
+  Flavor - Enviornment Hazard", friendly to all) had no spell. The client has a set of spells of that name: 43960
+  "[Flavor] Sandstorm - Enviornmental Hazard", which every 500 ms casts a knockback (43970) and a warning (43971), and the
+  same two as auras that never end, 63813 and 63814. The Sandstorm carries 63813 as its standing aura, as the Soulrot
+  Canisters carry theirs, so its 8 m circle (TelegraphDamage 9667) is seen with it. It throws who comes in 35 to 40 m away
+  in 2.5 s (ForcedMove kind 4, flown by the player's client), takes their fall damage away for 3 s, and hurts them 2.5 s
+  after the throw (2000 physical damage before mitigation): all from its rows. It goes off at 7 m, the range of 43960, plus
+  the player's hit radius, looks every 500 ms as 43960 does, and takes a player once until they have left it, as an aura takes
+  a unit when it comes in (ours). A tick takes its entry off whom it struck only when one of its rows lasts until it is removed: the
+  Sandstorm's end by themselves. Not built: the warning 63814 (slower movement within 20 m). Where: `BezgelorData.StandingAuras`, `Zone.Hazards`,
+  `Spell.SupportEffects` (`@thrown_away`), `Spell.Caster` (`leaves_entry?/1`). Status: derived (the pair, by the names; the
+  rows), designed (reach, period, once). Not checked in a client.
 - **A unit whose quest spell takes it away stays until then for the player who hit it** (GitHub #3644). A quest spell's hit
   can take a used-up unit out of that player's view at once; a spell with a delayed DespawnUnit row on its primary target
   does it itself, for everybody, after the row's delay: the Soulrot Canister goes 1.2 s after the throw, in the blast, as in
