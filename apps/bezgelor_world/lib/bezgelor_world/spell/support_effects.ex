@@ -91,8 +91,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   @land_mine 39_279
   # Spells whose kind 4 row the player's client flies: Land Mine Proximity, the Knockback of the Nursery's Crumbling
   # Floor (`Scripts.CrumblingFloor`), and the blast of a rigged Cankertail (`Scripts.RiggedCankertails`). The strike of an
-  # EDP station (`Scripts.BugZapper`) is a kind 12 row.
-  @thrown_away [@land_mine, 70_394, 41_355, 36_374]
+  # EDP station (`Scripts.BugZapper`) is a kind 12 row. The throw of Malgrave's Sandstorms (`Zone.Hazards`) is kind 4.
+  @thrown_away [@land_mine, 70_394, 41_355, 36_374, 63_813]
   # The Retrorocket Pack's Fire Retrorockets (GitHub #3778), used in the flight out of the XAS cannon: until it lands the
   # client does not say where the player is, so a move of the server's copy would start at the cannon.
   @retrorockets 40_471
@@ -638,7 +638,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # no recording shows somebody there), and Exploding Scrabs for who stands by a rigged body (5 m in 0.5 s, read from its
   # row; nobody stands there in the recordings either). Any other kind 4 row is moved as before. The kind 12 row of E.D.P.
   # Attack (Player) throws who used an EDP station out of turn 5 to 10 m back in 0.5 s, and the landing costs nothing
-  # (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1062, twice the same damage and no more).
+  # (https://www.youtube.com/watch?v=dLfSKeKixrU&t=1062, twice the same damage and no more). The kind 4 row of a Sandstorm
+  # throws who comes into it 35 to 40 m away in 2.5 s (read from its row).
   defp lifts_player?(
          %{dataBits00: kind},
          %{unit: %{type: :player}},

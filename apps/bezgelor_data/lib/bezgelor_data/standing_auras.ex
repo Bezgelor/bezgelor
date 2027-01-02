@@ -21,7 +21,11 @@ defmodule BezgelorData.StandingAuras do
     # client's texts "Breathable Air Bubbles": a circle of 5 m (TelegraphDamage 15296) and 0.8 off BreathDecay. Two retail
     # recordings show the green circle round every tank, the buff's icon in it and the breath coming back:
     # https://www.youtube.com/watch?v=VULJ704FuK4&t=1475 and https://www.youtube.com/watch?v=46Jcn6LOS1M&t=3950 (GitHub #3466).
-    17_014 => 80_551
+    17_014 => 80_551,
+    # Sandstorm ("Sandstorm - Flavor - Enviornment Hazard", the tornadoes of southern Malgrave): 63813 "Sandstorm -
+    # Knockback & Damage - Aura 1", a circle of 8 m (TelegraphDamage 9667) that throws who comes into it and hurts as they
+    # land. Linked by the names alone (GitHub #3736).
+    44_545 => 63_813
   }
 
   # Cast ids count up from 1 (`BezgelorWorld.Spell.Caster`); a unit id is unique and below this bit for a creature.

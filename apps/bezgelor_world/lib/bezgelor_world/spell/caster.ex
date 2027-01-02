@@ -2787,6 +2787,14 @@ defmodule BezgelorWorld.Spell.Caster do
   defp aura_strikes?(%{aura_takes: guids}, guid, _unit) when is_list(guids), do: guid in guids
   defp aura_strikes?(_cast, _guid, unit), do: Faction.player_side?(unit)
 
+  # Does a tick of this aura put a row on those in its circle that lasts until it is removed (flag 0x2, no durationTime)?
+  defp leaves_entry?(spell4) do
+    Enum.any?(Store.get_spell4_effects(spell4.id), fn row ->
+      Bitwise.band(Map.get(row, :targetFlags) || 0, @target_telegraph) != 0 and
+        Bitwise.band(Map.get(row, :flags) || 0, 0x2) != 0 and (Map.get(row, :durationTime) || 0) == 0
+    end)
+  end
+
   defp struck_entries_gone(_cast_id, []), do: []
 
   defp struck_entries_gone(cast_id, guids),
@@ -3480,7 +3488,8 @@ defmodule BezgelorWorld.Spell.Caster do
               {caster, []}
 
             Map.get(cast, :aura_tick) == true ->
-              struck = for %{unit_id: guid} <- infos, guid != unit.guid, do: guid
+              # (rows that end by themselves stay: taken off at once, a Sandstorm's would end its throw and its safe fall)
+              struck = for %{unit_id: guid} <- infos, guid != unit.guid, leaves_entry?(spell4), do: guid
               {caster, struck_entries_gone(cast_id, struck)}
 
             # (a script's `hold_finish_ms` holds a proxied cast's Finish too: Wrathbone's Magma Rock circle, 77000, a

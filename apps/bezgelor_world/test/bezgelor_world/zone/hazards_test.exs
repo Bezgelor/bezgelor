@@ -423,6 +423,7 @@ defmodule BezgelorWorld.Zone.HazardsTest do
     34_807 => {"Q7149 - Landmine", "Land Mine Proximity"},
     38_434 => {"Wilderrun - 2 - Q7907 - Soulrot Survivor - Soulrot Canister", "Soulrot Mist"},
     39_170 => {"Strainpod", "Strainpod Proximity"},
+    44_545 => {"Sandstorm - Flavor - Enviornment Hazard", "Sandstorm"},
     39_679 => {"Strain Mine", "Strain Mine"},
     23_151 => {"Whitevale - Tract 2 - Q5450 - Q5451 - Ch236", "Sunderstone Mine Explosion"},
     32_376 => {"w1627 - Fire Hazard", "Flame Spout"},
