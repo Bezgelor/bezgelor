@@ -318,6 +318,9 @@ local function install()
 		-- The client measures text in a font; here every character of every font is 6 px wide.
 		GetTextWidth = function(font, text) return #text * 6 end,
 		GetMouse = function() return { x = 400, y = 300 } end,
+		-- As in the client (0x14011c3f0): the size in the unit of the pointer and of a menu's offsets, the
+		-- window's pixels (nRawWidth, nRawHeight) divided by the interface scale.
+		GetDisplaySize = function() return env.display or { nWidth = 1920, nHeight = 1080, nRawWidth = 1920, nRawHeight = 1080, fScale = 1 } end,
 		-- The stock addons the Field Kit hooks into (Tracker.lua), when a test puts them there.
 		GetAddon = function(name) return env.stock[name] end,
 		-- As in the client: a sprite file the client cannot find is skipped without an error; only
@@ -1541,6 +1544,72 @@ tests["tracker: our rows are not under the Abandon confirmation of the stock men
 	check(nListBottom - nListTop == 222 - 60, "the stock rows keep their room")
 	check(nExtraBottom - nExtraTop == 4 * ktStockRow.height and nHeight == 222 + 4 * ktStockRow.height,
 		"the menu grows by exactly our rows")
+end
+
+-- #4980: low on the screen the Yes of Abandon lay below the edge, since our rows move it down. The stock menu as
+-- QuestTracker.lua places it: its right end 10 px right of the pointer, its top 25 px above it (ShowQuestRightClick);
+-- Yes and No are 53 px high and end 9 px above the popout's lower end (RightClickAbandonConfirmBtn).
+tests["tracker: Abandon and its Yes are on the screen wherever the quest's menu opens (#4980)"] = function()
+	local pointer
+	local tracker = { xmlDoc = {} }
+	function tracker:ShowQuestRightClick(queQuest)
+		self.wndQuestRightClick = Apollo.LoadForm(self.xmlDoc, "QuestTrackerRightClick", nil, self)
+		self.wndQuestRightClick.offsets = { pointer.x - 190, pointer.y - 25, pointer.x + 10, pointer.y - 25 + 222 }
+		local list = self.wndQuestRightClick:FindChild("RightClickList")
+		list.offsets = { 30, 30, -30, -30 }
+		local abandon = list:FindChild("RightClickAbandonBtn")
+		abandon.offsets = { 0, 137, 0, 162 }
+		abandon:FindChild("AbandonConfirmWindow").offsets = { -96, 25, 95, 115 }
+	end
+	local addon = load(function() env.stock.QuestTracker = tracker end)
+	connect(addon, false)
+
+	-- The menu opened at a place, for a quest with so many unfinished steps: where it is and where Yes is.
+	local function open(x, y, nSteps, display)
+		pointer, env.display = { x = x, y = y }, display
+		local steps = {}
+		for i = 1, nSteps do
+			steps[i] = { nIndex = i - 1, strDescription = "Use the transport ship", nCompleted = 0, nNeeded = 1 }
+		end
+		tracker:ShowQuestRightClick(quest(9874, "Expedition: Lost in the Ring", true, steps))
+		local menu = tracker.wndQuestRightClick
+		local list = menu:FindChild("RightClickList")
+		local abandon = list:FindChild("RightClickAbandonBtn")
+		local confirm = abandon:FindChild("AbandonConfirmWindow")
+		local nRow = menu.offsets[2] + list.offsets[2] + abandon.offsets[2]
+		local nYes = nRow + confirm.offsets[4] - 62
+		return { left = menu.offsets[1], top = menu.offsets[2], right = menu.offsets[3], bottom = menu.offsets[4],
+			row = nRow, yes = nYes, yesEnd = nYes + 53, nRows = nSteps + 2,
+			inList = list.offsets[2] == 30 + (nSteps + 2) * 25 and abandon.offsets[2] == 137 and confirm.offsets[2] == 25 }
+	end
+
+	-- The screen's sizes at some interface scales; the tracker is at the right, 208 px from the top to 155 px
+	-- from the bottom (ObjectiveTracker.xml), and a player can move it anywhere.
+	for _, display in ipairs({ { nWidth = 1920, nHeight = 1080 }, { nWidth = 1536, nHeight = 864 }, { nWidth = 1280, nHeight = 720 } }) do
+		for _, nSteps in ipairs({ 0, 1, 6 }) do
+			for _, y in ipairs({ 0, 230, display.nHeight - 400, display.nHeight - 300, display.nHeight - 155, display.nHeight }) do
+				for _, x in ipairs({ 0, 100, display.nWidth - 160, display.nWidth }) do
+					local m = open(x, y, nSteps, display)
+					local strWhere = string.format("pointer %d, %d of %d x %d, %d rows: menu %d to %d, Yes %d to %d", x, y,
+						display.nWidth, display.nHeight, m.nRows, m.top, m.bottom, m.yes, m.yesEnd)
+					check(m.yesEnd <= display.nHeight and m.row >= 0, "Abandon and Yes are on the screen: " .. strWhere)
+					check(m.top >= 0 and m.bottom <= display.nHeight and m.left >= 0 and m.right <= display.nWidth, "and the whole menu: " .. strWhere)
+					check(m.right - m.left == 200 and m.bottom - m.top == 222 + m.nRows * 25 and m.inList,
+						"which keeps its size, and the stock rows their places in it: " .. strWhere)
+				end
+			end
+		end
+	end
+
+	-- Where it fits, the menu opens where the game puts it.
+	local m = open(1760, 400, 1, { nWidth = 1920, nHeight = 1080 })
+	check(m.left == 1570 and m.top == 375, "not moved without need: " .. m.left .. ", " .. m.top)
+	-- A screen too low for all of it: our rows give way, not Yes.
+	m = open(500, 200, 6, { nWidth = 800, nHeight = 400 })
+	check(m.yesEnd <= 400 and m.top < 0, "Yes first on a very low screen")
+	-- A client that does not say its size leaves the menu where it was.
+	m = open(1760, 1000, 1, {})
+	check(m.top == 975, "no size, no move")
 end
 
 tests["tracker: our rows are the stock menu rows, the menu grows by their height, the text fits"] = function()

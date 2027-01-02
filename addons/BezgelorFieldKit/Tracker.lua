@@ -32,6 +32,8 @@ local ktStock = {
 	ContextMenu = "ContextMenuPlayer",
 	ButtonList = "ButtonList",
 	RightClickList = "RightClickList",
+	AbandonBtn = "RightClickAbandonBtn",
+	AbandonConfirm = "AbandonConfirmWindow",
 }
 local kstrMenuKey = "BezgelorFieldKitWhy"
 local kstrSectionSort = "004BezgelorFieldKitKnown"
@@ -163,6 +165,37 @@ function FieldKit:TrackerExtendMenu(trackerSelf, queQuest)
 		wndList:SetAnchorOffsets(nLeft, nTop + nExtra, nRight, nBottom)
 		wndExtra:SetAnchorPoints(0, 0, 1, 0)
 		wndExtra:SetAnchorOffsets(knMenuInset, nTop, -knMenuInset, nTop + nExtra)
+		self:TrackerKeepOnScreen(wndMenu, wndList)
+	end
+end
+
+-- The stock tracker opens its menu at the pointer, and the client lets a window reach past the screen
+-- (Window:Move, 0x1400d7fc0, only stores the place). Our rows move Abandon and its Yes / No popout down by
+-- their height, so low on the screen Yes lay below the edge, where the pointer cannot go: the quest stayed
+-- (#4980). So the menu moves up until the popout fits, and in from the sides. The display size, the pointer
+-- and a menu's offsets have the same unit at every interface scale (ContextMenuPlayer: CheckWindowBounds).
+function FieldKit:TrackerKeepOnScreen(wndMenu, wndList)
+	local tDisplay = Apollo.GetDisplaySize()
+	if not tDisplay or not tDisplay.nWidth or not tDisplay.nHeight then
+		return
+	end
+	local nLeft, nTop, nRight, nBottom = wndMenu:GetAnchorOffsets()
+	local nWidth, nHeight = nRight - nLeft, nBottom - nTop
+	-- How far down from the menu's top something has to be seen: its own end, or the popout's below it.
+	local nReach = nHeight
+	local wndAbandon = wndList:FindChild(ktStock.AbandonBtn)
+	local wndConfirm = wndAbandon and wndAbandon:FindChild(ktStock.AbandonConfirm)
+	if wndConfirm then
+		local _, nListTop = wndList:GetAnchorOffsets()
+		local _, nRowTop = wndAbandon:GetAnchorOffsets()
+		local _, _, _, nConfirmBottom = wndConfirm:GetAnchorOffsets()
+		nReach = math.max(nReach, nListTop + nRowTop + nConfirmBottom)
+	end
+	local nNewLeft = math.max(0, math.min(nLeft, tDisplay.nWidth - nWidth))
+	-- The lower edge comes last: on a screen too low for both ends, our rows are cut and Yes is not.
+	local nNewTop = math.min(math.max(0, nTop), tDisplay.nHeight - nReach)
+	if nNewLeft ~= nLeft or nNewTop ~= nTop then
+		wndMenu:SetAnchorOffsets(nNewLeft, nNewTop, nNewLeft + nWidth, nNewTop + nHeight)
 	end
 end
 
