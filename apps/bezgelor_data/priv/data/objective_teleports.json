@@ -33,10 +33,10 @@
    "quest": 5594,
    "label": "Last Resistance: 'Launch the Transport Ship' (Ship Controls 39962, 'Exit to Deradune')",
    "to": {
-    "world_location": 20092
+    "world_location": 25280
    },
    "provenance": "derived",
-   "derived": "the Deradune arrival of the client's own 'Teleport to Deradune from Skymap' spell (Spell4 39106, its Teleport effect's WorldLocation2 20092, Bloodfire Village); the controls' name says the ship goes to Deradune. Production reports 7 and 9, bez-in1x.",
+   "derived": "the controls' name says the ship goes to Deradune. TaxiNode 68 (\"Bloodfire Village, Deradune\"), the client's arrival there of its rides between zones, is WorldLocation2 25280, on the round platform with the taxi kiosk, which quest 3347 calls the Bloodfire Landing Pad; the console back to Crimson Isle (Creature2 45366) stands on it too. Until #3965 the ship landed at WorldLocation2 20092, where the travel spell from the housing skymap goes (Spell4 39106), 270 m away at the village's other end. Production reports 7 and 9, bez-in1x.",
    "used_unit": 39962
   },
   {
@@ -281,10 +281,10 @@
    "quest": null,
    "label": "Crimson Isle, the way out for anyone: the Ship Controls 'Exit to Deradune' (Last Resistance 5594's step 8366 moves a player on the quest)",
    "to": {
-    "world_location": 20092
+    "world_location": 25280
    },
    "provenance": "derived",
-   "derived": "the same landing as Last Resistance's step 8366 (WorldLocation2 20092, Bloodfire Village, the Deradune arrival of Spell4 39106 'Teleport to Deradune from Skymap'). The controls' activate spell (Spell4 41721) is Activate only. The client offers the controls only to a character with achievement 1730 (their prerequisiteIdAnimState 10053), so this serves a character who completed 5594, or dropped it, and is on Crimson Isle again: without it the controls asked and did nothing. A player on 5594 who has not completed it is moved by the step alone."
+   "derived": "the same landing as Last Resistance's step 8366 (WorldLocation2 25280, TaxiNode 68, the Bloodfire Landing Pad). The controls' activate spell (Spell4 41721) is Activate only. The client offers the controls only to a character with achievement 1730 (their prerequisiteIdAnimState 10053), so this serves a character who completed 5594, or dropped it, and is on Crimson Isle again: without it the controls asked and did nothing. A player on 5594 who has not completed it is moved by the step alone."
   },
   {
    "creature": 46980,
