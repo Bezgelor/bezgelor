@@ -46,6 +46,10 @@ defmodule BezgelorDb.Authorization do
   # that row instead of writing a new one (`log_gm_command/2`; a designed value).
   @denied_collapse_s 60
 
+  # The outcomes of an audit entry whose permission check passed. A command that raised ("failed")
+  # was allowed to run.
+  @granted_outcomes ["ran", "failed"]
+
   # ============================================================================
   # Permission Functions
   # ============================================================================
@@ -832,6 +836,7 @@ defmodule BezgelorDb.Authorization do
   - `:action` - Filter by action (exact match or prefix with *)
   - `:target_type` - Filter by target type
   - `:target_id` - Filter by target ID
+  - `:result` - Filter by permission result, `:granted` or `:denied` (`audit_result/1`)
   - `:from` - Filter entries after this datetime
   - `:to` - Filter entries before this datetime
   - `:limit` - Maximum number of entries to return (default 100)
@@ -859,6 +864,7 @@ defmodule BezgelorDb.Authorization do
     |> maybe_filter_by_action(opts[:action])
     |> maybe_filter_by_target_type(opts[:target_type])
     |> maybe_filter_by_target_id(opts[:target_id])
+    |> maybe_filter_by_result(opts[:result])
     |> maybe_filter_by_date_range(opts[:from], opts[:to])
     |> Repo.all()
   end
@@ -888,6 +894,16 @@ defmodule BezgelorDb.Authorization do
     from(log in query, where: log.target_id == ^target_id)
   end
 
+  defp maybe_filter_by_result(query, nil), do: query
+
+  defp maybe_filter_by_result(query, :granted) do
+    from(log in query, where: fragment("?->>'outcome'", log.details) in ^@granted_outcomes)
+  end
+
+  defp maybe_filter_by_result(query, :denied) do
+    from(log in query, where: fragment("?->>'outcome'", log.details) == "denied")
+  end
+
   defp maybe_filter_by_date_range(query, nil, nil), do: query
   defp maybe_filter_by_date_range(query, from, nil) do
     from(log in query, where: log.inserted_at >= ^from)
@@ -898,6 +914,18 @@ defmodule BezgelorDb.Authorization do
   defp maybe_filter_by_date_range(query, from, to) do
     from(log in query, where: log.inserted_at >= ^from and log.inserted_at <= ^to)
   end
+
+  @doc """
+  The permission result of an audit entry, from the outcome in its details: `:granted` (`"ran"` or
+  `"failed"`), `:denied`, or nil for an entry without an outcome (portal actions).
+  """
+  @spec audit_result(AdminAuditLog.t()) :: :granted | :denied | nil
+  def audit_result(%AdminAuditLog{details: %{"outcome" => "denied"}}), do: :denied
+
+  def audit_result(%AdminAuditLog{details: %{"outcome" => o}}) when o in @granted_outcomes,
+    do: :granted
+
+  def audit_result(%AdminAuditLog{}), do: nil
 
   @doc """
   Get audit history for a specific admin account.

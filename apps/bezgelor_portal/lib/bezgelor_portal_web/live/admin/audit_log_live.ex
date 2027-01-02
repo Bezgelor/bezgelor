@@ -3,7 +3,8 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
   Admin LiveView for viewing audit log history.
 
   Features:
-  - Filterable by admin, action type, target, date range
+  - Filterable by admin, action type, target, result, date range
+  - Result column: Granted or Denied for entries that record an outcome
   - Paginated results
   - Detail expansion for JSON details
   - Export to CSV/JSON (`admin.export_audit_log`)
@@ -34,6 +35,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
        admin_id: nil,
        action_filter: "",
        target_type: nil,
+       result: nil,
        date_from: nil,
        date_to: nil,
        # UI state
@@ -47,6 +49,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
     admin_id = parse_int(params["admin_id"])
     action_filter = params["action"] || ""
     target_type = if params["target_type"] && params["target_type"] != "", do: params["target_type"], else: nil
+    result = parse_result(params["result"])
     date_from = parse_date(params["from"])
     date_to = parse_date(params["to"])
     page = String.to_integer(params["page"] || "1")
@@ -57,6 +60,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
         admin_id: admin_id,
         action_filter: action_filter,
         target_type: target_type,
+        result: result,
         date_from: date_from,
         date_to: date_to,
         page: page
@@ -130,6 +134,17 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
               </select>
             </div>
 
+            <div class="form-control min-w-[150px]">
+              <label class="label">
+                <span class="label-text">Result</span>
+              </label>
+              <select name="result" class="select select-bordered select-sm">
+                <option value="">All</option>
+                <option value="granted" selected={@result == :granted}>Granted</option>
+                <option value="denied" selected={@result == :denied}>Denied</option>
+              </select>
+            </div>
+
             <div class="form-control">
               <label class="label">
                 <span class="label-text">From</span>
@@ -180,6 +195,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
                 <th>Timestamp</th>
                 <th>Admin</th>
                 <th>Action</th>
+                <th>Result</th>
                 <th>Target</th>
                 <th>IP Address</th>
               </tr>
@@ -187,7 +203,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
             <tbody>
               <%= if Enum.empty?(@entries) do %>
                 <tr>
-                  <td colspan="6" class="text-center py-8 text-base-content/50">
+                  <td colspan="7" class="text-center py-8 text-base-content/50">
                     No audit log entries found
                   </td>
                 </tr>
@@ -215,6 +231,9 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
                       <span class="badge badge-ghost">{entry.action}</span>
                     </td>
                     <td>
+                      <.result_badge result={Authorization.audit_result(entry)} />
+                    </td>
+                    <td>
                       <%= if entry.target_type && entry.target_id do %>
                         <.target_link type={entry.target_type} id={entry.target_id} />
                       <% else %>
@@ -227,7 +246,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
                   </tr>
                   <!-- Expanded details row -->
                   <tr :if={@expanded_entry == entry.id} class="bg-base-200">
-                    <td colspan="6" class="p-4">
+                    <td colspan="7" class="p-4">
                       <div class="text-sm">
                         <h4 class="font-semibold mb-2">Details</h4>
                         <%= if entry.details && map_size(entry.details) > 0 do %>
@@ -268,6 +287,16 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
     </div>
     """
   end
+
+  attr :result, :atom, required: true
+
+  defp result_badge(%{result: :granted} = assigns),
+    do: ~H|<span class="badge badge-success">Granted</span>|
+
+  defp result_badge(%{result: :denied} = assigns),
+    do: ~H|<span class="badge badge-error">Denied</span>|
+
+  defp result_badge(assigns), do: ~H|<span class="text-base-content/50">-</span>|
 
   attr :type, :string, required: true
   attr :id, :integer, required: true
@@ -350,6 +379,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
       admin_id: admin_id,
       action_filter: action_filter,
       target_type: target_type,
+      result: result,
       date_from: date_from,
       date_to: date_to,
       page: page
@@ -360,6 +390,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
       |> maybe_add_opt(:admin_id, admin_id)
       |> maybe_add_opt(:action, non_empty(action_filter))
       |> maybe_add_opt(:target_type, target_type)
+      |> maybe_add_opt(:result, result)
       |> maybe_add_opt(:from, date_to_datetime(date_from, :start))
       |> maybe_add_opt(:to, date_to_datetime(date_to, :end))
 
@@ -375,6 +406,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
       |> maybe_add_opt(:admin_id, assigns.admin_id)
       |> maybe_add_opt(:action, non_empty(assigns.action_filter))
       |> maybe_add_opt(:target_type, assigns.target_type)
+      |> maybe_add_opt(:result, assigns.result)
       |> maybe_add_opt(:from, date_to_datetime(assigns.date_from, :start))
       |> maybe_add_opt(:to, date_to_datetime(assigns.date_to, :end))
 
@@ -406,6 +438,10 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
     end
   end
 
+  defp parse_result("granted"), do: :granted
+  defp parse_result("denied"), do: :denied
+  defp parse_result(_), do: nil
+
   defp parse_date(nil), do: nil
   defp parse_date(""), do: nil
   defp parse_date(str) do
@@ -423,7 +459,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
 
   defp has_filters?(assigns) do
     assigns.admin_id || assigns.action_filter != "" ||
-      assigns.target_type || assigns.date_from || assigns.date_to
+      assigns.target_type || assigns.result || assigns.date_from || assigns.date_to
   end
 
   defp build_filter_path(params) do
@@ -432,6 +468,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
       |> maybe_put("admin_id", params["admin_id"])
       |> maybe_put("action", params["action"])
       |> maybe_put("target_type", params["target_type"])
+      |> maybe_put("result", params["result"])
       |> maybe_put("from", params["from"])
       |> maybe_put("to", params["to"])
 
@@ -448,6 +485,7 @@ defmodule BezgelorPortalWeb.Admin.AuditLogLive do
       |> maybe_put("admin_id", assigns.admin_id)
       |> maybe_put("action", assigns.action_filter)
       |> maybe_put("target_type", assigns.target_type)
+      |> maybe_put("result", assigns.result)
       |> maybe_put("from", format_date(assigns.date_from))
       |> maybe_put("to", format_date(assigns.date_to))
       |> Map.put("page", page)

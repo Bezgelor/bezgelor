@@ -214,9 +214,11 @@ own, and further refusals of that verb for that account within 60 seconds of it 
 
 The Audit Log page (`/admin/audit-log`, filter `gm_command.*`) shows them to anyone with
 `admin.view_audit_log`, which is `read`: moderators and game masters can see what the staff did. Exporting needs
-`admin.export_audit_log` (`admin`). Commands let through only by the development switch are not audited (everyone
-is an administrator there), and neither are the public forms. The event stream keeps its own `gm.command` event
-(the verb only, never the arguments, and whether it was allowed).
+`admin.export_audit_log` (`admin`). Its Result column and filter show Granted (`ran` or `failed`) or Denied
+(`denied`); entries without an outcome, such as the portal's own actions, show a dash.
+Commands let through only by the development switch are not audited (everyone is an administrator there), and
+neither are the public forms. The event stream keeps its own `gm.command` event (the verb only, never the
+arguments, and whether it was allowed).
 
 The audit log was chosen over the event stream because it is where the portal's own GM actions already are, with
 the arguments: the event stream deliberately records no command arguments.

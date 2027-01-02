@@ -132,7 +132,8 @@ because they only show your own state or are a stand-in for a store purchase:
 The client's own `/c` command (which sends the ClientCheat message) and a chat line starting with `!` run the
 same code with the same check. **Every admin command typed by someone with a role, run or refused, is written to
 the audit log on the website** (Admin, Audit Log; filter by `gm_command.*`): who typed it, the character, the whole
-command, the permission it needs and whether it ran. Moderators and game masters can read the audit log. Commands
+command, the permission it needs and whether it ran. The Result column and filter show whether the command was
+granted or denied. Moderators and game masters can read the audit log. Commands
 let through only by the development switch are not written there. The server's event stream also records each
 admin command as `gm.command`, with its first word only, never its arguments, and whether it was allowed.
 
