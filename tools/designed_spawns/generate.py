@@ -353,6 +353,8 @@ PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_g
                       "drawn with), lying on its side as that prop does")
 PHAGELAB_SEEN = ("where a recording of the quest has an enemy (https://www.youtube.com/watch?v=Lrd1_zXyoVw, %s; #2453), read off "
                  "its minimap, on the floor of the client's map; which of the quest's enemies stands here: guess")
+BASEMENT = ('on the floor of the basement behind the door its marker is at, at the foot of the stairs: the text has the trap '
+            '"in the basement"; the spot is ours')
 OWN_GROUND = {'stand_in': False}
 # Creature2 CreationTypeEnum 11, a Platform: a thing players stand on or bump into, as the captures carry it.
 PLATFORM = 11
@@ -419,6 +421,12 @@ CORRECTED_PLACES = {
                         "on the plate of the interrogation table (25328), 0.974 m over the planks it stands on (-926.326), "
                         "as two recordings of the quest show him, turned as the marker is; Jabbithole's users saw him at "
                         "(-2476, -925, -1845)", 1.570796),
+    # "Deadly Samples" (5640; GitHub #3181): each trap is "in the basement", and its marker is at the door outside. The doors
+    # lead in (`objective_teleports.json`); the basements are alike, and the spot is the same in each (tools/placement_check).
+    (22, 33934, 5640): ((-2372.813, -904.581, -1977.954), BASEMENT, 'guess', {'keep_height': True}),
+    (22, 33935, 5640): ((-2280.776, -903.859, -1889.576), BASEMENT, 'guess', {'keep_height': True}),
+    (22, 33937, 5640): ((-2505.016, -928.206, -1794.959), BASEMENT, 'guess', {'keep_height': True}),
+    (22, 33938, 5640): ((-2593.275, -899.572, -1913.625), BASEMENT, 'guess', {'keep_height': True}),
     # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
     (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
     (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),
@@ -1401,6 +1409,12 @@ OWN_POINTS = [
     (9614, 63334, 'activate', 3018, 46687),   # at her camp fire
     (9614, 63334, 'activate', 3018, 46707),
     (9614, 63334, 'activate', 3018, 46708),   # among the dead Highland Grabbers
+]
+# Doors no capture has, each a door prop of the client's map: (world, creature, quest, area id, place, yaw, prop id, why).
+MAP_DOORS = [
+    (22, 24477, 5640, 38, (-2281.376, -898.5688, -1875.976), -3.1416, 5136781976566,
+     "the door prop of the basement under the Hycrest Church in the client's map: the other three doors of quest 5640's "
+     'basements were captured on theirs'),
 ]
 # Quest units the capture has none of, each a prop of the client's map where the Jabbithole archive saw the unit:
 # objective -> (quest, creature, area id, how the archive is cited, places). A place is (the prop's position, facing, prop
@@ -3037,6 +3051,10 @@ def main():
                          RESPAWN_MS, repeat=True, provenance='reference'):
                 sys.exit('objective %d: the unit %d at %s stands on another one' % (oid, cid, pos))
             out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, active_prop_id=prop, keep_height=True)
+    for world, cid, qid, area, pos, yaw, prop, why in MAP_DOORS:
+        if not place(world, cid, pos, area, qid, 'exit', why, 300_000, repeat=True):
+            sys.exit('MAP_DOORS: the door %d stands on another unit' % cid)
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True, active_prop_id=prop, keep_height=True, entity_type=32)
     for forge, (pos, yaw, pitch, seen) in sorted(FORGE_SIGNS.items()):
         lies = ("on the hood of the captured forge %d, with the height and tilt of the hood in the client's model of the forge"
                 % forge)

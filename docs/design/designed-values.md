@@ -17256,6 +17256,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is kept inside. Provenance derived (the markers and units are the client's and the capture's; no table names
   the trip). Where: `objective_teleports.json` (hand-written entries), `ObjectiveTeleports.exit_unit/2`. Status:
   designed.
+- **Objective teleports: the four basements of "Deadly Samples"** (5640, 2027-01-01, GitHub #3181). The quest's four
+  Hycrest Basement Doors (Creature2 24467 to 24470, Spell4 1817, Activate only) led nowhere, and its four Slank Traps
+  (33934, 33935, 33937, 33938), each "in the basement", stood at the objectives' markers, which are at the doors outside.
+  The client's map has the four basements: one model, with a door prop each, on which the capture has the inside doors
+  24478 to 24480. The inside door of the church (24477) was never captured; it is placed on the fourth basement's door
+  prop, under the church (derived). A door lands a player where the client's marker 20465 is to the door of the same
+  basement model in "The Truth Comes Out" (derived); an inside door leads back to the objective's marker. The traps stand
+  on the floor at the foot of the stairs, the same spot in each (guess: a recording of one basement would settle it). Where:
+  `objective_teleports.json`, `designed_spawns.json` (`CORRECTED_PLACES` and `MAP_DOORS` of its generator),
+  `test/bezgelor_world/zone/quest_doors_test.exs`. Status: designed.
 - **Tracking missions (PathMission type 18, GitHub #3842 and #3870, 2026-12-28).** The Explorer's TRACKING missions
   (`path_tracking.json`, `Path.Tracking`, `Scripts.PathTracking`; the evidence is in
   [explorer-cartography-and-power-maps.md](explorer-cartography-and-power-maps.md)). From the client: the place, the way

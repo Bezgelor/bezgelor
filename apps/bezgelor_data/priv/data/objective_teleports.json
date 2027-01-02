@@ -366,6 +366,114 @@
    "derived": "WorldLocation2 18850, the entry of 3753's QuestDirection 434 for anywhere outside the Interrogation Center: the barracks door (Creature2 25338 stands 2 m from it). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 24467,
+   "quest": null,
+   "label": "Deadly Samples (5640): 'Hycrest Basement Door' (outdoors) at the Hycrest Church",
+   "to": {
+    "world_id": 22,
+    "zone_id": 38,
+    "position": [
+     -2281.323,
+     -898.789,
+     -1877.12
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "derived": "Objective 12968 collects its sample 'from the trap in the basement'. The inside twin of this door (Creature2 24477, the same description with _INSIDE) is the door prop of a basement of the client's map; the four basements of the quest and the one of The Truth Comes Out (3753) have the same door and the same stairs. The place is where that quest's marker (WorldLocation2 20465) is to its door (Creature2 25339). The door's activate spell (Spell4 1817) is Activate only. No quest gate."
+  },
+  {
+   "creature": 24477,
+   "quest": null,
+   "label": "Deadly Samples (5640), the way back: 'Hycrest Basement Door' (indoors) at the Hycrest Church",
+   "to": {
+    "world_location": 18003
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18003, the marker of objective 12968, which stands at the door outside (Creature2 24467). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 24468,
+   "quest": null,
+   "label": "Deadly Samples (5640): 'Hycrest Basement Door' (outdoors) at the Hycrest Town Hall",
+   "to": {
+    "world_id": 22,
+    "zone_id": 38,
+    "position": [
+     -2505.562,
+     -923.136,
+     -1782.503
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "derived": "Objective 12969 collects its sample 'from the trap in the basement'. The inside twin of this door (Creature2 24478, the same description with _INSIDE) is the door prop of a basement of the client's map; the four basements of the quest and the one of The Truth Comes Out (3753) have the same door and the same stairs. The place is where that quest's marker (WorldLocation2 20465) is to its door (Creature2 25339). The door's activate spell (Spell4 1817) is Activate only. No quest gate."
+  },
+  {
+   "creature": 24478,
+   "quest": null,
+   "label": "Deadly Samples (5640), the way back: 'Hycrest Basement Door' (indoors) at the Hycrest Town Hall",
+   "to": {
+    "world_location": 18002
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18002, the marker of objective 12969, which stands at the door outside (Creature2 24468). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 24469,
+   "quest": null,
+   "label": "Deadly Samples (5640): 'Hycrest Basement Door' (outdoors) at the Governor's Residence",
+   "to": {
+    "world_id": 22,
+    "zone_id": 38,
+    "position": [
+     -2593.822,
+     -894.502,
+     -1901.169
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "derived": "Objective 12970 collects its sample 'from the trap in the basement'. The inside twin of this door (Creature2 24479, the same description with _INSIDE) is the door prop of a basement of the client's map; the four basements of the quest and the one of The Truth Comes Out (3753) have the same door and the same stairs. The place is where that quest's marker (WorldLocation2 20465) is to its door (Creature2 25339). The door's activate spell (Spell4 1817) is Activate only. No quest gate."
+  },
+  {
+   "creature": 24479,
+   "quest": null,
+   "label": "Deadly Samples (5640), the way back: 'Hycrest Basement Door' (indoors) at the Governor's Residence",
+   "to": {
+    "world_location": 18004
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18004, the marker of objective 12970, which stands at the door outside (Creature2 24469). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 24470,
+   "quest": null,
+   "label": "Deadly Samples (5640): 'Hycrest Basement Door' (outdoors) at the Hycrest barracks",
+   "to": {
+    "world_id": 22,
+    "zone_id": 38,
+    "position": [
+     -2373.36,
+     -899.511,
+     -1965.498
+    ],
+    "yaw": 0.0
+   },
+   "provenance": "derived",
+   "derived": "Objective 8748 collects its sample 'from the trap in the basement'. The inside twin of this door (Creature2 24480, the same description with _INSIDE) is the door prop of a basement of the client's map; the four basements of the quest and the one of The Truth Comes Out (3753) have the same door and the same stairs. The place is where that quest's marker (WorldLocation2 20465) is to its door (Creature2 25339). The door's activate spell (Spell4 1817) is Activate only. No quest gate."
+  },
+  {
+   "creature": 24480,
+   "quest": null,
+   "label": "Deadly Samples (5640), the way back: 'Hycrest Basement Door' (indoors) at the Hycrest barracks",
+   "to": {
+    "world_location": 18005
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 18005, the marker of objective 8748, which stands at the door outside (Creature2 24470). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
    "creature": 28154,
    "quest": null,
    "label": "Put Him Down (6315): 'Clugg's Panic Room' (Clugg's Room Entrance) in Clugg's Manor",
