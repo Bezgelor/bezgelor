@@ -132,6 +132,58 @@ defmodule BezgelorWorld.Guild.Rules do
     Enum.count(1..5, fn n -> Map.has_key?(unlocked, Map.fetch!(tab_perks(), n)) end)
   end
 
+  # What an active perk lasts when its spell names no time (designed).
+  @perk_days 1.0
+  @ms_per_day 86_400_000
+
+  @doc """
+  How many days an activated perk lasts: the time of the spell it casts (`spell4IdActivate`). The
+  enhancers have seven days there, as their descriptions say ("Lasts for 7 days", text 429431).
+  """
+  @spec perk_days(map()) :: float()
+  def perk_days(perk) do
+    times = for effect <- perk_effects(perk), do: Map.get(effect, :durationTime, 0)
+
+    case Enum.max(times, fn -> 0 end) do
+      0 -> @perk_days
+      ms -> ms / @ms_per_day
+    end
+  end
+
+  # GuildPerk 10, the Guild Influence Enhancer, and the property its spell (45838) raises.
+  @influence_enhancer 10
+  @influence_property 116
+
+  @doc """
+  The experience that counts for a guild's influence: what a member gained, and 8 % more while the Guild
+  Influence Enhancer is active (the factor 1.08 of its spell's row).
+  """
+  @spec influence_experience(map(), non_neg_integer(), DateTime.t()) :: non_neg_integer()
+  def influence_experience(perks, xp, now) do
+    if perk_active?(perks, @influence_enhancer, now), do: round(xp * influence_factor()), else: xp
+  end
+
+  defp perk_active?(perks, id, now) do
+    case perks do
+      %{^id => %DateTime{} = until} -> DateTime.compare(until, now) == :gt
+      _ -> false
+    end
+  end
+
+  defp influence_factor do
+    with {:ok, perk} <- BezgelorData.Store.get_guild_perk(@influence_enhancer),
+         %{dataBits02: bits} <-
+           Enum.find(perk_effects(perk), &(Map.get(&1, :dataBits00) == @influence_property)),
+         <<factor::float-32>> <- <<bits::32>> do
+      factor
+    else
+      _ -> 1.0
+    end
+  end
+
+  defp perk_effects(perk),
+    do: perk |> Map.get(:spell4IdActivate, 0) |> BezgelorData.Store.get_spell4_effects()
+
   ## Time
 
   @doc "The date a bank day belongs to (UTC): withdrawals count for it and restart on the next."

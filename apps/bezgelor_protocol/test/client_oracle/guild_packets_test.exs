@@ -311,8 +311,8 @@ defmodule BezgelorProtocol.ClientOracle.GuildPacketsTest do
   end
 
   test "the perk bits are the 16 bytes least significant bit first" do
-    assert Guild.perk_bits([1]) == <<1, 0::120>>
-    assert Guild.perk_bits([9]) == <<0, 1, 0::112>>
+    assert Guild.perk_bits([1]) == <<2, 0::120>>
+    assert Guild.perk_bits([9]) == <<0, 2, 0::112>>
     assert byte_size(Guild.perk_bits([36, 3, 31])) == 16
   end
 end

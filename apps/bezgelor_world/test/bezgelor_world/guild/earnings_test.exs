@@ -271,6 +271,30 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       assert influence(gid) == div(xp[a.cid] + xp[b.cid], 10)
     end
 
+    # GitHub #4955: the perk was shown only.
+    test "the Guild Influence Enhancer adds 8 % while it is active", ctx do
+      [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n)
+      gid = guild([a, b])
+      group([a, b])
+
+      until = &%{active_until: DateTime.add(DateTime.utc_now(), &1, :second)}
+
+      # (over for a minute)
+      {:ok, _} = Guilds.apply_ops([{:perk, gid, 10, until.(-60)}])
+      Manager.reload()
+      before = kill(ctx, a)
+      assert influence(gid) == div(before[a.cid] + before[b.cid], 10)
+
+      {:ok, _} = Guilds.apply_ops([{:perk, gid, 10, until.(3_600)}])
+      Manager.reload()
+      plain = influence(gid)
+      xp = kill(ctx, a)
+      gains = for p <- [a, b], do: round((xp[p.cid] - before[p.cid]) * 1.08)
+      assert_in_delta influence(gid) - plain, Enum.sum(gains) / 10, 1
+      without = xp[a.cid] + xp[b.cid] - before[a.cid] - before[b.cid]
+      assert influence(gid) - plain > div(without, 10)
+    end
+
     test "every guildie in the group near the kill adds as much again", ctx do
       [a, b, c] = for n <- ~w(Ann Bob Cat), do: join(ctx, n)
       gid = guild([a, b, c])
