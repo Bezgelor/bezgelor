@@ -20547,7 +20547,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
     into (WorldLocation2 38712, 38927, 39878; `instances/drusera-micro-instances.json`). That the portal arrives on the
     zone's exit location is the reading the Combat Training Room uses; provenance derived (world 2173:
     reference, below). The way out is `/c leave`, for world 2173 also the walk-in exit pad below (report 1278),
-    and for world 2189 also the pad `exo-lab-x39:exit` (`eldan_teleporters.json`).
+    for world 2189 also the pad `exo-lab-x39:exit` (`eldan_teleporters.json`), and for world 2352 the Exit Rift below.
+  * The way out of The Hidden Dark (world 2352, #2527): it holds only the arrival, and players had no way to leave but
+    the command. The client's own unit for it is Creature2 51118 "Exit Rift - w2352" (activate spell 70176, a prompt
+    "Enter the Portal?": clicked, then confirmed). No table places it, so its place is a guess: WorldLocation2 40713, on
+    the ledge where players arrive and 20 m from the arrival, since a player who stands inside a portal cannot click it.
+    It returns the player to the location saved at entry. The quest is achieved by being there, and the portals to the
+    world show only while it is accepted (prerequisite 23605), so a player who has left cannot go back in. The retail
+    exit is not verified. Status: designed.
   * The Exo-Lab Prime entrance (reports 1278 and 3979, #3608): the player arrives on the teleporter pod the client's map
     draws at the entrance, WorldLocation2 38712 (0, -147.97, -304.185), WorldZone 2593's exit location. Provenance
     reference: a [recording](https://www.youtube.com/watch?v=E7QR8vuJqHA&t=184s) shows it, with the pad's own arrival effect

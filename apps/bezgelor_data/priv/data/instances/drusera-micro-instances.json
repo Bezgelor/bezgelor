@@ -3457,12 +3457,44 @@
      "yaw": 0.0,
      "provenance": "derived",
      "basis": "WorldZone 2762's exit location (worldLocation2IdExit), WorldLocation2 39878: the client's own entry point of the zone the quest sends the player into, as the Combat Training Room's rooms use it. No table names the portal's arrival"
+    },
+    {
+     "kind": "exit_portal",
+     "label": "Exit Rift",
+     "world_id": 2352,
+     "creature_id": 51118,
+     "position": [
+      -6.317,
+      15.146,
+      46.479
+     ],
+     "dialog": false,
+     "provenance": "guess",
+     "basis": "Creature2 51118 \"Exit Rift - w2352\" (derived): the client's own way out of this world, by its developer description, drawn as the blue quest portal and clicked (activate spell 70176 \"Enter Portal - Drusera Instances\"). The place is a guess: no table places the unit and no capture has it. WorldLocation2 40713, a marker of this world on the ledge where players arrive, 20 m from the arrival, so that nobody arrives inside the portal, where it cannot be clicked"
     }
    ],
    "notes": [
-    "The arrival only: no creatures, objects, script or exit unit of the instance are built, so the quest step after the portal cannot be done. Players leave with /c leave (or /c stuck)."
+    "The arrival and the way out only: no creatures, objects or script of the instance are built. Players leave by the Exit Rift, or with /c leave (or /c stuck)."
    ],
-   "spawns": [],
+   "spawns": [
+    {
+     "id": "exit-rift",
+     "label": "Exit Rift",
+     "creature_id": 51118,
+     "position": [
+      -6.317,
+      15.146,
+      46.479
+     ],
+     "yaw": 90.0,
+     "display_info": 29666,
+     "level": 1,
+     "role": "portal",
+     "phase": 0,
+     "provenance": "guess",
+     "basis": "The exit portal entrance above (Creature2 51118, WorldLocation2 40713); the facing, towards the arrival, is a guess"
+    }
+   ],
    "encounters": []
   }
  ]
