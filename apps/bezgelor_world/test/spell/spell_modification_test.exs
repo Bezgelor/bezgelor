@@ -183,6 +183,25 @@ defmodule BezgelorWorld.Spell.SpellModificationTest do
     assert SpellModification.apply(spell4, stalker([])) == spell4
   end
 
+  test "Fusion Probe's marker takes the amounts its nine ranks ask for to 0, and no other spell's" do
+    medic = %{class: 4, spell_mods: [{231_994, 1}]}
+
+    for id <- [88_568 | Enum.to_list(88_571..88_578)] do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, id)
+      assert spell4.caster_innate_requirements == [[18, 1, 2], [15, 40, 2]]
+
+      assert SpellModification.apply(spell4, medic).caster_innate_requirements == [
+               [18, 0, 2],
+               [15, 0, 2]
+             ]
+    end
+
+    # [TEST] [ST - SM] Medic Ability 1 Style 1, which has a requirement too.
+    {:ok, other} = BezgelorData.Store.get(:spells, 22_499)
+    assert other.caster_innate_requirements != []
+    assert SpellModification.apply(other, medic) == other
+  end
+
   test "an unverified ModifySpell row leaves no modifier" do
     # Emission's tier 4 cost row (179433) is not in the verified list (`Spell.Vital` has its own rule).
     refute SpellModification.row?(179_433)
