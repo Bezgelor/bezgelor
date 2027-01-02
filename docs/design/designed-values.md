@@ -8413,6 +8413,18 @@ first; everything after them is ours and gives way to any recording of the event
 - **Not built**: the fight against the Destroyers and the Sentinels, "Sentinel Survival" and what the freed prisoners and
   beasts do.
 
+## Proto-Present Turret (the Winterfest toy, #3588)
+
+- **One use throws all five presents, one after the other** (`Zone.PresentTurret`): the spells 83472 and 83478 to 83481
+  in their order, each when the one before is done, 1 s each; the turret is busy for that time and 0.5 s. Basis: the
+  five spells, their spots (`parameterAEDistance`, `parameterAEAngle`: 13 to 17 m ahead of the turret, a different one
+  each), their cast time and the presents' 60 s are the client's; each ends with the same signal to the turret, as a
+  step of a sequence does. That a use fires all of them and not one is ours. Status: guess.
+- **The turret throws the way the player faced who placed it.** Basis: a summoned creature faces as its summoner, and
+  nothing in the client turns the turret. Status: derived.
+- **A present that is picked up is gone and gives nothing.** Basis: its spell "Pickup Present" (83485) has no row and
+  names no item. Status: derived.
+
 ## The Winterfest Chain Store (the SuperMall's station, 1.2.7)
 
 - **The store's units** (2026-12-19). From the client: the trinkets (Creature2 68214, the Chain Store Tchotchke,

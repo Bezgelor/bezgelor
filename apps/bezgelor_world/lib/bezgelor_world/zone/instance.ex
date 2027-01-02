@@ -101,6 +101,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.BoardTrail
   alias BezgelorWorld.Zone.Mobility
   alias BezgelorWorld.Zone.PassThrough
+  alias BezgelorWorld.Zone.PresentTurret
   alias BezgelorWorld.Path.Missions
   alias BezgelorWorld.Zone.PlayerPaths
   alias BezgelorWorld.Zone.Discoveries
@@ -8992,6 +8993,7 @@ defmodule BezgelorWorld.Zone.Instance do
         }
 
         state = ScriptHooks.creature_cast_completed(state, guid, spell4_id, hit, &script_effect/2)
+        state = if next = PresentTurret.next(spell4_id), do: throw_present(state, guid, next), else: state
 
         # No retail DespawnUnit row: spend this tank after SpellFinish, using the
         # normal despawn so that the captured unit returns on its spawn timer.
@@ -14619,6 +14621,33 @@ defmodule BezgelorWorld.Zone.Instance do
     |> discovery_uncovered(guid, unit_id)
     |> tag_auras(guid, unit_id, quests)
     |> discovery_stash_opened(guid, unit_id)
+    |> present_turret_used(unit_id)
+  end
+
+  # The Proto-Present Turret throws its presents, and a present that is picked up goes (`Zone.PresentTurret`).
+  defp present_turret_used(state, unit_id) do
+    case PresentTurret.kind(state.zone_creatures.creatures[unit_id]) do
+      :turret ->
+        if Creatures.busy?(state.zone_creatures, unit_id),
+          do: state,
+          else:
+            state
+            |> apply_state_action(nil, {:set_busy, unit_id, true, PresentTurret.volley_ms()})
+            |> throw_present(unit_id, PresentTurret.first())
+
+      :present ->
+        Summons.remove(state, unit_id)
+
+      nil ->
+        state
+    end
+  end
+
+  defp throw_present(state, turret, spell4_id) do
+    case PresentTurret.request(Creatures.get(state.zone_creatures, turret, now()), spell4_id) do
+      nil -> state
+      request -> update_creature_caster(state, turret, &Caster.cast(&1, request, &2, now()))
+    end
   end
 
   # The home whose placed prop the player used (BezgelorWorld.Quest.ResidenceSteps): a residence's
