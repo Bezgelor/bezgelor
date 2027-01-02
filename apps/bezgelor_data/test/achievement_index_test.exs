@@ -2,7 +2,7 @@ defmodule BezgelorData.AchievementIndexTest do
   # Runs against the loaded game data (the Store starts with the application).
   use ExUnit.Case, async: false
 
-  alias BezgelorData.AchievementIndex
+  alias BezgelorData.{AchievementIndex, AchievementTypes, Store}
 
   setup_all do
     :ok = AchievementIndex.build_index()
@@ -61,6 +61,42 @@ defmodule BezgelorData.AchievementIndexTest do
     assert Enum.map(AchievementIndex.lookup(:housing_plugs, 0), & &1.def.id) |> Enum.sort() == [4996, 4997, 4998]
   end
 
+  test "every guild achievement of a counted type is found by what it counts" do
+    guild = for a <- Store.list(:achievements), Bitwise.band(a.flags, 4) != 0, do: a
+
+    lost =
+      for a <- guild,
+          type = AchievementTypes.guild_info(a.achievementTypeId),
+          object <- objects(AchievementIndex.guild_definition(a.id)),
+          found = AchievementIndex.guild_lookup(type.kind, object),
+          not Enum.any?(found, &(&1.def.id == a.id)),
+          do: {a.id, object}
+
+    assert lost == []
+    assert length(AchievementIndex.guild_all()) == AchievementIndex.guild_count()
+  end
+
+  test "totals without an object count any item, creature or challenge" do
+    ids = fn kind ->
+      AchievementIndex.guild_lookup(kind, 1) |> Enum.map(& &1.def.id) |> Enum.sort()
+    end
+
+    # Salvage Operation and One Man's Trash, Rousing the War Machine, Taming Nexus, Challenge Completionist
+    assert ids.(:salvage) == [2949, 4188, 4189, 4190]
+    assert ids.(:craft_item) == [2950]
+    assert ids.(:kill_creature) == [2969]
+    assert ids.(:challenge) == [4194, 4195, 4196]
+
+    # The guild's salvage counts any item, as no row has an objective prerequisite.
+    for id <- ids.(:salvage) do
+      assert {:ok, %{prerequisiteIdObjective: 0}} = Store.get_achievement(id)
+    end
+
+    # The player's own: Accepting the Challenge
+    own = for %{def: %{type_id: 72, id: id}} <- AchievementIndex.lookup(:challenge, 1), do: id
+    assert Enum.sort(own) == [4390, 4391, 4392, 4393]
+  end
+
   test "multi-kill achievements are found by CombatReward row, the guild's apart" do
     # 5 = Triple Kill: Triple Threat (4815-4819) and Guild: The Third Degree (4850-4854)
     player = for e <- AchievementIndex.lookup(:combat_reward, 5), do: {e.def.id, e.def.value}
@@ -74,4 +110,7 @@ defmodule BezgelorData.AchievementIndexTest do
     assert AchievementIndex.lookup(:kill_creature, 999_999_999) == []
     assert AchievementIndex.definition(999_999_999) == nil
   end
+
+  defp objects(%{checklist: [], object_id: id}), do: [id]
+  defp objects(%{checklist: rows}), do: Enum.map(rows, & &1.object_id)
 end

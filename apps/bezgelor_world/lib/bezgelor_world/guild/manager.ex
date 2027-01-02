@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Guild.Manager do
 
   import Bitwise, only: [&&&: 2]
 
+  alias BezgelorData.AchievementIndex
   alias BezgelorDb.Guilds
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.PacketWriter
@@ -89,10 +90,21 @@ defmodule BezgelorWorld.Guild.Manager do
 
   @doc """
   A member's progression event (`BezgelorWorld.Progress`): it advances the guild
-  achievements of the member's guild. Does nothing for a player in no guild.
+  achievements of the member's guild. Does nothing for a player in no guild, and
+  sends nothing for an event no guild achievement counts (`counts?/1`): this runs
+  for everything every player does.
   """
   def member_event(cid, event) do
-    if guild_of_type(cid, 1), do: cast({:member_event, cid, event}), else: :ok
+    if guild_ids(cid) != [] and counts?(event) and guild_of_type(cid, 1),
+      do: cast({:member_event, cid, event}),
+      else: :ok
+  end
+
+  # Does any guild achievement count this event?
+  defp counts?(event) do
+    event
+    |> BezgelorWorld.Progress.Engine.probes()
+    |> Enum.any?(fn {kind, id, _alt, _n} -> AchievementIndex.guild_lookup(kind, id) != [] end)
   end
 
   @doc "A character was deleted: it leaves every guild it was in (a leader cannot be deleted)."

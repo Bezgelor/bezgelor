@@ -112,6 +112,8 @@ defmodule BezgelorData.AchievementTypes do
     121 => %{kind: :challenge, style: :checklist, zero: :skip, alt: :equal},
     # "earned Gold on N challenges" (first gold of each challenge)
     86 => %{kind: :challenge_gold, style: :count, zero: :any, alt: :equal},
+    # "You completed N challenges": every one completed, a repeat too
+    72 => %{kind: :challenge, style: :count, zero: :any, alt: :equal},
     # Interacting with a world object: objectId = the object's Creature2 id (a
     # lockbox, a datacube a quest asks for, a Secret Stash); the lore journals
     # (16) are a checklist of the datacube / journal creatures of a zone.
@@ -183,7 +185,6 @@ defmodule BezgelorData.AchievementTypes do
     # Guild, circles, friends
     3 => {:guild, "guild quest completions (guild achievements are a separate tree)"},
     67 => {:guild, "guild reputations"},
-    72 => {:guild, "guild challenges"},
     89 => {:guild, "guild influence"},
     92 => {:guild, "guild path levels"},
     103 => {:guild, "guild class levels"},
@@ -204,16 +205,23 @@ defmodule BezgelorData.AchievementTypes do
 
   # Guild achievements (Achievement.tbl flag 4) that members' actions advance, by
   # type. The counters belong to the guild: every member's kill, quest or medal
-  # counts. The other guild types are PvP, tradeskills, class levels and
-  # scripted counters, which have no event yet.
+  # counts. A type that names no object (`objectId` 0) counts every event of its
+  # kind. Why the other guild types do not count is in `@guild_unreachable`.
   @guild_implemented %{
-    # objectId = Creature2 id / TargetGroup id: kills by any member
-    1 => %{kind: :kill_creature, style: :count, zero: :skip, alt: :equal},
+    # objectId = Creature2 id / TargetGroup id: kills by any member. The one row of
+    # type 1 names no creature: "Your guild has slain 100,000 creatures on Nexus"
+    1 => %{kind: :kill_creature, style: :count, zero: :any, alt: :equal},
     2 => %{kind: :kill_group, style: :count, zero: :skip, alt: :equal},
     # boss kills (checklist rows hold Creature2 ids)
     5 => %{kind: :kill_creature, style: :checklist, zero: :skip, alt: :equal},
     # quests completed by members ("The Quest for Greatness")
     3 => %{kind: :quest_any, style: :count, zero: :any, alt: :equal},
+    # "Your guild salvaged 10,000 items": any item, as no row has an objective prerequisite
+    33 => %{kind: :salvage, style: :count, zero: :any, alt: :equal},
+    # "Your guild crafted 5,000 items": any item
+    35 => %{kind: :craft_item, style: :count, zero: :any, alt: :equal},
+    # "Your guild completed 2,500 challenges"
+    72 => %{kind: :challenge, style: :count, zero: :any, alt: :equal},
     # public event medals, as for players
     57 => %{kind: :public_event, style: :count, zero: :skip, alt: :at_least},
     # objectId = CombatReward id: members' multi-kills
@@ -224,6 +232,18 @@ defmodule BezgelorData.AchievementTypes do
     89 => %{kind: :influence, style: :count, zero: :skip, alt: :equal}
   }
 
+  # Why no member's deed advances the other guild types yet.
+  @guild_unreachable %{
+    7 => {:instances, "raids completed: each lists parts of type 12 or 143"},
+    12 => {:script, "instance goals and medals: the rows name no object"},
+    67 => {:guild, "Beloved reputations of all members (needs every member's reputations)"},
+    87 => {:pvp, "player kills"},
+    92 => {:guild, "members at the highest path level (needs every member's path levels)"},
+    103 => {:guild, "level 50 members of a class (needs a count over the roster)"},
+    105 => {:guild, "critical deathblows (the kill does not say if its last hit was one)"},
+    143 => {:instances, "boss kills in Redmoon Terror: objectId is not the boss's Creature2 id"}
+  }
+
   @doc "The implementation of a guild achievement type (members' events advance it), or nil."
   @spec guild_info(integer()) :: map() | nil
   def guild_info(type_id), do: Map.get(@guild_implemented, type_id)
@@ -231,6 +251,12 @@ defmodule BezgelorData.AchievementTypes do
   @doc "The guild achievement types with an implementation."
   @spec guild_implemented() :: [integer()]
   def guild_implemented, do: @guild_implemented |> Map.keys() |> Enum.sort()
+
+  @doc "`status/1` for a guild achievement type."
+  @spec guild_status(integer()) :: :implemented | {atom(), String.t()} | :unknown
+  def guild_status(type_id) do
+    if guild_info(type_id), do: :implemented, else: Map.get(@guild_unreachable, type_id, :unknown)
+  end
 
   @doc "The implementation of a type, or nil when it is unreachable."
   @spec info(integer()) :: map() | nil

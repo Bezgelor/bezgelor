@@ -67,6 +67,17 @@ defmodule BezgelorData.AchievementTypesTest do
     assert AchievementTypes.status(99_999) == :unknown
   end
 
+  test "every type of a guild achievement is counted, or has a reason why not" do
+    guild = for a <- Store.list(:achievements), Bitwise.band(a.flags, 4) != 0, do: a
+    types = guild |> Enum.map(& &1.achievementTypeId) |> Enum.uniq() |> Enum.sort()
+
+    assert Enum.filter(types, &(AchievementTypes.guild_status(&1) == :unknown)) == []
+    # Kills, quests, salvage, crafts, medals, multi-kills, challenges, currency and influence
+    counted = [1, 2, 3, 5, 33, 35, 57, 61, 72, 75, 89]
+    assert Enum.filter(types, &(AchievementTypes.guild_status(&1) == :implemented)) == counted
+    assert AchievementTypes.guild_implemented() == counted
+  end
+
   test "the survey covers every type in Achievement.tbl" do
     survey = AchievementTypes.survey(Store.list(:achievements))
     assert length(survey) == 83
