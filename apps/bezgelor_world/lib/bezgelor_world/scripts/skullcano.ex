@@ -20,13 +20,15 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       coefficient is 0); arriving finishes objective 328;
     * the **Molten Chasm** gauntlet: Laveka's fireballs, fissures, totems and the flame
       walls are creatures of the phase; reaching the far end finishes objective 329;
-    * Octog's death opens Mordechai's door; Mordechai's engagement starts challenge 841's 600 s;
+    * Octog's death opens Mordechai's door; Gruh'ar's death starts challenge 841's 600 s (retail recordings);
+      Mordechai's engagement does when Gruh'ar was passed by;
     * the **challenges**: a death fails 840 (and 838 in the cavern), Tugga eating meat 941,
       a tremor that hit a player on the ground 942, Octog dying with fewer than ten Broken
       Armor 943, a blinded player or an overload that did not blind Mordechai 944, a Dark
       Fireball that hit a player 839; Tugga skipped fails 941 at the end. 943 is veteran's:
       only that fight has the Monkey Mines that give Broken Armor, so on normal it does not
-      open and gold is lower by its points;
+      open and gold is lower by its points. 944 is not shown on normal (retail recordings): there it
+      stays closed, can still be lost, and is won with Mordechai's death;
     * optional objectives with no spell: the Jailors freeing Prisoners (336, three each),
       the Primal Fire Essences (337, `Skullcano.Essence`) and every trash kill towards Kill
       Enemies (5345, designed);
@@ -125,7 +127,15 @@ defmodule BezgelorWorld.Scripts.Skullcano do
         _ -> []
       end
 
-    [{:public_event, :deactivate, @event, @obj_bosun} | gold]
+    [{:public_event, :deactivate, @event, @obj_bosun}, {:public_event, :deactivate, @event, @obj_starin} | gold]
+  end
+
+  # "Like Starin' at the Sun" (944) is not on the tracker on normal, so the event's end does not pass it: it is passed
+  # here, unless it was lost. The gold of normal still counts its points.
+  defp starin_kept(%{difficulty: 1}), do: []
+
+  defp starin_kept(state) do
+    if MapSet.member?(state.lost, @obj_starin), do: [], else: [{:public_event, :succeed, @event, @obj_starin}]
   end
 
   defp challenges(1), do: @challenges
@@ -143,7 +153,8 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   defp signal("boss_engaged", data, state, ctx) do
     case boss(data) do
       "mordechai" ->
-        Logger.info("[Dungeon] Skullcano: Mordechai engaged (challenge 841 runs)", zone_id: @world)
+        Logger.info("[Dungeon] Skullcano: Mordechai engaged", zone_id: @world)
+        # (Gruh'ar is optional: without him the clock starts here)
         {ensure_active(ctx, @obj_time), state}
 
       _ ->
@@ -156,7 +167,8 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       "tugga" -> {[], %{state | tugga: true}}
       "thunderfoot" -> thunderfoot_down(state, ctx)
       "octog" -> {ensure(ctx, @obj_octog) ++ [door(@mordechai_door, :open)], state}
-      "mordechai" -> finish(state, ctx)
+      "gruhar" -> {ensure_active(ctx, @obj_time), state}
+      "mordechai" -> mordechai_down(state, ctx)
       _ -> {[], state}
     end
   end
@@ -358,6 +370,13 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   end
 
   # -- the end: Mordechai down ------------------------------------------------------------------------
+
+  # (944 first: Mordechai's objective may end the event by itself, and then nothing more is passed)
+  defp mordechai_down(state, ctx) do
+    kept = starin_kept(state)
+    {actions, state} = finish(state, ctx)
+    {kept ++ actions, state}
+  end
 
   defp finish(state, ctx) do
     elapsed = now(ctx) - state.started_at

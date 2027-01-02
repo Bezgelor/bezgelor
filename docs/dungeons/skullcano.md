@@ -391,8 +391,11 @@ any in the party being struck by Laveka" and 838 is surviving the cavern heat
   jumps on and stuns a player, interrupt; after the 2nd laser phase **Vicious
   Barrage** (38465: rotating X of 40 m cones, 7 s channel, derived), interrupt.
 - Challenge 841: stop him within 600 s, before he activates the Terraformer
-  (derived); 944 "Like Starin' at the Sun": blind him with every overload, nobody
-  blinded (derived).
+  (derived); the time runs from Gruh'ar's death (reference: recordings on normal,
+  https://youtu.be/fbCG4jB6G2U?t=848, and veteran,
+  https://youtu.be/Q9fNxG9IK1Q?t=966). 944 "Like Starin' at the Sun": blind him with
+  every overload, nobody blinded (derived); normal never lists it (reference:
+  https://youtu.be/fbCG4jB6G2U?t=1006).
 
 **Implementation (F3, guess).** Arena script owns the Terraformer (34647): laser
 phases on a timer (shrinking interval), Molten Gold spawns; boss script runs the

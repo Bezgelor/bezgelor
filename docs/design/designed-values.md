@@ -30462,8 +30462,12 @@ spawn carries its own label and basis.
   (optional boss); 942: a Seismic Tremor hit a player who was not in the air; 943
   (veteran only): Octog died with fewer than ten Broken Armor; 944: a player was
   blinded by the overcharge, or an overload did not blind Mordechai; 841: the objective's own
-  600 s timer (derived failureTimeMs) started when Mordechai is pulled, passed
-  by his death. Objectives 820, 362, 372, 376, 364, 1989 and 5179 (no points)
+  600 s timer (derived failureTimeMs), passed by Mordechai's death. It starts when Gruh'ar dies
+  (reference, GitHub #3763: retail recordings on normal, https://youtu.be/fbCG4jB6G2U?t=848, on veteran,
+  https://youtu.be/Q9fNxG9IK1Q?t=966, and on prime, https://youtu.be/r2ds448xDzY?t=3365); a group that passed him by
+  starts it with Mordechai's pull (guess). 944 is not drawn on normal (reference: absent in the whole fight,
+  https://youtu.be/fbCG4jB6G2U?t=1006 and https://youtu.be/TeImta1Dn2s?t=592): it stays Inactive there and is
+  still won or lost, so gold keeps its 300 points (guess: no recording shows whether they counted). Objectives 820, 362, 372, 376, 364, 1989 and 5179 (no points)
   are not built. Basis: derived objectives, designed scripts. Status: designed.
 - **The timer bonus (3203) is earned when Mordechai falls within 45 minutes of
   the zone loading** (derived: the objective's text; the clock starts at the load,

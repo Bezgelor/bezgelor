@@ -1030,7 +1030,7 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       zone = dungeon_zone(0)
       assert eventually(fn -> public_events(zone)[148].thresholds == [6300, 8800, 10_300] end, 3_000)
       assert status_of(zone, 943) == :inactive
-      for id <- [840, 941, 942, 944], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
+      for id <- [840, 941, 942], do: assert(status_of(zone, id) == :active, "challenge #{id} is open")
 
       # Every point there is without 943, on either path, is gold; one challenge less is silver, as on veteran.
       thresholds = public_events(zone)[148].thresholds
@@ -1041,6 +1041,30 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
         assert PublicEvent.medal_tier(run.([841, 941, 942, 944]), 0) == 3
         assert PublicEvent.medal_tier(run.([841, 941, 942]), 0) == 2
       end
+    end
+
+    # Recordings of retail: on normal the tracker never lists it, in the whole fight with Mordechai. Its points count
+    # for the gold of normal, so it is won and lost as before.
+    test "Like Starin' at the Sun (944) is not shown on normal: won with Mordechai's death, lost by a blinded player; on veteran it is shown" do
+      assert status_of(dungeon_zone(1), 944) == :active
+
+      zone = dungeon_zone(0)
+      _player = join(zone, position: {0.0, 0.0, 0.0})
+      assert eventually(fn -> status_of(zone, 944) == :inactive end, 3_000)
+      Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "mordechai"}})
+      assert eventually(fn -> status_of(zone, 841) == :active end, 3_000)
+      assert status_of(zone, 944) == :inactive, "still not shown in his fight"
+      boss_down(zone, "mordechai")
+      assert eventually(fn -> public_events(zone)[148].status == :success end, 5_000)
+      assert status_of(zone, 944) == :succeeded
+
+      zone = dungeon_zone(0)
+      player = join(zone, position: {0.0, 0.0, 0.0})
+      Instance.scripts(zone, {:signal_maps, "blinded", %{"players" => [player]}})
+      assert eventually(fn -> lost?(zone, 944) end, 3_000)
+      boss_down(zone, "mordechai")
+      assert eventually(fn -> public_events(zone)[148].status == :success end, 5_000)
+      assert lost?(zone, 944)
     end
 
     test "on normal Octog's death without Broken Armor loses nothing, and the end counts no Bury the Bosun (943)" do
@@ -1098,6 +1122,35 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       [first | _] = creatures_of(zone, 51_861, {75.0, -905.0, -790.0}, 100.0)
       Instance.player_moved(zone, player, first.entity.position, {0.0, 0.0, 0.0})
       assert eventually(fn -> count_of(zone, 337) >= 1 end, 4_000), "an essence gathered"
+    end
+
+    # Recordings of retail: the ten minutes stand at 9:59 as Gruh'ar's objective clears, on normal and on veteran.
+    for {name, difficulty} <- [{"normal", 0}, {"veteran", 1}] do
+      test "Gruh'ar's death starts the 600 s challenge 841 on #{name}, and Mordechai's engagement does not start it again" do
+        zone = dungeon_zone(unquote(difficulty))
+        _player = join(zone, position: {0.0, 0.0, 0.0})
+        assert status_of(zone, 841) == :inactive
+        boss_down(zone, "gruhar")
+        assert eventually(fn -> status_of(zone, 841) == :active end, 3_000)
+
+        Instance.scripts(zone, {:signal_maps, "boss_engaged", %{"boss" => "mordechai"}})
+        # (a second signal, answered after the first: both have run when its loss is seen)
+        Instance.scripts(zone, {:signal_maps, "meat_eaten", %{"boss" => "tugga"}})
+        assert eventually(fn -> lost?(zone, 941) end, 3_000)
+        assert Enum.count(actions(zone), &match?({_, {:public_event, :activate, 148, 841}}, &1)) == 1
+
+        boss_down(zone, "mordechai")
+        assert eventually(fn -> status_of(zone, 841) == :succeeded end, 5_000)
+      end
+    end
+
+    test "Gruh'ar's death is told to the map script by his own encounter, on both difficulties" do
+      deaths =
+        for %{"name" => name, "script" => %{"encounter" => %{"on_death" => on_death}}} <- doc()["encounters"],
+            %{"signal" => "map", "name" => "boss_down", "data" => data} <- on_death,
+            do: {name, data["boss"]}
+
+      assert Enum.any?(deaths, &match?({_, "gruhar"}, &1)), inspect(deaths)
     end
 
     test "Mordechai: engaged starts the 600 s challenge 841; down within time completes it and the event; Tugga skipped, 941 is lost; the medal carries the points" do
