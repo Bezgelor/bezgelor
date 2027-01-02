@@ -1070,15 +1070,40 @@ defmodule BezgelorWorld.Spell.CasterTest do
       {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 40_566, target_id: 77}, player, 0)
       {_, _, id} = List.last(actions)
       {_, actions} = Caster.execute(caster, id, player, 0, @act_world)
-      steps = for {:quest_advance_step, _, 7635, index, _} <- actions, do: index
       # At most one of the three rows lands: the one for the objective the quest is at.
-      assert length(steps) <= 1
+      assert length(advances(actions)) <= 1
 
       # With no quest log, none lands.
       {caster, actions} = Caster.cast(Caster.new(), %{spell4_id: 40_566, target_id: 77}, @player, 0)
       {_, _, id} = List.last(actions)
       {_, actions} = Caster.execute(caster, id, @player, 0, @act_world)
-      assert [] == for({:quest_advance_step, _, 7635, _, _} <- actions, do: 1)
+      assert advances(actions) == []
+    end
+
+    test "a console of quest 7635 does its step 1.5 s after its cast, and counts for the console" do
+      # Its QuestAdvanceObjective rows have a delayTime of 1500, its row of type 7 none.
+      log =
+        BezgelorWorld.Quest.QuestLog.new([
+          %{id: 7635, state: 1, flags: 0, objectives: [1, 0, 0, 0, 0, 0], reset: nil}
+        ])
+
+      player = Map.put(@player, :quests, log)
+      request = %{spell4_id: 40_566, target_id: 77, activate_unit: 77}
+      {caster, actions} = Caster.cast(Caster.new(), request, player, 0)
+      {_, _, id} = List.last(actions)
+      {_, actions} = Caster.execute(caster, id, player, 0, @act_world)
+      guid = player.guid
+      assert [{:quest_advance_later, 1_500, {:quest_advance_by_unit, ^guid, 7635, 1, 1, 77}} = late] = advances(actions)
+      # The zone knows of it before the use of the unit counts, which would do the step at once.
+      assert [^late | _] = Enum.filter(actions, &(elem(&1, 0) in [:quest_advance_later, :unit_activated]))
+    end
+
+    # What does a step of quest 7635, at once or later.
+    defp advances(actions) do
+      for action <- actions,
+          advance = if(elem(action, 0) == :quest_advance_later, do: elem(action, 2), else: action),
+          elem(advance, 0) in [:quest_advance_step, :quest_advance_by_unit] and elem(advance, 2) == 7635,
+          do: action
     end
 
     test "a spell with no Activate row credits the unit at its first execution" do

@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
   """
   use BezgelorDb.DataCase
 
-  import BezgelorWorld.TestHelpers, only: [wait_until: 1]
+  import BezgelorWorld.TestHelpers, only: [wait_until: 1, wait_until: 2]
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.{Accounts, Characters, Realms}
@@ -520,7 +520,11 @@ defmodule BezgelorWorld.Quest.ActivationItemsTest do
     assert_receive {:sent, :server_spell_finish, <<^cast_id::little-32>>}, 12_000
     {:ok, info} = Info.get(@railgun_quest)
     {_entry, index, _maximum} = open_objective(info, @railgun_objective)
-    assert Enum.at(MemoryStore.dump(character.id).quests[@railgun_quest].objectives, index) == 1
+    done = fn -> Enum.at(MemoryStore.dump(character.id).quests[@railgun_quest].objectives, index) end
+    # The step's row is due 6 s after the shot, as the Analyst goes and the cast finishes (delayTime 6000 in all of them).
+    wait_until(fn -> done.() == 1 end, 8_000)
+    Process.sleep(300)
+    assert done.() == 1
   end
 
   defp assert_laser_credit(%{character: character, zone: zone} = ctx, route) do

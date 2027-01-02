@@ -12327,7 +12327,7 @@ first; everything after them is ours and gives way to any recording of the event
     2.0 (Beta), 4.6 (Gamma) and 1.5 (Delta) and has his first line at 3.0, 4.1 and 1.0 (texts 347220, 347242, 347273; the two
     recordings differ by up to 1.9 s, these are the means), the second line of Gamma at 9.8 and of Delta at 7.3 (347246,
     347275), the light off at 9.8, 15.7 and 12.4. At Beta and Delta he then flies round the cage to a second spot, where the light is on
-    from 20.6 and 18.8 with text 347183 or 347272 at 20.6 and 18.5; at Beta it goes off at 26.2. The script orders each
+    from 21.1 and 18.8 with text 347183 or 347272 at 20.6 and 18.5; at Beta it goes off at 26.2. The script orders each
     of these about 0.4 s earlier: that long after it the client shows them (measured).
   - *The used console* stays where it is (`PlayerQuests.kept_when_used?/1`), as in the recordings.
   - *The places*: the first spots, Beta's second one and one point of the way to it (4518, -4134) are where Jabbithole's users
@@ -12342,6 +12342,15 @@ first; everything after them is ours and gives way to any recording of the event
   at Gamma 17.1 s, where the recording has a last glint of him behind the cage).
   Where: `BezgelorWorld.Scripts.AugmentationCaseStudy`, `designed_scenery.json`, `CORRECTED_PLACES` in
   `tools/designed_spawns/generate.py`. Status: reference (the lines, times and places named above), designed (the rest).
+- **A quest step at its row's own time** (2027-01-02, #4361). A QuestAdvanceObjective row (Spell4Effects type 0x2A) counts its
+  step at its `delayTime`, when that is at least 50 ms later than the spell's earliest row: 48 of the 184 spells with such a
+  row, by 250 ms to 25.2 s. They counted with the spell's first row. Where the unit counts the step
+  instead of the row (`ZoneAbilities.counted_by_unit?/2`: 29093 of 5026, 34626 of 6710, 42691 of 8166), the row's step is left
+  out as before. Reference: the client's rows, and two recordings of
+  "Augmentation Case Study" (7635, above), whose consoles (Spell4 40566, 1500 ms) do their step 1.6 to 1.9 s after the bar.
+  Ours: the use of the unit, which counts such a step by its TargetGroup too, leaves it out while it waits; a player who dies
+  meanwhile gets it at its time all the same, and one who leaves the zone or logs out gets it then, so that no step is lost.
+  Where: `BezgelorWorld.Zone.LateSteps`, `Spell.Caster` (`advance_at_delay/4`). Status: reference, but for what is named ours.
 - **Artificial Mastermind (7212): RIX in the Wreck of the Novus** (2026-12-26, #3586, report 3949). The rogue AI of the
   quest is a hologram that the captures do not have. References, all 2015 and all by one uploader:
   [a Spellslinger](https://www.youtube.com/watch?v=PsMPumgQ570&t=525),

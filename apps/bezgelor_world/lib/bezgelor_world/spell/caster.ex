@@ -62,6 +62,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:quest_advance_step, target_guid, quest_id, objective_index, amount}` - a
       QuestAdvanceObjective effect (0x2A) hit a unit: that player's quest objective at
       that index of the quest advances
+    * `{:quest_advance_later, ms, advance}` - one of the two above, due that much later: its row's own delayTime is
+      later than the spell's earliest (`BezgelorWorld.Zone.LateSteps`)
     * `{:summon_mount, player_guid, effect}` - a SummonMount effect: the zone
       summons the player's mount (`BezgelorWorld.Zone.Mounts`), after ServerSpellGo
     * `{:give_schematic, player_guid, schematic_id}` - a GiveSchematic effect:
@@ -601,6 +603,7 @@ defmodule BezgelorWorld.Spell.Caster do
              pos_integer()}
           | {:quest_advance_by_unit, non_neg_integer(), non_neg_integer(), non_neg_integer(),
              pos_integer(), non_neg_integer()}
+          | {:quest_advance_later, pos_integer(), tuple()}
           | {:unit_activated, non_neg_integer(), non_neg_integer()}
           | {:unit_activated, non_neg_integer(), non_neg_integer(), pos_integer()}
           | {:set_busy, non_neg_integer(), boolean(), non_neg_integer()}
@@ -4028,14 +4031,13 @@ defmodule BezgelorWorld.Spell.Caster do
   # (`activate_refused`, `ClientSideInteractions.refusal?/2`: a patient without the medspray).
   defp activation_actions(actions, %{activate_unit: unit_id} = cast, spell4, unit, index)
        when is_integer(unit_id) and unit_id > 0 do
-    actions =
-      Enum.map(actions, fn
-        {:quest_advance_step, target, quest_id, objective, amount} when target == unit.guid ->
-          {:quest_advance_by_unit, target, quest_id, objective, amount, unit_id}
+    # (A step that waits is known before the activation is counted, which leaves it out: `Zone.LateSteps`.)
+    {later, now} =
+      actions
+      |> Enum.map(&advance_by_unit(&1, unit.guid, nil, unit_id))
+      |> Enum.split_with(&match?({:quest_advance_later, _, _}, &1))
 
-        action ->
-          action
-      end)
+    actions = later ++ now
 
     # The Activate row did not name the unit: the spell has none (464 of 8,658), or it
     # targets "yourself or an ally" (169; the unit named by the client is not the
@@ -4073,6 +4075,16 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp activation_actions(actions, _cast, _spell4, _unit, _index), do: actions
+
+  # A QuestAdvanceObjective step of player `guid`'s (of quest `quest`, nil for any) counts the unit of the cast.
+  defp advance_by_unit({:quest_advance_step, guid, quest_id, index, amount}, guid, quest, unit_id)
+       when quest in [nil, quest_id],
+       do: {:quest_advance_by_unit, guid, quest_id, index, amount, unit_id}
+
+  defp advance_by_unit({:quest_advance_later, ms, advance}, guid, quest, unit_id),
+    do: {:quest_advance_later, ms, advance_by_unit(advance, guid, quest, unit_id)}
+
+  defp advance_by_unit(action, _guid, _quest, _unit_id), do: action
 
   # The execution at which a cast credits the unit its Activate row did not name: the first phase of a multiphase spell
   # that such a row runs in, else the first execution. 12 of the units' 18 multiphase spells have the row in a later phase.
@@ -4137,13 +4149,7 @@ defmodule BezgelorWorld.Spell.Caster do
         actions
 
       quest_id ->
-        Enum.map(actions, fn
-          {:quest_advance_step, ^caster_guid, ^quest_id, index, amount} ->
-            {:quest_advance_by_unit, caster_guid, quest_id, index, amount, unit_id}
-
-          action ->
-            action
-        end)
+        Enum.map(actions, &advance_by_unit(&1, caster_guid, quest_id, unit_id))
     end
   end
 
@@ -7073,7 +7079,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # swing (2026-10-10 client test). Execution, and with it ServerSpellGo and
   # the effects, waits for the earliest effect's delay; a row with a later one waits
   # the rest: a hit or a heal by `late/2`, a move by `move_delay/2`, a crowd control by
-  # `late_cc/2`, a proxy by `proxy_delay/2`.
+  # `late_cc/2`, a proxy by `proxy_delay/2`, a quest step by `advance_at_delay/4`.
   #
   # A spell whose rows only take a unit away (DespawnUnit) does not wait for their delay: the zone
   # waits it out (`Spell.UnitEffects`), and the client plays the Go-stage visuals at the Go. "Level
@@ -8875,7 +8881,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 Prerequisite.met?(Map.get(effect, :prerequisiteIdTargetApply, 0), t.unit),
               do: {:quest_advance_step, t.unit.guid, quest_id, index, amount}
 
-        {targets, actions ++ advances, proxies}
+        {targets, actions ++ advance_at_delay(advances, effect, spell4, params), proxies}
 
       # Resurrect: `{:resurrect_request, target, caster, fraction, spell4_id}`
       # for each player it hits (BezgelorWorld.Zone.DeathHooks.rez_request/5).
@@ -9251,6 +9257,20 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp late_look(acc, _before, _effect, _t, _spell4), do: acc
+
+  # A QuestAdvanceObjective row does its step at its own delayTime, when that is later than the spell's earliest row
+  # (48 of the 184 spells with such a row, by 250 ms to 25.2 s). In two recordings Belle's Recording Consoles (40566, 7635)
+  # do theirs 1.5 s after the cast, as their rows say.
+  defp advance_at_delay(advances, effect, spell4, params) do
+    late = (Map.get(effect, :delayTime) || 0) - effect_delay(spell4)
+
+    if late >= @same_moment_ms do
+      late = late + Map.get(params, :go_shift, 0)
+      for advance <- advances, do: {:quest_advance_later, late, advance}
+    else
+      advances
+    end
+  end
 
   # A player's ServerSpellGo goes out ahead of the spell's delay (`go_shift`): a position swap waits
   # the shift out, so it comes at its row's delayTime (Spatial Shift: 300 ms) with the Disorient.

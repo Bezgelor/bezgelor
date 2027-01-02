@@ -78,6 +78,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   alias BezgelorWorld.Zone.StepBars
   alias BezgelorWorld.Zone.HealThreat
+  alias BezgelorWorld.Zone.LateSteps
   alias BezgelorWorld.Group.ZoneHooks, as: GroupHooks
   alias BezgelorWorld.Social.ZoneHooks, as: SocialHooks
 
@@ -4861,6 +4862,8 @@ defmodule BezgelorWorld.Zone.Instance do
        |> hide_spent_unit(guid, unit_id, true)
        |> hide_gated_unit(guid, unit_id)}
 
+  def handle_info({:late_step, guid, ref}, state), do: {:noreply, count_late_step(state, guid, ref)}
+
   def handle_info({:spell_queued, guid, channel}, state) do
     now = System.monotonic_time(:millisecond)
 
@@ -5588,8 +5591,50 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The step a spell's `:quest_advance_step` or `:quest_advance_by_unit` names, and the unit it counts as it is now.
+  defp quest_step(_state, {:quest_advance_step, _target, quest_id, index, amount}),
+    do: %{quest: quest_id, index: index, amount: amount, unit: nil, key: nil, bit: nil}
+
+  defp quest_step(state, {:quest_advance_by_unit, target, quest_id, index, amount, unit_id}) do
+    key =
+      with %Entity{} = entity <- Map.get(state.entities, target),
+           creature_id when is_integer(creature_id) <- visible_creature_id(state, entity, unit_id),
+           do: unit_key(state, unit_id, creature_id),
+           else: (_ -> nil)
+
+    %{quest: quest_id, index: index, amount: amount, unit: unit_id, key: key, bit: checklist_bit(state, unit_id)}
+  end
+
+  defp count_step(state, guid, %{unit: nil} = step),
+    do: apply_state_action(state, guid, {:quest_advance_step, guid, step.quest, step.index, step.amount})
+
+  defp count_step(state, guid, step) do
+    state
+    |> update_quests(
+      guid,
+      &PlayerQuests.objective_advanced(&1, step.quest, step.index, step.amount, step.key, step.bit)
+    )
+    |> hide_spent_unit(guid, step.unit)
+  end
+
+  # Counts a step that waited (`Zone.LateSteps`), if it still does. While a hand-in of the player is being saved it stays
+  # where it is: a leave that waits for the save too, ahead of it, counts it then.
+  defp count_late_step(state, guid, ref) do
+    with false <- PendingSaves.saving?(state, guid),
+         %{} = info <- Map.get(state.player_info, guid),
+         {%{} = step, info} <- LateSteps.pop(info, ref) do
+      count_step(put_in(state.player_info[guid], info), guid, step)
+    else
+      true -> PendingSaves.hold(state, guid, &count_late_step(&1, guid, ref))
+      _ -> state
+    end
+  end
+
   # Remove a player and tell the remaining players it's gone.
   defp drop_player(state, guid, reason, transition \\ :leave) do
+    # (the steps that still wait, while the quests of the player are here)
+    waiting = state.player_info |> Map.get(guid, %{}) |> LateSteps.all() |> Map.keys()
+    state = Enum.reduce(waiting, state, &count_late_step(&2, guid, &1))
     # First, so that no bar taken off on the way out brings the house's back.
     state = update_player_info(state, guid, &BezgelorWorld.Zone.HouseBar.left/1)
     # (the same guid may come back before the next tick, which would put it on the platform the old unit rode)
@@ -6236,6 +6281,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:actuators_spent, _}), do: true
   defp state_action?({:actuators_consumed, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
+  defp state_action?({:quest_advance_later, _, _}), do: true
   defp state_action?({:summon_mount, _, _}), do: true
   defp state_action?({:unlock_mount, _, _}), do: true
   defp state_action?({:give_schematic, _, _}), do: true
@@ -6927,25 +6973,22 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(
          state,
          _guid,
-         {:quest_advance_by_unit, target, quest_id, index, amount, unit_id}
-       ) do
-    update_quests(state, target, fn info, entity ->
-      key =
-        case visible_creature_id(state, entity, unit_id) do
-          nil -> nil
-          creature_id -> unit_key(state, unit_id, creature_id)
-        end
+         {:quest_advance_by_unit, target, _quest_id, _index, _amount, _unit_id} = advance
+       ),
+       do: count_step(state, target, quest_step(state, advance))
 
-      PlayerQuests.objective_advanced(
-        info,
-        quest_id,
-        index,
-        amount,
-        key,
-        checklist_bit(state, unit_id)
-      )
-    end)
-    |> hide_spent_unit(target, unit_id)
+  # A step whose row has a later time of its own (`Zone.LateSteps`): kept with the player until then.
+  defp apply_state_action(state, _guid, {:quest_advance_later, ms, advance}) do
+    target = elem(advance, 1)
+
+    if is_map_key(state.player_info, target) do
+      ref = make_ref()
+      Process.send_after(self(), {:late_step, target, ref}, ms)
+      step = quest_step(state, advance)
+      update_player_info(state, target, &LateSteps.put(&1, ref, step))
+    else
+      state
+    end
   end
 
   # Prerequisite 92: the player's recent events, kind => time.
