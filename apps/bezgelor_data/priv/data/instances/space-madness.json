@@ -238,14 +238,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -8.6,
-    7.4,
-    173.9
+    -37.3,
+    4.89,
+    202.0
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -254,14 +254,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -36.89,
-    7.4,
-    202.19
+    -75.3,
+    4.82,
+    192.0
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -270,14 +270,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -75.52,
-    7.4,
-    191.83
+    -85.6,
+    -0.05,
+    153.3
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -286,14 +286,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -85.88,
-    7.4,
-    153.2
+    -57.6,
+    -0.15,
+    129.3
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -302,14 +302,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -57.59,
-    7.4,
-    124.91
+    -18.6,
+    -2.91,
+    135.3
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -318,14 +318,14 @@
    "creature_id": 45993,
    "name": "Datapad",
    "position": [
-    -18.96,
+    -21.3,
     7.4,
-    135.27
+    167.0
    ],
    "yaw": 0.0,
    "phase": 0,
    "provenance": "guess",
-   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor is a guess",
+   "basis": "Objective 1596 (6, TargetGroup 6384 = Creature2 45993 \"Datapad\") at WorldLocation2 37705 (r112) (derived); six on a circle of 40 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -527,14 +527,14 @@
    "creature_id": 46062,
    "name": "Panicked Worker",
    "position": [
-    -33.24,
-    7.4,
-    163.55
+    -33.3,
+    7.55,
+    164.0
    ],
-   "yaw": -90.0,
+   "yaw": -91.8,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -543,14 +543,14 @@
    "creature_id": 46063,
    "name": "Panicked Worker",
    "position": [
-    -37.34,
-    7.4,
-    173.45
+    -37.3,
+    7.77,
+    173.0
    ],
-   "yaw": -135.0,
+   "yaw": -133.6,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -559,14 +559,14 @@
    "creature_id": 46062,
    "name": "Panicked Worker",
    "position": [
-    -47.24,
-    7.4,
-    177.55
+    -47.3,
+    5.0,
+    178.0
    ],
-   "yaw": 180.0,
+   "yaw": 179.8,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -575,14 +575,14 @@
    "creature_id": 46063,
    "name": "Panicked Worker",
    "position": [
-    -57.14,
+    -46.3,
     7.4,
-    173.45
+    168.0
    ],
-   "yaw": 135.0,
+   "yaw": -168.1,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -591,14 +591,14 @@
    "creature_id": 46062,
    "name": "Panicked Worker",
    "position": [
-    -61.24,
+    -51.3,
     7.4,
-    163.55
+    162.0
    ],
-   "yaw": 90.0,
+   "yaw": 69.1,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -607,14 +607,14 @@
    "creature_id": 46063,
    "name": "Panicked Worker",
    "position": [
-    -57.14,
-    7.4,
-    153.65
+    -52.3,
+    7.52,
+    159.0
    ],
-   "yaw": 45.0,
+   "yaw": 48.0,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -623,14 +623,14 @@
    "creature_id": 46062,
    "name": "Panicked Worker",
    "position": [
-    -47.24,
+    -47.3,
     7.4,
-    149.55
+    157.0
    ],
-   "yaw": 0.0,
+   "yaw": 0.5,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -639,14 +639,14 @@
    "creature_id": 46063,
    "name": "Panicked Worker",
    "position": [
-    -37.34,
-    7.4,
-    153.65
+    -37.3,
+    7.52,
+    157.0
    ],
-   "yaw": -45.0,
+   "yaw": -56.6,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight round the anchor is a guess",
+   "basis": "Objective 1590 (8, at WorldLocation2 37705) (derived); Creature2 46062 / 46063 \"Panicked Worker\" (Obj 4: derived); eight on a circle of 14 m round the anchor, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -655,14 +655,14 @@
    "creature_id": 46131,
    "name": "Verminous Nightmare",
    "position": [
-    -38.93,
-    7.4,
-    166.99
+    -39.3,
+    7.55,
+    167.0
    ],
-   "yaw": -112.5,
+   "yaw": -113.5,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -671,14 +671,14 @@
    "creature_id": 46131,
    "name": "Verminous Nightmare",
    "position": [
-    -43.8,
-    7.4,
-    171.86
+    -41.3,
+    7.83,
+    170.0
    ],
-   "yaw": -157.5,
+   "yaw": -137.4,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -687,14 +687,14 @@
    "creature_id": 46131,
    "name": "Verminous Nightmare",
    "position": [
-    -50.68,
+    -43.3,
     7.4,
-    171.86
+    166.0
    ],
-   "yaw": 157.5,
+   "yaw": -121.9,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -703,14 +703,14 @@
    "creature_id": 46131,
    "name": "Verminous Nightmare",
    "position": [
-    -55.55,
+    -50.3,
     7.4,
-    166.99
+    165.0
    ],
-   "yaw": 112.5,
+   "yaw": 115.4,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46131 \"Verminous Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -722,14 +722,14 @@
    },
    "name": "Hookfoot Nightmare",
    "position": [
-    -55.55,
+    -48.3,
     7.4,
-    160.11
+    160.0
    ],
-   "yaw": 67.5,
+   "yaw": 16.6,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46721 \"Hookfoot Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46721 \"Hookfoot Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -741,14 +741,14 @@
    },
    "name": "Hookfoot Nightmare",
    "position": [
-    -50.68,
-    7.4,
-    155.24
+    -49.3,
+    7.52,
+    157.0
    ],
-   "yaw": 22.5,
+   "yaw": 17.5,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46721 \"Hookfoot Nightmare\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46721 \"Hookfoot Nightmare\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -760,14 +760,14 @@
    },
    "name": "Masked Arachnid",
    "position": [
-    -43.8,
-    7.4,
-    155.24
+    -44.3,
+    7.52,
+    157.0
    ],
-   "yaw": -22.5,
+   "yaw": -24.2,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46720 \"Masked Arachnid\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46720 \"Masked Arachnid\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -779,14 +779,14 @@
    },
    "name": "Masked Arachnid",
    "position": [
-    -38.93,
-    7.4,
-    160.11
+    -38.3,
+    7.55,
+    160.0
    ],
-   "yaw": -67.5,
+   "yaw": -68.3,
    "phase": 1,
    "provenance": "guess",
-   "basis": "Objective 1590: the nightmares that attack them (Creature2 46720 \"Masked Arachnid\", faction 218, level 32: derived); eight among the workers is a guess",
+   "basis": "Objective 1590: the nightmares that attack them (Creature2 46720 \"Masked Arachnid\", faction 218, level 32: derived); eight among the workers, on the deck's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -805,7 +805,7 @@
    "yaw": -90.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -824,7 +824,7 @@
    "yaw": -126.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -843,7 +843,7 @@
    "yaw": -162.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -862,7 +862,7 @@
    "yaw": 162.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -874,14 +874,14 @@
    },
    "name": "Violent Oxiancow",
    "position": [
-    89.12,
+    95.68,
     -4.5,
-    242.7
+    249.12
    ],
-   "yaw": 126.0,
+   "yaw": 154.8,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -900,7 +900,7 @@
    "yaw": 90.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -912,14 +912,14 @@
    },
    "name": "Maddened Roanstag",
    "position": [
-    89.12,
+    95.68,
     -4.5,
-    221.54
+    227.12
    ],
-   "yaw": 54.0,
+   "yaw": 58.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -931,14 +931,14 @@
    },
    "name": "Foaming Roandoe",
    "position": [
-    98.12,
+    102.68,
     -4.5,
-    215.0
+    221.12
    ],
-   "yaw": 18.0,
+   "yaw": 5.2,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -957,7 +957,7 @@
    "yaw": -18.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -976,7 +976,7 @@
    "yaw": -54.0,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor is a guess",
+   "basis": "Objective 1593 (10, KillEventObjectiveUnit, at WorldLocation2 37709 r42) (derived); Creature2 45724 Hallucinating Cubig / 45726 Maddened Roanstag / 45727 Foaming Roandoe / 45728 Raging Oxianbull / 45729 Violent Oxiancow / 45730 Rampaging Oxian (champion) (faction 218, level 32: derived); ten round the anchor, on the hall's floor, is a guess",
    "faction1": 218,
    "faction2": 218
   },
@@ -985,14 +985,14 @@
    "creature_id": 45903,
    "name": "Hallucinating Worker",
    "position": [
-    169.29,
-    -2.78,
-    283.98
+    166.0,
+    -2.88,
+    284.5
    ],
-   "yaw": -120.0,
+   "yaw": -122.8,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -1001,14 +1001,14 @@
    "creature_id": 45904,
    "name": "Hallucinating Worker",
    "position": [
-    130.32,
-    -2.78,
-    306.48
+    139.0,
+    -2.71,
+    291.5
    ],
-   "yaw": 180.0,
+   "yaw": -163.9,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -1017,14 +1017,14 @@
    "creature_id": 45903,
    "name": "Hallucinating Worker",
    "position": [
-    91.35,
-    -2.78,
-    283.98
+    90.0,
+    -2.62,
+    280.5
    ],
-   "yaw": 120.0,
+   "yaw": 115.3,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -1033,14 +1033,14 @@
    "creature_id": 45904,
    "name": "Hallucinating Worker",
    "position": [
-    91.35,
-    -2.78,
-    238.98
+    86.0,
+    -3.51,
+    243.5
    ],
-   "yaw": 60.0,
+   "yaw": 67.9,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -1049,14 +1049,14 @@
    "creature_id": 45903,
    "name": "Hallucinating Worker",
    "position": [
-    130.32,
-    -2.78,
-    216.48
+    130.0,
+    -2.71,
+    216.5
    ],
-   "yaw": 0.0,
+   "yaw": 0.4,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   },
@@ -1065,14 +1065,14 @@
    "creature_id": 45904,
    "name": "Hallucinating Worker",
    "position": [
-    169.29,
-    -2.78,
-    238.98
+    155.0,
+    -2.69,
+    240.5
    ],
-   "yaw": -60.0,
+   "yaw": -49.6,
    "phase": 6,
    "provenance": "guess",
-   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m is a guess",
+   "basis": "Objective 1594 (6, optional, TargetGroup 6370 = Creature2 45903 / 45904, at WorldLocation2 37710 r114) (derived); six on a circle of 45 m, each on the floor nearest to its place on that circle that a player can walk to, is a guess",
    "faction1": 219,
    "faction2": 219
   }

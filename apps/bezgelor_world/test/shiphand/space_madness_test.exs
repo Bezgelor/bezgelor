@@ -11,6 +11,20 @@ defmodule BezgelorWorld.Shiphand.SpaceMadnessTest do
 
   @event 390
 
+  # The floor of the station under each place, read from the client's map with tools/placement_check: the observation deck is
+  # a walkway, and its marker's height (7.4) is right on the walkway alone.
+  @floors %{
+    datapads:
+      {[45_993],
+       [{-37.3, 4.89, 202.0}, {-75.3, 4.82, 192.0}, {-85.6, -0.05, 153.3}, {-57.6, -0.15, 129.3}, {-18.6, -2.91, 135.3}, {-21.3, 7.4, 167.0}]},
+    panicked_workers:
+      {[46_062, 46_063],
+       [{-33.3, 7.55, 164.0}, {-37.3, 7.77, 173.0}, {-47.3, 5.0, 178.0}, {-46.3, 7.4, 168.0}, {-51.3, 7.4, 162.0}, {-52.3, 7.52, 159.0}, {-47.3, 7.4, 157.0}, {-37.3, 7.52, 157.0}]},
+    helm_workers:
+      {[45_903, 45_904],
+       [{166.0, -2.88, 284.5}, {139.0, -2.71, 291.5}, {90.0, -2.62, 280.5}, {86.0, -3.51, 243.5}, {130.0, -2.71, 216.5}, {155.0, -2.69, 240.5}]}
+  }
+
   defp zone, do: shiphand_zone(SpaceMadness, SpaceMadness.Event, @event)
 
   defp tick(zone, holdout), do: trigger(zone, "SpaceMadness", :on_timer, [{:holdout, holdout}, nil])
@@ -32,6 +46,47 @@ defmodule BezgelorWorld.Shiphand.SpaceMadnessTest do
 
     # the last wave is counted on the next look
     assert eventually(fn -> tick(zone, holdout) && true end, 500)
+  end
+
+  # (GitHub #4500: a Datapad hung 7.5 m over the corridor)
+  test "the Datapads and the workers stand on the station's floor" do
+    spawns = BezgelorData.Instances.for_world(2149)["spawns"]
+
+    for {what, {creatures, floors}} <- @floors do
+      places = for %{"creature_id" => id, "position" => p} <- spawns, id in creatures, do: p
+      assert length(places) == length(floors), "#{what}: #{length(places)}"
+
+      for [x, y, z] <- places do
+        {_, floor, _} = Enum.min_by(floors, fn {fx, _, fz} -> (fx - x) ** 2 + (fz - z) ** 2 end)
+        assert_in_delta y, floor, 0.3, "#{what}: the one at #{x}, #{z} is #{Float.round(y - floor, 2)} m off its floor"
+      end
+    end
+  end
+
+  # A player walks up to each Datapad on the floor and reads it: "Access log files contained on crew Datapads" (1596).
+  test "a player on the floor beside each Datapad reads it, and the sixth ends the objective" do
+    zone =
+      start_zone(
+        world_id: 2149,
+        instance_id: 896_000 + System.unique_integer([:positive]),
+        instance: %{kind: :expedition, owner: {:solo, 1}},
+        scripts: [{:map, :all, SpaceMadness, nil}, {:public_event, [@event], SpaceMadness.Event, nil}]
+      )
+
+    player = enter_sturdy(zone, connection(), position: wl(37_466), id: 7_701)
+    assert eventually(fn -> event(zone, @event) end, 3_000)
+    assert eventually(fn -> count_of(zone, 45_993) == 6 end, 10_000)
+    {_, floors} = @floors.datapads
+
+    for {{x, y, z}, n} <- Enum.with_index(floors, 1) do
+      move(zone, player, {x + 1.0, y, z})
+      assert [pad] = creatures_of(zone, 45_993, {x, y, z}, 1.5), "no Datapad on the floor at #{x}, #{z}"
+      Process.sleep(200)
+      Instance.activate_unit(zone, player, pad.entity.guid, :cast, n)
+      assert eventually(fn -> objective(zone, @event, 1596).count == n end, 8_000), "Datapad #{n} did not count"
+    end
+
+    assert %{status: :succeeded} = objective(zone, @event, 1596)
   end
 
   test "from Captain Tero to the engineering computer: the stages follow one another; gold with every optional objective" do
