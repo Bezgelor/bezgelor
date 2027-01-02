@@ -7,10 +7,12 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  import BezgelorWorld.CombatCase, only: [spawn_creature: 3]
+
   alias BezgelorCore.Entity
   alias BezgelorProtocol.{CreatureView, PacketReader}
   alias BezgelorWorld.Quest.MemoryStore
-  alias BezgelorWorld.Zone.{Discoveries, Instance}
+  alias BezgelorWorld.Zone.{Creatures, Discoveries, Instance}
 
   # The Tier 2 indicator (Creature2 11255) of Northern Wilds 3.6 m from where report 12 was filed.
   @indicator {4421.6, -740.1295, -5468.103}
@@ -22,7 +24,11 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   @uncovering_tier2 83_956
   # The Discovery Stash a level 5 player turns up (Levels 06-09).
   @stash 72_341
+  @tier1 11_254
   @tier2 11_255
+  @tier4 11_257
+  # "Uncovering Discovery", Tier 1's and Tier 4's.
+  @uncovering 7105
   @explorer 3
   @soldier 0
   @collectable_unit 8
@@ -55,6 +61,12 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
   defp quiet_connection, do: connection(spawn_link(fn -> Process.sleep(:infinity) end))
 
   defp ops(packets), do: for({op, _} <- packets, do: op)
+
+  # The path XP gained with each ServerPathUpdateXP among `packets`, for a path that had none (each has the total).
+  defp path_xp_gains(packets) do
+    totals = for {:server_path_update_xp, <<total::little-32>>} <- packets, do: total
+    Enum.zip_with([totals, [0 | totals]], fn [total, before] -> total - before end)
+  end
 
   defp created?({:server_entity_create, <<unit::little-32, _::bits>>}, guid), do: unit == guid
   defp created?(_packet, _guid), do: false
@@ -320,6 +332,124 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     assert length(stashes(zone)) == 1
   end
 
+  # GitHub #936: a Tier 1 and a Tier 2 at the exact same point, as at the Crowe Family Homestead. Each
+  # was a discovery of its own: a second stash and path XP a second time for one spot.
+  # The spot gives its higher tier whichever is pressed: 4 of the 14 pair a Tier 1 with a Tier 4.
+  for {first, second, spell} <- [
+        {@tier1, @tier2, @uncovering_tier2},
+        {@tier2, @tier1, @uncovering},
+        {@tier1, @tier4, @uncovering},
+        {@tier4, @tier1, @uncovering}
+      ] do
+    test "two indicators at one spot are one discovery: uncovering #{first} spends #{second} too, and gives the higher tier",
+         %{id: id} do
+      {world_id, instance_id} = zone = start_zone()
+      at = {100.0, 0.0, 100.0}
+      indicator = &spawn_creature(world_id, &2, creature_id: &1, faction: 219)
+      pressed = indicator.(unquote(first), at)
+      twin = indicator.(unquote(second), at)
+      # Another spot, 5 m on.
+      apart = indicator.(unquote(second), {105.0, 0.0, 100.0})
+      stashes = fn -> creatures_of(zone, @stash, at, 50.0) end
+
+      opts = [
+        id: id,
+        position: {102.0, 0.0, 100.0},
+        character: [level: 5, active_path: @explorer],
+        health: 10_000
+      ]
+
+      guid = enter(zone, connection(), opts)
+      collect_packets(200)
+
+      Instance.activate_unit(zone, guid, pressed)
+      assert eventually(fn -> length(stashes.()) == 1 end, 5_000)
+
+      # Both leave the player's view as the stash appears; the other spot's stays.
+      hidden = Instance.hidden_units(zone, guid)
+      assert pressed in hidden
+      assert twin in hidden
+      refute apart in hidden
+
+      # The stash and the path XP are the higher tier's (the spell's own PathXpModify gives 1 more).
+      top = max(Discoveries.tier(unquote(first)), Discoveries.tier(unquote(second)))
+      %{discovery_stashes: record} = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+      assert [%{owner: ^guid, tier: ^top}] = Map.values(record)
+      gains = path_xp_gains(collect_packets(1_000))
+      assert Discoveries.path_xp(top) in gains
+      assert Enum.sum(gains) <= Discoveries.path_xp(top) + 1
+
+      # A press on the second that still reaches the server casts nothing, and gives nothing.
+      Instance.activate_unit(zone, guid, twin)
+      packets = collect_packets(3_000)
+      refute unquote(spell) in spell_starts(packets)
+      refute :server_path_update_xp in ops(packets)
+      assert length(stashes.()) == 1
+
+      # The other spot is a discovery of its own.
+      Instance.activate_unit(zone, guid, apart)
+      assert eventually(fn -> length(stashes.()) == 2 end, 5_000)
+    end
+  end
+
+  test "an indicator that is away when its twin is uncovered is spent too when it is back", %{
+    id: id
+  } do
+    {world_id, instance_id} = zone = start_zone()
+    at = {100.0, 0.0, 100.0}
+    pressed = spawn_creature(world_id, at, creature_id: @tier1, faction: 219)
+    twin = spawn_creature(world_id, at, creature_id: @tier2, faction: 219)
+    instance = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+
+    # Uncovered by another player a moment ago: it despawned itself (its spell's DespawnUnit).
+    :sys.replace_state(
+      instance,
+      &%{&1 | zone_creatures: Creatures.despawn_unit(&1.zone_creatures, twin)}
+    )
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {102.0, 0.0, 100.0},
+        character: [level: 5, active_path: @explorer],
+        health: 10_000
+      )
+
+    collect_packets(200)
+    Instance.activate_unit(zone, guid, pressed)
+    assert eventually(fn -> creatures_of(zone, @stash, at, 1.0) != [] end, 5_000)
+    collect_packets(500)
+
+    send(instance, {:respawn_creature, twin})
+    assert eventually(fn -> creatures_of(zone, @tier2, at, 1.0) != [] end, 5_000)
+    refute Enum.any?(collect_packets(1_000), &created?(&1, twin))
+    assert twin in Instance.hidden_units(zone, guid)
+  end
+
+  test "the captured indicators either share their exact position or are far apart" do
+    at = fn
+      [x, y, z] -> {x, y, z}
+      {_, _, _} = position -> position
+    end
+
+    for {world_id, pairs} <- [{22, 11}, {51, 2}, {1061, 1}] do
+      {:ok, defs, _} = Creatures.world_spawn_defs(world_id)
+      places = for d <- defs, d.creature_id in Discoveries.indicators(), do: at.(d.position)
+
+      near =
+        for {a, i} <- Enum.with_index(places),
+            {b, j} <- Enum.with_index(places),
+            i < j,
+            BezgelorCore.AI.distance(a, b) < 30.0,
+            do: {a, b}
+
+      assert length(near) == pairs, "world #{world_id}: #{inspect(near)}"
+      assert Enum.all?(near, fn {a, b} -> a == b and Discoveries.same_spot?(a, b) end)
+    end
+
+    refute Discoveries.same_spot?({0.0, 0.0, 0.0}, {1.1, 0.0, 0.0})
+  end
+
   test "an uncovered indicator is spent for an hour" do
     uncovered = Discoveries.uncover(%{}, 7, 1_000)
     assert Discoveries.uncovered?(uncovered, 7, 1_000 + 3_599_999)
@@ -329,6 +459,8 @@ defmodule BezgelorWorld.Zone.DiscoveriesTest do
     assert Discoveries.left_ms(uncovered, 7, 1_000 + 600_000) == 3_000_000
     # A later uncovering drops the ones whose hour is up.
     assert Discoveries.uncover(uncovered, 8, 1_000 + 3_600_000) == %{8 => 1_000 + 7_200_000}
+    # The indicators of one spot, together.
+    assert Discoveries.uncover(nil, [7, 8], 0) == %{7 => 3_600_000, 8 => 3_600_000}
     assert Discoveries.spent_ms() == 3_600_000
   end
 

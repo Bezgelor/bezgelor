@@ -34,6 +34,9 @@ defmodule BezgelorWorld.Zone.Discoveries do
       goes; another player's opening gives nothing;
     * an Explorer gets path XP when uncovering, `path_xp/1` by tier (besides the 1 of the spell's own
       PathXpModify, dataBits00);
+    * a spot is one discovery: where two indicators of different tiers stand at the same point (14 of
+      the 232 captured points), uncovering either spends both for the player (`same_spot?/2`); the
+      stash and the path XP are those of the higher tier, whichever was pressed;
     * an uncovered indicator is spent for the player for `spent_ms/0` (an hour; whether retail renewed
       an indicator for a player at all, and how often, is not verified), across logouts and trips to
       other zones while the zone runs (`uncovered?/3`): it leaves their view as the stash appears and
@@ -68,6 +71,9 @@ defmodule BezgelorWorld.Zone.Discoveries do
   # EntityType CollectableUnit (ServerEntityCreate): the client offers the stash's activate spell.
   @collectable_unit 8
   @chest_ms 120_000
+  # Indicators this near each other are one spot (m). The captured pairs share their exact position and
+  # the next nearest two of a world are 38 m apart, so any distance between would choose the same.
+  @same_spot 1.0
   # An uncovered indicator is spent for its player for an hour (designed: whether retail renewed an
   # indicator for a player at all, and after how long, is not verified).
   @spent_ms 3_600_000
@@ -80,6 +86,17 @@ defmodule BezgelorWorld.Zone.Discoveries do
   @doc "The tier of a discovery indicator (Creature2 id), or nil."
   @spec tier(non_neg_integer()) :: 1..4 | nil
   def tier(creature_id), do: Map.get(@indicators, creature_id)
+
+  @doc "The Creature2 ids of the discovery indicators, lowest tier first."
+  @spec indicators() :: [pos_integer()]
+  def indicators, do: @indicators |> Map.keys() |> Enum.sort()
+
+  @doc "Do indicators at `a` and `b` mark the same spot?"
+  @spec same_spot?({number(), number(), number()}, {number(), number(), number()}) :: boolean()
+  def same_spot?({ax, ay, az}, {bx, by, bz}) do
+    {dx, dy, dz} = {ax - bx, ay - by, az - bz}
+    dx * dx + dy * dy + dz * dz <= @same_spot * @same_spot
+  end
 
   @doc """
   The Discovery Stash (Creature2 id) for a player of `level`: the highest band that holds the level
@@ -126,10 +143,13 @@ defmodule BezgelorWorld.Zone.Discoveries do
   @doc "ms until the indicator `unit_id` is no longer spent for the player (0: it is not)."
   def left_ms(uncovered, unit_id, now), do: max(Map.get(uncovered || %{}, unit_id, now) - now, 0)
 
-  @doc "The player's record with `unit_id` uncovered at `now`; the expired entries are dropped."
-  def uncover(uncovered, unit_id, now) do
-    for({id, at} <- uncovered || %{}, at > now, into: %{}, do: {id, at})
-    |> Map.put(unit_id, now + @spent_ms)
+  @doc """
+  The player's record with the indicators `unit_ids` (one, or those of a spot) uncovered at `now`; the
+  expired entries are dropped.
+  """
+  def uncover(uncovered, unit_ids, now) do
+    left = for({id, at} <- uncovered || %{}, at > now, into: %{}, do: {id, at})
+    unit_ids |> List.wrap() |> Enum.reduce(left, &Map.put(&2, &1, now + @spent_ms))
   end
 
   @doc """
