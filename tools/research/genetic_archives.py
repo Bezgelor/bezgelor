@@ -302,7 +302,7 @@ MINI_HEALTH = {
 MB = 'derived (spells) / reference (mechanics: ' + ORIG + ', ' + WSS + '/mini_bosses_1.md) / guess (cadence)'
 
 
-def mini(key, abilities, interrupt_armor=None, phases=None):
+def mini(key, abilities, interrupt_armor=None, phases=None, module=None):
     enc = {
         'tuning': tuning(MINI_HEALTH[key]),
         'leash_range': 90.0,
@@ -312,7 +312,12 @@ def mini(key, abilities, interrupt_armor=None, phases=None):
     }
     if interrupt_armor is not None:
         enc['interrupt_armor'] = interrupt_armor
-    return {'label': MB, 'basis': DOC + ' "Minibosses and event rooms" (' + key + '); health: the archived page (reference; the Battery: the client formula, derived)', 'encounter': enc}
+    script = {'label': MB, 'basis': DOC + ' "Minibosses and event rooms" (' + key + '); health: the archived page (reference; the Battery: the client formula, derived)'}
+    if module:
+        script['module'] = module
+        # (its spells' rows that ask whether it fights hold in the fight)
+        enc['combat_prerequisites'] = True
+    return {**script, 'encounter': enc}
 
 
 MINIBOSSES = {
@@ -321,7 +326,7 @@ MINIBOSSES = {
            actions=[{'spawn': 56183, 'count': 2, 'radius': 8.0, 'tag': 'squirgs', 'attack': True, 'faction': 1209}]),
         ab('Genetic Consumption', 62733, 15000, 25000, 'self', SPELL + ' / reference (interrupt it) / ' + CADENCE, 'Spell4 62733 (cast 3 s)'),
         ab('Cancerous Breeding', 62657, 20000, 30000, 'self', SPELL + ' / ' + CADENCE, 'Spell4 62657 knockdown'),
-    ], interrupt_armor=1),
+    ], interrupt_armor=1, module='GeneticArchives.MalformedMutant'),
     'gravitron_operator': mini('gravitron_operator', [
         ab('Gravity Spike', 62709, 6000, 14000, 'random_player', SPELL + ' / reference ("stand still") / ' + CADENCE, 'Spell4 62709 circle r5'),
         ab('Gravity Swell', 62736, 12000, 25000, 'self', SPELL + ' / ' + CADENCE, 'Spell4 62736 circle r35, pull, snare'),
@@ -338,10 +343,8 @@ MINIBOSSES = {
            'Spell4 62947 (cast 20 s)'),
     ], interrupt_armor=2),
     'genetic_monstrosity': mini('genetic_monstrosity', [
-        ab('Foul Rupture', 61341, 6000, 15000, 'random_player', SPELL + ' / ' + CADENCE, 'Spell4 61341 circle r7'),
         ab('Repulsive Cultivation', 61357, 12000, 25000, 'self', SPELL + ' / ' + CADENCE, 'Spell4 61357 (cast 4 s)'),
-        ab('Radiation Bath', 61378, 18000, 30000, 'random_player', SPELL + ' / reference ("kite under the shower") / ' + CADENCE, 'Spell4 61378 circle r12'),
-    ]),
+    ], module='GeneticArchives.GeneticMonstrosity'),
     'phagetech_guardian_c148': mini('phagetech_guardian_c148', [
         ab('Hookshot', 61418, 8000, 20000, 'random_player', SPELL + ' / ' + CADENCE, 'Spell4 61418'),
         ab('Eradicate', 61419, 10000, 15000, 'target', SPELL + ' / ' + CADENCE, 'Spell4 61419 cone and circle'),
@@ -483,6 +486,8 @@ def main():
         'veteran': {'note': 'the game mode dialog offers raids as veteran only (Instances.Rules.game_mode_dialog); the same creatures and tuning'},
     }
     doc['expected_completion_minutes'] = 150
+    # (their scripts put these: Malformed Mutant's growths, the Genetic Monstrosity's pustules)
+    doc['skip_summons'] = {d: [54970, 56183] for d in ('normal', 'veteran')}
     doc['coordinate_note'] = 'position = [x, y, z] with y up (WorldLocation2 position0..2)'
 
     doc['entrances'] = [

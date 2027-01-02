@@ -123,6 +123,7 @@ defmodule BezgelorWorld.Script.Actions do
       area's targets: Wrathbone's Ground and Pound), `telegraphs_from: {{x, y, z}, yaw}` (its telegraphs lie there and
       look that way, not at its caster: the fire of a pipe's mouth above the floor, Rage Logic),
       `finish_ms: ms` (its Finish comes that long after its last execution, whatever its rows still wait for),
+      `keep_cast: true` (a cast it has under way that lasts longer goes on, as for `:apply_aura` below),
       `keep_rotation: true` (it does not turn to its target at all, a thing that stands fixed: the stations of
       `BezgelorWorld.Scripts.BugZapper`),
       `place_tether_anchor: true` (the unit its Tether names is placed where it lands and holds the target:
