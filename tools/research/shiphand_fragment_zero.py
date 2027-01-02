@@ -151,12 +151,13 @@ b.add(4, 67931, wl(48726), 0.0, basis='Objective 4432 "Search Crewmate Syrus\' c
 # The panels: objective 4635's QuestDirection 2346 points at exactly three places (and the wing's door 49230 from outside).
 PANELS = [49354, 49355, 49356]
 PANEL_MEASURED = {49354: [10245.36, -824.38, -6270.26], 49356: [10437.25, -839.6, -6220.31]}  # the anchor lies in the wall: measured in game in front of it
-for a in PANELS:
+for bit, a in enumerate(PANELS):
     p = PANEL_MEASURED.get(a, wl(a))
-    b.add(4, 68856, p, facing(wl(a), wl(48726)), basis='Objective 4635 "Deactivate all of the Facility Defense Control Panels inside the Biomatics Chamber" (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); '
+    s = b.add(4, 68856, p, facing(wl(a), wl(48726)), basis='Objective 4635 "Deactivate all of the Facility Defense Control Panels inside the Biomatics Chamber" (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); '
           'its QuestDirection 2346 points at exactly three places, WorldLocation2 49354, 49355 and 49356 (with 49230, the wing\'s door, outside the chamber) (derived); '
           'a panel on each of the three, facing the room\'s middle (48726), is our reading (guess)'
           + ('; this one stands where it was measured in game in front of the wall (the anchor 49356 lies in the wall)' if a in PANEL_MEASURED else ''))
+    s['quest_checklist_idx'] = bit  # its own entry of 4635, a checklist: one panel counts once for the group
 matron = b.add(4, 69088, wl(48723), facing(wl(48723), wl(48732)), basis='Objective 4417 "Defeat Project "Matron" inside the Biomatics Chamber" at WorldLocation2 48723 (derived); TargetGroup 12255 = Creature2 69088 / 69664 (derived)', prov='derived', role='boss', encounter='matron')
 for k, a in enumerate(BIOMATICS[:11]):
     kinds = [SKEECH[(k + j) % 4] for j in range(3)] + ([68883] if k % 3 == 0 else [])

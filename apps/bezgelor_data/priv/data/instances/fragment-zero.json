@@ -1819,7 +1819,8 @@
    "provenance": "guess",
    "basis": "Objective 4635 (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); its QuestDirection 2346 points at exactly three places, WorldLocation2 49354, 49355 and 49356 (with 49230, the wing's door, outside the chamber) (derived); a panel on each of the three, facing the room's middle (48726), is our reading (guess); this one stands where it was measured in game, turned to face the way it should and raised 1 m, as seen in game",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "quest_checklist_idx": 0
   },
   {
    "id": "p4-3",
@@ -1835,7 +1836,8 @@
    "provenance": "guess",
    "basis": "Objective 4635 (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); its QuestDirection 2346 points at exactly three places, WorldLocation2 49354, 49355 and 49356 (with 49230, the wing's door, outside the chamber) (derived); a panel on each of the three, facing the room's middle (48726), is our reading (guess)",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "quest_checklist_idx": 1
   },
   {
    "id": "p4-4",
@@ -1851,7 +1853,8 @@
    "provenance": "guess",
    "basis": "Objective 4635 (3, TargetGroup 12461 = Creature2 68856) at WorldLocation2 48726 (derived); its QuestDirection 2346 points at exactly three places, WorldLocation2 49354, 49355 and 49356 (with 49230, the wing's door, outside the chamber) (derived); a panel on each of the three, facing the room's middle (48726), is our reading (guess); this one stands where it was measured in game in front of the wall (the anchor 49356 lies in the wall)",
    "faction1": 219,
-   "faction2": 219
+   "faction2": 219,
+   "quest_checklist_idx": 2
   },
   {
    "id": "p4-5",

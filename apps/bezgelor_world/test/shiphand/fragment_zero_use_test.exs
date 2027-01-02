@@ -119,6 +119,25 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroUseTest do
     await_status(zone, @event, 4635, :succeeded, 5_000)
   end
 
+  test "a defence panel counts once for the group, whoever uses it again (4635)" do
+    {zone, player} = to_the_biomatics_chamber()
+    [first, second | _] = panels = creatures_of(zone, @panel, {0.0, 0.0, 0.0}, 100_000.0)
+    # Each panel is its own entry of the checklist: with none, the client is asked about no panel (255) and every use counts.
+    assert panels |> Enum.map(& &1.spawn_def.quest_checklist_idx) |> Enum.sort() == [0, 1, 2]
+
+    friend = enter_sturdy(zone, connection(), position: first.entity.position, id: 7_741, character: [level: 6])
+
+    use_unit(zone, player, first)
+    assert eventually(fn -> match?(%{count: 1}, objective(zone, @event, 4635)) end, 5_000)
+
+    use_unit(zone, friend, first)
+    Process.sleep(2_600)
+    assert %{status: :active, count: 1} = objective(zone, @event, 4635)
+
+    use_unit(zone, friend, second)
+    assert eventually(fn -> match?(%{count: 2}, objective(zone, @event, 4635)) end, 5_000)
+  end
+
   test "Captain Hugo is found, talked to and taken back to the ship by using him (4445, 4641, 4642)" do
     {zone, player} = to_the_biomatics_chamber()
     for id <- [4417, 4432], do: advance(zone, @event, id)

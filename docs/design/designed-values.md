@@ -28737,6 +28737,9 @@ how the steps are ordered where the tables do not say, every wave size and caden
 - **Fragment Zero's wings in order: the Incubation Complex (Xenobyte: three prototypes, Crewmate Jo), the Biomatics Chamber (Gronyx: Project "Matron", Crewmate Syrus, three panels), the
   Life-Overseer's Creche (Pell: the Life-Overseer, Captain Hugo), then the way back.** Basis: derived (the zone ids 4625, 4627-4631, 4633-4635 in order; objective 4430 names Hugo, the last search), guess
   (that the retail order was fixed). Where: `shiphand_fragment_zero.py`. Status: guess.
+- **Fragment Zero's three Facility Defense Control Panels (68856) are the entries 0, 1 and 2 of objective 4635**, a checklist of three: a panel counts once for the group, and the client draws
+  it off for everybody by its bit (prerequisites 36462 and 36667 ask for the unit's own entry). Basis: derived (the objective's type and count); which panel had which entry is a guess that changes
+  nothing. Where: `quest_checklist_idx` in `instances/fragment-zero.json`, `shiphand_fragment_zero.py`. Status: derived.
 - **Infestation: proceed, the vents, find the Medical Bay (the hull breaches and the optional rescue come in on the way, when the group enters the Cargo Bay), the medical supplies, the attack on the medbay, then the Lumbering Parasites and the Cyclopean Parasite on the way back.**
   Basis: reference (the order seen on retail by a community tester; the places of the proceed point, the warning, the medbay door and the packs measured in the client), guess (the attack on the medbay before the way back). Status: reference for the order seen, guess for the rest.
 - **Infestation's first step, "Proceed onto the cargo ship" (1005), is done when one player is anywhere aboard the Blue Sparrow past z 21 (a sphere of 50 m round (0.03, -499.88, 71), up to and past the airlock at z 101).**
