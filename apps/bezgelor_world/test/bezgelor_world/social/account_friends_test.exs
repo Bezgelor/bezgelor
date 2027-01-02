@@ -113,6 +113,26 @@ defmodule BezgelorWorld.Social.AccountFriendsTest do
       assert expect(:a, :server_friendship_result) == result(36)
     end
 
+    test "an account with a character that ignores the player gets no request, whichever way it is asked for",
+         %{a: a, b: b, b_email: theirs} do
+      {:ok, _} = Friendships.put(b.id, a.id, 1)
+      Friends.account(a.id, {:add_by_email, theirs, nil})
+      Friends.account(a.id, {:upgrade, {1, b.id}, nil})
+      Friends.add_by_name(a.id, b.name, "", 8, nil)
+      settle()
+
+      # denied 2
+      assert for({:server_friendship_result, data} <- packets(:a), do: data) ==
+               List.duplicate(result(2), 3)
+
+      assert AccountFriends.pending_invite(a.account_id, b.account_id) == nil
+
+      # The other way round it goes out: the list is the ignoring player's own.
+      Friends.account(b.id, {:upgrade, {1, a.id}, nil})
+      settle()
+      assert expect(:b, :server_friendship_result) == result(17)
+    end
+
     test "decline and expiry", %{a: a, b: b} do
       {:ok, invite} = AccountFriends.create_invite(a.account_id, b.account_id, nil, 60)
       Friends.account(b.id, {:invite_response, invite.id, false})

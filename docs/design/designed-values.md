@@ -18138,8 +18138,12 @@ stated.
 - **History:** only duels that reached the countdown are recorded
   (`duel_results`); declined and expired challenges are logged and counted
   in telemetry only. Status: designed.
-- **Not wired yet:** failure 11 (ignore list) until the friends and ignore
-  port lands; 10 (phases) and 18 (cross-faction groups) have no system.
+- **The ignore list refuses a challenge (failure 11, "That player is ignoring
+  you.")** when the challenged player ignores the challenger; the other way
+  round the challenge goes out. Where: `zone/duel_hooks.ex` `view/2` over
+  `Social.Friends.ignores?/2`. Basis: the client's failure code and text.
+  Status: designed.
+- **Not wired yet:** 10 (phases) and 18 (cross-faction groups) have no system.
   Status: designed gap.
 
 ## Mounts
@@ -19125,7 +19129,11 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   sender gets the normal accept (the list isn't revealed); channel, Trade,
   Nexus, Zone and Say lines are skipped for the ignorer; group invites and
   join requests are declined at once; friend invites are denied with "request
-  denied"; the ignorer may still whisper the ignored player. NF has no ignore
+  denied", account friend invites too when any character of the account ignores
+  the inviter; the ignorer may still whisper the ignored player, and emote
+  animations stay visible (their text is skipped). Duel challenges,
+  neighbour invites, house visits and mail are refused with the client's own
+  reason for it. NF has no ignore
   checks. Where: `Social.Whisper`, `Social.Chat.deliver/6`,
   `Social.ZoneHooks.chat/4`, `Group.Core.invite/4` and `request_join/4`,
   `Friends.Core.validate_add/2`. Status: designed.
@@ -20997,10 +21005,10 @@ Ported from NexusForever `MailManager`; see `docs/research/2026-10-11-mail.md`.
   realm), as in NF. Recipients are matched by name, case-insensitively,
   trimmed. Open question whether retail forbade cross-faction mail. Where:
   `Mail.do_send/2`. Status: NF behaviour, to verify.
-- **Ignore list hook:** `MailSquelched` when the recipient ignores the sender is
-  wired as `blocked?/2` but always false until the friends and ignore port
-  lands. Where: `BezgelorWorld.Mail.blocked?/2`. Status: designed
-  (placeholder).
+- **Mail to a player who ignores the sender is refused with `MailSquelched`**,
+  before any postage is taken, also when that player is offline. Where:
+  `BezgelorWorld.Mail.blocked?/2`. Basis: the client's error code. Status:
+  designed.
 - **COD rules (NF deviations):** a COD needs player mail with an attachment
   and no gift credits (NF); the attachments of an unpaid COD cannot be taken
   (`MailInsufficientFunds`; NF does not check, so a modified client could skip
@@ -21354,6 +21362,12 @@ are not listed.
   roommates only roommates; private the owner. GMs bypass it.** NF refuses
   Private and has TODOs for the other two. Where: `Housing.Rules.may_visit?/2`.
   Status: designed.
+- **Nobody visits the house of a player who ignores them (HousingResult 27,
+  Visit_Ignored), also when the owner is offline; GMs may.** Asked when the
+  visit is requested; a visitor who is already inside stays until they leave
+  or sign out: they then sign in at their own house. Basis: the client's result
+  code and text. Where: `Housing.visit/2`, `Housing.login_spawn/2`. Status:
+  designed.
 - **When the privacy tightens or a neighbour is evicted, visitors who may no
   longer stay are sent back where they came from (with Visit_Private).** NF
   leaves them. Where: `Zone.HousingHooks.remove_unwelcome/2`. Status: designed.
@@ -21516,10 +21530,11 @@ are not listed.
   `Zone.HousingDoors.moved/3`. Status: designed (#1828).
 - **Neighbours are mutual**: an accepted invite links both residences, an
   eviction unlinks both. Both players must own a residence and be of the same
-  faction; 50 neighbours at most in either list, looked at when the invite is
-  sent and again when it is accepted (the client has a line for each list being
-  full, texts 458022 and 458033); an invite waits 60 s (Neighbour_RequestTimedOut
-  to the inviter after). Permission 2 (Account) only for the owner's own
+  faction, and neither may ignore the other (Neighbour_PlayerIsIgnored 43,
+  Neighbour_IgnoredByPlayer 44); 50 neighbours at most in either list, looked at
+  when the invite is sent and again when it is accepted (the client has a line
+  for each list being full, texts 458022 and 458033); an invite waits 60 s
+  (Neighbour_RequestTimedOut to the inviter after). Permission 2 (Account) only for the owner's own
   characters. NF has no neighbour storage or logic. Where:
   `Housing.Neighbours` (`limit/0`, `invite_timeout_ms/0`), `Housing.Invites`.
   Status: designed.
@@ -26065,12 +26080,12 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   of the members, 30 s, 5-minute personal cooldown. PvP surrender waits for
   PvP matches.** Where: `Match.initiate_disband/3`. Status: designed.
 - **Replacements: a member asks for roles (0 = any); waiting requests of the
-  same faction that share the map, are not on anyone's ignore list, fit the
+  same faction that share the map, fit the
   roles and are not "don't find others" are offered the place with
   ServerMatchingMatchInProgressReady; accepting adds them to the group and
   sends them in.** Where: `Match.fill_vacancies/3`. Status: designed.
-- **The ignore list is enforced in team building** (NF TODO); the **rating
-  hook** (`rating_ok?`) accepts everyone for PvE. Where: `Matcher`. Status:
+- **An ignore list does not matter to team building**: no text of the client's
+  says it did. The **rating hook** (`rating_ok?`) accepts everyone for PvE. Where: `Matcher`. Status:
   designed.
 - **The random-queue bonus (MatchingRandomReward) is paid on every completed
   random run, and is what the Content Finder shows the character.** The amounts

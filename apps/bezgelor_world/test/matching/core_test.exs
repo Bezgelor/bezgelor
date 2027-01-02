@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Matching.CoreTest do
   @moduledoc """
   The group finder's state machine without processes: queue validation, role
-  checks, team building (roles, factions, ignore list, fill timeout), match
+  checks, team building (roles, factions, fill timeout), match
   proposals (accept, decline, expiry), matches (join, leave, finish, close),
   replacements and votes.
   """
@@ -215,18 +215,6 @@ defmodule BezgelorWorld.Matching.CoreTest do
       reqs = for cid <- 1..5, do: req(player(cid, @warrior, 30, if(cid == 3, do: 167, else: 166)), 107)
       {state, _} = queue_all(core(), reqs)
       assert Core.stats(state).proposals == 1
-    end
-
-    test "players who ignore each other are not put in one team" do
-      ignores = fn a, b -> {a, b} == {1, 2} end
-      {state, _} = queue_all(core(ignores?: ignores), for(cid <- 1..5, do: req(player(cid), 107)))
-      # 1 and 2 conflict: the team of five can't be 1..5.
-      assert Core.stats(state).proposals == 0
-      {state, _} = queue(state, req(player(6), 107))
-      p = Core.proposal_of(state, 1)
-      assert p
-      refute Map.has_key?(p.responses, 2), "the oldest request (1) keeps its place; the ignored player waits"
-      assert Map.has_key?(p.responses, 6)
     end
 
     test "the oldest request is served first" do

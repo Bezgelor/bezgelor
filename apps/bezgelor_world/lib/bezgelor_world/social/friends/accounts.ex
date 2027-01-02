@@ -270,6 +270,10 @@ defmodule BezgelorWorld.Social.Friends.Accounts do
       invitee_account_id == player.account_id ->
         result(player, :cannot_invite_self)
 
+      # As for a character friend (`Friends.Core`): denied, without naming the list.
+      Friendships.account_ignores?(invitee_account_id, player.character_id) ->
+        result(player, :request_denied)
+
       invitee.block_friend_requests ->
         result(player, :blocked_for_strangers)
 

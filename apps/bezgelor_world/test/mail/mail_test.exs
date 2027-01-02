@@ -8,7 +8,7 @@ defmodule BezgelorWorld.MailTest do
   import Ecto.Query, only: [from: 2]
   import BezgelorWorld.MailFixtures
 
-  alias BezgelorDb.Repo
+  alias BezgelorDb.{Friendships, Repo}
   alias BezgelorDb.Inventory, as: DbInventory
   alias BezgelorDb.Mail, as: Db
   alias BezgelorDb.Schema.InventoryItem
@@ -64,6 +64,30 @@ defmodule BezgelorWorld.MailTest do
   defp fill_bags(p), do: for(_ <- 1..16, do: give(p, @single, 1))
 
   describe "sending" do
+    test "a player on the recipient's ignore list can't send mail and pays nothing", %{
+      sender: s,
+      receiver: r
+    } do
+      {:ok, _} = Friendships.put(r.character.id, s.character.id, 1)
+      assert [%ServerMailResult{result: :mail_squelched}] = Mail.send_mail(ctx(s), send_req(r))
+      assert Db.list_inbox(r.character.id) == []
+      assert credits(s) == 100_000
+
+      # An item attached stays in the bags, and credits sent along stay too.
+      sword = give(s, @single, 1)
+      request = send_req(r, %{credits: 1_000, item_guids: [sword.id]})
+      assert [%ServerMailResult{result: :mail_squelched}] = Mail.send_mail(ctx(s), request)
+      assert [%{item_id: @single}] = bag_items(s)
+      assert credits(s) == 100_000
+      assert Db.list_inbox(r.character.id) == []
+
+      # The other way round it goes out, and a friend's does.
+      assert %ServerMailResult{result: :ok} = List.last(Mail.send_mail(ctx(r), send_req(s)))
+      {:ok, _} = Friendships.put(r.character.id, s.character.id, 0)
+      assert %ServerMailResult{result: :ok} = List.last(Mail.send_mail(ctx(s), send_req(r)))
+      assert [_] = Db.list_inbox(r.character.id)
+    end
+
     test "a text mail costs the postage and arrives", %{sender: s, receiver: r} do
       assert [
                %ServerCombatReward{new_value: 99_950},

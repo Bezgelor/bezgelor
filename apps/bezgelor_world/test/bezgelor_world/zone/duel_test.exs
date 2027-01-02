@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Zone.DuelTest do
   alias BezgelorCore.{Entity, EntityId, Telegraph}
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Duel.MemoryStore
+  alias BezgelorWorld.Social.{Friends, Presence, Tables}
   alias BezgelorWorld.Zone.{Duels, Instance, InstanceSupervisor}
 
   @pos {500.0, 10.0, 500.0}
@@ -387,6 +388,37 @@ defmodule BezgelorWorld.Zone.DuelTest do
     assert_receive {:sent, @c, :server_duel_failure, <<2>>}, 5_000
     Instance.duel(zone, @a, :initiate)
     assert_receive {:sent, @a, :server_duel_failure, <<1>>}, 5_000
+  end
+
+  test "a player who ignores the challenger can't be challenged (11), the other way round they can",
+       %{zone: zone} do
+    three(zone)
+    # Their arrival loads their friend lists, which replaces what stands in the table.
+    Presence.sync()
+    Friends.sync()
+
+    # B has A on the ignore list (the mirror of an online player's list, see `Social.Tables`).
+    relations = Tables.table(:relations)
+    row = {202, 201}
+    :ets.insert(relations, {row, 1, 1})
+    on_exit(fn -> :ets.delete(relations, row) end)
+
+    Instance.set_target(zone, @a, @b)
+    Instance.duel(zone, @a, :initiate)
+    assert_receive {:sent, @a, :server_duel_failure, <<11>>}, 5_000
+    refute_received {:sent, @b, :server_duel_challenge, _}
+
+    # A friend entry is no ignore entry; and the ignoring player may still challenge.
+    :ets.insert(relations, {row, 0, 1})
+    Instance.duel(zone, @a, :initiate)
+    assert_receive {:sent, @b, :server_duel_challenge, _}, 5_000
+    Instance.duel(zone, @b, :decline)
+    assert_receive {:sent, @b, :server_duel_result, _}, 5_000
+
+    :ets.insert(relations, {row, 1, 1})
+    Instance.set_target(zone, @b, @a)
+    Instance.duel(zone, @b, :initiate)
+    assert_receive {:sent, @a, :server_duel_challenge, _}, 5_000
   end
 
   test "a different faction can't be challenged (9)", %{zone: zone} do

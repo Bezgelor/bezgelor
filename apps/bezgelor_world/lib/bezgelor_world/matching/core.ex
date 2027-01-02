@@ -16,7 +16,7 @@ defmodule BezgelorWorld.Matching.Core do
   | role check of the nearby players (no groups yet) | role check of the client's group (`Group.Manager`) |
   | a proposal that expires leaves its silent members queued, so it re-forms forever | silent members are treated as declined |
   | `QueueRandomParty` model without a handler | random party queue |
-  | MMR, ignore list: TODO | the ignore list is enforced; MMR is a hook (`Matcher`) |
+  | MMR, ignore list: TODO | MMR is a hook (`Matcher`); an ignore list does not matter to the finder |
   | no vote-kick, surrender or replacements | `Matching.Match` |
 
   ## State
@@ -58,9 +58,9 @@ defmodule BezgelorWorld.Matching.Core do
   @doc """
   An empty state. `opts` (all optional, for tests and the operator):
   `map` (id -> map record), `maps_for_game_type`, `random_pool`
-  (match_type, levels, veteran? -> maps), `available?`, `ignores?`
-  (cid, cid -> boolean), `rating_ok?`, `fill_timeout`, `shuffle`,
-  `prerequisite_met?` (player, prerequisite id -> boolean).
+  (match_type, levels, veteran? -> maps), `available?`, `rating_ok?`,
+  `fill_timeout`, `shuffle`, `prerequisite_met?` (player, prerequisite id ->
+  boolean).
   """
   def new(opts \\ []) do
     defaults = %{
@@ -68,7 +68,6 @@ defmodule BezgelorWorld.Matching.Core do
       maps_for_game_type: &Data.maps_for_game_type/1,
       random_pool: &Data.random_pool/3,
       available?: &Data.available?/1,
-      ignores?: fn _, _ -> false end,
       prerequisite_met?: &Data.side_met?(&2, &1.faction),
       shuffle: &Enum.shuffle/1
     }
@@ -689,7 +688,6 @@ defmodule BezgelorWorld.Matching.Core do
     opts = %{
       now: now,
       map: state.opts.map,
-      ignores?: state.opts.ignores?,
       rating_ok?: Map.get(state.opts, :rating_ok?),
       fill_timeout: Map.get(state.opts, :fill_timeout, Rules.fill_timeout_ms()),
       shuffle: state.opts.shuffle,
