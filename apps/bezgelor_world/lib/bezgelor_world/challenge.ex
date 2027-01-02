@@ -48,7 +48,8 @@ defmodule BezgelorWorld.Challenge do
     * unlocking on entering the challenge's area (`worldZoneIdRestriction`,
       else its zone; a housing plug's challenge on the plot holding its plug,
       `BezgelorWorld.Housing.PlugChallenges`), or on using the unit that gives it, and then not by
-      its area (`given_by/1`: Turret Short Circuit's EMP Pistol); starting from the log (Activate), within 30 units of
+      its area (`given_by/1`: Turret Short Circuit's EMP Pistol), or on the first use of a unit it counts
+      (`unlocked_by_use?/1`: Radiant Contraband's Beer Cans); starting from the log (Activate), within 30 units of
       `worldLocation2IdStartLocation` when it has one, by itself on its first
       counted kill, use, touch or cast when it has no flag 0x04 (Record Time's
       first Data Beacon), else on walking into its start place;
@@ -286,6 +287,7 @@ defmodule BezgelorWorld.Challenge do
     creature_groups(0)
     activate_index()
     givers()
+    first_uses()
     pane_names_units?(0)
     kill_scales()
     :ok
@@ -491,8 +493,11 @@ defmodule BezgelorWorld.Challenge do
   # Prerequisite types: a challenge is active; other prerequisites hold.
   @prerequisite_challenge_active 69
   @prerequisite_challenge_unlocked 74
+  @comparison_equal 1
   @comparison_not_equal 2
   @prerequisite_prerequisite 11
+  # Prerequisite flag: one of its conditions is enough.
+  @any_condition 0x01
 
   @doc """
   The units that challenge `id`'s uses are counted by when only their label says so: the Creature2
@@ -1006,7 +1011,8 @@ defmodule BezgelorWorld.Challenge do
 
   @doc """
   The player is in these zones (its WorldZone and parents): unlock the challenges of those areas, but
-  not one that a unit gives (`given_by/1`), whether or not the player is offered that unit.
+  not one that a unit gives (`given_by/1`), whether or not the player is offered that unit, nor one that the
+  first use of a unit it counts unlocks (`unlocked_by_use?/1`).
   """
   def zones_entered(%__MODULE__{} = s, zones, now) do
     index = area_index()
@@ -1016,7 +1022,7 @@ defmodule BezgelorWorld.Challenge do
       zones
       |> Enum.flat_map(&Map.get(index, &1, []))
       |> Enum.uniq()
-      |> Enum.reject(&MapSet.member?(given, &1))
+      |> Enum.reject(&(MapSet.member?(given, &1) or unlocked_by_use?(&1)))
 
     unlock_all(s, ids, now)
   end
@@ -1075,6 +1081,114 @@ defmodule BezgelorWorld.Challenge do
 
     for {_world, defs} <- DesignedSpawns.all(), d <- defs, DesignedSpawns.switched_on?(d), into: captured, do: d.creature_id
   end
+
+  @doc """
+  Does challenge `id` stay locked until the player uses one of the units it counts? So it is for a Collect challenge
+  that starts on its first counted use (no flag 0x04) when the client offers its units for use only while it is
+  locked or active (`prerequisiteIdAnimState`: 74 ChallengeLocked NotEqual or 69 ChallengeRequirement Equal), as the
+  Beer Can (30048) of Radiant Contraband (443) is. Unlocked on entering the area, the challenge took its own
+  units away (GitHub #982). The use unlocks it, starts it and counts (`event/5`), as a retail recording shows of one
+  of them: Pilfering Pearls (328) comes up at 1/6.
+  """
+  @spec unlocked_by_use?(non_neg_integer()) :: boolean()
+  def unlocked_by_use?(id), do: MapSet.member?(first_uses(), id)
+
+  defp first_uses do
+    case :persistent_term.get({__MODULE__, :first_uses}, nil) do
+      nil ->
+        index = build_first_uses()
+        # (not before the creatures and the spawns are loaded)
+        if MapSet.size(index) > 0, do: :persistent_term.put({__MODULE__, :first_uses}, index)
+        index
+
+      index ->
+        index
+    end
+  end
+
+  defp build_first_uses do
+    candidates =
+      for c <- Store.list_referencing(:creatures_full, :prerequisiteIdAnimState),
+          id <- Enum.uniq(unlocks_read(offered_when(c))),
+          offered_at?(c, id, {false, false}),
+          not offered_at?(c, id, {true, false}),
+          offered_at?(c, id, {true, true}),
+          info = info(id),
+          info != nil and info.type == @type_collect and not retired?(id),
+          (info.flags &&& @flag_start_place) == 0,
+          counts?(info, {:activate, row_id(c), creature_groups(row_id(c))}),
+          do: {row_id(c), id}
+
+    # (No client tables, no candidates: the spawns are not read for them.)
+    placed = if candidates == [], do: MapSet.new(), else: placed_units()
+    for {cid, id} <- candidates, MapSet.member?(placed, cid), into: MapSet.new(), do: id
+  end
+
+  # Does the client offer the unit for use with challenge `id` `{unlocked?, active?}`?
+  defp offered_at?(c, id, at), do: holds_at(offered_when(c), id, at, 0) == true
+
+  # Does the prerequisite hold for challenge `id` in that state? nil when it does not read the challenge; its other
+  # conditions (a level, a faction) are left out.
+  defp holds_at(prerequisite, id, at, depth)
+       when is_integer(prerequisite) and prerequisite > 0 and depth < 8 do
+    case Store.get_prerequisite(prerequisite) do
+      {:ok, row} ->
+        read = for i <- 0..2, held = condition_at(row, i, id, at, depth), do: held == :yes
+
+        cond do
+          read == [] -> nil
+          ((Map.get(row, :flags) || 0) &&& @any_condition) != 0 -> Enum.any?(read)
+          true -> Enum.all?(read)
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  defp holds_at(_prerequisite, _id, _at, _depth), do: nil
+
+  # :yes or :no, nil for a condition that does not read the challenge.
+  defp condition_at(row, i, id, {unlocked, active} = at, depth) do
+    object = Map.get(row, :"objectId#{i}")
+
+    value =
+      case Map.get(row, :"prerequisiteTypeId#{i}") do
+        @prerequisite_prerequisite -> holds_at(object, id, at, depth + 1)
+        @prerequisite_challenge_active when object == id -> active
+        @prerequisite_challenge_unlocked when object == id -> unlocked
+        _ -> nil
+      end
+
+    case {value, Map.get(row, :"prerequisiteComparisonId#{i}")} do
+      {nil, _} -> nil
+      {value, @comparison_equal} -> if value, do: :yes, else: :no
+      {value, @comparison_not_equal} -> if value, do: :no, else: :yes
+      _ -> nil
+    end
+  end
+
+  # The challenges whose Unlocked state the prerequisite, or one it asks for, reads.
+  defp unlocks_read(prerequisite, depth \\ 0)
+
+  defp unlocks_read(prerequisite, depth)
+       when is_integer(prerequisite) and prerequisite > 0 and depth < 8 do
+    case Store.get_prerequisite(prerequisite) do
+      {:ok, row} ->
+        Enum.flat_map(0..2, fn i ->
+          case {Map.get(row, :"prerequisiteTypeId#{i}"), Map.get(row, :"objectId#{i}")} do
+            {@prerequisite_challenge_unlocked, id} -> [id]
+            {@prerequisite_prerequisite, other} -> unlocks_read(other, depth + 1)
+            _ -> []
+          end
+        end)
+
+      _ ->
+        []
+    end
+  end
+
+  defp unlocks_read(_prerequisite, _depth), do: []
 
   # The challenge a prerequisite asks to be not unlocked.
   defp locked_challenge(id) when is_integer(id) and id > 0 do
@@ -1627,24 +1741,40 @@ defmodule BezgelorWorld.Challenge do
   # kill and a challenge NPC's challenge on a touch (`legacy_auto_start/4`).
   defp maybe_auto_start(s, what, now, ctx) do
     case first_event_start(s, what, now, ctx) do
-      nil -> legacy_auto_start(s, what, now, ctx)
-      id -> activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+      nil ->
+        legacy_auto_start(s, what, now, ctx)
+
+      id ->
+        # (one that its first use unlocks: `unlocked_by_use?/1`)
+        {s, unlocked} = unlock(s, id, now)
+        {s, out} = activate(s, id, now, ctx |> Map.put(:auto, true) |> Map.put(:touched, true))
+        {s, unlocked ++ out}
     end
   end
 
   defp first_event_start(s, what, now, ctx) do
-    s.records
-    |> Map.keys()
+    s
+    |> startable_ids(what)
     |> Enum.sort()
     |> Enum.find(fn id ->
       info = info(id)
 
-      record(s, id).unlocked and not Map.has_key?(s.active, id) and info != nil and
+      not Map.has_key?(s.active, id) and info != nil and
         starts_on_event?(info) and counts?(info, what) and
         not aimed_past_pane?(info, what, ctx) and active_of_type(s, info.type) == nil and
         in_area?(info, ctx) and off_cooldown?(s, id, now) and
         under_limit?(s, id, info)
     end)
+  end
+
+  # The unlocked challenges, and for a use those that it unlocks.
+  defp startable_ids(s, what) do
+    unlocked = for {id, %{unlocked: true}} <- s.records, do: id
+
+    case what do
+      {:activate, _cid, _groups} -> Enum.uniq(unlocked ++ MapSet.to_list(first_uses()))
+      _ -> unlocked
+    end
   end
 
   # Something the challenge counts can start it: not a General challenge with no target, no
