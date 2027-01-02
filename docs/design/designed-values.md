@@ -14707,6 +14707,13 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   one location), journal entries (no location in the client data), datacubes with two units, and Coldburrow
   Cavern's "Decelerated Gestation" (Creature2 22286), which a map script places. Where:
   `Lore.DatacubeSpawns`, added in `Zone.Creatures.world_spawn_defs/1`. Status: derived place, designed facing.
+- **The Ravenous Corpses of District Falls** (2027-01-01, #4424). The Exile achievement "District Cleaner" (2804: 15 uses of
+  TargetGroup 6169) asks for the Ravenous Corpses (Creature2 44924 and 44925) "left behind by the hostile Mordesh that
+  assaulted District Falls". No capture has one, so it could not be earned. Fifteen lie in the lower street, each 3 m beside
+  a captured unit, on the terrain's height. Their own spell (44183) counts the use and takes the corpse away after 5 s.
+  Ours: the places, that they lie (StandState 9), facing, look (out of their display groups), level 14, the 300 s until one is
+  back, and that they lie there whether or not the event "A Ravenous Rescue" (221) has run. Where: `designed_scenery.json`.
+  Status: guess.
 - **The same move for the ship controls of Camp Icefury** (2026-11-30, production report 22, bez-ujtb). In "More
   Important Than Revenge" (quest 3963, objective 5201, Northern Wilds 426) the two ship controls (Creature2 27196)
   were captured 6 m above the ground, inside the Dominion Icestalker Cruisers (20990, 20991) that the capture never
