@@ -73,7 +73,9 @@ defmodule BezgelorWorld.Quest.WhimfiberJumpTest do
       Instance.player_moved(zone, guid, {x - 6.0, y, z}, nil)
       Instance.player_moved(zone, guid, {x + 6.0, y, z}, nil)
       assert eventually(fn -> count(id) == 2 end, 5_000), "the second fiber did not count"
-      assert [_one] = Enum.filter(auras(zone, guid), &(&1.spell4_id == @boost))
+      # (one aura for each of the spell's three effects)
+      effects = for a <- auras(zone, guid), a.spell4_id == @boost, do: a.effect_id
+      assert Enum.sort(effects) == [49_446, 49_448, 49_450]
       value = property_values(collect_packets(300))[@jump_height] || 7.5
       assert_in_delta value, 2.5 * 3.0, 0.01
     end
