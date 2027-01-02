@@ -469,6 +469,43 @@ Within each area the most gameplay-relevant entries come first.
   retail damage. Where: `spell/damage_calculator.ex` `apply_shield/2`,
   `@shield_pierce_effects`. Status: client (row and amount), designed
   (formula).
+- **What a row asks of its caster's resource is asked of what the cast's cost has left.** A cast's rows asked for the
+  amount before the cost. Three spells of the game have both a cost and a row under a condition on that resource:
+
+  | Spell | Cost | Its condition | The caster has it when pressed at |
+  |---|---|---|---|
+  | Tier 8 Flash (59925, row 144192, 43682) | 1 Actuator | "less than 2 Actuators": a shield | 1 or 2 (was: 1) |
+  | Tier 8 Particle Ejector (56102, rows 204718 and 133913, 38897 and 38900) | 5 Volatility a pulse | 30 to 70 | 35 to 75 (was: 30 to 70) |
+  | Tier 8 Bolt Caster (55552, rows 179055 and 179006, 38897 and 38900) | 25 Volatility, with the first shell | 30 to 70 | 55 to 95, all three shells (was: 30 to 70 for the first, 55 to 95 for the others) |
+
+  Basis, retail combat logs, each event and each fight counted once (the files hold every event twice, and some fights
+  were uploaded twice). Particle Ejector's hits without a critical, against the caster's own hits on the same target
+  well inside and well outside the range, in the 95 groups (49 reports) with a clear step. Share of hits with the bonus,
+  by the Volatility the log shows:
+
+  | Shown | First pulse of a channel, the value steady for 0.9 s before | All pulses |
+  |---|---|---|
+  | 25 | 0 of 7 (4 reports) | 14 of 55 |
+  | 30 | - | 18 of 52 (35%) |
+  | 35 | 7 of 7 (5 reports) | 123 of 127 (97%) |
+  | 75 | 66 of 74 (89%, 21 reports) | 1,098 of 1,215 (90%) |
+  | 80 | 2 of 50 (4%, 17 reports) | 45 of 729 (6%) |
+
+  The logs from August 2016 on alone agree (75: 99 of 104, 80: 3 of 51; 3 reports).
+
+  The value shown is the one before the cost: of 2,234 first pulses, 1,178 show just the value that stood before the
+  press and 59 show 5 less (most others show a gain of that moment), and Flash's shield is logged at 2 Actuators and its
+  heal, 0.16 s later, at 1. So 75 in the range and 80 out of it is a range of 30 to 70 asked of what the cost has left.
+
+  Flash, one Tier 8 Medic on 2017-10-01: both casts from 2 Actuators gave the shield, 17 from 3 or 4 gave none. One more
+  without a shield is shown at 2 throughout; an Actuator was gained 0.17 s before its heal landed, so it was probably cast
+  from 3, but the log never shows the 3. The log's id for these casts, 59921, is a lower tier's, because a log keeps one
+  id for a name in a report; only Tier 8 has the shield's row, and the heal is 1.82 to 1.85 times the shield on four of
+  five targets (1.74 on the fifth), where Tier 8's rows give 1.81.
+
+  Bolt Caster shows the step in only six groups (six reports, three or more hits on each side): at a shown 75 or 80,
+  outside the range before the cost, 30 of 43 hits have the bonus. Status: reference (Particle Ejector, Flash), derived
+  (Bolt Caster). Where: `spell/caster.ex` `execute_paid_step/11`, `effect_caster`.
 - **Charged Shot pierces the shield from Tier 4 on, by the same formula.**
   Tooltip 506145 says that C1, C2 and C3 each pierce the shield. The damage
   rows of those stages, normal and surged, hold 1.0, 0.75 and 0.5 in

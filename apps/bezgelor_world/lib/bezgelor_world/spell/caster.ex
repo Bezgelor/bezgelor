@@ -3135,6 +3135,10 @@ defmodule BezgelorWorld.Spell.Caster do
         # for the whole cast (Spell.StandingStill), for this cast's rows only.
         effect_caster = if opener, do: Map.put(unit, :stealthed?, true), else: unit
         effect_caster = StandingStill.caster(effect_caster, Map.get(cast, :standing_still))
+        # What a row asks of the caster's resources is asked of what the cost has left: Tier 8 Flash's shield for
+        # "less than 2 Actuators" comes pressed at 2, and a pulse of Tier 8 Particle Ejector pressed at 75 Volatility
+        # is between 30 and 70.
+        effect_caster = Enum.reduce(cost_actions, effect_caster, &pay_threshold_debit/2)
 
         {targets, effect_actions, proxies} =
           execute_effects(spell4, effect_caster, targets, world, params)

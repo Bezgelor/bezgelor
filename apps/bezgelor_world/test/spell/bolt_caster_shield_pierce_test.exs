@@ -56,6 +56,15 @@ defmodule BezgelorWorld.Spell.BoltCasterShieldPierceTest do
       assert_in_delta ratio(below), ratio(above), 0.005
     end
 
+    # The cast costs 25, paid with the first shell, and every shell takes the range from what that leaves: 25 from 50,
+    # below the range, and 65 from 90, inside it. A first shell that asked before the cost would differ from the others.
+    test "all three shells take the range from the Volatility the cost has left" do
+      plain = @tier8 |> shells(100) |> Enum.map(&ratio([&1])) |> Enum.max()
+
+      for shell <- shells(@tier8, 50), do: assert_in_delta(ratio([shell]), plain, 0.01)
+      for shell <- shells(@tier8, 90), do: assert_in_delta(ratio([shell]), plain / 3, 0.01)
+    end
+
     test "Tier 4 in the band leaves the shield its whole share" do
       assert_in_delta ratio(shells(@tier4, 60)), ratio(shells(@tier8, 100)), 0.005
     end
