@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Zone.PlayerViews do
     * **Off** (`range: 0.0`, or no `:player_view` config at all): the whole zone, as 1.2.0 did.
 
   The links are kept in the zone's state (`state.player_views`, guid => the guids it has), always in pairs:
-  a has b when b has a. The zone brings them up to date once a second (`plan/5` for each player) and when a
+  a has b when b has a. The zone brings them up to date once a second and when a
   player enters or leaves, so a teleport or a taxi flight is caught without a hook of its own. This module
   holds the settings and the pure parts; the zone (`Zone.Instance`) sends the packets.
   """
@@ -43,6 +43,35 @@ defmodule BezgelorWorld.Zone.PlayerViews do
   end
 
   @doc """
+  Build a reusable planner for one zone refresh. Only nearby cells can supply new
+  links. Old links still use the complete snapshot, including after a teleport.
+  """
+  @spec planner(%{guid() => position()}, number(), number()) ::
+          (guid(), MapSet.t(guid()) -> {[guid()], [guid()]})
+  def planner(positions, view, forget) do
+    # For small, flat maps the direct scan avoids the cost of building and querying cells.
+    if map_size(positions) <= 32 or view <= 0 do
+      &plan(positions, &1, &2, view, forget)
+    else
+      # A cell wider than the range keeps a point on the inclusive boundary
+      # in the same or an adjacent cell even with floating point rounding.
+      width = ceil(view) + 1
+      cells = Enum.group_by(positions, fn {_, at} -> cell(at, width) end)
+      &changes(positions, &1, &2, view, forget, {cells, width})
+    end
+  end
+
+  defp cell({x, _, z}, width), do: {floor(x / width), floor(z / width)}
+
+  defp candidates({cells, width}, here, _positions) do
+    {x, z} = cell(here, width)
+
+    for dx <- -1..1, dz <- -1..1, players = cells[{x + dx, z + dz}], do: players
+  end
+
+  defp candidates(nil, _here, positions), do: [positions]
+
+  @doc """
   What changes for `subject`: `{entering, leaving}`, the guids of the players that come into its view (within
   `view`, not seen yet) and those that go out of it (seen, beyond `forget` or gone from the zone).
   `positions` is guid => position for every player of the zone, `seen` the guids `subject` has now.
@@ -50,10 +79,15 @@ defmodule BezgelorWorld.Zone.PlayerViews do
   @spec plan(%{guid() => position()}, guid(), MapSet.t(guid()), number(), number()) ::
           {[guid()], [guid()]}
   def plan(positions, subject, seen, view, forget) do
+    changes(positions, subject, seen, view, forget, nil)
+  end
+
+  defp changes(positions, subject, seen, view, forget, index) do
     case Map.fetch(positions, subject) do
       {:ok, here} ->
         entering =
-          for {guid, there} <- positions,
+          for players <- candidates(index, here, positions),
+              {guid, there} <- players,
               guid != subject,
               not MapSet.member?(seen, guid),
               distance(here, there) <= view,
