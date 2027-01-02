@@ -78,11 +78,17 @@ defmodule BezgelorWorld.Quest.SoldierRescueUnitsTest do
 
     for {{bag, at}, n} <- Enum.with_index(opened, 1) do
       Instance.player_moved(zone, guid, at, nil)
-      Instance.activate_unit(zone, guid, bag, :cast)
+
+      # (A press that comes while the last bag's cast still runs out is refused: press again, as a player does.)
+      opened? =
+        Enum.any?(1..5, fn _ ->
+          Instance.activate_unit(zone, guid, bag, :cast)
+          eventually(fn -> gone?.(guid, bag) end, 6_000)
+        end)
+
+      assert opened?, "bag #{n} is still in view"
       assert %{flags: ^n, completed: done} = await_mission()
       assert done == (n == @needed)
-
-      assert eventually(fn -> gone?.(guid, bag) end, 10_000), "bag #{n} is still in view"
       refute gone?.(other, bag)
     end
 
