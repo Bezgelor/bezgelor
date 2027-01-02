@@ -349,6 +349,165 @@ defmodule BezgelorWorld.E2E.TrainingRoomSessionTest do
     TestClient.close(client)
   end
 
+  # Report 573 (build ae49b2155, 2026-12-10): a level 6 Exile Engineer with the Artillerybot out
+  # stepped onto the Tanking teleporter beside M.A.C. at Glenview's Bulwark (Celestion, WorldZone
+  # 1569, Creature2 71124) and the client crashed. This session takes the same route: in
+  # Glenview's Bulwark with its path episode given and the Tanking quest taken, Artillerybot
+  # summoned, onto the teleporter.
+  # Everything the client receives from the ServerChangeWorld on is checked by the client's
+  # parser, and the client is never sent a path episode it already holds since the last path log
+  # (the client crash on arrival fixed in 836bfdbf9, after that build).
+  test "an Engineer with the Artillerybot out steps onto the Glenview's Bulwark teleporter into room 4819",
+       %{port: port} do
+    pad = {986.01, -899.44, -3062.42}
+    start = {993.5, -899.8, -3058.0}
+
+    # The first entry into world 51 can time out while its captured spawns finish loading.
+    {:ok, zone} = BezgelorWorld.Zone.InstanceSupervisor.get_or_start_instance(51, 1)
+    assert %{creature_count: count} = GenServer.call(zone, :info, 120_000)
+    assert count > 0
+
+    p = player(position: start, level: 6, class: 2, world_zone_id: 1569)
+
+    # Soldier progress in Algoroc (episode 40, mission 208) and Celestion (episode 256, mission
+    # 1711): every path log sends these episodes.
+    for mission <- [208, 1711] do
+      BezgelorWorld.Path.Store.impl().save_mission(p.character.id, %{
+        mission_id: mission,
+        completed: false,
+        objective_flags: 1,
+        state_flags: 0
+      })
+    end
+
+    client = enter(port, p)
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    client = TestClient.send_packet(client, :client_zone_change, Wire.zone_change(0, 1569))
+    {client, _} = TestClient.collect(client, 800)
+
+    teleporter = unit_near({51, 1}, 71_124, pad)
+
+    assert teleporter,
+           "Teleporter to Combat Training Room (Tanking) is not spawned at Glenview's Bulwark"
+
+    assert BezgelorWorld.Zone.PortalPads.walk_in?(71_124)
+
+    # "Support Training: Tanking" (10070) from the M.A.C. beside it: the pad is lit and fires.
+    client = TestClient.send_packet(client, :client_quest_accept, Wire.quest_accept(10_070))
+    {client, state} = TestClient.expect(client, :server_quest_state_change)
+    assert Wire.quest_state(state) == {10_070, 1}
+
+    # Artillerybot (Spell4Base 27002, Spell4 42814 at level 4).
+    index =
+      p.character
+      |> BezgelorProtocol.AbilityPackets.abilities()
+      |> Enum.find_index(&(&1 == 27_002))
+
+    assert index, "a level 6 Engineer does not know Artillerybot"
+    client = TestClient.clear(client)
+    client = TestClient.send_packet(client, :client_cast_spell, Wire.cast_spell(1, index, 0))
+    {client, spawned} = TestClient.expect(client, :server_pet_spawned, 15_000)
+    <<pet::little-32, _::binary>> = spawned
+    {client, _} = TestClient.collect(client, 1_500)
+    client = TestClient.clear(client)
+
+    # A step beside it (the first step after an arrival never uses a pad), then onto it.
+    client =
+      TestClient.send_packet(
+        client,
+        :client_entity_command,
+        Wire.move(now(), {991.0, -899.6, -3059.5})
+      )
+
+    Process.sleep(400)
+    client = TestClient.send_packet(client, :client_entity_command, Wire.move(now(), pad))
+    client = until(client, :server_change_world, 30_000)
+    client = TestClient.send_packet(client, :client_entered_world, <<0::little-16>>)
+    client = until(client, :server_player_entered_world, 60_000)
+    client = TestClient.send_packet(client, :client_zone_change, Wire.zone_change(0, 4819))
+    {client, inbox} = TestClient.collect(client, 3_000)
+
+    {_before, [{:server_change_world, <<low, high, _::binary>>} | after_change]} =
+      Enum.split_while(inbox, &(elem(&1, 0) != :server_change_world))
+
+    assert Bitwise.band(low + high * 256, 0x7FFF) == 3406
+
+    IO.puts(
+      "\nreport 573 route: pet #{pet}; after ServerChangeWorld: " <>
+        Enum.map_join(after_change, " ", &describe/1)
+    )
+
+    # Each path log empties the client's episodes; an episode sent twice after one crashed it.
+    twice =
+      after_change
+      |> Enum.chunk_by(&(elem(&1, 0) == :server_path_initialise))
+      |> Enum.flat_map(fn packets ->
+        ids =
+          for {:server_path_episode_progress, <<a, b, _::binary>>} <- packets,
+              do: Bitwise.band(a + b * 256, 0x3FFF)
+
+        ids -- Enum.uniq(ids)
+      end)
+
+    episodes =
+      for {:server_path_episode_progress, <<a, b, _::binary>>} <- after_change,
+          do: Bitwise.band(a + b * 256, 0x3FFF)
+
+    assert 256 in episodes, "the Celestion episode is not sent on arrival: #{inspect(episodes)}"
+    assert twice == [], "episodes sent twice in one path log: #{inspect(twice)}"
+
+    # The world change drops every unit but the player: a command for a unit the client has not
+    # been sent since then fails the client's message (the Artillerybot follows its owner, so its
+    # moves are on their way as the player steps onto the pad; fixed in 21e78e272).
+    {unknown, _known} =
+      Enum.reduce(after_change, {[], MapSet.new([guid])}, fn
+        {:server_entity_create, <<unit::little-32, _::bits>>}, {unknown, known} ->
+          {unknown, MapSet.put(known, unit)}
+
+        {:server_entity_command, <<unit::little-32, _::bits>>}, {unknown, known} ->
+          if MapSet.member?(known, unit), do: {unknown, known}, else: {[unit | unknown], known}
+
+        _, acc ->
+          acc
+      end)
+
+    assert unknown == [],
+           "commands for units the client does not know: #{inspect(Enum.uniq(unknown))}"
+
+    [%{key: {3406, instance_id}}] =
+      Instances.list() |> Enum.filter(&Map.has_key?(&1.occupants, p.character.id))
+
+    assert {:ok, %{position: {x, _y, z}}} = Instance.get_entity({3406, instance_id}, guid)
+    assert_in_delta x, -282.047, 1.0
+    assert_in_delta z, -242.814, 1.0
+
+    TestClient.close(client)
+  end
+
+  # Receive until `opcode` is in the inbox, keeping everything in order.
+  defp until(client, opcode, timeout) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+
+    Stream.repeatedly(fn -> nil end)
+    |> Enum.reduce_while(client, fn _, client ->
+      {client, inbox} = TestClient.collect(client, 200)
+
+      cond do
+        Enum.any?(inbox, &(elem(&1, 0) == opcode)) -> {:halt, client}
+        System.monotonic_time(:millisecond) > deadline -> flunk("no #{opcode}")
+        true -> {:cont, client}
+      end
+    end)
+  end
+
+  defp describe({:server_pet_despawned, <<unit::little-32, _::binary>>}),
+    do: "server_pet_despawned(#{unit})"
+
+  defp describe({:server_path_episode_progress, <<a, b, _::binary>>}),
+    do: "server_path_episode_progress(#{Bitwise.band(a + b * 256, 0x3FFF)})"
+
+  defp describe({opcode, _}), do: Atom.to_string(opcode)
+
   # The zone has the player at `level` (experience is applied in the zone process).
   defp assert_level(guid, level, tries \\ 100) do
     case Instance.get_entity({51, 1}, guid) do
