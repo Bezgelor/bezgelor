@@ -11436,6 +11436,165 @@
   },
   {
    "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -725.0,
+    -659.78,
+    -3578.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 6 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of this place; a count of sightings is no count of units",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -708.927,
+    -640.47,
+    -3386.247
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 13 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of Spline2 9639, on which it walks; its pace, 3 m/s, is a captured one's; a count of sightings is no count of units",
+   "provenance": "derived",
+   "patrol_path_id": 9639,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -693.0,
+    -659.97,
+    -3597.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 11 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of this place; a count of sightings is no count of units",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -593.192,
+    -659.376,
+    -3603.585
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 22 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of Spline2 14191, on which it walks; its pace, 3 m/s, is a captured one's; a count of sightings is no count of units",
+   "provenance": "derived",
+   "patrol_path_id": 14191,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -568.0,
+    -659.66,
+    -3602.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 20 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of this place; a count of sightings is no count of units",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 31474,
+   "entity_type": 0,
+   "position": [
+    -488.277,
+    -657.305,
+    -3572.458
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 37,
+   "display_info": 23881,
+   "faction1": 340,
+   "faction2": 340,
+   "level": 14,
+   "respawn_time_ms": 60000,
+   "quest_id": 6647,
+   "role": "cast",
+   "basis": "objective 11555: 15 of the archive's 166 sightings of the unit (datacube.nexus) lie within 5 m of Spline2 14192, on which it walks; its pace, 3 m/s, is a captured one's; a count of sightings is no count of units",
+   "provenance": "derived",
+   "patrol_path_id": 14192,
+   "patrol_mode": 8,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 22,
    "creature_id": 30313,
    "entity_type": 0,
    "position": [

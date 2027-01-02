@@ -15124,6 +15124,16 @@ first; everything after them is ours and gives way to any recording of the event
   at nodes 7 and 10 of spline 9638, the patrol path of a captured one, and come back after 60 s. Of the spell steps
   whose spell removes its target and whose units are captured, this is the only one with fewer units than it counts.
   Where: `tools/designed_spawns/generate.py`, `CAST_PATH_SPOTS`. Status: guess (number, places and time).
+- **Six Hijacked Eldan Probes where players saw them** (2026-12-31, issue 2762, reports 3314, 3328; quest 6647, objective
+  11555): beside the four of the entry above, all of which are in the western corner of the Diluvian Depths, six probes (31474)
+  stand in the rest of the cave, where an archive of the live game (datacube.nexus, creatures 29277 and 6248, 166
+  sightings) has them. Three walk Spline2 rows of the client on which no unit walked: 9639 (13 sightings within 5 m of its
+  line), 14191 (22) and 14192 (15), at 3 m/s, the pace of the two captured ones. Three stand: (-568, -3602) with 20
+  sightings within 5 m, (-693, -3597) with 11 and (-725, -3578) with 6. A count of sightings says where, not how many, so
+  each place has one. A recording of 22 October 2018 shows a probe on each of the three paths and at the three places, the
+  one of (-693, -3597) some metres off by the minimap. They come back after 60 s, as the two of the entry above: a guess
+  (in the recording one is still away 2 min 18 s after its reset). Checked in the client on 2026-12-31. Where:
+  `tools/designed_spawns/generate.py`, `CAST_SEEN_UNITS`. Status: derived (places and paths), guess (number and time).
 - **Activation top-ups on their direction's points** (2026-12-14, reports 1563, 1597, 2209): an activation objective
   whose QuestDirection lists point locations (radius at most 1.5), one of which a captured unit of its targets stands
   on (within 2 m), has its top-ups on the points no unit of its targets holds, in the direction's order, before any

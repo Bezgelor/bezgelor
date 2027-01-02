@@ -3967,6 +3967,39 @@ def main():
 
     place_cast_path_units()
 
+    # More units of such an objective, where the archive's users saw them: datacube.nexus lists 166 sightings of the Hijacked
+    # Eldan Probe (creatures 29277 and 6248 there, both level 13 to 14) in all of the Diluvian Depths, and the units above stand
+    # in its western corner alone. A count of sightings is no count of units: they say where, not how many, so each place
+    # gets one. `walks`: Spline2 rows of the client that begin and end on the cave's floor, on which no unit walks here;
+    # spline -> (its first node, mode, sightings within SEEN_ON_PATH of its line). A closed one goes round (2), an open one to and fro (8),
+    # at 3 m/s, as the two captured probes do (9632, 9638). `stands`: the middle of a cluster away from every path, at
+    # the height of the client's floor there -> sightings within SEEN_AT. A recording of the live game (2018-10-22, YouTube
+    # K2AMgW7wcU4, 11:38, 14:25, 17:03 to 17:57) shows a probe at or near each of the six.
+    SEEN_ON_PATH, SEEN_AT, SEEN_PACE = 5, 5, 3.0
+    CAST_SEEN_UNITS = {11555: (31474, 22, 166,
+                               {9639: ((-708.927, -640.47, -3386.247), 2, 13), 14191: ((-593.192, -659.376, -3603.585), 2, 22),
+                                14192: ((-488.277, -657.305, -3572.458), 8, 15)},
+                               {(-568.0, -659.66, -3602.0): 20, (-693.0, -659.97, -3597.0): 11, (-725.0, -659.78, -3578.0): 6})}
+
+    def place_seen_cast_units():
+        before = len(out)
+        for oid, (cid, world, total, walks, stands) in sorted(CAST_SEEN_UNITS.items()):
+            qid = next(q for q in sorted(quests) if any(o['ID'] == oid for o in quest_objectives(quests[q])))
+            area = next(a for w, a in sorted(spawn_areas[cid]) if w == world)
+            seen = ('objective %d: %%d of the archive\'s %d sightings of the unit (datacube.nexus) lie within %%d m of %%s; '
+                    'a count of sightings is no count of units' % (oid, total))
+            for spline, (start, mode, count) in walks.items():
+                if place_on(world, cid, [point_marker(start, 0.0, area)], 0, 1, qid, 'cast',
+                            seen % (count, SEEN_ON_PATH, 'Spline2 %d, on which it walks; its pace, %g m/s, is a captured '
+                                    'one\'s' % (spline, SEEN_PACE)), RESPAWN_MS, repeat=True):
+                    out[-1].update(patrol_path_id=spline, patrol_mode=mode, patrol_speed=SEEN_PACE)
+            for at, count in stands.items():
+                place_on(world, cid, [point_marker(at, 0.0, area)], 0, 1, qid, 'cast',
+                         seen % (count, SEEN_AT, 'this place'), RESPAWN_MS, repeat=True)
+        return len(out) - before
+
+    place_seen_cast_units()
+
     # The unit a quest's teleporter step uses, missing from the capture, whatever the quest's level or zone (the
     # coverage test of objective_teleports.json fails while a teleporter step moves nobody): its own activate spell
     # moves the player, and it stands on one of its objective's QuestDirection locations, named here because the

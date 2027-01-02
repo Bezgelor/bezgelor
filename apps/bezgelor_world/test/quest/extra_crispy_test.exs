@@ -120,6 +120,36 @@ defmodule BezgelorWorld.Quest.ExtraCrispyTest do
     end
   end
 
+  # The spell leaves its look on the corpse without an end; the corpse's next life begins without it (#2762).
+  test "a corpse that was burnt is back as it was, and burns again", %{id: id} do
+    {corpse, at} = @trooper
+    save_quest(id, 5718)
+    zone = start_zone(world_id: @whitevale, instance_id: id, load_timeout: 240_000, scripts: [])
+
+    player =
+      enter(zone, connection(),
+        id: id,
+        position: beside(at),
+        character: [level: 25, faction_id: 166]
+      )
+
+    [%{entity: %{guid: unit, position: place}} | _] = creatures_of(zone, corpse, at, 1.0)
+    collect_packets(300)
+
+    use_unit(zone, player, unit, place, 1)
+    burnt(player)
+    assert eventually(fn -> creatures_of(zone, corpse, at, 1.0) == [] end, 2_000)
+
+    send(GenServer.whereis(Instance.via_tuple(@whitevale, id)), {:respawn_creature, unit})
+    assert eventually(fn -> creatures_of(zone, corpse, at, 1.0) != [] end, 1_000)
+    assert Map.get(Instance.get_creature(zone, unit), :auras, %{}) == %{}
+
+    use_unit(zone, player, unit, place, 2)
+    burnt(player)
+    assert progress(id, 5718) == 2
+    assert eventually(fn -> creatures_of(zone, corpse, at, 1.0) == [] end, 2_000)
+  end
+
   test "both kinds of corpse burn by the same spell, which holds the flamethrower for its whole cast" do
     for corpse <- [elem(@trooper, 0), @soldier] do
       {:ok, %{spell4IdActivate00: spell}} = BezgelorData.Store.get_creature_full(corpse)

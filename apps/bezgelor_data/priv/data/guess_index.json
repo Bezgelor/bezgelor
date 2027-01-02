@@ -4880,7 +4880,7 @@
   "31432": {"guesses":[{"what":"drops"}]},
   "31434": {"guesses":[{"what":"drops"}]},
   "31471": {"guesses":[{"what":"drops"}]},
-  "31474": {"quest_spawn":true,"guesses":[{"what":"drops"}],"placed":[2,2],"name":{"text_id":275089}},
+  "31474": {"quest_spawn":true,"guesses":[{"what":"drops"}],"placed":[2,8],"name":{"text_id":275089}},
   "31497": {"guesses":[{"what":"drops"}]},
   "31508": {"guesses":[{"what":"drops"}]},
   "31513": {"guesses":[{"what":"drops"}]},
