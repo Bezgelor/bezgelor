@@ -163,6 +163,31 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
     assert [%{id: @rescue_mission, completed: false, flags: 1, state: 1}] = mission_updates(out)
   end
 
+  test "a unit that has counted is spent for the player until its next life; a checklist's is not" do
+    {info, _} = PlayerPaths.entered(info(), @algoroc)
+    bag = {{:bag, 1}, 300_000}
+
+    # Before the beacon a use counts nothing: the bag is still the mission's.
+    {info, []} = PlayerPaths.activated(info, 19708, bag)
+    assert PlayerPaths.uses_unit?(info, 19708, bag)
+    refute PlayerPaths.unit_recorded?(info, bag)
+
+    {info, _} = PlayerPaths.start_mission(info, @rescue_mission)
+    {info, _} = PlayerPaths.activated(info, 19708, bag)
+    assert PlayerPaths.unit_recorded?(info, bag)
+    refute PlayerPaths.uses_unit?(info, 19708, bag)
+
+    # Another bag is still to be opened, and so is this one once it is back (its respawn time over).
+    assert PlayerPaths.uses_unit?(info, 19708, {{:bag, 2}, 300_000})
+    assert PlayerPaths.uses_unit?(info, 19708, {{:bag, 1}, 0})
+
+    # The client draws a checklist's unit done by its bit, so it stays.
+    {info, _} = PlayerPaths.start_mission(info, @demolition_checklist)
+    {info, [_ | _]} = PlayerPaths.activated(info, 53242, {{:charge, 1}, 300_000}, 1)
+    assert PlayerPaths.uses_unit?(info, 53242, {{:charge, 1}, 300_000})
+    refute PlayerPaths.unit_recorded?(info, {{:charge, 1}, 300_000})
+  end
+
   test "checklist missions count each activated unit once" do
     {info, _} = PlayerPaths.entered(info(), @algoroc)
     {info, _} = PlayerPaths.start_mission(info, @demolition_checklist)

@@ -16046,6 +16046,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Nor is the Eldan Terminal of the Water Temple
   # (`Scripts.SunkenTemple.terminal?/1`, 6794), the way to the circuits after a first try.
   # And a Secret Rock (`Scripts.SecretRock.rock?/1`, 7176 and 7180), each use of which brings its pathway.
+  # A Lopp Burrow (`Scripts.RescuedTreasureSeekers.burrow?/1`) goes by its own script, a second after the dig.
   # A unit counted for a public event objective is used as one a quest recorded
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
@@ -16068,7 +16069,9 @@ defmodule BezgelorWorld.Zone.Instance do
          {event_key, _period} = key <- unit_key(state, unit_id, creature_id) do
       counted = event_unit_objectives(state, guid, event_key)
 
-      used? = PlayerQuests.unit_recorded?(info, key) or counted != []
+      used? =
+        PlayerQuests.unit_recorded?(info, key) or PlayerPaths.unit_recorded?(info, key) or
+          counted != []
 
       usable? =
         PlayerQuests.unit_usable?(info, creature_id, key) or
@@ -16079,7 +16082,8 @@ defmodule BezgelorWorld.Zone.Instance do
         not TremorRidgeCages.cage?(state.zone_id, creature_id) and
         not ScanSteps.unit?(creature_id) and
         not PlayerQuests.kept_when_used?(creature_id) and
-        not PlayerPaths.uses_unit?(info, creature_id) and
+        not PlayerPaths.uses_unit?(info, creature_id, key) and
+        not BezgelorWorld.Scripts.RescuedTreasureSeekers.burrow?(creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
         not BezgelorWorld.Scripts.HousingModel.unit?(creature_id) and

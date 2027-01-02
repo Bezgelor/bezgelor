@@ -361,12 +361,25 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     do: checked?(get_in(info, [:path, :checked_units, mission_id]) || [], unit_ref)
 
   @doc """
-  Is `creature_id` the target of an open activation mission (Demolition, Rescue,
-  ActivateChecklist) of the player's current episode? The zone keeps such a unit in
-  view for the player even when their quests are done with it.
+  Has the unit counted, in its present life, for a Demolition or Rescue mission that only counts its units
+  (`Missions.driver/1` `:activate`)? Such a unit is spent for the player: whom they freed is free, what they blew up
+  is gone. The client has no other way to show it. A checklist's units it draws done itself, by their bits.
   """
-  @spec uses_unit?(map(), non_neg_integer()) :: boolean()
-  def uses_unit?(info, creature_id) do
+  @spec unit_recorded?(map(), term()) :: boolean()
+  def unit_recorded?(info, unit_ref) do
+    Enum.any?(get_in(info, [:path, :checked_units]) || %{}, fn {mission_id, checked} ->
+      match?({:activate, _}, mission_id |> PathData.mission() |> Missions.driver()) and
+        checked?(checked, unit_ref)
+    end)
+  end
+
+  @doc """
+  Does an open activation mission (Demolition, Rescue, ActivateChecklist) of the player's current episode have a use
+  for the unit `unit_ref` of `creature_id`? One that only counts its units has none for a unit it has counted
+  (`unit_recorded?/2`). The zone keeps such a unit in view for the player even when their quests are done with it.
+  """
+  @spec uses_unit?(map(), non_neg_integer(), term()) :: boolean()
+  def uses_unit?(info, creature_id, unit_ref) do
     info = ensure_loaded(info)
 
     case info.path.episode do
@@ -377,8 +390,17 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
           progress = Map.get(info.path.missions, row.id) || Missions.new(row)
 
           not progress.completed and
-            match?({kind, _} when kind in [:activate, :activate_checklist], Missions.driver(row)) and
-            Missions.targets?(elem(Missions.driver(row), 1), creature_id)
+            case Missions.driver(row) do
+              {:activate, target} ->
+                Missions.targets?(target, creature_id) and
+                  not unit_counted?(info, row.id, unit_ref)
+
+              {:activate_checklist, target} ->
+                Missions.targets?(target, creature_id)
+
+              _ ->
+                false
+            end
         end)
 
       _ ->
