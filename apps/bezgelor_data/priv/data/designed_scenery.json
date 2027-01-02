@@ -10297,6 +10297,230 @@
    "provenance": "reference"
   },
   {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1586.83,
+    -1060.727,
+    -5912.214
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 0,
+   "active_prop_id": 4054450280212,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The lower half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4054450280212, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the first Eldan Control Panel (26173), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1586.83,
+    -1048.482,
+    -5912.214
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 0,
+   "active_prop_id": 4084515051284,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The upper half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4084515051284, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the first Eldan Control Panel (26173), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1597.186,
+    -1060.727,
+    -5901.483
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 1,
+   "active_prop_id": 4101694920468,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The lower half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4101694920468, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the second Eldan Control Panel (51051), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1597.186,
+    -1048.482,
+    -5901.483
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 1,
+   "active_prop_id": 4097399953172,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The upper half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4097399953172, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the second Eldan Control Panel (51051), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1945.936,
+    -1060.727,
+    -5912.603
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 2,
+   "active_prop_id": 4153234528020,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The lower half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4153234528020, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the third Eldan Control Panel (51052), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1945.936,
+    -1048.482,
+    -5912.603
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 2,
+   "active_prop_id": 4148939560724,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The upper half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4148939560724, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the third Eldan Control Panel (51052), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1934.759,
+    -1060.727,
+    -5901.674
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 3,
+   "active_prop_id": 4170414397204,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The lower half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4170414397204, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the fourth Eldan Control Panel (51053), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1387,
+   "creature_id": 26171,
+   "entity_type": 10,
+   "position": [
+    -1934.759,
+    -1048.482,
+    -5901.674
+   ],
+   "rotation": [
+    2.1761,
+    0.0,
+    0.0
+   ],
+   "area_id": 1310,
+   "display_info": 25150,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 6,
+   "respawn_time_ms": 60000,
+   "quest_id": 5860,
+   "quest_checklist_idx": 3,
+   "active_prop_id": 4166119429908,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The upper half of the force field of a tube in Security Hub Sigma (Automated Repairs 5860, GitHub #5074): Creature2 26171 'Q5860 - Eldan Force Field' on the map's own prop PRP_Floor_Pod_Prison_Small_000 4166119429908, at its place, with its yaw less half a turn, as captured units are bound to their props (the two stacked halves of 56616's tubes each have a unit). The client draws it down by prerequisite 11794: the unit's own bit in the quest's fifth objective (12561), or the quest achieved or completed. So it has the bit of the fourth Eldan Control Panel (51053), which stands 12 to 14 m away; the other panel of the room is 27 m away or more. No capture has the unit.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 3335,
    "creature_id": 70509,
    "entity_type": 0,

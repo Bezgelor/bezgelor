@@ -8558,6 +8558,22 @@ first; everything after them is ours and gives way to any recording of the event
   (`BezgelorWorld.Scripts.LoyalSubject`). That retail's script gave 32297 is our reading. The tag is not saved, so
   after a new login the prison is shut again for that player. Status: designed; not yet seen in a client.
 
+- **The tubes of Automated Repairs** (2027-01-02, GitHub #5074: a used panel lowered no force field, and no construct came out).
+  Each of the four Eldan Control Panels of 5860 in Security Hub Sigma (Creature2 26173, 51051 to 51053) opens the tube 12 to
+  14 m from it.
+  - Derived: the fields. Creature2 26171 "Q5860 - Eldan Force Field" stands on both props of each tube
+    (PRP_Floor_Pod_Prison_Small_000, a lower and an upper one), as the captured units of such double tubes do (56616). The client
+    draws it down under prerequisite 11794: the unit's own bit in the quest's fifth objective (12561, hidden), or the quest
+    achieved or completed. So each has the bit of its panel, and each player sees the fields of their own quest.
+  - Derived: the way of the Repair Construct (26166). Four Spline2 rows (9621, 16030, 9622, 16031) start in the middle of the
+    four tubes, lead out through the hub and end 20 m higher; no other table names them. Its pace, 4 m/s, is its model's run
+    (runLand 10) times its own MoveSpeedMultiplier of 0.4 (Creature2OverrideProperties); it takes 21 to 23 s.
+  - Designed: that it runs and does not walk (1.2 m/s, over a minute), comes as the panel's step is done, is seen by that
+    player alone, sets off at once and is gone at the end of the spline. Retail's script for it is not known, nor whether the
+    construct could be seen in the tube before.
+  Where: `BezgelorWorld.Scripts.AutomatedRepairs`, `designed_scenery.json`. Status: as marked at each point; not yet seen in a
+  client.
+
 - **The accelerite crystal's speed** (2026-12-22, reports 1439 and 1873: the crystal gives no speed). "Unstable Accelerite"
   (6485, Dominion, Deradune) has the player pick up a crystal (objective 10177, Creature2 29576) and bring it to Bloodfire
   Village within 60 s (objective 10030, EnterZone 484). The zone's border is 491 m away on the straight line to the
