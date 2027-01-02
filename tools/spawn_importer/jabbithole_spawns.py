@@ -156,6 +156,10 @@ units per captured spawn there):
       purpose (Maw 62005, Kalifa 50623), the ravenok and the Banespore of the quests there stay. A dot has no name, so
       which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
       stood round its beacon for good; the holdout brings them itself.
+      The same goes for the attackers of Farside's other defence fights (`HOLDOUT_ATTACKERS`: two Soldier missions and four pairs
+      of quests, 69 rows, each with what it rests on). Recordings of both sides show nobody at the place of a fight that has
+      not begun; of "Skeech Security" (2248, 2349) none was found. Left as they are: the Farside Scrounger (28214) of "Alien
+      Ambush" (1565, 1607), which "Aggressive Aliens" counts too and no recording shows missing; what starts a fight (40031, 43720).
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -923,7 +927,8 @@ WRONG_ROWS = [
      "unit 28108 under the name of 6180's hostile one, at the stops of the two ways, Spline2 7817 and 8062; "
      "BezgelorWorld.Scripts.BringingBackTheBounty walks him"),
     (1421, 28119, None, None, "\"Darkspur Doubledealer\" at the same stops: the escort's ambushes, which its script brings"),
-    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the caves stay"),
+    (1421, 28120, None, (-6095.0, -5990.0), "\"Darkspur Swindler\" there: the same; those of the two holds "
+     "are the attackers of \"Element of Surprise\" (`HOLDOUT_ATTACKERS`)"),
     (1421, 28309, None, (-6100.0, -5970.0), "\"Multi Explosive Trap\" at the same stops: the escort's; those of 6178 stay"),
     (1421, 28483, None, None, "\"Darkspur Destroyerbot\", the escort's boss, which its script brings"),
     (1421, 28493, None, None, "\"Battlebot Trap - Q6182\": the boss's traps, the same"),
@@ -1394,11 +1399,108 @@ UNSEEN = {
 }
 # The attackers of the Soldier holdout "Grimtail Ambush" ("M2223 - Guardian Redtail - D5 - Farside Holdout"): it brings them.
 HOLDOUT_2223 = frozenset({39219, 39221, 39229, 39230, 43517})
+# The attackers of Farside's other defence fights, and what they steal: (unit, x, z, the missions or quests, what the row rests on).
+# The archive saw them while somebody fought there; with no fight on, a recording shows nobody at the place. Every unit's
+# Creature2 description names its fight ("M1536 M1604 - Darktide Infester - Farside - Soldier holdout"), or calls it a holdout's,
+# but for three Darkspur of "Element of Surprise": their name plates in the recording of that fight do (28120 and 28948 name 6182 as
+# well, whose own come with its script, in Fatalis Fields; 29710 names none).
+_INFESTATION = "recording: the Exiles' beacon before the fight, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015)"
+_INFESTATION_TWIN = "recording: as at the Exiles' beacon of the same fight, 81 m off, youtube.com/watch?v=RNgAII7nko8&t=1822 (2015); none of this place found"
+_SKEECH = "client text and our own holdout, no recording found"
+_DISHONOR = "recording: both sides, youtube.com/watch?v=vepsji3-5TI&t=530 (2015), youtube.com/watch?v=qH9foYuzoBc&t=4498 (2018)"
+_SURPRISE = "recording: both sides, youtube.com/watch?v=0TpuU-roO4M&t=1908 (2015), youtube.com/watch?v=qH9foYuzoBc&t=2190 (2018)"
+_THIRD_GROUP_X = "recording: Exile, youtube.com/watch?v=MZImxQcGYB4&t=314 (2015)"
+_THIRD_GROUP_D = "recording: Dominion, youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (2018)"
+_RITUAL_X = "recording: Exile, youtube.com/watch?v=H9FYIfKf7dA&t=636 (2015)"
+_RITUAL_D = "recording: Dominion, youtube.com/watch?v=qH9foYuzoBc&t=436 (2018)"
+HOLDOUT_ATTACKERS = {
+    1421: [
+        # Darktide Engineer, Invader, Infester, Infecter
+        (43971, 3393, -5118, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3358, -5132, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3359, -5104, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (43971, 3388, -5145, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3376, -5112, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28809, 3399, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28813, 3379, -5124, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        (28814, 3377, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION),
+        # the same, at the Dominion's beacon
+        (43971, 3441, -5077, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3459, -5125, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3440, -5106, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (43971, 3471, -5096, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3458, -5092, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28809, 3480, -5123, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28813, 3451, -5089, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        (28814, 3458, -5093, "M1536/M1604 Ikthian Infestation", _INFESTATION_TWIN),
+        # Tanglevine Hag, Grunt, Charger, Scout
+        (43403, 1196, -1701, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1215, -1720, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1098, -1400, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1124, -1407, "M2248/M2349 Skeech Security", _SKEECH),
+        (43403, 1079, -1422, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1107, -1399, "M2248/M2349 Skeech Security", _SKEECH),
+        (39365, 1210, -1716, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1108, -1398, "M2248/M2349 Skeech Security", _SKEECH),
+        (39366, 1211, -1718, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1106, -1397, "M2248/M2349 Skeech Security", _SKEECH),
+        (39368, 1213, -1715, "M2248/M2349 Skeech Security", _SKEECH),
+        # Darktide Swarmer, Bodyguard
+        (28505, 2898, -6476, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2901, -6477, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        (28508, 2915, -6456, "Q6164/Q6496 To the Dishonor", _DISHONOR),
+        # Darkspur Swindler, Mugger and Chomper: every one the archive has in Farside is in one of the two holds
+        (28120, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3557, -5926, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3540, -5930, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3531, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3557, -5923, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3532, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28120, 3358, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3356, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3350, -5662, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28948, 3374, -5651, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3354, -5659, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3348, -5663, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (29710, 3369, -5649, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Darkspur Safecracker, and the Brilliant Loftite it steals
+        (28950, 3536, -5933, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3535, -5931, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5917, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3559, -5922, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3356, -5658, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3359, -5657, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28950, 3385, -5645, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3540, -5929, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3530, -5934, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3359, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        (28204, 3361, -5656, "Q6179/Q6471 Element of Surprise", _SURPRISE),
+        # Aggravated Snapperling, Charging Sandhoof, Burrowing Spinedragon
+        (38712, 4274, -1377, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38713, 4272, -1379, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4271, -1375, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        (38714, 4274, -1400, "Q7744/Q7745 Staying Hydrated", _THIRD_GROUP_X),
+        # the same, at the Dominion's settlers
+        (38712, 4264, -1710, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4264, -1726, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38713, 4262, -1701, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        (38714, 4263, -1706, "Q7744/Q7745 Surveyor Support", _THIRD_GROUP_D),
+        # Flamewalker Scorch-Foot, Ember, Acolyte Smoke-Seeker
+        (38658, 5055, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (44516, 5049, -1291, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        (38675, 5051, -1289, "Q7940/Q8006 No More Pellementals", _RITUAL_X),
+        # the same, at the other ritual
+        (38658, 5071, -1815, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (44516, 5067, -1813, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+        (38675, 5057, -1810, "Q7940/Q8006 Summoning Shutdown", _RITUAL_D),
+    ],
+}
 
 
-def leave_out_unseen(zone, unseen=UNSEEN):
-    """Step 13 on `zone` (changed in place). Returns how many spawns of each unit went."""
-    rows = {row[:3] for row in unseen.get(zone["world_id"], ())}
+def leave_out_unseen(zone, *tables):
+    """Step 13 on `zone` (changed in place), by the given tables or both of its own. Returns how many spawns of each unit went."""
+    rows = {row[:3] for table in tables or (UNSEEN, HOLDOUT_ATTACKERS) for row in table.get(zone["world_id"], ())}
     gone = [s for s in zone["creature_spawns"]
             if (s["creature_id"], s["position"][0], s["position"][2]) in rows]
     zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if s not in gone]

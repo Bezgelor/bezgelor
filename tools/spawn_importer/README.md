@@ -51,6 +51,9 @@ The archive's heights are whole metres too, so a creature is up to half a metre 
 those within 0.6 m of the terrain, or 0.5 m of a building's or a prop's floor, on it, and leaves alone what hovers, floats or swims and every unit
 another file or a test names by its exact place. It needs the client's files and changes nothing the second time.
 
+Step 13 also leaves out the attackers of Farside's defence fights, which the archive saw while somebody fought there and which
+come with the fight (`HOLDOUT_ATTACKERS`): each row names its mission or quest and the recording, or the client's text, it rests on.
+
 ## Credit
 
 The rows are [NexusForever](https://github.com/NexusForever/NexusForever)'s

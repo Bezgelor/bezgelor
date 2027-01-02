@@ -16358,6 +16358,26 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   and "Destructive Potential" (7854, 7855) 81 of 111 animals are left. Of world 1421's creatures
   1,663 walk now, 1,689 before (`idle_wander.json`). A dot has no name, so which kind stood at a place is the archive's word. Status: reference (that nobody, or seldom anybody, stood
   there), designed (15 m, 20 %, 100 frames).
+- **The attackers of Farside's defence fights come with the fight** (world 1421; 2027-01-01). The import let 69 units stand for
+  good that the archive had seen while somebody fought them: 16 at "Ikthian Infestation" (missions 1536, 1604), 11 at "Skeech
+  Security" (2248, 2349), and those of four pairs of quests: 3 of "To the Dishonor" (6164, 6496), 8 of "Staying Hydrated" and
+  "Surveyor Support" (7744, 7745), 6 of "No More Pellementals" and "Summoning Shutdown" (7940, 8006), 25 of "Element of Surprise"
+  (6179, 6471): 7 thieves, 4 crystals, and 14 Darkspur who fight beside the thieves (28120, 28948, 29710), all that stood in the
+  two holds. Step 13 of `tools/spawn_importer/jabbithole_spawns.py` leaves them out (`HOLDOUT_ATTACKERS`, each row with its
+  basis). Basis: the client's descriptions, which name the fight, and recordings that show nobody at the place before it, of each
+  side: [1536](https://www.youtube.com/watch?v=RNgAII7nko8&t=1822), [6164](https://www.youtube.com/watch?v=vepsji3-5TI&t=530),
+  [6496](https://www.youtube.com/watch?v=qH9foYuzoBc&t=4498), [6179](https://www.youtube.com/watch?v=0TpuU-roO4M&t=1908),
+  [6471](https://www.youtube.com/watch?v=qH9foYuzoBc&t=2190), [7744](https://www.youtube.com/watch?v=MZImxQcGYB4&t=314),
+  [7745](https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111), [7940](https://www.youtube.com/watch?v=H9FYIfKf7dA&t=636),
+  [8006](https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The descriptions of 28120 and 28948 name 6182 instead, whose Darkspur
+  come with its script in Fatalis Fields, and that of 29710 names none: the name plates of the fight's recording do. No recording
+  of the Dominion's beacon of 1604 (its Exile twin stands 81 m off) or of 2248 and 2349 was found: there the description says it,
+  and that the mission brings the same units itself. Of those left out other quests count two: the Aggravated Snapperling (7746,
+  7747: 136 units are left for 16 kills) and the Acolyte Smoke-Seeker (7944, 8010: 181 for 22). Scan mission 1561 takes the
+  Darktide Bodyguard as one of 15 kinds. Left standing for want of a proof: the eight Farside Scroungers (28214) of "Alien Ambush"
+  (1565, 1607), whom "Aggressive Aliens" (6183, 6546) counts as well, and the third Acolyte, 44 m from the ritual. Of world 1421's
+  creatures 1,631 walk now, 24 fewer (`idle_wander.json`). Status: reference (the places with a recording), derived (1604, 2248,
+  2349).
 - **The Risen and the Released of the Ghostpyre Plains** (Northern Wastes, "Moodie Mash", 7083 Dominion and 7084 Exile;
   2026-12-29). The quest counts the Risen Granok (33978) and the Risen Aurin (33988). The Aurin stood nowhere, for the
   reason the Shards of Aggregor did not: the client's name is "Risen Aurin{p:Risen Aurin}". They have 14 places now (step
