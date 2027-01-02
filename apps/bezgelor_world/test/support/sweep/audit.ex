@@ -716,6 +716,10 @@ defmodule BezgelorWorld.Sweep.Audit do
       :none ->
         [reason("path_no_plan", "blocked", "no target row (objectId #{m.objectId}) for #{@type_names[type]} mission #{m.id}")]
 
+      # (it counts the uses of its tool, which its beacon gives)
+      {:use, _target} ->
+        []
+
       {_kind, target} ->
         ids = Enum.uniq([Map.get(target, :creature2Id, 0) | PathData.target_group_creatures(Map.get(target, :targetGroupId, 0))]) |> Enum.reject(&(&1 == 0))
         soldier = PathData.soldier_mission(m.id)

@@ -391,8 +391,14 @@ defmodule BezgelorWorld.Guild.Core do
          :ok <- target_can_join(state, guild, %{character_id: cid}) do
       {state, effects} = add_member(state, guild, cid, @lowest_rank, now)
 
+      # "X has joined the guild", in the guild's own channel: for every member, as a member who quits is told to all
+      # (the one who joined reads "you have joined"), and for the inviter, who may have left since.
+      joined = result(gid, :invite_accepted, name_of(state, cid))
+      told = [invite.inviter | Map.keys(guild.members)] |> Enum.uniq() |> List.delete(cid)
+
       {state,
-       [{:send, invite.inviter, result(gid, :invite_accepted, name_of(state, cid))} | effects] ++
+       for(member <- told, do: {:send, member, joined}) ++
+         effects ++
          [
            {:log, :info, "[Guild] #{name_of(state, cid)} (#{cid}) joined #{guild.name} (#{gid})"},
            {:telemetry, [:bezgelor, :guild, :joined], %{count: 1}, %{type: guild.type}},

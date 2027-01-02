@@ -58,16 +58,20 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
   defp cases do
     plain = base()
     standing = put_spawn(plain, :stat_overrides, [%{stat_id: 12, value: 3}])
+    captive = put_in(plain, [:entity, Access.key(:creature_id)], 52_906)
     vehicle = plain |> put_spawn(:entity_type, 9) |> put_spawn(:unit_vehicle_id, 288)
 
     [
       {"tag", plain, Map.put(plain, :tag, {EntityId.player(7), 0})},
-      {"node_display", plain, Map.put(plain, :node_display, 12_345)},
+      # (A display the client has: the packets send any other as none.)
+      {"node_display", plain, Map.put(plain, :node_display, 25_001)},
       {"scurried", standing, Map.put(standing, :scurried, true)},
       {"pose", plain, Map.put(plain, :pose, {8, 0})},
       {"held_stand", plain, Map.put(plain, :held_stand, {3, 5_122})},
       {"mimic", plain, Map.put(plain, :mimic, %{race: 1, sex: 1, item_visuals: [], bones: [0.5]})},
       {"still", plain, Map.put(plain, :still, true)},
+      # (a captive of the Globellum once freed, `BezgelorProtocol.StandingSpells`)
+      {"thawed", captive, Map.put(captive, :thawed, true)},
       {"door_open", plain, Map.put(plain, :door_open, true)},
       {"platform", plain, Map.put(plain, :platform, %{spline: spline(), started: System.monotonic_time(:millisecond)})},
       {"passengers", vehicle,
@@ -98,7 +102,7 @@ defmodule BezgelorWorld.Zone.CreatureViewStateTest do
        %{Map.put(plain, :pose, {8, 0}) | ai: %{plain.ai | state: :dead}}}
     ] ++
       if Code.ensure_loaded?(BezgelorWorld.Zone.OreWurms),
-        do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 12_345)}],
+        do: [{"burrowed_display", plain, Map.put(plain, :burrowed_display, 25_001)}],
         else: []
   end
 

@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Zone.CreatureIndexLongLegTest do
   use ExUnit.Case, async: false
 
   alias BezgelorCore.{AI, Entity, EntityId}
-  alias BezgelorWorld.Zone.{Creatures, Instance, InstanceSupervisor, Pets}
+  alias BezgelorWorld.Path.Tracking
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, InstanceSupervisor, Pets}
 
   @max_cells 64
 
@@ -63,6 +64,78 @@ defmodule BezgelorWorld.Zone.CreatureIndexLongLegTest do
     assert length(cs.grid_cells[guid]) in 2..@max_cells
     assert cs.grid_mobile == %{}
     assert_found_half_way(cs, guid, 150.0, now)
+  end
+
+  test "a path that bends out of the box of its two ends is found on the bend, and a tether holds its walker" do
+    {cs, guid} = one_creature()
+    now = System.monotonic_time(:millisecond)
+    # 100 m east, 100 m north, 100 m back west: half way it is 100 m east of both ends.
+    points = [{110.0, 0.0, 10.0}, {110.0, 0.0, 110.0}, {10.0, 0.0, 110.0}]
+    walking = Creatures.update(cs, guid, &CreatureCombat.script_path(&1, points, 10.0, now))
+    later = now + 15_000
+
+    for find <- [&Creatures.in_range_walk/5, &Creatures.in_range_index/5] do
+      assert guids(find.(walking, {110.0, 0.0, 60.0}, 5.0, false, later)) == [guid]
+      assert guids(find.(walking, {10.0, 0.0, 60.0}, 30.0, false, later)) == []
+    end
+
+    assert Creatures.index_consistent?(walking)
+
+    tether = %{
+      cc_state: 20,
+      expires_at: now + 60_000,
+      tether: %{anchor_id: 1, anchor_position: {10.0, 0.0, 10.0}, length: 8.0}
+    }
+
+    held =
+      Creatures.update(
+        cs,
+        guid,
+        &(&1 |> Map.put(:auras, %{1 => tether}) |> CreatureCombat.script_path(points, 10.0, now))
+      )
+
+    assert Creatures.get(held, guid, later).entity.position == {18.0, 0.0, 10.0}
+  end
+
+  # A player report after 1.2.13: the Lopp of 3145 vanished 440 m along its way, a loop of 1,695 m that ends beside its
+  # start: its cells were those of the two ends alone.
+  test "whoever keeps up with the traveler of a tracking mission has it in view all the way" do
+    plans =
+      for %{"mission_id" => id} <- Tracking.records(),
+          {:ok, plan} <- [Tracking.plan(id)],
+          do: plan
+
+    assert 3145 in Enum.map(plans, & &1.mission_id)
+
+    for plan <- plans, leg <- plan.legs do
+      # It stands where the leg begins, which begins at 0.
+      {{:ok, guid}, cs} =
+        Creatures.spawn_dynamic(Creatures.new(plan.world_id), %{
+          creature_id: plan.creature_id,
+          position: Tuple.to_list(hd(leg.points))
+        })
+
+      walking =
+        Creatures.update(cs, guid, &CreatureCombat.script_path(&1, leg.points, leg.speed, 0))
+
+      %{move: %{arrives_at: arrives}} = walking.creatures[guid]
+
+      for now <- 0..arrives//5_000 do
+        at = Creatures.get(walking, guid, now).entity.position
+
+        assert {_, []} =
+                 Creatures.view_diff_index(
+                   walking,
+                   at,
+                   200.0,
+                   220.0,
+                   MapSet.new([guid]),
+                   MapSet.new(),
+                   now
+                 ),
+               "mission #{plan.mission_id}: out of view after #{now} ms, at #{inspect(at)}"
+      end
+    end
   end
 
   test "a very long walked path (patrol or wander) is filed as mobile too" do

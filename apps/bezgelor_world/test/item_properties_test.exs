@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.ItemPropertiesTest do
   use ExUnit.Case, async: true
 
+  alias BezgelorData.Store
   alias BezgelorWorld.ItemProperties
 
   # A level-2 Warrior starter kit (the dev Tester's gear): five armor pieces
@@ -9,18 +10,51 @@ defmodule BezgelorWorld.ItemPropertiesTest do
   @sword 81346
   @shield 8534
 
+  # Two weapons (family 2) for level 50 players: one without the PvP item flag, one with it.
+  @pve_weapon 60_182
+  @pvp_weapon 5312
+  @item_pvp 0x8000
+
+  # AssaultRating, SupportRating, PvPOffensiveRating, PvPDefensiveRating
+  @ratings [35, 36, 48, 49]
+
   test "armor gives max health, armor and a little assault rating" do
     props = ItemProperties.properties(@chest)
     assert_in_delta props[7], 150.0, 1.0e-6
     assert_in_delta props[42], 62.5, 1.0e-6
-    assert_in_delta props[35], 8.91, 1.0e-6
+    assert_in_delta props[35], 9.0, 1.0e-6
   end
 
   test "weapons give assault and support rating split by the item's support power" do
     props = ItemProperties.properties(@sword)
-    assert_in_delta props[35], 165.391875, 1.0e-4
-    assert_in_delta props[36], 55.130625, 1.0e-4
+    assert_in_delta props[35], 167.0625, 1.0e-4
+    assert_in_delta props[36], 55.6875, 1.0e-4
     refute Map.has_key?(props, 42)
+  end
+
+  # Client 16042, 0x14040e14b: only an item with ItemFlags 0x8000 gives up a share
+  # (GameFormula 1265 datafloat01) of its rating; for the others the subtraction is skipped.
+  test "an item without the PvP flag keeps its whole assault and support rating" do
+    {item, total, _share} = weapon_rating(@pve_weapon)
+    assert Bitwise.band(item.flags, @item_pvp) == 0
+
+    props = ItemProperties.properties(@pve_weapon)
+    assert_in_delta props[35] + props[36], total, 1.0e-3
+    refute Map.has_key?(props, 48)
+    refute Map.has_key?(props, 49)
+  end
+
+  test "a PvP item gives up its share of the rating for PvP offensive and defensive rating" do
+    {item, total, share} = weapon_rating(@pvp_weapon)
+    assert Bitwise.band(item.flags, @item_pvp) != 0
+    assert share > 0
+
+    f = formula(1265)
+    props = ItemProperties.properties(@pvp_weapon)
+    assert Enum.all?(@ratings, &(props[&1] > 0))
+    assert_in_delta props[35] + props[36], total - share, 1.0e-3
+    assert_in_delta props[48], share * f.datafloat02, 1.0e-3
+    assert_in_delta props[49], share * f.datafloat03, 1.0e-3
   end
 
   test "shields give shield capacity, mitigation, regen and reboot time" do
@@ -33,8 +67,28 @@ defmodule BezgelorWorld.ItemPropertiesTest do
 
   test "sum adds the items' properties; unknown items give nothing" do
     sum = ItemProperties.sum([@chest, @chest, @sword, 999_999_999])
-    assert_in_delta sum[35], 2 * 8.91 + 165.391875, 1.0e-4
+    assert_in_delta sum[35], 2 * 9.0 + 167.0625, 1.0e-4
     assert ItemProperties.properties(999_999_999) == %{}
+  end
+
+  # A weapon's whole rating and the share a PvP item gives up, worked out from the game tables:
+  # power level x GameFormula 1288's rate x the slot's modifier, with up to GameFormula 1265's
+  # bonus for an even assault/support split.
+  defp weapon_rating(id) do
+    {:ok, item} = Store.get(:items, id)
+    {:ok, type} = Store.get(:item_types, item.type_id)
+    {:ok, slot} = Store.get(:item_slots, type.itemSlotId)
+    {:ok, %{supportPowerPercentage: support}} = Store.get(:item_support_power, id)
+
+    f = formula(1265)
+    even_split = 1 + (1 - abs(support)) * f.datafloat0
+    total = item.power_level * formula(1288).datafloat02 * slot.armorModifier * even_split
+    {item, total, total * f.datafloat01}
+  end
+
+  defp formula(id) do
+    {:ok, formula} = Store.get_game_formula(id)
+    formula
   end
 
   describe "rune set bonuses" do

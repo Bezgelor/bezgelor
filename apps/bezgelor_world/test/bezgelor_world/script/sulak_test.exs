@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Script.SulakTest do
 
   alias BezgelorWorld.Script.{HeldHazards, Registry}
   alias BezgelorWorld.Scripts.{Sulak, WorldBoss}
+  alias BezgelorWorld.Spell.DamageCalculator
 
   @boss 44_661
   @slug "sulak"
@@ -32,8 +33,8 @@ defmodule BezgelorWorld.Script.SulakTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [84_334, 84_155, 84_164, 84_157, 84_172]
     assert [%{spell4_id: 84_157, first_ms: 3_600_000, target: :all_players, hazard: %{creature: @hazard}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{Sulak, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert [{WorldBoss, %{slug: @slug}}] = Registry.lookup(:map, 1068)
 
@@ -135,6 +136,24 @@ defmodule BezgelorWorld.Script.SulakTest do
     assert encounter_state(zone, guid).calls == 4
   end
 
+  # Both are of an ordinary rank (Challenger, Fodder), whose swings the open world makes 1.5 times as hard at level 50.
+  test "a Burster's and a Binder's swing has its rows' damage, not the open world's 1.5 times on top" do
+    {zone, boss, guid, [_p1]} = fight([{0.0, -6.0}])
+    fire(zone, guid, {:ability, index_of(boss, 84_172)})
+
+    for id <- [@burster, @binder] do
+      # (what it fights with is known once it is in the fight)
+      crew = eventually(fn -> Enum.find(near(zone, id, boss), &match?(%{profile: %{attacks: [_ | _]}}, &1)) end, 5_000)
+      assert crew, "no #{id} with a swing"
+      attacker = %{type: :creature, entity_type: 0, creature_id: id, level: crew.entity.level, display_info: crew.entity.display_info}
+      victim = %{type: :player, entity_type: 20, level: 50, world_id: boss.world_id}
+
+      for swing <- crew.profile.attacks do
+        assert DamageCalculator.swing_scaled(100, attacker, victim, %{id: 1, spellId: swing, effectType: 8}) == 100, "#{id}'s swing #{swing}"
+      end
+    end
+  end
+
   test "Corruption Eruption: the blasts are asked for 1.5 s later and a hazard unit stands on every player" do
     {zone, boss, guid, [_p1, _p2]} = fight([{0.0, -6.0}, {0.0, 8.0}])
     fire(zone, guid, {:ability, index_of(boss, 84_155)})
@@ -198,7 +217,7 @@ defmodule BezgelorWorld.Script.SulakTest do
     to_percent(zone, guid, p1, 49)
     assert eventually(fn -> length(near(zone, @captain, boss)) == 1 end, 3_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
 
     assert eventually(
              fn -> near(zone, @burster, boss) == [] and near(zone, @binder, boss) == [] and near(zone, @captain, boss) == [] end,

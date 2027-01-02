@@ -369,6 +369,39 @@ defmodule BezgelorWorld.Zone.MobilityTest do
     end
   end
 
+  describe "combat_sprinting?/1" do
+    defp holding(info, spell), do: Map.put(info, :mobility, %{mode: 2, held: spell, key: true})
+
+    test "the held combat sprint counts" do
+      assert Mobility.combat_sprinting?(holding(info([aura(1316)]), 1316))
+    end
+
+    test "the free sprint does not, from Sprint mode or the held key" do
+      refute Mobility.combat_sprinting?(holding(info([aura(80_529)]), nil))
+      refute Mobility.combat_sprinting?(holding(info([aura(80_529)]), 80_529))
+    end
+
+    test "nor does a player who only runs, one whose sprint ran out, or a rider" do
+      refute Mobility.combat_sprinting?(info())
+      refute Mobility.combat_sprinting?(holding(info(), 1316))
+      refute Mobility.combat_sprinting?(holding(info([aura(1316)]), 1316) |> Map.put(:mount, %{guid: 9}))
+    end
+
+    test "nor does a sprint aura left over after the key was let go" do
+      {pressed, [{:cast, 1316}]} = Mobility.request(info(), @fight, {:sprint, true})
+      {let_go, _} = Mobility.request(pressed, @fight, {:sprint, false})
+      # The aura of the quick tap lands only now.
+      late = Map.put(let_go, :auras, info([aura(1316)]).auras)
+      refute Mobility.combat_sprinting?(late)
+    end
+
+    test "cancelling another cast leaves the held sprint a sprint" do
+      sprinting = holding(info([aura(1316)]), 1316)
+      {after_cancel, []} = Mobility.request(sprinting, @fight, {:stop_cast, 999})
+      assert Mobility.combat_sprinting?(after_cancel)
+    end
+  end
+
   describe "prerequisite 129 (SpellObj)" do
     test "Sprint's speed rows: +50% without the Sprinter item special, +65% with it" do
       plain = %{auras: []}

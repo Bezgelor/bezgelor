@@ -56,11 +56,15 @@ defmodule BezgelorWorld.Quest.TalkedToUnitsTest do
     end
   end
 
-  test "two other steps with such units still count a talk" do
-    for {step, unit} <- [{8_872, 26_210}, {10_291, 30_547}] do
-      refute counts?(step, :kill, unit), "the death of #{unit} counted for #{step}"
-      assert counts?(step, :interact, unit), "the talk to #{unit} did not count for #{step}"
-    end
+  test "another step with such a unit still counts a talk" do
+    refute counts?(10_291, :kill, 30_547)
+    assert counts?(10_291, :interact, 30_547)
+  end
+
+  test "the Game Show Host of The Intern (8872) counts neither for a kill nor for the talk alone: his answers do" do
+    refute counts?(8_872, :kill, 26_210)
+    refute counts?(8_872, :interact, 26_210)
+    refute Faction.kill_target?(26_210)
   end
 
   test "the Formbot of On Record (13589) counts neither for a kill nor for the talk alone: its answers do" do

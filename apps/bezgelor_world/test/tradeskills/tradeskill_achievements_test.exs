@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
   @moduledoc """
   The tradeskill achievement types beyond crafted items (35) and tiers (37)
-  (#115): crafting counts (76), crafted sets (40), learned schematics (44),
+  (#115): meals cooked by their type (35), crafting counts (76), crafted sets (40), learned schematics (44),
   salvage counts (77) and salvaged items by family and level (33), applied to
   real Achievement.tbl rows through `Progress.Engine`.
   """
@@ -60,6 +60,63 @@ defmodule BezgelorWorld.Tradeskills.TradeskillAchievementsTest do
     test "a completed tier achievement pays its tradeskill reward" do
       {_state, effects} = Engine.handle(state(), {:tradeskill_tiers, %{16 => 1}}, @now)
       assert {:tradeskill_reward, 1470} in effects
+    end
+  end
+
+  describe "meals cooked by their type (35)" do
+    # 2550 "Meat Chef": cook 100 Meat Meals (Item2Type 285), for who has Cooking (Prerequisite 1048)
+    @tough_jerky 14_428
+    @sweet_jerky 17_193
+    @spicy_jerky 17_192
+    # 2556: cook 50 Algoroc Eats (Item2Type 290)
+    @roan_steak 12_912
+
+    defp cook, do: handle(state(), {:tradeskill_tiers, %{2 => 1}})
+
+    test "a recipe and its variants count, a meal of another type does not" do
+      meals = [@tough_jerky, @sweet_jerky, @spicy_jerky]
+      state = Enum.reduce(meals, cook(), &handle(&2, {:craft, &1, 1}))
+      assert have(state, 2550) == 3
+      assert have(state, 2556) == 0
+
+      state = handle(state, {:craft, @roan_steak, 1})
+      assert have(state, 2550) == 3
+      assert have(state, 2556) == 1
+    end
+
+    test "the hundredth meal completes it and pays its tradeskill reward" do
+      state = handle(cook(), {:craft, @tough_jerky, 99})
+      refute done?(state, 2550)
+
+      {state, effects} = Engine.handle(state, {:craft, @tough_jerky, 1}, @now)
+      assert done?(state, 2550)
+      assert {:tradeskill_reward, 2550} in effects
+    end
+
+    # Dreadmoor Dishes, Coralus Cuisine and Murkmire Menu: hidden entries (flag 2), and the client
+    # has no meal of their types. The Halon Ring's (2569) is hidden too: it has meals, but asks for a
+    # level below 1 (Prerequisite 6232), which nobody has
+    @out_of_reach [2564, 2565, 2568, 2569]
+
+    test "every such entry names an item type, and a meal of that type counts for it" do
+      meals = BezgelorData.Store.list(:items) |> Enum.group_by(& &1.type_id)
+
+      rows =
+        for %{achievementTypeId: 35, objectId: 0, prerequisiteIdObjective: id} = a when id > 0 <-
+              BezgelorData.Store.list(:achievements),
+            do: a
+
+      assert length(rows) == 24
+
+      for %{id: id, prerequisiteIdObjective: objective} <- rows, id not in @out_of_reach do
+        assert {:ok, %{prerequisiteTypeId0: 135, objectId0: type}} =
+                 BezgelorData.Store.get_prerequisite(objective)
+
+        assert [%{id: meal} | _] = Map.get(meals, type), "#{id}: no item of type #{type}"
+
+        assert cook() |> handle({:craft, meal, 1}) |> have(id) == 1,
+               "achievement #{id} does not count item #{meal}"
+      end
     end
   end
 

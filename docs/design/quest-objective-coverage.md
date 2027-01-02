@@ -183,7 +183,7 @@ every row with its class).
 | `content_type` | `data` 1, 2 or 3 with flag 0x400: a content type, not a TargetGroup ("Complete Expeditions anywhere across Nexus": 1 a PvP match, 2 a dungeon, 3 an expedition; TargetGroups 2 and 3 hold only a test unit and a missing creature) | server: done when the public event of an instance of that kind succeeds (`Quest.ContentSteps`) | 6 | 6 | - |
 | `unit_group` | `data` is a TargetGroup of units | server: activating, killing or talking to a member (`ObjectiveRules.matches?/3`) | 3 | 2 | 5633, 7025 |
 | `other_quest_group` | `data` reads as a TargetGroup labelled for another quest | needs retail evidence: `data` is probably a trigger volume; the group's units may not stand there | 1 | 1 | 6641 |
-| `direction` | No `data`, no marker, a QuestDirection | server: done at the direction's first entry (`Quest.Info` places it, `ObjectiveRules.location_objective?/1`) | 2 | 2 | 9150, 9151 |
+| `direction` | No `data`, no marker, a QuestDirection | server: done at the direction's first entry (`Quest.Info` places it, `ObjectiveRules.location_objective?/1`); an adventure's quest by the adventure's success (`Quest.ContentSteps.sim_core_steps/0`) | 2 | 2 | 9150, 9151 |
 | `volume_direction` | `data` is no unit (a trigger volume), no marker, a QuestDirection | server: done at the direction's first entry (`ObjectiveRules.volume_data?/1`, new) | 1 | 1 | 6882 |
 | `scripted` | `data` is no unit; an instance definition credits the objective | server: the instance's script (the New Player Experience) | 1 | 1 | - |
 | `equip` | The text asks to equip an item ("Equip the $(item=...)") | server: done when the item the text names is equipped (`ObjectiveRules.equip_item/1`, `PlayerQuests.equipped/2`, new) | 10 | 10 | - |

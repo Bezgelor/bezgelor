@@ -254,6 +254,62 @@ defmodule BezgelorWorld.FactionTest do
       assert Faction.units_hostile?(@player, %{type: :creature, faction: 539, creature_id: 7_537})
     end
 
+    test "a creature that is one side's friend is the other side's to kill" do
+      # The striketeams of Grimvault: 56976 (1287, friendly to the Dominion) is rescued in 9323 and killed in the Exiles'
+      # 9318; 56969 (1288, friendly to the Exiles) the other way round.
+      striketeam = %{type: :creature, faction: 1287, creature_id: 56_976}
+      crisis_crew = %{type: :creature, faction: 1288, creature_id: 56_969}
+      dominion = %{@player | faction: @dominion}
+
+      assert Faction.kill_target?(56_976) and Faction.kill_target?(56_969)
+      refute Faction.units_hostile?(dominion, striketeam)
+      assert Faction.units_hostile?(@player, striketeam)
+      assert Faction.units_hostile?(dominion, crisis_crew)
+      refute Faction.units_hostile?(@player, crisis_crew)
+    end
+
+    test "a one-sided friend its side cannot fight does not start a fight with that side either" do
+      for faction <- [1250, 1251, 1287, 1288, 613, 615, 665, 865, 1030, 1441, 1442],
+          side <- [@exile, @dominion],
+          Faction.friend_of_one_side?(faction, side) do
+        assert Faction.disposition(faction, side) == :friendly
+      end
+
+      for {side, creature, faction} <- [{@dominion, 52_906, 1250}, {@dominion, 33_721, 865}, {@exile, 24_521, 615}, {@exile, 31_872, 1030}] do
+        unit = %{type: :creature, faction: faction, creature_id: creature}
+        refute Faction.units_hostile?(%{@player | faction: side}, unit)
+        refute Faction.units_hostile?(unit, %{@player | faction: side})
+      end
+    end
+
+    test "a friend whose kill is asked of its own side stays fightable" do
+      # 22821 Jagged Rock Mechanic (613, friendly to the Exiles): the target of the Soldier mission 865, which is for both sides
+      # (PathMission pathMissionFactionEnum 2, PathSoldierAssassinate 15).
+      assert Faction.friend_of_one_side?(613, @exile)
+      assert Faction.kill_target?(22_821, @exile)
+      assert Faction.units_hostile?(%{@player | faction: @exile}, %{type: :creature, faction: 613, creature_id: 22_821})
+    end
+
+    test "every quest's own side can fight what its kill steps name" do
+      for q <- BezgelorData.Store.list(:quests),
+          {:ok, info} <- [BezgelorWorld.Quest.Info.get(Map.get(q, :id) || Map.get(q, :ID))],
+          side =
+            %{0 => @exile, 1 => @dominion}[
+              BezgelorWorld.Quest.Info.field(info, :questPlayerFactionEnum)
+            ],
+          objective <- info.objectives,
+          objective.type in [2, 8],
+          creature_id <- [
+            objective.data | BezgelorData.Paths.target_group_creatures(objective.data)
+          ],
+          {:ok, creature} <- [BezgelorData.Store.get_creature_full(creature_id)],
+          Faction.friend_of_one_side?(creature.factionId, side),
+          Faction.kill_target?(creature_id) do
+        assert Faction.kill_target?(creature_id, side),
+               "#{creature_id} of objective #{objective.id}"
+      end
+    end
+
     test "a vendor spawn is a service NPC" do
       assert Faction.service_npc?(%{type: :creature, faction: 219, creature_id: 73_494, vendor?: true})
     end

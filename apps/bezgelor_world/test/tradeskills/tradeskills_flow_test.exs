@@ -372,6 +372,50 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert %{"schematic_id" => 1098} = Db.crafting_state(cid).current_craft
     end
 
+    test "a refused Start gives the client the craft the server has, or none, and says why", %{
+      character: c,
+      cid: cid
+    } do
+      start = fn ctx, attrs ->
+        request = Map.merge(%{schematic_id: 1098, station_unit_id: 1, catalyst_item_id: 0}, attrs)
+        assert {:ok, packets} = TradeskillHandler.run(ctx, :client_crafting_craft_item, request)
+        encodes!(packets)
+        packets
+      end
+
+      told = fn packets ->
+        assert [
+                 %P.ServerCraftingCurrentCraft{schematic_id: schematic},
+                 %BezgelorProtocol.Packets.World.Chat.ServerChat{text: text}
+               ] = packets
+
+        {schematic, text}
+      end
+
+      far = %{ctx(c) | station_check: fn _, _, _ -> false end}
+      assert told.(start.(far, %{})) == {0, "You need to be at a crafting station to make this."}
+
+      # an item that is no catalyst; a catalyst the character does not have
+      assert told.(start.(ctx(c), %{catalyst_item_id: 14_266})) ==
+               {0, "This can't be crafted right now."}
+
+      assert told.(start.(ctx(c), %{catalyst_item_id: 24_441})) ==
+               {0, "You don't have the catalyst for this."}
+
+      # earlier changes still being saved: nothing is taken
+      BezgelorWorld.MetLocks.next("inventory_items")
+      assert {0, "Your last changes are still being saved." <> _} = told.(start.(ctx(c), %{}))
+      assert count(cid, 14_266) == 4
+
+      assert %P.ServerCraftingCurrentCraft{schematic_id: 1098} = List.last(start.(ctx(c), %{}))
+      {:ok, _} = Tradeskills.teach_schematic(cid, 1100, :admin)
+
+      assert told.(start.(ctx(c), %{schematic_id: 1100})) ==
+               {1098, "Finish or abandon the item you are crafting first."}
+
+      assert %{"schematic_id" => 1098, "paid" => true} = Db.crafting_state(cid).current_craft
+    end
+
     test "after a relog the started craft resumes and completes from the spent materials", %{character: c, cid: cid} do
       {:ok, _} = Crafting.start(ctx(c), %{schematic_id: 1098, station_unit_id: 1, catalyst_item_id: 0})
       # The rest of the materials leave the bag (sold, say): the craft was paid for at the start

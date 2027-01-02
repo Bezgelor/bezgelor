@@ -9,6 +9,10 @@ defmodule BezgelorProtocol.CreatureView do
   `BezgelorWorld.CreatureViewers`, which is how creature movement reaches exactly
   the players who can see that creature.
 
+  A player in the Void sees none of the creatures that are not there too (`BezgelorWorld.Planes`, the zone's
+  answer to a sync; walls, doors and other things stay): `planes_changed/2` takes them out of view at once, and brings them back, the nearest first and
+  60 at a time, when the player is out again, however that came about.
+
   Runs inside the connection process.
   """
 
@@ -21,10 +25,12 @@ defmodule BezgelorProtocol.CreatureView do
     ServerEntityDestroy,
     ServerEntityStandState,
     ServerEntityStatUpdateInteger,
+    ServerEntityTargetUnit,
     ServerEntityVisualUpdate,
     ServerSpellFinish,
     ServerSpellGo,
-    ServerSpellStart
+    ServerSpellStart,
+    ServerUnitEnteredCombat
   }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
@@ -36,6 +42,11 @@ defmodule BezgelorProtocol.CreatureView do
   # Re-check visibility after moving this far or this long, whichever comes first.
   @sync_distance 8.0
   @sync_interval_ms 1_000
+  # What a plane change brings into view comes in portions, the nearest first (designed, docs/design/designed-values.md,
+  # "The Void and creatures").
+  @portion 60
+  @portion_ms 100
+  @world_plane 1
 
   @doc "A unit within this distance of a player is created for it."
   @spec view_range() :: float()
@@ -44,6 +55,10 @@ defmodule BezgelorProtocol.CreatureView do
   @doc "A unit the player knows is destroyed for it beyond this distance."
   @spec forget_range() :: float()
   def forget_range, do: @forget_range
+
+  @doc "How many units at most enter the view at once after a change of planes, and the wait between two portions."
+  @spec portion() :: {pos_integer(), pos_integer()}
+  def portion, do: {@portion, @portion_ms}
 
   @doc """
   Initial view on world entry: returns the packets to send and the updated
@@ -57,10 +72,12 @@ defmodule BezgelorProtocol.CreatureView do
 
     # (The units the zone keeps from this player: their quest state does not show them.)
     hidden = hidden_units(zone, session_data[:entity_guid])
+    in_range = creatures_in_range(zone, position, @view_range)
+    # (And those it has come to keep from them between the two answers.)
+    hidden = MapSet.union(hidden, hidden_units(zone, session_data[:entity_guid]))
 
     creatures =
-      zone
-      |> creatures_in_range(position, @view_range)
+      in_range
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
       # (what is aboard a platform after it: `BezgelorWorld.Zone.Platforms.seen_from/2`)
@@ -77,6 +94,8 @@ defmodule BezgelorProtocol.CreatureView do
       |> Map.put(:visible_creatures, guids)
       |> Map.put(:hidden_creatures, hidden)
       |> Map.put(:last_view_sync, {position, now()})
+      # (Auras do not go along to another zone: the player starts in the world's plane, with everything in view.)
+      |> Map.drop([:planes_seen, :returning, :void_kept])
 
     {packets, session_data}
   end
@@ -95,6 +114,64 @@ defmodule BezgelorProtocol.CreatureView do
       _ -> state
     end
   end
+
+  @doc """
+  The client was told that the player now sees the planes `sees` (a bit mask, `ServerPlaneVisibility`): the view is
+  synced at once. The zone knows the player's planes itself and answers with what they see.
+  """
+  @spec planes_changed(map(), non_neg_integer()) :: map()
+  def planes_changed(%{session_data: session_data} = state, sees) do
+    if planes_seen(session_data) == sees do
+      state
+    else
+      sync_portion(%{
+        state
+        | session_data: Map.merge(session_data, %{planes_seen: sees, returning: true})
+      })
+    end
+  end
+
+  @doc "The next portion of what a change of planes brought into view, if there is one."
+  @spec next_portion(map()) :: map()
+  def next_portion(%{session_data: %{returning: true}} = state), do: sync_portion(state)
+  def next_portion(state), do: state
+
+  @doc "The zone hid `guid` from the player for good: it does not come back with the plane either."
+  @spec used_up(map(), non_neg_integer()) :: map()
+  def used_up(session_data, guid),
+    do: Map.replace_lazy(session_data, :void_kept, &MapSet.delete(&1, guid))
+
+  @doc """
+  The player used `guid` up, and it stays before them until they leave it behind: the view does not bring it back then.
+  One the Void has taken from them meanwhile comes back with the plane, as one used before it does.
+  """
+  @spec used_later(map(), non_neg_integer()) :: map()
+  def used_later(session_data, guid) do
+    session_data =
+      update_in(session_data[:hidden_creatures], &MapSet.put(&1 || MapSet.new(), guid))
+
+    away? = guid not in (session_data[:visible_creatures] || MapSet.new())
+
+    if away? and (planes_seen(session_data) != @world_plane or session_data[:returning] == true),
+      do: Map.update(session_data, :void_kept, MapSet.new([guid]), &MapSet.put(&1, guid)),
+      else: session_data
+  end
+
+  defp sync_portion(%{session_data: session_data} = state) do
+    with world_id when not is_nil(world_id) <- session_data[:world_id],
+         %{position: position} when not is_nil(position) <- session_data[:entity] do
+      session_data = sync(session_data, world_id, position)
+
+      if session_data[:returning],
+        do: Process.send_after(self(), :creature_view_portion, @portion_ms)
+
+      %{state | session_data: session_data}
+    else
+      _ -> state
+    end
+  end
+
+  defp planes_seen(session_data), do: session_data[:planes_seen] || @world_plane
 
   @doc "Drop this connection's view (disconnect, zone change)."
   @spec clear(map()) :: :ok
@@ -204,15 +281,43 @@ defmodule BezgelorProtocol.CreatureView do
         {opcode, PacketWriter.to_binary(writer)}
       end
 
+    # What the zone adds for a viewer who is out of the Void again: the fight it is in meanwhile
+    # (`BezgelorWorld.Zone.CreatureCombat.catch_up/2`; `sync/3` sends the effects and the casts).
+    catch_up = Map.get(creature_state, :catch_up, [])
+    # (which has the fight, and all its threat, in it)
+    fight = if catch_up == [], do: fight_packets(creature_state), else: catch_up
+
     [
       create_packet
       | mimic_packets(creature_state) ++
           flags ++
             effects ++
             rest_pose ++
-            node_pose ++ movement ++ weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state)
+            node_pose ++
+            movement ++
+            weapons_out ++ held_stand ++ held_casts ++ standing_aura_packets(creature_state) ++ fight
     ]
   end
+
+  # The fight it is in, for who comes later: that it is in combat, and the unit it was last said to target. The create
+  # carries neither. The client plays its battle music for a unit that is in combat (unit +0x2ac) and targets the player
+  # (+0x108), and picks how intense by the levels of the two (WildStar64.exe 0x1404731da), so without the first a boss
+  # met in mid-fight had none, whomever it turned to. The threat only has to be there (0 erases the target's entry in
+  # the unit's threat map): its value is not kept current (`BezgelorWorld.Zone.CreatureCombat`, `sync_hostility/1`).
+  defp fight_packets(%{ai: %{state: :combat}, entity: %{guid: guid}} = creature_state) do
+    target =
+      case Map.get(creature_state, :announced_target) do
+        nil -> []
+        target_guid -> [%ServerEntityTargetUnit{unit_id: guid, new_target_id: target_guid, threat_level: 1}]
+      end
+
+    for %module{} = packet <- [%ServerUnitEnteredCombat{unit_id: guid, in_combat: true} | target] do
+      {:ok, writer} = module.write(packet, PacketWriter.new())
+      {module.opcode(), PacketWriter.to_binary(writer)}
+    end
+  end
+
+  defp fight_packets(_creature_state), do: []
 
   @doc """
   The aura a unit carries for as long as it stands (`BezgelorData.StandingAuras`), `[]` when it has none or is dead: a
@@ -528,9 +633,30 @@ defmodule BezgelorProtocol.CreatureView do
     # (A unit the zone hid from this player, a quest object they used up, stays out.)
     hidden = session_data[:hidden_creatures] || MapSet.new()
 
+    # (But one that stood before the player although used, `:hide_creature_later`, until the Void took it comes back.)
+    kept = session_data[:void_kept] || MapSet.new()
+
+    # In portions after a change of planes. (Also while the client is still in the Void for this connection: the zone
+    # may have let the player out already, with its message on the way.)
+    in_world? = planes_seen(session_data) == @world_plane
+    limit = if session_data[:returning] || not in_world?, do: @portion
+
     # The zone returns only newcomers visible to this player.
     {entering, leaving} =
-      view_diff(zone(session_data, world_id), position, known, hidden, session_data[:entity_guid])
+      view_diff(
+        zone(session_data, world_id),
+        position,
+        known,
+        MapSet.difference(hidden, kept),
+        session_data[:entity_guid],
+        limit
+      )
+
+    full? = length(entering) == limit
+    kept? = MapSet.size(kept) > 0
+    waiting = if entering != [] or leaving != [] or kept?, do: waiting_messages(), else: []
+    effects = for {_guid, %{effects_list: packets}} <- entering, packet <- packets, do: packet
+    entering = without_introduced(entering, waiting)
 
     Enum.each(entering, fn {guid, creature} ->
       CreatureViewers.add(guid, self())
@@ -538,6 +664,14 @@ defmodule BezgelorProtocol.CreatureView do
       Enum.each(packets_for(creature), fn {opcode, data} ->
         Connection.send_packet(self(), opcode, data)
       end)
+    end)
+
+    # After all the creates: one message with the units' lasting effects, for each cast once with every unit that holds
+    # it, then what counts on them (`BezgelorWorld.Zone.CreatureCombat.catch_up_after/3`).
+    later = for {_guid, %{catch_up_after: packets}} <- entering, packet <- packets, do: packet
+
+    Enum.each(effects ++ later, fn {opcode, data} ->
+      Connection.send_packet(self(), opcode, data)
     end)
 
     Enum.each(leaving, fn guid ->
@@ -561,6 +695,55 @@ defmodule BezgelorProtocol.CreatureView do
     session_data
     |> Map.put(:visible_creatures, visible)
     |> Map.put(:last_view_sync, {position, now()})
+    |> after_portion(full?, taken(leaving, hidden, in_world?, waiting))
+  end
+
+  # The messages that wait here, copied once for each answer that needs a look at them.
+  defp waiting_messages do
+    {:messages, waiting} = Process.info(self(), :messages)
+    waiting
+  end
+
+  # The used units among those that left, and whether the player is in the Void: `{used units, in the Void?}`. The zone
+  # may have let the player in before it answered, with its message still waiting here: this answer has taken the units
+  # already, and the one after that message finds none left to take. A unit's `:hide_creature_later` may wait too.
+  defp taken(leaving, hidden, in_world?, waiting) do
+    used = for {:hide_creature_later, guid} <- waiting, into: hidden, do: guid
+
+    {MapSet.intersection(MapSet.new(leaving), used),
+     not in_world? or Enum.any?(waiting, &void_message?/1)}
+  end
+
+  defp void_message?(
+         {:"$gen_cast",
+          {:send_packet, :server_plane_visibility_spell_slinger_void,
+           <<_seen_in, sees, _::binary>>}}
+       ),
+       do: sees != @world_plane
+
+  defp void_message?(_message), do: false
+
+  # The zone has introduced a unit to this connection already (`{:remember_creature, guid}` and its create) when the
+  # word of it still waits here, sent before the zone's answer: it comes with that, and not a second time.
+  defp without_introduced([], _waiting), do: []
+
+  defp without_introduced(entering, waiting) do
+    introduced = for {:remember_creature, guid} <- waiting, into: MapSet.new(), do: guid
+    Enum.reject(entering, fn {guid, _creature} -> guid in introduced end)
+  end
+
+  # A full portion: there may be more. `taken` are the used units that left.
+  defp after_portion(session_data, full?, {taken, void?}) do
+    session_data =
+      if session_data[:returning] && not full?,
+        do: Map.delete(session_data, :returning),
+        else: session_data
+
+    cond do
+      void? -> Map.update(session_data, :void_kept, taken, &MapSet.union(&1, taken))
+      session_data[:returning] -> session_data
+      true -> Map.delete(session_data, :void_kept)
+    end
   end
 
   defp due?(nil, _position), do: true
@@ -582,8 +765,17 @@ defmodule BezgelorProtocol.CreatureView do
   end
 
   # With the zone gone there is nothing in view: every known creature leaves it.
-  defp view_diff(zone, position, known, hidden, viewer) do
-    CreatureManager.view_diff(zone, position, @view_range, @forget_range, known, hidden, viewer)
+  defp view_diff(zone, position, known, hidden, viewer, limit) do
+    CreatureManager.view_diff(
+      zone,
+      position,
+      @view_range,
+      @forget_range,
+      known,
+      hidden,
+      viewer,
+      limit
+    )
   catch
     :exit, reason ->
       Logger.warning("CreatureManager unavailable for view sync: #{inspect(reason)}")

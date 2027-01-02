@@ -90,7 +90,9 @@ defmodule BezgelorWorld.Script.AssaultOnKelVorethTest do
           {:map, :all, Helper, nil},
           {:public_event, [@event], Course, nil}
         ],
-        public_events: [definition]
+        public_events: [definition],
+        # (the part is saved by the character's writer)
+        shared_database: true
       ] ++ Keyword.delete(opts, :definition)
     )
   end

@@ -100,6 +100,10 @@ defmodule BezgelorWorld.Progress.Titles do
   @spec owned?(t(), non_neg_integer()) :: boolean()
   def owned?(state, title_id), do: match?(%{revoked: false}, Map.get(state.titles, title_id))
 
+  @doc "Has the character ever had the title? A revoked one keeps its record."
+  @spec recorded?(t(), non_neg_integer()) :: boolean()
+  def recorded?(state, title_id), do: Map.has_key?(state.titles, title_id)
+
   @doc "Ids of the titles owned (not revoked), sorted."
   @spec owned_ids(t()) :: [non_neg_integer()]
   def owned_ids(state) do

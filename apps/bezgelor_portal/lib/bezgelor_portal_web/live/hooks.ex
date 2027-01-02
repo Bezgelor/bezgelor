@@ -171,7 +171,9 @@ defmodule BezgelorPortalWeb.Live.Hooks do
 
   # A page left open outlives the check at mount: each event asks again, so a password reset or
   # change, a closed, banned or suspended account, or the session's maximum age ends it even when
-  # the socket was never disconnected.
+  # the socket was never disconnected. Beside this check on the page's own events, whatever ends a
+  # session disconnects its open pages (BezgelorPortal.Auth.end_sessions/1), and at the maximum age
+  # they end themselves (end_at_max_age/2).
   defp watch_session(socket, session) do
     # Some pages run the mount check twice (live_session and the module's own on_mount)
     socket
@@ -183,6 +185,41 @@ defmodule BezgelorPortalWeb.Live.Hooks do
         do: {:cont, socket},
         else: {:halt, to_login(socket, session, nil)}
     end)
+    |> end_at_max_age(session)
+  end
+
+  # Nothing happens to the account when a session gets too old, so nothing disconnects its pages:
+  # each one ends itself then, whether or not anybody presses anything on it. A session that still
+  # has time left when the timer fires (the clock was set back) is looked at again.
+  defp end_at_max_age(socket, session) do
+    if connected?(socket) and schedule_session_check(session) do
+      socket
+      |> detach_hook(:session_age, :handle_info)
+      |> attach_hook(:session_age, :handle_info, &check_session_age(&1, &2, session))
+    else
+      socket
+    end
+  end
+
+  defp check_session_age(:check_session_age, socket, session) do
+    id = socket.assigns.current_account.id
+
+    if BezgelorPortal.Auth.open_account(id, session["session_epoch"], session["signed_in_at"]) do
+      schedule_session_check(session)
+      {:halt, socket}
+    else
+      {:halt, to_login(socket, session, nil)}
+    end
+  end
+
+  defp check_session_age(_message, socket, _session), do: {:cont, socket}
+
+  # nil for a session without a sign-in time: it has no maximum age until its next page gives it one
+  # (BezgelorPortalWeb.Plugs.FetchCurrentAccount).
+  defp schedule_session_check(session) do
+    if left = BezgelorPortal.Auth.session_seconds_left(session["signed_in_at"]) do
+      Process.send_after(self(), :check_session_age, :timer.seconds(max(left, 1)))
+    end
   end
 
   # Off to the sign-in page. A banned, suspended or closed account is told why there
@@ -207,7 +244,7 @@ defmodule BezgelorPortalWeb.Live.Hooks do
     socket
     |> detach_hook(:admin_event_permission, :handle_event)
     |> attach_hook(:admin_event_permission, :handle_event, fn event, _params, socket ->
-      case AdminEvents.check(socket.view, event, socket.assigns.current_account) do
+      case AdminEvents.check(socket.view, event, socket.assigns.current_account, socket.assigns) do
         :ok -> {:cont, socket}
         {:error, message} -> {:halt, put_flash(socket, :error, message)}
       end

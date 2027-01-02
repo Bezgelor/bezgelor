@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
     1. The first player decides the side: an Exile group fights Dominion champions (the intro "The Short Straw" is event 170, the strategy objectives 175), a
        Dominion group Exile champions (171, 176). The script starts the adventure's event 158 (the medals, the three bars) and the intro, a chain of ten steps
-       (`.Event`, on `Scripts.AdventureChain`): meet the professor, kill the rootbrutes, build the first totem, retake a control point, kill the enemy warrior, the briefing.
+       (`.Event`, on `Scripts.AdventureChain`): meet the professor, kill the rootbrutes, build the first totem, follow the professor out of the cave, retake a control
+       point, kill the enemy warrior, the briefing. What the war is about (the Giant Moodie Totem, the Chieftain, the shrine bosses) cannot be hurt before it begins.
     2. **The war.** 13 control points (Energy Nodes) lie along the way from the Skeech base to the Moodie lair; the first is the one the intro retook. A player takes
        a control point by activating it (a Moodie Guardian and two minions stand at most of them: they must be dead first). Every control point held spawns Skeech
        soldiers; every one the Moodies hold spawns Moodies; the two armies march to the front and fight (`.Army`: the creature AI does not fight creatures, so it is
@@ -35,13 +36,41 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards}
+  alias BezgelorWorld.Script.{Context, Encounter, HeldHazards, PlaceHealth}
+  alias BezgelorWorld.Scripts.AdventureChain
   alias BezgelorWorld.Scripts.WarOfTheWilds.{Army, Control, Strategy}
   alias BezgelorData.Instances
 
   @world 1393
   @tick_ms 2_000
   @lines ~w(battle magic hunt)
+  # The Moodies' faction, hostile to the players of both sides.
+  @moodies 891
+
+  # What the people of the intro say when a step begins, and every minute until it is done (our words: the client's tables have no text for them). The first
+  # professor stands in the cave, the second outside it.
+  @intro_lines %{
+    "meet" => {:cave, "I am here, deeper in the cave! Come and talk to me."},
+    "rootbrutes" => {:cave, "Rootbrutes stand on that energy source. Clear them away!"},
+    "build" => {:cave, "Now use the Energy Node and build a Skeech totem on it."},
+    "follow" =>
+      {:cave, "Well done! Now leave the cave. I will be outside, at the mark on your map."},
+    "observe" => {:outside, "Here I am. Talk to me, and look at those Skeech!"},
+    "moodies" => {:outside, "Moodies hold the control point down there. Defeat them!"},
+    "retake" => {:outside, "Now use the Moodie Totem and take the control point back."},
+    "warrior" =>
+      {:outside, "An enemy warrior stands at the control point! Defeat them before you go on."},
+    "commander" => {:commander, "Over here, near the cave! Talk to me."}
+  }
+
+  # What the commander says in the 41 s briefing (our words), in milliseconds from its start. The Moodies march on the first control point as soon as the war begins.
+  @briefing [
+    {2_000,
+     "Skeech soldiers come from every control point we hold, Moodies from every one they hold. Take their totems and use the Energy Nodes."},
+    {15_000,
+     "We win when the Giant Moodie Totem falls, and lose when the Giant Skeech Totem does."},
+    {29_000, "The Moodies will march on the control point you have just taken. Hold it!"}
+  ]
 
   @doc "The adventure's data (`adventure` of the instance document)."
   def adventure, do: (Instances.for_world(@world) || %{})["adventure"] || %{}
@@ -129,16 +158,22 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
         :ok
 
       s.phase == :war ->
-        {hud(%{s | reported: %{}}, ctx, [player.guid]) |> elem(0), s}
+        {(hud(%{s | reported: %{}}, ctx, [player.guid]) |> elem(0)) ++ enemies_now(player, s, ctx),
+         s}
 
       true ->
-        :ok
+        {enemies_now(player, s, ctx), s}
     end
   end
 
   def on_add_to_map(%{type: :creature} = unit, ctx) do
     s = state(ctx)
-    if s.side, do: register(unit, s, ctx), else: :ok
+
+    cond do
+      s.side == nil -> :ok
+      s.phase == :intro and unit.creature_id in war_targets(ctx) -> {spare(unit.guid), s}
+      true -> register(unit, s, ctx)
+    end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
@@ -160,12 +195,12 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   defp unit_hp(key, s, ctx) do
     u = adventure()["units"][key]
     base = u["health"][diff(ctx)]
-    if u["side"] == "skeech", do: round(base * (1 + army_cfg()["level_bonus"] * s.level)), else: base
+    if u["side"] == "skeech", do: round(base * (1 + army_cfg()["level_bonus"] * s.level)), else: PlaceHealth.of(ctx, base)
   end
 
   # -- the start --------------------------------------------------------------------------------------------------------------------------------------
 
-  defp start_adventure(side, s, _ctx) do
+  defp start_adventure(side, s, ctx) do
     adv = adventure()
     s = %{s | side: side, phase: :intro}
     sp = adv["sides"][side]
@@ -182,11 +217,26 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
       {:public_event, :set, adv["main_event"], {adv["objectives"]["moodie_health"], 100}},
       {:public_event, :start, sp["intro_event"]},
       {:signal, {:public_event, sp["intro_event"]}, :begin, %{variant: 0}},
-      {:timer, :tick, @tick_ms}
+      {:timer, :tick, @tick_ms},
+      {:timer, {:intro_line, "meet"}, 10_000}
     ]
 
-    {actions, s}
+    early =
+      for id <- war_targets(ctx), c <- Context.creatures(ctx, id), a <- spare(c.guid), do: a
+
+    {actions ++ early, s}
   end
+
+  # What the war is about stands in the zone from the start: the Giant Moodie Totem with its Chieftain, and the three shrine bosses. The script counts their deaths
+  # only once the war has begun. So they cannot be hurt and do not fight before that (ours; `static_setup/2` lifts it).
+  defp war_targets(ctx) do
+    c = creatures_cfg()
+
+    [c["giant_moodie"], c["chieftain"]] ++
+      for({_key, sh} <- places()["shrines"], id <- shrine_boss_ids(sh, ctx), do: id)
+  end
+
+  defp spare(guid), do: [{:set_flags, guid, %{passive: true, invulnerable: true}}]
 
   # The intro ended (the briefing is over, or the GM skipped it): the war begins.
   defp begin_war(%{phase: :war} = s, _ctx), do: {[], s}
@@ -232,13 +282,26 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
     items =
       [
-        {:giant_moodie, [c["giant_moodie"]], pos(mo["totem"]), 891, %{stationary: true}},
-        {:chieftain, [c["chieftain"]], pos(mo["chieftain"]), 891, %{stationary: true}},
-        {:giant_skeech, [c["giant_skeech"]], pos(sk["totem"]), 890, %{stationary: true, passive: true}},
+        {:giant_moodie, [c["giant_moodie"]], pos(mo["totem"]), 891,
+         %{stationary: true, passive: false, invulnerable: false}},
+        {:chieftain, [c["chieftain"]], pos(mo["chieftain"]), 891,
+         %{stationary: true, passive: false, invulnerable: false}},
+        {:giant_skeech, [c["giant_skeech"]], pos(sk["totem"]), 890,
+         %{stationary: true, passive: true}},
         {:queen, [c["queen"]], pos(sk["queen"]), 219, %{passive: true, stationary: true}}
       ] ++
-        for({line, cid} <- c["huts"], do: {{:hut, line}, [cid], pos(sk["huts"][line]), 219, %{passive: true, stationary: true, invulnerable: true}}) ++
-        for({key, sh} <- pl["shrines"], do: {{:boss, key}, shrine_boss_ids(sh, ctx), pos(sh["position"]), 897, %{}})
+        for(
+          {line, cid} <- c["huts"],
+          do:
+            {{:hut, line}, [cid], pos(sk["huts"][line]), 219,
+             %{passive: true, stationary: true, invulnerable: true}}
+        ) ++
+        for(
+          {key, sh} <- pl["shrines"],
+          do:
+            {{:boss, key}, shrine_boss_ids(sh, ctx), pos(sh["position"]), 897,
+             %{passive: false, invulnerable: false}}
+        )
 
     Enum.reduce(items, {%{huts: %{}, shrines: %{}}, [], s}, fn {name, ids, position, faction, flags}, {st, acts, s} ->
       found = Enum.find_value(ids, fn id -> ctx |> Context.creatures(id) |> List.first() end)
@@ -295,16 +358,51 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   # A creature the script spawned has arrived: it is told what it is.
   defp register(%{guid: guid, creature_id: cid, position: p}, s, ctx) do
     case pop_pending(s, cid) do
-      {nil, _} -> intro_npc(guid, cid, p, s)
+      {nil, _} -> intro_npc(guid, cid, s, ctx)
       {spec, s} -> registered(spec, guid, p, s, ctx)
     end
   end
 
   # Professor Darven (and Director Gigasta) stands twice in the intro, in the cave and outside: the one in the cave is told to go when the group has followed.
-  defp intro_npc(guid, cid, _p, s) do
-    prof = adv_side(s)["professor"]
+  defp intro_npc(guid, cid, s, ctx) do
+    sp = adv_side(s)
 
-    if cid == prof and s.intro_cave == nil, do: {[], %{s | intro_cave: guid}}, else: :ok
+    cond do
+      cid == sp["professor"] and s.intro_cave == nil ->
+        {[], %{s | intro_cave: guid}}
+
+      cid == sp["warrior"] and mixed?(s, Context.players(ctx)) ->
+        {[{:set_faction, guid, enemy_faction(s, ctx)}], s}
+
+      true ->
+        :ok
+    end
+  end
+
+  # The champions are of the other side than the first player's: friends of a member of that side, who could not hurt them. For a group of both sides they are of
+  # the Moodies' faction, which is hostile to both.
+  defp enemy_faction(s, ctx),
+    do:
+      if(mixed?(s, Context.players(ctx)),
+        do: @moodies,
+        else: adv_side(s)["champion_faction"]
+      )
+
+  # Is anybody here not of the run's side? (The first player decides that side, and may have left since.)
+  defp mixed?(s, players), do: Enum.any?(players, &(side_for(&1.faction) != s.side))
+
+  # A player of the other side who comes later: the champions that live and the intro's warrior are of that faction from now on.
+  defp enemies_now(player, s, ctx) do
+    champions =
+      for {_key, %{guid: guid}} when is_integer(guid) <- s.champions,
+          match?(%{alive?: true}, Context.creature(ctx, guid)),
+          do: guid
+
+    warriors = for c <- Context.creatures(ctx, adv_side(s)["warrior"]), do: c.guid
+
+    if mixed?(s, [player]),
+      do: for(guid <- champions ++ warriors, do: {:set_faction, guid, @moodies}),
+      else: []
   end
 
   defp registered(%{kind: :node, idx: idx}, guid, _p, s, _ctx) do
@@ -550,13 +648,52 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   end
 
   # -- the shrines ------------------------------------------------------------------------------------------------------------------------------
+  #
+  # The choice between a line's two upgrades is the client's own: the "Shrine Bar" aura of the line (Spell4 31782-31784) shows a bar with the two "Promote to ..." spells
+  # (31785-31790), each of which takes the aura off again and tells the server 1 or 2. Who uses a shrine of the Skeech gets the bar; until a button is pressed the line keeps
+  # its upgrade. A second use with the bar still open takes the other upgrade, as every use did before there was a bar (ours).
 
   defp shrine_key(s, guid), do: Enum.find_value(s.st.shrines, fn {k, sh} -> if sh.shrine == guid, do: k end)
 
   defp shrine_activate(player, guid, s, ctx) do
     case shrine_key(s, guid) do
       nil -> :ok
-      key -> claim_shrine(s, key, player.name, ctx)
+      key -> use_shrine(s, key, player, ctx)
+    end
+  end
+
+  defp use_shrine(s, key, player, ctx) do
+    sh = s.st.shrines[key]
+    bar = shrine_bar(sh.line)
+
+    cond do
+      sh.state == :guarded ->
+        :ok
+
+      sh.state == :skeech and not Context.has_aura?(ctx, player.guid, bar) ->
+        {[{:apply_aura, player.guid, bar}], s}
+
+      true ->
+        {acts, s} = claim_shrine(s, key, player.name, ctx)
+        {acts ++ if(sh.state == :skeech, do: [], else: [{:apply_aura, player.guid, bar}]), s}
+    end
+  end
+
+  defp shrine_bar(line), do: adventure()["spells"]["shrine_bars"][line]
+  defp all_bars_off, do: for(line <- @lines, do: {:remove_aura, :players, shrine_bar(line)})
+
+  # A button of a line's bar: the upgrade the line's tier-3 soldiers get from now on.
+  defp pick_upgrade(s, caster, line, v, ctx) do
+    if s.upgrades["skeech"][line] == 0 do
+      {more, s} = refuse(s, "the #{line} shrine is not taken")
+      {[{:remove_aura, caster, shrine_bar(line)} | more], s}
+    else
+      Logger.info("[Dungeon] War of the Wilds: the #{line} shrine's upgrade #{v} was picked",
+        zone_id: @world
+      )
+
+      mechanic("shrine", "#{line} upgrade #{v} picked")
+      hud(put_in(s.upgrades["skeech"][line], v), ctx, :players)
     end
   end
 
@@ -616,6 +753,26 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   end
 
   def on_timer(:ai_pad_gone, _data, _ctx), do: [{:despawn, {:spawned, :pads}}]
+
+  # The step still waits for the group: its line again.
+  def on_timer({:intro_line, step}, _data, ctx) do
+    s = state(ctx)
+    sp = s.side && adv_side(s)
+
+    if s.phase == :intro and
+         AdventureChain.status(ctx, sp["intro_event"], sp["objectives"][step]) == :active do
+      {who, text} = @intro_lines[step]
+      {[{:yell, speaker(who, s), text}, {:timer, {:intro_line, step}, 60_000}], s}
+    else
+      :ok
+    end
+  end
+
+  def on_timer({:briefing, text}, _data, ctx) do
+    s = state(ctx)
+    if s.phase == :intro, do: {[{:yell, speaker(:commander, s), text}], s}, else: :ok
+  end
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   defp war_tick(s, ctx) do
@@ -789,12 +946,35 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
           if Army.dist(v.position, target) > 7.0 do
             spot = Army.spot(target, guid, 6.0)
-            {acts ++ [{:move_to, guid, spot, cfg["speed"]}], %{s | units: Map.put(s.units, guid, %{u | ordered_at: t, target: target})}}
+
+            {acts ++ [march(guid, v.position, spot, cfg["speed"], cfg["rest_ms"])],
+             %{s | units: Map.put(s.units, guid, %{u | ordered_at: t, target: target})}}
           else
             {acts, s}
           end
       end
     end)
+  end
+
+  # A unit walks by the roads (`Army.way/3`), not through the hills. It is sent on every `every` ms, so it is told twice the way it walks in that time.
+  defp march(guid, from, spot, speed, every) do
+    {:move_path, guid,
+     roads() |> Army.way(from, spot) |> Army.ahead(from, 2 * speed * every / 1000), speed}
+  end
+
+  @doc "The network of the roads, built at the first order and kept for all zones (until the data are loaded anew)."
+  def roads do
+    data = places()["roads"]
+
+    case :persistent_term.get({__MODULE__, :roads}, nil) do
+      {^data, network} ->
+        network
+
+      _ ->
+        network = Army.network(data)
+        :persistent_term.put({__MODULE__, :roads}, {data, network})
+        network
+    end
   end
 
   defp front_position(_s, :lair, _side), do: pos(places()["moodie_base"]["totem"]) |> Army.toward(pos(places()["moodie_base"]["spawn"]), 10.0)
@@ -911,7 +1091,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
             s = put_in(s.upgrades["skeech"][sh.line], 0)
             mechanic("shrine", "#{key} taken by the Moodies")
             {a, s} = hud(s, ctx, :players)
-            {acts ++ a, s}
+            {acts ++ [{:remove_aura, :players, shrine_bar(sh.line)} | a], s}
 
           champ and not player ->
             {acts, put_in(s.st[:shrines][key], %{sh | since: sh.since || t})}
@@ -947,7 +1127,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
     ch = s.champions[key]
     base = pos(places()["moodie_base"]["champions"])
     {x, y, z} = Army.spot(base, key, 6.0)
-    faction = adv_side(s)["champion_faction"]
+    faction = enemy_faction(s, ctx)
     s = push_pending(s, ch.cid, %{kind: :champion, key: key})
     {[{:spawn, ch.cid, {x, y, z}, %{tag: :champions, faction: faction, level: level(ctx), aggro: false}}], s}
   end
@@ -976,7 +1156,9 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
 
         if not busy? and t - ch.ordered_at >= cfg["rules"]["push_ms"] and Army.dist(v.position, goal) > 8.0 do
           spot = Army.spot(goal, key, cfg["rules"]["spread"])
-          {acts ++ [{:move_to, ch.guid, spot, 6.5}], put_in(s.champions[key][:ordered_at], t)}
+
+          {acts ++ [march(ch.guid, v.position, spot, 6.5, cfg["rules"]["push_ms"])],
+           put_in(s.champions[key][:ordered_at], t)}
         else
           {acts, s}
         end
@@ -1062,7 +1244,7 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   end
 
   # The Chieftain's damage: the retail formula (scale 1.0 on both tiers, like the other bosses) times the level's factor
-  # (derived: Dark Energy's gated effects); lower on normal while the place is held (`Script.HeldHazards`).
+  # (derived: Dark Energy's gated effects) and the adventure's damage value (`Script.HeldHazards`).
   defp dark_scale(s, ctx), do: max(HeldHazards.place(@world, diff(ctx)) * Control.dark_energy(control_cfg(), s.level), 0.001)
 
   # The bars: the Totems' health, from the creatures'.
@@ -1204,14 +1386,43 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   defp intro_objective(objective, :succeeded, s, ctx) do
     ob = adv_side(s)["objectives"]
 
-    cond do
-      objective == ob["build"] -> hud(%{s | reported: %{}}, ctx, :players)
-      objective == ob["follow"] and s.intro_cave -> {[{:despawn, s.intro_cave}], %{s | intro_cave: nil}}
-      true -> :ok
-    end
+    {actions, s} =
+      cond do
+        objective == ob["build"] ->
+          hud(%{s | reported: %{}}, ctx, :players)
+
+        objective == ob["follow"] and s.intro_cave ->
+          {[{:despawn, s.intro_cave}], %{s | intro_cave: nil}}
+
+        true ->
+          {[], s}
+      end
+
+    {actions ++ next_lines(objective, s), s}
   end
 
   defp intro_objective(_objective, _status, _s, _ctx), do: :ok
+
+  # The line of the step after this one, once its people have arrived; after the talk with the commander the briefing.
+  defp next_lines(objective, s) do
+    sp = adv_side(s)
+
+    chain =
+      List.flatten(hd(adventure()["events"][to_string(sp["intro_event"])]["variants"])["chain"])
+
+    following = Enum.at(chain, (Enum.find_index(chain, &(&1 == objective)) || length(chain)) + 1)
+
+    case Enum.find(sp["objectives"], fn {_step, id} -> id == following end) do
+      {"briefing", _} -> for {ms, text} <- @briefing, do: {:timer, {:briefing, text}, ms}
+      {step, _} when is_map_key(@intro_lines, step) -> [{:timer, {:intro_line, step}, 1_500}]
+      _ -> []
+    end
+  end
+
+  # (Once the group has followed the professor outside, the one in the cave is gone; the commander at the base comes with the war.)
+  defp speaker(:cave, s), do: s.intro_cave
+  defp speaker(:outside, s), do: {:creature_id, adv_side(s)["professor"]}
+  defp speaker(:commander, s), do: {:creature_id, adv_side(s)["commander"]}
 
   # (Done already: "Don't Die" counted at the win, whose advance finishes the event.)
   defp strategy_finished(_result, %{strategy: %{running: false}} = s, _ctx), do: {[], s}
@@ -1351,20 +1562,35 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
         assist_ally(caster, s, ctx)
 
       true ->
-        case promotion_of(sp, spell) do
-          nil -> {[], s}
-          {line, tier} -> promote(s, caster, List.first(targets), line, tier, ctx)
+        case {upgrade_of(sp, spell), promotion_of(sp, spell)} do
+          {{line, v}, _} -> pick_upgrade(s, caster, line, v, ctx)
+          {nil, {line, tier}} -> promote(s, caster, List.first(targets), line, tier, ctx)
+          {nil, nil} -> {[], s}
         end
     end
   end
 
   defp signal("champion_assist", %{guid: guid, pos: p}, s, ctx) do
     # the pad of the champion that asked: the others come to it
-    others = for {_k, ch} <- s.champions, ch.guid && ch.guid != guid, do: ch.guid
+    others =
+      for {_k, ch} <- s.champions,
+          ch.guid && ch.guid != guid,
+          v = Context.creature(ctx, ch.guid),
+          do: {ch.guid, v.position}
+
     mechanic("assist", "champions")
     pad = champion_pad_cid()
-    {pad_acts, s} = {[{:spawn, pad, p, %{tag: :pads, faction: 219, level: level(ctx)}}], push_pending(s, pad, %{kind: :pad_ai})}
-    moves = for g <- others, do: {:move_to, g, Army.spot(p, g, 4.0), champion_cfg()["assist_speed"]}
+
+    {pad_acts, s} =
+      {[{:spawn, pad, p, %{tag: :pads, faction: 219, level: level(ctx)}}],
+       push_pending(s, pad, %{kind: :pad_ai})}
+
+    moves =
+      for {g, from} <- others,
+          do:
+            {:move_path, g, Army.way(roads(), from, Army.spot(p, g, 4.0)),
+             champion_cfg()["assist_speed"]}
+
     {pad_acts ++ moves ++ [{:timer, :ai_pad_gone, 20_000}], s}
   end
 
@@ -1420,11 +1646,15 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
   defp promotion_of(sp, spell) do
     t2 = Enum.find_value(sp["promote_tier2"], fn {line, id} -> if id == spell, do: {line, 2} end)
 
-    t3 =
-      Enum.find_value(sp["promote_tier3"], fn {line, ids} -> if spell in ids, do: {line, 3} end) ||
-        Enum.find_value(Enum.zip(sp["promote_tier3_b"], Enum.flat_map(@lines, &[&1, &1])), fn {id, line} -> if id == spell, do: {line, 3} end)
+    t2 ||
+      Enum.find_value(sp["promote_tier3"], fn {line, ids} -> if spell in ids, do: {line, 3} end)
+  end
 
-    t2 || t3
+  # The line and the upgrade (1 or 2) a button of a shrine's bar stands for.
+  defp upgrade_of(sp, spell) do
+    Enum.find_value(sp["shrine_picks"], fn {line, ids} ->
+      if i = Enum.find_index(ids, &(&1 == spell)), do: {line, i + 1}
+    end)
   end
 
   defp champion_pad_cid, do: creatures_cfg()["pad_ai"]
@@ -1520,8 +1750,14 @@ defmodule BezgelorWorld.Scripts.WarOfTheWilds do
       })
     end
 
-    Logger.info("[Dungeon] War of the Wilds finished: #{result}, medal #{medal} (#{points} points), #{s.kills} champion kills, #{s.deaths} deaths", zone_id: world)
-    {[{:match, :finish, if(result == :success, do: :success, else: :failure)}, {:cancel_timers}], %{s | complete: true}}
+    Logger.info(
+      "[Dungeon] War of the Wilds finished: #{result}, medal #{medal} (#{points} points), #{s.kills} champion kills, #{s.deaths} deaths",
+      zone_id: world
+    )
+
+    {all_bars_off() ++
+       [{:match, :finish, if(result == :success, do: :success, else: :failure)}, {:cancel_timers}],
+     %{s | complete: true}}
   end
 
   # -- helpers -------------------------------------------------------------------------------------------------------------------------------------

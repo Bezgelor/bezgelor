@@ -32,6 +32,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
   """
   @behaviour BezgelorProtocol.Packet.Writable
 
+  alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.PacketWriter
 
@@ -99,7 +100,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityVisualUpdate do
       |> PacketWriter.write_bits(p.race, 5)
       |> PacketWriter.write_bits(p.sex, 2)
       |> PacketWriter.write_bits(p.creature_id, 18)
-      |> PacketWriter.write_bits(p.display_info, 17)
+      # One the client does not have would stop its game for an error report
+      |> PacketWriter.write_bits(Store.display_info_or_none(p.display_info), 17)
       |> PacketWriter.write_bits(p.outfit_info, 15)
       |> PacketWriter.write_uint32(p.item_color_set_id)
       |> PacketWriter.write_bits(if(p.unknown6, do: 1, else: 0), 1)

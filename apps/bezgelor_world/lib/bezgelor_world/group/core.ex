@@ -1125,7 +1125,7 @@ defmodule BezgelorWorld.Group.Core do
   chat id 0 for a channel the client keeps itself, the sender's unit for the
   chat bubble). Outside a group nothing is sent.
   """
-  def party_chat(state, cid, name, guid, text) do
+  def party_chat(state, cid, name, guid, text, formats \\ []) do
     case group_of(state, cid) do
       nil ->
         {state, []}
@@ -1138,6 +1138,7 @@ defmodule BezgelorWorld.Group.Core do
           from_id: cid,
           from_name: name,
           text: text,
+          formats: formats,
           unit_id: guid
         }
 
@@ -1302,12 +1303,13 @@ defmodule BezgelorWorld.Group.Core do
       members: %{},
       invites: %{},
       request: nil,
-      # Items below the threshold (grey and white) are free for all; green and up
-      # (loot_threshold 3, ItemQuality Good) are need before greed. NexusForever's
-      # Group.Initialise rolls everything (loot_rule 2), which made a party roll on grey
-      # vendor trash (production report 25, bez-uooz); no retail default is in evidence.
-      # Designed: docs/design/designed-values.md, Group loot.
-      loot_rule: 0,
+      # Items below the threshold (grey and white) go to the members in turn (Round Robin);
+      # green and up (loot_threshold 3, ItemQuality Good) are need before greed. Free for all
+      # gave the grey items to whoever was first (#1167), and NexusForever's Group.Initialise
+      # rolls everything (loot_rule 2), which made a party roll on grey vendor trash
+      # (production report 25, bez-uooz); no retail default is in evidence.
+      # Designed: docs/design/designed-values.md, "A new group's loot rules".
+      loot_rule: 1,
       loot_rule_threshold: 2,
       loot_threshold: 3,
       harvest_rule: 1,

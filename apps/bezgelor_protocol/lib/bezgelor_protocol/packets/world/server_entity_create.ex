@@ -72,7 +72,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   import Bitwise, only: [&&&: 2]
 
-  alias BezgelorData.{Floors, Terrain}
+  alias BezgelorData.{Floors, Store, Terrain}
   alias BezgelorProtocol.{CreatureMovement, PacketWriter, StandingSpells}
   alias BezgelorProtocol.Packets.World.SpellInit
   alias BezgelorDb.WornCache
@@ -80,6 +80,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
   # EntityType values (from NexusForever)
   # NexusForever EntityType values (NexusForever.Game.Static/Entity/EntityType.cs)
   @entity_type_nonplayer 0
+  # Destructible: a thing to shoot to pieces (NexusForever DestructibleEntityModel)
+  @entity_type_destructible 2
   @entity_type_vehicle 3
   @entity_type_door 4
   @entity_type_harvest_unit 5
@@ -428,8 +430,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       |> write_unknown_c8(packet.unit_name_id)
       # MiniMapMarker (14 bits)
       |> PacketWriter.write_bits(0, 14)
-      # DisplayInfo (17 bits)
-      |> PacketWriter.write_bits(packet.display_info, 17)
+      # DisplayInfo (17 bits); one the client does not have would stop its game for an error report
+      |> PacketWriter.write_bits(Store.display_info_or_none(packet.display_info), 17)
       # OutfitInfo (15 bits)
       |> PacketWriter.write_bits(packet.outfit_info, 15)
       |> PacketWriter.flush_bits()
@@ -498,10 +500,16 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     write_nonplayer_entity_model(writer, packet)
   end
 
-  # NexusForever MailboxEntityModel, DoorEntityModel, BindpointEntityModel and
-  # HarvestUnitEntityModel: CreatureId 18 bits.
+  # NexusForever MailboxEntityModel, DoorEntityModel, BindpointEntityModel,
+  # HarvestUnitEntityModel and DestructibleEntityModel: CreatureId 18 bits.
   defp write_entity_model(writer, %{entity_type: type} = packet)
-       when type in [@entity_type_mailbox, @entity_type_door, @entity_type_bind_point, @entity_type_harvest_unit] do
+       when type in [
+              @entity_type_mailbox,
+              @entity_type_door,
+              @entity_type_bind_point,
+              @entity_type_harvest_unit,
+              @entity_type_destructible
+            ] do
     PacketWriter.write_bits(writer, packet.creature_id, 18)
   end
 
@@ -1135,7 +1143,8 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
 
   @doc """
   A player's visible items as `{slot, display_id, colour_set_id, dye_data}`:
-  its appearance (body) visuals followed by its equipped gear visuals. With
+  its appearance (body) visuals followed by its equipped gear visuals and its
+  guild's holomark (`BezgelorProtocol.Holomark`). With
   `default_gear: true` (entity creation), class default gear stands in when
   nothing visible is equipped; a visual update after unequipping must not.
   The worn items and costume come from `BezgelorDb.WornCache`: a zone entry
@@ -1171,7 +1180,17 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # The worn costume (BezgelorProtocol.Appearance) lies over the gear.
     gear = BezgelorProtocol.Appearance.apply_costume(gear, BezgelorProtocol.Appearance.worn_costume(character.id))
 
-    appearance_items ++ gear
+    appearance_items ++ gear ++ holomark_visuals(character)
+  end
+
+  # Of the guild on the nameplate (NexusForever `GuildManager.UpdateGuildAffiliation`).
+  defp holomark_visuals(character) do
+    BezgelorProtocol.Holomark.visuals(
+      BezgelorWorld.Guild.Manager.holomark(character.id),
+      Map.get(character, :flags)
+    )
+  rescue
+    UndefinedFunctionError -> []
   end
 
   @doc """
@@ -1301,16 +1320,19 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
     # Build stats - creatures need health and level
     health = entity.health || template.max_health || 100
     max_health = entity.max_health || template.max_health || health
+    health = BezgelorProtocol.ShownHealth.of(health, max_health)
     level = entity.level || template.level || 1
 
     # A harvest node captured with its health is sent with it, its level and its maximum, so the
     # client shows a unit that can be attacked. So is a quest object of the harvest unit type (one
     # that needs no tradeskill: the Osun Ore Deposits of "Exanite Examination", the Fallen Trees of
     # "A Fiery Escape"), which is there to be destroyed: NexusForever's capture holds Health and Level
-    # for every one of them, and sent plain the client offered nothing to attack.
+    # for every one of them, and sent plain the client offered nothing to attack. And so is a
+    # Destructible, captured with the same two.
     node? =
-      spawn_def[:entity_type] == @entity_type_harvest_unit and
-        (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id))
+      spawn_def[:entity_type] == @entity_type_destructible or
+        (spawn_def[:entity_type] == @entity_type_harvest_unit and
+           (captured_health?(spawn_def[:stat_overrides]) or quest_object?(creature_id)))
 
     mailbox? =
       spawn_def[:entity_type] in [
@@ -1802,6 +1824,7 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreate do
       @entity_type_door -> @entity_type_door
       @entity_type_bind_point -> @entity_type_bind_point
       @entity_type_harvest_unit -> @entity_type_harvest_unit
+      @entity_type_destructible -> @entity_type_destructible
       @entity_type_instance_portal -> @entity_type_instance_portal
       @entity_type_housing_harvest_plug -> @entity_type_housing_harvest_plug
       @entity_type_housing_plant -> @entity_type_housing_plant

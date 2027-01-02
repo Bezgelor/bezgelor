@@ -10,7 +10,10 @@
   "and 487 from those tiers, which points to other goals on the retail server; their numbers are the nearest.",
   "tools/research/challenge_kill_scales.py holds the runs and finds the ranges; its --check fails when a number is outside its range.",
   "BezgelorWorld.ChallengeKillWeightsTest replays one run of each challenge with the number kept. Add a challenge, with its run",
-  "there, when a retail recording shows its percentage after kills of known creatures."
+  "there, when a retail recording shows its percentage after kills of known creatures.",
+  "`goals`: the medals' goals as the recording's percentages give them, where ChallengeTier.tbl has 0 for each.",
+  "`weights` \"cluster\": a kill weighs its rank's Creature2Difficulty.clusterContributionValueDifficulty instead (Challenger 0.8, Superior 1.25), as that recording shows.",
+  "`like`: the challenge whose numbers a row has, having no recording of its own."
  ],
  "challenges": [
   {
@@ -103,6 +106,33 @@
    "weight_per_count": 0.375,
    "provenance": "derived",
    "basis": "Retail recording: Menelamdir, 2018-11-25, https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1782. The HUD showed 88% of bronze, then bronze with the HUD at 100% of silver, silver with the HUD at 100% of gold, and gold, on four Lifeglade Gliders (Challenger). Of the scales tried in steps of 0.005, 0.37 to 0.375 give all four."
+  },
+  {
+   "id": 693,
+   "name": "Get Off My Ship!",
+   "weight_per_count": 0.34,
+   "weights": "cluster",
+   "goals": [
+    5,
+    13,
+    29
+   ],
+   "provenance": "derived",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=7154. The HUD showed 11% of bronze on a Starblight Pest (Fodder), 28%, 46% and 63% on three Starblight Skulkers (Minions), bronze and 6% of silver on a Challenger, 35%, 64% and 93% on three more, silver and 18% of gold on a Writhing Warrior (Superior), 42% on a second. ChallengeTier.tbl has 0 for the three goals. Of all whole goals up to 60, 5, 13 and 29 at 0.34 come nearest (11, 29, 46, 63; 6, 35, 64, 93; 20, 42) with the ranks' cluster contributions; with XpMultiplier nothing comes nearer than 19 points in all. One recording."
+  },
+  {
+   "id": 969,
+   "name": "Get Off My Ship!",
+   "like": 693,
+   "weight_per_count": 0.34,
+   "weights": "cluster",
+   "goals": [
+    5,
+    13,
+    29
+   ],
+   "provenance": "guess",
+   "basis": "The Exiles' twin of 693 in the Widowmaker: the same TargetGroup 8783 and goals of 0 in ChallengeTier.tbl as well. No recording shows it, so it has the numbers of 693 (https://www.youtube.com/watch?v=ruuZRgLYlWQ&t=7154)."
   },
   {
    "id": 1044,

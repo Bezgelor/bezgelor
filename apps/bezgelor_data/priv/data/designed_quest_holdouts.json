@@ -2569,6 +2569,350 @@
    "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 39] - Finishing the Focus of Air (2014), https://www.youtube.com/watch?v=wnkfPYwQB28&t=1250 (20:50 to 22:30), read at 1 to 2 frames a second: using the Crimson Legion Battle Flag starts it; the window's clock runs from 1:30 (PathSoldierEvent 107, Timed) and it ends in the victory's texts 135355 and 135360, with 1:30; six waves, each announced (text 146142) half a second to a few seconds after the last attacker of the wave before died: a Crimson Conscript (21811) and a Crimson Ensign of 3.1k (21810); a Conscript and a Crimson Cavalier; a Conscript, a Cavalier and a Crimson Ensign of 4k (22236), twice; then the first two again. The Cavalier is 22235, which has the model of the Ensign 21810, as the recording shows, not 22233 (another model); all are of TargetGroup 3760, which no objective names. The attackers' points are the rows of WorldLocation2 next to the step's marker 16027 that no other table names, 16028, 16029 and 16030, 20 to 27 m west of the flag; on the recording's minimap the attackers come from the west and north-west. Which point each attacker takes and the pause of 2 s (the recording: 0.5 to 3.5 s, read at 1 s) are our choice. The recording shows a green ring round the player near the flag (21:03 to 21:07); the record's ring is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", as at the other quest holdouts."
   },
   {
+   "objective_id": 12780,
+   "quest_id": 6995,
+   "name": "Primal Extraction, the first node",
+   "world": 51,
+   "place": [1915.057, -1083.403, -3433.402],
+   "start": {
+    "on": "use",
+    "creature_id": 36175
+   },
+   "ring": 16585,
+   "clear_pause_ms": 7600,
+   "loot": false,
+   "experience": [],
+   "points": {
+    "26306": [1889.2, -1082.72, -3449.78],
+    "26307": [1887.77, -1082.9, -3447.06],
+    "26308": [1887.61, -1082.85, -3442.58],
+    "26309": [1884.76, -1082.92, -3444.26]
+   },
+   "waves": [
+    [[33926, 1, "26306"], [33926, 1, "26307"], [33926, 1, "26308"]],
+    [[33923, 1, "26306"], [33923, 1, "26307"], [33923, 1, "26308"], [33924, 1, "26309"]],
+    [[33924, 1, "26306"], [33925, 1, "26307"], [33927, 1, "26308"]]
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [33924],
+     "text_ids": [305864, 305865, 305866, 325044],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33924],
+     "text_ids": [305867, 305887, 305888, 325045],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33924],
+     "text_ids": [305868, 325046, 325051, 325065],
+     "chance": 100
+    },
+    {
+     "on": "fight",
+     "creature_ids": [33925],
+     "text_ids": [305870, 305871, 305872, 325049],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33925],
+     "text_ids": [305873, 305879, 305889, 325052],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33925],
+     "text_ids": [305874, 325048, 325054, 325064],
+     "chance": 100
+    },
+    {
+     "on": "fight",
+     "creature_ids": [33927],
+     "text_ids": [494951, 494952, 494953, 494954],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33927],
+     "text_ids": [494955, 494956, 494957, 494958],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33927],
+     "text_ids": [494959, 494960, 494961, 494962],
+     "chance": 100
+    }
+   ],
+   "lines": [{"creature_id": 32475, "text_id": 327409, "at_ms": 0, "talking_head": true}],
+   "defenders": {
+    "creature_id": 47879,
+    "at": [[1919.612, -1083.644, -3438.643]],
+    "arrive": {
+     "splines": [14659],
+     "speed": 12
+    },
+    "leave": {
+     "after_ms": 1500
+    }
+   },
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 47893,
+     "appear_ms": 1700,
+     "come": {
+      "spline": 17014
+     },
+     "at": [1912.895, -1083.145, -3434.669],
+     "speed": 9,
+     "look": [1915.291, -1083.27, -3433.262],
+     "pose": 46275,
+     "leave_ms": 250,
+     "path": [
+      [1911.0, -1082.4, -3437.5],
+      [1909.4, -1082.8, -3440.3],
+      [1905.8, -1083.0, -3442.7]
+     ]
+    }
+   ],
+   "field_provenance": {
+    "place": "reference",
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "loot": "reference",
+    "experience": "reference",
+    "cries": "reference",
+    "defenders": "derived",
+    "leavers": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2132, read at 4 frames a second. Using the node starts it: the ring and the Datachron call (text 327409, which no CommunicatorMessages row has) in the next quarter second, the first wave the event's 5 s later, each next one 7.6 s after the last death (7.5 to 7.7 s, all six pauses of the three defences). Three Treebound Protectors (33926), then three Vicious Manstalkers (33923) and a Torine Swordsister (33924), then a Swordsister, a Fierce Battlemaiden (33925) and a Sanctum Bladesinger (33927). The recording has three waves, the event two PathSoldierEventWave rows: the recording is followed, and the window counts two. The drill is the unit its step names, and the event is of the Defend kind, so it is the one defended; the recording shows neither its health nor a defence lost, and nobody goes for it. Its way in and the alchemist's are the client's Spline2 rows, which no table names: the frames show both on them, and Jabbithole's users saw both stand at their ends (creatures 4239, 31862 and 9714 on https://datacube.nexus). Their speeds, 12 and 9 m/s, are read off the recording to about 1 m/s. The alchemist's first bubble shows 2.25 s after the call (his Creature2's gossip set 1154, which the client plays by itself), so he comes 1.7 s after the start; he works in the pose of Spell4 46275 (\"Extracting Primal Life\", 6995), and runs back the way he came as it is won; the drill and he are gone 2.0 to 2.3 s after, of which the client's fading takes about 0.7 s. The attackers' points are four WorldLocation2 rows that no table names, 26306 to 26309, 29 to 33 m from the node: the minimap and the frames show them come from that side; which of them comes from which is ours. What they shout is the client's Creature2ActionText. No attacker leaves loot in any of the three defences (the chat), and the experience bar stands still but for Matron Althea's 225."
+  },
+  {
+   "objective_id": 12961,
+   "quest_id": 6995,
+   "name": "Primal Extraction, the second node",
+   "world": 51,
+   "place": [2014.169, -1097.9, -3439.295],
+   "start": {
+    "on": "use",
+    "creature_id": 36181
+   },
+   "ring": 16585,
+   "clear_pause_ms": 7600,
+   "loot": false,
+   "experience": [],
+   "points": {
+    "26310": [1990.56, -1097.62, -3436.21],
+    "26311": [1994.63, -1098.22, -3459.16],
+    "26312": [1993.31, -1097.38, -3429.51],
+    "26313": [2014.59, -1098.41, -3463.49]
+   },
+   "waves": [
+    [[33926, 1, "26310"], [33926, 1, "26311"], [33926, 1, "26312"]],
+    [[33923, 1, "26310"], [33923, 1, "26311"], [33923, 1, "26312"], [33924, 1, "26313"]],
+    [[33923, 1, "26310"], [33923, 1, "26311"], [33924, 1, "26312"], [33925, 1, "26313"]]
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [33924],
+     "text_ids": [305864, 305865, 305866, 325044],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33924],
+     "text_ids": [305867, 305887, 305888, 325045],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33924],
+     "text_ids": [305868, 325046, 325051, 325065],
+     "chance": 100
+    },
+    {
+     "on": "fight",
+     "creature_ids": [33925],
+     "text_ids": [305870, 305871, 305872, 325049],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33925],
+     "text_ids": [305873, 305879, 305889, 325052],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33925],
+     "text_ids": [305874, 325048, 325054, 325064],
+     "chance": 100
+    }
+   ],
+   "lines": [{"creature_id": 32475, "text_id": 327410, "at_ms": 0, "talking_head": true}],
+   "defenders": {
+    "creature_id": 47937,
+    "at": [[2006.9, -1098.0, -3441.56]],
+    "arrive": {
+     "splines": [14671],
+     "speed": 12
+    },
+    "leave": {
+     "after_ms": 1500
+    }
+   },
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 47939,
+     "appear_ms": 1700,
+     "come": {
+      "spline": 17015
+     },
+     "at": [2012.8, -1097.93, -3442.34],
+     "speed": 9,
+     "look": [2013.306, -1097.895, -3439.46],
+     "pose": 46275,
+     "leave_ms": 250,
+     "path": [[2011.8, -1098.1, -3447.8], [2011.0, -1098.3, -3451.2], [2011.2, -1098.4, -3453.1]]
+    }
+   ],
+   "field_provenance": {
+    "place": "reference",
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "loot": "reference",
+    "experience": "reference",
+    "cries": "reference",
+    "defenders": "derived",
+    "leavers": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2302, read at 4 frames a second. Using the node starts it: the ring and the Datachron call (text 327410, which no CommunicatorMessages row has) in the next quarter second, the first wave the event's 5 s later, each next one 7.6 s after the last death (7.5 to 7.7 s, all six pauses of the three defences). Three Treebound Protectors (33926), then three Vicious Manstalkers (33923) and a Torine Swordsister (33924), then two Manstalkers, a Swordsister and a Fierce Battlemaiden (33925). The recording has three waves, the event two PathSoldierEventWave rows: the recording is followed, and the window counts two. The drill is the unit its step names, and the event is of the Defend kind, so it is the one defended; the recording shows neither its health nor a defence lost, and nobody goes for it. Its way in and the alchemist's are the client's Spline2 rows, which no table names: the frames show both on them, and Jabbithole's users saw both stand at their ends (creatures 4239, 31862 and 9714 on https://datacube.nexus). Their speeds, 12 and 9 m/s, are read off the recording to about 1 m/s. The alchemist's first bubble shows 2.25 s after the call (his Creature2's gossip set 1154, which the client plays by itself), so he comes 1.7 s after the start; he works in the pose of Spell4 46275 (\"Extracting Primal Life\", 6995), and runs back the way he came as it is won; the drill and he are gone 2.0 to 2.3 s after, of which the client's fading takes about 0.7 s. The attackers' points are the four WorldLocation2 rows nearest to the node that no table names, 26310 to 26313: the minimap and the frames show them come from that side; which of them comes from which is ours. What they shout is the client's Creature2ActionText. No attacker leaves loot in any of the three defences (the chat), and the experience bar stands still but for Matron Althea's 225."
+  },
+  {
+   "objective_id": 12965,
+   "quest_id": 6995,
+   "name": "Primal Extraction, the third node",
+   "world": 51,
+   "place": [2040.453, -1132.281, -3519.37],
+   "start": {
+    "on": "use",
+    "creature_id": 36182
+   },
+   "ring": 16585,
+   "clear_pause_ms": 7600,
+   "loot": false,
+   "experience": [33008],
+   "points": {
+    "26314": [2004.6, -1131.3, -3519.02],
+    "26315": [2004.75, -1131.31, -3516.08],
+    "26316": [2004.45, -1131.32, -3513.59],
+    "26317": [2004.22, -1131.23, -3510.45]
+   },
+   "waves": [
+    [[33926, 1, "26314"], [33926, 1, "26315"], [33926, 1, "26316"]],
+    [[33923, 1, "26314"], [33923, 1, "26315"], [33923, 1, "26316"], [33924, 1, "26317"]],
+    [[33008, 1, "26314"]]
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [33924],
+     "text_ids": [305864, 305865, 305866, 325044],
+     "chance": 70
+    },
+    {
+     "on": "death",
+     "creature_ids": [33924],
+     "text_ids": [305867, 305887, 305888, 325045],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [33924],
+     "text_ids": [305868, 325046, 325051, 325065],
+     "chance": 100
+    },
+    {
+     "on": "fight",
+     "creature_ids": [33008],
+     "text_ids": [494861],
+     "chance": 100
+    },
+    {
+     "on": "death",
+     "creature_ids": [33008],
+     "text_ids": [494864],
+     "chance": 100
+    }
+   ],
+   "lines": [{"creature_id": 32475, "text_id": 327411, "at_ms": 0, "talking_head": true}],
+   "defenders": {
+    "creature_id": 47938,
+    "at": [[2036.31, -1132.3, -3523.9]],
+    "arrive": {
+     "splines": [14672],
+     "speed": 12
+    },
+    "leave": {
+     "after_ms": 1500
+    }
+   },
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 47940,
+     "appear_ms": 1700,
+     "come": {
+      "spline": 17019
+     },
+     "at": [2039.06, -1132.29, -3520.54],
+     "speed": 9,
+     "look": [2040.151, -1132.108, -3519.27],
+     "pose": 46275,
+     "leave_ms": 250,
+     "path": [
+      [2035.3, -1132.3, -3521.6],
+      [2029.7, -1132.0, -3519.3],
+      [2028.7, -1132.0, -3519.0]
+     ]
+    }
+   ],
+   "field_provenance": {
+    "place": "reference",
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "loot": "reference",
+    "experience": "reference",
+    "cries": "reference",
+    "defenders": "derived",
+    "leavers": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2524, read at 4 frames a second. Using the node starts it: the ring and the Datachron call (text 327411, which no CommunicatorMessages row has) in the next quarter second, the first wave the event's 5 s later, each next one 7.6 s after the last death (7.5 to 7.7 s, all six pauses of the three defences). Three Treebound Protectors (33926), then three Vicious Manstalkers (33923) and a Torine Swordsister (33924), then Matron Althea (33008) alone. The recording has three waves, the event two PathSoldierEventWave rows: the recording is followed, and the window counts two. The drill is the unit its step names, and the event is of the Defend kind, so it is the one defended; the recording shows neither its health nor a defence lost, and nobody goes for it. Its way in and the alchemist's are the client's Spline2 rows, which no table names: the frames show both on them, and Jabbithole's users saw both stand at their ends (creatures 4239, 31862 and 9714 on https://datacube.nexus). Their speeds, 12 and 9 m/s, are read off the recording to about 1 m/s. The alchemist's first bubble shows 2.25 s after the call (his Creature2's gossip set 1154, which the client plays by itself), so he comes 1.7 s after the start; he works in the pose of Spell4 46275 (\"Extracting Primal Life\", 6995), and runs back the way he came as it is won; the drill and he are gone 2.0 to 2.3 s after, of which the client's fading takes about 0.7 s. The attackers' points are four WorldLocation2 rows that no table names, 26314 to 26317, 35 to 37 m from the node: the minimap and the frames show them come from that side; which of them comes from which is ours. What they shout is the client's Creature2ActionText. No attacker leaves loot in any of the three defences (the chat), and the experience bar stands still but for Matron Althea's 225."
+  },
+  {
    "objective_id": 8494,
    "quest_id": 5696,
    "name": "Terminated!",
@@ -3967,6 +4311,105 @@
    },
    "provenance": "guess",
    "basis": "The holdout of 7443 on the same flare (objective 13816), with the giver's own words. No recording shows the holdout of the eastern flare. From the client: event 374 (Defend, 4 waves, 30 s, first 5 s) is the one the step names, the spell 40037 of the flare 36412 is the first of the two, and the crates 36403 (\"Holdout\", faction 1078, which the Dregs are hostile to) are the ones of the first. The crates' places are the WorldLocation2 rows 28639 to 28641, turned as those say, and they come down to them along Spline2 10987, 10999 and 10998; the attackers' points are 28635 to 28637, 33 to 37 m from the flare, and the ship's way is Spline2 10996. The archive saw all four kinds of Dreg there, the Meatfiend (36402) nowhere else. A guess after the western one: the times, and the waves, of which the fourth is ours, with the Meatfiend in it. The share of a crate's health a hit costs and the 2 s between two are those of \"Frozen Dinners\" (7068)."
+  },
+  {
+   "objective_id": 13676,
+   "quest_id": 7426,
+   "name": "Rescuing the Chief Mineralogist",
+   "start": {
+    "on": "talk",
+    "creature_id": 35880
+   },
+   "ring": 16585,
+   "clear_pause_ms": 5000,
+   "points": {
+    "28526": [1507.064, -965.066, 3061.585],
+    "28527": [1517.776, -964.967, 3033.047],
+    "28528": [1525.538, -964.967, 3041.603],
+    "28529": [1505.249, -964.819, 3044.883]
+   },
+   "waves": [
+    [[36006, 1, "28526"], [36007, 1, "28529"], [36005, 1, "28527"]],
+    [[36007, 1, "28527"], [35943, 1, "28528"]],
+    [[35944, 1, "28529"], [36006, 1, "28527"]],
+    [[35946, 1, "28527"], [35947, 2, "28528"]],
+    [[35947, 1, "28527"], [35942, 1, "28528"]]
+   ],
+   "lines": [
+    {
+     "on": "approach",
+     "creature_id": 35880,
+     "text_id": 393703,
+     "at_ms": 0,
+     "bubble": true
+    },
+    {
+     "on": "approach",
+     "creature_id": 35880,
+     "text_id": 393707,
+     "at_ms": 5000,
+     "bubble": true
+    },
+    {
+     "on": "wave",
+     "wave": 1,
+     "creature_id": 35880,
+     "text_id": 329272,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 2,
+     "creature_id": 35880,
+     "text_id": 329271,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 3,
+     "creature_id": 35880,
+     "text_id": 329278,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 35880,
+     "text_id": 329273,
+     "at_ms": 0
+    },
+    {
+     "on": "wave",
+     "wave": 5,
+     "creature_id": 35880,
+     "text_id": 329278,
+     "at_ms": 0
+    },
+    {
+     "on": "won",
+     "creature_id": 35880,
+     "text_id": 538882,
+     "at_ms": 1500
+    }
+   ],
+   "escape": {
+    "creature_id": 35880,
+    "objective_id": 13791,
+    "leave_ms": 3000,
+    "path": [[1507.064, -965.066, 3061.585], [1465.5, -966.0, 3070.0]],
+    "speed": 8.0
+   },
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "escape": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 114] - My Return, https://www.youtube.com/watch?v=NcSJj576Zxw&t=1717 (a lost run 28:37 to 31:00, a won one 31:57 to 33:50), read at one frame in 0.5 to 8 s: talking to the Chief Mineralogist starts it, and starts it again after the defeat; the five waves, the same in both runs, by the name plates and their health; the next wave 5.0 to 5.5 s after the last kill; a line of his as each wave is due, picked at random from the four (the lost run's order is used here); his thanks, that he runs off to the west and is out of sight 8 to 9 s later, and that the last step is done by itself 10 to 12 s after the victory. The attackers are the camp's own Creature2 rows: their kills counted for the eco-terrorists' challenge. Their points are WorldLocation2 28526 to 28529, four rows no other table names, 14 to 22 m from him and right before the last step's marker, 28530; which attacker comes from which is our choice. Our choice too: when he sets off, his speed, that he goes from sight 58 m away, and that he then walks back for who has not saved him yet."
   }
  ]
 }

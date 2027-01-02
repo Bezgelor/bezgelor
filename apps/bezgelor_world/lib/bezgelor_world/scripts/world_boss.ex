@@ -14,9 +14,10 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     * `:arriving` - the public event starts and the arrival countdown runs
       (the timer objective, 120 s for Kraggar: "... is reforming!", derived);
     * `:active` - the boss is spawned at its WorldLocation2 anchor;
-    * a wipe: the encounter despawns the boss on reset and signals
-      `boss_reset`; the countdown runs again ("reforming") and the boss returns
-      at full health;
+    * a lost fight changes nothing here: the boss walks home, heals to full and
+      stands there again (`BezgelorWorld.Script.Encounter`), and its event goes on.
+      What anybody earned in the event so far is gone (the signal `:fight_lost` of the
+      boss's `on_reset`): a boss sent home again and again pays nothing;
     * the kill: the kill objective advances, the public event completes
       (success), and the natural respawn timer starts again.
 
@@ -38,7 +39,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     * an arrival still to come comes at its time; one that passed meanwhile comes soon after the start;
     * a week that ended meanwhile starts a normal wait, and so does a boss with nothing saved.
 
-  A reset fight does not start the week again: it runs from the arrival. A schedule that cannot be read gives a
+  A lost fight does not start the week again: it runs from the arrival. A schedule that cannot be read gives a
   normal wait for now and is not overwritten by it.
 
   Signals (the portal's "trigger hook" and the `/c script` GM command):
@@ -106,13 +107,10 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     end
   end
 
-  def on_signal(name, data, ctx) when name in [:boss_reset, "boss_reset"] do
-    if mine?(data, ctx) and state(ctx).phase == :active do
-      Logger.info("[Script] #{args(ctx).name} is reforming after a wipe", zone_id: ctx.world_id)
-      arrive(ctx, "#{args(ctx).name} is reforming!")
-    else
-      :ok
-    end
+  def on_signal(name, data, ctx) when name in [:fight_lost, "fight_lost"] do
+    if mine?(data, ctx) and state(ctx).phase == :active,
+      do: [{:public_event, :start_over, args(ctx).public_event_id}],
+      else: :ok
   end
 
   def on_signal(name, data, ctx) when name in [:despawn, "despawn"] do
@@ -219,7 +217,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
 
-  # The boss left the map without a kill or a reset (after those the phase is no longer `:active`).
+  # The boss left the map without a kill (after one the phase is no longer `:active`).
   @impl true
   def on_remove_from_map(%{type: :creature, creature_id: id}, ctx) do
     if id == args(ctx).creature_id and state(ctx).phase == :active, do: gone(ctx, []), else: :ok
@@ -245,7 +243,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
      %{state(ctx) | phase: :idle, since: now(ctx), leaves_at: nil}}
   end
 
-  defp arrive(ctx, text \\ nil) do
+  defp arrive(ctx) do
     boss = args(ctx)
 
     countdown =
@@ -265,7 +263,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
        countdown ++
        plates ++
        [
-         announce(text || "#{boss.name} is coming!"),
+         announce("#{boss.name} is coming!"),
          {:timer, :arrive, boss.arrival_ms}
        ], %{state(ctx) | phase: :arriving, since: now(ctx)}}
   end
@@ -294,7 +292,10 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
        plates ++
        kill ++
        [
-         {:spawn, boss.creature_id, boss.position, [tag: :boss, yaw: boss.yaw] ++ if(boss.level, do: [level: boss.level], else: [])},
+         # (he drops nothing himself: what the kill gives comes through the event, `Loot.BossBags`)
+         {:spawn, boss.creature_id, boss.position,
+          [tag: :boss, yaw: boss.yaw, loot: false] ++
+            if(boss.level, do: [level: boss.level], else: [])},
          {:timer, :week, max(from_now(leaves_at), @fight_ms)},
          announce("#{boss.name} has arrived!")
        ], %{state | phase: :active, since: now(ctx), leaves_at: leaves_at}}

@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
     * **Genetic Transfiguration**: the line's hits are "deconstructed" (82984: 5% less damage dealt,
       5% more taken, 10 s) and he is "reconstructed" (82985, the reverse, 15 s). Which side gets which
       row is designed (the rows are named Debuff Proxy and Buff Proxy).
-    * **Discombobulate** (82997): everyone 15 to 70 m away is pulled to him (83002), and when the 4 s
+    * **Discombobulate** (82997): his group (`BossKit.group_within/2`: who is in the fight, a bystander only within
+      40 m) is pulled to him from 15 to 70 m away (83002, a ring the client does not draw), and when the 4 s
       cast has run whoever is within 15 m takes 6.0 x assault power of tech damage (82998). Designed: the
       pipeline has no pull; the script puts players 8 m from him.
     * **Reckless Plasma Barrage** (66606): he flies up (invulnerable), fires missiles from both hands
@@ -71,7 +72,7 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
   @bomb_ms 15_500
   @crash_ms 3_100
   # The adds hit as hard as the boss's tuning (the encounter's damage scale: 1.0, the retail formula).
-  # (lower while the boss is held: `Script.HeldHazards`)
+  # (his damage value: `Script.HeldHazards`)
   @add_scale BezgelorWorld.Script.HeldHazards.adds(26_190)
 
   @flight_spells [@missile, @astro_drop]
@@ -129,13 +130,11 @@ defmodule BezgelorWorld.Scripts.MetalMawPrime do
     end
   end
 
-  # Discombobulate: the pull is at the start of the cast.
+  # Discombobulate: the pull is at the start of the cast. (Not of one in the Void: a push has no caster.)
   def on_timer(:disco_pull, _data, ctx) do
     with true <- state(ctx).phase != nil, %{position: boss} <- Context.owner(ctx) do
-      for p <- Context.players(ctx),
-          p.alive?,
-          d = Context.distance(p.position, boss),
-          d >= 15.0 and d <= 70.0,
+      for p <- Context.reached(ctx, BossKit.group_within(ctx, 70.0)),
+          Context.distance(p.position, boss) >= 15.0,
           do: {:push, p.guid, toward(boss, p.position, 8.0)}
     else
       _ -> :ok

@@ -26,9 +26,18 @@
     {"world": 3094, "creature": 72512, "label": "SuperMall, Main Event barrier after its move", "position": [297.171, -860.718, 272.466], "expect": "fine"},
     {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead before its move", "position": [344.122, -907.3, 226.641], "expect": "no surface"},
     {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead after its move", "position": [343.621, -906.62, 229.14], "expect": "fine"},
+    {"world": 1061, "creature": 0, "label": "Outer Core Chamber Floor 2, where the teleporter out of the pit lands", "position": [391.79, -1036.99, -5200.75], "expect": "fine"},
+    {"world": 1061, "creature": 0, "label": "Outer Core Chamber Floor 2, the teleporter in the pit", "position": [506.786, -1075.842, -5347.711], "expect": "fine"},
     {"world": 22, "event": "winterfest", "creature": 72667, "label": "Illium with the Winterfest decoration, shopper on the mixed ground", "position": [-3491.07, -884.85, -996.25], "expect": "fine"},
     {"world": 22, "event": "winterfest", "creature": 67869, "label": "Illium with the Winterfest decoration, package recipient near a socket's edge, where the city's ground counts", "position": [-3530.471, -878.089, -934.436], "expect": "fine"},
     {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, vendor in the Protostar teleporter's pad", "position": [-3485.0424, -884.964, -994.7519], "expect": "inside a prop"},
-    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, 1 m west of that vendor", "position": [-3486.0424, -884.964, -994.7519], "expect": "fine"}
+    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, 1 m west of that vendor", "position": [-3486.0424, -884.964, -994.7519], "expect": "fine"},
+    {"world": 3176, "creature": 67704, "label": "Bay of Betrayal, the Grand Evocator on his marker, where players saw him", "position": [-3266.26, -968.17, -5931.36], "expect": "fine"},
+    {"world": 3176, "creature": 68565, "label": "Bay of Betrayal, a thumper of Sublevel Theta on its marker, where players saw it", "position": [-1887.35, -997.3, -6190.17], "expect": "fine"},
+    {"world": 3176, "creature": 67701, "label": "Bay of Betrayal, Calidor on his marker", "position": [-1766.14, -1050.87, -5999.04], "expect": "fine"},
+    {"world": 3176, "creature": 67748, "label": "Bay of Betrayal, Flayer on the road where players saw it", "position": [-3303.5, -957.06, -6070.5], "expect": "fine"},
+    {"world": 3176, "creature": 67751, "label": "Bay of Betrayal, Rootflayer on a line between two markers, under the hill", "position": [-3110.29, -964.22, -6030.87], "expect": "no surface"},
+    {"world": 3176, "creature": 67750, "label": "Bay of Betrayal, Deathcap on a line between two markers, over the slope", "position": [-2911.23, -990.33, -6079.92], "expect": "floating"},
+    {"world": 3176, "creature": 68625, "label": "Bay of Betrayal, Security Control Panel Alpha before its move", "position": [-2703.14, -1328.12, -6109.03], "expect": "floating"}
   ]
 }

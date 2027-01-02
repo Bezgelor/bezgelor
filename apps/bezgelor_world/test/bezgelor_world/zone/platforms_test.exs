@@ -528,4 +528,53 @@ defmodule BezgelorWorld.Zone.PlatformsTest do
     state = %{state | zone_creatures: Creatures.remove(state.zone_creatures, car)}
     assert Platforms.tick(state, 1_000).platforms == %{}
   end
+
+  # The exanite pillars of "Power by Proxy" (world 2967, issue #2436): Platform units of an instance document marked
+  # `carries`, which their map's script moves.
+  describe "a platform a script moves" do
+    defp pillar(attrs \\ %{}) do
+      %{
+        entity: %Entity{
+          guid: 7,
+          position: {10.0, 20.0, 30.0},
+          rotation: {:math.pi() / 2, 0.0, 0.0}
+        },
+        spawn_def: Map.merge(%{entity_type: 11, carries: true}, attrs),
+        ai: BezgelorCore.AI.new({10.0, 20.0, 30.0})
+      }
+    end
+
+    defp zone_with(creature), do: %{zone_creatures: %{creatures: %{7 => creature}}}
+
+    test "carries a rider where the script's motion has it, turned as it stands" do
+      pillar = pillar()
+      assert Platforms.carrier(zone_with(pillar), 7) == pillar
+
+      {x, y, z} = Platforms.carrier_to_world(pillar, 0, {1.0, 0.5, 0.0})
+      assert_in_delta x, 10.0, 1.0e-6
+      assert_in_delta y, 20.5, 1.0e-6
+      assert_in_delta z, 29.0, 1.0e-6
+
+      rising =
+        Map.put(pillar, :move, %{
+          from: {10.0, 20.0, 30.0},
+          to: {10.0, 24.0, 30.0},
+          started_at: 1_000,
+          arrives_at: 2_000
+        })
+
+      for {now, height} <- [{1_000, 20.0}, {1_500, 22.0}, {5_000, 24.0}] do
+        assert_in_delta elem(Platforms.carrier_to_world(rising, now, {0.0, 0.0, 0.0}), 1),
+                        height,
+                        1.0e-6
+      end
+    end
+
+    test "no other unit is one: an unmarked platform, a marked unit of another type, nothing" do
+      assert Platforms.carrier(zone_with(pillar(%{carries: nil})), 7) == nil
+      assert Platforms.carrier(zone_with(pillar(%{entity_type: 0})), 7) == nil
+      assert Platforms.carrier(zone_with(pillar()), 8) == nil
+      for world <- [22, 51, 1061], d <- defs(world), do: refute(d[:carries])
+    end
+  end
 end
