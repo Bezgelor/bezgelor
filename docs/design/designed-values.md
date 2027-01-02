@@ -31545,6 +31545,12 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
 - **Bubbles: Pulverize pounds fifteen times, one a second on random players; the Ink Shield at 66% and 33% with four
   squirglings, 40 s at most.** Basis: derived (15 pounds: objective 3200; Pulverize's spells), reference (the Ink Shield exists:
   2015-09-29), guess (the rest). Where: `extra.pounds`, `extra.ink`. Status: guess.
+- **The Escaped Patient (objective 2887): a Protostar Intern comes with one of the first four waves of the Elemental Hospital, drawn for each
+  run, and runs round the hall at 5 m/s on a ring of 20 m. Killed within 60 s, the challenge is won; then the intern is gone. The intern
+  does not fight, leaves no loot and gives no experience.** Basis: derived (Creature2 67452, the 60 s, the texts "A fire attuned Protostar
+  Intern is trying to escape!" and its three sisters, 627260 and 628264-628266, "The Protostar Intern has escaped!", 627261), guess (when
+  the intern comes, the way, the speed; the way is measured on the client's floors). Where: `routes.rooms.elemental_hospital.intern`,
+  `UltimateProtogames.ElementalHospital`. Status: derived / guess.
 - **Waves: Elemental Hospital five waves, each 6 s after the one before is down; Lost and Found 4 x 20 crates (80, derived), the big
   crate releases Mondo's Monstrosity; Squirgnasium six waves 45 s apart (35 s until 1.2.13;
   the client's goal gives the room 270 s, which six of them fill), Bubbles with the fourth; Derby three tanks; Pest Control

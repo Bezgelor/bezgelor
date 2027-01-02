@@ -958,8 +958,13 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       room = room(zone, 0)
       assert room.key == "elemental_hospital"
       assert status_of(zone, 2674) == :active
-      for id <- [2886, 2887, 2891, 2892], do: assert(lost?(zone, id), "unbuilt #{id} is failed at the start")
+      for id <- [2886, 2891, 2892], do: assert(lost?(zone, id), "unbuilt #{id} is failed at the start")
       refute lost?(zone, 2885)
+
+      # the intern (ElementalHospital) is stopped
+      refute status_of(zone, 2887) in [:failed, :succeeded]
+      signal(zone, "mechanic", %{"event" => "intern_stopped"})
+      assert eventually(fn -> status_of(zone, 2887) == :succeeded end, 2_000), "Escaped Patient"
 
       centre = {-24_991.94, -957.21, -11_038.58}
 
@@ -981,7 +986,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       signal(zone, "boss_down", %{"boss" => "elemental_master"})
       assert eventually(fn -> status_of(zone, 2674) == :succeeded end, 3_000), "objective 2674"
       assert status_of(zone, 2888) == :succeeded and status_of(zone, 2890) == :succeeded
-      assert points(zone) == 1000 + 250 + 250 + 500, inspect(statuses(zone))
+      assert points(zone) == 1000 + 250 + 250 + 250 + 500, inspect(statuses(zone))
       assert run_state(zone).room.done
       assert_action(zone, {:timer, {:next, 1}, 6_000})
     end
