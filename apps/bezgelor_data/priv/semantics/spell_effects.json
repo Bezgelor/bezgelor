@@ -7288,7 +7288,7 @@
           "match": "in [89_956, 92_739]",
           "ids": [89956, 92739],
           "issue": "#1317",
-          "reason": "Designed (docs/design/designed-values.md, \"Two limits on what those rows hit\"): the bursts of a scanned Fiera Flower and Beryl Bush (scan buffs 27890 and 41351) stay off. Their texts have the plant burn whoever is near it, the scientist casts them here, and no column of the rows says that they are not the scientist's weapon."
+          "reason": "Designed (docs/design/designed-values.md, \"Two limits on what those rows hit\"): the bursts of a scanned Fiera Flower and Beryl Bush (scan buffs 41351 and 27890) are cast by the plant alone, which burns whoever is near it (a recording of 2216). They name their spell in dataBits01 alone, which a creature's cast leaves alone otherwise, and no column of the rows says that they are not a scientist's weapon."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/transfusion.ex",

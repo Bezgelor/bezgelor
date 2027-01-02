@@ -346,29 +346,65 @@ defmodule BezgelorWorld.Path.Scientist do
   A spell aimed at its own caster (Spell4TargetMechanics targetType 0) is the scanned unit's own, at itself: its rows on
   the caster (targetFlags 1) are about that unit. "Domesticate Timber Raven" (43453) makes its caster Friendly To All and
   takes it away, "Hacked Robot" (30955) gives it another name and side, "Bot Hack" (42566) disorients it. The live game
-  shows it of 30955 and of an egg that hatches (46977; docs/design/designed-values.md, "Who casts a scan's spell"). Cast
-  by the scientist they landed on the scientist.
+  shows it of 30955 (docs/design/designed-values.md, "Who casts a scan's spell").
+
+  A spell for the units round its caster (targetType 2) is the scanned unit's too, and its circle lies round that unit:
+  the burst of a Fiera Flower (41351), the gas of an egg (46977), the strength of a Girrok (39017), which a scientist
+  gets inside the circle only. Seven missions show it on recordings. One with no circle to draw (no Spell4Telegraph row:
+  "Mineral Coated", 39023) the unit casts at the scientist, who has it wherever they stand.
 
   One with rows on its target alone is cast by the scientist, at the unit: "Dissect Medusa" (76091, gore on the
   creature), "Soothed" (63671, a FactionSet), "Accelerated Plague" (31063, damage, which no unit does to itself). A spell
-  aimed at a target (targetType 1, the Vitalium Glow heal 26247) or round an area is the scientist's, at the scientist.
-  So is the one that takes the place of a spell whose look is not shown to a player (`@instead`).
+  aimed at one target (targetType 1, the Vitalium Glow heal 26247) is the scientist's, at the scientist. So is the one
+  that takes the place of a spell whose look is not shown to a player (`@instead`).
   """
   @spec buff_cast(non_neg_integer(), unit, unit) :: {unit, non_neg_integer(), unit}
         when unit: term()
+  def buff_cast(spell, scientist, _scanned) when is_map_key(@instead, spell),
+    do: {scientist, @instead[spell], scientist}
+
   def buff_cast(spell, scientist, scanned) do
-    cond do
-      other = @instead[spell] -> {scientist, other, scientist}
-      not self_aimed?(spell) -> {scientist, spell, scientist}
-      on_caster?(spell) -> {scanned, spell, scanned}
-      true -> {scientist, spell, scanned}
+    case target_type(spell) do
+      0 ->
+        if(on_caster?(spell), do: {scanned, spell, scanned}, else: {scientist, spell, scanned})
+
+      2 ->
+        {scanned, spell,
+         if(Store.get_spell4_telegraphs(spell) == [], do: scientist, else: scanned)}
+
+      _ ->
+        {scientist, spell, scientist}
     end
   end
 
-  defp self_aimed?(spell) do
-    case BezgelorData.get_spell(spell) do
-      {:ok, spell4} -> Store.spell4_target_type(spell4) == 0
+  # The cast time of most of the scan spells that lie round their unit (12 of 29): as long as a scan.
+  @as_long_as_a_scan 3_000
+  # Spell4Effects.effectType DespawnUnit
+  @effect_despawn_unit 0x61
+
+  @doc """
+  Does the scan's spell take its own unit away before the scan would be over? A Timber Raven goes 250 ms after its
+  spell begins (43453), a loftite crystal after a second (47044): begun with the scan's beam, like the others
+  (`Zone.PathHooks`), the beam would play on nothing. An egg goes as the scan ends (33645, 3,100 ms) or later.
+  """
+  @spec takes_unit_away?(non_neg_integer()) :: boolean()
+  def takes_unit_away?(spell) do
+    with {:unit, ^spell, :unit} <- buff_cast(spell, :scientist, :unit),
+         {:ok, spell4} <- BezgelorData.get_spell(spell) do
+      Enum.any?(
+        Store.get_spell4_effects(spell),
+        &(Map.get(&1, :effectType) == @effect_despawn_unit and
+            (spell4.cast_time || 0) + (Map.get(&1, :delayTime) || 0) < @as_long_as_a_scan)
+      )
+    else
       _ -> false
+    end
+  end
+
+  defp target_type(spell) do
+    case BezgelorData.get_spell(spell) do
+      {:ok, spell4} -> Store.spell4_target_type(spell4)
+      _ -> nil
     end
   end
 
