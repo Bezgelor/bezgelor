@@ -4,7 +4,8 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
 
     * **his entrance**: when the group has entered the room (objective 5107) each player sees `Cinematic.RageLogicBossIntro`, or
       skips it. Axiom is out of a player's sight meanwhile (the cinematic has its own), and attacks nobody before the last one is
-      done. A player who is done may open the fight;
+      done. A player who is done may open the fight. Before the group has entered the room he cannot be hit: his death is the run's
+      last step, which opens after that one;
     * **Smash N' Trash** (Spell4 43502): the blow brings metal down from the ceiling. The kit's cast signals it here; when the blow lands,
       Creature2 43815 "Falling Debris - Invisible Unit" stands at four of the nine places it was seen at and casts Falling Debris
       (43547: 1.5 s, 5 m, a fifth of the health of whoever stands there, and down for 2 s), and out of two of the heaps comes a
@@ -24,6 +25,7 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
   @event 214
   @control_room 5107
   @axiom [32_326, 69_099]
+  @held %{passive: true, invulnerable: true, untargetable: true}
 
   # A player whose client never reports the end of a cinematic is through with it this long after it.
   @grace_ms 5_000
@@ -58,14 +60,24 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
   def debris_places, do: @debris_places
 
   @impl true
-  def on_load(_ctx), do: {[], %{watching: [], leaving: []}}
+  def on_load(_ctx), do: {[], %{watching: [], leaving: [], entered: false}}
 
   # -- his entrance -------------------------------------------------------------------------------------------------------------
+
+  # He comes in with the teleporter, before the group is in his room.
+  @impl true
+  def on_add_to_map(%{type: :creature, creature_id: id, guid: axiom}, ctx) when id in @axiom do
+    if Context.public_event_phase(ctx, @event) != nil and not Context.state(ctx).entered,
+      do: [{:set_flags, axiom, @held}],
+      else: :ok
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
 
   @impl true
   def on_public_event_objective(@event, @control_room, :succeeded, _count, ctx) do
     players = for p <- Context.players(ctx), do: p.guid
-    each = for axiom <- axioms(ctx), do: {:set_flags, axiom, %{passive: true}}
+    each = for axiom <- axioms(ctx), do: {:set_flags, axiom, %{@held | invulnerable: false, untargetable: false}}
 
     show =
       for player <- players do
@@ -73,7 +85,7 @@ defmodule BezgelorWorld.Scripts.RageLogicAxiom do
           [{:cinematic, player, RageLogicBossIntro}, {:timer, {:seen, player}, RageLogicBossIntro.duration_ms() + @grace_ms}]
       end
 
-    {each ++ List.flatten(show), %{Context.state(ctx) | watching: players}}
+    {each ++ List.flatten(show), %{Context.state(ctx) | watching: players, entered: true}}
   end
 
   def on_public_event_objective(_event, _objective, _status, _count, _ctx), do: :ok

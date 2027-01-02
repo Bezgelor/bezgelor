@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicAxiomTest do
   defp flags(zone, guid), do: Instance.get_creature(zone, guid).script_flags
   defp all(zone, id), do: creatures_of(zone, id, {0.0, 0.0, 0.0}, 100_000.0)
 
-  test "his entrance plays for each player; he attacks nobody until the last one has seen or skipped it" do
+  test "nobody can hit him before the group is in his room; his entrance plays for each, and he waits until the last has seen or skipped it" do
     zone =
       start_zone(
         scripts: [
@@ -61,9 +61,16 @@ defmodule BezgelorWorld.Shiphand.RageLogicAxiomTest do
 
     # In the room, at his feet.
     [%{entity: %{guid: axiom, position: {x, y, z}}}] = all(zone, @axiom)
+    # Nobody has been there yet: a hit that would kill him does nothing, and no spell takes him as a target.
+    assert %{status: :inactive} = objective(zone, @event, 791)
+    assert eventually(fn -> match?(%{passive: true, untargetable: true}, flags(zone, axiom)) end, 1_000)
+    full = Instance.get_creature(zone, axiom).entity.health
+    assert {:error, :invulnerable} = damage(zone, axiom, first, 100_000_000)
+    assert Instance.get_creature(zone, axiom).entity.health == full
+
     gather.(51_033)
     for p <- players, do: assert_action(zone, {:cinematic, ^p, RageLogicBossIntro})
-    assert eventually(fn -> match?(%{passive: true}, flags(zone, axiom)) end, 1_000)
+    assert eventually(fn -> match?(%{passive: true, invulnerable: false, untargetable: false}, flags(zone, axiom)) end, 1_000)
     for p <- players, do: move(zone, p, {x - 4.0, y, z})
     before = health(zone, first)
 
@@ -76,6 +83,7 @@ defmodule BezgelorWorld.Shiphand.RageLogicAxiomTest do
 
     Instance.cinematic_state(zone, second, 3)
     assert eventually(fn -> not flags(zone, axiom).passive end, 1_000)
+    assert {:ok, :damaged, _} = damage(zone, axiom, first, 1)
     move(zone, first, {x - 3.0, y, z})
     assert eventually(fn -> health(zone, first) < before end, 12_000)
     assert script_errors(zone) == []
