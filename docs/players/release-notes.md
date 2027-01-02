@@ -7,6 +7,10 @@ Kit's News tab and the `/c news` command in the game show the latest of these. D
 
 ## 2027-01-02: 1.2.14: Worth the Fight! World boss rewards for healers, class gear in veteran dungeons and sharper combat warnings
 
+> 🔧 **Hotfix 1.2.14.1** (2027-01-02)
+>
+> - Fixed a crash that disconnected everyone in a zone when a player answered or cancelled a prompt while a holdout was under way in the same zone. (Reported by players)
+
 ### ✨ New Features
 
 **World bosses**

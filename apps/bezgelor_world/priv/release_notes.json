@@ -1972,6 +1972,18 @@
         "credit": "Reported by players, community contribution",
         "group": "Quest scenes"
       }
+    ],
+    "point_releases": [
+      {
+        "version": "1.2.14.1",
+        "date": "2027-01-02",
+        "fixed": [
+          {
+            "text": "Fixed a crash that disconnected everyone in a zone when a player answered or cancelled a prompt while a holdout was under way in the same zone.",
+            "credit": "Reported by players"
+          }
+        ]
+      }
     ]
   },
   {
