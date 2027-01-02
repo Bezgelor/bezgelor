@@ -32,6 +32,35 @@ defmodule BezgelorData.CreatureAbilityKitsTest do
     end
   end
 
+  # The Dominion of the Temple of Osiric (Galeras): the Advance Scout, the Front Gunner, the Forward Dragoon, the Advance
+  # Sharpshooter and the Field Commander. No page of Galeras was gathered, and too few of their kind share a spell for a
+  # kit: they only swung. The archive's public copy has the abilities players saw of each.
+  test "the Dominion at the Temple of Osiric has the abilities of the archive" do
+    for {id, spells} <- [
+          {23_773, [49_792]},
+          {23_771, [51_828, 51_899]},
+          {61_718, [49_792]},
+          {61_719, [51_828, 51_899]},
+          {61_759, [46_579, 46_984, 47_033]}
+        ] do
+      assert {id, CreatureAbilities.source(id), CreatureAbilities.spell_ids(id)} ==
+               {id, :page, spells}
+    end
+  end
+
+  test "a list of the archive's public copy names its record" do
+    copied =
+      for {id, %{"datacube" => record} = rec} <- shipped("creature_ability_kits.json"),
+          do: {id, record, rec}
+
+    assert length(copied) > 200
+
+    for {id, record, rec} <- copied do
+      assert is_integer(record) and rec["source"] == "page" and rec["provenance"] == "reference",
+             id
+    end
+  end
+
   test "every spell of a kit is one two other creatures are known to cast" do
     known = shipped("creature_abilities.json")
 

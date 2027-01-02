@@ -6,7 +6,9 @@ Ids only.
 Two kinds of record, by `source`:
 
 * page (provenance `reference`): the ability list of the creature's archived Jabbithole page, matched by name and zone as
-  build_facts.py does it, for the zones outside its scope. With thanks to Jabbithole's contributors.
+  build_facts.py does it, for the zones outside its scope. With thanks to Jabbithole's contributors. The pages were only
+  gathered for a few zones (scope.py SCOPE_ZONES). For a creature the kits give nothing, the public copy of the same
+  archive is asked too (`--archive`, `datacube` names its record): see `archive_lists`.
 * kit (provenance `derived`): the client's own names for its creature spells say who they are for:
   "[TELEGRAPH](ct) Humanoid 2H Sword (Base - DPS) - Triple Threat", "(ct) Girrok (Rockpaw) - ...": a body or weapon and a
   variant or role. No table says which creature casts which, but the creatures whose casts are known do: a creature gets
@@ -42,16 +44,19 @@ their place, the creature swings instead.
 
 A creature of a kit whose role is none of these (townsfolk, guards, vehicles, objects) gets nothing, nor does one that is
 friendly to both factions, one an instance file scripts, a summoned pet, or a group boss ("[BAM]" or "Group Boss" in the
-client's own description), which this rule was not made for.
+client's own description), which this rule was not made for. A list of the archive's copy is the creature's own, so a group
+boss of the open world can have one; but it is only for ranks below Prime, and the limits are those of an ordinary creature.
 
 Reads the client's tables from --client-db (default $WILDSTAR_DB, else $XDG_DATA_HOME/bezgelor/client-data/DB), the texts
-and the spells from the extracted data (--data-dir, as creature_abilities.py) and the pages from the ground-truth cache. Without the cache the existing `page` records are kept.
+and the spells from the extracted data (--data-dir, as creature_abilities.py) and the pages from the ground-truth cache. Without the cache the existing `page` records are kept,
+and without --archive (the folder with Datacube's creatures.json.gz, https://datacube.nexus) those with a `datacube`.
 
-    python3 -I tools/ground_truth/creature_ability_kits.py [--client-db DIR] [--data-dir DIR] [--score] [--check]
+    python3 -I tools/ground_truth/creature_ability_kits.py [--client-db DIR] [--data-dir DIR] [--archive DIR] [--score] [--check]
 """
 import argparse
 import collections
 import functools
+import gzip
 import json
 import math
 import os
@@ -82,6 +87,8 @@ BOSS = re.compile(r'\bboss\b', re.I)
 GROUP_BOSS = re.compile(r'\[BAM\]|Group Boss', re.I)
 GROUP_RANK, GROUP_RANK_BOSS = 7, re.compile(r'\bboss\b|\[SUPERRARE\]|\bleviathan\b', re.I)
 UNARMED = 'Humanoid Unarmed'
+# A part of an ability that another spell sets off: the archive lists what hit a player, not always the cast itself.
+PART = re.compile(r'\[PROXY\]|\bDoT\b', re.I)
 
 # The sources of creature_abilities.json that are evidence of a cast (not `designed`).
 RECORDED = ('ours', 'both', 'jabbithole')
@@ -109,12 +116,14 @@ SOME_CASTER = 0.5  # half the hit radius of a creature that has no model (1), fo
 # CreatureAbilityRotation @min_cooldown_ms, and @long_cooldown_ms: up to BEGINNER_LEVEL, of a group's creature and in an instance.
 MIN_COOLDOWN_MS, LONG_COOLDOWN_MS = 8_000, 10_000
 
-BASIS = ('page: the ability list of the creature\'s archived Jabbithole page. kit: the client names its creature spells '
+BASIS = ('page: the ability list of the creature\'s archived Jabbithole page, or of its record in the public copy of that '
+         'archive. kit: the client names its creature spells '
          'after the body or weapon and the role they are for; a creature gets the spells of such a kit that at least two '
          'other creatures of its race, weapon and role are known to cast (captured, or on an archived page). Which of '
          'them this creature cast in retail is not known.')
 HOW_TO_READ = ('Keys of `creatures` are Creature2 ids, `abilities` Spell4 ids, `like` two creatures known to cast each of '
-               'them (`creature_abilities.json`). `held_back`: the spells the rule or the page gives a creature that take '
+               'them (`creature_abilities.json`), `datacube` the record of the public copy (https://datacube.nexus) '
+               'a page list is from. `held_back`: the spells the rule or the page gives a creature that take '
                'too much of a player\'s health, and how much; the world does not read it. A creature that file lists '
                'is not here; BezgelorData.CreatureAbilities reads both, that file first. Rebuilt by '
                'tools/ground_truth/creature_ability_kits.py.')
@@ -167,6 +176,11 @@ class Spells(creature_damage.Model):
         """(body, variant) of a creature-template spell, or None."""
         m = KIT.match(self.spells[spell]['description'])
         return (m['body'], m['variant']) if m and not BOSS.search(self.spells[spell]['description']) else None
+
+    def mixed(self, ids):
+        """Are these abilities of more than one kind of body? Then a list of the archive holds several creatures."""
+        bodies = {re.sub(r'\s+Boss$', '', m['body'], flags=re.I) for s in ids if (m := KIT.match(self.spells[s]['description']))}
+        return len({'Humanoid' if b.startswith('Humanoid') else b for b in bodies}) > 1
 
     def castable(self, ids):
         """The ids the world casts of its own accord (CreatureAbilityRotation.listed/2)."""
@@ -478,6 +492,64 @@ def page_lists():
             for cid, (page, how) in matched.items() if how.startswith('name+zone')}
 
 
+def spell4_ids(pages, records):
+    """The archive's own spell ids -> Spell4 ids. A page names Spell4 ids, its record in the public copy the archive's own: where
+    both have one ability of a name, they are the same. An id two pages disagree about is left out."""
+    def key(name, zone):
+        return g.norm_name(name), g.norm_name(zone)
+
+    def once(pairs):
+        by_name = grouped([{'name': g.norm_name(n), 'id': i} for n, i in set(pairs)], 'name')
+        return {n: ids[0]['id'] for n, ids in by_name.items() if len(ids) == 1}
+
+    by_key = collections.defaultdict(list)
+    for r in records:
+        by_key[key(r['n'], r['zone'].get('n'))].append(r)
+    found = collections.defaultdict(set)
+    for p in pages:
+        same = by_key.get(key(p.get('name'), p.get('zone')), ())
+        if len(same) == 1:
+            page = once((a['name'], a['spell_id']) for a in p['abilities'])
+            for name, own in once((s['n'], s['id']) for s in same[0].get('spells') or ()).items():
+                if name in page:
+                    found[own].add(page[name])
+    return {own: min(ids) for own, ids in found.items() if len(ids) == 1}
+
+
+def alike(matched, creatures):
+    """creature -> record, without the records that creatures of several races or weapons share: those do not say whose an
+    ability is."""
+    kinds = collections.defaultdict(set)
+    for cid, record in matched.items():
+        kinds[record].add((creatures[cid]['race'], creatures[cid]['weapon']))
+    return {cid: record for cid, record in matched.items() if len(kinds[record]) == 1}
+
+
+def archive_lists(folder, creatures):
+    """creature id -> (record id, Spell4 ids) of the public copy of the archive, matched by name, zone and level; None without
+    it or without the pages that say which Spell4 an ability is."""
+    if not folder or not os.path.isdir(os.path.join(g.CACHE, 'jabbithole', 'npcs')):
+        return None
+    import build_facts
+    import scope
+    with gzip.open(os.path.join(folder, 'creatures.json.gz')) as f:
+        records = [r for r in json.load(f).values() if r.get('spells')]
+    ids = spell4_ids(build_facts.load_pages('npcs').values(), records)
+    pages = {}
+    for r in records:
+        slug = '%s-%s%s' % (g.slugify(r['n']), r['id'], '-veteran' if r.get('is_veteran') == '1' else '')
+        level = [int(r['level_min']), int(r['level_max'])] if r.get('level_min') and r.get('level_max') else None
+        pages[slug] = {'slug': slug, 'zone': r['zone'].get('n'), 'level': level, 'health': None, 'record': r['id'],
+                       'spells': sorted({ids[s['id']] for s in r['spells'] if s['id'] in ids})}
+    scope.ALL_ZONES = True
+    ours = scope.Ours()
+    found, _ = build_facts.match_creatures(pages, ours, scope.scope_creatures(ours))
+    matched = {cid: p for cid, (p, how) in found.items() if how == 'name+zone' and cid in creatures}
+    record_of = alike({cid: p['record'] for cid, p in matched.items()}, creatures)
+    return {cid: (int(record_of[cid]), p['spells']) for cid, p in matched.items() if cid in record_of
+            and p['level'] and p['level'][0] <= creatures[cid]['top'] and creatures[cid]['level'] <= p['level'][1]}
+
+
 def tables(db, data_dir):
     """(the `Kits` of the client tables and creature_abilities.json, that file's records, the summoned pets)"""
     rows = {c['ID']: c for c in load_table(db, 'Creature2')}
@@ -490,7 +562,7 @@ def tables(db, data_dir):
     creatures = {i: {'name': (g.clean_text(texts.get(str(c['localizedTextIdName']))) or '').strip().lower(),
                      'race': c['unitRaceId'], 'weapon': weapon(displays.get(c['itemIdDisplayItemRight'])),
                      'role': ROLES.get(c['creature2ArcheTypeId']), 'rank': c['creature2DifficultyId'],
-                     'level': c['minLevel']} for i, c in rows.items()}
+                     'level': c['minLevel'], 'top': max(c['minLevel'], c['maxLevel'])} for i, c in rows.items()}
 
     first = g.jload('creature_abilities.json')
     listed = {int(i): r for i, r in first['creatures'].items()}
@@ -511,6 +583,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--client-db', default=os.environ.get('WILDSTAR_DB') or os.path.join(g.DATA_HOME, 'client-data', 'DB'))
     ap.add_argument('--data-dir')
+    ap.add_argument('--archive', metavar='DIR', help="the folder with Datacube's creatures.json.gz")
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--score', action='store_true', help='check the rule on the captured creatures; write nothing')
     ap.add_argument('--check', action='store_true', help='fail if --out is not what this run would write')
@@ -526,35 +599,56 @@ def main():
         return
 
     fights = fightable(db)
-    wanted = sorted(i for i in open_world_creatures(db) - scripted_creatures() - pets - set(listed)
-                    if i in rows and rows[i]['creature2DifficultyId'] and fights(rows[i]['factionId'])
-                    and not group_boss(rows[i]))
+    hostile = sorted(i for i in open_world_creatures(db) - scripted_creatures() - pets - set(listed)
+                     if i in rows and rows[i]['creature2DifficultyId'] and fights(rows[i]['factionId']))
+    wanted = [i for i in hostile if not group_boss(rows[i]) or rows[i]['creature2DifficultyId'] < PRIME]
     existing = json.load(open(args.out, encoding='utf8')) if os.path.exists(args.out) else {'creatures': {}}
     pages = page_lists()
     if pages is None:
         pages = {int(i): r['abilities'] + list(map(int, existing.get('held_back', {}).get(i, ())))
-                 for i, r in existing['creatures'].items() if r['source'] == 'page'}
+                 for i, r in existing['creatures'].items() if r['source'] == 'page' and 'datacube' not in r}
+    archive = archive_lists(args.archive, kits.creatures)
+    if archive is None:
+        archive = {int(i): (r['datacube'], r['abilities'] + list(map(int, existing.get('held_back', {}).get(i, ()))))
+                   for i, r in existing['creatures'].items() if 'datacube' in r}
     casts = {i: [s for s in sorted(spells.castable(r['abilities'])) if not spells.unwarned(s) or s in r.get('unwarned', ())]
              for i, r in listed.items() if i in rows}
     by_faction = {p: fightable(db, (p,)) for p in PLAYER_FACTIONS}
     foes = functools.lru_cache(None)(lambda faction: frozenset(p for p, can in by_faction.items() if can(faction)))
     beside = neighbours(spawned_units(rows), set(wanted), {i for i, s in casts.items() if s}, foes)
     records, held_back = {}, {}
-    for i in wanted:
-        page = sorted(s for s in spells.castable(pages.get(i, [])) if spells.bearable(s) and s not in held.get(i, ()))
-        kit = {} if page else kits.abilities(i)
-        out = {s: why for s in page or kit if (why := spells.held(i, s))}
+
+    def limited(i, ids):
+        """(the ids creature i keeps, {id: why} of the others)"""
+        out = {s: why for s in ids if (why := spells.held(i, s))}
         near = {other: casts[other] for other in beside.get(i, ())}
-        out.update({s: why for s in page or kit if s not in out and (why := spells.beside(i, s, near))})
-        out.update(spells.too_much_at_first(i, [s for s in page or kit if s not in out]))
-        ids = [s for s in page or kit if s not in out]
-        if out:
-            held_back[str(i)] = {str(s): why for s, why in sorted(out.items())}
+        out.update({s: why for s in ids if s not in out and (why := spells.beside(i, s, near))})
+        out.update(spells.too_much_at_first(i, [s for s in ids if s not in out]))
+        return [s for s in ids if s not in out], out
+
+    for i in wanted:
+        boss = group_boss(rows[i])
+        page = [] if boss else sorted(s for s in spells.castable(pages.get(i, []))
+                                      if spells.bearable(s) and s not in held.get(i, ()))
+        kit = {} if page or boss else kits.abilities(i)
+        ids, out = limited(i, page or list(kit))
         if ids and page:
             records[str(i)] = {'abilities': ids, 'source': 'page', 'provenance': 'reference'}
         elif ids:
             records[str(i)] = {'abilities': ids, 'source': 'kit', 'provenance': 'derived',
                                'like': sorted({c for s in ids for c in kit[s]})}
+        elif i in archive and rows[i]['creature2DifficultyId'] < PRIME:
+            record, listed_there = archive[i]
+            cast = spells.castable(listed_there)
+            seen = [] if spells.mixed(cast) else sorted(
+                s for s in cast if spells.bearable(s) and not spells.unwarned(s) and s not in held.get(i, ()) and s not in out
+                and not PART.search(spells.spells[s]['description']))
+            ids, more = limited(i, seen)
+            if ids:
+                out.update(more)
+                records[str(i)] = {'abilities': ids, 'source': 'page', 'provenance': 'reference', 'datacube': record}
+        if out:
+            held_back[str(i)] = {str(s): why for s, why in sorted(out.items())}
 
     doc = {'schema': 'bezgelor.creature_ability_kits.v1', 'generated_by': 'tools/ground_truth/creature_ability_kits.py',
            'provenance': 'derived', 'basis': BASIS, 'how_to_read': HOW_TO_READ, 'credit': CREDIT, 'held_back': held_back,
@@ -567,7 +661,7 @@ def main():
         return
     with open(args.out, 'w', encoding='utf8') as f:
         f.write(text)
-    print(len(wanted), 'hostile creatures without a list;', dict(collections.Counter(r['source'] for r in records.values())),
+    print(len(hostile), 'hostile creatures without a list;', dict(collections.Counter(r['source'] for r in records.values())),
           sum(map(len, held_back.values())), 'spells held back from', len(held_back))
 
 
