@@ -7,11 +7,12 @@ The archive has places in whole metres, so a height of creature_spawns_jabbithol
 sunk into its floor or hangs over it. Outdoors the client lowers one that hangs up to 2 m towards the terrain, but does not raise one
 that is sunk. (On a deck over the terrain it lowers it too, as before this step.) This tool puts a creature (entity type 0) on the
 floor that the client's own collision geometry has at its x and z, when that is within NEAR of its height, or within NEAR_PROP
-on a building or a prop. Nothing else changes.
+on a building or a prop. A thing (entity type 10) gets its floor's height only when at least half of its model would be in
+the floor: a page, a datapad or a severed arm was covered whole, and could be used but not seen (#4484). Nothing else changes.
 
 As they are stay:
   * heights that are no longer the archive's (those end in .5: whole metres, half a metre lower). So a second run changes nothing;
-  * what hovers or swims by its Creature2 row: its height is its own;
+  * the creatures that hover or swim by their Creature2 row: their height is their own;
   * who has no floor that near, who would be in a prop there, or where the map can't be read;
   * every unit of a kind of which more than half has no floor that near: it floats or flies, and a few were seen low (not WALKERS);
   * the units that another file names by their exact place (`named`), and those of KEPT.
@@ -32,9 +33,11 @@ DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
 FILE = os.path.join(DATA, 'creature_spawns_jabbithole.json')
 NEAR, NEAR_PROP = 0.6, 0.5     # more than half a metre for the slope, which only the terrain has
 TILE, MARGIN = 128.0, 8.0
+THING, BURIED = 10, 0.5        # the entity type of a thing, and the share of its model that may not be in the floor
 DEEP = 30.0         # the slab of a floor is up to 20 m thick; one whose underside is cut off holds nobody inside
 SWIMMER, HOVERS = 0x200, 0x1000     # Creature2.flags
-NAMING = ('prop_bindings.json', 'designed_spawn_moves.json', 'single_units.json', 'designed_spawns.json', 'designed_scenery.json')
+NAMING = ('prop_bindings.json', 'designed_spawn_moves.json', 'single_units.json', 'designed_spawns.json', 'designed_scenery.json',
+          'settler_resource_places.json')
 # Units that tests name by their exact place, (world, creature): a quest's droppers and receivers, a taxi captain, targets.
 KEPT = frozenset({
     (1421, 38170), (1421, 37912), (1421, 43564), (1421, 37910),     # emergency_jetpacks_test.exs
@@ -76,6 +79,31 @@ def wanted(world, spawn, flags, places):
     x, y, z = spawn['position']
     return (not spawn['entity_type'] and abs(y) % 1 == 0.5 and (world, spawn['creature_id']) not in KEPT
             and not flags.get(spawn['creature_id'], 0) & (SWIMMER | HOVERS) and (round(x, 1), round(z, 1)) not in places)
+
+
+def thing(world, spawn, places):
+    """May this spawn be a thing that lies in its floor?"""
+    x, y, z = spawn['position']
+    return (spawn['entity_type'] == THING and abs(y) % 1 == 0.5 and (world, spawn['creature_id']) not in KEPT
+            and (round(x, 1), round(z, 1)) not in places)
+
+
+def buried(y, floor, top):
+    """Would at least half of a model that reaches `top` over its place (None: not known) be in this floor?"""
+    return top is not None and floor - y >= BURIED * top
+
+
+def top(geo, spawn, scale):
+    """How high the model of a thing reaches over its place, or None: no look, or a model without a shape."""
+    from geometry import _BAD_DATA
+    shown = geo.rows('creature2displayinfo').get(spawn['display_info'])
+    if not shown or not shown['assetPath']:
+        return None
+    try:
+        shape = geo._asset(shown['assetPath'].lower().replace('\\', '/'))[0]
+    except _BAD_DATA:
+        return None
+    return float(shape[:, :, 1].max()) * shown['scale'] * (scale or 1.0) if len(shape) else None
 
 
 def height(y, floor, terrain=True):
@@ -165,7 +193,8 @@ def main():
     sys.path[:0] = [os.path.join(ROOT, 'tools', d) for d in ('idle_wander', 'placement_check', 'terrain')]
     import captured
     import generate
-    flags, rows = {i: r['flags'] or 0 for i, r in captured.creatures(('flags',)).items()}, []
+    table, rows = captured.creatures(('flags', 'modelScale')), []
+    flags = {i: r['flags'] or 0 for i, r in table.items()}
     with open(FILE) as f:
         text = f.read()
     places, changes = named(), {}
@@ -174,9 +203,14 @@ def main():
             world = zone['world_id']
             if args.world and world not in args.world:
                 continue
-            spawns = [(i, s) for i, s in enumerate(zone['creature_spawns']) if wanted(world, s, flags, places)]
+            spawns = [(i, s) for i, s in enumerate(zone['creature_spawns']) if wanted(world, s, flags, places) or thing(world, s, places)]
             new, why = heights(geo, world, spawns, [s['position'] for s in zone['creature_spawns']],
                                 lambda line: print(line, file=sys.stderr, flush=True))
+            for i, s in spawns:
+                if i in new and s['entity_type'] == THING:
+                    scale = table.get(s['creature_id'], {}).get('modelScale')
+                    if not buried(s['position'][1], new[i][0], top(geo, s, scale)):
+                        del new[i]
             print('world %d: %d looked at, %d with a floor: %s' % (world, len(spawns), len(new), dict(why)))
             changes.update({(world, i): y for i, (y, _) in new.items() if y != zone['creature_spawns'][i]['position'][1]})
             for i, (y, floor) in sorted(new.items()):

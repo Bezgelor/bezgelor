@@ -30,6 +30,21 @@ class Wanted(unittest.TestCase):
         self.assertIn((1.0, 3.0), set(fh.triples({'a': [{'position': [1.0, 2.0, 3.0]}], 'b': [1, 2]})))
 
 
+class Things(unittest.TestCase):
+    def test_a_thing_with_the_archive_s_height(self):
+        self.assertTrue(fh.thing(1421, spawn(kind=fh.THING), set()))
+        self.assertFalse(fh.thing(1421, spawn(), set()), 'a creature')
+        self.assertFalse(fh.thing(1421, spawn(kind=fh.THING, position=(10.0, -900.31, 20.0)), set()), 'was put on its floor before')
+        self.assertFalse(fh.thing(1421, spawn(kind=fh.THING), {(10.0, 20.0)}), 'named by its place')
+
+    def test_only_what_the_floor_hides_by_half(self):
+        self.assertTrue(fh.buried(-964.5, -964.0, 0.13), 'a severed arm, covered whole')
+        self.assertTrue(fh.buried(-964.5, -964.25, 0.5), 'half')
+        self.assertFalse(fh.buried(-964.5, -964.0, 2.0), 'a console')
+        self.assertFalse(fh.buried(-964.5, -964.9, 0.13), 'hangs over its floor: the client lowers it')
+        self.assertFalse(fh.buried(-964.5, -964.0, None), 'its height is not known')
+
+
 class Height(unittest.TestCase):
     def test_the_floor_when_it_is_near(self):
         self.assertEqual(fh.height(-900.5, -900.1234), -900.12)
