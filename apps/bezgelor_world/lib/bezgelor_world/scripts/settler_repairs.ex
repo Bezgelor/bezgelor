@@ -49,6 +49,9 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
     # Untended Blue Cup Flowers, Untended Yellow Flowers => Well Kept ...
     31_438 => 31_439,
     33_857 => 33_858,
+    # Flower Bed Exile ("Plant Seeds") => Purple Pine Flowers: the next row and the next name, and
+    # the one flower of the set that no untended flower becomes
+    31_442 => 31_443,
     # Empty Flower Pot, Empty Flower Pot 1 => Filled Flower Pot, Filled Flower Pot 1
     31_535 => 31_536,
     33_765 => 33_766,

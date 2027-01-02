@@ -86,6 +86,40 @@ defmodule BezgelorWorld.Scripts.SettlerRepairsTest do
     assert at_banner(zone, @repaired) == []
   end
 
+  # Issue 3304: "the units remain in their dormant state instead of being built", creature 31442,
+  # Celestion, Sylvan Glade. The captured Flower Bed nearest to the place of the report.
+  @bed {2880.013, -929.5934, -2348.068}
+
+  @tag skip: @needs_client_data
+  test "a Settler plants seeds in a Flower Bed: Purple Pine Flowers stand in its place", %{id: id} do
+    zone =
+      start_zone(
+        world_id: 51,
+        instance_id: 800_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, SettlerRepairs, nil}]
+      )
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: {2878.5, -929.6, -2347.2},
+        character: [active_path: @settler],
+        health: 10_000
+      )
+
+    collect_packets(200)
+    assert [%{entity: %{guid: unit}}] = creatures_of(zone, 31_442, @bed, 1.0)
+
+    Instance.activate_unit(zone, guid, unit)
+
+    assert eventually(fn -> creatures_of(zone, 31_443, @bed, 1.0) != [] end, 3_000)
+    assert creatures_of(zone, 31_442, @bed, 1.0) == []
+  end
+
+  test "the Flower Bed has a planted form" do
+    assert SettlerRepairs.pairs()[31_442] == 31_443
+  end
+
   # The zone stops another path's use before the script hears it; the script's own rule is checked here.
   test "the script repairs only for a Settler" do
     unit = %{guid: 1, creature_id: @broken, position: @banner, rotation: {0.0, 0.0, 0.0}}

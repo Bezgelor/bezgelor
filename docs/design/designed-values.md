@@ -18860,7 +18860,10 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   no client table, spell effect or path mission names what each becomes. A Settler's use swaps the object for its
   repaired form for 10 minutes, then the broken object comes back, as with the fire pits. The 42 pairs come from the
   Creature2 descriptions alone ("Broken Science Bot" and "Repaired Science Bot"); an object with no single named
-  counterpart (some fences, the Draken shrine, the dining sets, the sofa) is left out. The spawned form's entity type
+  counterpart (some fences, the Draken shrine, the dining sets, the sofa) is left out. One pair more (2027-01-01, issue 3304) does
+  not rest on a shared name: the Flower Bed (31442, "Plant Seeds", 44 captured in Celestion) becomes the Purple Pine
+  Flowers (31443), the next Creature2 row with the next name text (273621, 273622, 273625) and the only flower of the
+  set that no untended flower becomes. The spawned form's entity type
   follows its CreationTypeEnum as the captures show it (20 as SimpleCollidable 32, else Simple 10). The Eldan Fuel
   Rod (51324) and the Minebots (37515 and others) are not broken objects (a quest door and a scan target) and are not
   covered. Where: `Scripts.SettlerRepairs` (`pairs/0`, `repaired_ms/0`); logs `[Repair]`. Status: guess (the
