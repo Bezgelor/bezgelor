@@ -20821,6 +20821,23 @@ it is designed.
   (type 24) and WorldZone 4427. The server runs no world phases, so the phase counts as held for this one prerequisite, and
   the zone is asked; unread, the buff was gone on the next tick. Where: `Spell.Prerequisite` `@checked_in_phase`. Status:
   designed.
+- **Arm a Geddon (event 185, Asteroid 3C48 in Farside)** (2026-12-31). The client gives the four steps in words and places:
+  eight Power Beacons (643; the hidden objectives 631 to 638 have a WorldLocation2 each, round the crater), the Geddon
+  9000+ armed in the middle (624), its defence while it drills (621), Graymatter (640), 15 minutes for all of it. Ours: the
+  event starts for a player within 270 m of the crater's middle, which takes in the place where players arrive; a beacon is
+  set up by a member who comes within 5 m of its place, as no table gives it a use; the defence is twelve Agitated
+  Spikehordes killed, three from each of the four Burrow Holes, as the row's script is not known; five minutes of rest.
+  Where: `public_event_definitions.json`. Status: derived (steps, places, units) / guess (the rest).
+- **Fate of the Frozen (event 872, Flurryfell in Arcterra)** (2026-12-31). Each of the three ritualists and Flamefoot the
+  Heretic stands where its objective's QuestDirection points to. "The Ritualists are preparing the sacrifice" (5150, 59
+  minutes) is read as the rest between two runs: the event does not open with it, it rests that long after a run. Ours:
+  Flamefoot comes when the three are dead; the start, 110 m round the middle of the four places, which reaches the cave's
+  entrance; and five minutes of rest after a run in which nobody did anything. Where: `public_event_definitions.json`.
+  Status: derived (units, places) / guess (the order, the start, the rest).
+- **An event without a place lies where the creature its text names was captured** (2026-12-31, the Corrupted Cavern, 533:
+  "Clear the cave of" Creeping Eyestalks 56801, four captured together). Before, only the creatures of a TargetGroup
+  placed an event. Only when they stand within 250 m of their middle. Where: `find_anchor` in
+  `tools/research/open_world_events.py`. Status: derived (the place) / guess (100 m round it).
 
 ### The Bargain Basement station
 

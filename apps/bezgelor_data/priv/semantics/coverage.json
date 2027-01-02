@@ -3686,12 +3686,12 @@
       "unhandled": 60
     },
     "no_definition": {
-      "events": 332,
-      "handled": 489,
+      "events": 329,
+      "handled": 482,
       "no_event": 0,
-      "rows": 1867,
+      "rows": 1848,
       "scripted": 17,
-      "unhandled": 1361
+      "unhandled": 1349
     },
     "no_event_row": {
       "events": 16,
@@ -3702,12 +3702,12 @@
       "unhandled": 0
     },
     "open_world": {
-      "events": 79,
-      "handled": 220,
+      "events": 82,
+      "handled": 236,
       "no_event": 0,
-      "rows": 349,
+      "rows": 368,
       "scripted": 45,
-      "unhandled": 84
+      "unhandled": 87
     }
   },
   "public_event_objectives": {
@@ -4030,14 +4030,14 @@
     "20": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 45,
+      "handled": 46,
       "no_event": 1,
       "routes": {
-        "event_unit": 45
+        "event_unit": 46
       },
       "rows": 350,
       "scripted": 2,
-      "unhandled_count": 302,
+      "unhandled_count": 301,
       "unhandled_sample": [
         50,
         63,
@@ -4382,15 +4382,15 @@
     "5": {
       "also_scripted": 1,
       "errors": [],
-      "handled": 21,
+      "handled": 29,
       "no_event": 18,
       "routes": {
-        "enter": 7,
+        "enter": 15,
         "rookie": 14
       },
       "rows": 1068,
       "scripted": 169,
-      "unhandled_count": 860,
+      "unhandled_count": 852,
       "unhandled_sample": [
         35,
         36,

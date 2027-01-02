@@ -131,9 +131,11 @@ defmodule BezgelorWorld.PublicEventZoneTest do
         assert {id, d.cooldown_ms, d.untouched_cooldown_ms} == {id, 1_800_000, 300_000}
       end
 
-      # No other event of the open world has changed its rest.
+      # Of the other events only Fate of the Frozen (872) has a shorter rest beside its own 59 minutes.
       others = for {id, d} <- Definitions.all(), id not in 699..704, Map.get(d, :untouched_cooldown_ms) != nil, do: id
-      assert others == []
+      assert others == [872]
+      frozen = Definitions.get(872)
+      assert {frozen.cooldown_ms, frozen.untouched_cooldown_ms} == {3_540_000, 300_000}
     end
 
     defp alive(zone, guid) do
