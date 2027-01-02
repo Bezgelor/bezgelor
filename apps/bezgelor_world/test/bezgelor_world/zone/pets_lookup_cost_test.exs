@@ -118,7 +118,8 @@ defmodule BezgelorWorld.Zone.PetsLookupCostTest do
 
   defp summon?(_), do: false
 
-  # The lookups as they were (the first match in the table's order, the whole table for each spell);
+  # The lookups as they were (the first match in the table's order, the whole table for each spell), but
+  # for the tier of a bot's attack, which is its summon's (bot_attack_tiers_test.exs);
   # only the descriptions' regular expressions are worked out once, for the test's sake.
   defp rows do
     case Process.get(:rows) do
@@ -140,11 +141,12 @@ defmodule BezgelorWorld.Zone.PetsLookupCostTest do
     with {:ok, %{description: description}} when is_binary(description) <-
            Store.get(:spells, summon_spell4_id) do
       cond do
-        match = Regex.run(~r/Pet Summon - (.+?) - /, description) ->
-          prefix = "Engineer - Pet - #{Enum.at(match, 1)} - "
+        match = Regex.run(~r/Pet Summon - (.+?) - (?:.* - )?Tier (\d+)$/, description) ->
+          [_, name, tier] = match
+          prefix = "Engineer - Pet - #{name} - "
 
           reference_find(fn d, _spaced ->
-            String.starts_with?(d, prefix) and String.ends_with?(d, "Auto Attack - Tier 1")
+            String.starts_with?(d, prefix) and String.ends_with?(d, "Auto Attack - Tier #{tier}")
           end)
 
         match = Regex.run(~r/^Esper - (.+) - Summon Pet - Tier (\d+)$/, spaced(description)) ->
