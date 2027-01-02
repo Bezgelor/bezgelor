@@ -16163,6 +16163,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   derived; which of the two stood beside the other in those 8 is not known. The placement check
   finds one of them, 49447 of "HOLDOUT: Torine Pride" (3077), inside a floor slab: the captured beacon of the other
   faction stands there too, so it stays (`tools/placement_check/baseline.json`).
+- **"DEMOLITION: Clearing the Air" has eleven Poisoned Supplies for the five it counts** (2027-01-02, path mission 1697,
+  Ellevar, #5056). The client marks three areas 135 to 145 m wide, and the mission's text has the supplies "litter" the
+  tribal lands; no capture and no archive page we have shows where. The rule stood one in each area and two beside the
+  beacon, five in all, so a Soldier had to find every one. Two more stand in each area now, beside captured
+  Stormseekers, on the ground of the client's map (`MISSION_UNITS`). Number and places: guess.
 - **Seven path missions get the units they lacked** (2026-12-23, #3057, player report 3533). The capture has five of the
   six Lopp Burrows "RESCUE OP: Buried Treasure Seekers" (2303) counts, two of the three objects of "OPERATIONS: Lingering
   Night" (1851) and two of the six panels of "OPERATIONS: Ikthian Probe Data" (3162), so none of the three could be

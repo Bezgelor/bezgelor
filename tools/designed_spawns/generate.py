@@ -1261,7 +1261,26 @@ CACHE_CLUES = {
 # 0 to 3, captured), then two Eldan Generator Controllers (5 west, 4 east: Prerequisite 33679 and 33680 of the two), which the
 # capture, taken before a tower was scanned, does not have. A spawn on a console of the map faces half round from the prop, as
 # the captured Power Infuser Control Panel (56579) does on its own.
+CAMP_SUPPLIES = ("in a captured Stormseeker camp of the mission's area WorldLocation2 %d, on the ground of the client's map: "
+                 "guess")
 MISSION_UNITS = {
+    # "DEMOLITION: Clearing the Air" (Ellevar) counts five Poisoned Supplies in any order. Its text has them litter the tribal
+    # lands, three areas 135 to 145 m wide; the rule stands one in each and two beside the beacon, so a Soldier had to find
+    # every single one. Two more stand in each area.
+    1697: [
+        (22, 30529, (-3361.5, -789.47, -3684.0), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23377),
+        (22, 30529, (-3447.0, -785.75, -3758.0), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23377),
+        (22, 30529, (-3352.0, -784.25, -3326.5), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23378),
+        (22, 30529, (-3475.5, -770.69, -3278.0), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23378),
+        (22, 30529, (-3594.5, -745.66, -3378.5), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23402),
+        (22, 30529, (-3515.5, -754.0, -3411.5), 0.0, 396, None, 'guess',
+         CAMP_SUPPLIES % 23402),
+    ],
     3242: [
         (1061, 56563, (4214.28, -985.929, -4738.605), -1.508, 4181, 5, 'derived',
          "on the console prop (prp_controlpanel_eldan_towermonitor_000) 0.6 m from Jabbithole's sighting (4214, -4738)"),
