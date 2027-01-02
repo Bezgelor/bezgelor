@@ -196,6 +196,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @daze_immunity_group 338
   @flag_until_removed 0x2
   @translocate BezgelorWorld.Zone.Translocate.tiers()
+  # (`own_state/2`)
+  @own_states [85_541, 85_548]
   # Spell4.spellDuration 0xFFFFFFFF: no end (31165, a settler aura).
   @endless_duration 0xFFFF_FFFF
 
@@ -876,6 +878,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # duration or flag 0x2). A unit a player used shows its display by itself, for a timed row of its own activate
   # spell (`used_look/4`).
   defp run(@effect_disguise, effect, effect_id, t, index, spell4, caster, acc) do
+    effect = own_state(effect, spell4)
     disguise = Map.put(weapon_bar(spell4.id), :disguise, Map.get(effect, :dataBits02) || 0)
 
     if lasting?(effect),
@@ -1066,6 +1069,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # brawl's faction change. The zone applies it to players (`Zone.PlayerAuras.faction/1`)
   # and, with a duration, to creatures (`Zone.CreatureFactions`).
   defp run(@effect_faction_set, effect, effect_id, t, index, spell4, caster, acc) do
+    effect = own_state(effect, spell4)
+
     case Map.get(effect, :dataBits00, 0) do
       faction when faction > 0 ->
         lasting(effect, effect_id, t, index, spell4, caster, acc, %{faction_set: faction})
@@ -1554,7 +1559,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Four activate spells have such a row: 87571, 87572, 39242 (a Soulrot Elixir, unseen until its DespawnUnit row takes it at 3 s) and 42906 (a trap that
   # stands nowhere). Those that last until removed (32230, 32454, 34867, 47536, 55248, 75778, 75831, 75844) stay as they were.
   defp used_look(t, %{dataBits02: look} = effect, spell4, caster) when is_integer(look) do
-    with true <- (Map.get(effect, :durationTime) || 0) > 0 and used_unit?(t, effect, spell4, caster),
+    with true <- (Map.get(effect, :durationTime) || 0) > 0,
+         true <- Map.get(spell4, :id) in @own_states or used_unit?(t, effect, spell4, caster),
          {:ok, %{creature2DisplayGroupId: group}} <- BezgelorData.Store.get_creature_full(look),
          display when display > 0 <- BezgelorData.Store.display_info_for_group(group) do
       %{look: display}
@@ -1584,6 +1590,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @outlives_removal 0x4
   defp outlives_removal?(effect),
     do: Bitwise.band(Map.get(effect, :dataBits02) || 0, @outlives_removal) != 0
+
+  # The calmed plants' spells (85541, 85548: `Scripts.EmberwoodExtinguisher`), which a plant casts on itself: its Disguise
+  # and FactionSet rows last until the unit goes, 4 s later by the same spell. A creature shows neither for a row without
+  # an end, so they get one that the unit does not live to see.
+  @own_state_ms 30_000
+  defp own_state(effect, %{id: id}) when id in @own_states do
+    effect
+    |> Map.put(:durationTime, @own_state_ms)
+    |> Map.update(:flags, 0, &Bitwise.band(&1 || 0, Bitwise.bnot(@flag_until_removed)))
+  end
+
+  defp own_state(effect, _spell4), do: effect
 
   # An until-removed state on a used unit has nothing to take it off: it ends with the spell's other rows on the
   # unit (87571: its Fluff and SetBusy, 4 s). With no such row it does not last (an instant state).

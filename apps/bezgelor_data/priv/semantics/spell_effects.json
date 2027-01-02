@@ -3536,7 +3536,18 @@
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@own_states",
+          "ids": [
+            85541,
+            85548
+          ],
+          "issue": "#4909",
+          "reason": "The calmed plants of path mission 1711 cast these on themselves; their FactionSet rows have no duration and hold until the same spell takes the unit away. Other rows without a duration are left to the quest that uses them."
+        }
+      ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 177 spells.",
       "columns": {
         "dataBits00": {
@@ -6765,6 +6776,15 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "%{id: 34_673}",
+          "ids": [
+            34673
+          ],
+          "issue": "#4909",
+          "reason": "The Fire Extinguisher's Proxy row names no delay; a recording shows the count 0.5 to 1 s after the cone, and 750 ms is used."
+        },
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@self_aimed_periodic_proxies",
          "ids": [211142], "issue": "#2590",
          "reason": "Energy Banks' periodic Proxy (row 211142) heals only a target, so its ticks on their own caster go at that caster; the other 458 periodic Proxy rows aimed at the target keep the generic rule."},
@@ -8150,6 +8170,16 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@own_states",
+          "ids": [
+            85541,
+            85548
+          ],
+          "issue": "#4909",
+          "reason": "As their FactionSet rows (value 9): the Disguise rows have no duration, and a creature shows a display only for a timed one."
+        },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@caster_effect_persistence",

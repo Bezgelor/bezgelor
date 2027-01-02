@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
   # Northern Wilds subzone (-> 35, Soldier episode 8: three holdouts) and Algoroc.
   @northern_wilds_sub 647
   @algoroc 13
+  @grimvault 2228
 
   # Algoroc Soldier episode 40 (Exile)
   @swat 716
@@ -123,6 +124,40 @@ defmodule BezgelorWorld.Zone.PlayerPathsTest do
 
     # Same episode again: nothing to send.
     assert {_info, []} = PlayerPaths.zone_changed(info, @algoroc)
+  end
+
+  test "SWAT: a unit counts once in its life, hit by the tool or killed" do
+    {info, _} = PlayerPaths.entered(info(), @algoroc)
+    {info, _} = PlayerPaths.start_mission(info, @swat)
+    [creature | _] = BezgelorData.Paths.target_group_creatures(1984)
+    # The flamethrower 28097 of 716; 28564 is another mission's.
+    # (a respawn time long over: the unit still lives)
+    unit = fn n -> {{creature, [1.0, 2.0, 3.0, n]}, 0} end
+
+    {info, out} = PlayerPaths.tool_hit(info, 28_097, [{creature, unit.(1)}, {creature, unit.(2)}, {1, unit.(3)}])
+    oracle!(out)
+    assert [%{flags: 1}, %{id: @swat, completed: false, flags: 2}] = mission_updates(out)
+
+    assert {info, []} = PlayerPaths.tool_hit(info, 28_097, [{creature, unit.(1)}])
+    assert {info, []} = PlayerPaths.creature_killed(info, creature, unit.(1))
+    assert {info, []} = PlayerPaths.tool_hit(info, 28_564, [{creature, unit.(4)}])
+
+    {info, out} = PlayerPaths.creature_killed(info, creature, unit.(4))
+    assert [%{flags: 3}] = mission_updates(out)
+    assert {info, []} = PlayerPaths.tool_hit(info, 28_097, [{creature, unit.(4)}])
+
+    # The next life of the first unit (`Creatures.unit_ref/2`: the last part of its key) counts again.
+    {_info, out} = PlayerPaths.tool_hit(info, 28_097, [{creature, {{creature, [1.0, 2.0, 3.0, 101]}, 300_000}}])
+    assert [%{flags: 4}] = mission_updates(out)
+  end
+
+  test "SWAT: Stimulus Pack-Age! (3256) names no target: each use of its stimpack counts" do
+    {info, _} = PlayerPaths.entered(info(%{level: 50}), @grimvault)
+    {info, _} = PlayerPaths.start_mission(info, 3256)
+    {info, out} = PlayerPaths.tool_used(info, 63_262)
+    oracle!(out)
+    assert [%{id: 3256, flags: 1}] = mission_updates(out)
+    assert {_info, []} = PlayerPaths.tool_used(info, 28_097)
   end
 
   test "SWAT: kills of the target group count up to completion, which gives path XP" do

@@ -6231,6 +6231,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:drain_shield, _, _}), do: true
   defp state_action?({:apply_aura, _, _}), do: true
   defp state_action?({:spell_success, _, _}), do: true
+  defp state_action?({:path_tool_hit, _, _}), do: true
   defp state_action?({:cast_executed, _}), do: true
   defp state_action?({:cast_landed, _, _}), do: true
   defp state_action?({:actuators_spent, _}), do: true
@@ -6514,6 +6515,16 @@ defmodule BezgelorWorld.Zone.Instance do
     |> spell_cast_hooks(guid, spell4_id, hit)
     |> ActivityHooks.cast(guid, spell4_id, hit, &script_effect/2)
     |> cast_procs(guid, spell4_id)
+  end
+
+  # A Soldier's use of a SWAT mission's tool hit these units (`Path.SwatTools`).
+  defp apply_state_action(state, guid, {:path_tool_hit, spell4_id, hit}) do
+    units =
+      for id <- hit,
+          creature_id when is_integer(creature_id) <- [creature_id_of(Creatures.get(state.zone_creatures, id, now()))],
+          do: {creature_id, unit_key(state, id, creature_id)}
+
+    update_quests(state, guid, &PlayerPaths.tool_hit(&1, spell4_id, units))
   end
 
   # A cast that reached a foe, for a player holding a proc that asks for one (Flame Burst's Tier 4).
@@ -7546,7 +7557,7 @@ defmodule BezgelorWorld.Zone.Instance do
         bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
         state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key, standing, bit))
         state = Loot.virtual_killed(state, guid, creature, bags)
-        state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
+        state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id, key))
         state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
         # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)

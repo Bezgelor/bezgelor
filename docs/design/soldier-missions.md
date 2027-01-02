@@ -12,7 +12,7 @@ SWAT 0 of 5, Assassinate 0 of 4, Demolition 0 of 2, Rescue 0 of 1). Dominion: 20
 | 4 Assassinate | a kill of the target creature adds one (`PlayerPaths.creature_killed`) | never used the beacon, so `Missions.awaits_beacon?` counted nothing | bot: beacon step; session test 669 |
 | 5 Demolition | an activation of a target unit sets a checklist bit per distinct unit | no beacon; used-unit bookkeeping broken (below) | bot; session test 665 |
 | 6 Rescue | as Demolition | no beacon; the bot pressed the nearest unit again and again (a `MapSet` handed to a function that reads a map, so no unit was ever "used"): one bit of six | bot; session test 664 |
-| 7 SWAT | a kill of any creature of the target group adds one; in 2424 a target its tool takes hold of does (`PlayerPaths.tool_landed`), and a kill does not | no beacon; then 4 to 10 kills do not fit 300 s | bot: beacon + Soldier slice extension; session test 667 |
+| 7 SWAT | a hit of the mission's tool on a creature of the target group adds one, each unit once; so does a kill; in 2424 a target its tool takes hold of does (`PlayerPaths.tool_landed`), and a kill does not; 3256 counts the uses of its tool | no beacon; then 4 to 10 kills do not fit 300 s | bot: beacon + Soldier slice extension; session test 667 |
 
 Every Assassinate, Demolition, Rescue and SWAT mission has a beacon (`Creature2.pathMissionIdSoldier`, spawned in the
 episode's world for all 24 such missions of the two lanes). The client's "F - Activate Beacon" starts the mission; the server
@@ -43,7 +43,7 @@ The waves of all but three holdouts are guessed from the client tables (`field_p
 
 ## Remaining gaps (not fixed)
 
-1. **SWAT 1091 needs 90 kills** (Dominion). Even with the extension the 600 s grace bounds it; it will stay stuck. Counts of 8 to 10
+1. **SWAT 1091 needs 90 units hit or killed** (Dominion); its flamethrower hits several at once. Even with the extension the 600 s grace bounds it; it will stay stuck. Counts of 8 to 10
    (1306, 1521, 1742, 3181) are within reach but slow.
 2. **Checklist missions that need more distinct units than the world has spawns**: Demolition 1093 (5 needed, 3 spawns of 24701) and
    1734 (6 needed, 2 spawns). A unit counts again only after its respawn period, which is longer than the grace. The bot does not wait.
