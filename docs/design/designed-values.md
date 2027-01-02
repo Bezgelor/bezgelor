@@ -6834,6 +6834,10 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   Basis: 165 of the 175 units tagged as rare in the captured zones stand in exactly one place (derived); that it holds for
   these, the moving, the 15 m and the 60 s are ours. Where: `Zone.SingleUnits`, `Zone.Creatures` `respawn/3`,
   `BezgelorData.SingleUnits`. Status: guess, to tune.
+- **One Dominion Warmonger patrols the Blasted Fields** (Creature2 24282, objective 8603): `single_units.json` keeps the
+  one at the start of its route (client spline 14721). The captures have two more beside the route's point 14, 1.5 m
+  apart, without a route and with 61 and 95 percent of its health: the same robot, seen in a fight on its way. Basis:
+  the captured rows, the route and the quest's count of one (derived). Where: `Zone.SingleUnits`. Status: derived.
 - **Per-creature respawn delays:** a creature listed in
   `apps/bezgelor_data/priv/data/creature_respawns.json` comes back after its own delay instead of its rank's
   range, when its spawn carries the importer's placeholder. Basis: delays reported by a contributor from retail
