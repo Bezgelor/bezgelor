@@ -33,6 +33,24 @@ defmodule BezgelorData.CreatureDisplayGroupsTest do
     assert Store.display_info_for_group(28_040, 1.0) == 25_453
   end
 
+  # Group 24147 (the Damaged Skywatch Battlebot, 2368) names display 21560 alone, which the client's
+  # Creature2DisplayInfo does not have: sent to a client, it stops the game for an error report.
+  test "a display the client does not have is not given" do
+    {:ok, battlebot} = BezgelorData.get_creature(2368)
+    assert battlebot.display_group_id == 24_147
+    assert {:ok, %{entries: [[21_560, 1]]}} = Store.get(:creature_display_groups, 24_147)
+
+    refute Store.display_info?(21_560)
+    assert Store.display_info_for_group(24_147) == 0
+    assert Store.display_info_or_none(21_560) == 0
+  end
+
+  test "a display the client has, and none, are given as they are" do
+    assert Store.display_info?(25_001)
+    assert Store.display_info_or_none(25_001) == 25_001
+    assert Store.display_info_or_none(0) == 0
+  end
+
   test "an outfit group resolves to its Creature2OutfitInfo" do
     assert Store.outfit_info_for_group(8170) == 7475
   end

@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Script.MetalMawTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{MetalMaw, WorldBoss}
 
   @boss 24_740
@@ -28,7 +28,8 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     {:ok, zone: zone, boss: boss}
   end
 
-  test "the data: public event 150, the anchor, 10 abilities, three of them hazards, despawn on reset", %{boss: boss} do
+  test "the data: public event 150, the anchor, 10 abilities, three of them hazards, and he stays after a lost fight",
+       %{boss: boss} do
     assert boss.public_event_id == 150
     assert boss.creature_id == @boss
     assert boss.kill_objective_id == 327
@@ -37,9 +38,8 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     assert boss.world_id == 22
     assert {x, _, _} = boss.position
     assert_in_delta x, -5148.43, 0.01
-    assert boss.encounter.despawn_on_reset
+    refute boss.encounter.despawn_on_reset
     assert boss.encounter.auto_attack == [63_334]
-    assert [{:signal, :map, "boss_reset", %{"boss" => "metal-maw"}}] = boss.encounter.on_reset
 
     spells = Enum.map(boss.encounter.abilities, & &1.spell4_id)
 
@@ -48,8 +48,8 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     refute 40_781 in spells
     refute 63_363 in spells
     assert length(Enum.filter(boss.encounter.abilities, & &1.hazard)) == 3
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
 
     assert {WorldBoss, %{slug: "metal-maw"}} =
              Registry.lookup(:map, 22) |> Enum.find(fn {m, a} -> m == WorldBoss and a.slug == "metal-maw" end)
@@ -262,6 +262,35 @@ defmodule BezgelorWorld.Script.MetalMawTest do
     fire(zone, guid, :landed)
     assert encounter_state(zone, guid).flight == nil
     assert {:ok, :damaged, _} = damage(zone, guid, p1, 1)
+  end
+
+  for {spell, hand} <- [{40_911, "left"}, {40_992, "right"}] do
+    test "a missile from the #{hand} hand hurts who stays in its circle" do
+      {zone, boss, guid, [p1]} = fight([{0.0, -12.0}], auto_attack: false, luck: false)
+      before = health(zone, p1)
+      fire(zone, guid, {:ability, index_of(boss, unquote(spell))})
+      assert_action(zone, {:cast, {:spawned, _}, unquote(spell), _})
+      # (it hits 1.5 s after the unit under the player casts it)
+      assert eventually(fn -> health(zone, p1) < before end, 4_000)
+    end
+  end
+
+  test "a wipe in the middle of his flight: he is home, at full health, on the ground and open to be hit, and the drones are gone" do
+    {zone, boss, guid, [p1]} = fight([{0.0, -12.0}])
+    fire(zone, guid, {:drones, :left})
+
+    assert eventually(
+             fn -> length(creatures_of(zone, @drone, boss.position, 200.0)) == 3 end,
+             3_000
+           )
+
+    fire(zone, guid, {:ability, index_of(boss, 40_907)})
+    assert encounter_state(zone, guid).flight == :bombarding
+    {:ok, _} = Instance.leave(zone, p1)
+    assert home_again(zone, guid, boss.position)
+    assert encounter_state(zone, guid).flight == nil
+    assert eventually(fn -> creatures_of(zone, @drone, boss.position, 200.0) == [] end, 3_000)
+    assert script_state(zone, @script).phase == :active
   end
 
   test "the GM despawn signal for this boss removes it and goes back to idle", %{zone: zone, boss: boss} do

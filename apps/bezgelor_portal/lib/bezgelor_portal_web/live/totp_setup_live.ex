@@ -4,41 +4,64 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
 
   Guides users through enabling two-factor authentication:
   1. Scan QR code or enter secret manually
-  2. Verify with a code from authenticator app
+  2. Verify with the account's password and a code from authenticator app
   3. View and save backup codes
+
+  Turning it on ends every website session of the account, as a password change does: they signed in
+  with the password alone. This browser signs in again before step 3, and comes back here with the
+  backup codes sealed in the flash (`BezgelorPortal.TOTP.seal_backup_codes/2`).
+
+  The password is asked for, as turning it off does: a session alone, a browser left signed in for one,
+  must not put somebody else's authenticator on the account. Every account that can open this page has
+  a password, since each website session starts with one. Attempts are limited
+  (`BezgelorPortal.RateLimiter.check_account_password/2`).
   """
   use BezgelorPortalWeb, :live_view
 
-  alias BezgelorPortal.TOTP
+  alias BezgelorDb.Accounts
+  alias BezgelorPortal.{Auth, RateLimiter, TOTP}
+  alias BezgelorPortalWeb.ClientIp
+
+  require Logger
 
   def mount(_params, _session, socket) do
     account = socket.assigns.current_account
+    sealed = Phoenix.Flash.get(socket.assigns.flash, :backup_codes)
+    socket = assign(socket, page_title: "Enable Two-Factor Authentication", sign_in: nil)
 
-    # Redirect if TOTP is already enabled
-    if TOTP.enabled?(account) do
-      {:ok,
-       socket
-       |> put_flash(:info, "Two-factor authentication is already enabled.")
-       |> push_navigate(to: ~p"/settings")}
-    else
-      # Generate setup info
-      {:ok, setup} = TOTP.generate_setup(account.email)
+    cond do
+      codes = TOTP.open_backup_codes(account, sealed) ->
+        {:ok, assign(socket, step: :backup_codes, backup_codes: codes)}
 
-      # Generate backup codes
-      {plaintext_codes, hashed_codes} = TOTP.generate_backup_codes()
+      # Redirect if TOTP is already enabled
+      TOTP.enabled?(account) ->
+        {:ok, already_enabled(socket)}
 
-      {:ok,
-       assign(socket,
-         page_title: "Enable Two-Factor Authentication",
-         step: :setup,
-         setup: setup,
-         backup_codes: plaintext_codes,
-         hashed_codes: hashed_codes,
-         code_form: to_form(%{"code" => ""}, as: :verify),
-         error: nil,
-         show_secret: false
-       )}
+      true ->
+        # Generate setup info
+        {:ok, setup} = TOTP.generate_setup(account.email)
+
+        # Generate backup codes
+        {plaintext_codes, hashed_codes} = TOTP.generate_backup_codes()
+
+        {:ok,
+         assign(socket,
+           step: :setup,
+           setup: setup,
+           backup_codes: plaintext_codes,
+           hashed_codes: hashed_codes,
+           client_ip: ClientIp.from_socket(socket),
+           code_form: to_form(%{"password" => "", "code" => ""}, as: :verify),
+           error: nil,
+           show_secret: false
+         )}
     end
+  end
+
+  defp already_enabled(socket) do
+    socket
+    |> put_flash(:info, "Two-factor authentication is already enabled.")
+    |> push_navigate(to: ~p"/settings")
   end
 
   def render(assigns) do
@@ -69,6 +92,18 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
           <% end %>
         </div>
       </div>
+
+      <%!-- Two-factor authentication is on: this browser signs in again (that ended its session). --%>
+      <.form
+        for={%{}}
+        id="enabled-callback"
+        action={~p"/auth/callback"}
+        method="post"
+        phx-trigger-action={@sign_in != nil}
+        class="hidden"
+      >
+        <input :for={{name, value} <- @sign_in || []} type="hidden" name={name} value={value} />
+      </.form>
     </div>
     """
   end
@@ -113,10 +148,19 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
         <div class="flex-1">
           <h3 class="font-semibold mb-4">Verify Setup</h3>
           <p class="text-sm text-base-content/70 mb-4">
-            Enter the 6-digit code from your authenticator app to verify:
+            Enter your current password and the 6-digit code from your authenticator app:
           </p>
 
           <.form method="post" for={@form} phx-submit="verify_code" class="space-y-4">
+            <.input
+              field={@form[:password]}
+              type="password"
+              label="Current Password"
+              placeholder="Enter your password"
+              required
+              autocomplete="current-password"
+            />
+
             <.input
               field={@form[:code]}
               type="text"
@@ -171,7 +215,7 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
       </div>
 
       <div class="bg-base-200 rounded-lg p-6 mb-6">
-        <div class="grid grid-cols-2 gap-3">
+        <div id="backup-codes" class="grid grid-cols-2 gap-3">
           <%= for code <- @backup_codes do %>
             <code class="bg-base-100 p-2 rounded text-center font-mono select-all">
               {code}
@@ -181,9 +225,16 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
       </div>
 
       <div class="flex gap-3">
-        <button type="button" class="btn btn-outline" phx-click="copy_codes">
+        <button
+          type="button"
+          id="copy-backup-codes"
+          class="btn btn-outline group"
+          phx-hook="CopyButton"
+          data-copy-lines="#backup-codes code"
+        >
           <.icon name="hero-clipboard-document" class="size-4 mr-2" />
-          Copy Codes
+          <span class="group-data-[copied]:hidden">Copy Codes</span>
+          <span data-copy-feedback aria-live="polite"></span>
         </button>
         <button type="button" class="btn btn-outline" phx-click="download_codes">
           <.icon name="hero-arrow-down-tray" class="size-4 mr-2" />
@@ -220,35 +271,26 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
     {:noreply, assign(socket, show_secret: !socket.assigns.show_secret)}
   end
 
-  def handle_event("verify_code", %{"verify" => %{"code" => code}}, socket) do
-    setup = socket.assigns.setup
+  def handle_event("verify_code", %{"verify" => %{"password" => password, "code" => code}}, socket) do
+    account = socket.assigns.current_account
 
-    case TOTP.validate_setup_code(setup.secret, code) do
-      {:ok, step} ->
-        # Enable TOTP on the account (the enrolment code's step can't be replayed)
-        account = socket.assigns.current_account
-        hashed_codes = socket.assigns.hashed_codes
-
-        case TOTP.enable_totp(account, setup.secret, hashed_codes, step) do
-          {:ok, _updated_account} ->
-            {:noreply, assign(socket, step: :backup_codes)}
-
-          {:error, _changeset} ->
-            {:noreply, assign(socket, error: "Failed to enable two-factor authentication. Please try again.")}
+    case RateLimiter.check_account_password(account.id, socket.assigns.client_ip) do
+      :ok ->
+        if Accounts.matching_password(account, password) != :error do
+          RateLimiter.clear_account_password(account.id, socket.assigns.client_ip)
+          enable(account, code, socket)
+        else
+          {:noreply, assign(socket, error: "Invalid password.")}
         end
 
-      {:error, :invalid_code} ->
-        {:noreply, assign(socket, error: "Invalid code. Please try again.")}
+      {:error, :rate_limited} ->
+        Logger.warning(
+          "[PasswordCheck] turning on 2-Step Verification refused, too many attempts: " <>
+            "account #{account.id}, from #{socket.assigns.client_ip}"
+        )
+
+        {:noreply, assign(socket, error: "Too many wrong passwords. Wait 15 minutes, then try again.")}
     end
-  end
-
-  def handle_event("copy_codes", _params, socket) do
-    codes = socket.assigns.backup_codes |> Enum.join("\n")
-
-    {:noreply,
-     socket
-     |> push_event("copy_to_clipboard", %{text: codes})
-     |> put_flash(:info, "Backup codes copied to clipboard")}
   end
 
   def handle_event("download_codes", _params, socket) do
@@ -269,9 +311,40 @@ defmodule BezgelorPortalWeb.TotpSetupLive do
     any remaining old codes).
     """
 
-    {:noreply, push_event(socket, "download_file", %{
-      filename: "bezgelor-backup-codes.txt",
-      content: content
-    })}
+    {:noreply,
+     push_event(socket, "download", %{
+       filename: "bezgelor-backup-codes.txt",
+       content: content,
+       content_type: "text/plain"
+     })}
+  end
+
+  defp enable(account, code, socket) do
+    setup = socket.assigns.setup
+
+    case TOTP.validate_setup_code(setup.secret, code) do
+      {:ok, step} ->
+        # Enable TOTP on the account (the enrolment code's step can't be replayed)
+        case TOTP.enable_totp(account, setup.secret, socket.assigns.hashed_codes, step) do
+          {:ok, updated} ->
+            # Every other open page is disconnected now; this one still has its form to send.
+            Auth.end_other_sessions(updated, transport_pid(socket))
+
+            {:noreply,
+             assign(socket,
+               error: nil,
+               sign_in: [
+                 totp_token: Auth.totp_login_token(updated.id, Auth.session_epoch(updated)),
+                 backup_codes_token: TOTP.seal_backup_codes(updated, socket.assigns.backup_codes)
+               ]
+             )}
+
+          {:error, :already_enabled} ->
+            {:noreply, already_enabled(socket)}
+        end
+
+      {:error, :invalid_code} ->
+        {:noreply, assign(socket, error: "Invalid code. Please try again.")}
+    end
   end
 end

@@ -737,6 +737,66 @@ defmodule BezgelorDb.MarketplaceTest do
     end
   end
 
+  # Client test #141: "sold for 1059", "at 150 each (3000)".
+  describe "amounts in the mail's text" do
+    defp messages(player),
+      do: MarketLedger.mailbox(player.id).mails |> Enum.map(& &1.message) |> Enum.sort()
+
+    test "the auction house names them in coins" do
+      seller = MarketLedger.player(1_000)
+      first = MarketLedger.player(10_000)
+      winner = MarketLedger.player(10_000)
+      {:ok, %{auction: auction}} = post(seller, 500, 0)
+      {:ok, _} = bid(auction, first, 500)
+      {:ok, _} = bid(auction, winner, 1_059)
+      Marketplace.expire_auctions(opts(now: DateTime.add(@now, 8 * 86_400, :second)))
+
+      assert messages(first) == ["You were outbid on 1 x Widget. Your bid of 5s is returned."]
+      assert messages(winner) == ["You won 1 x Widget for 10s 59c."]
+
+      assert messages(seller) == [
+               "Your 1 x Widget sold for 10s 59c. The auction house kept 1s 27c."
+             ]
+    end
+
+    test "a cancelled auction names the bid it returns in coins" do
+      seller = MarketLedger.player(1_000)
+      bidder = MarketLedger.player(5_000_000)
+      {:ok, %{auction: auction}} = post(seller, 500, 0)
+      {:ok, _} = bid(auction, bidder, 2_030_501)
+      {:ok, _} = Marketplace.cancel_auction(auction.id, :any, opts(admin: true))
+
+      assert [message] = messages(bidder)
+      assert message =~ "Your bid of 2p 3g 5s 1c is returned."
+    end
+
+    test "the commodity exchange names them in coins, on both sides" do
+      seller = MarketLedger.player()
+      buyer = MarketLedger.player(100_000)
+      {:ok, _} = sell(seller, 20, 150)
+      {:ok, _} = buy(buyer, 20, 150)
+
+      assert messages(seller) == [
+               "Your sell order sold 20 x Widget at 1s 50c each (30s). The exchange kept 3s 60c."
+             ]
+
+      assert messages(buyer) == ["You bought 20 x Widget for 30s."]
+
+      {:ok, _} = buy(buyer, 20, 150)
+      {:ok, _} = sell(seller, 20, 150)
+      assert "Your buy order bought 20 x Widget at 1s 50c each (30s)." in messages(buyer)
+      assert "You sold 20 x Widget. The exchange kept 3s 60c." in messages(seller)
+
+      {:ok, %{order: order}} = buy(buyer, 1, 150)
+      {:ok, _} = Marketplace.cancel_order(order.id, buyer.id, opts())
+
+      assert Enum.any?(
+               messages(buyer),
+               &(&1 =~ "Your buy order for 1 x Widget at 1s 50c each was cancelled.")
+             )
+    end
+  end
+
   describe "conservation with auctions" do
     test "bids, outbids, buyouts, cancels and endings keep the books balanced" do
       seller = MarketLedger.player(10_000)

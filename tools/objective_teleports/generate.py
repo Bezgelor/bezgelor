@@ -20,6 +20,10 @@ A step is covered when something in the server already moves the player there:
     QuestObjective prerequisite). The step moves nobody; the pad it switches on does, when the player walks onto it
     ("Blinding Light": the Exit Teleporter Panel lights the Exit Teleporter 33884).
 
+  * a unit the step brings (`opens_portal`): a designed spawn shown once this step of the quest is done
+    (`shown_after_step` in `designed_scenery.json`) that a hand-written entry for one place (`from`) names. The step
+    moves nobody; the portal it opens does ("Psychic Rescue in Progress": the Psionic Portal Dynamos).
+
 For a step left uncovered, two rules derive a destination, in order:
 
   * `next_enter_zone` (derived): the step is credited where the player stands (an EnterArea or an
@@ -86,11 +90,13 @@ EXIT_TELEPORTER = re.compile(r'exit teleporter', re.I)
 COMMENT = ("Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, "
            "'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or "
            "by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in "
-           "the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; "
+           "the log; one entry per unit, quest and `from`, and a unit's entry with `quest` null serves a player with none of its quests; "
+            "with `achieved` true only while that quest waits for its hand-in, so that the unit's other use holds before; "
            "`used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `pressed` true for a door used only by the client's own click on it, never by walking into it; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw "
            "(degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the "
-           "destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; "
+           "destination was found; `provenance` is reference, derived or guess. Entries without `generated` are hand-written; "
            "tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). "
+           "`from` limits an exit unit's entry to the unit at that marker, for anyone who can use it; "
            "objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.")
 
 # Steps of quests nobody can take, which stay gaps: the reason stands in the entry's `unknown`.
@@ -399,7 +405,14 @@ def main():
     hand_objectives = {e.get('objective') for e in hand}
     # An exit unit has one entry per quest (BezgelorWorld.ObjectiveTeleports: the Psionic Portal 52961 returns the
     # players of 9063 and 9122 to different places); `quest` None serves anyone.
-    hand_units = {(e['creature'], e.get('quest')) for e in hand if e.get('creature') and e.get('to')}
+    hand_units = {(e['creature'], e.get('quest')) for e in hand
+                  if e.get('creature') and e.get('to') and not e.get('from')}
+    # The units a step of a quest brings that lead somewhere from their place: {(quest, step index): [creature]}.
+    placed = {(e['creature'], e.get('quest')) for e in hand if e.get('from') and e.get('to')}
+    opened = collections.defaultdict(list)
+    for s in scenery:
+        if s.get('shown_after_step') is not None and (s['creature_id'], s['quest_id']) in placed:
+            opened[(s['quest_id'], s['shown_after_step'])].append(s['creature_id'])
     arkship_objectives = {t['objective'] for t in arkship.get('objective_teleports', [])}
 
     def lit_doors(quest_id, o):
@@ -425,6 +438,9 @@ def main():
         if o['type'] == ACTIVATE_ENTITY and ((o['data'], quest_id) in hand_units or (o['data'], None) in hand_units
                                              or moves(o['data'])):
             return {'by': 'own_unit', 'creatures': [o['data']]}
+        index = [x['ID'] for x in quest_objectives(quests[quest_id])].index(o['ID'])
+        if opened.get((quest_id, index)):
+            return {'by': 'opens_portal', 'creatures': opened[(quest_id, index)]}
         lit = lit_doors(quest_id, o)
         if lit:
             return {'by': 'lit_door', 'creatures': lit}
@@ -627,11 +643,12 @@ def main():
     generated += doors
     report += door_report
 
-    # One entry per exit unit and quest: the server keys them so (a second would hide the first).
-    keys = collections.Counter((e['creature'], e.get('quest')) for e in hand + generated if e.get('creature'))
+    # One entry per exit unit, quest and `from`: of two, one would hide the other.
+    keys = collections.Counter((e['creature'], e.get('quest'), json.dumps(e.get('from')))
+                               for e in hand + generated if e.get('creature'))
     twice = sorted(k for k, n in keys.items() if n > 1)
     if twice:
-        sys.exit('more than one entry for the exit unit and quest %s' % twice)
+        sys.exit('more than one entry for the exit unit, quest and place (from) %s' % twice)
 
     out = {
         '_comment': COMMENT,

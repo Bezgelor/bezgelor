@@ -25,6 +25,30 @@ defmodule BezgelorDb.TwoFactorTest do
     assert TwoFactor.remaining_backup_codes(a) == Totp.backup_code_count()
   end
 
+  test "enable ends the website sessions made before it", %{account: a} do
+    assert %DateTime{} = reload(a).web_sessions_revoked_at
+  end
+
+  test "enable leaves 2FA that is on as it is; turned off, it can be set up anew", %{account: a, secret: s} do
+    before = reload(a)
+    other = Totp.new_secret()
+
+    assert TwoFactor.enable(a, other, ["x"]) == {:error, :already_enabled}
+    assert reload(a) == before
+
+    {:ok, _} = TwoFactor.disable(before)
+    refute TwoFactor.secret(reload(a)) == {:ok, s}
+    assert {:ok, _} = TwoFactor.enable(a, other, ["x"])
+    assert TwoFactor.secret(reload(a)) == {:ok, other}
+  end
+
+  test "2FA without a stored secret counts as off, so it can be set up", %{account: a} do
+    a = reload(a) |> Ecto.Changeset.change(totp_secret_encrypted: nil) |> Repo.update!()
+    refute TwoFactor.enabled?(a)
+    assert {:ok, _} = TwoFactor.enable(a, Totp.new_secret(), [])
+    assert TwoFactor.enabled?(reload(a))
+  end
+
   test "a TOTP code is accepted once (replay protection)", %{account: a, secret: s} do
     code = Totp.code(s, @now)
     assert TwoFactor.verify(a, code, now: @now) == {:ok, :totp}

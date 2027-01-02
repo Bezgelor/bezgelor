@@ -1,7 +1,8 @@
 # Gathering tools: how a new gatherer gets the first one (2026-10-12)
 
-Since this note, breaking a node by any damage gathers it with no tool
-(`docs/design/designed-values.md`, "Gathering tools and group harvest"). The tool rule described below applies again, to pressing F on a node only (1.2.2).
+Since this note, breaking a node by any damage gathers it
+(`docs/design/designed-values.md`, "Gathering tools and group harvest"). The tool rule described below applies again to
+pressing F on a node (1.2.2), and its tier to attacking a node as well (#2990): only nodes of tier 1 break without a tool.
 
 `Harvest.Tools` (merged with crafting) requires a matching tool in the Tool slot
 to gather Mining, Survivalist and Relic Hunter nodes. Nothing gave players a
@@ -71,7 +72,7 @@ to the NPC and the learn-time grant become a fallback.
 
 1. As Tester (any level), `!tradeskill learn 13`. The chat/inventory shows a Novice's
    Laser Pickaxe in the bags. Equip it in the Tool slot (Character window).
-2. Right-click an iron node: it is gathered. Without the pickaxe equipped the
+2. Right-click an iron node: the pickaxe's channel mines it until it breaks (#3226), and it is gathered. Without the pickaxe equipped the
    server says "You need a Laser Pickaxe equipped in your tool slot".
 3. `!tradeskill learn 15` (swap with Mining if two are known) gives the chainsaw;
    `!tradeskill learn 18` the relic blaster.

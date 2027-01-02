@@ -157,15 +157,15 @@ EXTRA = {
                                'derived (Spell4 45156-45160 "CC Esper - Telekinetic Storm - Proxy 1-5": 7 s channel, circle r8 on a player) / reference ([AW]: a targeted area attack, avoid it) / guess (cadence)',
                                'A targeted area attack on a player', hazard=hz(7400), jitter=2000)],
     'esper_pet': lambda cid: [ab('Summon Clone', 43870, 9000, 30000, 'self',
-                                'derived (Spell4 43870 "DPS Esper - Summon Clone": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) "Phantasmal Clone", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence)',
+                                'derived (Spell4 43870 "DPS Esper - Summon Clone": 2 s cast, cooldown 30 s; the clone is Creature2 44269 (Dominion) / 44280 (Exile) "Phantasmal Clone", its Blade Dance 43869) / reference ([AW]: she summons a Shadow Decoy that does not last long) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge\'s Engineer bosses)',
                                 'A shadow decoy that fights for her for a short while', jitter=2000,
-                                actions=[{'spawn': 44269 if cid == 25708 else 44280, 'count': 1, 'radius': 4.0, 'tag': 'clones', 'attack': True, 'level': nv(25, 50), 'faction': 170 if cid == 25708 else 171}]),
+                                actions=[{'spawn': 44269 if cid == 25708 else 44280, 'count': 1, 'radius': 4.0, 'tag': 'clones', 'attack': True, 'level': nv(25, 50), 'experience': nv(None, False), 'faction': 170 if cid == 25708 else 171}], at_most=2),
                          ab('Haunt', 45209, 12000, 24000, 'random_player',
                                 'derived (Spell4 45209 "DPS Esper - Haunt - Field Proxy": 7 s channel, circle r8 on a player) / guess (cadence, that she uses it)', 'A haunting field on a player', hazard=hz(7400), jitter=2000)],
     'engineer_bot': lambda cid: [ab('Summon Mech Pet', 31573, 8000, 40000, 'self',
-                                    'derived (Spell4 31573 "Engineer - Summon Mech Pet - Northern Wilds ADV": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) "Maim Bot R4", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence)',
+                                    'derived (Spell4 31573 "Engineer - Summon Mech Pet - Northern Wilds ADV": 1 s cast; the mech is Creature2 25887 (Dominion) / 25890 (Exile) "Maim Bot R4", archived page maimbot-r4-32) / reference ([AW]: he summons bots, their mechanics can be disregarded) / guess (cadence) / guess (never more than two stand at once and a call beyond that does not come: chosen for this server, as for the Siege of Tempest Refuge\'s Engineer bosses)',
                                     'A Maim Bot R4 comes to help (at most two at a time)', jitter=2000,
-                                    actions=[{'spawn': 25887 if cid == 25707 else 25890, 'count': 1, 'radius': 5.0, 'tag': 'bots', 'attack': True, 'level': nv(25, 50), 'faction': 170 if cid == 25707 else 171}])],
+                                    actions=[{'spawn': 25887 if cid == 25707 else 25890, 'count': 1, 'radius': 5.0, 'tag': 'bots', 'attack': True, 'level': nv(25, 50), 'experience': nv(None, False), 'faction': 170 if cid == 25707 else 171}], at_most=2)],
     'engineer_pyro': lambda cid: [ab('Incendiary Grenade', 31405, 6000, 14000, 'random_player',
                                     'derived (Spell4 31405 "Pyromaniac - Incendiary Grenade Base": 1 s cast, circle r5 on a player, a field that burns) / reference ([AW]: a targeted area grenade with a fast cast: avoid it, do not try to interrupt) / guess (cadence; the field lasts 5 s here, the spell says 60)',
                                     'A grenade on a player', hazard=hz(5000), jitter=1500)],
@@ -173,7 +173,7 @@ EXTRA = {
                                   'derived (Spell4 31519 "DPS Spellslinger - Gate - Northern Wilds ADV") / reference ([AW]: Gate teleports him forward and stuns whoever is in front) / guess (cadence)', 'A teleport to a player that stuns', jitter=2000)],
     'stalker_ganker': lambda cid: ([ab('Decoy', None, 10000, 30000, 'self', 'derived (Creature2 %d "%s": the veteran decoy, Quick Slash only) / reference ([AW]: she tends to decoy and stun a lot) / guess (cadence; two decoys)' % (DECOYS[cid], cname(DECOYS[cid])),
                                       'Two decoys that hit for little', difficulty='veteran',
-                                      actions=[{'spawn': DECOYS[cid], 'count': 2, 'radius': 5.0, 'tag': 'decoys', 'attack': True, 'level': 50, 'faction': 170 if cid == 25714 else 171}], jitter=2000)]),
+                                      actions=[{'spawn': DECOYS[cid], 'count': 2, 'radius': 5.0, 'tag': 'decoys', 'attack': True, 'level': 50, 'experience': False, 'faction': 170 if cid == 25714 else 171}], jitter=2000)]),
 }
 
 

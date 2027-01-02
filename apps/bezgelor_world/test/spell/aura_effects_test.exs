@@ -193,6 +193,33 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     assert [{:modify_vital, _, 6, 1}] = Caster.periodic_tick(aura, medic)
   end
 
+  # The client makes a unit's buff from the times of the cast's ServerSpellGo entries for it, and none
+  # when they are all 0 (WildStar64.exe 0x140717990). In these spells the ticking VitalModifier is the
+  # only row that lasts, and each has its own icon text for its holder ("Generating 3 Suit Power every
+  # 1s."): not listed, the buff ticked and was never shown (report #2533, the Stalker's Follow Up).
+  for {spell4, class, row, time, name} <- [
+        {60_868, 5, 147_617, 6_000, "Follow Up"},
+        {60_756, 4, 147_080, 10_000, "Attrition"},
+        {61_167, 7, 148_808, 8_000, "Desperation"}
+      ] do
+    test "#{name} (#{spell4}): the ticking VitalModifier is in the Go with its time, as the aura's" do
+      holder = player(unquote(class))
+      guid = holder.guid
+      actions = run(%{spell4_id: unquote(spell4), target_id: guid, user_initiated: false}, holder)
+
+      assert [{^guid, aura}] = auras(actions)
+      assert %{duration: unquote(time), periodic: %{kind: :vital}} = aura
+
+      assert [go] =
+               for({:to_all, :server_spell_go, bytes} <- actions, do: SpellPacketDecode.go(bytes))
+
+      assert [%{unit_id: ^guid, effects: [entry]}] = go.targets
+      assert entry.spell4_effect_id == unquote(row)
+      assert entry.effect_unique_id == aura.effect_unique_id
+      assert entry.time_remaining == unquote(time)
+    end
+  end
+
   test "Spell Surge toggles: on adds the buff (proxy), on again removes spell group 615" do
     slinger = player(7)
     on = run(%{spell4_id: 47273}, slinger)

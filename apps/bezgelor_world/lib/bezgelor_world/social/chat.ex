@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Social.Chat do
   alias BezgelorDb.ChatChannels
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorProtocol.Packets.World.Chat.ServerPackets, as: P
+  alias BezgelorWorld.LogPlayer
   alias BezgelorWorld.Social
   alias BezgelorWorld.Social.{Config, Presence, Tables}
   alias BezgelorWorld.Social.Chat.Core
@@ -307,18 +308,22 @@ defmodule BezgelorWorld.Social.Chat do
   @impl true
   def handle_cast({:presence, event, record, old}, state) do
     state = load(state)
-    guarded(:presence, fn -> presence(state, event, record, old) end)
+    about(record.character_id, fn -> guarded(:presence, fn -> presence(state, event, record, old) end) end)
     {:noreply, state}
   end
 
   def handle_cast({:join, cid, type, name, password, order}, state) do
     state = load(state)
-    {:noreply, guarded_state(state, :join, fn -> do_join(state, cid, type, name, password, order) end)}
+
+    {:noreply,
+     about(cid, fn ->
+       guarded_state(state, :join, fn -> do_join(state, cid, type, name, password, order) end)
+     end)}
   end
 
   def handle_cast({:request, cid, fun, args}, state) do
     state = load(state)
-    {:noreply, guarded_state(state, fun, fn -> do_request(state, cid, fun, args) end)}
+    {:noreply, about(cid, fn -> guarded_state(state, fun, fn -> do_request(state, cid, fun, args) end) end)}
   end
 
   def handle_cast({:close, chat_id}, state) do
@@ -348,6 +353,10 @@ defmodule BezgelorWorld.Social.Chat do
        end
      end)}
   end
+
+  # This process works for every player: a request's log lines name its player, the next ones don't
+  # (`Social.log_metadata/2` adds the name inside).
+  defp about(cid, fun), do: LogPlayer.during([character_id: cid, character: nil], fun)
 
   defp guarded(what, fun) do
     fun.()

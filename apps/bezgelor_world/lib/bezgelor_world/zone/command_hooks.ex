@@ -429,7 +429,7 @@ defmodule BezgelorWorld.Zone.CommandHooks do
     end)
   end
 
-  # Creatures within the quest view range: `[%{guid, creature_id, name, distance}]`, nearest first.
+  # Creatures within the quest view range: `[%{guid, creature_id, name, position, distance}]`, nearest first.
   defp nearby(state, position, now) do
     state.zone_creatures
     |> Creatures.in_range(position, @quest_view_range, false, now)
@@ -440,6 +440,7 @@ defmodule BezgelorWorld.Zone.CommandHooks do
             guid: e.guid,
             creature_id: e.creature_id,
             name: e.name,
+            position: e.position,
             distance: Stuck.distance(position, e.position)
           }
         ],

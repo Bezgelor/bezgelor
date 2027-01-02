@@ -608,6 +608,15 @@ class Critters(unittest.TestCase):
         others = self.small(19950)
         self.assertEqual(choose.critters(self.rules(others, **self.USE), others, [], set()), [])
 
+    def test_a_restless_one_moves_without_a_model_row(self):
+        units = self.small(31054)
+        rules = self.rules(units, **self.USE)
+        rules.walk.clear()
+        self.assertEqual(sorted(choose.critters(rules, units, [], set()), key=around.key), units)
+        self.assertEqual((rules.kind(units[0]), rules.evidence(units[0])),
+                         ((choose.RESTLESS, choose.FIGURES[choose.RESTLESS]), 'ours'))
+        self.assertIsNone(choose.QUICK.match(choose.RESTLESS))
+
     def test_one_in_a_scene_or_without_a_speed_stands(self):
         for change in (lambda r, u: r.squaring.add(id(u)), lambda r, u: r.ringed.add(id(u)), lambda r, u: r.company.add(id(u)),
                        lambda r, u: r.attending.add(around.key(u)), lambda r, u: r.staged.add(u['creature']),
@@ -969,6 +978,7 @@ class Round(unittest.TestCase):
 
     class Sizes:
         body = width = staticmethod(lambda _u: 0.4)
+        hostile = staticmethod(lambda _u: False)
 
     def around(self, *units, walkers=(), people=()):
         return around.Around(1, list(units), {around.key(u) for u in walkers}, lambda _u: 0.4, lambda u: u['creature'] in people)
@@ -1073,6 +1083,17 @@ class Round(unittest.TestCase):
         row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [800, 0, 0, 0, 0, 400], [[0, 1, []], [0, 2, []]]]
         rows, stands = gen.settle([row], [], others, self.Sizes)
         self.assertEqual((rows, stands), ([row[:7] + [[0, 0, 400], [[0, 1, []]]]], []))
+
+    def test_who_starts_fights_gives_up_the_walks_too_near_to_someone_new(self):
+        # A designed unit players come to, placed 14.5 m away after the walks were made.
+        row = [1, 0.0, 0.0, 0.0, 'race 1', 'race', 8, [0, 0, 400, 0, 0, -400], [[0, 1, []], [0, 2, []]]]
+        for fights, left in ((True, row[:7] + [[0, 0, -400], [[0, 1, []]]]), (False, row)):
+            seen, sizes = [], types.SimpleNamespace(body=lambda _u: 0.4, width=lambda _u: 0.4)
+            sizes.hostile = lambda u: seen.append(u) or fights
+            others = self.around({**self.WALKER, 'faction': 7}, unit(3, 0, 14.5), walkers=[self.WALKER], people=[3])
+            self.assertEqual(gen.settle([row], [], others, sizes), ([left], []))
+            # By the faction it was captured with, as when its walk was made.
+            self.assertEqual(seen, [{'creature': 1, 'faction': 7}])
 
 
 @unittest.skipIf(importlib.util.find_spec('numpy') is None, 'needs numpy, as the geometry does')
@@ -1767,6 +1788,10 @@ class Misread(unittest.TestCase):
                             ('# keyed by quest: 24216', {24216}), ('@doc "The caster of this spell: 46_286"', {46286}),
                             ('@doc """\nEach state of the quest: 24216\n"""\nquest: 24217', {24216})):
             self.assertEqual(choose.creatures_in(text, 'any'), found, text)
+
+    def test_digits_behind_a_decimal_point_are_no_id(self):
+        self.assertEqual(choose.numbers_in('@frame_height -495.32764'), set())
+        self.assertEqual(choose.numbers_in('spawn(32_764, {1344.0, -495.3, 336.0}) # and 46330.'), {32764, 1344, 46330})
 
     def test_a_creature_at_the_end_of_a_sentence_counts(self):
         """The Anti-Air Cannon, in a doc: "one to each state of the quest: 21012". And of the squirg's soldiers those within the ranges."""

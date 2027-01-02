@@ -35,6 +35,8 @@ defmodule BezgelorWorld.Instances.LeaveTest do
     end
 
     assert Leave.refusal(:open) =~ "/c leave"
+    # In the open world the player is told what does work there (GitHub #2961).
+    assert Leave.refusal(:open) =~ "/c stuck"
     assert Enum.join(Leave.help(), " ") =~ "back to where you entered"
   end
 

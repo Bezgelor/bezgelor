@@ -122,10 +122,12 @@
     180.808
    ],
    "destination_yaw": -2.7326,
-   "speed": 16.0,
+   "speed": 30.0,
    "ground": true,
-   "provenance": "derived",
-   "basis": "Spline2 10591, which nothing else uses, starts 2.5 m from the vehicle and ends 38.1 m from the receiver of 5529 (WorldLocation2 18178), 1198 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 1913 runLand 16 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "Spline2 10591, which nothing else uses, starts 2.5 m from the vehicle and ends 38.1 m from the receiver of 5529 (WorldLocation2 18178), 1198 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5) has it under way at once, 40.7 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.9 s; `seat_height` is a guess from the picture."
   },
   {
    "creature_id": 25120,
@@ -146,10 +148,12 @@
     192.183
    ],
    "destination_yaw": 3.0247,
-   "speed": 12.0,
+   "speed": 30.0,
    "ground": true,
-   "provenance": "derived",
-   "basis": "Spline2 10590, which nothing else uses, starts 2.6 m from the vehicle and ends 31.7 m from the receiver of 5716 (WorldLocation2 27987), 922 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 902 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "Spline2 10590, which nothing else uses, starts 2.6 m from the vehicle and ends 31.7 m from the receiver of 5716 (WorldLocation2 27987), 922 m of travel; the rider gets off at its end (rule `spline`). A recording of the retail ride (https://www.youtube.com/watch?v=uueIsInCGe8, 12:32.6 to 13:03.7) has it under way at once, 31.1 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground in 0.8 s; `seat_height` is a guess from the picture."
   },
   {
    "creature_id": 26359,
@@ -552,6 +556,59 @@
    "basis": "The observation platform of quest 8790 (objective 15758). Boarded by a yes to the question (Spell4 44622) of the panel 45651 at the step's marker. Spline2 13797, which nothing else uses, starts 13.8 m from it and is 2686 m long; its rider drops 2.1 m to the client's floor under its end. Two recordings of the retail ride (https://www.youtube.com/watch?v=bt0WaOUo8I8&t=182, 3:04 to 6:08; https://www.youtube.com/watch?v=Zx1CipDk2UY) have it made there, under way at once, 182 s on the way (15 u/s) and gone as it stops."
   },
   {
+   "creature_id": 36693,
+   "world_id": 22,
+   "at": [
+    -1124.975,
+    -739.411,
+    -3566.684
+   ],
+   "boarded_from": 34958,
+   "also_from": [
+    30844
+   ],
+   "also_quest_id": 6635,
+   "also_objective_id": 10395,
+   "spline_ids": [
+    10535
+   ],
+   "destination": [
+    -1016.096,
+    -641.852,
+    -3426.368
+   ],
+   "destination_yaw": 0.0158,
+   "speed": -1.0,
+   "ground": false,
+   "descent_speed": 10.0,
+   "provenance": "derived",
+   "basis": "The Ikthian Transport Controls (34958, \"Ikthian Disc Controller - Ellevar Tract 3.2\") below the Diluvian Depths send off the \"Ikthian Crawler Disc - Q6635 Taxi Lower\". Spline2 10535, which nothing else uses, starts 3.6 m from them, is 288 m long and ends 8.3 m over the ground; played by its nodes' own times, 11.3 s. The speed of the descent is a guess."
+  },
+  {
+   "creature_id": 36696,
+   "world_id": 22,
+   "at": [
+    -966.927,
+    -641.202,
+    -3436.564
+   ],
+   "boarded_from": 34958,
+   "spline_ids": [
+    10536
+   ],
+   "destination": [
+    -1104.602,
+    -735.832,
+    -3556.909
+   ],
+   "destination_yaw": -0.6621,
+   "speed": -1.0,
+   "ground": false,
+   "descent_speed": 10.0,
+   "provenance": "derived",
+   "basis": "The Ikthian Transport Controls (34958, \"Ikthian Disc Controller - Ellevar Tract 3.2\") at the cave of the Diluvian Depths send off the \"Ikthian Crawler Disc - Q6635 Taxi Upper\". Spline2 10536, which nothing else uses, starts 5.3 m from them, is 256 m long and ends 1.9 m over the ground; played by its nodes' own times, 12.1 s. The speed of the descent is a guess."
+  },
+  {
    "creature_id": 51506,
    "world_id": 51,
    "quest_id": 5669,
@@ -600,6 +657,31 @@
    "ground": true,
    "provenance": "derived",
    "basis": "Boarded by using 25221, its twin (same name, model and display), whose spawn it takes. Spline2 7009, which nothing else uses, starts 0.3 m from the vehicle and ends 12.1 m from the receiver of 5669 (WorldLocation2 17774), 969 m of travel; the rider gets off at its end (rule `spline`). At its model's speed Creature2ModelInfo 5072 runLand 12 u/s (on the ground: its nodes stand a median of 0.0 m above the terrain)."
+  },
+  {
+   "creature_id": 54751,
+   "world_id": 51,
+   "at": [
+    4707.472,
+    -938.624,
+    -711.769
+   ],
+   "boarded_from": 20136,
+   "spline_ids": [
+    5457
+   ],
+   "destination": [
+    5396.295,
+    -851.473,
+    -1284.307
+   ],
+   "destination_yaw": -2.9722,
+   "speed": 30.0,
+   "ground": true,
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "No quest's: a yes to the question (Spell4 61176, text 524555) of 20136, its twin (same name, model and display), whose spawn it takes. Spline2 5457, which nothing else uses, starts 7.2 m from the twin and ends 8.6 m from unit 20314 in WorldZone 1092, which the question names, 1271 m of travel; the rider gets off at its end (rule `spline`). No recording shows this ride. It is ridden as the recorded one of the vehicle with the same model and display, Krag's Hoverbike 25119 (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once, 40.8 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is a guess from that picture."
   },
   {
    "creature_id": 56215,
@@ -801,6 +883,31 @@
    "passenger_spell4_id": 69791,
    "provenance": "derived",
    "basis": "No spawn: its description names quest 7414. Spline2 20031, which nothing else uses, starts 9.9 m from the step's marker (WorldLocation2 28774), 22.6 m under it, and ends 5.2 m from the receiver of 7414 (WorldLocation2 28766), 1239 m of travel in 25.6 s by its nodes' own times. Its rider has Spell4 69791, which has the same tags."
+  },
+  {
+   "creature_id": 60248,
+   "world_id": 51,
+   "at": [
+    1260.073,
+    -947.997,
+    -2344.82
+   ],
+   "boarded_from": 60247,
+   "spline_ids": [
+    20065
+   ],
+   "destination": [
+    1656.393,
+    -908.533,
+    -1845.348
+   ],
+   "destination_yaw": -0.9218,
+   "speed": 30.0,
+   "ground": true,
+   "from_start": true,
+   "seat_height": 2.0,
+   "provenance": "guess",
+   "basis": "No quest's: a yes to the question (Spell4 70672, text 573453) of 60247, its twin (same name, model and display), whose spawn it takes. Spline2 20065, which nothing else uses, starts 5.2 m from the twin and ends 5.3 m from unit 26306 in WorldZone 1577, which the question names, 806 m of travel; the rider gets off at its end (rule `spline`). No recording shows this ride. It is ridden as the recorded one of the vehicle with the same model and display, Krag's Hoverbike 25119 (https://www.youtube.com/watch?v=AKXGAvAma9o, 22:28.7 to 23:09.5): under way at once, 40.8 s on the road (30 u/s) and gone as it stops, its rider dropping to the ground; `seat_height` is a guess from that picture."
   },
   {
    "creature_id": 69653,
@@ -1303,6 +1410,28 @@
    "ground": false,
    "provenance": "guess",
    "basis": "Spline2 22897, which nothing else uses, starts 4.4 m from the vehicle and ends 87.8 m from a marker of objective 21457 (WorldLocation2 53088, which counts within 75 m), 1367 m of travel; the rider is let off at its numbered node 1, 21.4 m over the ground (rule `spline`). At its model's speed Creature2ModelInfo 1913 runAir 12 u/s (in the air: its nodes stand a median of 38.4 m above the terrain). That the rider is let off at that numbered node is a guess from the spline's end in the air; a recording of the ride would settle it."
+  },
+  {
+   "creature_id": 37464,
+   "world_id": 51,
+   "quest_id": 5489,
+   "objective_id": 8132,
+   "at": [
+    1465.5,
+    -997.28,
+    -200.5
+   ],
+   "spline_ids": [
+    11288
+   ],
+   "destination": [
+    1488.266,
+    -995.873,
+    -204.506
+   ],
+   "destination_yaw": 0.6747,
+   "provenance": "derived",
+   "basis": "Spline2 11288, which nothing else uses, starts 1.0 m from the vehicle and ends 10.9 m from a marker of objective 8132 (WorldLocation2 29674), 1733 m of travel; the rider gets off at its end, 6.8 m down on the terrain (rule `spline`)."
   }
  ]
 }

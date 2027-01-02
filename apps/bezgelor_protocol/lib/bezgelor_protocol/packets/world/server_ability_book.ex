@@ -8,7 +8,7 @@ defmodule BezgelorProtocol.Packets.World.ServerAbilityBook do
   ```
 
   Class abilities (spell type 5), taught teleports, mounts and vanity pets get one entry per action
-  set spec; others one entry (`BezgelorProtocol.AbilityPackets.ability_book/4`).
+  set spec; others one entry (`BezgelorProtocol.AbilityPackets.ability_book/5`).
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

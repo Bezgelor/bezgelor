@@ -94,7 +94,13 @@ defmodule BezgelorPortalWeb.DiscordLinkTest do
     end
   end
 
-  defp login_as(account), do: build_conn() |> init_test_session(%{current_account_id: account.id})
+  defp login_as(account),
+    do:
+      build_conn()
+      |> init_test_session(%{
+        current_account_id: account.id,
+        session_epoch: BezgelorPortal.Auth.session_epoch(account)
+      })
 
   defp reload(account), do: Repo.get!(Account, account.id)
 

@@ -429,7 +429,7 @@ defmodule BezgelorWorld.Marketplace do
       max_durability: Map.get(stored, :max_durability) || 100,
       bound: Map.get(stored, :bound) || false,
       charges: Map.get(stored, :charges),
-      random_seed: Map.get(stored, :random_seed),
+      random_seed: Bags.kept_number(item),
       enchant_id: Map.get(stored, :enchant_id),
       gem_ids: Map.get(stored, :gem_ids) || [],
       circuit: Map.get(stored, :circuit),

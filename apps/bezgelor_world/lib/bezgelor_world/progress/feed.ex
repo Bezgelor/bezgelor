@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Progress.Feed do
   | `path.level_up` | `{:path_level, path, level}` | actor |
   | `path.changed` | `{:path_changed, path}` | actor |
   | `currency.changed`, gains from loot, quests, group kills and script rewards (public events, challenges) | `{:currency, currency_type, amount}` | actor |
+  | `currency.changed` of an account currency, a gain | `{:account_currency, account_currency_type, collected in all}` | the character the account plays |
   | `item.acquired` from loot | `{:loot, item_id, count, quality}` | actor |
   | `item.acquired`, any source | `{:item_acquired, item_id}` | actor |
   | `taxi.flight` | `{:taxi_node, origin}`, `{:taxi_node, destination}` | actor |
@@ -42,6 +43,7 @@ defmodule BezgelorWorld.Progress.Feed do
 
   alias Bezgelor.Events.Taxonomy
   alias BezgelorWorld.Progress
+  alias BezgelorWorld.Progress.AccountCurrency
 
   @handler "bezgelor-progress-feed"
 
@@ -67,7 +69,10 @@ defmodule BezgelorWorld.Progress.Feed do
     :ok
   end
 
-  @doc "The tracker messages a stream event becomes, as `[{character_id, event}]` (pure)."
+  @doc """
+  The tracker messages a stream event becomes, as `[{character_id, event}]`. Pure, save a gain of an account currency:
+  what the account has collected in all is read from the ledger, which the event's sender has just written.
+  """
   @spec translate(atom(), map()) :: [{integer(), tuple()}]
   def translate(:combat_kill, %{creature_id: creature_id} = m) do
     for cid <- Enum.uniq([m[:character_id] | List.wrap(m[:participant_character_ids])]), is_integer(cid),
@@ -94,6 +99,15 @@ defmodule BezgelorWorld.Progress.Feed do
   def translate(:currency_changed, %{character_id: cid, amount: a, source: source} = m)
       when is_integer(a) and a > 0 and source in @earned_sources,
       do: [{cid, {:currency, m[:currency_type] || m[:currency_id], a}}]
+
+  def translate(:currency_changed, %{
+        account: true,
+        account_id: account,
+        currency_id: currency,
+        amount: amount
+      })
+      when is_integer(amount) and amount > 0,
+      do: AccountCurrency.gained(account, currency)
 
   def translate(:item_acquired, %{character_id: cid, item_id: item} = m) when is_integer(cid) do
     loot = if m[:source] == :loot, do: [{cid, {:loot, item, m[:amount], m[:quality]}}], else: []

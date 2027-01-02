@@ -83,6 +83,24 @@ QUEST_UNITS = {
 }
 REGION = 2500.0            # how far from an event we look for a creature kind the tables name but do not place in its area
 
+# Kill objectives whose units the tables name, but not by an id the rules below can follow: {objective: (the unit, the
+# creature it comes with, how many stand at each of those, how far from it, why)}. The word rule took the camp on the
+# hill above the refuge (110 m and more from the event; the client describes it "Upper Tempest") and the drills
+# themselves, props nobody can attack, for the units of 52, so the event could not end.
+UNITS_AT = {
+    52: (19286, 37395, 2, 3.0,
+         'Creature2 19286 (Groundswell Surgeshot), described "Dynamic Event Creature -Groundswell Fodder", the words of '
+         'the objective text, in one TargetGroup (1921) with the captain of objective 53, and recorded in the event by '
+         'Jabbithole under its name'),
+}
+
+# Events that spawn enemies in a place where players talk and trade: every unit they spawn stands at least
+# SERVICE_DISTANCE from each quest giver, vendor, flight master and bind point there (`Ctx.services`, `clear_place`), and
+# is not `aggro`, which would set it on the nearest player of the zone as it appears, however far. It notices whoever
+# comes near by itself, as every creature does (12 m, `Zone.CreatureCombat`).
+CLEAR_OF_SERVICES = {43}
+SERVICE_DISTANCE = 20.0
+
 ZONE_ORDER = [z[0] for z in fm.ZONES]
 
 # The `enhancement` issue of each zone's events that wait for a script (made with --issues), and the client test.
@@ -90,6 +108,19 @@ ZONE_ISSUES = {'Algoroc': 367, 'Arcterra': 368, 'Auroria': 369, 'Celestion': 370
                'Galeras': 373, 'Grimvault': 374, 'Illium': 375, 'Malgrave': 376, 'Star-Comm Basin': 377, 'Thayd': 378,
                'Whitevale': 379, 'outside the zone tree': 380}
 CLIENT_TEST_ISSUE = 381
+
+# Script objectives that are a chain of two units: one is picked up and used on the other. {objective: the unit that is
+# picked up, the unit it is used on (its use counts, every time), the WorldLocation2 rows each stands at, how long after
+# it was taken the first comes back, why}. The spell of the first puts an aura on the player, the first is offered only
+# without it, the second only with it, and the spell of the second takes it off (Creature2 `prerequisiteIdActivateSpell00`,
+# Spell4 40054, 40055, 40056 for 681).
+CARRIED = {
+    681: {'pick_up': 31859, 'pick_up_at': [29879, 29880, 29881, 31509, 29882, 29883, 29884], 'back_ms': 30_000,
+          'use_on': 36971, 'use_on_at': [24053, 24055, 24054],
+          'why': 'the client describes the aura of Creature2 31859 (Primal Water Core) with "You are carrying a Primal '
+                 'Water Core, use it to boost the Dominion Artillery!", and Creature2 36971 (Dominion Artillery) is the '
+                 'unit that takes it'},
+}
 
 
 def dist(a, b):
@@ -140,6 +171,7 @@ class Ctx:
         ref = os.path.join(g.DATA, 'public_event_units_reference.json')
         self.event_units = ({int(k): v['creatures'] for k, v in json.load(open(ref))['events'].items()}
                             if os.path.exists(ref) else {})
+        self.service_ids = self._service_ids()
         self.quests_by_event = self._quests_by_event()
         self.run_before = self._run_before()
 
@@ -151,6 +183,19 @@ class Ctx:
                 if ob and ob['type'] == 25 and q['ID'] not in [x['ID'] for x in out[ob['data']]]:
                     out[ob['data']].append(q)
         return out
+
+    def _service_ids(self):
+        """The creatures a player talks to or trades with: quests given or received, a flight, a bind point, a stock."""
+        ids = {v['creature_id'] for v in g.jload('vendor_stock.json')['vendor_stock']}
+        for part in range(1, 5):
+            for c in next(v for v in g.jload('creatures_part%d.json' % part).values() if isinstance(v, list)):
+                if c.get('taxiNodeId') or c.get('bindPointId') or any(
+                        c.get('%s%02d' % (k, i)) for k in ('questIdGiven', 'questIdReceive') for i in range(25)):
+                    ids.add(c['ID'])
+        return ids
+
+    def services(self, world, pos, radius):
+        return [p for cid, p in self.near(world, pos, radius) if cid in self.service_ids]
 
     def _run_before(self):
         """Event ids the server ran before this tool: the hand-written file only."""
@@ -361,6 +406,26 @@ def in_area(ctx, world, cid, pos, radius):
     return [p for p in ctx.spawn_by_cid[world].get(cid, ()) if dist(p, pos) <= radius * 2]
 
 
+def clear_place(services, pos, spec):
+    """`spec` where every unit of it is SERVICE_DISTANCE and more from the places `services`: at its own place, else at
+    the nearest one round it (steps of 1 m, 16 directions; of those as near, the one with the most room)."""
+    ox, oy, oz = spec.get('offset') or (0.0, 0.0, 0.0)
+    n, ring = spec['count'], spec['radius']
+    for step in range(0, 60):
+        best = None
+        for turn in range(16 if step else 1):
+            x = r1(ox + step * math.cos(turn * math.pi / 8))
+            z = r1(oz + step * math.sin(turn * math.pi / 8))
+            units = [(pos[0] + x + ring * math.cos(2 * math.pi * i / n), pos[2] + z + ring * math.sin(2 * math.pi * i / n))
+                     for i in range(n)]
+            room = min((math.hypot(u[0] - p[0], u[1] - p[2]) for u in units for p in services), default=SERVICE_DISTANCE)
+            if room >= SERVICE_DISTANCE and (best is None or room > best[0]):
+                best = (room, x, z)
+        if best:
+            return dict(spec, offset=[best[1], r1(oy), best[2]]) if step else spec
+    raise SystemExit('no place %d m from every quest giver and vendor for %r' % (SERVICE_DISTANCE, spec))
+
+
 def named_elsewhere(ctx, ev, o):
     """Creature ids the texts of the event's other objectives name (a Creature2 reference or a creature's name)."""
     ids = set()
@@ -521,7 +586,7 @@ def plan_event(ctx, ev):
     # (the failure branch of a chain, "The event has failed, but will restart momentarily", is not a step towards success)
     required = [o for o in objs if o['category'] == 'main' and not o['not_required'] and not FAILURE_TEXT.search(o['text'] or '')]
     relevant = {o['id'] for o in required} | {o['id'] for o in objs if o['initial']}
-    plans, spawns, units, credit, enter, counts = {}, {}, [], {}, [], {}
+    plans, spawns, units, credit, enter, counts, each_use = {}, {}, [], {}, [], {}, []
     spawned_for = {}
     blockers = []
     pos, radius = (anchor[0], anchor[1]) if anchor else (None, DEFAULT_RADIUS)
@@ -533,8 +598,10 @@ def plan_event(ctx, ev):
         return s
 
     def offset_of(wid):
+        # (a step's units stand at its WorldLocation2 also where that lies outside the event's area: The Iceblood
+        # Coven, 858, starts at its first boss and ends 569 units away)
         p = wl_pos(ctx, wid) if wid else None
-        if p and pos and dist(p, pos) <= radius:
+        if p and pos:
             return (p[0] - pos[0], p[1] - pos[1], p[2] - pos[2])
         return None
 
@@ -555,6 +622,15 @@ def plan_event(ctx, ev):
                 # KillEventObjectiveUnit and its like, which counts only the unit spawned for it: the Ward of the
                 # Maker, 701, has a womb on each of its four markers)
                 txt += ', shares the %d Creature2 %d units of objective %d' % (min(extra, MAX_SPAWN), cid, spawned_for[key])
+            elif not have and aggro and len(ids) == need > 1:
+                # (as many named kinds as the step wants: one of each, Zura and Dura of the Iceblood Coven)
+                # on the places of the ring that `need` of one kind would have
+                x, y, z = offset_of(o['wl']) or (0.0, 0.0, 0.0)
+                for i, c in enumerate(ids):
+                    a = 2 * math.pi * i / need
+                    place = (x + SPAWN_RING * math.cos(a), y, z + SPAWN_RING * math.sin(a))
+                    spawns.setdefault(o['id'], []).append(spec(c, 1, offset=place, aggro=aggro))
+                txt += ', the event spawns one of each (Creature2 %s)' % ', '.join('%d, %s' % (c, ctx.cname(c)) for c in ids)
             else:
                 spawned_for.setdefault(key, o['id'])
                 spawns.setdefault(o['id'], []).append(spec(cid, extra, offset=offset_of(o['wl']), aggro=aggro))
@@ -577,6 +653,12 @@ def plan_event(ctx, ev):
                 if t in ACT_GROUP | TALK_GROUP:
                     need = min(need, 12)
                 status = ('ok', supply(o, ms, 'target group %d' % o['oid'], need, t in KILL_GROUP))
+        elif o['id'] in UNITS_AT and pos:
+            cid, host, each, ring, why = UNITS_AT[o['id']]
+            places = [p for c, p in ctx.near(ev.world, pos, radius) if c == host]
+            spawns[o['id']] = [spec(cid, each, ring=ring, offset=(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2])) for p in places]
+            status = ('ok', '%s; the event spawns %d at each of the %d captured Creature2 %d (%s)' % (
+                why, each, len(places), host, ctx.cname(host)))
         elif t in EVENT_UNITS or t == 12:
             ids, why = resolve_creatures(ctx, ev, o, pos, radius, use_group=(t != 12))
             if ids and pos:
@@ -603,6 +685,27 @@ def plan_event(ctx, ev):
                 status = ('ok', supply(o, [cid], 'depot %d' % o['oid'], 1, False))
             else:
                 status = ('mechanic:depot', 'InteractDepot names no depot creature')
+        elif o['id'] in CARRIED and pos:
+            carried = CARRIED[o['id']]
+            places = []
+            for wid in carried['use_on_at']:
+                w = ctx.wls[wid]
+                gun = spec(carried['use_on'], 1, aggro=False, offset=[w['position%d' % i] - pos[i] for i in range(3)])
+                gun['yaw'] = round(2 * math.atan2(w['facing1'], w['facing3']), 3)
+                gun['invulnerable'] = True  # (it is hostile to one side, and none would come back for the event)
+                places.append(gun)
+            for wid in carried['pick_up_at']:
+                w = ctx.wls[wid]
+                core = spec(carried['pick_up'], 1, aggro=False, offset=[w['position%d' % i] - pos[i] for i in range(3)])
+                core['respawn_ms'] = carried['back_ms']
+                places.append(core)
+            spawns[o['id']] = places
+            credit[o['id']] = {'activate': [carried['use_on']]}
+            each_use.append(o['id'])
+            status = ('ok', 'script objective credited by every use of Creature2 %d: %s; the event spawns it at '
+                            'WorldLocation2 %s and Creature2 %d at %s' % (
+                                carried['use_on'], carried['why'], ', '.join(map(str, carried['use_on_at'])),
+                                carried['pick_up'], ', '.join(map(str, carried['pick_up_at']))))
         elif t in SCRIPT:
             want = 'activate' if verb in ACT_VERBS - KILL_VERBS else None
             ids, why = resolve_creatures(ctx, ev, o, pos, radius, want=want, group_first=True) if pos and (o['oid'] or verb in KILL_VERBS | ACT_VERBS | TALK_VERBS) else ([], '')
@@ -641,7 +744,12 @@ def plan_event(ctx, ev):
         if o in required and status[0] != 'ok':
             blockers.append((status[0], 'objective %d (%s): %s' % (o['id'], o['tname'], status[1])))
 
+    if ev.id in CLEAR_OF_SERVICES:
+        services = ctx.services(ev.world, pos, radius + SERVICE_DISTANCE)
+        spawns = {oid: [dict(clear_place(services, pos, s), aggro=False) for s in specs] for oid, specs in spawns.items()}
+
     ev.plans, ev.spawns, ev.units, ev.credit, ev.enter, ev.required, ev.counts = plans, spawns, units, credit, enter, required, counts
+    ev.each_use = each_use
 
     if not required:
         ev.klass, ev.reason = 'script', 'no objective that must succeed'
@@ -695,6 +803,8 @@ def build_definition(ctx, ev):
         d['objective_spawns'] = dict(sorted(spawns.items()))
     if ev.credit:
         d['credit'] = {str(k): v for k, v in sorted(ev.credit.items())}
+    if ev.each_use:
+        d['each_use'] = sorted(ev.each_use)
     if ev.enter:
         d['enter'] = sorted(ev.enter)
     if ev.counts:
@@ -726,7 +836,9 @@ def build_definition(ctx, ev):
         parts.append('Creature2 %d: %s' % (cid, why))
     guesses = ['zone entry start' if ev.zone_start else 'proximity start', 'area radius']
     if ev.spawns:
-        guesses.append('where and how many of the spawned units')
+        guesses.append('where and how many of the spawned units%s' % (
+            ' (each %d m and more from every quest giver, vendor, flight master and bind point)' % SERVICE_DISTANCE
+            if ev.id in CLEAR_OF_SERVICES else ''))
     if ev.credit or ev.enter:
         guesses.append('what progresses the script objectives (read from the text\'s verb)')
     if 'sequence' in d:

@@ -135,17 +135,62 @@ defmodule BezgelorWorld.Group.CoreTest do
            )
   end
 
-  test "a new group rolls only for green and up: grey and white are free for all (bez-uooz)" do
+  test "a new group rolls only for green and up: grey and white go in turn (bez-uooz, #1167)" do
     s = group_of_two()
     group = s.groups[Core.group_of(s, @a)]
     settings = Map.take(group, [:loot_rule, :loot_rule_threshold, :loot_threshold])
-    assert settings == %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3}
+    assert settings == %{loot_rule: 1, loot_rule_threshold: 2, loot_threshold: 3}
 
     # ItemQuality: 1 Inferior (grey), 2 Average (white), 3 Good (green), 4 Excellent, 5 Superb.
-    assert BezgelorWorld.Loot.Rules.rule_for(1, settings) == :ffa
-    assert BezgelorWorld.Loot.Rules.rule_for(2, settings) == :ffa
+    assert BezgelorWorld.Loot.Rules.rule_for(1, settings) == :round_robin
+    assert BezgelorWorld.Loot.Rules.rule_for(2, settings) == :round_robin
     assert BezgelorWorld.Loot.Rules.rule_for(3, settings) == :need_before_greed
     assert BezgelorWorld.Loot.Rules.rule_for(5, settings) == :need_before_greed
+  end
+
+  test "every way to a group starts with the same loot rules, and the client is told them (#1167)" do
+    rules = fn packet ->
+      Map.take(packet.group, [:loot_rule, :loot_rule_threshold, :loot_threshold, :harvest_rule])
+    end
+
+    default = %{loot_rule: 1, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1}
+
+    # An invite, and its acceptance.
+    {s, out} = Core.invite(world(), @a, "Bob", 0)
+    group_id = Core.group_of(s, @a)
+    assert [join] = sent(out, @a, ServerGroupJoin)
+    assert rules.(join) == default
+    {s, out} = Core.invite_response(s, @b, group_id, true)
+    assert [join] = sent(out, @b, ServerGroupJoin)
+    assert rules.(join) == default
+
+    # A relog, and a conversion to a raid, which keeps the group's rules.
+    {s, _} = Core.player_offline(s, @b)
+    {s, out} = Core.player_online(s, @b, info("Bob", connection: spawn(fn -> :ok end)))
+    assert [join] = sent(out, @b, ServerGroupJoin)
+    assert rules.(join) == default
+
+    {s, _} =
+      Core.set_flags(s, @a, group_id, Bitwise.bor(s.groups[group_id].flags, Core.flag(:raid)))
+
+    assert Bitwise.band(s.groups[group_id].flags, Core.flag(:raid)) != 0
+    assert s.groups[group_id].loot_rule == 1
+
+    # A request to join a player who has no group.
+    {_s, out} = Core.request_join(world(), @a, "Bob", 0)
+    assert [join] = sent(out, @a, ServerGroupJoin)
+    assert rules.(join) == default
+
+    # The group finder.
+    {_s, _group_id, out} = Core.form_group(world(), [@a, @b, @c], @a)
+
+    for cid <- [@a, @b, @c] do
+      assert [join] = sent(out, cid, ServerGroupJoin)
+      assert rules.(join) == default
+    end
+
+    assert %{loot_rule: 1, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1} =
+             %BezgelorProtocol.Packets.World.ServerGroupLootRulesChange{}
   end
 
   test "the leader's loot rules replace the defaults and reach the members; others are refused" do
@@ -168,6 +213,26 @@ defmodule BezgelorWorld.Group.CoreTest do
 
     {s2, _} = Core.set_loot_rules(s, @b, group_id, %{rules | loot_rule: 0})
     assert s2.groups[group_id].loot_rule == 2
+  end
+
+  test "a chosen Free For All stays: one leaves, one joins, a relog, a raid (#1167)" do
+    s = group_of_two()
+    group_id = Core.group_of(s, @a)
+    chosen = %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 1}
+    {s, _} = Core.set_loot_rules(s, @a, group_id, chosen)
+
+    {s, _} = Core.invite(s, @a, "Cara", 0)
+    {s, out} = Core.invite_response(s, @c, group_id, true)
+    assert [%ServerGroupJoin{group: %{loot_rule: 0}}] = sent(out, @c, ServerGroupJoin)
+
+    {s, _} = Core.leave(s, @b, group_id, false)
+    {s, _} = Core.player_offline(s, @c)
+    {s, out} = Core.player_online(s, @c, info("Cara", connection: spawn(fn -> :ok end)))
+    assert [%ServerGroupJoin{group: %{loot_rule: 0}}] = sent(out, @c, ServerGroupJoin)
+
+    flags = Bitwise.bor(s.groups[group_id].flags, Core.flag(:raid))
+    {s, _} = Core.set_flags(s, @a, group_id, flags)
+    assert Map.take(s.groups[group_id], Map.keys(chosen)) == chosen
   end
 
   test "declining tells the inviter and disbands the one-member group" do
@@ -630,6 +695,12 @@ defmodule BezgelorWorld.Group.CoreTest do
 
     assert sent(out, @a, BezgelorProtocol.Packets.World.Chat.ServerChat) == []
     assert {_, []} = Core.party_chat(world(), @a, "Alice", 1005, "alone")
+
+    quest = %{type: 5, start: 0, stop: 3, model: {:quest_id, 77}}
+    {_s, out} = Core.party_chat(s, @a, "Alice", 1005, "[Q]", [quest])
+
+    assert [%{text: "[Q]", formats: [^quest]}] =
+             sent(out, @b, BezgelorProtocol.Packets.World.Chat.ServerChat)
   end
 
   describe "zone map pings" do

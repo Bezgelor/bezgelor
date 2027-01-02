@@ -138,8 +138,9 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
         do: assert(Challenge.ability_aimed?(running(id), spell, unit), "#{id} at #{inspect(unit)}")
   end
 
-  # Quests have the other two of the five (26731 `fire_brigade_test.exs`, 34573 `watchers_warning_test.exs`).
-  for id <- [501, 709, 1046] do
+  # (34573, the horn, needs a sleeper or a Dazeroot in reach: `watchers_warning_test.exs`. 26731 is an ability of the
+  # quest "Fire Brigade" 4757 as well, which this player does not have.)
+  for id <- [154, 501, 709, 1046] do
     @id id
 
     test "a press of #{id}'s ability without a unit is cast, as before" do
@@ -204,6 +205,41 @@ defmodule BezgelorWorld.Challenges.AbilityUnitsTest do
 
       fire(zone, guid, turret, 9)
       assert eventually(fn -> count(zone, guid) == 1 end, 6_000), "the turret did not count"
+    end
+  end
+
+  # Two abilities that a quest's step has as well (5825 and 5026), for a player who does not have the quest.
+  for {id, area, unit} <- [{545, 1315, 25_997}, {701, 240, 20_444}] do
+    @id id
+    @area area
+    @unit unit
+
+    test "#{id}'s ability needs no quest: a press at its own unit #{unit} is cast, one at nothing is refused" do
+      zone = start_zone(scripts: [{:map, :all, __MODULE__.One, @unit}])
+
+      guid =
+        enter(zone, connection(),
+          id: 79_000 + System.unique_integer([:positive]),
+          position: {3.5, 0.0, 0.0},
+          health: 1_000_000,
+          character: [level: 50, faction_id: 167, world_zone_id: @area]
+        )
+
+      _ = Instance.info(zone)
+      assert activity(zone, {:challenge, guid, :unlock, @id, 1}) == :ok
+      assert activity(zone, {:challenge, guid, :activate, @id, 1}) == :ok
+      spell = Challenge.ability_spell(@id)
+      unit = placed(zone, @unit)
+      collect_packets(300)
+
+      fire(zone, guid, 0, 6, spell)
+      assert {6, spell, @prerequisites} in cast_results(collect_packets_for(500))
+      assert count(zone, guid, @id) == 0
+
+      fire(zone, guid, unit, 7, spell)
+      packets = collect_packets_for(4_000)
+      assert for({7, ^spell, result} <- cast_results(packets), result != 0, do: result) == []
+      assert count(zone, guid, @id) == 1
     end
   end
 

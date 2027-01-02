@@ -12,7 +12,7 @@ SWAT 0 of 5, Assassinate 0 of 4, Demolition 0 of 2, Rescue 0 of 1). Dominion: 20
 | 4 Assassinate | a kill of the target creature adds one (`PlayerPaths.creature_killed`) | never used the beacon, so `Missions.awaits_beacon?` counted nothing | bot: beacon step; session test 669 |
 | 5 Demolition | an activation of a target unit sets a checklist bit per distinct unit | no beacon; used-unit bookkeeping broken (below) | bot; session test 665 |
 | 6 Rescue | as Demolition | no beacon; the bot pressed the nearest unit again and again (a `MapSet` handed to a function that reads a map, so no unit was ever "used"): one bit of six | bot; session test 664 |
-| 7 SWAT | a kill of any creature of the target group adds one | no beacon; then 4 to 10 kills do not fit 300 s | bot: beacon + Soldier slice extension; session test 667 |
+| 7 SWAT | a kill of any creature of the target group adds one; in 2424 a target its tool takes hold of does (`PlayerPaths.tool_landed`), and a kill does not | no beacon; then 4 to 10 kills do not fit 300 s | bot: beacon + Soldier slice extension; session test 667 |
 
 Every Assassinate, Demolition, Rescue and SWAT mission has a beacon (`Creature2.pathMissionIdSoldier`, spawned in the
 episode's world for all 24 such missions of the two lanes). The client's "F - Activate Beacon" starts the mission; the server

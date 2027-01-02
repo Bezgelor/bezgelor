@@ -175,4 +175,14 @@ defmodule BezgelorWorld.Spell.GrapplePullTest do
 
     assert moves(timed, tree.guid) == []
   end
+
+  # A Destructible (entity type 2), the wreck that lies on a soldier of "Edge of Twilight" (8051), is a fixed object, too.
+  test "Grapple does not move a wreck there to be destroyed (#3883)" do
+    unit = player()
+    wreck = creature(ahead(5.0), %{entity_type: 2, creature_id: 49_047, faction: 988})
+
+    timed = run(%{spell4_base_id: @grapple, target_id: wreck.guid}, unit, [wreck])
+
+    assert moves(timed, wreck.guid) == []
+  end
 end

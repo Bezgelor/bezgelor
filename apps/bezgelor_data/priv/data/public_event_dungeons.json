@@ -34,11 +34,13 @@
       "idle_reset_ms": 3600000,
       "provenance": "guess",
       "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: offsets from the place where the caravan stopped on the road (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Cure four infected caravan members (objective 36) in 100 s or lose two.",
-      "credit": {
+      "abilities": {
         "36": {
-          "interact": [
+          "spell4_id": 35834,
+          "creatures": [
             19388
-          ]
+          ],
+          "once_per_unit": true
         }
       },
       "counts": {
@@ -94,6 +96,9 @@
         "41": {
           "interact": [
             53934
+          ],
+          "activate": [
+            53934
           ]
         },
         "46": {
@@ -129,6 +134,9 @@
         "2285": {
           "interact": [
             53934
+          ],
+          "activate": [
+            53934
           ]
         }
       },
@@ -160,6 +168,9 @@
         "42": {
           "interact": [
             19650
+          ],
+          "activate": [
+            19650
           ]
         },
         "213": {
@@ -175,7 +186,8 @@
             19646,
             19647,
             19648,
-            19649
+            19649,
+            19650
           ]
         }
       },
@@ -296,7 +308,6 @@
         },
         "47": {
           "activate": [
-            33798,
             19863,
             19864
           ]
@@ -312,7 +323,7 @@
         }
       },
       "counts": {
-        "47": 8,
+        "47": 6,
         "858": 16
       }
     },
@@ -3262,6 +3273,11 @@
         614,
         615
       ],
+      "early_kills": [
+        480,
+        483,
+        486
+      ],
       "counts": {
         "3204": 1,
         "655": 1,
@@ -3396,7 +3412,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of war-of-the-wilds.json and docs/research/2026-10-13-war-of-the-wilds.md. Order: the objectives in id order, which is the story's: meet the professor, kill the rootbrutes, build the first totem, observe, kill the Moodies, follow, retake the control point, kill the warrior, meet the commander, the 41 s briefing. the client's own addon UI/AdventureNorthernWilds (AdventureNorthernWilds.lua)",
+      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of war-of-the-wilds.json and docs/research/2026-10-13-war-of-the-wilds.md. Order: the texts' (guess): meet the professor, kill the rootbrutes, build the first totem, follow the professor outside, observe the Skeech there, kill the Moodies, retake the control point, kill the warrior, meet the commander, the 41 s briefing. The first three steps have no WorldLocation2, only a direction arrow (QuestDirection 701 / 702, derived): `locations` marks the arrow's places too. The circle of the step outside is 12 m, not 4 (guess). the client's own addon UI/AdventureNorthernWilds (AdventureNorthernWilds.lua)",
       "credit": {
         "508": {
           "interact": [
@@ -3442,7 +3458,15 @@
       },
       "enter": [
         513
-      ]
+      ],
+      "radii": {
+        "513": 12.0
+      },
+      "locations": {
+        "508": 20262,
+        "509": 20275,
+        "510": 20275
+      }
     },
     {
       "id": 171,
@@ -3454,7 +3478,7 @@
       "cooldown_ms": 0,
       "idle_reset_ms": 3600000,
       "provenance": "guess",
-      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of war-of-the-wilds.json and docs/research/2026-10-13-war-of-the-wilds.md. Order: the objectives in id order, which is the story's: meet the professor, kill the rootbrutes, build the first totem, observe, kill the Moodies, follow, retake the control point, kill the warrior, meet the commander, the 41 s briefing. the client's own addon UI/AdventureNorthernWilds (AdventureNorthernWilds.lua)",
+      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of war-of-the-wilds.json and docs/research/2026-10-13-war-of-the-wilds.md. Order: the texts' (guess): meet the professor, kill the rootbrutes, build the first totem, follow the professor outside, observe the Skeech there, kill the Moodies, retake the control point, kill the warrior, meet the commander, the 41 s briefing. The first three steps have no WorldLocation2, only a direction arrow (QuestDirection 701 / 702, derived): `locations` marks the arrow's places too. The circle of the step outside is 12 m, not 4 (guess). the client's own addon UI/AdventureNorthernWilds (AdventureNorthernWilds.lua)",
       "credit": {
         "542": {
           "interact": [
@@ -3500,7 +3524,15 @@
       },
       "enter": [
         547
-      ]
+      ],
+      "radii": {
+        "547": 12.0
+      },
+      "locations": {
+        "542": 20262,
+        "543": 20275,
+        "544": 20275
+      }
     },
     {
       "id": 173,
@@ -3749,12 +3781,14 @@
       "idle_reset_ms": 3600000,
       "provenance": "guess",
       "basis": "Objectives, counts and failure times: PublicEventObjective rows (derived). Creatures: Creature2 rows named for the setpiece of the trail (derived: \"<name> - Malgrave Adventure - Settler 1\" and so on) and the archived Jabbithole pages (reference). Order of the steps: the objective texts and https://wildstaronline-archive.fandom.com/wiki/Malgrave_Trail (reference). Places: offsets from the place where the caravan stopped on the road (guess). The order and the creatures that credit each objective are designed: see the adventure block of malgrave-trail.json and docs/research/2026-10-13-malgrave-trail.md. Put out the fires and burning caravan members with the Fire Extinguisher (objective 950) in 75 s or lose a member and 10 food.",
-      "credit": {
+      "abilities": {
         "950": {
-          "activate": [
+          "spell4_id": 39073,
+          "creatures": [
             35786,
             20149
-          ]
+          ],
+          "once_per_unit": true
         }
       },
       "counts": {
@@ -5255,8 +5289,9 @@
           189
         ]
       ],
+      "no_pay": true,
       "provenance": "guess",
-      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The group starts in the drop ship (Creature2 17722, parked at the first node of Spline2 4643, 100 m above the barn) where Dawson stands, as the Jabbithole sightings and a retail video (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0) show (reference); it jumps out to the barn for 189."
+      "basis": "designed. Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s TimedWin: \"Listen to the briefing\"), 189 (meet Vesna Taranoft at WL13091; flag 0x10 completes the event) are in this order by their flags (2113 initial, 189 completes) (derived). The group starts in the drop ship (Creature2 17722, parked at the first node of Spline2 4643, 100 m above the barn) where Dawson stands, as the Jabbithole sightings and a retail video (https://www.youtube.com/watch?v=yzNJAjNUurc&t=0) show (reference); it jumps out to the barn for 189. It pays nothing itself (no_pay, designed): it is a talk and a briefing with no fight, before the adventure (419) begins."
     },
     {
       "id": 419,
@@ -6216,8 +6251,17 @@
       "may_fail": [
         5243,
         5244,
-        5245
+        5245,
+        4360,
+        4361,
+        4629
       ],
+      "abilities": {
+        "4358": {
+          "spell4_id": 76094,
+          "creatures": []
+        }
+      },
       "points": {
         "5243": 1000,
         "5244": 1000,
@@ -6246,7 +6290,7 @@
         4715
       ],
       "provenance": "guess",
-      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of bay-of-betrayal.json and docs/research/2026-10-13-bay-of-betrayal.md. The adventure's own event: \"Survive the Trials\" (4358) with the three trials (4713 / 4714 / 4715), the race against the rival teams (4629 \"Quickly Engage Your Competition\", 45 s; 4360 and 4361 \"Kill Your Competition\"; 4638 \"Stop your Competitors\", 240 s), Calidor (4652 confront, 4689 the 38 s meeting, 4359 the kill), the rookie challenge (5188, not built) and three unnamed initial Script objectives 5243-5245 (derived: flags 0x2000205, no text) taken for the bronze, silver and gold medal (guess, as the other adventures' carriers): bronze holds for completion, silver unless the group wiped or no rival team could be killed, gold unless the group wiped or a rival team moved on unengaged; each worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed)"
+      "basis": "Objectives, counts, failure times, flags and texts: PublicEventObjective rows (derived). Creatures and places: ours where the tables give none (guess); the way the map script drives the events is designed: see the adventure block of bay-of-betrayal.json and docs/research/2026-10-13-bay-of-betrayal.md. The adventure's own event: \"Survive the Trials\" (4358) with the three trials (4713 / 4714 / 4715), the race against the rival teams (4629 \"Quickly Engage Your Competition\", 45 s; 4360 and 4361 \"Kill Your Competition\"; 4638 \"Stop your Competitors\", 240 s), Calidor (4652 confront, 4689 the 38 s meeting, 4359 the kill), the rookie challenge (5188, not built) and three unnamed initial Script objectives 5243-5245 (derived: flags 0x2000205, no text) taken for the bronze, silver and gold medal (guess, as the other adventures' carriers): bronze holds for completion, silver unless the group wiped or no rival team could be killed, gold unless the group wiped or a rival team moved on unengaged; each worth 1000 points against the thresholds 1000 / 2000 / 3000 (designed). Technopathy (Spell4 76094) stands on the tracker beside 4358 for the whole run (`abilities`; it credits nothing itself). A team that is not engaged in its 45 s (4629) or not killed (4360, 4361) is missed and does not lose the run (`may_fail`): the client offers the teleporter only once none of 4360, 4361 and 4638 is active, so they end without a kill too (derived, prerequisite 36881)"
     },
     {
       "id": 674,
@@ -6439,6 +6483,10 @@
         4612,
         4557,
         4619
+      ],
+      "early_kills": [
+        4556,
+        4620
       ],
       "no_complete": [
         4621

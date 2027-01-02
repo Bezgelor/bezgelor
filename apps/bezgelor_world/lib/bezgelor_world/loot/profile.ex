@@ -4,7 +4,9 @@ defmodule BezgelorWorld.Loot.Profile do
   `BezgelorData.Loot`), level, Creature2Difficulty (rank and group size, the
   credits weight `clusterContributionValueDifficulty`), the rank tier
   (`BezgelorWorld.Loot.Config`) and whether the first attacker tags it. `place` is
-  where it is killed (`BezgelorWorld.Loot.Place`), which caps its gear's item level.
+  where it is killed (`BezgelorWorld.Loot.Place`), which caps its gear's item level. `dungeon` is the
+  world of the dungeon whose own items it gives each player in place of world gear
+  (`BezgelorData.DungeonLoot`), nil for every other creature.
 
   ## Difficulty rows
 
@@ -42,7 +44,8 @@ defmodule BezgelorWorld.Loot.Profile do
             family: nil,
             body: nil,
             hard_tag: false,
-            place: :world
+            place: :world,
+            dungeon: nil
 
   @type t :: %__MODULE__{}
 

@@ -10,12 +10,16 @@ defmodule BezgelorWorld.Quest.EarnestRequestTest do
 
   alias BezgelorDb.{Repo, WornCache}
   alias BezgelorDb.Schema.InventoryItem
-  alias BezgelorWorld.{Escorts, Imbuements}
+  alias BezgelorProtocol.Handler.PackedWorldHandler
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorWorld.{ClientGate, Escorts, Imbuements}
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.Instance
 
-  # Doom-A-Tron 999, an implant.
+  # Doom-A-Tron 999, an implant, and the slot it is worn in; the bag slot it is put in.
   @item 40_358
+  @worn {0, 10}
+  @bagged {1, 3}
 
   @quest 9306
   @walk 17_791
@@ -39,17 +43,30 @@ defmodule BezgelorWorld.Quest.EarnestRequestTest do
       )
 
     # (after the zone: its start gives the test a database connection of its own)
-    character = create_character!(create_account("urn").id, %{level: 15, world_id: 22, world_zone_id: 857})
+    {id, item} = carrier()
+    {:ok, route} = Escorts.route(@walk)
+    {:ok, id: id, item: item, zone: zone, route: route}
+  end
+
+  # A character who wears the item.
+  defp carrier do
+    character =
+      create_character!(create_account("urn").id, %{level: 15, world_id: 22, world_zone_id: 857})
+
     id = character.id
+    {_equipped, slot} = @worn
 
     item =
-      Repo.insert!(%InventoryItem{character_id: id, item_id: @item, container_type: :equipped, slot: 16})
+      Repo.insert!(%InventoryItem{
+        character_id: id,
+        item_id: @item,
+        container_type: :equipped,
+        slot: slot
+      })
 
     WornCache.invalidate(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-
-    {:ok, route} = Escorts.route(@walk)
-    {:ok, id: id, item: item, zone: zone, route: route}
+    {id, item}
   end
 
   test "the urn and the ghost stand where the walk begins, and it ends at the graveyard", %{zone: zone, route: route} do
@@ -72,14 +89,7 @@ defmodule BezgelorWorld.Quest.EarnestRequestTest do
 
   test "with the urn in hand the ghost walks to the graveyard, and there the imbuement is done", ctx do
     %{id: id, item: item, zone: zone} = ctx
-    Application.put_env(:bezgelor_world, :escort_wait_range, 10_000.0)
-    Application.put_env(:bezgelor_world, :escort_fail_range, 10_000.0)
-
-    on_exit(fn ->
-      Application.delete_env(:bezgelor_world, :escort_wait_range)
-      Application.delete_env(:bezgelor_world, :escort_fail_range)
-    end)
-
+    follow_from_afar()
     accept(id, [1, 0])
     guid = enter_near(zone, id)
     before = properties(zone, guid)
@@ -102,6 +112,15 @@ defmodule BezgelorWorld.Quest.EarnestRequestTest do
     sent = for {:server_entity_properties_update, data} <- collect_packets_for(300), do: sent_value(data, guid, property)
     assert Enum.any?(sent, &(&1 != nil and &1 > Map.get(before, property, 0.0))), inspect(sent)
     assert eventually(fn -> creatures_of(zone, @guide, @urn_at, 400.0) == [] end, 3_000)
+  end
+
+  # Reports 4479 and 4535 (#4089): the urn did nothing when it was used.
+  test "a press of the urn picks it up", %{id: id, zone: zone} do
+    accept(id, [0, 0])
+    guid = enter_near(zone, id)
+    [urn] = creatures_of(zone, @urn, @urn_at, 1.0)
+    Instance.activate_unit(zone, guid, urn.entity.guid, :cast, 1)
+    assert eventually(fn -> hd(quest(id).objectives) >= 1 end, 5_000)
   end
 
   test "before the urn is picked up she calls the player once and does not walk", %{id: id, zone: zone} do
@@ -137,6 +156,137 @@ defmodule BezgelorWorld.Quest.EarnestRequestTest do
     assert_action(zone, {:say, _, {:text_id, 538_350}}, 4_000)
     assert eventually(fn -> creatures_of(zone, @guide, @urn_at, 400.0) == [] end, 3_000)
   end
+
+  # Reports 4479 and 4535: the quest at 0/1, the urn there to be used, its cast run to the end, and nothing counted. That is
+  # what a player saw whose item was in the bags.
+  test "with the item in the bags there is no quest and no urn, and with it on again both are back",
+       ctx do
+    %{id: id, zone: zone} = ctx
+    accept(id, [0, 0])
+    guid = enter_near(zone, id)
+    [urn] = creatures_of(zone, @urn, @urn_at, 1.0)
+    ClientGate.assert_offered(zone, guid, urn)
+
+    collect_packets_for(300)
+    move_item(ctx, @worn, @bagged)
+
+    assert eventually(fn -> log(zone, guid).quests == %{} end, 3_000),
+           "the quest stays in the log without its item"
+
+    assert told_states(300) == [0]
+    assert {:closed, _} = ClientGate.offer(zone, guid, urn)
+
+    move_item(ctx, @bagged, @worn)
+
+    assert eventually(fn -> log(zone, guid).quests != %{} end, 3_000)
+    assert %{state: 1, objectives: [0, 0]} = log(zone, guid).quests[@quest]
+
+    assert told_states(300) == [1]
+    ClientGate.assert_offered(zone, guid, urn)
+
+    press(zone, guid, urn)
+    assert eventually(fn -> quest(id).objectives == [1, 0] end, 5_000)
+    assert eventually(fn -> creatures_of(zone, @guide, @urn_at, 400.0) != [] end, 3_000)
+  end
+
+  test "with the item off on the way the ghost goes, and with it on again she sets out once more",
+       ctx do
+    %{id: id, item: item, zone: zone} = ctx
+    accept(id, [1, 0])
+    guid = enter_near(zone, id)
+    assert eventually(fn -> creatures_of(zone, @guide, @urn_at, 400.0) != [] end, 3_000)
+
+    move_item(ctx, @worn, @bagged)
+
+    assert eventually(fn -> creatures_of(zone, @guide, @urn_at, 400.0) == [] end, 3_000),
+           "the ghost walks on for a player without the item"
+
+    assert log(zone, guid).quests == %{}
+
+    follow_from_afar()
+    move_item(ctx, @bagged, @worn)
+    assert eventually(fn -> quest(id).state == QuestLog.state(:completed) end, 15_000)
+    assert Repo.get!(InventoryItem, item.id).imbuement_progress == 1
+  end
+
+  test "two players take the urn at once: each has it, a ghost and the imbuement",
+       %{zone: zone} = ctx do
+    follow_from_afar()
+    {other, other_item} = carrier()
+    [urn] = creatures_of(zone, @urn, @urn_at, 1.0)
+    players = for id <- [ctx.id, other], do: {id, enter_near(zone, id)}
+    # (the item gives the quest: nothing was saved for them)
+    for {id, _guid} <- players do
+      assert eventually(fn -> quest(id) != nil end, 3_000)
+      assert %{state: 1, objectives: [0, 0]} = quest(id)
+    end
+
+    for {_id, guid} <- players, do: press(zone, guid, urn)
+
+    for {id, guid} <- players do
+      assert_action(zone, {:advance_objective, ^guid, @walk, 1}, 20_000)
+      assert eventually(fn -> quest(id).state == QuestLog.state(:completed) end, 3_000)
+    end
+
+    for item <- [ctx.item, other_item],
+        do: assert(Repo.get!(InventoryItem, item.id).imbuement_progress == 1)
+  end
+
+  # The player need not keep up with her.
+  defp follow_from_afar do
+    for key <- [:escort_wait_range, :escort_fail_range] do
+      Application.put_env(:bezgelor_world, key, 10_000.0)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, key) end)
+    end
+  end
+
+  # F at the urn, as the client sends it: ClientActivateUnitCast (cast id 32 bits, unit 32).
+  defp press(zone, guid, unit) do
+    body =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.write_uint32(unit.entity.guid)
+
+    client_sends(0x0097, body, session(zone, guid))
+  end
+
+  # The item dragged from one place to another: ClientItemMove (two of location 9 bits, index 32).
+  defp move_item(%{id: id, zone: zone}, from, to) do
+    body =
+      for {location, index} <- [from, to], reduce: PacketWriter.new() do
+        w -> w |> PacketWriter.write_bits(location, 9) |> PacketWriter.write_uint32(index)
+      end
+
+    session = Map.put(session(zone, player_guid(id)), :character_id, id)
+
+    assert {:reply_multi_world_encrypted, [{:server_item_move, _}], _} =
+             client_sends(0x0182, body, session)
+  end
+
+  defp session({world_id, instance_id}, guid),
+    do: %{world_id: world_id, instance_id: instance_id, entity_guid: guid}
+
+  # In the client's ClientPackedWorld, through the connection's handler.
+  defp client_sends(opcode, body, session) do
+    inner =
+      <<opcode::little-16, body |> PacketWriter.flush_bits() |> PacketWriter.to_binary()::binary>>
+
+    packed = <<0, byte_size(inner) + 4::little-32, inner::binary>>
+    PackedWorldHandler.handle(packed, %{connection_type: :world, session_data: session})
+  end
+
+  # The states of the quest that the ServerQuestStateChange packets of the next `ms` name (quest 15 bits, state 32).
+  defp told_states(ms) do
+    for {:server_quest_state_change, data} <- collect_packets_for(ms),
+        {:ok, @quest, reader} <- [PacketReader.read_bits(PacketReader.new(data), 15)] do
+      {:ok, state, _reader} = PacketReader.read_uint32(reader)
+      state
+    end
+  end
+
+  defp log({world, instance}, guid),
+    do:
+      :sys.get_state(GenServer.whereis(Instance.via_tuple(world, instance))).player_info[guid].quests
 
   # The value of `property` in the player's ServerEntityPropertiesUpdate, or nil.
   defp sent_value(<<guid::little-32, _count, entries::binary>>, guid, property) do

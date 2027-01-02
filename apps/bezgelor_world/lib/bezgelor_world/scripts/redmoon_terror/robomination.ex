@@ -5,12 +5,13 @@ defmodule BezgelorWorld.Scripts.RedmoonTerror.Robomination do
 
     * **The fight above the compactors** is the JSON's (reference, RaidCore `Robomination.lua`): the Crush that
       follows a player (7.5 s, then 17.5 s), the Incineration Laser (18.5 s, then 42.5 s), the Noxious Belch
-      (15.6 s, then 31.75 s) and the Cannon and Flailing Arms every 45 s. Killing a Cannon Arm while a
+      (15.6 s, then 31.75 s) and the Cannon and Flailing Arms every 45 s, new ones only
+      when both of the last are down (`at_most`, designed). Killing a Cannon Arm while a
       Flailing Arm lives loses "Defeat the Robomination without killing any Cannon Arm while a Flailing Arm
       is alive" (5349); that is the map script's, which hears every death.
     * **The maze** (reference: at 75 and 50 %, "Robomination sinks down into the trash"; a Scanning Eye 66021
       appears and the raid runs a maze among the compactors, whose rows and columns crush): the boss can't be
-      hurt while it lasts. Our maze is designed from those facts: a Scanning Eye (tuned to 4,140,000 health) stands at the edge of the compactor grid (WorldLocation2 51435-51442, 73 m apart) and the
+      hurt while it lasts. Our maze is designed from those facts: a Scanning Eye (9,200,000 health) stands at the edge of the compactor grid (WorldLocation2 51435-51442, 73 m apart) and the
       compactors crush the position of a random player every 4 s (Crush, Spell4 75120, from a Trash Compactor
       unit 73310); the maze ends when the Eye is dead, or after 60 s, and the Robomination comes up again.
       The maze's real geometry (Spell4 84169-84285, rows and columns of 160 x 8 squares) is not built.

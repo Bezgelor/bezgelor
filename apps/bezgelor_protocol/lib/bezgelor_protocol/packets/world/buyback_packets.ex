@@ -4,34 +4,47 @@ defmodule BezgelorProtocol.Packets.World.BuybackItem do
   back):
 
   ```
-  UniqueId u32, ItemId 18, Quantity u32, Unk3 u64, Unk4 u32, Unk5 u64, Unk6 u64,
-  Unk7 18, Unk8 20 bytes, Unk9 32 bytes, CurrencyAmount[2] u64,
-  CurrencyTypeId[2] 4 bits, UnkE u32
+  UniqueId u32, ItemId 18, Quantity u32, CircuitData u64, GlyphData u32,
+  ThresholdData u64, Unk6 u64, PowerCoreItem2Id 18, Microchip u32[5],
+  Glyph u32[8], CurrencyAmount[2] u64, CurrencyTypeId[2] 4 bits, UnkE u32
   ```
+
+  The item fields are NexusForever's Unk3, 4, 5, 7, 8 and 9: the client's
+  handler (WildStar64 `0x1403b8a60`) stores them as an item's circuit, slots,
+  threshold data, core, multipliers and runes, and counts the runes up to the
+  last one that is not 0. They are the fields `NetworkItem.state_fields/1` gives.
 
   A buyback item is `%{unique_id, item_id, quantity, currencies}` where
   `currencies` is up to two `{currency_type_id, amount}` (the price paid when
-  sold, charged again on buyback).
+  sold, charged again on buyback), and `stored`, when it has one, is the state
+  of the item that was sold.
   """
 
   alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.Packets.World.NetworkItem
 
   @spec write(PacketWriter.t(), map()) :: PacketWriter.t()
   def write(writer, item) do
     currencies = Enum.take(item.currencies ++ [{0, 0}, {0, 0}], 2)
+
+    state =
+      %{circuit: nil, runes: nil}
+      |> Map.merge(Map.get(item, :stored) || %{})
+      |> Map.put(:item_id, item.item_id)
+      |> NetworkItem.state_fields()
 
     writer =
       writer
       |> PacketWriter.write_uint32(item.unique_id)
       |> PacketWriter.write_bits(item.item_id, 18)
       |> PacketWriter.write_uint32(item.quantity)
+      |> PacketWriter.write_uint64(Map.get(state, :random_circuit_data, 0))
+      |> PacketWriter.write_uint32(Map.get(state, :random_glyph_data, 0))
       |> PacketWriter.write_uint64(0)
-      |> PacketWriter.write_uint32(0)
       |> PacketWriter.write_uint64(0)
-      |> PacketWriter.write_uint64(0)
-      |> PacketWriter.write_bits(0, 18)
-      |> PacketWriter.write_bytes(<<0::160>>)
-      |> PacketWriter.write_bytes(<<0::256>>)
+      |> PacketWriter.write_bits(Map.get(state, :core_item_id, 0), 18)
+      |> write_words(Map.get(state, :microchips, []), 5)
+      |> write_words(Map.get(state, :glyphs, []), 8)
 
     writer =
       Enum.reduce(currencies, writer, fn {_type, amount}, w ->
@@ -44,6 +57,12 @@ defmodule BezgelorProtocol.Packets.World.BuybackItem do
       end)
 
     PacketWriter.write_uint32(writer, 0)
+  end
+
+  defp write_words(writer, words, count) do
+    (words ++ List.duplicate(0, count))
+    |> Enum.take(count)
+    |> Enum.reduce(writer, &PacketWriter.write_uint32(&2, &1))
   end
 end
 

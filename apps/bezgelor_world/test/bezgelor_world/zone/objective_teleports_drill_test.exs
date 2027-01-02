@@ -12,6 +12,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     * A pad is walked onto from beside it; an EnterArea step is walked into.
     * A step a cutscene does (`@scenes`) is played from where it begins: the scene is shown, and the client
       reports its end at once, as when a player skips it.
+    * A step that opens a portal ("Psychic Rescue in Progress") moves nobody itself: the portal is out of the
+      player's view before it and in view after it, and the player goes through the portal, which does the next step.
     * The move must come (`{:teleport_to, location}` to the connection, or `{:use_portal, unit}` for a
       walk-in instance portal), land where the data says, on the ground where the terrain is known, and
       the step must be credited.
@@ -26,6 +28,10 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   running server. A cutscene's steps are not written: that tool plays no cutscene.
   """
   use BezgelorWorld.ScriptCase, async: false
+
+  import BezgelorDb.DataCase, only: [account_with_character: 1]
+
+  alias Ecto.Adapters.SQL.Sandbox
 
   alias BezgelorData.Store
   alias BezgelorWorld.{Instances, ObjectiveTeleports, Teleporters}
@@ -95,6 +101,7 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
 
   # ---- the drill --------------------------------------------------------------------------------
 
+  @tag :database
   test "every teleporter step with a mover moves a player who plays it as a client must", %{
     table: table
   } do
@@ -115,15 +122,50 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     assert failures == [], Enum.join(failures, "\n")
   end
 
+  # The Arkship Heist is the third step of the Genesis Key. On entry the zone sets its quest
+  # aside without the worn key, so the Enigma Chamber and Secret Ops Center pads stay dim.
+  @keys %{9501 => 42_222, 9502 => 42_223}
+
+  defp character_id(quest, faction) when is_map_key(@keys, quest) do
+    race = if faction == 167, do: 1, else: 5
+    {_account, %{id: id}} = account_with_character(%{race: race, faction_id: faction, level: 50})
+
+    BezgelorDb.Repo.insert!(%BezgelorDb.Schema.InventoryItem{
+      character_id: id,
+      item_id: Map.fetch!(@keys, quest),
+      container_type: :equipped,
+      slot: 9,
+      imbuement_progress: 2
+    })
+
+    BezgelorDb.WornCache.invalidate(id)
+    on_exit(fn -> BezgelorDb.WornCache.invalidate(id) end)
+    id
+  end
+
+  defp character_id(_, _), do: 70_000 + System.unique_integer([:positive])
+
+  # Each step has its own character and zones. Give them a shared transaction just
+  # for that step, so the drill does not hold one connection for the entire file.
   defp drill(c) do
+    owner = Sandbox.start_owner!(BezgelorDb.Repo, shared: true)
+
+    try do
+      drill_step(c)
+    after
+      Sandbox.stop_owner(owner)
+    end
+  end
+
+  defp drill_step(c) do
     with {:ok, info} <- Info.get(c.quest),
          index when is_integer(index) <- Enum.find_index(info.objectives, &(&1.id == c.objective)) do
       objective = Enum.at(info.objectives, index)
-      id = 70_000 + System.unique_integer([:positive])
-
       # The character is of the quest's faction: a Dominion quest (questPlayerFactionEnum 1) is played by a
       # Dominion character (faction 166); the Exile default (167) is hostile to the Dominion guards of the Annex.
-      Process.put(:drill_faction, quest_faction(info))
+      faction = quest_faction(info)
+      Process.put(:drill_faction, faction)
+      id = character_id(c.quest, faction)
       MemoryStore.reset(id)
 
       progress =
@@ -208,6 +250,9 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   defp run(%{kind: :lit_door, claim: %{"creatures" => cids}} = c, o, index, id),
     do: first_ok(cids, c, o, index, id, &light_and_walk(&1, o, id, c, index))
 
+  defp run(%{kind: :opens_portal, claim: %{"creatures" => cids}} = c, o, index, id),
+    do: first_ok(cids, c, o, index, id, &open_and_use(&1, o, id, c, index))
+
   defp run(c, _o, _index, _id), do: {:error, "no drill for #{inspect(c.kind)}"}
 
   defp first_ok(candidates, c, o, index, id, try_one) do
@@ -284,7 +329,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
       start_zone(
         world_id: world,
         instance_id: 800_000 + System.unique_integer([:positive]),
-        scripts: scripts
+        scripts: scripts,
+        shared_database: true
       )
 
     _ = Instance.info(zone)
@@ -316,14 +362,14 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   # The player enters with a connection; what the client is shown is what the connection's view sync
   # would create (`BezgelorProtocol.CreatureView.enter_world/3`: the creatures within 200 m the zone does
   # not keep from this player), registered for the connection as it would be.
-  defp enter_at(zone, id, position) do
+  defp enter_at(zone, id, position, level \\ 15) do
     conn = connection()
 
     guid =
       enter(zone, conn,
         id: id,
         position: position,
-        character: [level: 15, faction_id: Process.get(:drill_faction, 167)],
+        character: [level: level, faction_id: Process.get(:drill_faction, 167)],
         health: 100_000
       )
 
@@ -500,6 +546,90 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
     end
   end
 
+  # A step that opens a portal (`"shown_after_step"` of designed_scenery.json): before the step the portal is not in the
+  # player's view; using the step's unit credits the step and moves nobody; then the portal is in view, and used from
+  # beside it takes the player where the entry for its place says (`ObjectiveTeleports.placed/4`), which credits that
+  # entry's step.
+  defp open_and_use(portal, o, id, c, index) do
+    with :ok <- clickable(o.data),
+         :ok <- clickable(portal),
+         {:ok, world, portal_at} <- opened_by(c, index, portal),
+         {:ok, entry} <- entry_at(portal, world, portal_at),
+         [{^world, near_at} | _] <- unit_spots(o.data, o),
+         zone = zone_for(world),
+         {:ok, unit, unit_at} <- live_unit(zone, o.data, near_at),
+         {:ok, opened, opened_at} <- live_unit(zone, portal, portal_at),
+         {:ok, stand} <- standing_spot(c, world, unit_at, o.data),
+         :ok <- in_reach(o.data, stand, unit_at),
+         {:ok, beside} <- standing_spot(world, opened_at, portal),
+         :ok <- in_reach(portal, beside, opened_at) do
+      {guid, shown_ids, conn} = enter_at(zone, id, stand)
+
+      with :ok <- shown(shown_ids, o.data),
+           {:before, true} <- {:before, hidden?(zone, guid, opened)},
+           _ = press(zone, guid, unit),
+           {:step, true} <- {:step, eventually(fn -> credited(id, c, index) == :ok end, 8_000)},
+           {:moved, false} <- {:moved, moved?(conn)},
+           {:after, true} <-
+             {:after, eventually(fn -> not hidden?(zone, guid, opened) end, 3_000)},
+           :ok <- walk(zone, guid, conn, [stand, beside]),
+           {:moved, false} <- {:moved, moved?(conn)},
+           _ = press(zone, guid, opened),
+           :ok <- expect_move(id, c, index, entry.to) do
+        credited(id, %{c | objective: entry.objective}, objective_index(c.quest, entry.objective))
+      else
+        {:before, false} ->
+          {:error, "the portal #{portal} was in view before the step that opens it"}
+
+        {:step, _} ->
+          {:error, "using Creature2 #{o.data} did not credit the step"}
+
+        {:moved, true} ->
+          {:error, "the player was moved before using the portal #{portal}"}
+
+        {:after, _} ->
+          {:error, "the portal #{portal} did not come into view after the step"}
+
+        error ->
+          error
+      end
+    else
+      [] ->
+        {:error, "no spawn of Creature2 #{o.data}"}
+
+      [{world, _} | _] ->
+        {:error, "Creature2 #{o.data} stands in world #{world}, not in the portal's"}
+
+      error ->
+        error
+    end
+  end
+
+  # Where the portal `portal` stands that step `index` of the case's quest opens.
+  defp opened_by(c, index, portal) do
+    spots =
+      for {world, spawns} <- BezgelorWorld.DesignedSpawns.all(),
+          %{creature_id: ^portal, shown_after: {quest, ^index}, position: [x, y, z]} <- spawns,
+          quest == c.quest,
+          do: {:ok, world, {x / 1, y / 1, z / 1}}
+
+    List.first(spots) || {:error, "the step opens no unit of Creature2 #{portal}"}
+  end
+
+  defp entry_at(portal, world, at) do
+    case ObjectiveTeleports.placed(portal, world, at) do
+      nil -> {:error, "the portal #{portal} the step opens leads nowhere"}
+      entry -> {:ok, entry}
+    end
+  end
+
+  defp objective_index(quest, objective) do
+    {:ok, info} = Info.get(quest)
+    Enum.find_index(info.objectives, &(&1.id == objective))
+  end
+
+  defp hidden?(zone, guid, unit), do: MapSet.member?(Instance.hidden_units(zone, guid), unit)
+
   defp pad_and_expect(t, o, id, c, index) do
     zone = zone_for(t.world_id)
     {x, y, z} = t.position
@@ -643,7 +773,8 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
               into: into
             })
 
-            {guid, shown_ids, conn} = enter_at(zone, id, {ux + 15.0, uy, uz})
+            level = if Map.has_key?(@keys, c.quest), do: 50, else: 15
+            {guid, shown_ids, conn} = enter_at(zone, id, {ux + 15.0, uy, uz}, level)
 
             with :ok <- shown(shown_ids, cid) do
               walk(zone, guid, conn, [{ux + 15.0, uy, uz}, {ux + 10.0, uy, uz}, unit_at])
