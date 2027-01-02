@@ -2288,6 +2288,18 @@ Within each area the most gameplay-relevant entries come first.
   target once, at the point. A proxy at the caster or at no unit inherits the point. Where:
   `spell/caster.ex` `ground_position/3`, `@ground_reach_margin`, `ground_proxies/5`,
   `with_ground_position/3`. Status: designed.
+- **A creature's spell for a point is drawn, strikes and ends its move at one place** (GitHub #4981): the place its target
+  had as the cast began. For a spell of Spell4TargetMechanics targetType 4, and for the target's rows (targetTypeFlags 0x2) of
+  targetType 7 and 8, ServerSpellStart's FieldPosition names that place, where the telegraphs were already tested; it named
+  the creature's own, so the Elderoot Tendril's circle (Spell4 54518, TelegraphDamage 13380, targetTypeFlags 0x8) lay round
+  the tendril and its strike fell round the player. A ForcedMove of kind 8, 9, 10 or 13 on the caster of such a spell goes
+  there too, 1.5 m short, and not to a target that has left the circle. A spell it proxies with the same telegraph keeps the
+  place. Basis: the client draws these rows at the field position (0x140541130 -> 0x140543630,
+  docs/research/2026-10-21-ground-targeted-casts.md), and the tendril's spell names an invisible unit for field spells
+  (`creature2IdPositionalAoe` 4064). Not for a cast whose telegraphs are placed again from its caster at each execution
+  (`repeat_ms`, `turning`, `track`). Where: `spell/caster.ex` `field_point/4`, `spell/support_effects.ex` `move_goal/3`; tests
+  `test/spell/creature_field_point_test.exs`. Status: derived (where the circle is drawn); designed (the place at the start of
+  the cast, the move).
 - **A ground cast's field unit lives as long as its cast, at most 60 s, and is no unit's target
   but its own cast's**: a player's ground-targeted cast whose Spell4Base names a
   `creature2IdPositionalAoe` (Creature2 4064, 12045, 16623: "Invisible Unit for Field Spell

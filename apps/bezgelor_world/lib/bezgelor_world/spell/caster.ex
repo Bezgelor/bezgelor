@@ -3122,6 +3122,8 @@ defmodule BezgelorWorld.Spell.Caster do
           # Where a creature's cast was aimed when it started (its target-placed telegraphs): a move
           # to the target goes there when the target has left them (`SupportEffects`, ForcedMove).
           target_position: if(Map.get(unit, :type) == :creature, do: followed || Map.get(cast, :target_position)),
+          # ... and the point its circle lies at, where such a move ends whoever has left it.
+          field_point: Map.get(cast, :field_point),
           # (a held cast: `held_area_proxy/3`)
           held: repeats?(cast),
           # (a field's tick, and whether this is a tick after its first: `field_row/3`)
@@ -5693,6 +5695,9 @@ defmodule BezgelorWorld.Spell.Caster do
 
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
+    # A creature's spell for a point says where that point is, or its circle is drawn at the creature (`field_point/4`).
+    field_point = if ground == nil, do: field_point(spell4, request, unit, start_telegraphs)
+    field_position = ground || field_point || unit.position
     probe_field? = probe_field?(spell4, request, unit)
     laid? = probe_field? or laid_field?(spell4, request, unit)
 
@@ -5721,6 +5726,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # stood when the cast was made (`with_target_position/3`).
       aimed_at: aimed_at(unit, request),
       target_position: Map.get(request, :target_position),
+      # The point a creature's spell for a point lies at (`field_point/4`), or nil.
+      field_point: field_point,
       # The point a ground-targeted cast is aimed at (`ground_position/3`), or nil.
       ground_position: ground,
       # Its invisible unit at the point (Spell.FieldUnit), and whether this cast placed it.
@@ -5918,7 +5925,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # creature's attack names its victim (the client animates it at them), unless
         # the spell targets its caster (`self_cast?/2`).
         primary_target_id: if(self_cast?(unit, spell4), do: unit.guid, else: primary_target(unit, request)),
-        field_position: ground || unit.position,
+        field_position: field_position,
         yaw: yaw(unit),
         initial_positions: start_initial_positions(unit, request),
         telegraph_positions:
@@ -5955,7 +5962,7 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Map.put(request, :confirm_cast, true),
         else: request
 
-    start_request = Map.put(request, :field_position, ground || unit.position)
+    start_request = Map.put(request, :field_position, field_position)
 
     # The field unit is created first: the client looks the primary target up as the start arrives.
     spawn =
@@ -6048,6 +6055,39 @@ defmodule BezgelorWorld.Spell.Caster do
   # +0x160 as the shape's position for targetType 4). See
   # docs/research/2026-10-21-ground-targeted-casts.md.
   @target_type_ground 4
+
+  # Spell4TargetMechanics targetTypes 7 and 8: for these the client keeps the field position for the target's rows too.
+  @target_types_field [7, 8]
+
+  # The point of a creature's spell that is cast for a point and not at a unit: where `telegraphs/3` put the rows that the
+  # client draws at the cast's field position, or nil. The server took the place of the creature's target for them and named
+  # the creature's own place as the field position: the Elderoot Tendril's circle (54518) was drawn round the tendril and
+  # its strike fell round the player (GitHub #4981). Rows that its parent cast drew lie at that one's point (`keep_drawn/2`).
+  # Not a cast whose rows are placed again from its caster at each execution (`repeat_ms`, `turning`, `track`).
+  defp field_point(spell4, request, %{type: :creature}, telegraphs) do
+    type = Store.spell4_target_type(spell4)
+
+    placed_again? =
+      is_integer(Map.get(request, :repeat_ms)) or Map.get(request, :turning) == true or Map.get(request, :track) == true
+
+    case not placed_again? && Enum.find(telegraphs, &at_field_point?(&1.telegraph_damage, type)) do
+      %Telegraph{} = row ->
+        if row in Map.get(request, :drawn_telegraphs, []),
+          do: Map.get(request, :drawn_point),
+          else: Map.get(request, :target_position) || point_of(request)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp field_point(_spell4, _request, _unit, _telegraphs), do: nil
+
+  # (the rows `telegraphs/3` places at the point of a ground spell, and the target's rows of the other spells for a point)
+  defp at_field_point?(td, @target_type_ground),
+    do: (Map.get(td, :targetTypeFlags) || 0) == 0 or at_target?(td) or at_field?(td) or ground_reticle?(td)
+
+  defp at_field_point?(td, type), do: type in @target_types_field and at_target?(td)
 
   # A ground point beyond the spell's range by more than this is pulled back onto that circle
   # (designed: the client checks the range itself; this only bounds a point sent from afar).
@@ -7688,7 +7728,8 @@ defmodule BezgelorWorld.Spell.Caster do
         opener: Map.get(params, :opener)
       ] ++
         if(random, do: [random: random], else: []) ++
-        if(Map.get(params, :target_position), do: [target_position: params.target_position], else: [])
+        if(Map.get(params, :target_position), do: [target_position: params.target_position], else: []) ++
+        if(Map.get(params, :field_point), do: [field_point: params.field_point], else: [])
 
     support_effects = SupportEffects.types()
     flags = Map.get(effect, :targetFlags, 0)
@@ -11414,14 +11455,17 @@ defmodule BezgelorWorld.Spell.Caster do
   # A creature's warning on its target is often followed by a spell it proxies at execution that
   # carries the same TelegraphDamage and the damage (Girrok's Hurl Boulder 45260 -> 58752). That
   # spell must land where the warning was drawn, not where the target has stepped to since.
-  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs}, %{type: :creature}) do
+  defp with_drawn_telegraphs(request, %{telegraphs: [_ | _] = telegraphs} = cast, %{type: :creature}) do
     case Enum.filter(telegraphs, &at_target?(&1.telegraph_damage)) do
       [] -> request
-      drawn -> Map.put(request, :drawn_telegraphs, drawn)
+      drawn -> Map.merge(request, %{drawn_telegraphs: drawn, drawn_point: drawn_point(cast)})
     end
   end
 
   defp with_drawn_telegraphs(request, _cast, _unit), do: request
+
+  # Where the cast that drew those telegraphs placed them.
+  defp drawn_point(cast), do: Map.get(cast, :field_point) || Map.get(cast, :target_position)
 
   # Of a cast's own telegraphs, those its parent already drew keep the parent's place and facing.
   defp keep_drawn(telegraphs, nil), do: telegraphs

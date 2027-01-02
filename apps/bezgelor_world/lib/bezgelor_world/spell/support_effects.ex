@@ -446,7 +446,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
       {List.replace_at(targets, index, %{t | effects: t.effects ++ [info]}), actions, proxies}
     else
-      forced_move_action(effect, effect_id, t, index, spell4, caster_unit, Keyword.get(opts, :target_position), acc)
+      aimed_at =
+        case Keyword.get(opts, :field_point) do
+          nil -> Keyword.get(opts, :target_position)
+          point -> {:point, point}
+        end
+
+      forced_move_action(effect, effect_id, t, index, spell4, caster_unit, aimed_at, acc)
     end
   end
 
@@ -835,7 +841,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # target), not at the Engineer.
   @pulls_to_primary [88_035]
 
-  # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
+  # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's), `{:point, at}` for a spell for a
+  # point, whose circle lies there.
   defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
 
@@ -855,7 +862,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
-          self_move(mode, caster_unit, distance, primary_target(targets, caster_unit) || aimed_point(caster_unit, aimed_at))
+          self_move(mode, caster_unit, distance, move_goal(targets, caster_unit, aimed_at))
 
         ally_pull?(mode, t.unit, caster_unit) ->
           target_move(mode, t.unit, caster_unit, distance)
@@ -1011,6 +1018,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: toward(caster.position, to, if(Map.get(target, :untargetable?, false), do: 0.0, else: @stop_short))
 
   defp self_move(_mode, _caster, _distance, _target), do: nil
+
+  # What the caster's own move to its target goes to. A creature's spell for a point has that point as its target, not the
+  # unit it was aimed at: the Elderoot Tendril came up beside a player who had left its circle (GitHub #4981).
+  defp move_goal(targets, caster, {:point, at}), do: Map.put(primary_target(targets, caster) || %{}, :position, at)
+  defp move_goal(targets, caster, aimed_at), do: primary_target(targets, caster) || aimed_point(caster, aimed_at)
 
   # A creature's move to its target whose target has left the cast's telegraphs (no primary target
   # now): it goes where the cast was aimed, as an ore wurm's Undermine burrows to its circle whether
