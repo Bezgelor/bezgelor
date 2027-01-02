@@ -42,6 +42,9 @@ defmodule BezgelorWorld.ItemProperties do
   @item_pvp 0x8000
   # EquippedItem.Shields
   @slot_shields 15
+  # Equipped slots whose items have assault and support rating, besides armor (client 0x14040dff6): weapon
+  # attachment, support system, implant and primary weapon. A gadget's slot is not one of them.
+  @rated_slots 0x10580
 
   @family_armor 1
   @family_weapon 2
@@ -362,10 +365,20 @@ defmodule BezgelorWorld.ItemProperties do
     end
   end
 
-  # Assault and support rating (and PvP ratings for PvP items).
-  defp primary(%{family_id: @family_26}), do: %{}
+  # Assault and support rating (and PvP ratings for PvP items), for the items the client gives them to.
+  defp primary(info), do: if(rated?(info), do: ratings(info), else: %{})
 
-  defp primary(info) do
+  # The client's test before any rating (0x14040dfe5, build 16042). The slots are the ItemSlot's and the
+  # item's own, as its item loader puts them together (0x140444c72).
+  defp rated?(%{family_id: @family_26}), do: false
+  defp rated?(%{family_id: @family_armor}), do: true
+
+  defp rated?(info) do
+    slots = Bitwise.bor(slot_flags(info.slot), Map.get(info.item, :equipped_slot_flags) || 0)
+    Bitwise.band(slots, @rated_slots) != 0
+  end
+
+  defp ratings(info) do
     value =
       power_curve(
         formula(if info.family_id == @family_weapon, do: 1288, else: 549),
