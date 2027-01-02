@@ -22100,7 +22100,7 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   `20261023090000_notice_slash_commands.exs`; only when its text is still the seeded one;
   version + 1). Status: designed.
 - **Non-command chat:** Say, Yell and Emote reach players within **155 units**
-  (NF GlobalChatManager); Zone chat reaches the zone instance; the other
+  (NF GlobalChatManager); Zone chat reaches the speaker's zone; it and the other
   channels are in "Social" below. Where: `social/zone_hooks.ex`
   `@local_chat_distance`. Status: NF-default.
 
@@ -22118,8 +22118,23 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   `10^12 + world id`, joined on entering a world (the old one left on a world
   change), lines carry the id. NF has no zone chat; main sent chat id 0, which
   the client cannot map to a channel (ChatChannel.tbl: Zone is server side,
-  flag 0x80). Scope unchanged: the zone instance. Where: `Social.Chat`
-  `zone_chat_id/1`. Status: designed (client decompile).
+  flag 0x80). Where: `Social.Chat` `zone_chat_id/1`. Status: designed (client
+  decompile).
+- **A Zone chat line reaches the players in the speaker's top zone, of both
+  factions; in an instance, everyone in it.** The top zone is the outermost
+  WorldZone (`parentZoneId`) of the place: Algoroc for Gallow, and Thayd,
+  Galeras and Celestion are zones of their own on the same map. Before, a line
+  reached the whole world map (Algoroc to Whitevale). The client does not settle
+  the scope: it shows any line that carries the channel's chat id, and names the
+  channel after the zone of the last ServerChatZoneChange as sent, without a look
+  at its parent (WildStar64 `0x140403670`). NF has the channel's type and the
+  message and serves neither. Why the top zone: it is what the map and `/who`
+  call a zone, and the sub-zones (up to eight deep) would leave most players
+  alone in theirs. An instance can hold several top zones and its players are one
+  party. A player whose zone is not known (0) hears every line and is heard by
+  everyone, as before. So is one in a zone without a parent that is only a spot
+  inside another (1997, 2141, 2484, 3027, 3030, 4189: `@spots`).
+  Where: `Social.ZoneHooks.chat/4`. Status: designed.
 - **Trade and Nexus are realm-wide** and joined at login; ServerChatZoneChange
   is sent at login and on every zone change so the client names them. Whether
   retail scoped them by zone is unknown. Where: `Social.Chat`. Status:

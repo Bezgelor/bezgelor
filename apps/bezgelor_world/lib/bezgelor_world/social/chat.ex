@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Social.Chat do
   | Say, Yell, Emote | within 155 units | not server-side; handled by the zone |
   | Whisper, Account whisper | one player | `Social.Whisper` |
   | Party | the group | `Group.Manager` |
-  | **Zone** (9) | the zone instance (the world map) | server-side channel: joined on entering a world |
+  | **Zone** (9) | the speaker's zone; in an instance, all of it | `Social.ZoneHooks`; server-side channel, one per world: joined on entering it |
   | **Trade** (11), **Nexus** (33) | the whole realm | server-side: joined on login |
   | **Custom** (18) | members | created by `/join name [password]`, persisted |
 

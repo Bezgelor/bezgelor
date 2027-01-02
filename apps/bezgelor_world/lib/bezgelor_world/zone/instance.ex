@@ -1304,7 +1304,8 @@ defmodule BezgelorWorld.Zone.Instance do
   @doc """
   A player said something on a local channel (Say, Yell, Emote: players within
   155 units, NexusForever GlobalChatManager) or the Zone channel (everyone in
-  the zone). The speaker isn't sent its own line (it gets ServerChatAccept).
+  the speaker's zone, `Social.ZoneHooks.chat/4`). The speaker isn't sent its own
+  line (it gets ServerChatAccept).
   """
   @spec chat(
           {non_neg_integer(), instance_id()},
