@@ -1287,7 +1287,8 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   Give items (`[{item_id, count}]`, settler resources) to the player:
   `{info, outbound}`. A material goes to the supply satchel first, as a
   harvested or looted material does (`Zone.Loot` `to_satchel/4`); the rest,
-  or an item that is no material, to the bags.
+  or an item that is no material, to the bags, and by mail when they are full,
+  as loot does (`Zone.Loot` `overflow/3`): the node it came from is gone.
   """
   @spec give_items(map(), [{non_neg_integer(), pos_integer()}]) :: {map(), outbound()}
   def give_items(info, items) do
@@ -1364,17 +1365,31 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
         case stored do
           {0, _, _} ->
-            give_item(info, item_id, count)
+            give_or_mail(info, id, item_id, count)
 
           {added, rest, packets} ->
             EconomyEvents.items(id, [{item_id, added}], :path_reward)
-            if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
+            if rest > 0, do: packets ++ give_or_mail(info, id, item_id, rest), else: packets
         end
     end
   rescue
     error ->
       Logger.warning("[Path] Satchel for reward item #{item_id} failed: #{Exception.message(error)}")
       give_item(info, item_id, count)
+  end
+
+  defp give_or_mail(info, id, item_id, count) do
+    with [%ServerItemError{error_code: :item_inventory_full}] = refused <- give_item(info, item_id, count) do
+      case BezgelorWorld.Mail.send_loot(id, item_id, count) do
+        {:ok, _mail} ->
+          Logger.info("[Path] The bags of #{id} are full: item #{item_id} x#{count} sent by mail", character_id: id)
+          []
+
+        {:error, reason} ->
+          Logger.warning("[Path] Item #{item_id} x#{count} for #{id} lost, no mail: #{inspect(reason)}", character_id: id)
+          refused
+      end
+    end
   end
 
   defp give_item(info, item_id, count) do

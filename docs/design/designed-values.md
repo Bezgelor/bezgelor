@@ -15970,13 +15970,32 @@ messages; everything below is ours.
   `tools/settler_nodes/generate.py`; derived from the client's maps). A depot
   that file does not have gets the ring on the terrain, however far below the
   depot that is; terrain more than 12 units above it is taken for a roof, and
-  the node keeps the depot's height (GitHub 3971); one item per activation, 2 with a 20% chance (a community
-  tester's retail recording shows a double collect,
-  https://youtu.be/nnWrAKr0vxw?t=73; no client table gives the rate), back
+  the node keeps the depot's height (GitHub 3971); back
   after 60 s; spawned once per zone when a Settler enters an episode with
   hubs. A material item goes to the supply satchel first, as a harvested or
-  looted material does, not straight to the bags. Where: `path/settler.ex`,
-  `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status:
+  looted material does, then to the bags, and by mail when both are full.
+  The captured world has 1,502 nodes of its own (Farside 851, Galeras, Celestion, Algoroc and
+  Whitevale 369, Deradune, Ellevar, Auroria and Wilderrun 168, Malgrave and The Defile 114), of the common, uncommon and rare
+  creatures; they are gathered the same way (GitHub 4512). Every node, captured or placed:
+  - *Who:* the unit's own condition (Creature2 `prerequisiteIdAnimState`), which the client reads before it offers the node: the
+    Settler path and a level by zone, 4 to 50. Status: reference.
+  - *The light:* when the cast of 2 s is done the node flies to the player as a yellow light, by the client's own flight of a
+    collected unit (ServerLootGrant with the node as its owner). Status: reference (recordings of 2014, 2016 and 2017).
+  - *How many:* by the resource's place among its hub's three, whose improvements cost about 10, 5 and 2 of them. Farside
+    3 to 7, 2 to 4 and 1 to 3; Galeras 2 to 5 and 1 to 3; the starting zones 1 or 2. Status: reference for the ranges (44
+    gathers in two recordings of June 2014, eight in two of 2016 and 2017), a guess for the even spread within them and for
+    Farside's Surface, whose resources have another order than the filmed Bio-Domes: it has their ranges by place. In other
+    zones one, and a second with a 20% chance, as before (status: guess). The place is the creature's grade for an uncommon or
+    rare node, else the item's place in the hub of the nearest depot that uses it: that agrees with the creature's grade for
+    626 of the 651 captured nodes outside Farside, whose nodes are all of the common creature.
+  - *Back:* a captured node after 7 minutes. Status: guess. In the recordings a place was still empty 5 min 25 s and 6 min
+    11 s after its node was taken, and less surely (another player may have been there) after 10 min 46 s and 19 min 55 s; no
+    node was seen to come back.
+  - *No placed nodes where captured ones are enough:* a zone with at least five captured nodes of a resource for each depot
+    that uses it gets none round its depots: Farside's Surface (hubs 163 and 164) and Bio-Domes (228 and 231) and Eastern
+    Galeras (24). Status: designed (the five is our number; the next zone has four).
+  Where: `path/settler.ex`, `path/settler_nodes.ex`,
+  `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status of the placed nodes:
   designed. Still the only source for the 16 hub resource items no
   world-data spawn drops (see Loot, "Settler hub resource drops"); redundant
   for the 11 the archive places.

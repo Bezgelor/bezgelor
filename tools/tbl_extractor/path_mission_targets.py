@@ -45,7 +45,10 @@ came from server scripts and spawn data. What this derives, and from what:
   Physiology" -> Skeech) (guess). A tagged or guessed list gains the archived
   creatures.
 * settler resource nodes: the "<item> - Common Settler Resource" creatures for
-  each resource item, by name (derived).
+  each resource item, by name (derived): the one the server places round a hub's
+  depots. And the item of every creature described "<item> - Common|Uncommon|Rare
+  Settler Resource" with its grade (1, 2 or 3): the captured world has all three
+  grades (derived).
 * datacube creatures (Creature2.datacubeId) and experimentation creatures
   (Creature2.pathScientistExperimentationId) (reference).
 * the other Soldier missions (Assassinate 4, Demolition 5, Rescue 6, SWAT 7):
@@ -520,6 +523,10 @@ def main(db_dir, out_dir):
             for key, cid in resources.items():
                 if key.rstrip("s") == nm.rstrip("s"):
                     resource_nodes[item] = cid
+    node_items = settler_node_items(
+        {cid: row["description"] for cid, row in c2.items()},
+        {h[f"item2IdResource0{k}"]: t(items.get(h[f"item2IdResource0{k}"], {}).get("name_text_id", 0))
+         for h in hubs for k in range(3) if h[f"item2IdResource0{k}"]})
     datacubes = {cid: r["datacubeId"] for cid, r in c2.items() if r["datacubeId"]}
     experiments = {cid: r["pathScientistExperimentationId"] for cid, r in c2.items() if r["pathScientistExperimentationId"]}
 
@@ -530,6 +537,7 @@ def main(db_dir, out_dir):
         "holdouts": {str(k): v for k, v in holdouts.items()},
         "scans": {str(k): v for k, v in scans.items()},
         "settler_resource_nodes": {str(k): v for k, v in sorted(resource_nodes.items())},
+        "settler_node_items": {str(k): v for k, v in sorted(node_items.items())},
         "datacube_creatures": {str(k): v for k, v in sorted(datacubes.items())},
         "experimentation_creatures": {str(k): v for k, v in sorted(experiments.items())},
         "soldier_missions": {str(k): v for k, v in sorted(soldier.items())},
@@ -537,8 +545,27 @@ def main(db_dir, out_dir):
     path = out_dir / "path_mission_targets.json"
     json.dump(out, open(path, "w"), separators=(",", ":"))
     print(f"wrote {path}: {len(holdouts)} holdouts, {len(scans)} scan missions, "
-          f"{len(resource_nodes)} resource items, {len(datacubes)} datacube creatures, "
+          f"{len(resource_nodes)} resource items, {len(node_items)} resource nodes, {len(datacubes)} datacube creatures, "
           f"{len(soldier)} soldier missions ({sum(1 for v in soldier.values() if v['spell'])} with a tool spell)")
+
+
+GRADES = {"Common": 1, "Uncommon": 2, "Rare": 3}
+GRADED_NODE = re.compile(r"(.+?) - (Common|Uncommon|Rare) (?:Path ?)?Settler Resource")
+
+
+def settler_node_items(descriptions, item_names):
+    """{creature id: {"item", "grade"}} of every settler resource node, by the item's name in its description. Case, hyphens
+    and a plural s do not count ("Bio-Mimetic Mud" is the item Biomimetic Mud)."""
+    def plain(name):
+        return re.sub(r"[^a-z]", "", name.split("{")[0].lower()).rstrip("s")
+
+    by_name = {plain(name): item for item, name in sorted(item_names.items(), reverse=True)}
+    out = {}
+    for cid, text in descriptions.items():
+        mt = GRADED_NODE.match(text or "")
+        if mt and plain(mt.group(1)) in by_name:
+            out[cid] = {"item": by_name[plain(mt.group(1))], "grade": GRADES[mt.group(2)]}
+    return out
 
 
 def soldier_missions(db, missions, beacons, t):

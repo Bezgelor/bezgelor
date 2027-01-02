@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
+  alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler, SettlerNodes}
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.{PathHoldout, PathTracking}
   alias BezgelorWorld.Zone.{Creatures, Pets, PlayerPaths, PlayerQuests, ScriptHooks}
@@ -307,7 +307,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         state
         |> holdout_beacon(guid, info, unit_id, creature_id, effect)
         |> soldier_beacon(guid, info, unit_id, creature_id, effect)
-        |> resource_node(guid, unit_id, effect)
+        |> resource_node(guid, info, unit_id, creature_id, effect)
         |> settler_depot(guid, info, unit_id, creature_id, path)
         |> project_unit(guid, info, unit_id, creature_id, effect)
         |> datacube(guid, info, creature_id, effect)
@@ -448,6 +448,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
           do: id
 
     depots = if depot_ids == [], do: %{}, else: depot_positions(state, depot_ids)
+    full = if depot_ids == [], do: MapSet.new(), else: full_sets(state)
 
     Enum.reduce(rows, state, fn row, state ->
       key = {row.pathMissionTypeEnum, row.objectId}
@@ -458,7 +459,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
         row.pathMissionTypeEnum == Settler.hub_type() ->
           state = mark_spawned(state, key)
-          spawn_hub_nodes(state, row.objectId, effect, depots)
+          spawn_hub_nodes(state, row.objectId, effect, depots, full)
 
         row.pathMissionTypeEnum == Settler.infrastructure_type() ->
           state = mark_spawned(state, key)
@@ -492,7 +493,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
     put(state, %{h | settler: %{h.settler | spawned: MapSet.put(h.settler.spawned, key)}})
   end
 
-  defp spawn_hub_nodes(state, hub_id, effect, depots) do
+  # The nodes of a hub's resources round its depots, but for those the world has enough of (`full_sets/1`).
+  defp spawn_hub_nodes(state, hub_id, effect, depots, full) do
     case PathData.row(:settler_hub, hub_id) do
       %{} = hub ->
         height = &BezgelorData.Terrain.height_at(state.zone_id, &1, &2)
@@ -509,7 +511,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         hub
         |> Settler.resource_items()
         |> Enum.with_index()
-        |> Enum.filter(fn {item, _index} -> item in supported end)
+        |> Enum.filter(fn {item, _index} -> item in supported and {hub.worldZoneId, item} not in full end)
         |> Enum.reduce(state, fn {item, index}, state ->
           creature = PathData.resource_node(item)
           places = Settler.node_places(hub, depots, height, index)
@@ -520,7 +522,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
             "[Path] Settler hub #{hub_id}: #{length(places)} resource nodes of item #{item} (creature #{creature})"
           )
 
-          Enum.reduce(places, state, &spawn_resource_node(&2, creature, item, &1, effect))
+          Enum.reduce(
+            places,
+            state,
+            &spawn_resource_node(&2, %{item: item, creature: creature, place: &1, hub_slot: {hub_id, index}}, effect)
+          )
         end)
 
       _ ->
@@ -528,55 +534,72 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  defp spawn_resource_node(state, creature, item, place, effect) do
-    case spawn(state, creature, place, effect) do
+  # A node round a hub's depot, at first and when it comes back.
+  defp spawn_resource_node(state, %{hub_slot: _} = node, effect) do
+    case spawn(state, node.creature, node.place, effect) do
       {state, nil} ->
         state
 
       {state, node_guid} ->
-        h = hooks(state)
-
-        nodes =
-          Map.put(h.settler.resource_nodes, node_guid, %{
-            item: item,
-            creature: creature,
-            place: place
-          })
-
-        put(state, %{h | settler: %{h.settler | resource_nodes: nodes}})
+        put(state, put_in(hooks(state).settler.resource_nodes[node_guid], node))
     end
   end
 
-  defp resource_node(state, guid, unit_id, effect) do
-    h = hooks(state)
+  # A node of the captured world comes back by its own spawn row.
+  defp spawn_resource_node(state, %{spawn: spawn_def}, effect),
+    do: state |> spawn_unit(spawn_def, effect) |> elem(0)
 
-    case Map.pop(h.settler.resource_nodes, unit_id) do
-      {nil, _} ->
-        state
+  # A Settler's cast on a resource node is done, one the zone placed or one of the captured world: the node flies to the
+  # player and goes, its resource is theirs, and it comes back later. Of two who finish together the second finds no unit
+  # (`Zone.Instance` `path_unit/3`).
+  defp resource_node(state, guid, info, unit_id, creature_id, effect) do
+    with %{item: item, grade: grade} <- PathData.settler_node(creature_id),
+         true <- SettlerNodes.may_gather?(creature_id, info),
+         %{} = unit <- Creatures.get(state.zone_creatures, unit_id, now()) do
+      h = hooks(state)
+      {placed, nodes} = Map.pop(h.settler.resource_nodes, unit_id)
 
-      {node, nodes} ->
-        respawn = {now() + Settler.node_respawn_ms(), node}
+      {node, hub_slot, kind} =
+        if placed do
+          {placed, placed.hub_slot, :placed}
+        else
+          at = unit.entity.position
 
-        state =
-          put(state, %{
-            h
-            | settler: %{
-                h.settler
-                | resource_nodes: nodes,
-                  respawns: [respawn | h.settler.respawns]
-              }
-          })
+          {%{item: item, creature: creature_id, place: at, spawn: unit.spawn_def},
+           SettlerNodes.hub_slot(state.zone_id, at, item, grade), :captured}
+        end
 
-        state = despawn(state, unit_id)
-        count = Settler.resource_count()
-        Logger.info("[Path] #{guid} gathered #{count}x settler resource #{node.item}")
+      back = {now() + Settler.node_respawn_ms(kind), node}
+      state = put(state, %{h | settler: %{h.settler | resource_nodes: nodes, respawns: [back | h.settler.respawns]}})
 
-        :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: count}, %{
-          item_id: node.item
-        })
+      count = SettlerNodes.count(hub_slot)
+      Logger.info("[Path] #{guid} gathered #{count}x settler resource #{item} (#{kind} node #{creature_id})")
+      :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: count}, %{item_id: item})
 
-        effect.(state, {:path_update, guid, &PlayerPaths.give_items(&1, [{node.item, count}])})
+      send_to(info, PlayerQuests.flight(unit_id, guid, :static_item, item, count))
+
+      state
+      |> despawn(unit_id)
+      |> effect.({:path_update, guid, &PlayerPaths.give_items(&1, [{item, count}])})
+    else
+      _ -> state
     end
+  end
+
+  # The resources of which the world has a full set of nodes by itself (`SettlerNodes.full_sets/2`): those that stand and those
+  # gathered just now, without the ones placed for a hub. By the index of the creatures: none of the others is looked at.
+  defp full_sets(state) do
+    settler = hooks(state).settler
+    units = Creatures.units_by_creature(state.zone_creatures)
+
+    standing =
+      for {creature_id, %{item: item}} <- PathData.settler_nodes(),
+          guid <- Map.keys(Map.get(units, creature_id, %{})),
+          not is_map_key(settler.resource_nodes, guid),
+          do: {item, state.zone_creatures.creatures[guid].entity.position}
+
+    gathered = for {_at, %{spawn: _} = node} <- settler.respawns, do: {node.item, node.place}
+    SettlerNodes.full_sets(state.zone_id, standing ++ gathered)
   end
 
   # The positions of the creatures `ids` (depots) in this zone, by creature id, in the zone's order.
@@ -1996,7 +2019,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
     state =
       Enum.reduce(due, state, fn {_, node}, state ->
-        spawn_resource_node(state, node.creature, node.item, node.place, effect)
+        spawn_resource_node(state, node, effect)
       end)
 
     h = hooks(state)
@@ -2070,17 +2093,17 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp spawn(state, creature_id, position, effect, yaw \\ 0.0)
 
   defp spawn(state, creature_id, {x, y, z}, effect, yaw) do
-    case Creatures.spawn_dynamic(state.zone_creatures, %{
-           creature_id: creature_id,
-           position: [x, y, z],
-           rotation: {yaw, 0.0, 0.0}
-         }) do
+    spawn_unit(state, %{creature_id: creature_id, position: [x, y, z], rotation: {yaw, 0.0, 0.0}}, effect)
+  end
+
+  defp spawn_unit(state, spawn_def, effect) do
+    case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       {{:ok, guid}, cs} ->
         state = effect.(%{state | zone_creatures: cs}, {:introduce_creature, guid})
         {state, guid}
 
       {{:error, reason}, _} ->
-        Logger.warning("[Path] Spawn of #{creature_id} failed: #{inspect(reason)}")
+        Logger.warning("[Path] Spawn of #{spawn_def.creature_id} failed: #{inspect(reason)}")
         {state, nil}
     end
   end
