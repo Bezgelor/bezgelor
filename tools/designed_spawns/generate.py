@@ -1123,15 +1123,16 @@ def spawn_target(o, count):
 SIGHTED_MISSION_UNITS = {
     # "DEMOLITION: Blow up the Bugs" (Auroria; GitHub #4503) counts five Listening Devices; the capture has none. The
     # archive has eight: five at Greenfield Estate, two of them by the barn and one in the house, and three at Sallec Farmstead.
+    # Three stand within 0.8 m of a marker of the client with a facing (WorldLocation2 11341, 11337, 11339) and face as it says.
     1093: (24701, 1277, 'Datacube creature 12475', [
         ((-2390.5, -929.72, -1525.5), 0.0, None),
         ((-2377.5, -928.81, -1517.5), 0.0, None),
         ((-2375.5, -924.78, -1472.5), 0.0, None),
         ((-2350.5, -929.12, -1511.5), 0.0, None),
-        ((-2337.5, -927.24, -1508.5), 0.0, None),
+        ((-2337.5, -927.24, -1508.5), 2.418, None),
         ((-2287.5, -924.19, -1375.5), 0.0, None, 1281),
-        ((-2264.5, -924.81, -1337.5), 0.0, None, 1281),
-        ((-2259.5, -925.72, -1343.5), 0.0, None, 1281),
+        ((-2264.5, -924.81, -1337.5), -3.116, None, 1281),
+        ((-2259.5, -925.72, -1343.5), -0.06, None, 1281),
     ]),
     # "RESCUE OP: Buried Treasure Seekers" (Wilderrun) counts six Lopp Burrows; the capture has the five in the north of
     # Crushstone Cavern. The archive has eight: those five and three in the south. A recording of the live game
