@@ -9,6 +9,13 @@
       name="description"
       content={assigns[:meta_description] || "Bezgelor is a fan-made, community-run server for WildStar, built from the game's surviving data and labelled where it differs."}
     />
+    <link
+      :for={{title, href} <- List.wrap(assigns[:feed])}
+      rel="alternate"
+      type="application/atom+xml"
+      title={title}
+      href={href}
+    />
     <.live_title default="Bezgelor" suffix=" · Bezgelor">{assigns[:page_title]}</.live_title>
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>

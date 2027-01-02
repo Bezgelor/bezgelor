@@ -78,7 +78,8 @@ defmodule BezgelorPortalWeb.ContentController do
       "Release notes",
       "What changed in Bezgelor, release by release: new features, improvements and fixes, and who helped.",
       newest: newest,
-      earlier: earlier
+      earlier: earlier,
+      feed: {"Bezgelor release notes", ~p"/community/release-notes.atom"}
     )
   end
 

@@ -50,6 +50,12 @@ defmodule BezgelorPortalWeb.Router do
     get "/uploads/:file", StoreBannerController, :upload
   end
 
+  # The release notes for feed readers and programs: no session, and no HTML negotiation.
+  scope "/community", BezgelorPortalWeb do
+    get "/release-notes.atom", ReleaseNotesFeedController, :atom
+    get "/release-notes.json", ReleaseNotesFeedController, :data
+  end
+
   # The public website's pictures, from a folder outside the repository (BezgelorPortalWeb.SiteImages):
   # no session, no layout.
   scope "/media", BezgelorPortalWeb do
