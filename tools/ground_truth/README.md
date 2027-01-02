@@ -13,6 +13,7 @@ into a citable fact base and compare our data with it. Run everything with `pyth
 | 6 | `reconcile.py` | Compares our data with the facts; writes `docs/community/ground-truth-reconciliation.{md,json}` (`--check`) |
 | 7 | `apply_facts.py` | Applies the facts that settle a field we labelled guess (`--dry-run` to see them) |
 | 8 | `tools/vendor_inventory_generator.py` | Writes `vendor_stock.json`: a vendor with a page gets exactly its list (reference), the rest keep the list chosen by vendor type (guess); `--check` for CI |
+| 9 | `spawn_density.py` | Counts the units that stand for each quest step and how far apart they are, in the retail captures and in the designed spawns; writes `docs/research/2026-12-30-spawn-density.md` (`--check`, `--quest ID`). Needs the client tables, no cached page |
 
 Raw pages are cached **outside the repository**, in `$XDG_DATA_HOME/bezgelor/re/ground-truth-cache/` (override with `GT_CACHE`), and are
 never committed: the repository holds only facts with citations. The fact files are reproducible from the cache.

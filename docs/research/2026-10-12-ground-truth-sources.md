@@ -102,8 +102,10 @@ Labels as in [provenance.md](../design/provenance.md): reference, derived, guess
 * **What it could settle further.** Entry portals of instances (already used), patrol
   splines, per-zone creature density (our "designed spawns"), display and outfit choices,
   stats as the server sent them (a health value at a stated level is a real retail number).
-  A deeper harvest of the `entity_stats` values against level for rank scaling is an open
-  idea (see issues).
+  Since then the captured health is compared with the server's formula (`tools/ground_truth/reconcile.py`),
+  the splines are imported (`tools/import_entity_splines.py`), and the density of the captured units is
+  compared with the designed spawns (`tools/ground_truth/spawn_density.py`,
+  [the page](2026-12-30-spawn-density.md)).
 
 ## 3. Dulfy's guides
 
