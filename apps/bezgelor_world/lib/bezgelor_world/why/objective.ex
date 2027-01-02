@@ -81,6 +81,9 @@ defmodule BezgelorWorld.Why.Objective do
         placed = TeleportShortcuts.spawn_worlds(beasts)
         Enum.filter(beasts, &is_map_key(placed, &1))
 
+      (called = RavagerDrum.called_for(objective.id)) != [] ->
+        called
+
       true ->
         fun.(objective)
     end

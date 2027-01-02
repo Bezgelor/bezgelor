@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Scripts.RavagerDrum do
   alias BezgelorWorld.Script.Context
 
   @quest 4732
+  @step 6537
   @drum 17_341
   @ravager 17_355
   # WorldLocation2 12811, the marker of objective 6537.
@@ -29,6 +30,11 @@ defmodule BezgelorWorld.Scripts.RavagerDrum do
   @spec caller(non_neg_integer()) :: non_neg_integer() | nil
   def caller(@ravager), do: @drum
   def caller(_creature_id), do: nil
+
+  @doc "What step `objective_id` counts that stands nowhere until it is called: the lists of a step's units name placed ones only."
+  @spec called_for(non_neg_integer()) :: [non_neg_integer()]
+  def called_for(@step), do: [@ravager]
+  def called_for(_objective_id), do: []
 
   @impl true
   def on_activate(%{guid: player}, %{creature_id: @drum}, kind, ctx)
