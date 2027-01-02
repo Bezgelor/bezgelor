@@ -5,13 +5,14 @@ defmodule BezgelorWorld.Loot.Inspect do
   creature N times and count what dropped). Nothing here touches a zone.
   """
 
-  alias BezgelorData.Loot
+  alias BezgelorData.{DungeonLoot, Loot}
   alias BezgelorWorld.Loot.{Config, Place, Profile, Roller}
 
   @doc """
   A creature's loot table at `level`: its profile, the tier's rates (with the
   realm multipliers), the credits range, the junk pool, the materials and the
-  gear candidates per quality up to the place's item level (`item_level_cap`, nil without one), with the boss's own list (`boss`). `{:error, :unknown_creature}` when unknown.
+  gear candidates per quality (none for a boss of a veteran dungeon:
+  `BezgelorData.DungeonLoot`) up to the place's item level (`item_level_cap`, nil without one), with the boss's own list (`boss`). `{:error, :unknown_creature}` when unknown.
   """
   @spec creature_table(non_neg_integer(), pos_integer(), non_neg_integer() | nil) :: {:ok, map()} | {:error, atom()}
   def creature_table(creature_id, level, class_id \\ nil) do
@@ -22,7 +23,7 @@ defmodule BezgelorWorld.Loot.Inspect do
         {:error, :unknown_creature}
 
       profile ->
-        profile = %{profile | place: Place.of_creature(profile)}
+        profile = %{profile | place: Place.of_creature(profile), dungeon: DungeonLoot.world_of(creature_id)}
         list = Loot.boss_items(creature_id)
         # Who can use nothing of a boss's own list gets world gear as good (`Roller.as_high_as/3`).
         capped = if list == [], do: config, else: Roller.as_high_as(config, profile, list)
@@ -36,6 +37,7 @@ defmodule BezgelorWorld.Loot.Inspect do
             band = config.gear_level_band
             items = q |> Loot.gear(level - band, level) |> Roller.within_cap(profile, capped)
             items = if class_id, do: Enum.filter(items, &Loot.usable_by?(&1, class_id)), else: items
+            items = if profile.dungeon, do: [], else: items
             {q, %{count: length(items), sample: Enum.take(items, 8)}}
           end
 
@@ -124,7 +126,7 @@ defmodule BezgelorWorld.Loot.Inspect do
         {:error, :unknown_creature}
 
       profile ->
-        profile = %{profile | place: Place.of_creature(profile)}
+        profile = %{profile | place: Place.of_creature(profile), dungeon: DungeonLoot.world_of(creature_id)}
         # Seeds the calling process's generator (the portal's LiveView process).
         seed = Keyword.get(opts, :seed, :erlang.unique_integer([:positive]))
         :rand.seed(:exsss, {seed, seed + 1, seed + 2})

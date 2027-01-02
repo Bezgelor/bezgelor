@@ -143,6 +143,94 @@ defmodule BezgelorWorld.Quest.TruffleSnifferTest do
       assert script_errors(zone) == []
     end
 
+    # Mr. Wiggles' way ends beside its start: who stood in the camp counted as one who had gone ahead to its end, and he
+    # walked the whole way alone.
+    test "a player who stays in the camp is waited for, and followed on from there", ctx do
+      %{id: id, zone: zone, start: start} = ctx
+      # (between the way's start and its end, 2.4 m from the receiver)
+      guid = enter_near(zone, id, start)
+      assert eventually(fn -> walkers(zone, start) != [] end, 5_000), "no walker spawned"
+      [walker] = walkers(zone, start)
+      Instance.player_moved(zone, guid, List.last(ctx.route.points), nil)
+
+      # At 20 m/s he would be 100 m on his way.
+      Process.sleep(5_000)
+      waiting = place(zone, walker)
+      assert flat(waiting, start) > 20.0 and flat(waiting, start) < 50.0
+      Process.sleep(1_500)
+      assert flat(place(zone, walker), waiting) < 0.5
+      assert protect_progress(id) == 0
+
+      Instance.player_moved(zone, guid, waiting, nil)
+      assert eventually(fn -> flat(place(zone, walker), waiting) > 10.0 end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    test "a player who runs ahead to the camp from the second half of the way is not waited for",
+         ctx do
+      %{id: id, zone: zone, route: %{points: points}, start: start} = ctx
+      guid = enter_near(zone, id, start)
+      assert eventually(fn -> walkers(zone, start) != [] end, 5_000), "no walker spawned"
+      [walker] = walkers(zone, start)
+
+      turn = Enum.find(points, &(way_to(points, &1) > 0.6 * way_to(points, List.last(points))))
+      assert flat(turn, List.last(points)) > Escorts.fail_range()
+      follow_to(zone, guid, walker, turn)
+
+      # (nearer the way's first point than its last, 2 m from it: he has passed that one)
+      Instance.player_moved(zone, guid, start, nil)
+      assert eventually(fn -> protect_progress(id) == 1 end, 30_000), "he does not come to them"
+      assert script_errors(zone) == []
+    end
+
+    test "left waiting for good he goes, and he is there again for a player who comes back",
+         ctx do
+      %{id: id, zone: zone, start: {x, y, z} = start} = ctx
+      guid = enter_near(zone, id, start)
+      assert eventually(fn -> walkers(zone, start) != [] end, 5_000), "no walker spawned"
+      [first] = walkers(zone, start)
+      Process.sleep(3_000)
+      assert walkers(zone, start) == [first]
+
+      Instance.player_moved(zone, guid, {x + 1_500.0, y, z}, nil)
+      assert eventually(fn -> walkers(zone, start) == [] end, 4_000), "he waits for nobody"
+      Instance.player_moved(zone, guid, start, nil)
+      assert eventually(fn -> walkers(zone, start) != [] end, 4_000), "he does not go again"
+      refute walkers(zone, start) == [first]
+
+      assert {:ok, _} = Instance.leave(zone, guid)
+      assert eventually(fn -> walkers(zone, start) == [] end, 4_000), "he waits for one who left"
+      enter_near(zone, id, start)
+      assert eventually(fn -> walkers(zone, start) != [] end, 4_000), "he is not offered again"
+      assert protect_progress(id) == 0
+      assert script_errors(zone) == []
+    end
+
+    # The truffles go when a walk ends: with the walk done and fewer than six found, nothing brought another.
+    test "a walk that ended short of six truffles is walked again", ctx do
+      %{id: id, zone: zone, route: route, start: start} = ctx
+      accept(id, [1, 2])
+      guid = enter_near(zone, id, start)
+
+      assert eventually(fn -> walkers(zone, start) != [] end, 5_000), "he does not go again"
+      [walker] = walkers(zone, start)
+
+      assert %{entity: %{position: at}} = first_truffle(zone, guid, walker, route)
+      dig(zone, guid, at)
+      assert eventually(fn -> collect_progress(id) == 3 end, 5_000), "the truffle did not count"
+      assert protect_progress(id) == 1
+      assert script_errors(zone) == []
+    end
+
+    test "with six truffles found and the walk done he does not go again", ctx do
+      %{id: id, zone: zone, start: start} = ctx
+      accept(id, [1, 6], 2)
+      enter_near(zone, id, start)
+      Process.sleep(2_500)
+      assert walkers(zone, start) == []
+      assert script_errors(zone) == []
+    end
+
     test "a dug-up truffle is the escorting player's alone", ctx do
       %{id: id, zone: zone, route: route, start: start} = ctx
       guid = enter_near(zone, id, start)
@@ -164,13 +252,13 @@ defmodule BezgelorWorld.Quest.TruffleSnifferTest do
 
   # -- helpers --------------------------------------------------------------------------------
 
-  defp accept(id),
+  defp accept(id, objectives \\ [0, 0], state \\ 1),
     do:
       MemoryStore.save_quest(id, %{
         id: @quest,
-        state: 1,
+        state: state,
         flags: 2,
-        objectives: [0, 0],
+        objectives: objectives,
         reset: nil
       })
 
@@ -197,6 +285,35 @@ defmodule BezgelorWorld.Quest.TruffleSnifferTest do
 
   defp creatures(zone, creature_id, at, range \\ 400.0),
     do: for(c <- creatures_of(zone, creature_id, at, range), do: c.entity.guid)
+
+  defp place(zone, guid) do
+    %{entity: %{position: position}} = Instance.get_creature(zone, guid)
+    position
+  end
+
+  # Go beside him until he is at `point` of his way.
+  defp follow_to(zone, guid, walker, point, left \\ 1_500) do
+    at = place(zone, walker)
+    Instance.player_moved(zone, guid, at, nil)
+
+    cond do
+      flat(at, point) < 3.0 ->
+        :ok
+
+      left == 0 ->
+        flunk("he never comes to the place")
+
+      true ->
+        Process.sleep(40)
+        follow_to(zone, guid, walker, point, left - 1)
+    end
+  end
+
+  # How long the way through `points` is from its start to `point`.
+  defp way_to(points, point) do
+    before = Enum.take_while(points, &(&1 != point)) ++ [point]
+    before |> Enum.zip_reduce(tl(before), 0.0, &(flat(&1, &2) + &3))
+  end
 
   defp fighting?(zone, guid) do
     case Instance.get_creature(zone, guid) do

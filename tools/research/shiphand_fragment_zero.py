@@ -40,15 +40,17 @@ b = Build('fragment-zero', 'They Came from Fragment Zero!', 3180, 'Map/ShiphandL
 b.sources = SOURCES
 b.entrances_extra.append({
     'kind': 'exit_portal', 'label': 'Transport from Fragment Zero (the ship)', 'world_id': 3180, 'creature_id': 69013, 'instance_portal_id': 185,
-    'position': [9859.7, -766.0, -5832.5], 'yaw': -90.0, 'provenance': 'guess',
-    'basis': ('derived: Creature2 69013 "Transport from Fragment Zero" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client\'s own way out of this world; '
-              'no spawn of it survives (the NexusForever world database has none), so where it stands is a guess: on the surface 4 m from Captain Hugo\'s place at the ship (WorldLocation2 48683), '
-              'at the spot where report 2162 stood, which is walkable ground')})
+    'position': [9861.5, -760.24, -5809.5], 'yaw': 180.0, 'provenance': 'reference', 'spawned_by': 'script',
+    'basis': 'reference: a retail run, https://www.youtube.com/watch?v=y4g3YVf3_Eo (0:45 to 1:03; also bHhX3veSBsM, 12:54 to 13:00): the ship hovers over the big rock south of the arrival from the start, and its ladder, which bears the exit icon, reaches the rock. The place is measured in four of its stills against the client\'s own props (within about 1 m) and set on the top of the rock (area prop 6768283), a gentle walk from the arrival. derived: Creature2 69013 "Transport from Fragment Zero" (entity type 14, activate spell 78154 with an effect of type 17, InstancePortal 185 of type 3 = exit, levels 6 to 50) is the client\'s own way out of this world, and its model is that ladder. The world\'s map script (Scripts.Shiphand.exit_ship/1, the `shiphand.exit` block) puts it up when the instance starts, so `spawned_by` marks it: the data holds the position for the script, not a standing spawn'})
 b.portals = open_world_portals({68961, 69012, 69029, 69030}, 'the doors "Transport to Fragment Zero" of the capitals\' quests')
 
 # -- places (anchors of the client; unreferenced ones are named by what is around them) -----------------------------------
 # the hordes' sites: the six busiest places where Jabbithole saw Space Skeech on the surface (packs of 12 m, at least 30 m apart, 0.5 m lower)
 HORDE_SITES = [[10006.0, -778.5, -6114.0], [9873.0, -781.5, -6067.0], [9800.0, -770.5, -6227.0], [9887.0, -782.5, -6174.0], [9817.0, -780.5, -6088.0], [9891.0, -782.5, -6132.0]]
+# the veteran run's packs on the surface: places where Skeech were seen, at least 30 m from Captain Hugo's way (PATH below)
+VETERAN_SURFACE_SITES = [[10006.0, -778.5, -6114.0], [9770.0, -777.5, -6087.0], [9906.0, -783.0, -6136.0], [9817.0, -780.5, -6088.0], [9980.0, -781.5, -6116.0], [9800.0, -770.5, -6227.0]]
+# the veteran run's packs in the Biomatics Chamber: the middle of five groups of Space Skeech sightings (the places of phase 4), each level within 1 m
+CHAMBER_SITES = [[10194.0, -807.5, -6114.0], [10284.0, -825.0, -6126.0], [10353.0, -825.5, -6127.0], [10243.0, -824.5, -6200.0], [10212.0, -825.5, -6257.0]]
 SURFACE_PACKS = [49414, 48526, 48681, 49526, 49395, 48529]        # unreferenced anchors of zones 4619/4620 away from the start
 CRATES = [48719, 49393, 49341, 49298, 48528, 49381, 48526, 48681, 49526, 49395]  # ten Cargo Crates (50722 is Lola's)
 AMBUSH = [49404, 49405, 49413, 49298, 49393, 48719]
@@ -191,6 +193,8 @@ b.add(7, 68854, ship, facing(ship, wl(49299)), basis='Objective 4642 "Speak with
 SEQ = [[4397], [4422], [4425], [4426], [4421], [4423, 4449, 4450, 4424], [4427], [4429], [4420], [4417, 4432], [4418], [4430], [4443], [4444], [4445], [4446], [4641], [4447], [4642]]
 CREDIT = {
     4425: {'kill': [67999, 68000, 69681, 69682, 69696, 69697], 'amount': 1},
+    # the hostile Skeech of the veteran run (TargetGroup 12567 names a race, not creatures): the hordes, the escort's packs, the ambush, Striker, Looter, Exploder
+    4686: {'kill': [69629, 69630, 69631, 69632, 69622, 69623, 69624, 69625, 69681, 69682, 69696, 69697, 69687, 69767, 69794]},
     4632: {'kill': [68811, 68812, 69132, 69133]},
     4431: {'activate': [67965]},
     4448: {'activate': [67967, 67968]},
@@ -207,12 +211,14 @@ b.definition = definition(
     'designed. The 38 objectives with their texts, flags, counts, target groups and WorldLocation2 areas are the client tables (derived); the order of the steps follows the quest direction ids, the zone ids '
     '(Incubation Complex 4625, Biomatics Chamber 4627-4631, Creche 4633-4635) and the objective texts ("continue the search", then "search for Captain Hugo": the last wing is the Creche) (guess); the order of '
     'the two optional wings is ours. The creature that completes each activation, talk or kill objective is read from the target groups (derived) or named in credit (guess). The gold medal needs every optional objective '
-    'and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684, 4686 and 4693 are not built: the notes of the instance document)',
+    'and the 30 minute timer 4690 (the veteran-only objectives 4584-4586, 4684 and 4693 are not built: the notes of the instance document). On veteran the timer runs beside 4686 "Kill Skeech" (250, TargetGroup 12567 = every creature of the race Skeech) in place of 4416 (20): '
+    'the tracker of a retail veteran run shows it (https://www.youtube.com/watch?v=6F1Nx8l9xhU, 1:35 to 11:20) (reference)',
     SEQ, CREDIT, PHASE_ON,
     bonus=[4416, 4690], hold=[],
     enter=[4397, 4421, 4420, 4430, 4443, 4447],
     counts={4397: 1, 4421: 1, 4420: 1, 4443: 1, 4445: 1, 4641: 1, 4642: 1, 4425: 8, 4447: 1},
-    extra={'locations': {'4447': 48683},
+    extra={'veteran_bonus': [4686, 4690],
+           'locations': {'4447': 48683},
            # 4421 "Search inside the Incubation Complex for $(creature=67966)" (Script): its WorldLocation2 48521 is a 1 m marker
            # in WorldZone 4625 "Incubation Complex", outside the airlock's outer door, which the group passes before 4426 (done at
            # 48711 inside the airlock, 28 m further in) opens it (derived). Being inside the zone does it as well (designed reading,
@@ -228,13 +234,20 @@ b.definition = definition(
            # Hugo (4445) shut (report 2912 fits this). A member in any room of the Creche (4623, the parent of 4632-4635) is there for
            # both, so the steps are done once everybody is inside, whenever the last one comes (designed reading).
            # (4443 in `counts` above has no effect on that: a gather step without a count in the table asks for the members present.)
-           'enter_zones': {'4421': 4625, '4420': 4622, '4430': 4623, '4443': 4623},
+           # The two steps that follow the projections to a wing's airlock (4426, 4429) are 1 m markers inside that wing: a member
+           # who ran past one is in the wing, and there. Otherwise the wing's own steps stay closed while the group is in it, and
+           # what it does there counts for nothing.
+           'enter_zones': {'4421': 4625, '4420': 4622, '4430': 4623, '4443': 4623, '4426': 4625, '4429': 4622},
+           # The steps at the airlocks want the whole group (ParticipantsInTriggerVolume, count 0); it runs through one after the
+           # other, so whoever has been there counts (designed).
+           'by_turns': [4427, 4429, 4418],
            # The prototypes (4423, 4449, 4450) stand from the airlock on and open after 4421; one killed before then used to count
            # for nothing and never came back (reports 1720, 1859). Keep early credit for Project "Matron" (4417) as a fallback,
            # although her regular spawn now waits for the kill objective (report 2273). Designed.
            # The Life-Overseer (4444) is the same: he stands from the Creche's step (4430) on, 35 m past the 1 m marker 48680
            # of the search 4443 that opens his kill step; killed before the search was done, he never counted.
-           'early_kills': [4423, 4449, 4450, 4417, 4444]})
+           # "Smash Xenobite Eggs" (4632) opens with the search 4421; the eggs stand from the airlock step on and do not come back.
+           'early_kills': [4423, 4449, 4450, 4417, 4444, 4632]})
 
 # -- the encounters ---------------------------------------------------------------------------------------------------------
 # scale=1.0: retail damage on normal, like the other shiphands (the dungeons' former 0.08 was a bot-simulator stopgap, GitHub #169).
@@ -252,6 +265,10 @@ b.encounters = [
 ]
 # -- Level 2: what else the mission does ---------------------------------------------------------------------------------------------
 HORDE_KINDS = [ids(c) for c in SKEECH]
+# a veteran pack leads with Brawlers and Fighters (the retail run's packs), one Shaman to a pack
+VETERAN_PACK = [HORDE_KINDS[i] for i in (0, 1, 0, 2, 1, 0, 1, 3, 0, 1, 2, 0)]
+VETERAN_WAVE_BASIS = ('Objective 4686 "Kill experimental Skeech on Fragment Zero" asks for 250 on veteran (derived). A retail veteran run (https://www.youtube.com/watch?v=6F1Nx8l9xhU, two players) stands at 8 % at 5:36, when the group '
+                      'leaves the Incubation Complex, at 60 % at 9:00 and over 90 % at 11:20 in the Biomatics Chamber: about 36 kills a minute on the surface, in packs of ten to fifteen (reference). ')
 # Captain Hugo's way: the Jabbithole archive saw him run it (91 retail sightings on the surface, 0.5 m lower here)
 PATH = [49299, [9870.0, -783.5, -6168.0], [9869.0, -783.5, -6126.0], [9870.0, -782.5, -6084.0], [9893.0, -783.5, -6057.0], [9893.0, -783.5, -6023.0], [9878.0, -777.5, -5980.0], [9870.0, -766.5, -5922.0], [9864.0, -765.5, -5896.0], 48683]
 b.extra['shiphand'] = {
@@ -262,10 +279,9 @@ b.extra['shiphand'] = {
         {'on': {'event': EV, 'objective': 4421, 'status': 'succeeded'}, 'activate': [{'event': EV, 'objective': 4448}, {'event': EV, 'objective': 4632}]},
         {'on': {'event': EV, 'objective': 4420, 'status': 'active'}, 'activate': [{'event': EV, 'objective': 4635}]}],
     'exit': {
-        'creature': 69013, 'at': [9859.7, -766.0, -5832.5], 'yaw': -90.0, 'switch': 'fragment_zero_exit', 'provenance': 'guess',
-        'basis': ('The client\'s exit object of this world, Creature2 69013 on InstancePortal 185 (type 3, an exit), stands once the mission\'s event has ended, in success or failure (see the exit_portal entrance for the place). '
-                  'That it appears at the end and not from the start is a guess (the report: no exit appears when the expedition is complete); /c leave works at any time. '
-                  'Switch: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)')},
+        'creature': 69013, 'at': [9861.5, -760.24, -5809.5], 'yaw': 180.0, 'start': 'load',
+        'ship': {'creature': 69362, 'at': [9863.1, -760.1, -5808.1], 'yaw': 132.5}, 'switch': 'fragment_zero_exit', 'provenance': 'reference',
+        'basis': 'reference: https://www.youtube.com/watch?v=y4g3YVf3_Eo (0:45 to 1:03): the ship hovers beside the arrival from the start, with the ladder that is the way out (see the exit_portal entrance for the place and how it was measured). derived: Creature2 69013, the ladder (InstancePortal 185, type 3, an exit), and 69362, "Fragment Zero Arrival/Departure - Smuggler Fighter", the ship: display 22388, the model of the recording; the client\'s map has no ship. guess: how far the two are turned (the ship within about 5 degrees, the ladder about 15). Switch for the ladder: config :bezgelor_world, :fragment_zero_exit (FRAGMENT_ZERO_EXIT)'},
     'death_spawns': [{
         'creatures': [69132, 69133], 'spawn': {'normal': 69134, 'veteran': 69671}, 'aggro': True,
         'provenance': 'guess',
@@ -273,10 +289,19 @@ b.extra['shiphand'] = {
                   'only those two eggs hatch (the plain Xenobite Eggs 68811 / 68812 of objective 4632 do not: a player in game, as in retail); that it comes out of the egg that was smashed, and attacks, is a guess')}],
     'waves': [{
         'id': 'hordes', 'creatures': HORDE_KINDS, 'sites': HORDE_SITES, 'pack': 3, 'cap': 12, 'radius': 4.0, 'every_ms': 25000, 'aggro': False,
-        'start': 'load', 'stop': {'event': EV, 'objective': 4416, 'status': 'succeeded'},
+        'start': 'load', 'stop': [{'event': EV, 'objective': 4416, 'status': 'succeeded'}, {'event': EV, 'objective': 4686, 'status': 'succeeded'}],
         'provenance': 'guess',
         'basis': ('Objective 4416 "Eliminate the hordes of Skeech infesting the area" asks for 20 (and 4584-4586 for 50, 100 and 200, 4686 for 250 experimental Skeech: derived): the surface keeps refilling while the hordes are the group\'s optional goal; '
-                  'a pack of three on one of six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess; the sites are the six busiest places where Jabbithole saw Space Skeech on the surface (the Jabbithole archive\'s coordinates table: retail sightings in whole metres, grouped into packs of 12 m, at least 30 m apart; a real sighting near each pack\'s middle, 0.5 m lower): the places derived, a pack refilling there a guess')}],
+                  'a pack of three on one of six surface sites every 25 s while fewer than twelve stand, until the objective is done, is a guess; the sites are the six busiest places where Jabbithole saw Space Skeech on the surface (the Jabbithole archive\'s coordinates table: retail sightings in whole metres, grouped into packs of 12 m, at least 30 m apart; a real sighting near each pack\'s middle, 0.5 m lower): the places derived, a pack refilling there a guess')},
+        {'id': 'veteran_surface', 'difficulty': 'veteran', 'creatures': VETERAN_PACK, 'sites': VETERAN_SURFACE_SITES, 'pack': 12, 'cap': 48, 'radius': 4.0, 'every_ms': 8000, 'aggro': False,
+         'start': {'event': EV, 'objective': 4429, 'status': 'active'},
+         'stop': [{'event': EV, 'objective': 4686, 'status': 'succeeded'}, {'event': EV, 'objective': 4420, 'status': 'succeeded'}],
+         'provenance': 'guess',
+         'basis': VETERAN_WAVE_BASIS + "Twelve on one of six surface places every 8 s while fewer than 48 stand (so up to 59 at once), from the way out of the Incubation Complex until the group is in the Biomatics Chamber, is a guess that keeps up with that pace. The places are sightings of Skeech on the surface, the objective's own WorldLocation2 49485 among them, each at least 30 m from Captain Hugo's way, so that what is left standing does not notice the group he leads"},
+        {'id': 'veteran_chamber', 'difficulty': 'veteran', 'creatures': VETERAN_PACK, 'sites': CHAMBER_SITES, 'pack': 10, 'cap': 20, 'radius': 4.0, 'every_ms': 20000, 'aggro': False,
+         'start': {'event': EV, 'objective': 4420, 'status': 'active'}, 'stop': {'event': EV, 'objective': 4686, 'status': 'succeeded'},
+         'provenance': 'guess',
+         'basis': VETERAN_WAVE_BASIS + 'Ten on one of five places of the chamber every 20 s while fewer than twenty stand, until the objective is done, is a guess: the group can always finish the count'}],
     'escort': {
         'creature': ids(68860), 'faction': 466, 'path': PATH, 'near': 45.0, 'arrive': 6.0, 'tick_ms': 2000, 'speed': 7.0,
         'wait_for_waves': True, 'wave_wait_max_ms': 90000,
@@ -1283,18 +1308,59 @@ BEAMS = {
 _sh = b.extra['shiphand']
 b.extra['shiphand'] = {k: v for k, v in list(_sh.items())[:list(_sh).index('escort')]} | {'beams': BEAMS} | {k: v for k, v in list(_sh.items())[list(_sh).index('escort'):]}
 
+
+def skeech_striker():
+    """The K-486 "Striker" casts what its own page lists. Its pages are of level 6 alone; on the pages of the other Skeech that have both levels
+    (Fighter, Berserker, Trapper) Right Hook is on the level 6 ones and Frenzy on the level 50 ones."""
+    e = K.trash('skeech_striker', 'K-486 "Striker"', ids(68883), 'k-486-striker-277', level=6, add=[('Frenzy', 38918)],
+                add_basis='. Right Hook is the level 6 attack of its page (reference); the veteran row 69687 has no archived page: Frenzy there, as on the '
+                          'veteran pages of the F-628 Fighter, the Z-537 Berserker and the T-271 Trapper, which list no Right Hook (guess)')
+    hook, frenzy = e['script']['encounter']['abilities']
+    hook['difficulty'], frenzy['difficulty'] = N, V
+    frenzy['first_ms'] = hook['first_ms']
+    frenzy['basis'] = frenzy['basis'].replace('listed on the archived page of k-486-striker-277 (reference)',
+                                              'listed on the veteran pages of the Fighter, the Berserker and the Trapper (reference), not on a page of the Striker (guess)')
+    return e
+
+
+def skeech_brawler(key, name, creature, page):
+    """The Fighter, the Berserker and the Trapper: the pages of the level 6 creature list Right Hook and no Frenzy, those of the veteran one Frenzy and no
+    Right Hook. Only the page of zone 277, which mixes both levels, has the two."""
+    e = K.trash(key, name, ids(creature), page, level=6)
+    e['script']['basis'] = e['script']['basis'].replace(
+        'one special every 3.5 s)', 'one special every 3.5 s)%s' % (
+            '. Right Hook is on the pages of the level 6 creature and Frenzy on those of the veteran one (reference); the page of zone 277 mixes both levels'))
+    for a in e['script']['encounter']['abilities']:
+        a.update(first_ms=3000, difficulty={55844: N, 38918: V}[a['spell4_id']])
+    return e
+
+
+def skeech_exploder():
+    """The X-825 "Exploder", a creature of the veteran mission alone, with its own page's attacks: it blows itself up when it is nearly beaten."""
+    e = K.trash('skeech_exploder', 'X-825 "Exploder"', {V: 69794}, 'x-825-exploder-277-veteran', level=50,
+                phases=[ph(1, 100, 'derived', 'from the start'),
+                        ph(2, 25, 'guess', 'Volatile Death takes the Exploder with it (its DespawnUnit row, 3 s), so it is its last act: at 25 % health (guess)')])
+    for a in e['script']['encounter']['abilities']:
+        a['phases'] = [1]
+        if a['spell4_id'] == 79027:
+            a.update(phases=[2], first_ms=0, every_ms=10000, jitter_ms=0)
+            a['basis'] += '; at 25 % health, again after 10 s when it was interrupted (guess)'
+    return e
+
+
 b.trash = [
     K.trash('skeech_shaman', 'S-346 "Shaman"', ids(67520), 's-346-shaman-277', level=6),
-    K.trash('skeech_fighter', 'F-628 "Fighter"', ids(67518), 'f-628-fighter-277', level=6),
-    K.trash('skeech_berserker', 'Z-537 "Berserker"', ids(67519), 'z-537-berserker-277', level=6),
-    K.trash('skeech_exploder', 'K-486 "Striker"', ids(68883), 'x-825-exploder-277', level=6),
-    K.trash('skeech_trapper', 'T-271 "Trapper"', ids(68000), 't-271-trapper-277', level=6),
+    skeech_brawler('skeech_fighter', 'F-628 "Fighter"', 67518, 'f-628-fighter-277'),
+    skeech_brawler('skeech_berserker', 'Z-537 "Berserker"', 67519, 'z-537-berserker-277'),
+    skeech_striker(),
+    skeech_exploder(),
+    skeech_brawler('skeech_trapper', 'T-271 "Trapper"', 68000, 't-271-trapper-277'),
 ]
 
 b.notes = [
     'Fragment Zero is a shiphand (the 2015 Reloaded patch renamed shiphands expeditions). The matching map ids are 72 (normal), 79 (veteran) and 115 (Prime); the instance is entered through the group finder, the Transport to Fragment Zero doors of Deradune, Algoroc, Ellevar and Celestion, or !instance enter 3180.',
     'The retail spawn list does not survive; creatures stand on the client\'s anchors (objective anchors and the unreferenced WorldLocation2 rows between them), grouped by wing as the creature descriptions name the wings (Xenobyte = Incubation Complex, Gronyx = Biomatics Chamber, Pell = Life-Overseer\'s Creche). The trash, the Cargo Crates and the journals stand on retail sightings from the Jabbithole archive (its coordinates table, x, y, z in whole metres); which sighting each takes is a guess, the other positions are guesses or were measured in game.',
-    'Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, experimental Skeech 4686, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer\'s Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
+    'Not built: the veteran-only objectives (Black Box 4693, 50/100/200 hordes 4584-4586, 100 crates 4684), the Pell cinematics, the forcefield doors (the iris doors of the airlocks stand open), the security beams of the Gronyx wing, Life-Overseer\'s Boon and the speed, regeneration, absorption and critical buffs (Spell4 79001-79008).',
 ]
 
 # Places from the Jabbithole archive (its coordinates table: retail sightings with x, y, z in whole metres, the height cut toward zero):

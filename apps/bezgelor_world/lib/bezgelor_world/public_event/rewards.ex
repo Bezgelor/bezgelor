@@ -16,6 +16,9 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   (half a normal quest), bronze 3 (a normal quest), silver 4, gold 5 (twice a
   normal quest). Challenges, by tier achieved: bronze 2, silver 3, gold 4.
 
+  An open-world event has a level of its own, and pays a member at most as one 4 levels above it
+  (`pay_level/2`).
+
   Experience goes out with ExpReason PublicEvent (17: the client's
   `CombatFloater.CodeEnumExpReason` order, counted from Load = 0 as Cheat = 1,
   KillCreature = 2 and Quest = 3 are).
@@ -37,6 +40,20 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   @doc "Reward actions (`PlayerQuests.reward/2`) for a public event reward tier (0-3) at `level`."
   @spec for_event(0..3, pos_integer()) :: [tuple()]
   def for_event(tier, level), do: actions(Map.fetch!(@event_difficulty, tier), level)
+
+  # Levels above the event's own up to which a member's level counts.
+  @levels_above 4
+
+  @doc """
+  The level a public event pays a member of `level` at: their own, but at most #{@levels_above} above the event's
+  `level` where its definition has one (an open-world event's; `PublicEvent.Definitions.levels/0`). Money, experience
+  and gear follow it alike.
+  """
+  @spec pay_level(pos_integer(), map()) :: pos_integer()
+  def pay_level(level, %{level: event_level}) when is_integer(event_level),
+    do: min(level, event_level + @levels_above)
+
+  def pay_level(level, _definition), do: level
 
   @doc "Reward actions for a challenge completed with `tier` tiers (1-3) at `level`; none for 0."
   @spec for_challenge(0..3, pos_integer()) :: [tuple()]

@@ -72,7 +72,13 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateUnitNameTest do
      [50_243, 50_302, 50_303, 50_304, 50_305]},
     {"Purging the Truth(bound)", 2362,
      [22_456, 23_656, 23_657, 22_458, 23_658, 22_460, 23_660, 23_519],
-     [23_050, 23_051, 23_052, 23_053, 22_890, 22_807, 22_809, 23_050]}
+     [23_050, 23_051, 23_052, 23_053, 22_890, 22_807, 22_809, 23_050]},
+    {"Transistor Tampering (path mission 2240)", 6780,
+     [41_700, 48_338, 48_339, 48_340, 48_341, 48_342, 48_343, 48_344], List.duplicate(48_760, 8)},
+    {"Transistor Tamperin' (path mission 2450)", 6815,
+     [48_546, 48_547, 48_548, 48_549, 48_550, 48_551, 48_552, 48_553], List.duplicate(48_878, 8)},
+    {"Searching For Scrap (path missions 2204, 2382)", 7050, [46_406, 46_571, 62_123],
+     [47_435, 47_436, 47_435]}
   ]
 
   for {quest, group_id, creatures, ids} <- @stood_for do

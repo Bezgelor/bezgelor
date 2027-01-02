@@ -25,9 +25,12 @@ defmodule BezgelorDb.SocialTest do
     {:ok, a: character("Alpha"), b: character("Beta"), c: character("Gamma")}
   end
 
-  defp character(prefix) do
+  defp character(prefix, attrs \\ %{}) do
     n = System.unique_integer([:positive])
-    {:ok, account} = Accounts.create_account("social#{n}@test.com", "password123")
+
+    account_id =
+      attrs[:account_id] ||
+        elem(Accounts.create_account("social#{n}@test.com", "password123"), 1).id
 
     realm =
       List.first(BezgelorDb.Realms.list_realms()) ||
@@ -44,11 +47,12 @@ defmodule BezgelorDb.SocialTest do
     suffix = n |> Integer.to_string() |> String.to_charlist() |> Enum.map(&(&1 + 49)) |> to_string()
 
     {:ok, character} =
-      Characters.create_character(account.id, %{
+      Characters.create_character(account_id, %{
         name: prefix <> suffix,
         sex: 0,
         race: 1,
         class: 1,
+        level: attrs[:level] || 1,
         realm_id: realm.id,
         faction_id: 166,
         world_id: 1,
@@ -151,6 +155,82 @@ defmodule BezgelorDb.SocialTest do
       account = Accounts.get_by_id(a.account_id)
       assert AccountFriends.account_by_email(String.upcase(account.email)).id == account.id
       assert AccountFriends.account_by_email("nobody@nowhere.test") == nil
+    end
+
+    # Report 2875: an account friend stood in the list as "Account" and a number.
+    test "without a nickname the friend has the name of its highest-level character", %{a: a} do
+      id = a.account_id
+      assert AccountFriends.display_name(id) == a.name
+
+      main = character("Main", %{account_id: id, level: 20})
+      _twin = character("Twin", %{account_id: id, level: 20})
+      assert AccountFriends.display_name(id) == main.name
+
+      {:ok, _} = AccountFriends.update_social(id, %{presence: 3})
+      assert AccountFriends.display_name(id) == main.name
+
+      {:ok, _} = AccountFriends.update_social(id, %{nickname: "Nick"})
+      assert AccountFriends.display_name(id) == "Nick"
+    end
+
+    test "on an invitation it has its nickname, else its number, and no character's name", %{a: a} do
+      id = a.account_id
+      assert AccountFriends.invitation_name(id) == "Account #{id}"
+
+      {:ok, _} = AccountFriends.update_social(id, %{presence: 3})
+      assert AccountFriends.invitation_name(id) == "Account #{id}"
+
+      {:ok, _} = AccountFriends.update_social(id, %{nickname: "Nick"})
+      assert AccountFriends.invitation_name(id) == "Nick"
+    end
+
+    test "deleted characters don't count, and the e-mail address is never the name", %{a: a} do
+      id = a.account_id
+      {:ok, _} = Characters.delete_character(id, a.id)
+      assert AccountFriends.display_name(id) == "Account #{id}"
+    end
+
+    test "each friend is found by the name it is shown with", %{a: a, b: b, c: c} do
+      {:ok, _} = AccountFriends.create(a.account_id, b.account_id)
+      {:ok, _} = AccountFriends.create(c.account_id, a.account_id)
+      {:ok, _} = AccountFriends.update_social(c.account_id, %{nickname: "Nick"})
+
+      assert AccountFriends.friend_by_display_name(a.account_id, String.upcase(b.name)) ==
+               b.account_id
+
+      assert AccountFriends.friend_by_display_name(a.account_id, "nick") == c.account_id
+      assert AccountFriends.friend_by_display_name(a.account_id, c.name) == nil
+      assert AccountFriends.friend_by_display_name(b.account_id, c.name) == nil
+    end
+
+    test "of two friends shown with one name, the one with a character of that name is found",
+         %{a: a, b: b, c: c} do
+      {:ok, _} = AccountFriends.create(a.account_id, c.account_id)
+      {:ok, _} = AccountFriends.create(a.account_id, b.account_id)
+      {:ok, _} = AccountFriends.update_social(c.account_id, %{nickname: b.name})
+
+      assert AccountFriends.display_name(c.account_id) ==
+               AccountFriends.display_name(b.account_id)
+
+      assert AccountFriends.friend_by_display_name(a.account_id, b.name) == b.account_id
+    end
+
+    test "a friend is found by the name of any character, a deleted one too", %{a: a, b: b, c: c} do
+      {:ok, _} = AccountFriends.create(a.account_id, b.account_id)
+      twin = character("Twin", %{account_id: b.account_id, level: 1})
+
+      assert AccountFriends.friend_by_character_name(a.account_id, String.upcase(twin.name)) ==
+               b.account_id
+
+      {:ok, _} = Characters.delete_character(b.account_id, twin.id)
+      assert AccountFriends.friend_by_character_name(a.account_id, twin.name) == b.account_id
+      assert AccountFriends.friend_by_character_name(a.account_id, c.name) == nil
+    end
+
+    test "a name of another account's character", %{a: a, b: b} do
+      assert Characters.name_of_another?(String.upcase(b.name), a.account_id)
+      refute Characters.name_of_another?(a.name, a.account_id)
+      refute Characters.name_of_another?("Nobody", a.account_id)
     end
 
     test "invite, friendship, private notes, removal", %{a: a, b: b} do

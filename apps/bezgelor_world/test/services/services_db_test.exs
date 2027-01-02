@@ -550,10 +550,10 @@ defmodule BezgelorWorld.ServicesDbTest do
       bank = %{location: 2, bag_index: 0}
       bag = %{location: 1, bag_index: 0}
 
-      assert {:error, :item_not_valid_for_slot} =
+      assert {:error, :player_busy} =
                BezgelorWorld.Bank.Access.check(session, [bag, bank])
 
-      assert {:error, :item_not_valid_for_slot} =
+      assert {:error, :player_busy} =
                BezgelorWorld.Bank.Access.check(session, [%{location: 0, bag_index: 21}])
 
       assert :ok = BezgelorWorld.Bank.Access.check(session, [bag, %{location: 1, bag_index: 1}])

@@ -33,6 +33,14 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
   @aggro_immune_group {696, 31_165}
   @timed_one {2401, 54_474}
   @timed_two {2135, 46_023}
+  # The Grimvault's Bomber Probe Dispenser and the Pell of its Life Drain: the display spell is the button of the bar
+  # their unit gives (its spell, its bar).
+  @bomb {2308, 48_041}
+  @life_drain {2357, 53_503}
+  @bomb_whistle 48_635
+  @life_drain_gift 53_510
+  # What Summon Probe Bomber puts at the aimed point.
+  @probe 50_051
   @aggro_immune 77
   @until_removed 0x2
   @no_duration 0xFFFF_FFFF
@@ -200,6 +208,59 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
       assert Instance.bar_button(zone, guid, button) == :none
     end
 
+    test "an attack the player aims is not cast on those near the depot, neither at the build nor at a pulse" do
+      for {group, spell} = improvement <- [@bomb, @life_drain] do
+        {zone, guid} = standing(improvement, :built)
+        assert [_] = structure(zone, group)
+        assert casts_of(spell, 1_500) == [], "#{spell} at the build"
+        pulse(zone)
+        assert casts_of(spell, 2_500) == [], "#{spell} at the pulse"
+        assert creatures_of(zone, @probe, @depot_at, 40.0) == []
+        assert auras(zone, guid) |> Enum.all?(&(not Map.has_key?(&1, :action_bar)))
+      end
+    end
+
+    test "the dispenser and the Pell give a bar for 3 minutes to who uses them" do
+      for {{group, _} = improvement, gift, set} <- [
+            {@bomb, @bomb_whistle, 454},
+            {@life_drain, @life_drain_gift, 467}
+          ] do
+        {zone, guid} = standing(improvement, :built)
+        use_structure(zone, guid, group)
+        assert eventually(fn -> remaining(zone, guid, {group, gift}) end, 5_000)
+        assert_in_delta remaining(zone, guid, {group, gift}), 180_000, 5_000
+
+        assert %{action_bar: %{set_id: ^set}} =
+                 Enum.find(auras(zone, guid), &(&1.spell4_id == gift))
+      end
+    end
+
+    test "the button of the dispenser's bar throws the bomb where the player aims" do
+      {group, _} = @bomb
+      {zone, guid} = standing(@bomb, :built)
+      {x, y, z} = use_structure(zone, guid, group)
+
+      bar =
+        eventually(
+          fn -> Enum.find(auras(zone, guid), &(&1.spell4_id == @bomb_whistle)) end,
+          5_000
+        )
+
+      aimed = {x + 15.0, y, z}
+
+      button = %{
+        set: bar.action_bar.shortcut_set,
+        index: 0,
+        target: 0,
+        position: aimed,
+        client_cast_id: 1
+      }
+
+      assert Instance.bar_button(zone, guid, button) == :cast
+      assert eventually(fn -> creatures_of(zone, @probe, aimed, 2.0) != [] end, 5_000)
+      assert creatures_of(zone, @probe, {x, y, z}, 5.0) == []
+    end
+
     test "an improvement's AggroImmune row is not taken in" do
       {zone, guid} = standing(@aggro_immune_group)
       refute Enum.any?(auras(zone, guid), &(Map.get(&1, :aggro_immune) == true))
@@ -293,6 +354,23 @@ defmodule BezgelorWorld.Zone.SettlerEffectEndsTest do
   defp structure({world_id, instance_id}, group_id) do
     state = :sys.get_state(Instance.via_tuple(world_id, instance_id))
     state.path_hooks.settler.structures[group_id].guids
+  end
+
+  # The player goes to the improvement's one unit and uses it: where it stands.
+  defp use_structure({world_id, instance_id} = zone, guid, group_id) do
+    [unit] = structure(zone, group_id)
+    %{entity: %{position: at}} = Instance.get_creature({world_id, instance_id}, unit)
+    Instance.player_moved(zone, guid, at, nil)
+    Instance.activate_unit(zone, guid, unit)
+    at
+  end
+
+  # The casts of `spell` sent to the player within `ms`.
+  defp casts_of(spell, ms) do
+    for {:server_spell_start, data} <- collect_packets_for(ms),
+        {:ok, _cast, reader} = PacketReader.read_uint32(PacketReader.new(data)),
+        {:ok, ^spell, _} <- [PacketReader.read_bits(reader, 18)],
+        do: spell
   end
 
   defp pulse(zone), do: in_state(zone, &put_in(&1.path_hooks.settler.next_pulse, now() - 1))

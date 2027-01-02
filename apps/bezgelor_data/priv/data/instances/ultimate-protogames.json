@@ -14327,11 +14327,11 @@
    "abilities": [],
    "sources": [],
    "script": {
-    "basis": "derived (spells, telegraphs, Moment of Opportunity) / guess (health, which of the Sneaky Prison spells are his, cadence, thresholds); Spell4 \"e2678 - Sneaky Prison - ...\" rows: Divide and Conquer (72538, three 12 m 45 degree cones), Lockdown (72543, pull), Smoke 'em Out (72544, 5 s cast, blind), Control the Battlefield (72586) and Shield Matrix (72590, a 180 s channel with a 50 m 90 degree protected quadrant) are the gate guardian's kit by name (guess: the table does not say which creature casts which, and no archived page lists the Gatekeeper). Health 900000 is a guess (the Warden, a Group Prime of the same room, has 830,314 on the archived page). Damage scale 1.0. soft enrage after 10 minutes (guess: no source gives an enrage for this dungeon; the longest optional time in the client table is Chronophobia, 10 minutes for a whole room)",
+    "basis": "derived (spells, telegraphs, Moment of Opportunity) / guess (health, which of the Sneaky Prison spells are his, cadence, thresholds); Spell4 \"e2678 - Sneaky Prison - ...\" rows: Divide and Conquer (72538, three 12 m 45 degree cones), Lockdown (72543, pull), Smoke 'em Out (72544, 5 s cast, blind), Control the Battlefield (72586) and Shield Matrix (72590, a 180 s channel with a 50 m 90 degree protected quadrant) are the gate guardian's kit by name (guess: the table does not say which creature casts which, and no archived page lists the Gatekeeper). Health 771409 is the client's creature formula (derived: no page of his exists). Damage scale 1.0. soft enrage after 10 minutes (guess: no source gives an enrage for this dungeon; the longest optional time in the client table is Chronophobia, 10 minutes for a whole room)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 900000,
+       "health": 771409,
        "damage_scale": 1.0
       }
      },
@@ -23393,7 +23393,7 @@
    "creature_id": {
     "normal": 61691
    },
-   "basis": "Creature2 61691 \"[UP] e2675 - Hut-Hut - NPC Player - Lineman\"; Swipe 75662 / 75663, Shock Wave 75745, Bionic Bash 75746, Fatigue 75664 (derived); health a guess",
+   "basis": "Creature2 61691 \"[UP] e2675 - Hut-Hut - NPC Player - Lineman\"; Swipe 75662 / 75663, Shock Wave 75745, Bionic Bash 75746, Fatigue 75664 (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23435,7 +23435,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 90000,
+       "health": 226783,
        "damage_scale": 1.0
       }
      }
@@ -23451,7 +23451,7 @@
    "creature_id": {
     "normal": 63032
    },
-   "basis": "Creature2 63032 \"Team Evil Special Teams\" (65694 is its \"Interrupt Unit\" twin, not spawned here); Force Fumble 72772, Self-Destruct 72072 slow / 72781 fast, Moment of Opportunity 75107 (derived); health a guess",
+   "basis": "Creature2 63032 \"Team Evil Special Teams\" (65694 is its \"Interrupt Unit\" twin, not spawned here); Force Fumble 72772, Self-Destruct 72072 slow / 72781 fast, Moment of Opportunity 75107 (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23480,7 +23480,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 110000,
+       "health": 849458,
        "damage_scale": 1.0
       }
      },
@@ -23722,7 +23722,7 @@
    "creature_id": {
     "normal": 62451
    },
-   "basis": "Creature2 62451 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Smoldering Stumpkin\" (derived); health a guess",
+   "basis": "Creature2 62451 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Smoldering Stumpkin\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23764,7 +23764,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 398594,
        "damage_scale": 1.0
       }
      }
@@ -23780,7 +23780,7 @@
    "creature_id": {
     "normal": 62452
    },
-   "basis": "Creature2 62452 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Flammable Dracus\" (derived); health a guess",
+   "basis": "Creature2 62452 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Flammable Dracus\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23822,7 +23822,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 426600,
        "damage_scale": 1.0
       }
      }
@@ -23838,7 +23838,7 @@
    "creature_id": {
     "normal": 62468
    },
-   "basis": "Creature2 62468 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Icey Hordling\" (derived); health a guess",
+   "basis": "Creature2 62468 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Icey Hordling\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23880,7 +23880,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 412147,
        "damage_scale": 1.0
       }
      }
@@ -23896,7 +23896,7 @@
    "creature_id": {
     "normal": 62469
    },
-   "basis": "Creature2 62469 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Tundra Packmember\" (derived); health a guess",
+   "basis": "Creature2 62469 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Tundra Packmember\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -23948,7 +23948,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 412095,
        "damage_scale": 1.0
       }
      }
@@ -23964,7 +23964,7 @@
    "creature_id": {
     "normal": 62470
    },
-   "basis": "Creature2 62470 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Muddy Rockhorde\" (derived); health a guess",
+   "basis": "Creature2 62470 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Muddy Rockhorde\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24006,7 +24006,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 385042,
        "damage_scale": 1.0
       }
      }
@@ -24022,7 +24022,7 @@
    "creature_id": {
     "normal": 62471
    },
-   "basis": "Creature2 62471 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Earthen Arachnid\" (derived); health a guess",
+   "basis": "Creature2 62471 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Earthen Arachnid\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24074,7 +24074,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 328692,
        "damage_scale": 1.0
       }
      }
@@ -24090,7 +24090,7 @@
    "creature_id": {
     "normal": 62472
    },
-   "basis": "Creature2 62472 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Frenzied Gale\" (derived); health a guess",
+   "basis": "Creature2 62472 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Frenzied Gale\" (derived); health the archived page's (reference)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24142,7 +24142,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 404843,
        "damage_scale": 1.0
       }
      }
@@ -24158,7 +24158,7 @@
    "creature_id": {
     "normal": 62473
    },
-   "basis": "Creature2 62473 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Storm Raptor\" (derived); health a guess",
+   "basis": "Creature2 62473 \"[UP] e2674 - ... Wave\"; spells \"e2674 - ... Wave - Storm Raptor\" (derived); health the client's creature formula by the ratio of the other seven's pages to theirs (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24200,7 +24200,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 398647,
        "damage_scale": 1.0
       }
      }
@@ -24216,7 +24216,7 @@
    "creature_id": {
     "normal": 62321
    },
-   "basis": "Creature2 62321 \"[UP] e2678 - Sneaky Prison - Heavy Guard\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health a guess",
+   "basis": "Creature2 62321 \"[UP] e2678 - Sneaky Prison - Heavy Guard\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24248,7 +24248,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 80000,
+       "health": 583113,
        "damage_scale": 1.0
       }
      }
@@ -24264,7 +24264,7 @@
    "creature_id": {
     "normal": 62322
    },
-   "basis": "Creature2 62322 \"[UP] e2678 - Sneaky Prison - Overwatch Guard\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health a guess",
+   "basis": "Creature2 62322 \"[UP] e2678 - Sneaky Prison - Overwatch Guard\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24296,7 +24296,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 80000,
+       "health": 533113,
        "damage_scale": 1.0
       }
      }
@@ -24312,7 +24312,7 @@
    "creature_id": {
     "normal": 62323
    },
-   "basis": "Creature2 62323 \"[UP] e2678 - Sneaky Prison - Chomper\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health a guess",
+   "basis": "Creature2 62323 \"[UP] e2678 - Sneaky Prison - Chomper\"; spells \"e2678 - Sneaky Prison - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24343,7 +24343,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 80000,
+       "health": 303113,
        "damage_scale": 1.0
       }
      }
@@ -24388,7 +24388,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 525932,
        "damage_scale": 1.0
       }
      },
@@ -24493,7 +24493,7 @@
    "creature_id": {
     "normal": 62576
    },
-   "basis": "Creature2 62576 \"[UP] e2673 - Crate Destruction - Stray Swarmling\"; Swipe 72795, Swing 72796 (derived); health a guess",
+   "basis": "Creature2 62576 \"[UP] e2673 - Crate Destruction - Stray Swarmling\"; Swipe 72795, Swing 72796 (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24525,7 +24525,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 30000,
+       "health": 129307,
        "damage_scale": 1.0
       }
      }
@@ -24541,7 +24541,7 @@
    "creature_id": {
     "normal": 61992
    },
-   "basis": "Creature2 {'normal': 61992} \"[UP] Squirg Holdout - Squirg Zombie\"; spells \"Squirg - ...\" (derived); health a guess",
+   "basis": "Creature2 {'normal': 61992} \"[UP] Squirg Holdout - Squirg Zombie\"; spells \"Squirg - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24583,7 +24583,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 188771,
        "damage_scale": 1.0
       }
      }
@@ -24599,7 +24599,7 @@
    "creature_id": {
     "normal": 62371
    },
-   "basis": "Creature2 62371 \"[UP] Squirg Holdout - Squirg Bomber\"; spells \"Squirg - ...\" (derived); health a guess",
+   "basis": "Creature2 62371 \"[UP] Squirg Holdout - Squirg Bomber\"; spells \"Squirg - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24617,7 +24617,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 25000,
+       "health": 195415,
        "damage_scale": 1.0
       }
      },
@@ -24646,7 +24646,7 @@
    "creature_id": {
     "normal": 62011
    },
-   "basis": "Creature2 62011 \"[UP] Squirg Holdout - Squirg Belcher\"; spells \"Squirg - ...\" (derived); health a guess",
+   "basis": "Creature2 62011 \"[UP] Squirg Holdout - Squirg Belcher\"; spells \"Squirg - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24698,7 +24698,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 70000,
+       "health": 511988,
        "damage_scale": 1.0
       }
      },
@@ -24890,7 +24890,7 @@
    "creature_id": {
     "normal": 62595
    },
-   "basis": "Creature2 62595 \"[UP] Critter - Jabbit\": the critters of Pest Control (objective 2672); a harmless critter, health a guess",
+   "basis": "Creature2 62595 \"[UP] Critter - Jabbit\": the critters of Pest Control (objective 2672); a harmless critter, health the client's creature formula (derived)",
    "script": {
     "basis": "derived (creature) / guess (health, behaviour); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24908,7 +24908,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 12000,
+       "health": 16611,
        "damage_scale": 1.0
       }
      },
@@ -24949,7 +24949,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 12000,
+       "health": 9930,
        "damage_scale": 1.0
       }
      },
@@ -24976,7 +24976,7 @@
    "creature_id": {
     "normal": 62598
    },
-   "basis": "Creature2 62598 \"[UP] Critter - Rowsdower\" (challenge 2927 \"Rowsdower Round-Up\"); a harmless critter, health a guess",
+   "basis": "Creature2 62598 \"[UP] Critter - Rowsdower\" (challenge 2927 \"Rowsdower Round-Up\"); a harmless critter, health the client's creature formula (derived)",
    "script": {
     "basis": "derived (creature) / guess (health, behaviour); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -24994,7 +24994,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 24000,
+       "health": 400300,
        "damage_scale": 1.0
       }
      },
@@ -25017,7 +25017,7 @@
    "creature_id": {
     "normal": 62674
    },
-   "basis": "Creature2 62674 \"[UP] Critter - Runaway Carrot\": challenge 2899 (kill it within 45 s); a harmless critter, health a guess",
+   "basis": "Creature2 62674 \"[UP] Critter - Runaway Carrot\": challenge 2899 (kill it within 45 s); a harmless critter, health the client's creature formula (derived)",
    "script": {
     "basis": "derived (creature) / guess (health, behaviour); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -25035,7 +25035,7 @@
      ],
      "tuning": {
       "normal": {
-       "health": 60000,
+       "health": 868000,
        "damage_scale": 1.0
       }
      },
@@ -25058,7 +25058,7 @@
    "creature_id": {
     "normal": 62266
    },
-   "basis": "Creature2 62266 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health a guess (the light marauder has 62,700 in Jabbithole)",
+   "basis": "Creature2 62266 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -25090,11 +25090,18 @@
      ],
      "tuning": {
       "normal": {
-       "health": 90000,
+       "health": 195415,
        "damage_scale": 1.0
       }
+     },
+     "extra": {
+      "kick": {
+       "damage": 90000
+      },
+      "basis": "it goes overboard and counts as a kick once it has taken 90000 damage, the health it had until 1.2.13 (designed: the players' Cosmic Kick, 71680, is not built)"
      }
     },
+    "module": "UltimateProtogames.Marauder",
     "provenance": "guess"
    },
    "provenance": "derived"
@@ -25106,7 +25113,7 @@
    "creature_id": {
     "normal": 62267
    },
-   "basis": "Creature2 62267 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health a guess (the light marauder has 62,700 in Jabbithole)",
+   "basis": "Creature2 62267 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -25138,11 +25145,18 @@
      ],
      "tuning": {
       "normal": {
-       "health": 150000,
+       "health": 554197,
        "damage_scale": 1.0
       }
+     },
+     "extra": {
+      "kick": {
+       "damage": 150000
+      },
+      "basis": "it goes overboard and counts as a kick once it has taken 150000 damage, the health it had until 1.2.13 (designed: the players' Cosmic Kick, 71680, is not built)"
      }
     },
+    "module": "UltimateProtogames.Marauder",
     "provenance": "guess"
    },
    "provenance": "derived"
@@ -25154,7 +25168,7 @@
    "creature_id": {
     "normal": 62270
    },
-   "basis": "Creature2 62270 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health a guess (the light marauder has 62,700 in Jabbithole)",
+   "basis": "Creature2 62270 \"[UP] e2677 - Marauder\"; spells \"e2677 - Super Smash - ...\" (derived); health the client's creature formula (derived)",
    "script": {
     "basis": "derived (spells) / reference (kit) / guess (cadence, health); Cadences and health are guesses unless the basis names a source; casts, telegraphs and cooldowns are the spells' own",
     "encounter": {
@@ -25196,11 +25210,18 @@
      ],
      "tuning": {
       "normal": {
-       "health": 90000,
+       "health": 195415,
        "damage_scale": 1.0
       }
+     },
+     "extra": {
+      "kick": {
+       "damage": 90000
+      },
+      "basis": "it goes overboard and counts as a kick once it has taken 90000 damage, the health it had until 1.2.13 (designed: the players' Cosmic Kick, 71680, is not built)"
      }
     },
+    "module": "UltimateProtogames.Marauder",
     "provenance": "guess"
    },
    "provenance": "derived"
@@ -26137,7 +26158,7 @@
     ],
     "mode": "timed",
     "first_ms": 6000,
-    "every_ms": 35000,
+    "every_ms": 45000,
     "radius": 24.0,
     "center": [
      -28750.04,
@@ -26333,7 +26354,7 @@
     "main_points": 1000,
     "key": "squirgnasium",
     "activate_main": true,
-    "basis": "Event room \"Survive the Blitzsquirg!\" (WorldZone 4337, objective 2670 count 6, anchor WL41755, derived). Six timed waves 35 s apart (guess), Bubbles with the fourth.",
+    "basis": "Event room \"Survive the Blitzsquirg!\" (WorldZone 4337, objective 2670 count 6, anchor WL41755, derived). Six timed waves 45 s apart (guess), Bubbles with the fourth.",
     "provenance": "guess"
    },
    "destruct_o_derby": {
@@ -27722,7 +27743,7 @@
     "main_points": 1000,
     "key": "hms_phineas",
     "activate_main": false,
-    "basis": "Event room \"Cosmic Kick Marauders\" (WorldZone 4334, objective 2677, 300 s, the combo meter 2700 of 100, anchor WL41756, derived). Marauder waves 9 s apart; a kick is a kill, 100 kills in 300 s win (guess).",
+    "basis": "Event room \"Cosmic Kick Marauders\" (WorldZone 4334, objective 2677, 300 s, the combo meter 2700 of 100, anchor WL41756, derived). Marauder waves 9 s apart; a kick is a kill (a marauder goes overboard at the damage of its extra.kick), 100 in 300 s win (guess).",
     "provenance": "guess"
    }
   },

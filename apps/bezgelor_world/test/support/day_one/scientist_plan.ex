@@ -65,10 +65,11 @@ defmodule BezgelorWorld.DayOne.ScientistPlan do
       `{:error, {:unreached, reachable, needed}}` (fewer cubes have a live holder in this world than the
       mission needs, so it cannot be completed from here).
   """
-  @spec datacube_plan(map(), non_neg_integer(), map()) :: {:ok, map()} | {:error, term()}
-  def datacube_plan(row, flags, spawns) do
-    cubes = Scientist.zone_datacubes(row.objectId)
-    needed = Missions.needed_for(row)
+  @spec datacube_plan(map(), non_neg_integer(), map(), non_neg_integer() | nil) ::
+          {:ok, map()} | {:error, term()}
+  def datacube_plan(row, flags, spawns, faction \\ nil) do
+    cubes = Scientist.zone_datacubes(row.objectId, faction)
+    needed = Missions.needed_for(row, faction)
     held = Enum.group_by(PathData.datacube_creatures(), &elem(&1, 1), &elem(&1, 0))
 
     holders =

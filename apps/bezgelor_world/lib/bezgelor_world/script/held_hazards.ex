@@ -1,71 +1,59 @@
 defmodule BezgelorWorld.Script.HeldHazards.Index do
-  @moduledoc "How the records of `held_attacks.json` become what is held (`BezgelorWorld.Script.HeldHazards`)."
+  @moduledoc "How the records of `held_attacks.json` become damage scales (`BezgelorWorld.Script.HeldHazards`)."
 
-  @doc "The list's `places`: `%{world id => %{normal: scale, veteran: scale | nil, except: Creature2 ids}}`."
-  @spec places(map()) :: %{pos_integer() => %{normal: float(), veteran: float() | nil, except: [pos_integer()]}}
-  def places(list) do
-    Map.new(list["places"], fn p ->
-      {p["world_id"], %{normal: p["scale"] / 1, veteran: p["veteran"] && p["veteran"] / 1, except: p["except"]}}
-    end)
-  end
+  @doc "The list's `places`: `%{world id => %{normal: scale, veteran: scale}}`."
+  @spec places(map()) :: %{pos_integer() => %{normal: float(), veteran: float()}}
+  def places(list), do: Map.new(list["places"], &{&1["world_id"], %{normal: &1["normal"] / 1, veteran: &1["veteran"] / 1}})
 
   @doc "The list's `bosses`: `%{Creature2 id => scale}`."
   @spec bosses(map()) :: %{pos_integer() => float()}
-  def bosses(list), do: Map.new(list["bosses"], &{&1["creature_id"], &1["scale"] / 1})
+  def bosses(list), do: Map.new(list["bosses"], &{&1["creature_id"], &1["normal"] / 1})
 
-  @doc "The list's `hazards`: `%{Spell4 id => scale}`."
-  @spec hazards(map()) :: %{pos_integer() => float()}
-  def hazards(list), do: Map.new(list["hazards"], &{&1["spell4_id"], &1["scale"] / 1})
+  @doc "The creatures the world bosses' scripts call (`adds` of the list's `bosses`)."
+  @spec helpers(map()) :: MapSet.t(pos_integer())
+  def helpers(list), do: for(b <- list["bosses"], id <- b["adds"], into: MapSet.new(), do: id)
 
   @doc """
-  The list's `attacks`: `%{Creature2 id => %{Spell4 id with the damage row => scale}}`. Those of a place or a boss that is
-  held as a whole are left out: all it deals is lowered already.
+  The list's `limits`: `%{Creature2 id => %{Spell4 id with the damage row => scale}}`: the share of the full damage an attack
+  keeps on normal, whatever its place's or its boss's value is. One whose place hits no harder than that is not lowered once more.
   """
   @spec attacks(map()) :: %{pos_integer() => %{pos_integer() => float()}}
   def attacks(list) do
-    worlds = MapSet.new(list["places"], & &1["world_id"])
-    creatures = for b <- list["bosses"], id <- [b["creature_id"] | b["adds"]], into: MapSet.new(), do: id
-
-    for a <- list["attacks"], a["world_id"] not in worlds, a["creature_id"] not in creatures, spell <- a["spells"], reduce: %{} do
-      held -> Map.update(held, a["creature_id"], %{spell => a["scale"] / 1}, &Map.put(&1, spell, a["scale"] / 1))
+    for l <- list["limits"], scale = l["scale"] / whole(list, l), scale < 1.0, spell <- l["spells"], reduce: %{} do
+      kept -> Map.update(kept, l["creature_id"], %{spell => scale}, &Map.put(&1, spell, scale))
     end
+  end
+
+  # What the place or the boss of a record multiplies all its damage by on normal (`HeldHazards.hold/3`).
+  defp whole(list, %{"world_id" => world, "creature_id" => id}) do
+    record =
+      Enum.find(list["places"], &(&1["world_id"] == world)) ||
+        Enum.find(list["bosses"], &(id in [&1["creature_id"] | &1["adds"]]))
+
+    if record, do: record["normal"], else: 1.0
   end
 end
 
 defmodule BezgelorWorld.Script.HeldHazards do
   @moduledoc """
-  What still hits at the damage scale it had before the dungeons, adventures, expeditions and world bosses went to the
-  client's own damage (December 2026): a normal boss at 0.08 (Aethros 0.05, a world boss 0.35), a spell thrown from a unit
-  on a player at 0.08 on every difficulty. Their documents say 1.0 now, and this list says where that does not count yet.
+  One damage value for each dungeon, adventure, expedition and raid, on normal and on veteran, and one for each world boss.
+  1.0 is the damage the client's data gives, and every one of them is at 1.0. A lower number lowers that place alone.
 
-  The one list is `held_attacks.json` in `bezgelor_data`'s `priv/data`, one record each; this module reads it when it is
-  compiled. Whatever no group has fought and won at the full damage is on it (docs/design/designed-values.md, "Attacks held
-  at the old damage scale"). Four kinds of record:
+  The one list is `held_attacks.json` in `bezgelor_data`'s `priv/data` ("One damage value for each place" in
+  docs/design/designed-values.md); this module reads it when it is compiled. Its records:
 
-    * `places`: a whole instance. Every damage scale its document names is multiplied by the record's `scale` on normal (a
-      creature's `tuning`, a thrown spell's, an enrage's) and by its `veteran` on veteran, where only the scales that both
-      difficulties shared were low: a thrown spell's and an enrage's, never the boss's own. `except` names the creatures whose
-      document said 1.0 before. A place comes off the list when a played fight shows that a group manages it.
-      With it go the vents of Rage Logic, in the walls and in the floor (`place_hazard/2`).
-    * `bosses`: one creature on normal, in the same way, with what its script gives its adds (`adds/1`). For the bosses of the open
-      world, and for those whose raised health does not fit the full damage.
-    * `hazards`: a spell a boss throws from an invisible unit beside or on a player, on every difficulty, wherever an encounter
-      throws it: it keeps its scale when its place comes off the list, and the level its document names. (Any other hazard is
-      never of a lower level than its boss: a veteran expedition's boss is level 50, and its document names the normal run's
-      level alone. `level/3`.)
-    * `attacks`: a creature's own cast, swing or script's hit, by creature and spell, on normal: a veteran boss had the full
-      damage before. The scale goes by the spell that carries the damage row, so a record names those (`spells`). It counts
-      only while neither its place nor its boss is held as a whole.
+    * `places`: all that the encounters of an instance deal is multiplied by the place's `normal` or `veteran`: a creature's own
+      damage, what it throws from a unit beside or on a player, an enrage's or a phase's scale. With it goes what a script of
+      the place deals without an encounter and asks for here (`place/2`: Rage Logic's vents and puddles, Dark Energy). A
+      creature without an encounter of its own is not touched.
+    * `bosses`: a world boss in the same way, with what his script gives his adds (`adds/1`).
+    * `limits`: a single attack of one creature on normal that keeps a share of the full damage. There is none, and none is
+      added: every attack has the damage of the client's data.
 
-  An attack is on the last two lists when a player cannot answer it (designed, our own rule): less than 1 s is left from the
-  warning to the last moment at which a walk at 7 m/s still ends alive, after 0.2 s of reaction, in the gear a player has
-  when they come to the fight and with the shield down. A record says what was reckoned.
-
-  **Where it is done.** A place and a boss are held in the encounter itself, as it is read from its document (`hold/3`,
-  `Script.EncounterSpec`): whatever runs it finds the old numbers in it, so its units, its script's hits and a unit that
-  copies its stats are held with it, and nothing else in the server knows of the list. A single attack is held where a
-  creature's damage is worked out: for a spell's damage row (`Spell.DamageCalculator`, by `Spell.Unit`'s `held_attacks`),
-  and for a hit a script deals (`Scripts.BossKit.raw_damage/3`, whose caller names the spell).
+  **Where it is done.** A place and a boss are scaled in the encounter itself, as it is read from its document (`hold/3`,
+  `Script.EncounterSpec`), so its units, its script's hits and a unit that copies its stats go with it. A single attack is
+  scaled where a creature's damage is worked out: for a spell's damage row (`Spell.DamageCalculator`, by `Spell.Unit`'s
+  `held_attacks`), and for a hit a script deals (`Scripts.BossKit.raw_damage/3`, whose caller names the spell).
   """
 
   alias BezgelorWorld.Script.HeldHazards.Index
@@ -74,48 +62,41 @@ defmodule BezgelorWorld.Script.HeldHazards do
   @external_resource @path
   @list @path |> File.read!() |> Jason.decode!()
 
-  @held %{places: Index.places(@list), bosses: Index.bosses(@list), hazards: Index.hazards(@list)}
+  @held %{places: Index.places(@list), bosses: Index.bosses(@list)}
   @attacks Index.attacks(@list)
+  @helpers Index.helpers(@list)
 
-  @doc "The places, bosses and thrown spells of the list (`Index`)."
-  @spec all() :: %{places: map(), bosses: map(), hazards: map()}
+  @doc "The values of the places and the world bosses (`Index`)."
+  @spec all() :: %{places: map(), bosses: map()}
   def all, do: @held
 
   @doc """
-  A parsed encounter (`Script.EncounterSpec.parse_encounter/1`) with the damage scales it keeps, for the creatures it binds
-  (`creature_ids`) in a world. `held`: the server's own list (`all/0`), or another one.
+  A parsed encounter (`Script.EncounterSpec.parse_encounter/1`) with its damage scales multiplied by the value of its world, or
+  of the world boss it binds (`creature_ids`). `held`: the server's own list (`all/0`), or another one.
   """
   @spec hold(map(), pos_integer() | nil, map()) :: map()
   def hold(spec, world_id, held) do
-    {tuning, every} = scales(spec, world_id, held)
+    %{normal: normal, veteran: veteran} = value(spec, world_id, held)
 
     spec
-    |> own(tuning)
-    |> shared(every)
-    |> Map.update!(:abilities, fn abilities -> Enum.map(abilities, &thrown(&1, held.hazards)) end)
+    |> own("normal", normal)
+    |> own("veteran", veteran)
+    |> shared(if(spec.difficulty == "normal", do: normal, else: veteran))
   end
 
-  # {the scale on the boss's own damage on normal, the scale on what its document gives every difficulty}
-  defp scales(%{creature_ids: ids, difficulty: difficulty}, world_id, %{places: places, bosses: bosses}) do
-    case places[world_id] do
-      %{normal: normal, veteran: veteran, except: except} ->
-        cond do
-          Enum.any?(ids, &(&1 in except)) -> {1.0, 1.0}
-          difficulty == "normal" -> {normal, normal}
-          true -> {normal, veteran || 1.0}
-        end
-
-      nil ->
-        scale = Enum.find_value(ids, 1.0, &bosses[&1])
-        {scale, if(difficulty == "normal", do: scale, else: 1.0)}
-    end
+  defp value(%{creature_ids: ids}, world_id, %{places: places, bosses: bosses}) do
+    places[world_id] || %{normal: Enum.find_value(ids, 1.0, &bosses[&1]), veteran: 1.0}
   end
 
-  defp own(%{tuning: %{"normal" => %{damage_scale: x} = normal} = tuning} = spec, scale) when is_number(x),
-    do: %{spec | tuning: %{tuning | "normal" => %{normal | damage_scale: x * scale}}}
+  # The creature's own damage (`tuning`), at a difficulty.
+  defp own(spec, _difficulty, scale) when scale == 1.0, do: spec
 
-  defp own(spec, _scale), do: spec
+  defp own(spec, difficulty, scale) do
+    tuning = Map.merge(%{health: nil, damage_scale: nil}, spec.tuning[difficulty] || %{})
+    put_in(spec.tuning[difficulty], %{tuning | damage_scale: (tuning.damage_scale || 1.0) * scale})
+  end
 
+  # What it throws, and the scales its actions set.
   defp shared(spec, scale) when scale == 1.0, do: spec
 
   defp shared(spec, scale) do
@@ -131,7 +112,7 @@ defmodule BezgelorWorld.Script.HeldHazards do
           Enum.map(spec.abilities, fn a ->
             %{
               a
-              | hazard: hazard(a.hazard, &(&1 * scale)),
+              | hazard: hazard(a.hazard, scale),
                 actions: actions(a.actions, scale),
                 after_cast: a.after_cast && %{a.after_cast | actions: actions(a.after_cast.actions, scale)}
             }
@@ -146,47 +127,23 @@ defmodule BezgelorWorld.Script.HeldHazards do
     end)
   end
 
-  defp hazard(%{damage_scale: x} = hazard, fun) when is_number(x), do: %{hazard | damage_scale: fun.(x)}
-  defp hazard(hazard, _fun), do: hazard
+  defp hazard(%{} = hazard, scale), do: %{hazard | damage_scale: (hazard.damage_scale || 1.0) * scale}
+  defp hazard(nil, _scale), do: nil
 
-  # A thrown spell on the list never hits harder than its record says, whatever its place does.
-  defp thrown(%{hazard: %{}} = ability, hazards) do
-    case hazards[ability.spell4_id] || hazards[ability.veteran_spell4_id] do
-      nil -> ability
-      scale -> %{ability | hazard: hazard(ability.hazard, &min(&1, scale))}
-    end
-  end
-
-  defp thrown(ability, _hazards), do: ability
-
-  @doc "Is this hazard spell held, at its scale and at its document's level?"
-  @spec held?(term()) :: boolean()
-  def held?(spell4_id), do: is_map_key(@held.hazards, spell4_id)
-
-  @doc "The level a hazard spell is cast at: its document's if it is held, else no lower than the boss's (nil: unknown)."
-  @spec level(term(), pos_integer(), pos_integer() | nil) :: pos_integer()
-  def level(spell4_id, document, boss) do
-    if boss == nil or held?(spell4_id), do: document, else: max(document, boss)
-  end
-
-  @doc "The damage scale a boss's script gives the adds it calls: the held boss's, else the client's own damage (1.0)."
+  @doc "The damage scale a boss's script gives the adds it calls: the world boss's."
   @spec adds(pos_integer()) :: float()
   def adds(creature_id), do: Map.get(@held.bosses, creature_id, 1.0)
 
-  @doc "The damage scale of what a script of a world deals without a document, at a difficulty (`\"normal\"`, `\"veteran\"`)."
+  @doc "Is this Creature2 one that a world boss calls into his fight?"
+  @spec helper?(term()) :: boolean()
+  def helper?(creature_id), do: MapSet.member?(@helpers, creature_id)
+
+  @doc "The damage scale of what a script of a world deals without an encounter, at a difficulty (`\"normal\"`, `\"veteran\"`)."
   @spec place(pos_integer(), String.t()) :: float()
+  def place(world_id, "veteran"), do: get_in(@held.places, [world_id, :veteran]) || 1.0
   def place(world_id, "normal"), do: get_in(@held.places, [world_id, :normal]) || 1.0
-  def place(_world_id, _difficulty), do: 1.0
 
-  @doc """
-  The damage scale of a hazard a script of a world deals on both difficulties alike (`"normal"`, `"veteran"`): held on both, as
-  the thrown spells of the world's document.
-  """
-  @spec place_hazard(pos_integer(), String.t()) :: float()
-  def place_hazard(world_id, "veteran"), do: get_in(@held.places, [world_id, :veteran]) || 1.0
-  def place_hazard(world_id, "normal"), do: place(world_id, "normal")
-
-  @doc "The single attacks a creature holds, by the Spell4 id of the damage row, or nil; `difficulty` 1 is veteran."
+  @doc "The single attacks of a creature that keep a share, by the Spell4 id of the damage row, or nil; `difficulty` 1 is veteran."
   @spec attacks(term(), integer() | nil) :: %{pos_integer() => float()} | nil
   def attacks(creature_id, difficulty) when difficulty in [nil, 0], do: Map.get(@attacks, creature_id)
   def attacks(_creature_id, _difficulty), do: nil

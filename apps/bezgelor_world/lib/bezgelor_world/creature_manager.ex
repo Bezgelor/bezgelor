@@ -52,7 +52,7 @@ defmodule BezgelorWorld.CreatureManager do
   What changes in a player's view at `position` in a world (or zone instance), given the guids the player has
   (`known`) and those kept from them (`hidden`): `Zone.Creatures.view_diff/7`.
   The viewer's guid selects their private units and keeps their current vehicle in view.
-  Without a guid, only public units enter view.
+  Without a guid, only public units enter view. With a `limit`, no more than that many enter, the nearest ones.
   """
   @spec view_diff(
           non_neg_integer() | {non_neg_integer(), non_neg_integer()},
@@ -61,19 +61,30 @@ defmodule BezgelorWorld.CreatureManager do
           float(),
           MapSet.t(),
           MapSet.t(),
-          non_neg_integer() | nil
+          non_neg_integer() | nil,
+          pos_integer() | nil
         ) :: {[{non_neg_integer(), map()}], [non_neg_integer()]}
-  def view_diff(world_id, position, view_range, forget_range, known, hidden, viewer \\ nil),
-    do:
-      Instance.view_diff(
-        zone(world_id),
+  def view_diff(
+        world_id,
         position,
         view_range,
         forget_range,
         known,
         hidden,
-        viewer
-      )
+        viewer \\ nil,
+        limit \\ nil
+      ),
+      do:
+        Instance.view_diff(
+          zone(world_id),
+          position,
+          view_range,
+          forget_range,
+          known,
+          hidden,
+          viewer,
+          limit
+        )
 
   @doc """
   The units a player does not see in a world (or zone instance): those their quest state does

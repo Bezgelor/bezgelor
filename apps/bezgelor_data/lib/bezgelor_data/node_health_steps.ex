@@ -1,6 +1,6 @@
 defmodule BezgelorData.NodeHealthSteps do
   @moduledoc """
-  The health steps of mining and relic nodes, per Creature2 id, from
+  The health steps of mining and relic nodes and of the Osun Ore Deposit, per Creature2 id, from
   `priv/data/harvest_node_health_steps.json`.
 
   Retail spawned each ore and relic node with a health that is a whole multiple of a step
@@ -10,6 +10,9 @@ defmodule BezgelorData.NodeHealthSteps do
   the chunks (`BezgelorWorld.Harvest.Yields`) and the stone a dug-in node starts with
   (`BezgelorData.BurrowedNodes.start_stage/2`) follow the steps. The step is the greatest common divisor of a node's captured
   health values (derived). `multiple/2` says how many steps a node has.
+
+  The Osun Ore Deposits (30872) of quest 6733 are no gathering nodes, but were spawned the same way: with 5, 6, 7, 9 or
+  10 times 852 health. A piece of their ore falls for each step (`BezgelorWorld.Quest.KillDrops.mined?/1`).
 
   The Omni-Plasm Laboratories' nodes were never captured: `relic_labs.json` gives each the step
   of the open-world node of its tier (`health_steps` there, labelled `guess` with its basis;
@@ -39,6 +42,10 @@ defmodule BezgelorData.NodeHealthSteps do
   end
 
   def multiple(_creature_id, _max_health), do: nil
+
+  @doc "How many whole steps of `step` a node of `max_health` has lost when it is at `health`."
+  @spec lost(pos_integer(), number(), number()) :: non_neg_integer()
+  def lost(step, max_health, health), do: div(trunc(max_health - max(health, 0)), step)
 
   @doc "Every listed node: `%{creature_id => step}`."
   @spec all() :: %{non_neg_integer() => pos_integer()}

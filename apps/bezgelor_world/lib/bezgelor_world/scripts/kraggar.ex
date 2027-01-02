@@ -138,8 +138,13 @@ defmodule BezgelorWorld.Scripts.Kraggar do
       else: :ok
   end
 
+  # (his armor is infinite again: the fight can end while a Collapse has it down)
   @impl true
-  def on_evade(ctx), do: Encounter.chain(super(ctx), ctx, &fields_gone/1)
+  def on_evade(ctx) do
+    super(ctx)
+    |> Encounter.chain(ctx, &fields_gone/1)
+    |> Encounter.chain(ctx, fn _ctx -> [{:set_interrupt_armor, :self, -1}] end)
+  end
 
   @impl true
   def on_death(killer, ctx), do: Encounter.chain(super(killer, ctx), ctx, &fields_gone/1)
@@ -181,10 +186,11 @@ defmodule BezgelorWorld.Scripts.Kraggar do
     Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Kraggar", mechanic: Atom.to_string(kind), outcome: outcome})
   end
 
-  # What a completed Collapse does: its Rending Tremor hits everyone.
+  # What a completed Collapse does: its Rending Tremor hits the group.
   defp completed(:collapse, _spell, ctx) do
     Logger.info("[Script] Kraggar: Rending Tremor", zone_id: ctx.world_id)
-    hurt_players(ctx, @tremor_range, @tremor_power)
+    group = BossKit.group_within(ctx, @tremor_range)
+    BossKit.hurt_list(ctx, group, @tremor_power, BossKit.physical())
   end
 
   # -- Earthquake -------------------------------------------------------------------

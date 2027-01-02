@@ -8,8 +8,7 @@ defmodule BezgelorWorld.E2E.KingHoneygraveSessionTest do
   invulnerable and three hives rise** (the heal phase): the group kills the hives, which ends it. A **sixth player
   logs in mid-fight**: he is shown the boss and the event tracker, and delivers the kill. Public event 372 ends in
   success for all six: each gets the end packet and a history row (`BezgelorDb.PublicEvents`, tier and
-  contribution), the players on his threat list get experience, and the group gets his loot (pinatas, the credits
-  taken).
+  contribution), the players on his threat list get experience, and each who took part gets his bag.
 
   The boss and the hives are brought down with the GM damage command on the selected unit (`!script damage`);
   his abilities are the zone tests' (`test/bezgelor_world/script/king_honeygrave_test.exs`). The clients' packets
@@ -19,8 +18,8 @@ defmodule BezgelorWorld.E2E.KingHoneygraveSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, PublicEvents, Realms}
-  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.{CreatureManager, TestClient}
+  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.{CreatureManager, Inventory, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -50,12 +49,8 @@ defmodule BezgelorWorld.E2E.KingHoneygraveSessionTest do
 
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
-    # Loot is vacuumed from where the group stands.
-    Application.put_env(:bezgelor_world, :loot, %{loot_range: 500.0})
-
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
-      Application.delete_env(:bezgelor_world, :loot)
     end)
 
     {:ok, players: for(n <- 1..6, do: player(n))}
@@ -172,33 +167,11 @@ defmodule BezgelorWorld.E2E.KingHoneygraveSessionTest do
     |> Enum.filter(&(&1.entity.creature_id == @hive and &1.ai.state != :dead))
   end
 
-  # ServerLootNotify: see client_session_test's loot_notify/1.
-  defp loot_notify(data) do
-    r = PacketReader.new(data)
-    {:ok, owner, r} = PacketReader.read_bits(r, 32)
-    {:ok, _parent, r} = PacketReader.read_bits(r, 32)
-    {:ok, _explosion, r} = PacketReader.read_bits(r, 1)
-    {:ok, count, r} = PacketReader.read_bits(r, 32)
+  # How many of the boss's bag (`Loot.BossBags`) the character holds.
+  defp bags_of(character_id), do: character_id |> Inventory.load() |> Inventory.item_count(85_085)
 
-    {items, _} =
-      Enum.map_reduce(1..count//1, r, fn _, r ->
-        {:ok, id, r} = PacketReader.read_bits(r, 32)
-        {:ok, type, r} = PacketReader.read_bits(r, 32)
-        {:ok, item_id, r} = PacketReader.read_bits(r, 32)
-        {:ok, amount, r} = PacketReader.read_bits(r, 32)
-        {:ok, can_loot, r} = PacketReader.read_bits(r, 1)
-        {:ok, requires_roll, r} = PacketReader.read_bits(r, 1)
-        {:ok, _flags, r} = PacketReader.read_bits(r, 2)
-        {:ok, _rest, r} = PacketReader.read_bits(r, 32 + 64 + 32 + 32)
-        {:ok, masters, r} = PacketReader.read_bits(r, 32)
-        r = if masters > 0, do: elem(PacketReader.read_bits(r, 78 * masters), 2), else: r
-        {%{id: id, type: type, item_id: item_id, amount: amount, can_loot: can_loot == 1, requires_roll: requires_roll == 1}, r}
-      end)
-
-    {owner, items}
-  end
-
-  test "five headless clients call King Honeygrave, a sixth joins mid-fight, he dies: event credit and loot", ctx do
+  test "five headless clients call King Honeygrave, a sixth joins mid-fight, he dies: event credit and his bag",
+       ctx do
     {first5, [late]} = Enum.split(ctx.players, 5)
     [p1 | others] = first5
     leader = enter(ctx.port, p1)
@@ -305,29 +278,15 @@ defmodule BezgelorWorld.E2E.KingHoneygraveSessionTest do
     late_row = Enum.find(rows, &(&1.character_id == late.character.id))
     assert late_row.contribution > 0, "the late joiner's damage counts"
 
-    # -- experience for the player who took part, and his loot: pinatas for the group.
+    # -- experience for the player who took part, and his bag for each who did; he drops nothing himself.
     {joiner, _} = TestClient.expect(joiner, :server_combat_reward, 30_000)
 
-    # (the hives dropped loot of their own on the way: the notice for the king is the one that names him)
-    {leader, owner, items} = expect_loot(leader, guid)
-    assert owner == guid
-    assert [_ | _] = items
-    cash = Enum.find(items, &(&1.type == 2))
-    assert cash, "the boss drops credits"
-    credits = BezgelorDb.Inventory.get_currency(p1.character.id, :gold)
-    leader = TestClient.send_packet(leader, :client_loot_vacuum, <<>>)
-    {leader, _} = TestClient.expect(leader, :server_loot_grant, 30_000)
-    assert BezgelorDb.Inventory.get_currency(p1.character.id, :gold) > credits
+    for id <- [p1.character.id, late.character.id],
+        do: assert(until(fn -> bags_of(id) == 1 end, "his bag for character #{id}"))
 
     # Clean up the shared zone: the boss's lifecycle back to idle.
     Instance.scripts(@zone, {:trigger, map.id, :on_signal, [:despawn, nil]})
     Enum.each([leader, joiner | members], &TestClient.close/1)
-  end
-
-  defp expect_loot(client, guid, tries \\ 6) do
-    {client, notify} = TestClient.expect(client, :server_loot_notify, 30_000)
-    {owner, items} = loot_notify(notify)
-    if owner == guid or tries == 0, do: {client, owner, items}, else: expect_loot(client, guid, tries - 1)
   end
 
   defp script_phase(module) do

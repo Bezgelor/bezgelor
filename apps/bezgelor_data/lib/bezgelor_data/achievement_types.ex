@@ -25,15 +25,22 @@ defmodule BezgelorData.AchievementTypes do
           `Data1`, set when an event matches the row's `objectId`;
         * `:reach`: `Data0` follows a level the event reports (level, path
           level, titles owned) and completes when it reaches `value`
+        * `:total`: `Data0` is the total the event reports, also where the row
+          had more, and completes when it reaches `value`
         * `:checklist_count`: a counter (`Data0 += count`, completing at
           `value`) over a set of objects: only events about an object in the
           achievement's checklist rows count (crafting counts, salvage counts)
     * `object` - `:objective_prerequisite` when the object an event is matched
       against is the achievement's `prerequisiteIdObjective` (a Prerequisite
       about an item), not its `objectId`
+    * `without_object` - the event a row with no `objectId` listens for when it has a `prerequisiteIdObjective`
+      about an item: that prerequisite is then the object it is matched against
     * `zero` - what `objectId == 0` means: `:any` (every event of the kind),
       `:exact` (the id 0 itself: path 0 is Soldier) or `:skip` (nothing to
       match: the achievement is script-driven)
+    * `told` - `:number` when the client reads `Data0` of a checklist as a plain number: it is told how many rows are
+      set, while the bits stay in the database (which quests have counted). The client's own switch over the types
+      (0x1406428d0) makes 5, 6, 7, 8, 9, 13, 16, 38, 40, 44, 80, 101, 104, 121 and 140 checklists, and 45, 76 and 77 numbers
     * `alt` - how `objectIdAlt` is matched: `:equal`, or `:at_least` (the event
       must report at least that level: reputation)
   """
@@ -50,7 +57,7 @@ defmodule BezgelorData.AchievementTypes do
     5 => %{kind: :kill_creature, style: :checklist, zero: :skip, alt: :equal},
     # chains and episodes / "find and complete N quests in a zone": checklist rows hold Quest2 ids
     6 => %{kind: :quest, style: :checklist, zero: :skip, alt: :equal},
-    45 => %{kind: :quest, style: :checklist, zero: :skip, alt: :equal},
+    45 => %{kind: :quest, style: :checklist, zero: :skip, alt: :equal, told: :number},
     # "discover" / "enter" a zone: checklist rows hold WorldZone ids
     8 => %{kind: :zone, style: :checklist, zero: :skip, alt: :equal},
     # "You reached level N" (value = N)
@@ -68,14 +75,23 @@ defmodule BezgelorData.AchievementTypes do
     63 => %{kind: :path_mission_type, style: :count, zero: :exact, alt: :equal},
     # "reached path level N as a ..." (objectId = path, 0 = Soldier)
     64 => %{kind: :path_level, style: :reach, zero: :exact, alt: :equal},
-    # objectId = CurrencyType id ("earned N platinum", "collected N OmniBits")
+    # objectId = CurrencyType id ("earned N platinum")
     75 => %{kind: :currency, style: :count, zero: :skip, alt: :equal},
-    137 => %{kind: :currency, style: :count, zero: :skip, alt: :equal},
+    # objectId = AccountCurrencyType id: "You have collected 40 OmniBits" (6), "NCoin" (7), the essences of the Primal
+    # Matrix (15 to 18). Not a CurrencyType: 6 there is Shade's Eve silver.
+    137 => %{kind: :account_currency, style: :total, zero: :skip, alt: :equal},
     # "unlocked all major taxi kiosks": checklist rows hold TaxiNode ids
     101 => %{kind: :taxi, style: :checklist, zero: :skip, alt: :equal},
     # Tradeskills (BezgelorWorld.Tradeskills, Crafting): "You learned how to make
-    # X by crafting 3 Y": objectId = the Item2 crafted, value = how many
-    35 => %{kind: :craft_item, style: :count, zero: :skip, alt: :equal},
+    # X by crafting 3 Y": objectId = the Item2 crafted, value = how many. The Cooking tech tree's
+    # "Cook 100 Meat Meals" (2550) has no objectId: its prerequisiteIdObjective names an Item2Type (135)
+    35 => %{
+      kind: :craft_item,
+      style: :count,
+      zero: :skip,
+      alt: :equal,
+      without_object: :craft_match
+    },
     # "You became a Weaponsmith" / "You reached Journeyman Armorer": objectId =
     # the TradeskillTier reached (value 1)
     37 => %{kind: :tradeskill_tier, style: :count, zero: :skip, alt: :equal},
@@ -142,6 +158,11 @@ defmodule BezgelorData.AchievementTypes do
     113 => %{kind: :housing_decor_bought, style: :count, zero: :any, alt: :equal},
     # A cozy and a spacious house (texts 527256, 543771): objectId = the house's HousingPlotType (43, 44)
     114 => %{kind: :house_type, style: :count, zero: :skip, alt: :equal},
+    # "You completed the Arcterra Reward Track one time" (five, ten; texts 683001 to 683007), the type's three rows: a
+    # Challenge reward track finished. objectId 4 is no track's id (Arcterra's is 36; 4 is a contract track), so it is read
+    # as the reward that finishes one, the fourth; which track is said by the rows' prerequisite (41730, the world of
+    # Arcterra). Derived.
+    129 => %{kind: :reward_track, style: :count, zero: :skip, alt: :equal},
     # The premium FABkits collected (text 730632): checklist rows hold HousingPlugItem ids; a row is set when the plug's
     # kit (the item of its HousingContributionInfo) enters the inventory
     140 => %{kind: :plug_kit, style: :checklist, zero: :skip, alt: :equal}
@@ -193,7 +214,6 @@ defmodule BezgelorData.AchievementTypes do
     73 => {:misc, "access to a raid"},
     83 => {:misc, "settler structures"},
     118 => {:misc, "two-step verification"},
-    129 => {:contracts, "reward tracks"},
     130 => {:contracts, "contracts by level"},
     131 => {:contracts, "contracts by kind"},
     133 => {:contracts, "contracts"},

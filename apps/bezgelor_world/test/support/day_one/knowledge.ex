@@ -26,6 +26,8 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     * `{:ride, vehicle_creature_id}` - board the quest vehicle and ride its route to the end
     * `{:escort, route}` - go to an escort's start (a watch: near its end) and keep beside the unit the
       server walks until it arrives (`BezgelorWorld.Escorts.route/1`)
+    * `{:colour_game, game}` - use the game's panel and press the buttons of its bar in time
+      (`BezgelorWorld.Scripts.DataMining`)
     * `{:holdout, holdout}` - start the step's holdout (`BezgelorData.QuestHoldouts`), then kill its waves at its
       place (`attackers/1`)
     * `{:quest, quest_id}` - complete another quest (CompleteQuest)
@@ -50,9 +52,24 @@ defmodule BezgelorWorld.DayOne.Knowledge do
     end
   end
 
+  # The minute of the countdown (public event 577's objective 4654), and time for the warpig and the three ancestors.
+  @fights_of_passage %{
+    quest_id: 5420,
+    world: 22,
+    position: {-5674.2, -978.8, -467.2},
+    start: nil,
+    waves: [%{spawns: [{23_138, 1}, {22_944, 1}, {22_945, 1}, {22_946, 1}]}],
+    initial_spawn_time: 60_000,
+    max_event_time: 150_000
+  }
+
   @doc "The creatures a holdout sends (`plan/1`'s `{:holdout, holdout}`)."
   def attackers(holdout),
     do: for(%{spawns: spawns} <- holdout.waves, {creature, _} <- spawns, uniq: true, do: creature)
+
+  defp colour_game(objective_id) do
+    Enum.find(BezgelorWorld.Scripts.DataMining.games(), &(objective_id in [elem(&1.session, 0), elem(&1.hits, 0)]))
+  end
 
   @doc "How long a holdout can take from its start, in ms, with time to be let in and to count."
   def holdout_budget(holdout), do: holdout.initial_spawn_time + holdout.max_event_time + 20_000
@@ -155,10 +172,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
                     Map.get(sp, :entity_type) in [8, 12, 19, 5, 14]
                   )
 
-          # Designed spawns (BezgelorWorld.DesignedSpawns) for quest creatures the capture lacks.
+          # Include the datacubes the zone places from WorldLocation2 alongside the designed spawns.
           designed =
-            for sp <- BezgelorWorld.DesignedSpawns.for_world(world_id),
-                do: Map.put(sp, :live, true)
+            (BezgelorWorld.DesignedSpawns.for_world(world_id) ++
+               BezgelorWorld.Lore.DatacubeSpawns.spawn_defs(world_id))
+            |> Enum.map(&Map.put(&1, :live, true))
 
           (creatures ++ objects ++ designed)
           |> Enum.filter(&is_integer(Map.get(&1, :creature_id)))
@@ -334,6 +352,17 @@ defmodule BezgelorWorld.DayOne.Knowledge do
   defp unit_record_ms({_cid, sp}) do
     ms = if is_integer(sp.respawn_ms) and sp.respawn_ms > 0, do: sp.respawn_ms, else: 300_000
     BezgelorCore.TimeScale.scale_ms(:respawn, ms)
+  end
+
+  @doc """
+  The units one of which has to be used first for the use of this one to count, as the client's own conditions say
+  (`BezgelorWorld.Zone.ClientSideInteractions.tools/1`): the Medspray Dispenser for a wounded patient of 4760. Else [].
+  """
+  def tools_for(creature_id) do
+    case creature(creature_id) do
+      nil -> []
+      c -> BezgelorWorld.Zone.ClientSideInteractions.tools(c)
+    end
   end
 
   defp first_activate_spell(creature) do
@@ -551,6 +580,11 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       BezgelorData.QuestHoldouts.about(o.id) != nil ->
         {:holdout, BezgelorData.QuestHoldouts.about(o.id)}
 
+      # The rite on the Bloodfire Altar (5420) goes like one: stand there and fight whoever comes, a countdown and four
+      # deaths long. Nothing starts it but being there (BezgelorWorld.Scripts.FightsOfPassage).
+      o.id == 7965 ->
+        {:holdout, @fights_of_passage}
+
       # The tutorial's sim-mines: the table's data names the wrong unit; the server credits the
       # objective on the mine (BezgelorWorld.Tutorial.activated/5), so use the mine.
       (mine = tutorial_mine(o)) != nil ->
@@ -567,6 +601,10 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       match?({:ok, _}, BezgelorWorld.Escorts.route(Map.get(o, :id))) ->
         {:ok, route} = BezgelorWorld.Escorts.route(o.id)
         {:escort, route}
+
+      # A colour game: its two steps are done together, by playing it.
+      (game = colour_game(Map.get(o, :id))) != nil ->
+        {:colour_game, game}
 
       # A ride (BezgelorWorld.Escorts): board the quest vehicle (ClientVehicleBoard) and stay on to
       # the end of its route.

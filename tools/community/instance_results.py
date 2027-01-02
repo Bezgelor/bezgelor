@@ -114,7 +114,7 @@ LEVELS = [
                                   (259, 'unbuilt mechanics'), (260, 'Level 3')]),
     dict(slug='genetic-archives', title='Genetic Archives (raid, level 50, 20 players)', group='Raids',
          doc='docs/raids/genetic-archives.md', phrase='Levels 1-3', level=2, sim='Genetic Archives',
-         health_override={'phageborn_convergence': ('2,500,000 each of its four bosses (the encounter\'s own unit is an invisible controller)', '0.05')},
+         health_override={'phageborn_convergence': ('10,001,722 each of its four bosses (sim ran at 2,500,000; the encounter\'s own unit is an invisible controller)', '1.0')},
          level_override={'experiment_x89': 3, 'kuralak': 3, 'phagetech_prototypes': 3, 'phage_maw': 3, 'phageborn_convergence': 3,
                          'hideously_malformed_mutant': 1, 'gravitron_operator': 1, 'fetid_miscreation': 1,
                          'genetic_monstrosity': 1, 'phagetech_guardian_c148': 1, 'phagetech_guardian_c432': 1,
@@ -489,12 +489,14 @@ def render_section():
     w('* **Health (data)** and **Damage scale**: the `tuning` of the encounter in the data file, normal '
       'difficulty. "(formula)" means no override: the server\'s creature formula (the final build\'s tables, '
       'BaseHealth\' + 14 x Stamina\'; [semantic registry](semantic-registry.md)) at the instance\'s normal level. '
-      'A damage scale of 1.0 is the client formula unscaled (retail); 0.1 means a boss deals 10% of it (see how tuning is done). A place or a boss listed in '
-      '`held_attacks.json` still hits at the lower scale it had before.')
+      'A damage scale of 1.0 is the client formula unscaled (retail) (see how tuning is done).')
     w('* **Simulated kill**: median and range over the simulator runs of the newest report, and how many '
       'of the runs killed the boss. The bots are not players: read it as a relative measure, '
       'not a prediction.')
     w('* **Wipes / deaths**: totals over all runs.')
+    w('* Simulator results describe the settings used for the linked run. The Stormtalon\'s Lair run '
+      'predates the changes to boss health and the removal of the damage reductions. Its kill times '
+      'and wipe counts need a new run with the current settings.')
     w('* At Level 2 (not simulated), health is the published figure where a guide gives one and an estimate '
       'otherwise (Sanctuary of the Swordmaiden: only the Ravager\'s veteran health is published), and the '
       'damage scale in the data file is the retail 1.0; no simulation has tuned either for these dungeons.')

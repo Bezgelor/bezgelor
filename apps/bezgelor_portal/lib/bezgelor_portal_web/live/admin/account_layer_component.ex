@@ -34,6 +34,7 @@ defmodule BezgelorPortalWeb.Admin.AccountLayerComponent do
       socket
       |> assign(assigns)
       |> assign_new(:viewer, fn -> :admin end)
+      |> assign_new(:locked, fn -> false end)
       |> assign_new(:notice, fn -> nil end)
 
     {:ok, load(socket)}
@@ -72,7 +73,7 @@ defmodule BezgelorPortalWeb.Admin.AccountLayerComponent do
         <div class="card-body">
           <h2 class="card-title">Account currencies</h2>
           <p :if={@viewer == :admin and not @can_currency} class="text-xs text-warning">
-            Read only (needs economy.grant_currency)
+            {if @locked, do: "Read only", else: "Read only (needs economy.grant_currency)"}
           </p>
           <table class="table table-sm" id="currency-table">
             <thead>

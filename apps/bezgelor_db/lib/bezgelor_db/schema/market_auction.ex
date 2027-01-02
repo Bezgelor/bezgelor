@@ -87,7 +87,7 @@ defmodule BezgelorDb.Schema.MarketAuction do
       max_durability: a.max_durability,
       bound: a.bound,
       charges: a.charges,
-      random_seed: a.random_seed,
+      random_seed: BezgelorDb.ItemNumber.kept(a),
       enchant_id: a.enchant_id,
       gem_ids: a.gem_ids || [],
       circuit: a.circuit,

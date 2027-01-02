@@ -22,6 +22,8 @@ defmodule BezgelorWorld.Quest.EscortTest do
   @quest 6878
   @escort 12_598
   @calidor 32_509
+  # Void Slip, tier 1 (3.5 s).
+  @void_slip 58_428
   @calidor_at {-2927.675, -745.4135, -2599.531}
   # 6878's receiver location (WorldLocation2 25375), inside the Recombination Complex.
   @hand_in_6878 {-2943.994, -856.355, -2603.06}
@@ -136,6 +138,50 @@ defmodule BezgelorWorld.Quest.EscortTest do
       assert copies(zone, world, hd(route.points), 1_000.0) == []
     end
 
+    # GitHub #1039: to a player in Void Slip's Void an ordinary creature is gone for those seconds.
+    test "a player who slips into the Void on the way: he walks on, and the escort counts",
+         %{id: id, zone: zone, route: route, world: world} do
+      # (slow enough that he is under way for the whole of the Void's 3.5 s)
+      length =
+        route.points
+        |> Enum.zip(tl(route.points))
+        |> Enum.map(fn {a, b} -> distance(a, b) end)
+        |> Enum.sum()
+
+      Application.put_env(:bezgelor_world, :escort_speed, length / 5.0)
+
+      guid = enter_near(zone, id, @calidor_at, class: 7)
+      assert eventually(fn -> copies(zone, world, hd(route.points), 1_000.0) != [] end, 3_000)
+      [copy] = copies(zone, world, hd(route.points), 1_000.0)
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: @void_slip,
+        target_id: guid,
+        user_initiated: false
+      })
+
+      assert eventually(fn -> planes(zone, guid) == {4, 4} end, 2_000), "not in the Void"
+      {:ok, from} = position(zone, copy)
+
+      assert eventually(
+               fn ->
+                 with {:ok, p} <- position(zone, copy) do
+                   Instance.player_moved(zone, guid, p, nil)
+                   flat(p, from) > 10.0
+                 else
+                   _ -> false
+                 end
+               end,
+               2_500
+             ),
+             "he stands still"
+
+      assert planes(zone, guid) == {4, 4}
+      follow(zone, guid, copy, route)
+      assert eventually(fn -> hd(objectives(id)) == 1 end, 8_000), inspect(objectives(id))
+      assert script_errors(zone) == []
+    end
+
     test "two players at once: one Calidor each, each credited",
          %{id: id, zone: zone, route: route, world: world} do
       accept(id + 1)
@@ -248,12 +294,17 @@ defmodule BezgelorWorld.Quest.EscortTest do
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
 
-  defp enter_near(zone, id, {x, y, z}),
+  defp planes({world_id, instance_id}, guid) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
+    BezgelorWorld.Zone.PlayerAuras.planes(state.player_info[guid])
+  end
+
+  defp enter_near(zone, id, {x, y, z}, character \\ []),
     do:
       enter(zone, connection(),
         id: id,
         position: {x + 2.0, y, z},
-        character: [level: 11, faction_id: 166, race: 3],
+        character: [level: 11, faction_id: 166, race: 3] ++ character,
         health: 1_000
       )
 

@@ -490,21 +490,25 @@ defmodule BezgelorWorld.Spell.CasterTest do
                Caster.cast(caster, request, closed, opens + 5_000)
     end
 
-    test "Restraint checks its selected target for an existing Restraint aura" do
+    test "Restraint asks its condition of the Esper, not of the selected foe" do
+      # Target type 2: the client takes the caster as the primary target (0x14055bdc0).
       caster = Caster.new()
       unit = Map.merge(@unit, %{type: :player, class: 3})
       target = %{guid: 77, type: :creature, position: {2.0, 2.0, 3.0}, auras: []}
       request = %{spell4_id: 32_815, target_id: target.guid, client_cast_id: 11}
-      passing = %{unit: fn 77 -> target end}
-      failing = %{unit: fn 77 -> %{target | auras: [32_815]} end}
+      world = %{unit: fn 77 -> target end}
+      restrained = %{unit: fn 77 -> %{target | auras: [32_815]} end}
 
       assert {^caster, [{:to_caster, :server_spell_cast_result, payload}]} =
-               Caster.cast(caster, request, unit, 0, failing)
+               Caster.cast(caster, request, Map.put(unit, :auras, [32_815]), 0, world)
 
       assert payload == encode_result(11, 32_815, 0x119)
 
-      {_caster, actions} = Caster.cast(caster, request, unit, 0, passing)
-      assert [{:to_all, :server_spell_start, _} | _] = actions
+      # A foe another Esper holds with Restraint can be selected.
+      for world <- [world, restrained] do
+        {_caster, actions} = Caster.cast(caster, request, unit, 0, world)
+        assert [{:to_all, :server_spell_start, _} | _] = actions
+      end
     end
 
     test "Repair Bot checks the summoner's bot limit when another Engineer is selected" do
@@ -837,7 +841,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
 
   describe "unit activation casts (the Activate effect, 0x07)" do
     @player %{guid: 0x2000_0001, type: :player, position: {1.0, 2.0, 3.0}, rotation: {1.5, 0.0, 0.0}}
-    @unit_77 %{guid: 77, type: :creature, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}}
+    @unit_77 %{guid: 77, entity_type: 10, type: :creature, position: {1.0, 2.0, 3.0}, rotation: {0.0, 0.0, 0.0}}
     @act_world %{unit: &__MODULE__.act_lookup/1}
 
     def act_lookup(77), do: @unit_77
@@ -860,6 +864,36 @@ defmodule BezgelorWorld.Spell.CasterTest do
       {_, actions} = Caster.execute(caster, id, @player, 0, @act_world)
       guid = @player.guid
       assert [{:unit_activated, ^guid, 77}] = Enum.filter(actions, &match?({:unit_activated, _, _}, &1))
+    end
+
+    # The Crate of Valuables of Crimelords of Whitevale (24302), the Malgrave Trail's turret crate (19863) and others: a
+    # DespawnUnit row without a delay on the unit, and no Activate row. The unit was gone before it was counted, so such a
+    # use never counted.
+    test "a unit that its activate spell takes away at once is counted before it goes" do
+      guid = @player.guid
+
+      for spell4_id <- [39_360, 28_167, 41_992, 48_504, 45_255] do
+        {caster, actions} = Caster.cast(Caster.new(), activation(spell4_id), @player, 0)
+        {:schedule, at, id} = List.last(actions)
+        {_, actions} = Caster.execute(caster, id, @player, at, @act_world)
+
+        assert [{:unit_activated, ^guid, 77}, {:despawn_unit, 77, 0}] =
+                 Enum.filter(actions, &(elem(&1, 0) in [:unit_activated, :despawn_unit])),
+               "#{spell4_id}"
+      end
+    end
+
+    # Quest 5583, #4137: a Hellfire Tank's row offers the use of 35719 (range 5 m) from 15 m.
+    test "a use reaches as far as the unit's row offers it, and never less far than its spell" do
+      range = fn request ->
+        {caster, _} = Caster.cast(Caster.new(), Map.merge(activation(35_719), request), @player, 0)
+        [cast] = Map.values(caster.pending)
+        cast.spell4.max_range
+      end
+
+      assert range.(%{}) == 5.0
+      assert range.(%{activate_range: 15.0}) == 15.0
+      assert range.(%{activate_range: 3.0}) == 5.0
     end
 
     # bez-i8x: movement cancels an activate cast only when its spell is Stationary
@@ -965,12 +999,36 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert {_, []} = Caster.execute(caster, id, @player, 3_000, @act_world)
     end
 
-    test "a re-press of the unit replaces the cast in flight, so it credits once" do
+    # 86744 has a cast bar of its own; 35719 is the Hellfire Tank's (5583), whose client sends a press in mid-cast too.
+    test "a press of the unit in its cast bar leaves the cast alone: it credits once, in its time" do
+      for spell4_id <- [86_744, 35_719] do
+        {:ok, %{cast_time: bar}} = BezgelorData.Store.get(:spells, spell4_id)
+        assert bar > 200
+        {caster, first} = run(spell4_id)
+
+        caster =
+          for at <- [100, bar - 100], reduce: caster do
+            caster ->
+              press = Map.put(activation(spell4_id), :client_cast_id, at)
+              {caster, actions} = Caster.cast(caster, press, @player, at)
+              refute Enum.any?(actions, &match?({:to_caster, :server_spell_interrupted1, _}, &1))
+              refute Enum.any?(actions, &match?({:schedule, _, _}, &1))
+              assert actions != []
+              caster
+          end
+
+        {_, actions} = Caster.execute(caster, first, @player, bar, @act_world)
+        assert Enum.count(actions, &match?({:unit_activated, _, 77}, &1)) == 1, "spell #{spell4_id}"
+      end
+    end
+
+    test "a press of the unit once its bar has run replaces the cast, so it credits once" do
       {caster, first} = run(86_744)
-      {caster, actions} = Caster.cast(caster, activation(86_744), @player, 100)
+      {:ok, %{cast_time: bar}} = BezgelorData.Store.get(:spells, 86_744)
+      {caster, actions} = Caster.cast(caster, activation(86_744), @player, bar)
       assert Enum.any?(actions, &match?({:to_caster, :server_spell_interrupted1, _}, &1))
 
-      assert {_, []} = Caster.execute(caster, first, @player, 1_600, @act_world)
+      assert {_, []} = Caster.execute(caster, first, @player, bar + 100, @act_world)
     end
 
     test "a new activation cancels the player's other activation cast, whatever its unit" do

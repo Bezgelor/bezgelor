@@ -257,7 +257,10 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # A device that may be used anywhere: its script does what the cast does, and says so when nothing is near (the
   # Covert-A-Tron Detection Device, `BezgelorWorld.Scripts.CovertATron`; recorded, hVUE_kVAb2I 9:37). The vind's Dig (`BezgelorWorld.Scripts.SylvanTestOfSpirit.Bar`): the last of its rows
   # is for a dig beyond 5 m of all three Dig Spots, so it went off anywhere.
-  @anywhere [28_343, 38_040]
+  #
+  # And Focused Totality of Willpower ("Psychic Rescue in Progress" 9063 and 9122): it is aimed, a strip before the player,
+  # and frees whom the strip takes, by its own Activate row (`BezgelorWorld.Scripts.PsychicRescue`).
+  @anywhere [28_343, 38_040, 56_427, 60_935]
 
   @doc """
   May Spell4 `spell4_id` be cast with none of its units in reach? Such a cast is its script's alone
@@ -273,6 +276,15 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc "The spells Spell4 `spell4_id` would cast by its Proxy rows, whose work its script does instead."
   @spec scripted_proxies(non_neg_integer()) :: [non_neg_integer()]
   def scripted_proxies(spell4_id), do: Map.get(@scripted_proxies, spell4_id, [])
+
+  # A device that looks for something hidden, and the line its user gets when none of its units is in reach (the Bomb
+  # Beacon, GitHub #1227: the step's marker covers 187 m round its middle, a scan 15 m, and nothing on the client says
+  # where to look). Designed.
+  @hints %{47_427 => "The scan finds nothing here: search near the middle of the marked area."}
+
+  @doc "What the device Spell4 `spell4_id` tells a player with none of its units in reach, nil for any other spell."
+  @spec hint(non_neg_integer()) :: String.t() | nil
+  def hint(spell4_id), do: @hints[spell4_id]
 
   @doc "`%{objective_id => spell4_id}` for every linked objective."
   @spec all() :: %{non_neg_integer() => non_neg_integer()}

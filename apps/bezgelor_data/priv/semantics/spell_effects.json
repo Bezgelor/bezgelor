@@ -1316,6 +1316,15 @@
       "special_cases": [
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@creatures_rows_left",
+          "ids": [
+            6742
+          ],
+          "issue": "#2595",
+          "reason": "The creature restriction on damage rows with prerequisite 6742 remains unchecked for Grund Smash and Reckless Charge. The proxied Grund Smash has no primary target here, so its player rows 184849 to 184851 cannot supply the hit. Revisit this exception when the proxy carries that target."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
           "match": "@unavailable_target_prerequisites",
           "ids": [7900],
           "issue": "#1236",
@@ -1364,13 +1373,20 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.json",
           "note": "1 in 58,116 rows, 0xFFFFFFFF in 57,284, then 2, 4, 8 (single bits): one bit per phase, all bits for every phase"
+        },
+        {
+          "kind": "data-correlation",
+          "source": "Spell4Effects.json, Spell4Telegraph.json, texts 315880 and 310887",
+          "note": "0xFFFFFFFF on a row aimed at the telegraph targets is a hit per phase (Shred, \"3 times\"); on a Damage row aimed at the primary target alone, in a spell with a telegraph of its own, it is one hit per cast (Whiplash's slashes, \"twice\" for two slashes of three phases; retail logs: 2 hits per foe). The second reading is inferred from Whiplash, the only ability with such rows"
         }
       ],
       "consumers": [
-        "BezgelorWorld.Spell.CastMethod.in_phase?/2"
+        "BezgelorWorld.Spell.CastMethod.in_phase?/2",
+        "BezgelorWorld.Spell.CastMethod.runs_in_phase?/3"
       ],
       "tests": [
-        "apps/bezgelor_world/test/spell/caster_test.exs"
+        "apps/bezgelor_world/test/spell/caster_test.exs",
+        "apps/bezgelor_world/test/spell/whiplash_targets_test.exs"
       ],
       "hypotheses": [],
       "next_experiment": "",
@@ -2335,6 +2351,27 @@
           "reason": "\"Housing - 1x1 Tiki Lounge - Packs a Punch\", \"- Blackout\" and \"- Disorient\", and \"Housing - 1x2 Hobo Train - Blind Drunk\": the only effect of each is a crowd control of 8 s or 4 s on its target, and the two plugs have no enemy to cast it. It is what a drink does to the player who drinks it. 75581 \"Ghastly Distraction\" of the Containment Unit is what collecting its Shade Trap puts on the collector: a Disorient of 18 s on the target of a spell the player casts."
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "in [26_865, 26_872, 55_762]",
+          "ids": [26865, 26872, 55762],
+          "issue": "#2532",
+          "reason": "A player's Pounce, the leap (Spell4Base 26865) and its two landings, which carry the Snare (26872 without a target, 55762 after a leap to a foe), takes foes only, within the range of its AoE target constraints and the foe's hit radius. The landings' hidden circle (telegraph 5691) reaches 25 m, their constraints and text 385821 say 5 m. Other area spells a player casts are not held to that range and also take neutral creatures the player can attack; a rule for all of them needs its own check. Who counts as a foe is designed (docs/design/designed-values.md)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "base == 55_762",
+          "ids": [55762],
+          "issue": "#2532",
+          "reason": "The landing after a leap to a foe (Spell4Base 55762) keeps that foe wherever the Stalker's last reported position is, and gives its four area places to others (constraints 641: 5 m, 4 units; its Snare row names the primary target and the area). Designed: the position report can be older than the leap. The other two Pounce spells have no such primary target."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aoe_targets.ex",
+          "match": "%{base_spell_id: 26_865}",
+          "ids": [26865],
+          "issue": "#2532",
+          "reason": "The AoE target prerequisite of Pounce's leap (29445, which leaves out eight target groups) is read although a player casts it. But for Magnum's void casing, the other class spells that name one keep the units they took before until each is tested; reading it for every player's cast would remove the entry."
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "@quest_holds",
           "ids": [31105],
@@ -2626,7 +2663,17 @@
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@healed_creatures",
+          "ids": [
+            52295
+          ],
+          "issue": "#3673",
+          "reason": "The creatures whose own Transference heals them: Elyona the Mad (52295), whose Afflicted Soil heals her in a recording. The client's rule is for every caster; others join by name once their fight has been looked at."
+        }
+      ],
       "next_experiment": "Read the 106 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
       "columns": {
         "dataBits00": {
@@ -2769,7 +2816,7 @@
             }
           ],
           "consumers": [
-            "BezgelorWorld.Spell.Caster (transfer_heal)"
+            "BezgelorWorld.Spell.Caster (drains)"
           ],
           "tests": [
             "apps/bezgelor_world/test/spell/class_mechanics_test.exs"
@@ -3099,17 +3146,29 @@
       ],
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_groups",
-         "ids": [707], "issue": "#2936",
-         "reason": "Stack groups kept per caster: Fatal Wounds (707, WildStar Logs show four Stalkers' copies ticking together) and Bolster (2410, whose cast prerequisite limits only its own caster)."},
+         "ids": [697], "issue": "#2936",
+         "reason": "Stack groups kept per caster: the Spores of Stormtalon's Lair (697, the logs show 3 for each caster) and Bolster (2410, whose cast prerequisite limits only its own caster)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@separate_tick_groups",
+         "ids": [697, 1445, 1775, 2088, 2180, 2430], "issue": "#1471",
+         "reason": "Stack groups of damage over time whose casts each keep their own ticks: WildStar Logs for 697, 1445, 2088 and 2430, the tooltips for 1775 and 2180. Static Paroxysm (72358, group 1980) keeps one series in the same logs, so a cap and a tick alone do not decide it."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@per_caster_spells",
          "ids": [77045], "issue": "#2911",
          "reason": "Annihilation's Tier 8 mark (77045, group 1267) is kept per caster: its condition 40089 asks for the Medic's own mark (tooltip 514800, your Annihilation), so another Medic's field must not replace it. The other spells of the group are unchanged."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/auras.ex", "match": "@tick_on_landing",
          "ids": [40935], "issue": "#2936",
          "reason": "Fatal Wounds' proxy 40935 deals its first tick as it lands (WildStar Logs; its row's delayTime is 0)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@geist_attacks",
+         "ids": [36174, 55896, 55897, 55898, 55899, 55900, 55901, 55902, 55903], "issue": "#2911",
+         "reason": "Designed: a pet's hits are its owner's threat, and the raised threat of the Geist's rows would draw enemies onto the Esper it is meant to keep them off, so they count for what they dealt."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
-         "ids": [29487, 40784, 64892], "issue": "#1240",
-         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750)."},
+         "ids": [29487, 34684, 40784, 64892], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733). Insta-Gib (64892, Get Along Little Dawngrazer 7191) has a Damage row of 300 % of the maximum health and the target mechanic of a spell for an ally (4): it kills the grazer the Friendmaker tazer has made a friend (#3750). The Decloaking Grenade (34684, Flush the Ambush 6625) has a Damage row of 200 % of the maximum health, 750 ms after the burst: it destroys the Suspicious Bush, which is nobody's foe (#4185)."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@on_their_own",
+         "ids": [23488, 28991], "issue": "#3864",
+         "reason": "The Field Zapper 2000 and Orbital Strike (Spell4Base 23488 and 28991) run independently once the Soldier has used the tool. A dash or stun cannot cancel the device or the incoming strike. A general rule for casts made by deployed tools would replace this list."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@set_down",
+         "ids": [23488], "issue": "#3864",
+         "reason": "The tool 39140 sets down the Field Zapper 2000 (39141, Spell4Base 23488). Its damage pulses stay at the device for 20 s even when the Soldier moves. A general rule for fields cast by stationary devices would replace this list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@own_burns",
          "ids": [40706], "issue": "#3778",
          "reason": "Powder Burns (40706), which the XAS Retrofitted Cannon's row 108602 puts on the player it fires, takes 5 % of that player's maximum health a second for 10 s; a retail recording shows its icon and its ticks. 41 spells have a Damage row with a tickTime aimed at their own caster, and no recording read so far shows another of them on a player, so the others still do no damage. A rule for all of them would replace the list."},
@@ -3122,6 +3181,12 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@pulse_round_player_spells",
          "ids": [35859], "issue": "#359",
          "reason": "The pulse of the Rage Logic speeders' shield, 35859 (35858 proxies it on the rider; no Spell4Telegraph row, AoE constraints 263: 90 degrees ahead, 8 m, 10 targets), takes its telegraph-flag targets round the rider. It hit nobody without it. A rule for every player self-cast with no telegraph and no point would remove the entry."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "in [22_522, 25_653]",
+         "ids": [22522, 25653], "issue": "#1088",
+         "reason": "The Damage spells of Pulse Blast (Spell4Base 22522) and Mortar Strike (25653) deal their damage in phases, one for each overlapping area, strongest first. For a player's cast, a foe an area has taken is left out of the later ones and counts against the spell's target limit. Derived from texts 376222 and 363819 and the damage logs, which show no double hit for these two. Other multiphase spells may mean to hit a foe in each phase, and no column read so far tells the two kinds apart; a rule that does would replace the list."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": ":base_spell_id) == 25_653",
+         "ids": [25653], "issue": "#1088",
+         "reason": "Mortar Strike's (Spell4Base 25653) main target is hit in the first phase only and takes none of the four area places. Its first Damage row names the primary target and the area, its second the area alone, and the Tier 8 burn names both roles in both phases. That the main target comes on top of the four is our reading (docs/design/designed-values.md); other spells keep their primary target in every phase."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex", "match": "@melee_proxy_roots",
          "ids": [15997, 37482], "issue": "#618",
          "reason": "All nine build 16042 Smackdown ranks with melee base 37482 proxy their main hit through school-zero base 15997. Only this verified root-child pair inherits Melee Damage."},
@@ -3879,17 +3944,17 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
-          "match": "@verified_stack_flats",
-          "ids": [91462, 138554, 138560, 138561, 145187, 147730, 147783, 148057, 148058, 148059, 149167, 178585, 209925, 209926, 209927, 217975, 229864, 229865, 229866, 229930],
+          "match": "@added_multipliers",
+          "ids": [137162, 137224, 137226, 217981, 219304, 221395],
           "issue": "#618",
-          "reason": "Build 16042 tooltips explicitly specify flat amounts per stack, including Empower (550776), Kinetic Rage (679906), and High Voltage (491667). See the per-effect evidence in docs/design/designed-values.md."
+          "reason": "Build 16042 tooltips 551308, 551343, 679906, 726693 and 739364 express these changes as a percentage bonus per stack; the bonuses add. The other rows that grow with their stacks (designed_stacking_modifiers.json, from the tooltips) compound, as retail logs show for Holy Roller. To settle: docs/design/designed-values.md."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
-          "match": "@verified_stack_multipliers",
-          "ids": [137162, 137224, 137226, 217981, 219304, 221395],
-          "issue": "#618",
-          "reason": "Build 16042 tooltips 551308, 551343, 679906, 726693 and 739364 express these changes as a percentage bonus per stack. Add the bonus rather than compounding the multiplier."
+          "match": "@more_growing_rows",
+          "ids": [231841],
+          "issue": "#987",
+          "reason": "Atomic Rush third tier (88550): text 769797 prints the amount of the second tier row and the cap of this one, so tools/stacking_modifiers.py cannot join it."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
@@ -3904,6 +3969,13 @@
           "ids": [86849, 142959, 142961, 142963, 142965, 142967, 142969, 142971, 142973],
           "issue": "#2911",
           "reason": "Stim Drone's Boost, Tier 0 to 8: the amount is the row's base value (Assault Power, Support Power and level parameters). Tooltips 324048 and 511251 to 511258 print it for the Maximum Health and for the heal beside it, whose row has the same parameters. The other modifier rows with these parameters are not checked against their tooltips yet."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
+          "match": "@cloudblazing_stacked",
+          "ids": [100, 191, 129],
+          "issue": "#1314",
+          "reason": "Properties, not spells: the move speed, mount speed and jump height rows of Cloudblazing 70728 (x5 Stackable Jump Buff) stack; its gravity row counts once."
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex",
@@ -4467,6 +4539,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@landed_cast_rows",
          "ids": [142941], "issue": "#2911",
          "reason": "Tooltip 506166 reduces Flame Burst's cooldown on landing a magic attack, so the trigger-10 row of its Tier 4 listener (59598, group 474) counts only a cast that reached a foe."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@paid_cast_rows",
+         "ids": [210264], "issue": "#3422",
+         "reason": "Mental Overflow's row (210264, trigger 10) names spell group 236 for \"casting a Finisher\" (text 364214), and the group also holds the free spells the finishers cast. Only a cast with an innate cost sets it off, one in the group or, for Telekinetic Storm, one whose Proxy row casts a spell of it. Designed: no column of the row read so far asks for a paid cast, and the other trigger-10 rows are not shown to need one; a rule for the trigger would replace the list."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@glance_start_rows",
          "ids": [119202, 178862, 204049], "issue": "#708",
          "reason": "Warrior and Engineer On Start support the Atomic Spear and Feedback readiness listeners and Feedback's separate Tier 4 cooldown modifier. Other sources keep their own Glance rows."},
@@ -4553,7 +4628,7 @@
          "reason": "Proc trigger 27 (a spell landed) is read on a hit for the three AMPs whose tooltip says \"landing a hit\" or \"landing a Finisher\"; the item specials and rune sets stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@counted_hit_amps",
          "ids": [57424, 57777], "issue": "#1203",
-         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for each role; the two landings are one hit to them."},
+         "reason": "Unstable Volatility counts hits and Duelist rolls on each. Where a cast's primary target that stands in its area takes a damage row for each role, at different moments, the two landings are one hit to them."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@heal_landed_amps",
          "ids": [41593, 57073, 58910, 58946, 58965, 60677], "issue": "#2590",
          "reason": "Proc trigger 27 is read on a direct heal or shield heal for the AMPs whose rows name heals only."},
@@ -4642,6 +4717,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@took_heal_rows",
          "ids": [212306, 80247], "issue": "#2911",
          "reason": "Proc trigger 21 (a heal taken) is also read for the Wound of Ripsaw's Tier 8 (80247), whose tooltip (text 569376) damages a foe that heals the Wounded foe, once every 3 s for each Wounded foe."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@healed_foe_procs",
+         "ids": [79299, 79300], "issue": "#2911",
+         "reason": "Proc trigger 21 (a heal taken) is also read for the procs Field Probes puts on foes from Tier 4 up, \"foes that get healed while affected\" (text 516049); their rows 208607 and 208608 name direct heals (group 248)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@affinity_casts",
          "ids": [39063, 49739, 49740, 49741, 49742, 49743, 49744, 49745, 49746], "issue": "#2911",
          "reason": "Proc trigger 76 (a spell received) is read for Affinity's own cast only: its row on the ally puts the link (79078 and its ranks) on the Spellslinger."},
@@ -7206,6 +7284,13 @@
           "reason": "Annihilation's Tier 8 field (60071) marks the foes it hits with 77045, named in dataBits01 alone of a Proxy row without a tickTime. The Tier 8 damage asks for that mark (prerequisite 40089) and no other row casts it, which settles this row; the other rows of the shape have no such evidence yet."
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "in [89_956, 92_739]",
+          "ids": [89956, 92739],
+          "issue": "#1317",
+          "reason": "Designed (docs/design/designed-values.md, \"Two limits on what those rows hit\"): the bursts of a scanned Fiera Flower and Beryl Bush (scan buffs 27890 and 41351) stay off. Their texts have the plant burn whoever is near it, the scientist casts them here, and no column of the rows says that they are not the scientist's weapon."
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/transfusion.ex",
           "match": "@area_spell",
           "ids": [77769, 203516],
@@ -7232,6 +7317,16 @@
           "ids": [48608],
           "issue": "#303",
           "reason": "The Operants' Chest Burst (Initialization Core Y-83) never waits for its Proxy row's delayTime of 40 s: the encounter's script times the burst at 40 s itself and calls it off for a player who was cleansed. Not needed once the script leaves the burst to the spell."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@rescue_circles",
+          "ids": [
+            55105,
+            71222
+          ],
+          "issue": "#238",
+          "reason": "The circle under a player held by Slimy Feast's Loftite Lift (71222) casts Knock Clear at who steps in, and stops with the lift. No row links the circle's life to the lift; by its own duration it would outlast it."
         }
       ],
       "next_experiment": "Read the 111 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -7356,16 +7451,22 @@
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 26",
               "note": "198 rows of listed spells cast a spell with a ModifySpellCooldown row: 179 hold 1.0, the others 0.2 (10), 0.25 (5), 0.3 (2) and 0.5 (2); none holds 100.0 or 1000.0"
+            },
+            {
+              "kind": "client-table",
+              "source": "en-US ability tooltips (texts.json)",
+              "note": "A row that modifies no cooldown prints it as the chance too: \"you have a $(eff=228808.data03pct) chance per Psi Point consumed\" (text 759953, 0.2 to 0.8)"
             }
           ],
           "consumers": [
             "BezgelorWorld.Spell.Caster (proxy_chance_met?)"
           ],
           "tests": [
+            "apps/bezgelor_world/test/spell/proxy_chance_test.exs",
             "apps/bezgelor_world/test/spell/proxy_cooldown_chance_test.exs"
           ],
           "special_cases": [],
-          "next_experiment": "Read the 100.0 and 1000.0 rows' spells, and the fractions of rows that modify no cooldown (Mental Boon, Mending Banner, Flame Burst); in a client session watch a 0.3 proxy (Spell4 59789) fire about one time in three (#236)."
+          "next_experiment": "Read the 100.0 and 1000.0 rows' spells; in a client session watch a 0.3 proxy (Spell4 59789) fire about one time in three (#236)."
         },
         "dataBits04": {
           "name": "cap",
@@ -8055,6 +8156,13 @@
           "ids": [13624],
           "issue": "#3209",
           "reason": "Client: Spell4 32900's caster persistence row (prerequisite 13624) asks for the Disguise effect of Clone, so Detonate is refused without that look."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@client_caster_prerequisites",
+          "ids": [44248, 18125],
+          "issue": "#1385",
+          "reason": "Client: Spell4 44248 names prerequisite 18125 (a Watchtower within 25 m) as its caster's cast prerequisite. Only read where the extracted Spell4Casting.json is older than that column; with it the general rule answers."
         }
       ],
       "next_experiment": "A client test of a Transmorph Shroom (30920): does the client change the model from ServerSpellGo alone?",
@@ -13122,6 +13230,13 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "dataBits01: 25_667",
+          "ids": [25667],
+          "issue": "#486",
+          "reason": "The five Devastator Probes detonations consume only the Medic's own probes, as required by the holder's rank and ownership checks."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
           "match": "id: 207_532",
           "ids": [207532],
           "issue": "#2911",
@@ -15430,10 +15545,12 @@
             27082,
             56308,
             26998,
-            55852
+            55852,
+            27021,
+            56022
           ],
           "issue": "#2911",
-          "reason": "The summon of a Tier 4 Artillerybot, Bruiserbot or Repairbot gives the Engineer and the bot the buff only the tier's text names (491666, 491706, 491774); no row of a summon casts it, so a rule would need the client's link"
+          "reason": "The summon of a Tier 4 Artillerybot, Bruiserbot, Repairbot or Diminisherbot gives the Engineer and the bot the buff only the tier's text names (491666, 491706, 491774, 491785); no row of a summon casts it, so a rule would need the client's link"
         }
       ],
       "next_experiment": "Read the 9 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -17298,8 +17415,8 @@
     },
     "119": {
       "name": "PathMissionIncrement",
-      "meaning": "Named PathMissionIncrement by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "Adds dataBits01 to the count of the path mission dataBits00. The server does not apply it: it reads from it which SWAT missions count what their tool takes hold of.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -17317,9 +17434,16 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "2 rows in 2 spells; 0 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-table",
+          "source": "Spell4.tbl descriptions of the 2 spells, PathMission.tbl",
+          "note": "42373 is described \"M2424 - Illium - SWAT - Probebot Spawner\" and 47614 \"m3085 - Wilderrun - T1 - SWAT - check spell\": each row's dataBits00 is the mission of its own spell"
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "BezgelorData.Paths.counted_by_tool/0"
+      ],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
@@ -17328,8 +17452,8 @@
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The PathMission that is counted.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
@@ -17338,15 +17462,19 @@
               "note": "2 of 2 rows non-zero, 2 distinct values, 0 look like floats; top values: 2424 x1, 3085 x1; 2 of the 2 values >= 100 name a Prerequisite row (ids collide across tables: weak alone)"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorData.Paths.counted_by_tool/0"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/bezgelor_world/path/mission_rules_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "How many are added.",
+          "status": "hypothesis",
           "hypotheses": [],
           "evidence": [
             {
@@ -19577,6 +19705,11 @@
         "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
         "match": "@cc_caster_results",
         "reason": "the client's CCState and CastResult numbers, not content ids"
+      },
+      {
+        "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+        "match": "@caster_conditions",
+        "reason": "The client's CastResult codes for each Spell4Conditions bit (314 CasterCannotBeSprinting, 313 for a row that asks for the sprint), not spell ids."
       },
       {
         "where": "apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex",

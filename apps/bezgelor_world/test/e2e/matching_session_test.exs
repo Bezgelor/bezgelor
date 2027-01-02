@@ -42,7 +42,8 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
 
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
-    Application.put_env(:bezgelor_world, :matching_fill_timeout_ms, 300)
+    # No short team starts before a test says that everybody it queues is in the queue (`all_queued/0`).
+    Application.put_env(:bezgelor_world, :matching_fill_timeout_ms, :never)
 
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
@@ -149,6 +150,10 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
     |> PacketWriter.to_binary()
   end
 
+  # Everybody queues: from here a short team starts. With a short timeout from the first request on, a player
+  # whose client was slow to read could be matched alone before the next one had queued.
+  defp all_queued, do: Application.put_env(:bezgelor_world, :matching_fill_timeout_ms, 300)
+
   defp role_response(roles) do
     PacketWriter.new()
     |> PacketWriter.write_bits(8, 5)
@@ -191,6 +196,7 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
     {c, _} = TestClient.expect(c, :server_matching_queue_join)
     d = TestClient.send_packet(d, :client_matching_queue, queue_payload(@efte_map, 0, 5))
     {d, _} = TestClient.expect(d, :server_matching_queue_join)
+    all_queued()
 
     # The finder makes one team of the four once the short fill timeout has passed.
     {a, _} = TestClient.expect(a, :server_matching_match_ready, 15_000)
@@ -297,8 +303,7 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
 
   test "a restart is announced to a queued player: taken out of the queue, told to queue again", ctx do
     [_, _, pc, _] = ctx.players
-    # (nobody else queues: the short fill timeout would match a lone player at once)
-    Application.put_env(:bezgelor_world, :matching_fill_timeout_ms, :never)
+    # (a lone player: no short team starts, for `all_queued/0` isn't called)
     c = enter(ctx.port, pc)
 
     c = TestClient.send_packet(c, :client_matching_queue, queue_payload(@efte_map, 0, 5))
@@ -332,6 +337,7 @@ defmodule BezgelorWorld.E2E.MatchingSessionTest do
     {c, _} = TestClient.expect(c, :server_matching_queue_join)
     d = TestClient.send_packet(d, :client_matching_queue, queue_payload(@efte_map, 0, 5))
     {d, _} = TestClient.expect(d, :server_matching_queue_join)
+    all_queued()
     {c, _} = TestClient.expect(c, :server_matching_match_ready, 15_000)
     {d, _} = TestClient.expect(d, :server_matching_match_ready, 15_000)
 

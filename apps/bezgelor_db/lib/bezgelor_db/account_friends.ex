@@ -10,7 +10,14 @@ defmodule BezgelorDb.AccountFriends do
   import Ecto.Query
 
   alias BezgelorDb.Repo
-  alias BezgelorDb.Schema.{Account, AccountSocial, FriendshipAccount, FriendshipAccountInvite}
+
+  alias BezgelorDb.Schema.{
+    Account,
+    AccountSocial,
+    Character,
+    FriendshipAccount,
+    FriendshipAccountInvite
+  }
 
   ## Social settings
 
@@ -43,7 +50,7 @@ defmodule BezgelorDb.AccountFriends do
   @spec last_online(integer()) :: DateTime.t() | nil
   def last_online(account_id) do
     Repo.one(
-      from c in BezgelorDb.Schema.Character,
+      from c in Character,
         where: c.account_id == ^account_id and is_nil(c.deleted_at),
         select: max(c.last_online)
     )
@@ -73,42 +80,105 @@ defmodule BezgelorDb.AccountFriends do
   end
 
   @doc """
-  The name an account shows to its friends: the nickname it set in its account settings,
-  else `Account <id>`. It is what `ServerFriendshipAccountList` carries and what the client
-  sends back when a player whispers an account friend.
+  The name an account shows to its friends. It is what `ServerFriendshipAccountList` carries and
+  what the client sends back when a player whispers an account friend.
+
+  1. The account's display name: the nickname the player set in the friends window.
+  2. Without one, the name of its highest-level character (the oldest of equals).
+  3. With no character either, `Account <id>`.
+
+  The client says "Account Name or Nickname", and an account name is an e-mail address (what
+  NexusForever sends): that is never shown here. See "Account friends" in
+  docs/design/designed-values.md. Before the two are friends it is `invitation_name/1`.
   """
   @spec display_name(integer()) :: String.t()
-  def display_name(account_id), do: name_of(account_id, socials([account_id]))
+  def display_name(account_id), do: display_names([account_id])[account_id]
+
+  @doc """
+  The name an account shows to somebody it is not friends with yet, on an invitation: its nickname,
+  else `Account <id>`. A character's name is for friends (`display_name/1`).
+  """
+  @spec invitation_name(integer()) :: String.t()
+  def invitation_name(account_id), do: social(account_id).nickname || "Account #{account_id}"
 
   @doc """
   The account friend of `account_id` whose display name is `name` (case-insensitive, as the
   client compares names), or nil. An account whisper names the friend this way rather than by
-  one of its characters' names.
+  one of its characters' names. When two friends show the same name, it is the one who has a
+  character of that name.
   """
   @spec friend_by_display_name(integer(), String.t()) :: integer() | nil
   def friend_by_display_name(account_id, name) when is_binary(name) do
     name = name |> String.trim() |> String.downcase()
     friends = account_id |> list() |> Enum.map(& &1.friend_account_id)
-    socials = socials(friends)
+    names = display_names(friends)
 
-    Enum.find(friends, fn id -> String.downcase(name_of(id, socials)) == name end)
-  end
-
-  defp socials([]), do: %{}
-
-  defp socials(account_ids) do
-    from(s in AccountSocial, where: s.account_id in ^account_ids)
-    |> Repo.all()
-    |> Map.new(&{&1.account_id, &1})
-  end
-
-  # The label `display_name/1` gives, from the settings already read for the friends (a whisper
-  # asks about every account friend once, so they are read in one query).
-  defp name_of(account_id, socials) do
-    case socials[account_id] do
-      %AccountSocial{nickname: nickname} when is_binary(nickname) -> nickname
-      _ -> "Account #{account_id}"
+    case Enum.filter(friends, &(String.downcase(names[&1]) == name)) do
+      [first, _ | _] = friends -> owner_among(friends, name) || first
+      friends -> List.first(friends)
     end
+  end
+
+  @doc """
+  The account friend of `account_id` with a character called `name` (case-insensitive), or nil. A
+  deleted character counts too, after the others: the client keeps the name a friend had at login.
+  """
+  @spec friend_by_character_name(integer(), String.t()) :: integer() | nil
+  def friend_by_character_name(account_id, name) when is_binary(name) do
+    account_id
+    |> list()
+    |> Enum.map(& &1.friend_account_id)
+    |> owner_among(name |> String.trim() |> String.downcase())
+  end
+
+  # The account among `account_ids` that has, or last had, a character of this name (in lower case). A
+  # deleted character's own name is in `original_name`.
+  defp owner_among([], _name), do: nil
+
+  defp owner_among(account_ids, name) do
+    Repo.one(
+      from(c in Character,
+        where:
+          c.account_id in ^account_ids and
+            fragment("lower(coalesce(?, ?))", c.original_name, c.name) == ^name,
+        order_by: [desc_nulls_first: c.deleted_at, desc: c.id],
+        limit: 1,
+        select: c.account_id
+      )
+    )
+  end
+
+  # `%{account_id => name}` for all of these accounts (a whisper asks about every account friend
+  # once, so they are read together).
+  defp display_names([]), do: %{}
+
+  defp display_names(account_ids) do
+    nicknames =
+      Repo.all(
+        from s in AccountSocial,
+          where: s.account_id in ^account_ids and not is_nil(s.nickname),
+          select: {s.account_id, s.nickname}
+      )
+      |> Map.new()
+
+    characters = character_names(Enum.reject(account_ids, &is_map_key(nicknames, &1)))
+
+    Map.new(account_ids, fn id ->
+      {id, nicknames[id] || characters[id] || "Account #{id}"}
+    end)
+  end
+
+  defp character_names([]), do: %{}
+
+  defp character_names(account_ids) do
+    Repo.all(
+      from c in Character,
+        where: c.account_id in ^account_ids and is_nil(c.deleted_at),
+        distinct: c.account_id,
+        order_by: [asc: c.account_id, desc: c.level, asc: c.id],
+        select: {c.account_id, c.name}
+    )
+    |> Map.new()
   end
 
   @doc "Are the two accounts friends? Returns the friendship id or nil."

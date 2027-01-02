@@ -122,6 +122,30 @@ defmodule BezgelorWorld.Matching.CoreTest do
       assert result_codes(ef, 1) == [:unable_to_queue]
     end
 
+    # (one who ticks every expedition of the list)
+    test "a map the server cannot run is left out when others are asked for with it" do
+      state = core(available?: &(&1.id != 107))
+      {state, ef} = queue(state, %{req(player(1), 73) | map_ids: [73, 107]})
+      refute :unable_to_queue in result_codes(ef, 1)
+      assert Core.queued_types(state, 1) == [8]
+
+      assert [%W.ServerMatchingQueueJoin{map_ids: [73]}] =
+               Enum.filter(packets(ef, 1), &match?(%W.ServerMatchingQueueJoin{}, &1))
+    end
+
+    # (an arena: the client names its type and no maps)
+    test "a request by game type is refused when the server cannot run one of the type's maps" do
+      state =
+        core(
+          available?: &(&1.id != 107),
+          maps_for_game_type: fn 59 -> [@expedition, @other_expedition] end
+        )
+
+      {state, ef} = queue(state, %{req(player(1), 73) | map_ids: [], game_type_id: 59})
+      assert result_codes(ef, 1) == [:unable_to_queue]
+      assert Core.queued_types(state, 1) == []
+    end
+
     test "a player in a running match cannot queue" do
       {state, _} = running_match()
       {_s, ef} = queue(state, req(player(1), 107))
@@ -393,6 +417,21 @@ defmodule BezgelorWorld.Matching.CoreTest do
         assert %W.ServerMatchingMatchParticipantCountUpdate{ally: ally} = hd(packets(ef, cid))
         assert ally == (cid != 2)
       end
+    end
+
+    test "one who comes in on another connection is shown the window again, until the answer" do
+      state = proposal_state()
+      {^state, ef} = Core.login(state, 2, 100)
+      windows = Enum.filter(packets(ef, 2), &match?(%W.ServerMatchingMatchReady{}, &1))
+
+      assert [%W.ServerMatchingMatchReady{match_type: 8, pending_allies: 5, pending_enemies: 0}] =
+               windows
+
+      {state, _} = Core.proposal_response(state, 2, true, 200)
+      {_, ef} = Core.login(state, 2, 300)
+      refute has_packet?(ef, 2, W.ServerMatchingMatchReady)
+      {_, ef} = Core.login(core(), 2, 300)
+      refute has_packet?(ef, 2, W.ServerMatchingMatchReady)
     end
 
     test "a decline cancels the proposal; the decliner leaves the queue, the others wait again" do
@@ -765,6 +804,10 @@ defmodule BezgelorWorld.Matching.CoreTest do
 
       assert has_packet?(ef, 9, W.ServerMatchingMatchInProgressReady)
       assert %W.ServerMatchingMatchInProgressReady{match_type: 8, current_allies: 4} = Enum.find(packets(ef, 9), &match?(%W.ServerMatchingMatchInProgressReady{}, &1))
+      # (and again on another connection)
+      {_, again} = Core.login(state, 9, 1_001)
+      window = Enum.find(packets(ef, 9), &match?(%W.ServerMatchingMatchInProgressReady{}, &1))
+      assert window in packets(again, 9)
 
       {state, ef} = Core.proposal_response(state, 9, true, 700)
       id = match_id(state, 1)

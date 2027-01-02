@@ -53,6 +53,29 @@ defmodule BezgelorProtocol.Packets.World.ServerStoryPanelCustomShowTest do
     assert PacketWriter.to_binary(w) == PacketWriter.to_binary(expected)
   end
 
+  test "a number for a token: an actor of no creature, whose TokenReplacementValue it is" do
+    count = [ServerStoryPanelCustomShow.number("count", 3)]
+    packet = ServerStoryPanelCustomShow.new(:center, 339_670, actors: count)
+    {:ok, w} = ServerStoryPanelCustomShow.write(packet, PacketWriter.new())
+
+    expected =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(339_670, 32)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(1, 8)
+      # (the union's case 0: a Creature2 id, 18 bits)
+      |> PacketWriter.write_bits(0, 3)
+      |> PacketWriter.write_bits(0, 18)
+      |> PacketWriter.write_bits(3, 32)
+      |> PacketWriter.write_string("count")
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.write_bits(3, 32)
+      |> PacketWriter.write_bits(5_000, 32)
+      |> PacketWriter.write_bits(0, 32)
+
+    assert PacketWriter.to_binary(w) == PacketWriter.to_binary(expected)
+  end
+
   test "a unit's actor for a named token (NexusForever's CreatureUnitActor, StoryTextSourceType 4)" do
     actor = ServerStoryPanelCustomShow.unit_actor(%{guid: 0x1234, creature_id: 32_746}, "rvl_me")
     packet = ServerStoryPanelCustomShow.new(:default, 302_850, actors: [actor])

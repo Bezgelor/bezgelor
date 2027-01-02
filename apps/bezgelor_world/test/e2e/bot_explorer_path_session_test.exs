@@ -54,7 +54,13 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     saved_realm = Application.fetch_env(:bezgelor_realm, :realm_id)
     Application.put_env(:bezgelor_realm, :realm_id, realm.id)
 
+    # Travel reloads the character from the database. Save the level there too,
+    # or the Explorer enters the next world at level 3.
+    saved_store = Application.fetch_env(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
+
     on_exit(fn ->
+      restore(:bezgelor_world, :quest_store, saved_store)
       restore(:bezgelor_realm, :realm_id, saved_realm)
       restore(:bezgelor_world, :gm_commands_for_all, saved_gm)
     end)
@@ -130,6 +136,7 @@ defmodule BezgelorWorld.E2E.BotExplorerPathSessionTest do
     assert Bot.sweep_level(s) >= 20
     s = Bot.sweep_teleport(s, world, {x, y, z})
     {s, _} = Bot.sweep_pump(s, 1_500)
+    assert Bot.sweep_level(s) >= 20
     s
   end
 

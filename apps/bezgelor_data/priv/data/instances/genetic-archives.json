@@ -2100,12 +2100,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 5792504,
-       "damage_scale": 0.06
+       "health": 23170014,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 5792504,
-       "damage_scale": 0.06
+       "health": 23170014,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -2161,10 +2161,10 @@
        "name": "Shattering Shockwave",
        "spell4_id": 47271,
        "first_ms": 10000,
-       "every_ms": 12000,
+       "every_ms": 19000,
        "jitter_ms": 0,
        "target": "target",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (at the tank) / guess (cadence: no published timer); Spell4 47271 line (half-width 12, 85 m) + circle r8; destroys the last platform it touches (module)",
+       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference (at the tank) / guess (cadence: no published timer); Spell4 47271 line (12 m wide, 85 m) + circle r8; destroys the last platform it touches (module)",
        "provenance": "guess"
       },
       {
@@ -3278,12 +3278,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 10150603,
-       "damage_scale": 0.1
+       "health": 29001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 10150603,
-       "damage_scale": 0.1
+       "health": 29001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -4399,12 +4399,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -5783,12 +5783,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 8258275,
-       "damage_scale": 0.1
+       "health": 18351722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 8258275,
-       "damage_scale": 0.1
+       "health": 18351722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -10426,12 +10426,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 11025000,
-       "damage_scale": 0.1
+       "health": 24500000,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 11025000,
-       "damage_scale": 0.1
+       "health": 24500000,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -10687,16 +10687,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (hideously_malformed_mutant); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (hideously_malformed_mutant); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 10251722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 10251722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -10786,16 +10786,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (gravitron_operator); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (gravitron_operator); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11711722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11711722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -10910,16 +10910,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (fetid_miscreation); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (fetid_miscreation); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 12401722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 12401722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -10989,16 +10989,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (genetic_monstrosity); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (genetic_monstrosity); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 12501722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 12501722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11077,16 +11077,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (phagetech_guardian_c148); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (phagetech_guardian_c148); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11111722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11111722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11166,16 +11166,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (phagetech_guardian_c432); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (phagetech_guardian_c432); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11111722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 11111722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11255,16 +11255,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_battery); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_battery); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11344,16 +11344,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_piston); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_piston); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11433,16 +11433,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_dynamo); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_dynamo); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -11512,16 +11512,16 @@
     "provenance": "derived"
    },
    "script": {
-    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_gear); health 3,000,000 designed (no reference value)",
+    "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (malfunctioning_gear); health: the archived page (reference; the Battery: the client formula, derived)",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3000000,
-       "damage_scale": 0.1
+       "health": 14001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 90.0,
@@ -16375,10 +16375,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16422,10 +16422,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16490,10 +16490,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16558,10 +16558,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16626,10 +16626,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16694,10 +16694,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16752,10 +16752,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16820,10 +16820,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16888,10 +16888,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -16956,10 +16956,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17024,10 +17024,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17092,10 +17092,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17150,10 +17150,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17218,10 +17218,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17276,10 +17276,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17344,10 +17344,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17412,10 +17412,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17470,10 +17470,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17538,10 +17538,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17606,10 +17606,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17664,10 +17664,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17711,10 +17711,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17746,7 +17746,14 @@
        "every_ms": 17000,
        "jitter_ms": 1500,
        "target": "random_player",
-       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 62520, its description names Phageborn Colossus (\"[GA] Trash - ...\")",
+       "hazard": {
+        "creature": 56124,
+        "linger_ms": 3500,
+        "level": 50,
+        "faction": 1209,
+        "at": "self"
+       },
+       "basis": "derived (spell, cast, telegraph) / reference (the pack's kit: https://github.com/olbat/ws-strategies/tree/master/ga/trashs_1.md) / guess (cadence: no published timer); Spell4 62520, its description names Phageborn Colossus (\"[GA] Trash - ...\"). The client's own unit Volatile Cyst (Creature2 56124) casts it, summoned where the Colossus stands (62524), and is gone 0.5 s after it goes off (derived)",
        "provenance": "guess"
       }
      ]
@@ -17779,10 +17786,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17826,10 +17833,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17873,10 +17880,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17920,10 +17927,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -17978,10 +17985,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -18034,10 +18041,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -21298,12 +21305,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -21379,12 +21386,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -21450,12 +21457,12 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 3825775,
-       "damage_scale": 0.1
+       "health": 8501722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 120.0,
@@ -21512,17 +21519,17 @@
    },
    "encounter": "phageborn_convergence",
    "script": {
-    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Tank); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)",
+    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Tank); health: 10,001,722 each, the archived pages (reference)",
     "module": "GeneticArchives.ConvergenceMember",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -21576,17 +21583,17 @@
    },
    "encounter": "phageborn_convergence",
    "script": {
-    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (DPS); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)",
+    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (DPS); health: 10,001,722 each, the archived pages (reference)",
     "module": "GeneticArchives.ConvergenceMember",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -21634,17 +21641,17 @@
    },
    "encounter": "phageborn_convergence",
    "script": {
-    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Healer); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)",
+    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Healer); health: 10,001,722 each, the archived pages (reference)",
     "module": "GeneticArchives.ConvergenceMember",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -21699,17 +21706,17 @@
    },
    "encounter": "phageborn_convergence",
    "script": {
-    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Leader); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)",
+    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Leader); health: 10,001,722 each, the archived pages (reference)",
     "module": "GeneticArchives.ConvergenceMember",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -21757,17 +21764,17 @@
    },
    "encounter": "phageborn_convergence",
    "script": {
-    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Controller); health: 2,500,000 each, set by the encounter simulator (the wiki gives 10,000,000 each: reference; x 0.45 was 4,500,000, designed; Level 3, #331)",
+    "basis": "derived (spells, role tags) / reference (kit) / guess (cadence); docs/raids/genetic-archives.md \"5. Phageborn Convergence\" (Controller); health: 10,001,722 each, the archived pages (reference)",
     "module": "GeneticArchives.ConvergenceMember",
     "encounter": {
      "tuning": {
       "normal": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       },
       "veteran": {
-       "health": 2500000,
-       "damage_scale": 0.05
+       "health": 10001722,
+       "damage_scale": 1.0
       }
      },
      "leash_range": 150.0,
@@ -21835,10 +21842,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -21890,10 +21897,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,
@@ -21945,10 +21952,10 @@
     "encounter": {
      "tuning": {
       "normal": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       },
       "veteran": {
-       "damage_scale": 0.1
+       "damage_scale": 1.0
       }
      },
      "leash_range": 50.0,

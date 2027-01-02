@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Teleporters do
 
   A record can name the prerequisite under which the client draws its pad switched off (`closed_by`): the pad then
   carries nobody who meets it. The pads into the Primary Security Matrix rooms of Farside's Bio-Dome 3 are lit for
-  one faction each; the pads out of the rooms carry anyone.
+  one faction each; the pads out of the rooms carry anyone. Two records on one spot, each closed to the other faction,
+  are one pad with a way for each (`for_player/2`): the pad at Spineridge Nest in Southern Grimvault.
 
   Designed values (docs/design/designed-values.md, "Teleporters"): the radius, the margin,
   and the use of the pairs themselves; the pairs say how they were found (`provenance`,
@@ -203,6 +204,16 @@ defmodule BezgelorWorld.Teleporters do
   @doc "The triggers of `world_id` that can fire: `for_world/1` without the pads held off (`held_off?/1`)."
   @spec live(non_neg_integer()) :: [t()]
   def live(world_id), do: world_id |> for_world() |> Enum.reject(&held_off?/1)
+
+  @doc """
+  `pads` in the order to try them for one player: those that carry them (`carries?`) first, so that of two on one spot
+  the player's own fires (`step/4` fires one). Only a pad with a `closed_by` is asked about.
+  """
+  @spec for_player([t()], (t() -> boolean())) :: [t()]
+  def for_player(pads, carries?) do
+    {open, closed} = Enum.split_with(pads, &(Map.get(&1, :closed_by) == nil or carries?.(&1)))
+    open ++ closed
+  end
 
   @doc "Every teleporter: `%{world_id => [t]}`."
   @spec all() :: %{non_neg_integer() => [t()]}

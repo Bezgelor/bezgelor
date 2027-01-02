@@ -23,6 +23,8 @@ defmodule BezgelorPortalWeb.AuthController do
     * `login_token` (password sign-in, salt "login_token") holds `{account_id, email}`: the
       account must still exist and still have that address.
     * `totp_token` (after the two-factor code, salt "totp_verified_login") holds the account id.
+      The two-factor setup page adds `backup_codes_token`, the codes it still has to show
+      (`BezgelorPortal.TOTP.seal_backup_codes/2`): this sign-in goes back to that page.
 
   A closed account is refused. Anything else, an expired or forged token included, goes back to the sign-in page.
   """
@@ -39,15 +41,15 @@ defmodule BezgelorPortalWeb.AuthController do
     end
   end
 
-  def callback(conn, %{"totp_token" => token}) when is_binary(token) do
+  def callback(conn, %{"totp_token" => token} = params) when is_binary(token) do
     case Phoenix.Token.verify(BezgelorPortalWeb.Endpoint, "totp_verified_login", token,
            max_age: 60
          ) do
       {:ok, account_id} when is_integer(account_id) ->
-        finish_totp(conn, account_id, nil)
+        finish_totp(conn, account_id, nil, params)
 
       {:ok, {account_id, epoch}} when is_integer(account_id) ->
-        finish_totp(conn, account_id, epoch)
+        finish_totp(conn, account_id, epoch, params)
 
       _ ->
         refuse(conn, "Login session expired. Please try again.")
@@ -65,11 +67,19 @@ defmodule BezgelorPortalWeb.AuthController do
     end
   end
 
-  defp finish_totp(conn, account_id, epoch) do
-    case Auth.open_account(account_id, epoch) do
-      nil -> refuse(conn, "Account not found.")
-      account -> sign_in(conn, account)
+  defp finish_totp(conn, account_id, epoch, params) do
+    case {Auth.open_account(account_id, epoch), params} do
+      {nil, _} -> refuse(conn, "Account not found.")
+      {account, %{"backup_codes_token" => sealed}} -> show_backup_codes(conn, account, sealed)
+      {account, _} -> sign_in(conn, account)
     end
+  end
+
+  defp show_backup_codes(conn, account, sealed) do
+    conn
+    |> Auth.login(account)
+    |> put_flash(:backup_codes, sealed)
+    |> redirect(to: ~p"/settings/totp/setup")
   end
 
   defp sign_in(conn, account) do
