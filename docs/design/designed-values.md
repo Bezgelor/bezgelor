@@ -10345,13 +10345,10 @@ first; everything after them is ours and gives way to any recording of the event
     the scanner bot (twice) of the first hall: the units are the client's, and so are the seven closed and two sweeping
     paths there (Spline2 6197 to 6206), but who goes which way, in the order of the ids, and the pace of 3 m/s are ours. Left
     out: three lines the recording does not have (188145, 188153, 188155).
-- **Agent Lazilo and the priests of the Litany of Korol listed** (2026-12-22, GitHub #2466): "Meet Agent Lazilo by the
-  docks" (The Black Hoods 5070, level 23, QuestObjective 7460: Agent Lazilo 19924, faction 171) and "Listen to the
-  priests recite the Litany of Korol" (Trial of Devotion 6342, level 35, 15974: the Vigilant Priests 49414 and 49415,
-  faction 170, one beside each of the quest's two statues) are ActivateEntity steps on people with no activate spell,
-  prompt or gossip, friendly to the player. Coming up to one (4 m past the hit radius) does
-  the step. Lazilo stays in view (he gives and takes Bug Sweep 5074). Where:
-  `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
+- **Agent Lazilo listed** (2026-12-22, GitHub #2466): "Meet Agent Lazilo by the docks" (The Black Hoods 5070, level 23,
+  QuestObjective 7460: Agent Lazilo 19924, faction 171) is an ActivateEntity step on a person with no activate spell,
+  prompt or gossip, friendly to the player. Coming up to him (4 m past the hit radius) does the step. He stays in view (he
+  gives and takes Bug Sweep 5074). Where: `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
 - **The bomb of the Squirg Cave, the Rally and the Bomb Beacon** (2026-12-22, GitHub #2480, #1162, #1227): three client
   spells that no client table grants, each the only thing in the tables that does its step, whose units have no activate
   spell. Designed: each is its step's quest ability (`@designed` in `quest/zone_abilities.ex`); a cast is for the
@@ -12351,6 +12348,17 @@ first; everything after them is ours and gives way to any recording of the event
   Ours: the use of the unit, which counts such a step by its TargetGroup too, leaves it out while it waits; a player who dies
   meanwhile gets it at its time all the same, and one who leaves the zone or logs out gets it then, so that no step is lost.
   Where: `BezgelorWorld.Zone.LateSteps`, `Spell.Caster` (`advance_at_delay/4`). Status: reference, but for what is named ours.
+- **The Litany of Korol** (Trial of Devotion 6342, Fort Vigilance in Wilderrun; 2027-01-02, #4361). "Listen to the priests recite
+  the Litany of Korol" (15974) was done by coming up to a priest. It is done by the statue's spell (Spell4 42090, effect
+  111247, `delayTime` 25000), 25 s after the player has meditated, and the Vigilant Priest beside the statue recites meanwhile.
+  Reference: <https://www.youtube.com/watch?v=M-RlGqCQxyg&t=1305> (2016), where Servilia (49415) has her five lines 0.1, 6.0,
+  12.0, 18.0 and 24.0 s after "Meditate" is done, over her head and in the chat, and "Listen" is done at 24.95 s;
+  <https://www.youtube.com/watch?v=zzzW24AIrSA&t=2465> (2018), where Visello (49414) does the same at the other statue.
+  Derived: which texts are whose (445938 to 445942 and 445943 to 445947, the same words, in the order of the two creatures).
+  Ours: that a second player who meditates at a statue during the litany has it from its start, that a player who has heard it
+  does not set it off again, and that a log left between the two steps has the first one open again when it is loaded, as the
+  client offers a statue only while that step is open. Where: `BezgelorWorld.Scripts.LitanyOfKorol`,
+  `BezgelorWorld.Zone.LateSteps`. Status: reference, but for what is named otherwise.
 - **Artificial Mastermind (7212): RIX in the Wreck of the Novus** (2026-12-26, #3586, report 3949). The rogue AI of the
   quest is a hologram that the captures do not have. References, all 2015 and all by one uploader:
   [a Spellslinger](https://www.youtube.com/watch?v=PsMPumgQ570&t=525),
