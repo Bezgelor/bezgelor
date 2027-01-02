@@ -79,5 +79,21 @@ Open questions:
 - What are castMethods 2, 6 and 7 called? 6 is Relentless Strikes' multi-tap; 7
   restarts its timer per tap (RapidTap?); 2 has the second timer (PressHold?).
 
+## A tap during the cast (2027-01-01)
+
+The client has no exception for a tap of an ability whose shot is still being cast:
+
+- With the hold option off a tap goes 0x1403bd6d0 -> 0x1403bdea0 -> 0x1403be120 (castMethods 2, 6 and 7), which
+  takes the window's next spell (0x1403c0190) and runs the whole cast check (0x14039a040 -> 0x1403ae8c0 ->
+  0x1403afb10) before ClientCastSpell is sent. Any result but 0 and Queued (0x13D) ends the press there.
+- 0x1403afb10 takes the caster's current cast (unit +0x1600). With more time left than the queue length it answers
+  SpellAlreadyCasting, else Queued. Only flags exempt a press: 0x40 on the running spell, 0x10 or 0x1 on the pressed one.
+- Which casts are the current one: 0x1407a1820, by castMethod. Methods 4, 5 and 6 are when they have a cast time. A
+  ServerSpellStart sets it as a confirmed press does (0x14053dd00), so the second and later shots count too.
+- With the hold option on a tap is a ClientCastSpellContinuous and is sent without that check (0x1403bd3d0).
+
+So the server lets the next shot start when the bar of the one before has run (`Caster.check_own_bar/4`). The rows
+agree: True Shot's window is 4000 ms (Tier 8: 6000), and its shots one after another take 2000 + 1000 + 500 (+ 250) ms.
+
 Decompiled files are in `$XDG_DATA_HOME/bezgelor/re/ghidra/decomp/` (`0x1403be620`,
 `0x1403be940`, `0x1403bea90`, `0x1403bed60`, `0x1403bee40`, `0x1403bf4e0`).

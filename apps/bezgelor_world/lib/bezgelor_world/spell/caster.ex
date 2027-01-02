@@ -124,7 +124,8 @@ defmodule BezgelorWorld.Spell.Caster do
   each further press inside it casts the next row's spell (parented to the
   first) and advances it (ServerSpellThresholdUpdate); after the last row, or
   when the window expires, it closes (ServerSpellThresholdClear with
-  ProcessCooldown) and the first spell's cooldown starts. NexusForever has the
+  ProcessCooldown) and the first spell's cooldown starts. A press waits until the
+  shot before it has been cast (`check_own_bar/4`). NexusForever has the
   packets but no logic; the flow follows the client's handlers (see
   docs/research/2026-10-10-spell-thresholds.md).
 
@@ -486,6 +487,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:client_cast_id) => non_neg_integer(),
           optional(:confirm_cast) => boolean(),
           optional(:charge_key) => :hold | :toggle,
+          optional(:after_cast) => pos_integer(),
           optional(:spell4_id) => non_neg_integer(),
           optional(:periodic_origin) => boolean(),
           optional(:default_attack) => non_neg_integer() | nil,
@@ -805,6 +807,11 @@ defmodule BezgelorWorld.Spell.Caster do
       {:already_casting, spell4_id} ->
         log_refused(unit, request, "already casting spell4 #{spell4_id}")
         {caster, []}
+
+      # The next tap of an ability whose shot is still being cast (`check_own_bar/4`).
+      {:own_bar, cast_id, until, channel} ->
+        log_refused(unit, request, "the shot before it is cast for #{until - now} ms more")
+        queue(caster, channel, Map.put(request, :after_cast, cast_id), unit, now, until)
 
       # A press of another ability while a ChargeRelease spell is held (`check_held_charge/4`):
       # refused like a press mid-cast; a held key's resend (no client id) is dropped without a word.
@@ -1781,13 +1788,15 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # Queue a cast blocked by global cooldown `channel`. Only the first queued
-  # cast schedules the wake-up; later presses replace the request.
+  # cast schedules the wake-up; later presses replace the request. A tap that waits for the shot before it
+  # (`until`) is looked at first when a running global cooldown ends and queued again then, so that another
+  # ability pressed in its place is not held up by it.
   #
   # A `:hold` key's press of a ChargeRelease spell is answered with a ThresholdClear. Until the
   # client gets a threshold packet for its press it sends no release: it only marks it, and drops
   # its next press (0x1403be120, 0x1403bdb90; the set at +0x15a0). With no window open a Clear does
   # nothing else (0x1403bf4e0), so the release comes while the press waits.
-  defp queue(caster, channel, request, unit, now) do
+  defp queue(caster, channel, request, unit, now, until \\ nil) do
     caster =
       case caster.queued[channel] do
         %{spell4_base_id: base} = replaced ->
@@ -1800,12 +1809,14 @@ defmodule BezgelorWorld.Spell.Caster do
       end
 
     answer = if key_down?(request), do: answer_charge_press(request, unit), else: []
+    global_cooldown = caster.global_cooldowns[channel]
+    wake_at = if active?(global_cooldown, now), do: global_cooldown, else: until || now
 
     actions =
       if Map.has_key?(caster.queued, channel),
         do: [],
         else: [
-          {:schedule_queued, max((caster.global_cooldowns[channel] || now) - now, 0), channel}
+          {:schedule_queued, max(wake_at - now, 0), channel}
         ]
 
     {%{caster | queued: Map.put(caster.queued, channel, request)}, answer ++ actions}
@@ -2463,7 +2474,8 @@ defmodule BezgelorWorld.Spell.Caster do
   #
   # Not for the cast methods whose presses belong to the cast
   # (`CastMethod.repress_belongs_to_cast?/1`: RapidTap's next tap, ChargeRelease's
-  # held key), a press that threshold_step/4 turned into a threshold step, or
+  # held key; RapidTap's waits by a rule of its own, `check_own_bar/4`), a press that
+  # threshold_step/4 turned into a threshold step, or
   # casts the player didn't start (proxies, procs, activations). A field left at its
   # point (`CastMethod.press_held_ms/1`) goes on by itself: its cooldown says when the
   # next may be placed.
@@ -4843,11 +4855,8 @@ defmodule BezgelorWorld.Spell.Caster do
       {cast, pending} ->
         log_ended(guid, cast_id, cast, "the client cancelled it (ClientSpellStopCast)")
 
-        release_parents(
-          %{caster | pending: pending},
-          [cast],
-          ended_early(cast_id, @cast_result_spell_cancelled, guid)
-        )
+        {caster, dropped} = drop_next_taps(%{caster | pending: pending}, %{cast_id => cast})
+        release_parents(caster, [cast], ended_early(cast_id, @cast_result_spell_cancelled, guid) ++ dropped)
     end
   end
 
@@ -4936,7 +4945,16 @@ defmodule BezgelorWorld.Spell.Caster do
     for {id, cast} <- stopped, do: log_ended(guid, id, cast, why)
 
     actions = Enum.flat_map(stopped, fn {id, _cast} -> ended_early(id, cast_result, guid) end)
-    release_parents(%{caster | pending: kept}, Map.values(stopped), actions)
+    {caster, dropped} = drop_next_taps(caster, stopped)
+    release_parents(%{caster | pending: kept}, Map.values(stopped), actions ++ dropped)
+  end
+
+  # A tap that waits for a shot (`check_own_bar/4`) goes with it when the shot is stopped.
+  defp drop_next_taps(caster, stopped) do
+    {gone, queued} = Map.split_with(caster.queued, fn {_, r} -> is_map_key(stopped, Map.get(r, :after_cast)) end)
+
+    dropped = Enum.flat_map(gone, fn {_, r} -> drop_client_cast(Map.get(r, :client_cast_id, 0), 0) end)
+    {%{caster | queued: queued}, dropped}
   end
 
   @doc """
@@ -5091,7 +5109,8 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_bot_limit(spell4, request, unit),
          :ok <- check_cast_group(spell4, request, unit, world),
          :ok <- check_cast_prerequisites(spell4, casting, vital_override?, request, unit, world) do
-      with :ok <- check_global_cooldown(caster, spell4, request, now) do
+      with :ok <- check_own_bar(caster, spell4, request, now),
+           :ok <- check_global_cooldown(caster, spell4, request, now) do
         if cooldown_to_come?(caster, spell4, request), do: {:error, @cast_result_spell_cooldown, spell4.id}, else: :ok
       end
     else
@@ -5531,6 +5550,52 @@ defmodule BezgelorWorld.Spell.Caster do
   defp starting_channel(%{global_cooldown_enum: @gcd_own}), do: @gcd_own
   defp starting_channel(%{global_cooldown_enum: @gcd_none}), do: nil
   defp starting_channel(_spell4), do: @gcd_abilities
+
+  # How long before the end of a shot's cast bar the next tap is kept: the client's own queue length
+  # (cvar player.abilityQueueMax, 500 by default).
+  @tap_queue_ms 500
+
+  # A tap of a RapidTap ability waits for the shot before it. The client makes no exception for such an ability:
+  # a shot with a cast time is its current cast, also when the server started it (0x1407a1820: methods 4, 5 and 6
+  # go by the cast time), and while that runs its check (0x1403afb10, called for a tap by 0x1403be120)
+  # answers Queued in the last `@tap_queue_ms` and SpellAlreadyCasting before. With a tap per ClientCastSpell it
+  # sends only the Queued ones; a ClientCastSpellContinuous goes out unchecked (0x1403bd3d0), so the same rule is
+  # applied here, and the repeats of a held key are queued for the moment the bar ends.
+  #
+  # Only where the bar outlasts the global cooldown, which holds the press up otherwise: True Shot's first shot
+  # (2000 ms, surged 1300, against 1000), and no other ability a player can learn.
+  defp check_own_bar(caster, spell4, request, now) do
+    channel = blocking_channel(spell4) || @gcd_abilities
+
+    with true <- user_initiated?(request) and CastMethod.of(spell4) == CastMethod.rapid_tap(),
+         {cast_id, until} <- own_bar(caster, tapped_ability(request, spell4)),
+         true <- until > max(now, Map.get(caster.global_cooldowns, channel) || now) do
+      if until - now > @tap_queue_ms,
+        do: {:already_casting, spell4.id},
+        else: {:own_bar, cast_id, until, channel}
+    else
+      _ -> :ok
+    end
+  end
+
+  # The player's own cast of the RapidTap ability `ability` whose bar ends last, and when.
+  defp own_bar(caster, ability) do
+    for({id, %{user_initiated: true, started_at: at} = cast} <- caster.pending,
+      tapped_ability(cast, cast.spell4) == ability,
+      do: {id, at + CastMethod.duration(cast.spell4)}
+    )
+    |> Enum.max_by(&elem(&1, 1), fn -> nil end)
+  end
+
+  # What a press or a cast of any of an ability's shots has in common: the spell its button names, which a class
+  # mechanic may have switched for another (`with_pressed/3`), or else the first shot.
+  defp tapped_ability(request, spell4) do
+    case {Map.get(request, :pressed_spell4_id), Map.get(request, :root_spell4_id)} do
+      {pressed, _} when is_integer(pressed) -> pressed
+      {_, root} when is_integer(root) and root > 0 -> root
+      _ -> spell4.id
+    end
+  end
 
   # A player's press of another ability ends the channel they are running (report 995; designed,
   # docs/design/designed-values.md): the channel is interrupted as by ClientSpellStopCast when
