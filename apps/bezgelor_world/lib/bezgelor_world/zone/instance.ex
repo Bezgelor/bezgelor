@@ -5732,10 +5732,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
     if PlayerViews.settings() != nil and
          (Map.has_key?(state.player_info, guid) or Map.has_key?(views, guid)) do
+      players = state.player_info
+
       for target <- [guid | MapSet.to_list(PlayerViews.seen(views, guid))],
-          target != exclude_guid,
-          %{connection: connection} <- [state.player_info[target]] do
-        Connection.send_packet(connection, opcode, data)
+          target != exclude_guid do
+        case players do
+          %{^target => %{connection: connection}} ->
+            Connection.send_packet(connection, opcode, data)
+
+          _ ->
+            :ok
+        end
       end
 
       :ok
