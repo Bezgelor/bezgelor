@@ -95,6 +95,52 @@ defmodule BezgelorWorld.Path.SettlerPlacesTest do
     end
   end
 
+  # GitHub 4402: one part in the middle of each area of 100 m was all that Northern Wilds had.
+  test "a wide area the client names has its resource all over it, an exact place has one" do
+    named =
+      for hub <- Paths.rows(:settler_hub),
+          {item, slot} <- Enum.with_index(Settler.resource_items(hub)),
+          item in Settler.node_items(hub),
+          l <- 0..3,
+          id = Map.get(hub, :"worldLocation2IdMapResource0#{slot}Loc0#{l}", 0),
+          id > 0,
+          {:ok, wl} <- [BezgelorData.Store.get(:world_locations, id)],
+          do: {hub, slot, id, wl}
+
+    {wide, exact} = Enum.split_with(named, fn {_, _, _, wl} -> wl.radius >= 10.0 end)
+    assert wide != [] and exact != []
+
+    for {hub, slot, id, wl} <- wide do
+      places =
+        SettlerPlaces.area(id, slot) ||
+          flunk("run tools/settler_nodes/generate.py: no area #{id}")
+
+      assert length(places) >= 9
+      assert Enum.all?(places, &(flat(&1, {wl.position0, 0.0, wl.position2}) <= wl.radius + 0.1))
+      assert places -- Settler.node_places(hub, %{}, fn _, _ -> nil end, slot) == []
+    end
+
+    for {hub, slot, id, wl} <- exact do
+      assert SettlerPlaces.area(id, slot) == nil
+
+      assert {wl.position0, wl.position1, wl.position2} in Settler.node_places(
+               hub,
+               %{},
+               fn _, _ -> nil end,
+               slot
+             )
+    end
+
+    # no resource on another, whichever hub or slot it is for
+    for {_id, slots} <- SettlerPlaces.areas() do
+      all = slots |> Map.values() |> Enum.concat()
+
+      for {a, i} <- Enum.with_index(all),
+          b <- Enum.drop(all, i + 1),
+          do: assert(flat(a, b) >= 11.9)
+    end
+  end
+
   test "a hub's nodes are the file's places; a depot it does not have gets a ring on the ground under it" do
     hub = Paths.row(:settler_hub, 133)
     at = {-1310.273, -860.2977, -2265.573}

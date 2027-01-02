@@ -124,6 +124,38 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
       SupplySatchel.count(SupplySatchel.load(character_id), @salvaged_parts)
   end
 
+  test "the parts lie all over the areas the client names, one at each place" do
+    {zone, guid, _character} = start(1)
+    # Hubs 46 and 48 name the same three areas, hub 47 one place of its own.
+    wanted =
+      for(
+        id <- [17_542, 17_543, 17_544],
+        place <- BezgelorData.SettlerPlaces.area(id, 0),
+        do: place
+      )
+
+    standing = fn ->
+      for c <-
+            Map.values(
+              :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))).zone_creatures.creatures
+            ),
+          c.entity.creature_id == @resource_node,
+          do: {c.entity.guid, c.entity.position}
+    end
+
+    nodes = eventually(fn -> if length(standing.()) > 36, do: standing.() end, 5_000)
+    assert length(nodes) == 37
+    places = Enum.map(nodes, &elem(&1, 1))
+    assert wanted -- places == []
+    assert Enum.uniq(places) == places
+
+    # A gathered one leaves its place empty: no second one stood in it.
+    {node, place} = Enum.find(nodes, fn {_, at} -> at == hd(wanted) end)
+    Instance.activate_unit(zone, guid, node)
+    assert eventually(fn -> length(standing.()) == 36 end, 3_000)
+    refute Enum.any?(standing.(), fn {_, at} -> at == place end)
+  end
+
   test "resource nodes are placed and gathered; a depot builds an improvement for the hub mission" do
     {zone, guid, character} = start(1)
 

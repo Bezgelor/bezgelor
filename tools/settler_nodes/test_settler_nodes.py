@@ -43,6 +43,45 @@ def rings(ground, y, slots, units=(), points=(), dry=None):
     return gen.rings(ground, (0.0, y, 0.0), slots, dry, list(units), list(points))
 
 
+def spread(ground, radius, slots, units=(), dry=None):
+    dry = np.ones(len(ground.x), bool) if dry is None else dry
+    return gen.spread(ground, (0.0, 0.0, 0.0), radius, slots, dry, list(units))
+
+
+@unittest.skipIf(np is None, 'needs NumPy')
+class Areas(unittest.TestCase):
+    GROUND = (quad(-50, 50, -50, 50, 0.0), True)
+
+    def apart(self, found):
+        places = [p for of in found.values() for p in of]
+        for i, a in enumerate(places):
+            for b in places[i + 1:]:
+                self.assertGreaterEqual(math.hypot(a[0] - b[0], a[2] - b[2]), 12.0)
+
+    def test_twelve_lie_all_over_the_area(self):
+        found = spread(land(self.GROUND), 45.0, [0])
+        self.assertEqual(len(found['0']), 12)
+        away = [math.hypot(x, z) for x, _, z in found['0']]
+        self.assertLess(away[0], 1.0)
+        self.assertLessEqual(max(away), 45.0)
+        for east, south in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            self.assertGreaterEqual(sum(x * east + z * south > 10 for x, _, z in found['0']), 3)
+        self.apart(found)
+
+    def test_two_resources_of_one_area_do_not_stand_on_each_other(self):
+        found = spread(land(self.GROUND), 49.0, [0, 1])
+        self.assertGreaterEqual(min(len(p) for p in found.values()), 9)
+        self.apart(found)
+
+    def test_on_the_ground_the_units_stand_on_and_out_of_the_water(self):
+        # a plateau, larger than the ground under it that everybody stands on
+        cliff = land((quad(-50, -5, -50, 50, 0.0), True), (quad(-4, 50, -50, 50, 30.0), True))
+        self.assertEqual({y for _, y, _ in spread(cliff, 45.0, [0])['0']}, {30.0})
+        self.assertEqual({y for _, y, _ in spread(cliff, 45.0, [0], units=[(-20.0, 0.0, 0.0)])['0']}, {0.0})
+        flat = land(self.GROUND)
+        self.assertTrue(all(x <= 20 for x, _, _ in spread(flat, 45.0, [0], dry=flat.x <= 20)['0']))
+
+
 @unittest.skipIf(np is None, 'needs NumPy')
 class Rings(unittest.TestCase):
     GROUND = (quad(-50, 50, -50, 50, 0.0), True)
@@ -126,7 +165,7 @@ class TheFile(unittest.TestCase):
         doc = json.loads(body)
         self.assertEqual(doc['provenance'], 'derived')
         if np is not None:
-            self.assertEqual(gen.text(doc['depots']), body)
+            self.assertEqual(gen.text(doc['depots'], doc['areas']), body)
 
 
 if __name__ == '__main__':

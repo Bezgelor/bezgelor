@@ -532,7 +532,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
         |> Enum.filter(fn {item, _index} -> item in supported end)
         |> Enum.reduce(state, fn {item, index}, state ->
           creature = PathData.resource_node(item)
-          places = Settler.node_places(hub, depots, height, index)
+          # Hubs of one episode name the same places (Northern Wilds: 46 and 48): one node each.
+          places =
+            Settler.node_places(hub, depots, height, index) -- node_places_taken(state, creature)
 
           # Info, not debug: the test servers and production log from info up, and a client test ("F does
           # nothing", 2026-11-30) needs to see whether the zone made the nodes at all.
@@ -546,6 +548,13 @@ defmodule BezgelorWorld.Zone.PathHooks do
       _ ->
         state
     end
+  end
+
+  # Where `creature` stands as a resource node already, or comes back to.
+  defp node_places_taken(state, creature) do
+    settler = hooks(state).settler
+    nodes = Map.values(settler.resource_nodes) ++ for {_at, node} <- settler.respawns, do: node
+    for node <- nodes, node.creature == creature, do: node.place
   end
 
   defp spawn_resource_node(state, creature, item, place, effect) do

@@ -18,6 +18,25 @@ defmodule BezgelorData.SettlerPlacesTest do
              %{7 => [{{1.0, 2.5, 3.0}, %{0 => [{4.0, 5.0, 6.5}], 2 => []}}]}
   end
 
+  test "an area is read into its slots and their places; a file without areas has none" do
+    row = %{
+      "world_id" => 426,
+      "location" => 9,
+      "radius" => 100.0,
+      "places" => %{"1" => [[4, 5, 6.5]]}
+    }
+
+    assert SettlerPlaces.parse_areas(%{"areas" => [row]}) == %{9 => %{1 => [{4.0, 5.0, 6.5}]}}
+    assert SettlerPlaces.parse_areas(%{"depots" => []}) == %{}
+  end
+
+  test "an area is known by its WorldLocation2 id" do
+    # Northern Wilds (GitHub 4402)
+    assert length(SettlerPlaces.area(17_542, 0)) == 12
+    assert SettlerPlaces.area(17_542, 1) == nil
+    assert SettlerPlaces.area(0, 0) == nil
+  end
+
   test "a depot is known by its creature and its place" do
     assert [{creature, [{{x, y, z}, slots} | _]} | _] = Enum.to_list(SettlerPlaces.depots())
     [{slot, places} | _] = Enum.to_list(slots)

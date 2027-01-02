@@ -18473,8 +18473,14 @@ messages; everything below is ours.
   lies in it and it has not the flag 0x8 of a cave or room. An entrance from which the server takes nobody anywhere still completes its mission (the Lost Caverns'
   floors, 897). Status: reference (1304), derived (the others). Where: `Path.Explorer.door_inside?/2`.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
-  at each hub's resource map places, or 6 in a 35-unit ring around each depot
-  when it has none (a project's 30 units from its depot), each moved from its
+  at each hub's resource map places (WorldLocation2 rows of `PathSettlerHub`). Most of
+  those are areas of 61 to 156 units, not points: there it stands at up to twelve places
+  all over the area, one in the middle, four in a ring at 0.45 of the radius and seven at
+  0.85, on open ground a player can walk to and 12 units from one another (GitHub 4402;
+  the areas are the client's, how many and where is ours). A place of 1 unit is taken as it
+  is. A place that several hubs name gets one node, not one for each hub. A hub without map
+  places gets 6 in a 35-unit ring around each depot
+  (a project's 30 units from its depot), each moved from its
   point of the ring to the nearest place a player can walk to and stand on
   (`settler_resource_places.json`; the rules, all ours, are in the header of
   `tools/settler_nodes/generate.py`; derived from the client's maps). A depot
