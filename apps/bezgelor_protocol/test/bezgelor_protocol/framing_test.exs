@@ -2,7 +2,7 @@ defmodule BezgelorProtocol.FramingTest do
   use ExUnit.Case, async: true
   @moduletag :no_client_data
 
-  alias BezgelorProtocol.Framing
+  alias BezgelorProtocol.{Framing, PacketWriter}
 
   describe "frame_packet/2" do
     test "frames payload with header" do
@@ -14,6 +14,32 @@ defmodule BezgelorProtocol.FramingTest do
       # The size field counts the whole 6-byte header (size + opcode) plus the payload:
       # 6 + 4 = 10.
       assert framed == <<10, 0, 0, 0, 3, 0, 1, 2, 3, 4>>
+    end
+  end
+
+  test "the inner message keeps both opcode bytes and every payload byte" do
+    for opcode <- [0, 0x1234, 0xFFFF], payload <- [<<>>, <<0, 255>>, :binary.copy(<<42>>, 257)] do
+      expected =
+        PacketWriter.new()
+        |> PacketWriter.write_bits(opcode, 16)
+        |> PacketWriter.write_bytes(payload)
+        |> PacketWriter.to_binary()
+
+      assert Framing.inner_packet(opcode, payload) == expected
+    end
+  end
+
+  test "both encrypted wrappers count the size field and preserve the next frame" do
+    next = Framing.frame_packet(0x1234, <<1>>)
+
+    for opcode <- [0x03DC, 0x0076], n <- [0, 16, 240, 256, 65_536] do
+      data = :binary.copy(<<0xAB>>, n)
+      frame = Framing.frame_encrypted_packet(opcode, data)
+      expected = <<n + 4::little-32, data::binary>>
+      assert frame == Framing.frame_packet(opcode, expected)
+
+      assert {:ok, [{^opcode, ^expected}, {0x1234, <<1>>}], <<>>} =
+               Framing.parse_packets(frame <> next)
     end
   end
 
