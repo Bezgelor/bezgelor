@@ -153,7 +153,9 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroTest do
       assert length(panels) == 3
 
       # (the first and third stand where they were measured in game: the third's anchor lies in the wall)
-      for {anchor, pos} <- Enum.zip([{10_245.36, -824.38, -6_270.26}, 49_355, {10_437.25, -839.6, -6_220.31}], panels) do
+      # The first has the height of its marker: the panel reaches 1.38 m below its origin, and the floor is at -825.39.
+      assert elem(hd(panels), 1) - 1.38 > -825.39
+      for {anchor, pos} <- Enum.zip([{10_245.36, -823.91, -6_270.26}, 49_355, {10_437.25, -839.6, -6_220.31}], panels) do
         {ax, ay, az} = if is_tuple(anchor), do: anchor, else: wl(anchor)
         {x, y, z} = pos
         assert abs(x - ax) < 0.01 and abs(y - ay) < 0.01 and abs(z - az) < 0.01, "panel at #{inspect(pos)}, anchor #{inspect(anchor)}"
