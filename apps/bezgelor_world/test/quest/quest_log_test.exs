@@ -73,7 +73,11 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       # 3486 is a type 0 quest with a giver; @quest itself is a task (type 11),
       # which the client offers from its zone list and never needs one (below).
       assert {:error, :no_quest_giver} =
-               QuestLog.accept(QuestLog.new(), 3486, ctx(%{visible_creatures: MapSet.new(), level: 3}))
+               QuestLog.accept(
+                 QuestLog.new(),
+                 3486,
+                 ctx(%{visible_creatures: MapSet.new(), level: 3})
+               )
     end
 
     test "no contract from the Contract Board is handed out yet, and the refusal is not about a giver" do
@@ -98,8 +102,17 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert [] = Relations.givers(8928)
       assert false == Communicator.delivered?(8928)
 
-      assert {:ok, log, _} = QuestLog.accept(QuestLog.new(), 8928, ctx(%{visible_creatures: MapSet.new(), faction: @dominion, level: 3}))
-      assert QuestLog.quest_state(log, 8928) in [QuestLog.state(:accepted), QuestLog.state(:achieved)]
+      assert {:ok, log, _} =
+               QuestLog.accept(
+                 QuestLog.new(),
+                 8928,
+                 ctx(%{visible_creatures: MapSet.new(), faction: @dominion, level: 3})
+               )
+
+      assert QuestLog.quest_state(log, 8928) in [
+               QuestLog.state(:accepted),
+               QuestLog.state(:achieved)
+             ]
     end
 
     test "checks the faction prerequisite" do
@@ -210,7 +223,15 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
         assert Info.call_turn_in?(info)
         refute Info.communicator_received?(info)
 
-        log = QuestLog.new([%{id: quest_id, state: 2, flags: 0, objectives: List.duplicate(0, length(info.objectives))}])
+        log =
+          QuestLog.new([
+            %{
+              id: quest_id,
+              state: 2,
+              flags: 0,
+              objectives: List.duplicate(0, length(info.objectives))
+            }
+          ])
 
         assert {:ok, log, _events} = QuestLog.complete(log, quest_id, 0, true, ctx())
         assert QuestLog.quest_state(log, quest_id) == 3
@@ -261,21 +282,64 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       refute Info.take_again?(plain)
     end
 
-    test "a turn-in of a Completed auto-complete quest does not take it again" do
-      # vm1 (Bram Ironreach, character 110, 2026-12-10 19:50 PST): after "Mining Opportunity" (5284,
-      # flags 0x21) was Completed, each ClientQuestComplete from "Loftite" Pike ran QuestLog.accept
-      # inside quest_to_complete (the auto-complete path), which takes a Completed flag-0x20 quest
-      # again, and completed it again: quest_history completion_count 1, 2, 3 and a DELETE of the
-      # quest row each time, with the rewards given each time.
+    test "a quest that is only a click is completed again by each click, and pays nothing" do
+      # "Mining Opportunity" (5284, flags 0x21): the client sends every click on "Loftite" Pike's answer as
+      # ClientQuestComplete, also once the quest is Completed (vm1, 2026-12-10), and on film each one is
+      # "Quest Completed: Mining Opportunity" and starts Pikefall Expedition again.
       {:ok, info} = Info.get(5284)
-      assert Info.auto_complete?(info) and Info.retakeable?(info)
+      assert Info.one_click?(info)
 
       pike = ctx(%{visible_creatures: MapSet.new([21146]), level: 9})
       {:ok, log, _} = QuestLog.complete(QuestLog.new(), 5284, 0, false, pike)
       assert QuestLog.quest_state(log, 5284) == 3
 
-      assert {:error, :already_completed} = QuestLog.complete(log, 5284, 0, false, pike)
-      assert QuestLog.quest_state(log, 5284) == 3
+      assert {:ok, again, events} = QuestLog.complete(log, 5284, 0, false, pike)
+      assert QuestLog.quest_state(again, 5284) == 3
+      # (what the zone's scripts hear of it by)
+      assert QuestLog.completed_again?(log.quests[5284], again.quests[5284])
+      refute QuestLog.completed_again?(again.quests[5284], again.quests[5284])
+      # Told as Completed only: no "Quest Accepted" line.
+      assert for(%ServerQuestStateChange{state: s} <- sent(events), do: s) == [3]
+      refute Enum.any?(events, &(elem(&1, 0) in [:xp, :currency, :item, :reputation]))
+    end
+
+    test "the other quests that are only a click are read the same way" do
+      # The two that are refused to the members of events 222 and 224.
+      for id <- [6967, 7044] do
+        {:ok, info} = Info.get(id)
+        assert Info.one_click?(info), "#{id}"
+      end
+
+      # The scrap exchanges of creature 29830 take an item: another turn-in is refused.
+      for id <- [6565, 6569, 6570] do
+        {:ok, info} = Info.get(id)
+        refute Info.one_click?(info), "#{id}"
+        done = QuestLog.new([%{id: id, state: 3, flags: 0, objectives: []}])
+        giver = ctx(%{visible_creatures: MapSet.new([29_830]), level: 50})
+        assert {:error, :already_completed} = QuestLog.complete(done, id, 0, false, giver)
+      end
+
+      # 7044 "What is going on here?", completed twice in a row.
+      giver =
+        ctx(%{
+          visible_creatures: MapSet.new(Relations.receivers(7044) ++ Relations.givers(7044)),
+          level: 50
+        })
+
+      {:ok, log, _} = QuestLog.complete(QuestLog.new(), 7044, 0, false, giver)
+      assert {:ok, again, _} = QuestLog.complete(log, 7044, 0, false, giver)
+      assert QuestLog.completed_again?(log.quests[7044], again.quests[7044])
+    end
+
+    test "a turn-in of any other Completed quest does not take it again" do
+      # 8961 pays, and a turn-in that took it again would pay each time.
+      {:ok, info} = Info.get(8961)
+      assert Info.auto_complete?(info)
+      refute Info.one_click?(info)
+
+      nooks = ctx(%{visible_creatures: MapSet.new([50974])})
+      {:ok, log, _} = QuestLog.complete(QuestLog.new(), 8961, 0, false, nooks)
+      assert {:error, :already_completed} = QuestLog.complete(log, 8961, 0, false, nooks)
     end
 
     test "an auto-complete quest is completed straight from the giver" do
@@ -458,7 +522,11 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     # Report 33: after a relog the client took Flags as the objectives' completion mask, so a
     # done kill objective (full progress, bit clear) kept its targets' quest marker.
     flags = fn objectives ->
-      [%{flags: flags}] = QuestLog.init_packet(QuestLog.new([%{id: 3480, state: 1, flags: 2, objectives: objectives}])).active
+      [%{flags: flags}] =
+        QuestLog.init_packet(
+          QuestLog.new([%{id: 3480, state: 1, flags: 2, objectives: objectives}])
+        ).active
+
       flags
     end
 
@@ -467,7 +535,9 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert flags.([1, 1000]) == (0x02 ||| 0x08)
     assert flags.([3, 1000]) == (0x02 ||| 0x04 ||| 0x08)
 
-    [%{flags: achieved}] = QuestLog.init_packet(QuestLog.new([%{id: 3480, state: 2, flags: 0, objectives: [3, 1000]}])).active
+    [%{flags: achieved}] =
+      QuestLog.init_packet(QuestLog.new([%{id: 3480, state: 2, flags: 0, objectives: [3, 1000]}])).active
+
     assert achieved == (0x04 ||| 0x08)
   end
 
@@ -550,7 +620,8 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       assert %{packet: %{total_xp_gained: 150, rest_xp_amount: 50}} =
                Experience.grant(1, 0, 100, 2, 1_000)
 
-      assert %{packet: %{total_xp_gained: 100, rest_xp_amount: 0}} = Experience.grant(1, 0, 100, 2)
+      assert %{packet: %{total_xp_gained: 100, rest_xp_amount: 0}} =
+               Experience.grant(1, 0, 100, 2)
 
       assert %{packet: nil} = Experience.grant(50, 0, 100, 3)
     end

@@ -125,14 +125,18 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
     end
   end
 
-  defp own(actions), do: for({:item, id, 1, attrs} <- actions, do: {id, attrs})
+  defp own(actions), do: for({:event_item, id, 1, attrs} <- actions, do: {id, attrs})
 
   defp supplies(actions),
     do: for({:item, id, 1} <- actions, id in [55_396, 55_397, 55_398], do: id)
 
   defp gear(actions),
     do:
-      for({:item, id, 1} <- actions, %{} = gear <- [BezgelorData.Loot.gear_item(id)], do: gear.id)
+      for(
+        {:event_item, id, 1} <- actions,
+        %{} = gear <- [BezgelorData.Loot.gear_item(id)],
+        do: gear.id
+      )
 
   describe "the item level" do
     test "is the base level, with the item's own quality and no Prime tier" do
@@ -276,7 +280,7 @@ defmodule BezgelorWorld.Loot.ExpeditionLootTest do
 
     defp reward(p, id, attrs) do
       info = %{character: %{id: p.character.id, level: 50, class: @stalker}, guid: @guid}
-      PlayerQuests.reward(info, [{:item, id, 1, attrs}])
+      PlayerQuests.reward(info, [{:event_item, id, 1, attrs}])
     end
 
     test "in the bags", %{p: p, id: id, attrs: attrs} do

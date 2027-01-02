@@ -55,6 +55,31 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
 
   def pay_level(level, _definition), do: level
 
+  @doc "The experience of `for_event/2` alone."
+  @spec experience(0..3, pos_integer()) :: [tuple()]
+  def experience(tier, level), do: for({:xp, _, _} = xp <- for_event(tier, level), do: xp)
+
+  @doc """
+  An event's items and then its currencies, each summed up, as the client's loot chat tells them, a line each: "You receive [Lesser Runecrafting
+  Bag]", "You receive 2250 Renown" at the end of Pikefall Expedition (https://www.youtube.com/watch?v=FvQvL8ZhxFo&t=492,
+  where the money of the player stays what it was).
+  """
+  @spec told([tuple()]) :: [tuple()]
+  def told(actions) do
+    {currencies, others} = Enum.split_with(actions, &match?({:currency, _, _}, &1))
+
+    sums =
+      Enum.reduce(currencies, %{}, fn {_, type, amount}, sums ->
+        Map.update(sums, type, amount, &(&1 + amount))
+      end)
+
+    Enum.map(others, fn
+      {:item, id, count} -> {:event_item, id, count}
+      {:item, id, count, attrs} -> {:event_item, id, count, attrs}
+      other -> other
+    end) ++ for({type, amount} <- Enum.sort(sums), do: {:event_currency, type, amount})
+  end
+
   @doc "Reward actions for a challenge completed with `tier` tiers (1-3) at `level`; none for 0."
   @spec for_challenge(0..3, pos_integer()) :: [tuple()]
   def for_challenge(0, _level), do: []
@@ -100,16 +125,26 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   def loot(kind, tier, level, looter, rand \\ &:rand.uniform/0, place \\ :world) do
     {p, upgrade} = Map.get(if(kind == :event, do: @event_gear, else: @challenge_gear), min(tier, 3), {0.0, 0.0})
 
-    if p > 0 and rand.() < p do
-      quality = if rand.() < upgrade, do: 4, else: 3
-      profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1), place: place}
+    if p > 0 and rand.() < p,
+      do: gear(if(rand.() < upgrade, do: 4, else: 3), level, looter, rand, place),
+      else: []
+  end
 
-      case BezgelorWorld.Loot.Roller.gear_item(profile, quality, BezgelorWorld.Loot.Config.get(), List.wrap(looter), rand) do
-        %{id: id} -> [{:item, id, 1}]
-        _ -> []
-      end
-    else
-      []
+  @doc "The reward actions of an event's own `end_reward` list (`PublicEvent.Definitions`); `place` as in `loot/6`."
+  @spec own([tuple()], pos_integer(), BezgelorData.Loot.looter(), (-> float()), :world | :uncapped) :: [tuple()]
+  def own(rewards, level, looter, rand, place \\ :world) do
+    Enum.flat_map(rewards, fn
+      {:gear, quality} -> gear(quality, level, looter, rand, place)
+      other -> [other]
+    end)
+  end
+
+  defp gear(quality, level, looter, rand, place) do
+    profile = %BezgelorWorld.Loot.Profile{level: max(level || 1, 1), place: place}
+
+    case BezgelorWorld.Loot.Roller.gear_item(profile, quality, BezgelorWorld.Loot.Config.get(), List.wrap(looter), rand) do
+      %{id: id} -> [{:item, id, 1}]
+      _ -> []
     end
   rescue
     _ -> []

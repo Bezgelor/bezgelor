@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.Loot.{BossBagDelivery, BossBags, DecorFinds}
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, EventFoes, ScriptHooks}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, EventFoes, PlayerQuests, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -1275,6 +1275,34 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  @doc """
+  Player `guid` used the unit `unit_id` of `creature_id`: the virtual items it yields to the running events
+  (`virtual_yields/2`) as `{state, items to drop}`. A CollectableUnit that a definition names as a source (`yields`:
+  Pikefall's Expedition Supplies) puts its item into the player's hands at once, and the client flies it to them, as on
+  film (https://www.youtube.com/watch?v=5VRInZDbvcs&t=530); any other unit leaves it as loot.
+  """
+  def virtual_used(state, guid, creature_id, unit_id, effect) do
+    items = virtual_yields(state, creature_id)
+
+    if items != [] and handed_over?(state, creature_id) do
+      state =
+        Enum.reduce(items, state, fn item, state ->
+          send_to(state, guid, PlayerQuests.virtual_flight(unit_id, guid, item, 1))
+          virtual_picked_up(state, guid, item, 1, effect)
+        end)
+
+      {state, []}
+    else
+      {state, items}
+    end
+  end
+
+  defp handed_over?(state, creature_id) do
+    Enum.any?(get(state).events, fn {_id, event} ->
+      event.definition |> Map.get(:yields, %{}) |> Map.values() |> Enum.any?(&(creature_id in &1))
+    end) and PlayerQuests.collectable_unit?(creature_id)
+  end
+
   defp event_of(state, id), do: get(state).events[id]
 
   @doc """
@@ -1421,6 +1449,8 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   defp apply_out(state, _id, [], _effect), do: state
 
   defp apply_out(state, id, out, effect) do
+    {out, late} = Enum.split_with(out, &(not own_reward?(state, id, &1)))
+
     {state, transitions} =
       Enum.reduce(out, {state, []}, fn item, {state, ts} ->
         apply_item(state, id, item, ts, effect)
@@ -1429,6 +1459,11 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     transitions = Enum.reverse(transitions)
     state = log_transitions(state, id, transitions)
     state = ScriptHooks.public_event_transitions(state, id, transitions, effect)
+
+    {state, _} =
+      Enum.reduce(late, {state, []}, fn item, {state, ts} ->
+        apply_item(state, id, item, ts, effect)
+      end)
 
     if Enum.any?(transitions, &match?({:finished, _}, &1)),
       do: finished(state, id, transitions),
@@ -1573,15 +1608,26 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     looter = BezgelorWorld.Loot.Roller.looter(character)
     # (the process's own generator, unless a test build has fixed the loot seed: BezgelorWorld.Loot.Seed)
     rand = BezgelorWorld.Loot.Seed.rand({:event_reward, id, class})
+    place = BezgelorWorld.Loot.Place.of_reward(state.zone_id, instance)
 
-    # A veteran expedition gives an item of its own in place of the open world's, and a world boss the bag of that boss
-    # to everybody of its level who took part (`BossBagDelivery`).
+    # A world boss gives the bag of that boss to everybody of its level who took part (`BossBagDelivery`).
     bag = boss_bag(id, tier, level, character, rand)
 
-    gear =
-      with nil <- bag && [],
-           [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
-           do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
+    {pay, gear} =
+      case own_rewards(state, id, tier) do
+        [] ->
+          # A veteran expedition gives an item of its own in place of the open world's.
+          gear =
+            with nil <- bag && [],
+                 [] <- Rewards.expedition_item(kind, tier, state.zone_id, instance, looter, rand),
+                 do: event_gear(tier, paid_level, character, state.zone_id, instance, rand)
+
+          {Rewards.for_event(tier, paid_level), gear}
+
+        # An event with a reward of its own pays no credits beside it, but the experience.
+        rewards ->
+          {Rewards.experience(tier, paid_level), Rewards.own(rewards, paid_level, looter, rand, place)}
+      end
 
     # Housing decor of the content's end chest, and an expedition's supplies (Loot.DecorFinds).
     decor =
@@ -1592,7 +1638,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           tier
         )
 
-    actions = if pays?, do: Rewards.for_event(tier, paid_level) ++ gear ++ decor, else: []
+    actions = if pays?, do: pay ++ Rewards.told(gear) ++ decor, else: []
 
     Logger.info(
       "[PublicEvent] Character #{character_id} completed #{name(id)} (#{id}): tier #{tier}, contribution #{contribution}",
@@ -1666,6 +1712,30 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   # Which kill it was, for the log and the mail.
   defp kill(state, id),
     do: %{event_id: id, name: name(id), began: get(state).meta[id][:started_at]}
+
+  # A reward of the event's own comes after what its script does at the end: "Loftite" Pike's thanks stand in the chat
+  # above it (https://www.youtube.com/watch?v=FvQvL8ZhxFo&t=492).
+  defp own_reward?(state, id, {:reward, _guid, _character, _tier, _contribution}),
+    do: match?(%{definition: %{end_reward: %{medals: _}}}, get(state).events[id])
+
+  defp own_reward?(_state, _id, _item), do: false
+
+  # What the event's own definition pays at this medal (`end_reward`), and for its objectives that succeeded.
+  defp own_rewards(state, id, tier) do
+    case get(state).events[id] do
+      %{definition: %{end_reward: %{medals: medals, objectives: extra}}, objectives: objectives}
+      when is_map_key(medals, tier) ->
+        done =
+          for {objective_id, list} <- Enum.sort(extra),
+              match?(%{status: :succeeded}, objectives[objective_id]),
+              do: list
+
+        Enum.concat([medals[tier] | done])
+
+      _ ->
+        []
+    end
+  end
 
   # The end of an expedition, a dungeon or an adventure does the steps that ask for any of its kind
   # (`Quest.ContentSteps`).

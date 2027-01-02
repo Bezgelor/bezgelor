@@ -3,12 +3,8 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
   What a player is told on joining an open-world public event (`ServerPublicEventStart`), for every event that
   starts by itself and for Pikefall Expedition (49) in particular.
 
-  Pikefall's join crashed the game client 2 to 45 seconds after it. Its packets were well formed (the client's own
-  parser takes them), but one of its objectives, 59, is of type 28 (a VirtualItemDeposit): a type the client's
-  objective enum lacks, and at the time this server had no rule for it, so the event could never advance it. No
-  other event that starts by itself sent such an objective. The tests hold the line: a join names only objectives
-  of the event, of a type the server runs, in the event's world. Type 28 has a rule now (`BezgelorWorld.PublicEvent`,
-  virtual items), and Pikefall's definition still omits 59.
+  Players' clients crashed after Pikefall's join (GitHub #1978), and the cause was not found. The tests hold the
+  line: a join names only objectives of the event, of a type the server runs, in the event's world.
   """
   use ExUnit.Case, async: true
 
@@ -81,34 +77,8 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
   end
 
   describe "Pikefall Expedition (49)" do
-    setup do
-      definition = Definitions.get(@pikefall)
-      {:ok, definition: definition, template: Data.template(@pikefall)}
-    end
-
-    test "the supply depots (59, type 28) are not part of the event", %{
-      definition: d,
-      template: t
-    } do
-      # The client table has the objective and the server has a rule for its type (28,
-      # VirtualItemDeposit); Pikefall's definition still leaves it out, so it is not run.
-      assert Enum.any?(
-               t.objectives,
-               &(&1.id == @supply_depots and &1.type == :virtual_item_deposit)
-             )
-
-      assert @supply_depots in d.omit
-
-      {e, out} = PublicEvent.new(t, d, 1_000)
-      refute Map.has_key?(e.objectives, @supply_depots)
-      refute Enum.any?(out, &match?({:transition, {:objective, @supply_depots, _, _}}, &1))
-    end
-
-    test "the join names the four objectives the server runs, in the event's team", %{
-      definition: d,
-      template: t
-    } do
-      {e, _} = PublicEvent.new(t, d, 1_000)
+    test "the join names its four objectives, none of them open, in the event's team" do
+      {e, _} = PublicEvent.new(Data.template(@pikefall), Definitions.get(@pikefall), 1_000)
 
       {_e, [{:send, guid, %World.ServerPublicEventStart{} = start} | _units]} =
         PublicEvent.join(e, @player, 2_000)
@@ -116,38 +86,8 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
       assert guid == @player.guid
       assert start.event_id == @pikefall
       assert start.team == 3
-      assert Enum.map(start.objectives, & &1.id) == [60, 61, 214, 218]
-
-      status = Map.new(start.objectives, &{&1.id, &1.status.status})
-      assert status == %{60 => :active, 61 => :inactive, 214 => :active, 218 => :active}
-    end
-
-    test "the event still plays to its end without the depots", %{definition: d, template: t} do
-      {e, _} = PublicEvent.new(t, d, 1_000)
-      {e, _} = PublicEvent.join(e, @player, 2_000)
-
-      {e, _} =
-        Enum.reduce(1..10, {e, []}, fn n, {e, _} ->
-          PublicEvent.unit_killed(e, 100 + n, 21_809, [], @player.guid, 3_000)
-        end)
-
-      {e, _} =
-        Enum.reduce(1..15, {e, []}, fn n, {e, _} ->
-          PublicEvent.unit_killed(e, 200 + n, 22_287, [], @player.guid, 4_000)
-        end)
-
-      assert e.objectives[60].status == :succeeded
-      assert e.objectives[218].status == :succeeded
-      assert e.objectives[61].status == :active
-
-      # (the Stalagmight, a static spawn the zone registers as the objective's unit)
-      {e, _} =
-        PublicEvent.add_unit(e, 300, 61, %{creature_id: 18_628, health: 9_000, max_health: 9_000})
-
-      {e, out} = PublicEvent.unit_killed(e, 300, 18_628, [], @player.guid, 5_000)
-      assert e.objectives[61].status == :succeeded
-      assert {:finished, :success} in for({:transition, t} <- out, do: t)
-      assert e.status == :success
+      assert Enum.map(start.objectives, & &1.id) == [@supply_depots, 60, 61, 214]
+      assert Enum.all?(start.objectives, &(&1.status.status == :inactive))
     end
   end
 
@@ -162,6 +102,25 @@ defmodule BezgelorWorld.PublicEvent.EventJoinTest do
 
       assert :ok = ClientOracle.accepts?(World.ServerPublicEventStart.opcode(), payload),
              "event #{id}, team #{team}: the client refuses the join"
+    end
+  end
+
+  @tag :client_oracle
+  test "the client's parser takes Pikefall's join in the middle of a run: supplies, drills, the Stalagmight" do
+    {e, _} = PublicEvent.new(Data.template(@pikefall), Definitions.get(@pikefall), 1_000)
+    {supplies, _} = PublicEvent.activate(e, 214, 2_000)
+    {supplies, _} = PublicEvent.activate(supplies, @supply_depots, 2_000)
+    {drills, _} = PublicEvent.advance(supplies, @supply_depots, 15, 3_000)
+    {beast, _} = PublicEvent.advance(drills, 60, 50, 4_000)
+
+    for {e, open} <- [{supplies, @supply_depots}, {drills, 60}, {beast, 61}] do
+      assert e.objectives[open].status == :active
+
+      payload =
+        ClientOracle.encode(World.ServerPublicEventStart, PublicEvent.start_packet(e, 3, 5_000))
+
+      assert :ok = ClientOracle.accepts?(World.ServerPublicEventStart.opcode(), payload),
+             "objective #{open}"
     end
   end
 end

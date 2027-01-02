@@ -14742,15 +14742,15 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp virtual_item_pickups(state, guid, info, creature_id, unit_id) do
     with %{entity: %Entity{} = unit} <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      state
-      |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
-      |> use_drops(guid, info, unit, unit_key(state, unit_id, creature_id))
-      |> virtual_pickups(
-        guid,
-        unit,
-        BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature_id),
-        :event
-      )
+      state =
+        state
+        |> virtual_pickups(guid, unit, PlayerQuests.virtual_drops(info, creature_id), :quest)
+        |> use_drops(guid, info, unit, unit_key(state, unit_id, creature_id))
+
+      {state, items} =
+        BezgelorWorld.Zone.PublicEvents.virtual_used(state, guid, creature_id, unit_id, &script_effect/2)
+
+      virtual_pickups(state, guid, unit, items, :event)
     else
       _ -> state
     end

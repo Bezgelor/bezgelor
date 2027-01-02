@@ -225,6 +225,69 @@
   },
   {
    "world_id": 51,
+   "creature_id": 21146,
+   "from": [
+    2893.783,
+    -966.3245,
+    -3740.323
+   ],
+   "to": [
+    2963.3,
+    -970.2,
+    -3833.8
+   ],
+   "rotation": [
+    1.956,
+    0.0,
+    0.0
+   ],
+   "label": "\"Loftite\" Pike by the road (quest 5284 Mining Opportunity)",
+   "basis": "derived: the capture has the unit in mid-event, on a node of the spline it runs to the camp (5843, 5849). Before and after the event it stands by the road, as three recordings of 2018 show (https://www.youtube.com/watch?v=5VRInZDbvcs&t=337); the place is WorldLocation2 15717, where Jabbithole saw it. The facing, to the road, is read off the film."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21302,
+   "from": [
+    2893.783,
+    -966.3245,
+    -3740.323
+   ],
+   "to": [
+    2967.4,
+    -970.3,
+    -3835.3
+   ],
+   "rotation": [
+    1.9438,
+    0.0,
+    0.0
+   ],
+   "label": "Miner beside \"Loftite\" Pike by the road (quest 5284)",
+   "basis": "derived: the capture has the unit in mid-event, on a node of the spline it runs to the camp (5843, 5849). Before and after the event it stands by the road, as three recordings of 2018 show (https://www.youtube.com/watch?v=5VRInZDbvcs&t=337); the place is WorldLocation2 16731, where Jabbithole saw it. The facing, to the road, is read off the film."
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21302,
+   "from": [
+    2882.388,
+    -967.4865,
+    -3740.5
+   ],
+   "to": [
+    2964.1,
+    -969.6,
+    -3828.4
+   ],
+   "rotation": [
+    1.2861,
+    0.0,
+    0.0
+   ],
+   "label": "Miner beside \"Loftite\" Pike by the road (quest 5284)",
+   "basis": "derived: the capture has the unit in mid-event, on a node of the spline it runs to the camp (5843, 5849). Before and after the event it stands by the road, as three recordings of 2018 show (https://www.youtube.com/watch?v=5VRInZDbvcs&t=337); the place is WorldLocation2 16732, where Jabbithole saw it. The facing, to the road, is read off the film."
+  },
+  {
+   "world_id": 51,
    "creature_id": 68354,
    "from": [
     3705.378,

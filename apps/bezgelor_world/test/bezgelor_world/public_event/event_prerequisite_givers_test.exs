@@ -5,11 +5,11 @@ defmodule BezgelorWorld.PublicEvent.EventPrerequisiteGiversTest do
 
     * NotEqual ("not while in the event"): the quest's giver must stand outside the event's area, beyond the
       distance at which a member leaves it, or a player at the giver can never take the quest while the event runs.
-      "Mining Opportunity" (5284) was refused to everyone because Pikefall Expedition (49) was centred on its giver;
+      "Mining Opportunity" (5284) was refused to everyone while Pikefall Expedition (49) was centred on its giver;
     * Equal ("only while in the event"): the giver must stand inside the join radius.
 
-  Checked for every quest whose prerequisite names an event the server defines, so a new definition or quest
-  cannot bring the refusal back.
+  Checked for every quest whose prerequisite names an event that the server defines with an area of its own. There is
+  none now: the one defined event with such a quest (49) takes in a whole zone.
   """
   use ExUnit.Case, async: true
 
@@ -26,9 +26,6 @@ defmodule BezgelorWorld.PublicEvent.EventPrerequisiteGiversTest do
   @mining_opportunity 5284
   @pikefall 49
   @loftite_pike 21_146
-  # Objectives 60 and 218's WorldLocation2 (radius 72.5) and the Stalagmight's static spawn (objective 61).
-  @kill_area {2864.263184, -969.144653, -3863.158447}
-  @stalagmight 18_628
 
   # {quest id, comparison, event id} for every type 117 condition of a quest's accept prerequisite.
   defp event_gated_quests do
@@ -78,12 +75,6 @@ defmodule BezgelorWorld.PublicEvent.EventPrerequisiteGiversTest do
   test "a quest refused to an event's members has its giver outside that event's area" do
     rows = checked()
 
-    # Not vacuous: 5284 at "Loftite" Pike is one of the pairs checked.
-    assert Enum.any?(
-             rows,
-             &match?(%{quest: @mining_opportunity, event: @pikefall, giver: @loftite_pike}, &1)
-           )
-
     inside =
       for %{comparison: @not_equal, distance: d, leave: leave} = row <- rows, d <= leave, do: row
 
@@ -105,15 +96,12 @@ defmodule BezgelorWorld.PublicEvent.EventPrerequisiteGiversTest do
              end)
   end
 
-  test "Pikefall Expedition (49) stays joinable at its objectives and leaves \"Loftite\" Pike out" do
-    {anchor, join, leave} = PublicEvents.area(@pikefall)
-
-    [pike] = spawn_positions(@loftite_pike, 51)
-    assert distance(pike, anchor) > leave
-
-    # The kill area of objectives 60 and 218 (where the Stumpkins and Canimids spawn) and the Stalagmight are inside.
-    assert distance(@kill_area, anchor) < join
-    assert [stalagmight] = spawn_positions(@stalagmight, 51)
-    assert distance(stalagmight, anchor) < join
+  test "\"Mining Opportunity\" (5284) is refused to the members of the event it starts, which has no area of its own" do
+    # Everybody in Demonclaw Pass is a member while it runs, Pike's place included: he is away then, and offers
+    # the quest again once it is over.
+    assert {@mining_opportunity, @not_equal, @pikefall} in event_gated_quests()
+    assert @loftite_pike in Relations.givers(@mining_opportunity)
+    assert %{scope: :zone, start: %{kind: :script}} = BezgelorWorld.PublicEvent.Definitions.get(@pikefall)
+    assert PublicEvents.area(@pikefall) == nil
   end
 end

@@ -1835,6 +1835,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
   """
   @spec complete(t(), non_neg_integer(), non_neg_integer(), boolean(), map()) :: result()
   def complete(log, quest_id, reward, communicator, ctx) do
+    log_before = log
+
     with {:ok, info} <- info(quest_id),
          {:ok, log, quest, pre_events} <- quest_to_complete(log, info, ctx),
          :ok <- check_achieved(quest),
@@ -1849,11 +1851,27 @@ defmodule BezgelorWorld.Quest.QuestLog do
       quest =
         %{quest | state: @completed, reset: next_reset(Info.repeat_period(info), now(ctx))}
         |> Map.delete(:used_units)
+        |> count_click(log_before, info)
 
       {:ok, put_quest(log, quest),
        pre_events ++ reclaim ++ reward_events ++ [state_change(quest), {:complete, quest}]}
     end
   end
+
+  # A quest that is only a click goes from Completed to Completed with each one: the count (`:clicks`, not stored) is
+  # what shows the scripts that it was done again (`completed_again?/2`).
+  defp count_click(quest, %{quests: quests}, info) do
+    if Info.one_click?(info),
+      do: Map.put(quest, :clicks, clicks(quests[info.id]) + 1),
+      else: quest
+  end
+
+  defp clicks(quest), do: Map.get(quest || %{}, :clicks, 0)
+
+  @doc "Was a quest that was Completed in `old` completed once more in `new` (`Info.one_click?/1`)?"
+  @spec completed_again?(map() | nil, map() | nil) :: boolean()
+  def completed_again?(old, new),
+    do: match?(%{state: @completed}, old) and match?(%{state: @completed}, new) and clicks(new) > clicks(old)
 
   # `{:take_item, item_id, count}` for every item a quest holds in the bags: pushed on accept, gathered
   # for the receiver (a design: NexusForever doesn't take them; quests ask for them to be brought, and
@@ -1896,28 +1914,37 @@ defmodule BezgelorWorld.Quest.QuestLog do
 
       # A turn-in is not a take: a Completed quest that may be taken again (flag 0x20) is not
       # accepted again by its own turn-in (vm1, 2026-12-10 19:50: quest_history count 1, 2, 3).
+      # Unless the quest is nothing but the click (`Info.one_click?/1`).
       %{state: @completed} ->
-        {:error, :already_completed}
+        if Info.one_click?(info), do: complete_unaccepted(log, info, ctx), else: {:error, :already_completed}
 
       _ ->
-        # Auto-complete quests can be completed without being accepted first.
-        if Info.auto_complete?(info) do
-          with {:ok, log, events} <- accept(log, info.id, ctx) do
-            case Map.fetch!(log.quests, info.id) do
-              # (Quests without objectives are already Achieved on accept.)
-              %{state: @achieved} = quest ->
-                {:ok, log, quest, events}
-
-              quest ->
-                quest = %{quest | state: @achieved}
-                {:ok, put_quest(log, quest), quest, events ++ [state_change(quest)]}
-            end
-          end
-        else
-          {:error, :not_found}
-        end
+        complete_unaccepted(log, info, ctx)
     end
   end
+
+  defp complete_unaccepted(log, info, ctx) do
+    # Auto-complete quests can be completed without being accepted first.
+    if Info.auto_complete?(info) do
+      with {:ok, log, events} <- accept(log, info.id, ctx) do
+        case Map.fetch!(log.quests, info.id) do
+          # (Quests without objectives are already Achieved on accept.) A quest that is only a click is never told
+          # as Accepted: on film the chat says "Quest Completed" alone.
+          %{state: @achieved} = quest ->
+            {:ok, log, quest, if(Info.one_click?(info), do: Enum.reject(events, &state_told?/1), else: events)}
+
+          quest ->
+            quest = %{quest | state: @achieved}
+            {:ok, put_quest(log, quest), quest, events ++ [state_change(quest)]}
+        end
+      end
+    else
+      {:error, :not_found}
+    end
+  end
+
+  defp state_told?({:send, %ServerQuestStateChange{}}), do: true
+  defp state_told?(_event), do: false
 
   defp check_achieved(%{state: @achieved}), do: :ok
   defp check_achieved(_), do: {:error, :not_achieved}

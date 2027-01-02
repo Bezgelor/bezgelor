@@ -273,11 +273,9 @@ defmodule BezgelorWorld.PublicEventTest do
       assert Enum.sum(for {_, count} <- spawns, do: count) == 8
     end
 
-    test "Pikefall (49): the 10-minute bonus succeeds with the event; a Canimid counts 5" do
+    test "Pikefall (49): the 10-minute bonus succeeds with the event" do
       {e, _} = PublicEvent.new(Data.template(49), definition(49), 0)
-      assert e.objectives[60].status == :active
-      {e, _} = PublicEvent.unit_killed(e, 99, 21_809, [], nil, 1_000)
-      assert e.objectives[60].count == 5
+      {e, _} = PublicEvent.activate(e, 214, 0)
       {e, out} = PublicEvent.finish(e, :success, 200_000)
       assert e.objectives[214].status == :succeeded
       assert {:objective, 214, :succeeded, 0} in transitions(out)

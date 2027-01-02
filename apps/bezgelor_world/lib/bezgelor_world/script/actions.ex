@@ -74,14 +74,15 @@ defmodule BezgelorWorld.Script.Actions do
       `undying: true` (it takes hits as any other unit and keeps the last point of its health: the ship of
       `BezgelorWorld.Scripts.LightTheSky`),
       `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
-      end; `rail: {spline_id, :back_and_forth}`: to its end and back, on and on), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
+      end; `rail: {spline_id, :back_and_forth}`: to its end and back, on and on; `rail: {spline_id, :loop}`: round and round a closed one), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
       creature's own scripts load. `stats_of:` a unit id, or a list of Creature2 ids (the first that stands
       in the zone): it casts with that creature's offensive stats (a boss's blades a map script throws). `inherit_stats:
       true`: with those of the creature whose script spawns it, unless the client gives the unit a rank of its own.
     * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:plug, %{socket_id: s, plug_id: p, flags: f, area: {x0, z0, x1, z1}}}` - a plug (a rectangle of props and ground the
       client keeps outside the map, World type 4) is laid on a WorldSocket of the zone for every player near, in
-      place of one a script laid there before; `{:unplug, socket_id}` takes it away (`Zone.LiveEventPlugs`)
+      place of one a script laid there before; `{:unplug, socket_id}` takes it away (`Zone.LiveEventPlugs`).
+      `floors: {x0, z0, x1, z1}` names where its props can be stood on: who is left in the air there is set down
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:clear_corpse, who}` - a dead creature's body leaves at once, for everyone; its respawn stays as it

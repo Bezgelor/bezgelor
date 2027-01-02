@@ -808,7 +808,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         else
           Enum.reduce(keys, state, fn {:map, module, _} = key, state ->
             state =
-              if (old && old.state) != (new && new.state) and
+              if state_changed?(old, new) and
                    function_exported?(module, :on_quest_state_change, 5),
                  do:
                    fire(
@@ -846,6 +846,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # Also a quest that is only a click on its giver, completed once more (from Completed to Completed).
+  defp state_changed?(old, new),
+    do: (old && old.state) != (new && new.state) or BezgelorWorld.Quest.QuestLog.completed_again?(old, new)
+
   defp quest_scripts_changed(state, guid, old_log, new_log, effect) do
     s = scripts(state)
 
@@ -861,7 +865,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           keys = for {:quest, ^quest_id, _} = k <- Map.keys(scripts(state).instances), do: k
 
           state =
-            if (old && old.state) != (new && new.state),
+            if state_changed?(old, new),
               do:
                 Enum.reduce(
                   keys,

@@ -3221,6 +3221,15 @@
      "reason": "A dungeon or expedition script names objective 2382 (type 5, Challenge) of event 145 by id and advances, activates, fails or reads it by hand; the data (type, count, TargetGroup) gives no way to know that this id is the one the script means."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/pikefall_expedition.ex",
+     "match": "@bonus 214",
+     "ids": [
+      214
+     ],
+     "issue": "#3457",
+     "reason": "Pikefall Expedition (event 49): objective 214 is the 10-minute bonus; the script opens it together with the supply step when the camp stands, 20 s after the start. The data gives no way to know when the retail server opened it."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/scripts/stormtalons_lair.ex",
      "match": "@obj_kill_enemies 5343",
      "ids": [
