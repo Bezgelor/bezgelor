@@ -60,6 +60,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       hunts: %{},
       # Player => %{clue id => units sent as that clue's}, until it is solved.
       hunt_units: %{},
+      # Player => the clue they dig for, from the start of the cast to its end.
+      digs: %{},
       datacubes: %{},
       experiments: %{},
       stacks: %{},
@@ -181,6 +183,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
         stacks: Map.delete(h.stacks, guid)
     })
     |> then(&put(&1, Map.put(hooks(&1), :behind_door, Map.delete(Map.get(hooks(&1), :behind_door, %{}), guid))))
+    |> then(&put(&1, Map.put(hooks(&1), :digs, Map.delete(Map.get(hooks(&1), :digs, %{}), guid))))
   end
 
   @doc "The player moved: the door it has come through, explorer and scout nodes it reached."
@@ -1991,9 +1994,53 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   ClientCastPathExplorerSearching: digging for a clue where the player stands. The client names the clue; one dig solves
   one open clue. The client's dig is a cast of its Searching spell (`cast`: its cast id and radius band, nil when no
-  client asked), so a dig that finds nothing is refused as a cast is, with the client's own line "Invalid position".
+  client asked): 1, 2 or 3 s by the band, in which the character digs, and the clue is solved as it ends (`dug/3`). One
+  that would find nothing is refused as a cast is, with the client's own line "Invalid position".
   """
-  def search(state, guid, clue_id, cast, effect) do
+  def search(state, guid, clue_id, nil, effect) do
+    case dig_clue(state, guid, clue_id) do
+      {info, {row, index, clue}} -> solve_clue(state, guid, info, row, index, clue, effect)
+      nil -> state
+    end
+  end
+
+  def search(state, guid, clue_id, {client_cast_id, band} = cast, effect) do
+    case dig_clue(state, guid, clue_id) do
+      {_info, _found} ->
+        h = hooks(state)
+
+        state
+        |> put(Map.put(h, :digs, Map.put(Map.get(h, :digs, %{}), guid, clue_id)))
+        |> effect.({:player_cast, guid,
+         %{
+           spell4_id: Explorer.search_spell(band),
+           target_id: guid,
+           client_cast_id: client_cast_id,
+           # The client made the spell object as it sent the dig (0x14039c122 calls 0x1403988d0), as for a press.
+           confirm_cast: true
+         }})
+
+      nil ->
+        refuse_search(state.player_info[guid], cast)
+        state
+    end
+  end
+
+  @doc "The Searching spell of `guid` is through: the clue they dug for is solved, if they are still at its place."
+  def dug(state, guid, effect) do
+    h = hooks(state)
+
+    case Map.pop(Map.get(h, :digs, %{}), guid) do
+      {nil, _digs} ->
+        state
+
+      {clue_id, digs} ->
+        state |> put(Map.put(h, :digs, digs)) |> search(guid, clue_id, nil, effect)
+    end
+  end
+
+  # The open dig clue at the player's place, in a started hunt: `{info, {mission row, index, clue}}`, or nil.
+  defp dig_clue(state, guid, clue_id) do
     with %{} = info <- state.player_info[guid],
          %Entity{position: pos} <- state.entities[guid],
          [{row, index, clue} | _] <-
@@ -2008,15 +2055,11 @@ defmodule BezgelorWorld.Zone.PathHooks do
              Explorer.at_dig?(site, pos),
              do: {row, index, clue}
            ) do
-      solve_clue(state, guid, info, row, index, clue, effect)
+      {info, {row, index, clue}}
     else
-      _ ->
-        refuse_search(state.player_info[guid], cast)
-        state
+      _ -> nil
     end
   end
-
-  defp refuse_search(_info, nil), do: :ok
 
   defp refuse_search(info, {client_cast_id, band}) do
     send_to(info, %W.ServerSpellCastResult{

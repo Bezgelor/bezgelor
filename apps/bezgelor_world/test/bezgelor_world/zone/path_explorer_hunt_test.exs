@@ -157,8 +157,57 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
     _ = collect_packets_for(100)
     dig_from_client(zone, guid, 78, 1, dig.id)
+
+    # The character digs for 2 s (the spell of band 1), and the clue is solved as that ends. The digger's own client
+    # has made the cast and gets it confirmed under its number, not started a second time.
+    assert <<78::little-32, _::binary>> = await_packet(:server_spell_confirm_cast, 1_000)
+    sent = collect_packets_for(1_200)
+
+    refute Enum.any?(sent, fn
+             {:server_spell_start, <<_cast::little-32, spell::little-24, _::binary>>} ->
+               Bitwise.band(spell, 0x3FFFF) == 27_713
+
+             _ ->
+               false
+           end)
+
+    refute solved?(id, 2)
     assert eventually(fn -> solved?(id, 2) end, 3_000)
     refute Enum.any?(collect_packets_for(300), &(elem(&1, 0) == :server_spell_cast_result))
+  end
+
+  test "who walks off while digging has not found it", %{id: id, zone: zone} do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
+    Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
+    _ = collect_packets_for(100)
+    dig_from_client(zone, guid, 81, 1, dig.id)
+    await_packet(:server_spell_confirm_cast, 1_000)
+    # (a cast keeps through the first second of movement, and through a drift of a metre after it)
+    _ = collect_packets_for(1_100)
+    Instance.player_moved(zone, guid, {x + 45.2, y, z}, nil)
+    Instance.player_moved(zone, guid, {x + 48.0, y, z}, nil)
+    _ = collect_packets_for(3_000)
+    refute solved?(id, 2)
+  end
+
+  test "who leaves the zone while digging has not found it, and digs again on return", %{
+    id: id,
+    zone: zone
+  } do
+    guid = join(zone, id, @leona_at)
+    start_hunt(zone, guid)
+    {dig, {x, y, z}} = dig_place()
+    Instance.player_moved(zone, guid, {x + 45.0, y, z}, nil)
+    dig_from_client(zone, guid, 82, 1, dig.id)
+    await_packet(:server_spell_confirm_cast, 1_000)
+    assert {:ok, _} = Instance.leave(zone, guid)
+    _ = collect_packets_for(2_500)
+    refute solved?(id, 2)
+    guid = join(zone, id, {x + 45.0, y, z})
+    dig_from_client(zone, guid, 83, 1, dig.id)
+    assert eventually(fn -> solved?(id, 2) end, 4_000)
   end
 
   test "a dig outside the circle finds nothing and is refused as the cast it is", %{
@@ -189,7 +238,8 @@ defmodule BezgelorWorld.Zone.PathExplorerHuntTest do
     start_hunt(zone, guid)
     Instance.player_moved(zone, guid, at, nil)
     dig_from_client(zone, guid, 80, 2, dig.id)
-    assert eventually(fn -> solved?(id, 2) end, 3_000)
+    # (3 s of digging)
+    assert eventually(fn -> solved?(id, 2) end, 6_000)
   end
 
   # ClientCastPathExplorerSearching: the client's cast id, the radius band, the clue.

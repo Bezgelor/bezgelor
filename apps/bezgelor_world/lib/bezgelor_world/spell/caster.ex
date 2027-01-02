@@ -379,6 +379,8 @@ defmodule BezgelorWorld.Spell.Caster do
   @effect_add_spell 0x39
   @effect_disembark 0x84
 
+  # The one row of the Explorer's three Searching spells (27712 to 27714), on the caster: the dig is through.
+  @effect_explorer_search 0x55
   # PathXpModify: the player it hits gains dataBits00 path experience.
   @effect_path_xp_modify 0x5D
   # ModifyRestedXP: the player it hits gains dataBits00 (a float) levels' worth of rest experience.
@@ -8951,6 +8953,10 @@ defmodule BezgelorWorld.Spell.Caster do
               do: {:dismount, t.unit.guid}
 
         {targets, actions ++ dismounts, proxies}
+
+      # The Explorer has dug (`{:explorer_dug, player}`, `Zone.PathHooks.dug/3`).
+      type == @effect_explorer_search ->
+        {targets, actions ++ [{:explorer_dug, caster_unit.guid}], proxies}
 
       # PathXpModify: each player it hits gains dataBits00 experience on its active path
       # (`{:path_xp, target, amount}`): "Uncovering Discovery" 1, "Path XP Reward - Battlegrounds"

@@ -6247,6 +6247,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:learn_spell, _, _}), do: true
   defp state_action?({:dismount, _}), do: true
   defp state_action?({:path_xp, _, _}), do: true
+  defp state_action?({:explorer_dug, _}), do: true
   defp state_action?({:rested_xp, _, _}), do: true
   defp state_action?({:resurrect_request, _, _, _, _}), do: true
   defp state_action?({:appearance_effect, _, _, _}), do: true
@@ -6682,6 +6683,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Disembark: the player leaves its mount.
   defp apply_state_action(state, _guid, {:dismount, target}), do: dismount_player(state, target)
+
+  # The end of an Explorer's dig (Zone.PathHooks).
+  defp apply_state_action(state, _guid, {:explorer_dug, player}),
+    do: PathHooks.dug(state, player, &script_effect/2)
 
   # PathXpModify: path experience on the player's active path (Zone.PlayerPaths).
   defp apply_state_action(state, _guid, {:path_xp, target, amount}),
