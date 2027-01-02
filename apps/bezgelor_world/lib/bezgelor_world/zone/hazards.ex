@@ -442,7 +442,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   # targetFlags 0x4). Of the list only 42183 and the Land Mine's 39279 have such a row (2011, both). The Soulrot Canister's
   # 69079 (row 10876, targetTypeFlags 2) is drawn on the primary target too; it is `standing`, so it is always cast at the
   # canister. The others are drawn on the caster
-  # (0x1), at its InitialPosition (falling rock, 0x1000) or at the field point (the tendril, 0x8),
+  # (0x1), at its InitialPosition (falling rock, 0x1000) or at the field point (the tendril, 0x8: where the
+  # player stood as the cast began, `Spell.Caster.field_point/4`),
   # and the Snap Trap's and the Bee Swarm's hits are on the primary target itself.
   @drawn_at_position 0x1000
   @drawn_at_server_position 0x4000
