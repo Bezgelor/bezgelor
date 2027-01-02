@@ -12,9 +12,10 @@ defmodule BezgelorWorld.Rewards.Tracks do
       (`/c account currency add loyalty 500`). The tiers are derived from the balance, so
       every way of changing the balance moves the tracks (`loyalty_changed/4` tells a
       connected client);
-    * **Challenge tracks**: a completed challenge adds `points_per_tier/0` (100) per medal
-      tier to the track the challenge names (`Challenge.reward_track`), as the client's challenge log says
-      in the medals' tooltips (GameFormula 1268, WildStar64.exe 0x14079d2f0);
+    * **Challenge tracks**: each medal tier reached in a challenge adds `points_per_tier/0`
+      (100; a quarter more for a Signature account) to the track the challenge names
+      (`Challenge.reward_track`), as the client's challenge log says in the medals' tooltips
+      (GameFormula 1268, WildStar64.exe 0x14079d2f0);
     * **Contract tracks (PvP, PvE)** exist in the tables but the Contracts feature is not
       built; a game master can give them points (`/c rewardtrack points`). They are still sent
       at world entry, active, because the client's Contracts window needs them
@@ -41,7 +42,7 @@ defmodule BezgelorWorld.Rewards.Tracks do
   alias BezgelorData.Store
   alias BezgelorDb.{AccountCurrencies, Characters, Repo, RewardTracks, WriteBehind}
   alias BezgelorProtocol.Packets.World
-  alias BezgelorWorld.Account.{Delivery, Items}
+  alias BezgelorWorld.Account.{Delivery, Items, Rewards, Tier}
   alias BezgelorWorld.{Inventory, Progress}
   alias BezgelorWorld.Rewards.TrackRules
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
@@ -491,7 +492,7 @@ defmodule BezgelorWorld.Rewards.Tracks do
   end
 
   @doc """
-  A challenge was completed with `tiers` medal tiers (1 to 3): points on its reward track.
+  Points on the reward track of a challenge for the `tiers` medal tiers (1 to 3) that are paid now.
   Called from the zone's challenge reward; runs off the zone process.
   """
   @spec challenge_completed(integer() | nil, integer() | nil, integer() | nil, integer()) :: :ok
@@ -500,7 +501,8 @@ defmodule BezgelorWorld.Rewards.Tracks do
     Task.start(fn ->
       with %{account_id: account_id} <- BezgelorDb.Characters.get_character(character_id),
            ctx = %{account_id: account_id, character_id: character_id} do
-        add_points(ctx, track_id, tiers * @points_per_tier, :challenge, push: true)
+        points = Rewards.challenge_track_points(Tier.of(account_id), tiers * @points_per_tier)
+        add_points(ctx, track_id, points, :challenge, push: true)
       end
     end)
 

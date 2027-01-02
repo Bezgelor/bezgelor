@@ -1,0 +1,39 @@
+{
+ "_comment": [
+  "The faction a challenge medal's reputation counts with, by zone and the player's side (BezgelorWorld.Challenge.medal_faction/2,",
+  "PublicEvent.Rewards.medal_reputations/3); a zone that is not listed takes the one of the nearest zone above it. reference: read from a",
+  "retail recording; derived: the faction most of the zone's quests give that side. A zone whose quests give a side none has no row for it."
+ ],
+ "factions": [
+  {"zone_id": 13, "zone": "Algoroc", "side": "exile", "faction_id": 260, "faction": "The Algoroc Accord", "provenance": "derived", "basis": "The reputation of 109 of the zone's 168 quests (quests.json)."},
+  {"zone_id": 29, "zone": "Galeras", "side": "exile", "faction_id": 261, "faction": "OPERATION: Galeras", "provenance": "derived", "basis": "The reputation of 158 of the zone's 168 quests (quests.json)."},
+  {"zone_id": 36, "zone": "Auroria", "side": "dominion", "faction_id": 916, "faction": "Auroria Province", "provenance": "derived", "basis": "The reputation of 186 of the zone's 198 quests (quests.json)."},
+  {"zone_id": 37, "zone": "Ellevar", "side": "dominion", "faction_id": 915, "faction": "The Ellevar Sanction", "provenance": "derived", "basis": "The reputation of 107 of the zone's 168 quests (quests.json)."},
+  {"zone_id": 137, "zone": "Whitevale", "side": "exile", "faction_id": 905, "faction": "The Whitevale Frontier", "provenance": "reference", "basis": "Retail recordings: \"+150 The Whitevale Frontier Rep\" at bronze of Snow's Fall (286), 2018-12-02, https://www.youtube.com/watch?v=iL367Ypmmvw&t=2965, and of Exploding Icetails (182), https://www.youtube.com/watch?v=docx-U2J2H0&t=559."},
+  {"zone_id": 137, "zone": "Whitevale", "side": "dominion", "faction_id": 919, "faction": "The Whitevale Offensive", "provenance": "derived", "basis": "The reputation of 133 of the zone's 314 quests (quests.json)."},
+  {"zone_id": 248, "zone": "Celestion", "side": "exile", "faction_id": 533, "faction": "Protectors of Celestion", "provenance": "reference", "basis": "Retail recordings: \"+150 Protectors of Celestion Rep\" at bronze of Licking Lolli-Lopps (531), 2018-11-25, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1749."},
+  {"zone_id": 377, "zone": "Malgrave", "side": "exile", "faction_id": 909, "faction": "The Malgrave Outriders", "provenance": "derived", "basis": "The reputation of 127 of the zone's 218 quests (quests.json)."},
+  {"zone_id": 377, "zone": "Malgrave", "side": "dominion", "faction_id": 922, "faction": "The Malgrave Territories", "provenance": "derived", "basis": "The reputation of 127 of the zone's 218 quests (quests.json)."},
+  {"zone_id": 483, "zone": "Deradune", "side": "dominion", "faction_id": 609, "faction": "The Deradune Watch", "provenance": "derived", "basis": "The reputation of 120 of the zone's 190 quests (quests.json)."},
+  {"zone_id": 936, "zone": "Farside", "side": "exile", "faction_id": 904, "faction": "Farside Sector", "provenance": "derived", "basis": "The reputation of 105 of the zone's 270 quests (quests.json)."},
+  {"zone_id": 936, "zone": "Farside", "side": "dominion", "faction_id": 917, "faction": "MISSION: Farside", "provenance": "derived", "basis": "The reputation of 105 of the zone's 270 quests (quests.json)."},
+  {"zone_id": 1402, "zone": "Wilderrun", "side": "exile", "faction_id": 907, "faction": "Wilderrun Expedition", "provenance": "reference", "basis": "Retail recording: \"+150 Wilderrun Expedition Rep\" at bronze and \"+300\" at silver of Bird Watching (980), uploaded 2015-03-21, https://www.youtube.com/watch?v=WDD2vA74cy4&t=3007."},
+  {"zone_id": 1402, "zone": "Wilderrun", "side": "dominion", "faction_id": 920, "faction": "The Wilderrun Campaign", "provenance": "derived", "basis": "The reputation of 123 of the zone's 223 quests (quests.json)."},
+  {"zone_id": 1784, "zone": "Northern Wastes", "side": "exile", "faction_id": 1280, "faction": "OPERATION: Northern Wastes", "provenance": "derived", "basis": "The reputation of 21 of the zone's 42 quests (quests.json)."},
+  {"zone_id": 1784, "zone": "Northern Wastes", "side": "dominion", "faction_id": 1283, "faction": "MISSION: Northern Wastes", "provenance": "derived", "basis": "The reputation of 21 of the zone's 42 quests (quests.json)."},
+  {"zone_id": 1949, "zone": "Crimson Badlands", "side": "exile", "faction_id": 1281, "faction": "OPERATION: Crimson Badlands", "provenance": "derived", "basis": "The reputation of 22 of the zone's 44 quests (quests.json)."},
+  {"zone_id": 1949, "zone": "Crimson Badlands", "side": "dominion", "faction_id": 1284, "faction": "MISSION: Crimson Badlands", "provenance": "derived", "basis": "The reputation of 22 of the zone's 44 quests (quests.json)."},
+  {"zone_id": 2067, "zone": "Southern Grimvault", "side": "exile", "faction_id": 913, "faction": "The Grimvault Alliance", "provenance": "derived", "basis": "The reputation of 39 of the zone's 76 quests (quests.json)."},
+  {"zone_id": 2067, "zone": "Southern Grimvault", "side": "dominion", "faction_id": 925, "faction": "The Grimvault Crusade", "provenance": "derived", "basis": "The reputation of 39 of the zone's 76 quests (quests.json)."},
+  {"zone_id": 2121, "zone": "Western Grimvault", "side": "exile", "faction_id": 913, "faction": "The Grimvault Alliance", "provenance": "derived", "basis": "The reputation of 48 of the zone's 86 quests (quests.json)."},
+  {"zone_id": 2121, "zone": "Western Grimvault", "side": "dominion", "faction_id": 925, "faction": "The Grimvault Crusade", "provenance": "derived", "basis": "The reputation of 48 of the zone's 86 quests (quests.json)."},
+  {"zone_id": 2227, "zone": "Blighthaven", "side": "exile", "faction_id": 1323, "faction": "Guardians of the Grove", "provenance": "derived", "basis": "The reputation of 68 of the zone's 68 quests (quests.json)."},
+  {"zone_id": 2227, "zone": "Blighthaven", "side": "dominion", "faction_id": 1323, "faction": "Guardians of the Grove", "provenance": "derived", "basis": "The reputation of 68 of the zone's 68 quests (quests.json)."},
+  {"zone_id": 2228, "zone": "The Defile", "side": "exile", "faction_id": 1341, "faction": "Champions of the Defile", "provenance": "derived", "basis": "The reputation of 33 of the zone's 72 quests (quests.json)."},
+  {"zone_id": 2228, "zone": "The Defile", "side": "dominion", "faction_id": 1342, "faction": "Crusaders of the Defile", "provenance": "derived", "basis": "The reputation of 33 of the zone's 72 quests (quests.json)."},
+  {"zone_id": 4197, "zone": "Star-Comm Basin", "side": "exile", "faction_id": 1290, "faction": "Star-Comm Control", "provenance": "derived", "basis": "The reputation of 18 of the zone's 19 quests (quests.json)."},
+  {"zone_id": 4197, "zone": "Star-Comm Basin", "side": "dominion", "faction_id": 1290, "faction": "Star-Comm Control", "provenance": "derived", "basis": "The reputation of 18 of the zone's 19 quests (quests.json)."},
+  {"zone_id": 4762, "zone": "Arcterra", "side": "exile", "faction_id": 1396, "faction": "Arcterra", "provenance": "derived", "basis": "The reputation of 23 of the zone's 61 quests (quests.json)."},
+  {"zone_id": 4762, "zone": "Arcterra", "side": "dominion", "faction_id": 1397, "faction": "Arcterra", "provenance": "derived", "basis": "The reputation of 23 of the zone's 61 quests (quests.json)."}
+ ]
+}

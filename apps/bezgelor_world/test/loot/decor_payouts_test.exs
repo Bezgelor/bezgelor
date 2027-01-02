@@ -18,6 +18,8 @@ defmodule BezgelorWorld.Loot.DecorPayoutsTest do
   # A challenge of a housing plug with recorded items (Gold Grab's neighbours), and the event and world of an
   # expedition of the group finder (Infestation).
   @challenge 631
+  # The Price of Clean Energy, a plug's challenge with three medals and no recorded items.
+  @three_medals 1114
   @infestation {95, 1232}
   @crimelords {146, 1323}
 
@@ -79,14 +81,20 @@ defmodule BezgelorWorld.Loot.DecorPayoutsTest do
     assert Enum.filter(List.flatten(runs), &(&1 in decor)) == []
   end
 
-  defp finish_challenge do
-    {unlocked, _} = Challenge.unlock(%Challenge{}, @challenge, 0)
+  test "a run to gold pays its decor once" do
+    assert [_, _, _] = Challenge.info(@three_medals).tiers
+    decor = DecorSources.home_challenge_items()
+    assert [_] = Enum.filter(finish_challenge(@three_medals), &(&1 in decor))
+  end
+
+  defp finish_challenge(id \\ @challenge) do
+    {unlocked, _} = Challenge.unlock(%Challenge{}, id, 0)
     player = %{challenges: unlocked, character_id: nil, zones: []}
     state = %{zone(1229) | player_challenges: %{@guid => player}}
 
     rewarded(fn effect ->
-      {state, :ok} = PlayerChallenges.gm(state, @guid, :activate, @challenge, effect)
-      PlayerChallenges.gm(state, @guid, :advance, @challenge, 1_000_000, effect)
+      {state, :ok} = PlayerChallenges.gm(state, @guid, :activate, id, effect)
+      PlayerChallenges.gm(state, @guid, :advance, id, 1_000_000, effect)
     end)
   end
 

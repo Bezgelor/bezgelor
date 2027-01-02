@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Account.Rewards do
   names an entitlement, that entitlement's count (the account's and the
   character's together; 0 for a disabled entitlement). The rows of one property
   and data value add up: **CostumeSlots is the base 4 plus both counts of the
-  CostumeSlots entitlement (3)**.
+  CostumeSlots entitlement (3)**. A property the client multiplies by starts at 1.0 (`@base`): the
+  challenge track points, whose row is the Signature bonus alone.
 
   Pure: callers supply the entitlement counts.
   """
@@ -32,6 +33,12 @@ defmodule BezgelorWorld.Account.Rewards do
 
   # RewardPropertyType
   @costume_slots 11
+  @reward_track_points 4
+  # RewardTrackType: the property's data
+  @challenge_track 3
+  # The client multiplies by the whole value and takes 1.0 when it was sent none (WildStar64.exe 0x1403ac060); the
+  # table's row is the Signature quarter alone.
+  @base %{{@reward_track_points, @challenge_track} => 1.0}
 
   @typedoc "Counts by entitlement id: `%{account: %{id => count}, character: %{id => count}}`"
   @type entitlements :: %{account: map(), character: map()}
@@ -54,7 +61,9 @@ defmodule BezgelorWorld.Account.Rewards do
       property_id = modifier.rewardPropertyId
       type = value_type(property_id)
       value = modifier_value(modifier, type, entitlements)
-      Map.update(acc, {property_id, modifier.rewardPropertyData}, {type, value}, fn {t, v} -> {t, v + value} end)
+      key = {property_id, modifier.rewardPropertyData}
+
+      Map.update(acc, key, {type, Map.get(@base, key, 0) + value}, fn {t, v} -> {t, v + value} end)
     end)
   end
 
@@ -90,6 +99,21 @@ defmodule BezgelorWorld.Account.Rewards do
     case Map.get(values(tier, entitlements), {property_id, 0}) do
       {_type, value} -> value
       nil -> default
+    end
+  end
+
+  @doc """
+  The reward track points of challenge medals worth `points` for an account `tier`: a quarter more for Signature, as the
+  client's banner counts them (`GetRewardTrackInfo`, WildStar64.exe 0x140711220).
+  """
+  @spec challenge_track_points(non_neg_integer(), pos_integer()) :: pos_integer()
+  def challenge_track_points(tier, points) do
+    case values(tier, %{account: %{}, character: %{}}) do
+      %{{@reward_track_points, @challenge_track} => {_type, multiplier}} ->
+        trunc(points * multiplier)
+
+      _ ->
+        points
     end
   end
 

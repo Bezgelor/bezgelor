@@ -74,6 +74,30 @@ defmodule BezgelorWorld.Zone.ChallengeArrivalTest do
     refute Challenge.active?(s2, @arachnicide)
   end
 
+  test "the zone ends a run at the message of its clock" do
+    zone = start_zone(world_id: 870, instance_id: 870_000 + System.unique_integer([:positive]))
+    player = enter(zone, connection(), position: @beach, character: [level: 3, faction_id: 166, world_zone_id: 1236])
+    assert eventually(fn -> unlocked?(zone, player, @arachnicide) end, 3_000)
+
+    {world_id, instance_id} = zone
+    pid = GenServer.whereis(Instance.via_tuple(world_id, instance_id))
+    path = [:player_challenges, player, Access.key(:challenges)]
+
+    state =
+      :sys.replace_state(pid, fn state ->
+        update_in(state, path, fn s ->
+          {s, _} = Challenge.activate(s, @arachnicide, System.system_time(:millisecond), %{})
+          s
+        end)
+      end)
+
+    assert %{deadline: at} = get_in(state, path).active[@arachnicide]
+    send(pid, {:challenge_clock, player, at - 1})
+    assert active(zone, player) == [@arachnicide]
+    send(pid, {:challenge_clock, player, at})
+    assert active(zone, player) == []
+  end
+
   # Report 1311: a player who logs in inside a start place has not walked in, so the first check
   # after login starts nothing (Flitterfly Chaser then, Grimvoid Rampage here: a challenge with
   # flag 0x04, which starts at its start place).

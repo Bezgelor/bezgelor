@@ -46,6 +46,16 @@ defmodule BezgelorWorld.Challenge.QuestCredit do
       if(@arcterra in zones and tiers >= @gold, do: @arcterra_gold, else: [])
   end
 
+  @doc """
+  The QuestObjective ids that medal `tier` of a run advances by one, each once in the run: with the run's first medal
+  (`first?`) all it reaches, with a later one those that ask for it.
+  """
+  @spec medal_objectives(non_neg_integer(), pos_integer(), boolean()) :: [non_neg_integer()]
+  def medal_objectives(challenge_id, tier, true), do: objectives(challenge_id, tier)
+
+  def medal_objectives(challenge_id, tier, false),
+    do: objectives(challenge_id, tier) -- objectives(challenge_id, tier - 1)
+
   @doc "Is QuestObjective `objective_id` one that a completed challenge does?"
   @spec step?(non_neg_integer()) :: boolean()
   def step?(objective_id) do

@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Loot.Place do
 
     * `:adventure_boss`, `:dungeon_boss`: a boss the instance names, or another fight it names (`fights/1`);
     * `:uncapped`: a raid, and an instance entered at a Prime level;
-    * `:world`: everything else, in the open world and in instances alike, and what events, challenges and
+    * `:world`: everything else, in the open world and in instances alike, and what events and
       discoveries pay.
 
   Three kinds of ordinary creatures of The Defile and Blighthaven, Scorchwing, and creatures of veteran instances are
@@ -50,7 +50,7 @@ defmodule BezgelorWorld.Loot.Place do
     end
   end
 
-  @doc "The place of what an event or a challenge pays in `world_id`."
+  @doc "The place of what an event pays in `world_id`."
   @spec of_reward(non_neg_integer() | nil, map() | nil) :: :world | :uncapped
   def of_reward(world_id, instance) do
     if Rules.kind(world_id) == :raid or (Map.get(instance || %{}, :prime_level) || 0) > 0, do: :uncapped, else: :world

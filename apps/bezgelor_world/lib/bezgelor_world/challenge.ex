@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Challenge do
 
     * `{:send, packet}` - to the player
     * `{:save, challenge_id, attrs}` - persist the record (`BezgelorDb.Challenges`)
-    * `{:reward, challenge_id, tiers, first_gold?}` - completed with `tiers` (1-3)
+    * `{:reward, challenge_id, tier, first_gold?}` - pay medal `tier` (1-3) of a run
     * `{:share, challenge_id}` - offer it to the group
     * `{:log, level, message}`
 
@@ -184,6 +184,10 @@ defmodule BezgelorWorld.Challenge do
     do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
 
   @durations_file "designed_challenge_durations.json"
+  @levels_file "designed_challenge_levels.json"
+  @medal_factions_file "designed_medal_factions.json"
+  @dominion 166
+  @exile 167
 
   @doc """
   How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
@@ -216,6 +220,74 @@ defmodule BezgelorWorld.Challenge do
           is_integer(id) and is_integer(ms) and ms > 0,
           into: %{},
           do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The level challenge `id`'s medals are paid by (`PublicEvent.Rewards.medal_amounts/3`), from
+  `apps/bezgelor_data/priv/data/designed_challenge_levels.json`; nil for one that is paid by the player's level.
+  """
+  @spec level(non_neg_integer()) :: pos_integer() | nil
+  def level(id), do: Map.get(levels(), id)
+
+  defp levels do
+    with nil <- :persistent_term.get({__MODULE__, :levels}, nil) do
+      levels = load_levels()
+      :persistent_term.put({__MODULE__, :levels}, levels)
+      levels
+    end
+  end
+
+  defp load_levels do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @levels_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "level" => level} <- rows, is_integer(id) and is_integer(level) and level > 0, into: %{}, do: {id, level}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The faction the reputation of a medal won in zone `zone_id` counts with for a player of `player_faction` (166 or 167):
+  that of the zone in `apps/bezgelor_data/priv/data/designed_medal_factions.json`, else of the nearest zone above it
+  that is listed; nil where none is listed for the player's side (the starting zones, the capitals,
+  Murkmire, housing and the PvP maps among them).
+  """
+  @spec medal_faction(non_neg_integer() | nil, non_neg_integer() | nil) :: pos_integer() | nil
+  def medal_faction(zone_id, player_faction), do: medal_faction(medal_factions(), zone_id, player_faction, 12)
+
+  defp medal_faction(factions, zone_id, player_faction, depth) when is_integer(zone_id) and zone_id > 0 and depth > 0 do
+    with nil <- factions[{zone_id, player_faction}],
+         {:ok, zone} <- Store.get(:zones, zone_id) do
+      medal_faction(factions, Map.get(zone, :parent_zone_id), player_faction, depth - 1)
+    else
+      :error -> nil
+      faction -> faction
+    end
+  end
+
+  defp medal_faction(_factions, _zone_id, _player_faction, _depth), do: nil
+
+  defp medal_factions do
+    with nil <- :persistent_term.get({__MODULE__, :medal_factions}, nil) do
+      factions = load_medal_factions()
+      :persistent_term.put({__MODULE__, :medal_factions}, factions)
+      factions
+    end
+  end
+
+  defp load_medal_factions do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @medal_factions_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"factions" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"zone_id" => zone, "side" => side, "faction_id" => faction} <- rows, into: %{} do
+        {{zone, if(side == "exile", do: @exile, else: @dominion)}, faction}
+      end
     else
       _ -> %{}
     end
@@ -353,6 +425,8 @@ defmodule BezgelorWorld.Challenge do
   def warm do
     PlugChallenges.warm()
     durations()
+    levels()
+    medal_factions()
     collect_creatures(0)
     touch_creatures(0)
     starters(0)
@@ -1876,26 +1950,25 @@ defmodule BezgelorWorld.Challenge do
   def in_area?(_info, nil), do: true
   def in_area?(%{restriction_zone: z}, zones), do: z in zones
 
-  @doc "ClientChallengeChoice Abandon: Result Abandon, no cooldown."
+  @doc """
+  ClientChallengeChoice Abandon: Result Abandon. No cooldown without a medal; a medal won stays, and the cooldown
+  begins (inferred: in a retail recording the consoles of Temple Consolation Prize, 532, which the client lights only
+  while it is not on cooldown or quest 6794 is accepted, stay dark after such a run).
+  """
   def abandon(%__MODULE__{} = s, id, now) do
     if active?(s, id), do: abandon_out(s, id, now, []), else: {s, []}
   end
 
   @doc """
   Something other than the player ends the run as if given up (a door that takes them away): the client is told the
-  same, and it is no try (`tried?/2`), so the challenge still starts by itself.
+  same, and it is no try (`tried?/2`), so the challenge still starts by itself. A medal won stays, as in `abandon/3`.
   """
   @spec take_back(t(), non_neg_integer(), integer()) :: {t(), list()}
   def take_back(%__MODULE__{} = s, id, now) do
     if active?(s, id) do
-      s = %{s | active: Map.delete(s.active, id)}
+      {s, saved} = given_up(s, id, now)
 
-      {s,
-       [
-         result(id, :abandon),
-         update_packet(s, id, now),
-         {:log, :info, "ended #{id} for the player"}
-       ]}
+      {s, [result(id, :abandon), update_packet(s, id, now)] ++ saved ++ [{:log, :info, "ended #{id} for the player"}]}
     else
       {s, []}
     end
@@ -1903,18 +1976,34 @@ defmodule BezgelorWorld.Challenge do
 
   # (once kept, it is not written again)
   defp abandon_out(s, id, now, out) do
-    kept =
-      if record(s, id).dismissed, do: [], else: [{:save, id, %{dismissed_at: DateTime.utc_now()}}]
+    {s, saved} = given_up(s, id, now)
+    r = record(s, id)
 
-    s = %{s | active: Map.delete(s.active, id)} |> put_record(id, %{dismissed: true})
+    # (after a medal the run itself counts as a try)
+    kept =
+      if r.dismissed or r.completion_count > 0, do: [], else: [{:save, id, %{dismissed_at: DateTime.utc_now()}}]
+
+    s = put_record(s, id, %{dismissed: true})
 
     {s,
      out ++
        [result(id, :abandon), update_packet(s, id, now)] ++
-       kept ++ [{:log, :info, "abandoned #{id}"}]}
+       saved ++ kept ++ [{:log, :info, "abandoned #{id}"}]}
   end
 
-  @doc "Leaving the world (logout, teleport): the active challenges end quietly (no cooldown, no failure)."
+  defp given_up(s, id, now) do
+    tier = run_tier(s, id)
+    s = %{s | active: Map.delete(s.active, id)}
+
+    if tier > 0 do
+      changes = run_changes(record(s, id), tier, now)
+      {put_record(s, id, changes), [save_record(id, changes)]}
+    else
+      {s, []}
+    end
+  end
+
+  @doc "Leaving the world (logout, teleport): the active challenges end quietly (no failure; a medal is saved when it is won)."
   def drop_active(%__MODULE__{} = s), do: %{s | active: %{}, shares: %{}}
 
   # -- progress ---------------------------------------------------------------------------------
@@ -2621,8 +2710,9 @@ defmodule BezgelorWorld.Challenge do
               complete(s, run, tier, now)
 
             tier > run_tier(s, id) ->
+              won = medals_won(s, run, tier, now)
               s = %{s | active: Map.put(s.active, id, run)}
-              {s, [update_packet(s, id, now), result(id, :tier_achieved, tier - 1)]}
+              {s, [update_packet(s, id, now), result(id, :tier_achieved, tier - 1)] ++ won}
 
             true ->
               s = %{s | active: Map.put(s.active, id, run)}
@@ -2638,7 +2728,42 @@ defmodule BezgelorWorld.Challenge do
 
   defp run_tier(s, id), do: s.active[id].tier
 
-  # The run is over with `tiers`. `ended`: the results that say why, when the goal was not what ended it.
+  # Each medal is paid when it is reached, and the run goes on to the next (retail recordings of 2018,
+  # docs/design/designed-values.md). The record is saved with it as if the run ended here, for a run that
+  # a logout or a crash cuts short. The state keeps the record of before the run: the client hears of no cooldown
+  # while the run goes on, and every save of a run counts from the same record.
+  defp medals_won(s, run, tier, now) do
+    r = record(s, run.id)
+    [save_record(run.id, run_changes(r, tier, now)) | rewards(run.id, r, run_tier(s, run.id), tier)]
+  end
+
+  # One reward for each medal above `paid`. A time-tiered challenge has one medal, at its end.
+  defp rewards(id, r, paid, tier) do
+    medals = if info(id).time_tiered, do: [tier], else: Enum.to_list((paid + 1)..tier//1)
+    for medal <- medals, do: {:reward, id, medal, medal >= 3 and r.best_tier < 3}
+  end
+
+  # What a run that ends now with `tier` makes of the record `r` of before it.
+  defp run_changes(r, tier, now) do
+    %{
+      completion_count: r.completion_count + 1,
+      best_tier: max(r.best_tier, tier),
+      last_tier: tier,
+      reward_points: r.reward_points + reward_points(tier),
+      cooldown_until: now + @cooldown_ms
+    }
+  end
+
+  defp save_record(id, changes) do
+    {:save, id,
+     Map.merge(changes, %{
+       last_completed_at: DateTime.utc_now(),
+       cooldown_until: from_ms(changes.cooldown_until)
+     })}
+  end
+
+  # The run is over with `tiers`; the medals not paid yet are paid. `ended`: the results that say why, when the goal
+  # was not what ended it.
   #
   # The client draws the banner ("Completed" or "Failed") when a result arrives, from the state it
   # holds then (WildStar64.exe 0x14048e2b0; ChallengeDisplay.lua), so the state that says the run is
@@ -2659,14 +2784,8 @@ defmodule BezgelorWorld.Challenge do
   defp complete(s, run, tiers, now, ended \\ []) do
     id = run.id
     r = record(s, id)
-
-    changes = %{
-      completion_count: r.completion_count + 1,
-      best_tier: max(r.best_tier, tiers),
-      last_tier: tiers,
-      reward_points: r.reward_points + reward_points(tiers),
-      cooldown_until: now + @cooldown_ms
-    }
+    changes = run_changes(r, tiers, now)
+    won = rewards(id, r, run_tier(s, id), tiers)
 
     final = %{s | active: Map.put(s.active, id, %{run | tier: tiers, area_fail_at: nil})}
     s = %{s | active: Map.delete(s.active, id)} |> put_record(id, changes)
@@ -2677,15 +2796,8 @@ defmodule BezgelorWorld.Challenge do
        ended ++
        [result(id, :completed, tiers - 1)] ++
        after_result ++
-       [
-         {:save, id,
-          Map.merge(changes, %{
-            last_completed_at: DateTime.utc_now(),
-            cooldown_until: from_ms(changes.cooldown_until)
-          })},
-         {:reward, id, tiers, tiers >= 3 and r.best_tier < 3},
-         {:log, :info, "completed #{id} with #{tiers} tiers"}
-       ]}
+       [save_record(id, changes) | won] ++
+       [{:log, :info, "completed #{id} with #{tiers} tiers"}]}
   end
 
   # The state that says the run is over, and what goes after the result. The client draws the star of a
@@ -2750,6 +2862,12 @@ defmodule BezgelorWorld.Challenge do
 
   # -- the tick ---------------------------------------------------------------------------------
 
+  @doc "The moments a run's clock or its area timer ends, of those within `ms` from `now`: each needs a tick of its own."
+  @spec ends_within(t(), integer(), pos_integer()) :: [integer()]
+  def ends_within(%__MODULE__{active: active}, now, ms) do
+    for {_id, run} <- active, at <- [run.deadline, run.area_fail_at], is_integer(at), at > now, at <= now + ms, do: at
+  end
+
   @doc """
   Once a second for every player in the zone: the cooldowns that have run out go, and the client is told. It
   keeps the OnCooldown bit of the last ServerChallengeUpdate (WildStar64.exe 0x14048ded0 is the only place that
@@ -2765,8 +2883,8 @@ defmodule BezgelorWorld.Challenge do
   end
 
   @doc """
-  Once a second: timers (expiry: TimerExpired, completed with the tiers
-  reached or failed), the area (leaving: LeftAreaWarning and the area timer;
+  Once a second, and as a run's clock or area timer ends: timers (expiry: a run whose goal is reached by then
+  completes; else TimerExpired, completed with the tiers reached or failed), the area (leaving: LeftAreaWarning and the area timer;
   its end: LeftArea, completed or failed likewise), a spell the challenge forbids, reaching a
   General challenge's indicator, share offers that timed out. `ctx` = `%{position, zones, spells, fall_pending?}`.
   """
@@ -2781,8 +2899,9 @@ defmodule BezgelorWorld.Challenge do
             {s, out ++ more}
 
           now >= run.deadline ->
-            {s, more} = fail(s, run.id, :timer_expired, now)
-            {s, out ++ more}
+            {s, last} = if reached?(info, ctx), do: reached(s, run, info, now), else: {s, []}
+            {s, more} = if active?(s, run.id), do: fail(s, run.id, :timer_expired, now), else: {s, []}
+            {s, out ++ last ++ more}
 
           run.area_fail_at && now >= run.area_fail_at ->
             {s, more} = fail(s, run.id, :left_area, now)
@@ -2803,7 +2922,7 @@ defmodule BezgelorWorld.Challenge do
             {s, out ++ more}
 
           reached?(info, ctx) ->
-            {s, more} = progress(s, run.id, max(goal(info, run.tier) - run.count, 1), now)
+            {s, more} = reached(s, run, info, now)
             {s, out ++ more}
 
           true ->
@@ -2855,6 +2974,9 @@ defmodule BezgelorWorld.Challenge do
   end
 
   defp call_at_stops(s, _run, _info, _now, _ctx), do: {s, []}
+
+  # A player who stands at the finish has reached it, also at the tick that ends the clock.
+  defp reached(s, run, info, now), do: progress(s, run.id, max(goal(info, run.tier) - run.count, 1), now)
 
   # The finish radius can be entered before the fall detector sees the landing.
   defp reached?(%{id: @careful_descent}, %{fall_pending?: true}), do: false

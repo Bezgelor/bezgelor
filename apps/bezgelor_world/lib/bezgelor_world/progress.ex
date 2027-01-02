@@ -38,7 +38,8 @@ defmodule BezgelorWorld.Progress do
       {:achievement_advance, id, amount}      a spell's AchievementAdvance effect hit the player
       {:reputation_gain, faction_id, amount, source}
       {:public_event, event_id, reward_tier}  a public event completed (tier 0-3)
-      {:challenge, challenge_id, tiers, first_gold?}  a challenge completed
+      {:challenge, challenge_id, tiers, first_gold?}  a challenge completed (once a run, with its first medal)
+      {:challenge_gold, challenge_id}         the first gold of a challenge, as a later medal of the run
       {:reward_track_finished, rewards, world_id}  every reward of a Challenge reward track claimed: how many it has, and its world
       {:craft, item_id, count}                crafts of a schematic that makes item_id (BezgelorWorld.Crafting)
       {:tradeskill_tier, tier_id}             a TradeskillTier reached (learning is tier 1)

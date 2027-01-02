@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{AccountItems, DailyLogins, Repo, RewardTracks, Titles, TwoFactor, WriteBehind}
+  alias BezgelorDb.{AccountItems, Authorization, DailyLogins, Repo, RewardTracks, Titles, TwoFactor, WriteBehind}
   alias BezgelorDb.Entitlements, as: EntitlementsDb
   alias BezgelorDb.Inventory, as: StoredInventory
   alias BezgelorDb.Schema.InventoryItem
@@ -182,6 +182,16 @@ defmodule BezgelorWorld.Rewards.RewardsTest do
       :ok = Tracks.challenge_completed(character.id, 17, 1, 2)
 
       eventually(fn -> RewardTracks.get(ctx.account_id, character.id, 17) end, &match?(%{points: 200}, &1))
+    end
+
+    test "a Signature account gets a quarter more points for a medal", %{ctx: ctx, character: character} do
+      ExUnit.CaptureIO.capture_io(fn -> Authorization.Sync.run() end)
+      player = Authorization.get_role_by_name("Player")
+      {:ok, _} = Authorization.assign_role(BezgelorDb.Accounts.get_by_id(ctx.account_id), player)
+
+      :ok = Tracks.challenge_completed(character.id, 17, 1, 1)
+
+      eventually(fn -> RewardTracks.get(ctx.account_id, character.id, 17) end, &match?(%{points: 125}, &1))
     end
   end
 

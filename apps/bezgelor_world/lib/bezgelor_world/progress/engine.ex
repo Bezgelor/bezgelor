@@ -483,6 +483,8 @@ defmodule BezgelorWorld.Progress.Engine do
       [{:challenge, challenge_id, 0, 1}] ++
         if(first_gold?, do: [{:challenge_gold, 0, 0, 1}], else: [])
 
+  def probes({:challenge_gold, _challenge_id}), do: [{:challenge_gold, 0, 0, 1}]
+
   def probes({:reward_track_finished, rewards, _world}), do: [{:reward_track, rewards, 0, 1}]
   def probes({:zone_entered, zone_ids, _world}), do: for(id <- zone_ids, do: {:zone, id, 0, 1})
   def probes({:path_mission_completed, _path}), do: [{:path_mission, 0, 0, 1}]

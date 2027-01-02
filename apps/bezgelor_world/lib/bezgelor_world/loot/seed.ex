@@ -18,8 +18,8 @@ defmodule BezgelorWorld.Loot.Seed do
     * `{:decide, creature_id, item_id}`: the draw that breaks a tied roll;
     * `{:stats, creature_id, item_id}`: the number a dropped item's random stats follow from (`BezgelorDb.ItemNumber`;
       without a loot seed `BezgelorData.RandomStats.new_item/2` draws it);
-    * `{:event_reward, public_event_id, class_id}` and `{:challenge_reward, challenge_id, class_id}`:
-      the gear of a reward (`BezgelorWorld.PublicEvent.Rewards.loot/5`);
+    * `{:event_reward, public_event_id, class_id}`:
+      the gear of an event's reward (`BezgelorWorld.PublicEvent.Rewards.loot/5`);
     * `{:event_decor, public_event_id, class_id}` and `{:challenge_decor, challenge_id, class_id}`:
       its housing decor (`BezgelorWorld.Loot.DecorFinds`).
 
