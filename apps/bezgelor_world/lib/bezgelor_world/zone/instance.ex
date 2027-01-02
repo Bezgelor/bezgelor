@@ -7661,7 +7661,8 @@ defmodule BezgelorWorld.Zone.Instance do
       {info, shield_updates} =
         PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
-      send_player_stats(entity, character, shown_properties(entity, info), connection)
+      shown = entity |> shown_properties(info) |> with_gone(previous_info)
+      send_player_stats(entity, character, shown, connection)
       send_shown_maxima(state, entity, info)
 
       send_packet_to_players(
@@ -7680,6 +7681,15 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # The client keeps each property at the last value it was told. One that only the gear taken off gave is no
+  # longer among the player's, so it is told once more, with the client's own default.
+  defp with_gone(shown, previous_info) do
+    for {id, _value} <- Map.get(previous_info, :properties, %{}),
+        is_integer(id) and not is_map_key(shown, id),
+        into: shown,
+        do: {id, BezgelorData.Store.unit_property_default(id)}
   end
 
   # Scale player `guid` to `level` (BezgelorWorld.LevelScaling) or end its scaling (nil after
