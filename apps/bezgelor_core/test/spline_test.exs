@@ -244,6 +244,87 @@ defmodule BezgelorCore.SplineTest do
     end
   end
 
+  describe "position_at_offset/2" do
+    # The place as the lists tell it, walked from the start: what the index has to agree with to the last bit.
+    defp walked(
+           %Spline{points: points, tangents: tangents, arrive: arrive, depart: depart} = spline,
+           u
+         ) do
+      last = length(points) - 1
+      i = Enum.find_index(tl(arrive), &(u < &1)) || last
+
+      cond do
+        i >= last ->
+          List.last(points)
+
+        u <= Enum.at(depart, i) ->
+          Enum.at(points, i)
+
+        true ->
+          {from, to} = {Enum.at(depart, i), Enum.at(arrive, i + 1)}
+          s = if to > from, do: (u - from) / (to - from), else: 1.0
+          # (a spline of this one segment, without a wait, is at the same share of it)
+          two = fn list -> Enum.slice(list, i, 2) end
+
+          alone = %{
+            spline
+            | points: two.(points),
+              tangents: two.(tangents),
+              arrive: [0.0, 1.0],
+              depart: [0.0, 1.0]
+          }
+
+          Spline.position_at_offset(%{alone | by_index: nil}, s)
+      end
+    end
+
+    defp winding(type, count) do
+      nodes =
+        for i <- 1..count do
+          %{
+            position: {i * 5.0 + :rand.uniform() * 4, :rand.uniform() * 10, :rand.uniform() * 50},
+            # every third point is waited at, and every fifth is reached in no time
+            delay: if(rem(i, 3) == 0, do: :rand.uniform() * 4, else: 0.0),
+            frame_time: i * 3.0 - if(rem(i, 5) == 0, do: 3.0, else: 0.0)
+          }
+        end
+
+      {:ok, spline} = Spline.new(1, nodes, type, 2, if(rem(count, 2) == 0, do: 7.0, else: -1.0))
+      spline
+    end
+
+    test "is the place the lists tell, at every point, at its departure, between two and past the ends" do
+      :rand.seed(:exsss, {1, 2, 3})
+
+      for type <- [0, 1], count <- [4, 5, 6, 9, 32, 33, 200, 801] do
+        spline = winding(type, count)
+        times = spline.arrive ++ spline.depart
+        between = for _ <- 1..200, do: :rand.uniform()
+
+        for u <- times ++ between ++ [-0.5, 0.0, 1.0, 1.5] do
+          assert {type, count, u, Spline.position_at_offset(spline, u)} ==
+                   {type, count, u, walked(spline, u)}
+        end
+      end
+    end
+
+    test "does not read the lists of a long route" do
+      spline = winding(1, 801)
+      bare = %{spline | points: [], tangents: [], arrive: [], depart: []}
+
+      for u <- [0.0, 0.3, 0.999, 1.0],
+          do: assert(Spline.position_at_offset(bare, u) == Spline.position_at_offset(spline, u))
+    end
+
+    test "a spline without an index, built before there was one, has the same place" do
+      spline = winding(1, 33)
+      old = Map.delete(spline, :by_index)
+
+      for u <- [0.0, 0.3, 0.999, 1.0],
+          do: assert(Spline.position_at_offset(old, u) == Spline.position_at_offset(spline, u))
+    end
+  end
+
   describe "a route timed by the nodes (speed -1)" do
     test "a step that takes no time is a jump, and the rest keeps its timing" do
       timed =

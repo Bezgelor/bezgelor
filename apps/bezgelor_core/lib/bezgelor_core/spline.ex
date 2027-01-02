@@ -39,7 +39,9 @@ defmodule BezgelorCore.Spline do
           depart: [float()],
           cycle_ms: float(),
           first_delay: float(),
-          last_delay: float()
+          last_delay: float(),
+          # The four lists as tuples, `{arrive, depart, points, tangents}`, for `position_at_offset/2`; nil: none yet.
+          by_index: {tuple(), tuple(), tuple(), tuple()} | nil
         }
 
   defstruct spline_id: 0,
@@ -52,7 +54,8 @@ defmodule BezgelorCore.Spline do
             depart: [],
             cycle_ms: 0.0,
             first_delay: 0.0,
-            last_delay: 0.0
+            last_delay: 0.0,
+            by_index: nil
 
   @linear 0
   @samples_per_segment 16
@@ -114,7 +117,8 @@ defmodule BezgelorCore.Spline do
          depart: depart,
          cycle_ms: cycle_s * 1000.0,
          first_delay: List.first(delays) / cycle_s,
-         last_delay: List.last(delays) / cycle_s
+         last_delay: List.last(delays) / cycle_s,
+         by_index: by_index(arrive, depart, points, tangents)
        }}
     end
   end
@@ -249,27 +253,56 @@ defmodule BezgelorCore.Spline do
 
   @doc "Position at an offset along the travelled section (0.0 .. 1.0)."
   @spec position_at_offset(t(), float()) :: position()
-  def position_at_offset(%__MODULE__{points: points, arrive: arrive, depart: depart} = spline, u) do
-    last = length(points) - 1
+  def position_at_offset(%__MODULE__{by_index: {arrive, depart, points, tangents}} = spline, u) do
+    last = tuple_size(points) - 1
 
-    # Find the segment [i, i+1] whose departure..arrival window contains u.
-    # (one pass: a flight's route has hundreds of points, and every view of a player asks for its place)
-    index = Enum.find_index(tl(arrive), &(u < &1)) || last
+    # The segment [i, i+1] whose departure..arrival window contains u: the first point reached after u ends it.
+    # (A flight's route has hundreds of points, and every view of a player asks for the place of each in the zone: the
+    # lists were walked to the point seven times.)
+    index = first_after(arrive, u, 1, last + 1) - 1
 
     cond do
       index >= last ->
-        List.last(points)
+        elem(points, last)
 
-      u <= Enum.at(depart, index) ->
-        Enum.at(points, index)
+      u <= elem(depart, index) ->
+        elem(points, index)
 
       true ->
-        from = Enum.at(depart, index)
-        to = Enum.at(arrive, index + 1)
+        from = elem(depart, index)
+        to = elem(arrive, index + 1)
         s = if to > from, do: (u - from) / (to - from), else: 1.0
-        interpolate(spline, index, s)
+        between(spline.type, points, tangents, index, s)
     end
   end
+
+  # (one put together by hand, or built before there was an index)
+  def position_at_offset(%__MODULE__{} = spline, u) do
+    tuples = by_index(spline.arrive, spline.depart, spline.points, spline.tangents)
+    position_at_offset(Map.put(spline, :by_index, tuples), u)
+  end
+
+  defp by_index(arrive, depart, points, tangents),
+    do:
+      {List.to_tuple(arrive), List.to_tuple(depart), List.to_tuple(points),
+       List.to_tuple(tangents)}
+
+  # The first index from `low` on whose time is after `u`, `high` when none is. (The times never go back: `timeline/3`.)
+  defp first_after(_times, _u, low, high) when low >= high, do: high
+
+  defp first_after(times, u, low, high) do
+    middle = div(low + high, 2)
+
+    if u < elem(times, middle),
+      do: first_after(times, u, low, middle),
+      else: first_after(times, u, middle + 1, high)
+  end
+
+  defp between(@linear, points, _tangents, i, s),
+    do: lerp(elem(points, i), elem(points, i + 1), s)
+
+  defp between(_type, points, tangents, i, s),
+    do: hermite(elem(points, i), elem(points, i + 1), elem(tangents, i), elem(tangents, i + 1), s)
 
   @doc """
   The elapsed time at which a spline started at `t = 0` is nearest to `position`
@@ -309,12 +342,6 @@ defmodule BezgelorCore.Spline do
   defp first_pass_span(_spline), do: 1.0
 
   ## Geometry
-
-  defp interpolate(%__MODULE__{type: @linear, points: points}, i, s),
-    do: lerp(Enum.at(points, i), Enum.at(points, i + 1), s)
-
-  defp interpolate(%__MODULE__{points: points, tangents: tangents}, i, s),
-    do: hermite(Enum.at(points, i), Enum.at(points, i + 1), Enum.at(tangents, i), Enum.at(tangents, i + 1), s)
 
   defp segment_length(@linear, a, b, _ta, _tb), do: distance(a, b)
 
