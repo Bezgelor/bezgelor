@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{DesignedSpawns, Instances}
   alias BezgelorWorld.Instances.{Manager, Rules}
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{Info, KillCredit, MemoryStore}
   alias BezgelorWorld.Zone.{Instance, InstanceHooks, InstanceSupervisor, PortalPads}
 
   @moduletag timeout: 300_000
@@ -81,6 +81,10 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
       constructs = for %{creature_id: id} <- spawn_defs(), id in @constructs, do: id
       assert length(constructs) == 17
       assert Enum.uniq(Enum.sort(constructs)) == @constructs
+
+      # Together they are worth more than the whole step.
+      {:ok, %{objectives: [step]}} = Info.get(7384)
+      assert constructs |> Enum.map(&KillCredit.permille(step, &1)) |> Enum.sum() >= 1000
 
       # The giver lies beside the landing, on the marker no table names.
       assert [%{position: body}] = Enum.filter(spawn_defs(), &(&1.creature_id == @body))
@@ -384,7 +388,7 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
   end
 
   test "Defenders of the Cube: enough constructs for its step, and the killed ones are back after a while" do
-    {character, state} = player(:exile, [{7375, @completed, [1]}, {7384, @accepted, [0]}])
+    {character, state} = player(:exile, [{7375, @completed, [1]}, {7384, @accepted, [500]}])
     state = go_in(state, character)
     key = state.session_data.zone_key
 
@@ -402,7 +406,7 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
     sturdy = &%{&1 | health: 10_000_000, max_health: 10_000_000}
     :ok = Instance.update_entity(key, guid(character), sturdy)
 
-    # (its step counts in thousandths, a construct for more the harder it is: five to eight do)
+    # (its step counts in thousandths, a construct for more the harder it is: four to eight do the half that is left)
     killed =
       Enum.reduce_while(constructs.(), 0, fn unit, killed ->
         walk(state, character, [Instance.get_creature(key, unit).entity.position])
@@ -414,7 +418,7 @@ defmodule BezgelorWorld.Zone.ExoLabXc42Test do
           else: {:cont, killed + 1}
       end)
 
-    assert killed in 5..8
+    assert killed in 4..8
     assert quest_state(character, 7384) == @achieved
     assert length(constructs.()) == 17 - killed
     assert wait_until(fn -> length(constructs.()) == 17 end, 20_000)

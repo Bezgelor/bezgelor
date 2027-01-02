@@ -171,12 +171,13 @@ defmodule BezgelorWorld.Quest.ArcterraChallengeUnitsTest do
       end
     end
 
-    test "Pride of the North (10092): eight pumera in the field do it", %{id: id} do
+    test "Pride of the North (10092): the pumera in the field do it", %{id: id} do
       MemoryStore.save_quest(id, %{id: 10_092, state: 1, flags: 2, objectives: [0], reset: nil})
       zone = zone()
       units = standing(zone, @pumera)
       guid = join(zone, id, @pumera)
-      for unit <- Enum.take(units, 8), do: damage(zone, unit.entity.guid, guid, 10_000_000)
+      # Eight Grunts at 7% and four of the Challengers at 13% (`Quest.KillCredit`).
+      for unit <- Enum.take(units, 12), do: damage(zone, unit.entity.guid, guid, 10_000_000)
 
       assert eventually(
                fn -> get_in(MemoryStore.dump(id), [:quests, 10_092, :state]) == 2 end,

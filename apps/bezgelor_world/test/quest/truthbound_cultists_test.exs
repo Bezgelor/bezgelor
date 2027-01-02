@@ -72,7 +72,8 @@ defmodule BezgelorWorld.Quest.TruthboundCultistsTest do
     assert length(inside) >= 12
   end
 
-  test "twelve cultist kills complete the objective" do
+  # (Converts are Fodder, 2% each, and the others Grunts, 5%: `Quest.KillCredit`.)
+  test "twenty-seven cultist kills, of every kind in turn, complete the objective" do
     {:ok, quest} = Info.get(@quest)
     index = Enum.find_index(quest.objectives, &(&1.id == @objective))
 
@@ -86,7 +87,7 @@ defmodule BezgelorWorld.Quest.TruthboundCultistsTest do
     }
 
     player =
-      Enum.reduce(1..12, player, fn n, player ->
+      Enum.reduce(1..27, player, fn n, player ->
         {player, _out} =
           PlayerQuests.creature_killed(player, Enum.at(@cultists, rem(n, length(@cultists))))
 

@@ -2,22 +2,26 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
   @moduledoc """
   Tougher creatures advance a dynamic (per mille) kill objective more (`BezgelorWorld.Quest.KillCredit`).
 
-  A kill is worth the creature's XpMultiplier / (0.27 * count). Retail evidence: "Choppin' Down
-  Stumpkins" (4029, objective 5287, count 5) in a recording (https://youtu.be/a_QvfqBTmHo?t=1308): a
-  Pinewrath Barktooth gives 22%, a Pinewrath Trunksplitter 37%, then 81% and Completed; "Burn It Down"
-  (4667, objective 7823, count 6) and "Skywatch Must Hold" (4733, objective 6538, count 6), a community
-  tester's observations: a Dominion Front Gunner about 62%, a Stormwing Warrior 18%, a Stormwing
-  Eviscerator about 31%.
+  A kill is worth the creature's XpMultiplier / count, rounded up to a whole percent. Retail evidence, the tracker in
+  recordings: "Mind the Mines, Scrap the Scrab" (5593, objective 8248, count 4), a Scrab Striker gives 25% and the fourth
+  completes the step (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=45, https://www.youtube.com/watch?v=4UHJH34Y1OU&t=90,
+  https://www.youtube.com/watch?v=uu4avnomefU&t=101); "Stasis, Interrupted" (objective 15907, count 8), 13% for a Megatech
+  Battlebot (the same); "Fire and Brimstone" (5609, objective 8287, count 6), 5% for a Minion, 17% for a Challenger, 30%
+  for a Superior (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=606).
 
   The second half checks every dynamic kill objective of the client data (about 500, all of whose
-  targets are known creatures): no kill is worth 0 or more than the objective, and no target needs
-  more than 1.35 times the objective's count in kills (a Fodder, 0.2).
+  targets are known creatures): no kill is worth 0 or more than the objective, no target needs more kills than
+  count / XpMultiplier, and a Challenger never does a step by itself.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorData.Store
   alias BezgelorWorld.Quest.{Info, KillCredit, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
+
+  @mind_the_mines 5593
+  # Crimson Isle: Challenger (1.0).
+  @scrab_striker 24_054
 
   @down_stumpkins 4029
   @objective 5287
@@ -88,13 +92,51 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
   test "a creature's own XpMultiplier replaces its rank's" do
     # Dominion Ultrabot: a Superior with 0.4 of its own.
     assert_in_delta KillCredit.weight(12_526), 0.4, 1.0e-6
-    # 0.4 / 1.35.
-    assert KillCredit.permille(%{count: 5}, 12_526) == 297
+    # 0.4 / 5.
+    assert KillCredit.permille(%{count: 5}, 12_526) == 80
     # Target Practice: 0 of its own, so a kill counts as 1/count.
     assert KillCredit.permille(%{count: 5}, 50_868) == nil
   end
 
-  describe "Burn It Down (retail observation)" do
+  describe "Mind the Mines, Scrap the Scrab (retail recordings)" do
+    test "the objective is a dynamic KillCreature step of count 4 for the Scrab Striker" do
+      {:ok, info} = Info.get(@mind_the_mines)
+      objective = Enum.find(info.objectives, &(&1.id == 8248))
+      assert {objective.type, objective.data, objective.count} == {2, @scrab_striker, 4}
+      assert Info.dynamic?(objective)
+      assert_in_delta KillCredit.weight(@scrab_striker), 1.0, 1.0e-6
+    end
+
+    test "each Scrab Striker gives 25%, and the fourth completes the step" do
+      strikers = List.duplicate(@scrab_striker, 4)
+      assert kill_on(@mind_the_mines, 8248, strikers) == [250, 500, 750, 1000]
+    end
+  end
+
+  # The steps of the same recordings whose count does not divide 100, and that mix ranks.
+  describe "a whole percent, rounded up (retail recordings)" do
+    test "Stasis, Interrupted (15907, count 8): 13% for each Challenger, eight kills" do
+      assert read(List.duplicate(1.0, 8), 8) == [13, 26, 39, 52, 65, 78, 91, 100]
+    end
+
+    test "Fire and Brimstone (8287, count 6): Minion, three Challengers, Minion, Superior, Challenger" do
+      {:ok, info} = Info.get(5609)
+      assert %{count: 6} = objective = Enum.find(info.objectives, &(&1.id == 8287))
+      assert Info.dynamic?(objective)
+
+      assert read([0.3, 1.0, 1.0, 1.0, 0.3, 1.75, 1.0], 6) == [5, 22, 39, 56, 61, 91, 100]
+    end
+
+    # What the tracker reads after each kill of a creature of these weights.
+    defp read(weights, count) do
+      Enum.scan([0 | weights], fn weight, done ->
+        min(done + div(KillCredit.weight_permille(weight, count), 10), 100)
+      end)
+      |> tl()
+    end
+  end
+
+  describe "Burn It Down" do
     test "the objective is a dynamic KillTargetGroups step of count 6 that the Front Gunner advances" do
       {:ok, info} = Info.get(@burn_it_down)
       objective = Enum.find(info.objectives, &(&1.id == 7823))
@@ -103,13 +145,11 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       assert objective.data in Relations.target_groups(@front_gunner)
     end
 
-    test "a Dominion Front Gunner is worth about 62%, and two complete it" do
-      {:ok, info} = Info.get(@burn_it_down)
-      objective = Enum.find(info.objectives, &(&1.id == 7823))
-
+    test "a Dominion Front Gunner is worth 17%, and six complete it" do
       assert_in_delta KillCredit.weight(@front_gunner), 1.0, 1.0e-6
-      assert KillCredit.permille(objective, @front_gunner) == 618
-      assert kill_on(@burn_it_down, 7823, [@front_gunner, @front_gunner]) == [618, 1000]
+
+      assert kill_on(@burn_it_down, 7823, List.duplicate(@front_gunner, 6)) ==
+               [170, 340, 510, 680, 850, 1000]
     end
   end
 
@@ -119,20 +159,20 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
     assert kill_on(5397, 7941, [23_051]) == [83]
   end
 
-  describe "Skywatch Must Hold (retail observation)" do
-    test "a Stormwing Warrior is worth 18% and a Stormwing Eviscerator 31% of the count-6 objective" do
+  describe "Skywatch Must Hold" do
+    test "a Stormwing Warrior is worth 5% and a Stormwing Eviscerator 9% of the count-6 objective" do
       {:ok, info} = Info.get(4733)
       objective = Enum.find(info.objectives, &(&1.id == 6538))
       assert {objective.type, objective.count} == {8, 6}
       assert Info.dynamic?(objective)
 
       # Stormwing Warrior 17361 (Minion, 0.3) and Stormwing Eviscerator 17359 (Grunt, 0.5).
-      assert KillCredit.permille(objective, 17_361) == 186
-      assert KillCredit.permille(objective, 17_359) == 309
+      assert KillCredit.permille(objective, 17_361) == 50
+      assert KillCredit.permille(objective, 17_359) == 90
     end
   end
 
-  describe "Choppin' Down Stumpkins (retail recording)" do
+  describe "Choppin' Down Stumpkins" do
     test "the objective is a dynamic KillTargetGroups step of count 5 that both creatures advance" do
       {:ok, info} = Info.get(@down_stumpkins)
       [objective] = info.objectives
@@ -147,51 +187,47 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
             )
     end
 
-    test "a Barktooth is worth 22% and a Trunksplitter 37%, as in the recording" do
+    test "a Barktooth is worth 6% and a Trunksplitter 10%" do
       {:ok, info} = Info.get(@down_stumpkins)
       [objective] = info.objectives
 
       assert_in_delta KillCredit.weight(@barktooth), 0.3, 1.0e-6
       assert_in_delta KillCredit.weight(@trunksplitter), 0.5, 1.0e-6
-      assert KillCredit.permille(objective, @barktooth) == 223
-      assert KillCredit.permille(objective, @trunksplitter) == 371
+      assert KillCredit.permille(objective, @barktooth) == 60
+      assert KillCredit.permille(objective, @trunksplitter) == 100
     end
 
-    test "Barktooth, Trunksplitter, Barktooth read 22%, 59%, 81%, and the fourth kill completes the quest" do
+    test "Barktooth and Trunksplitter add up, and the quest stays open until the step is full" do
       progress =
         kill_all(player(@down_stumpkins), [@barktooth, @trunksplitter, @barktooth, @trunksplitter])
 
-      # The tracker shows per mille / 10, rounded down: 22%, 59%, 81%.
-      assert Enum.map(progress, &elem(&1, 0)) == [223, 594, 817, 1000]
-      assert Enum.map(progress, &elem(&1, 1)) == [1, 1, 1, QuestLog.state(:achieved)]
+      assert progress == [{60, 1}, {160, 1}, {220, 1}, {320, 1}]
     end
 
-    test "five Barktooths are needed, three Trunksplitters are enough" do
-      assert {1000, _} =
-               List.last(kill_all(player(@down_stumpkins), List.duplicate(@barktooth, 5)))
+    test "seventeen Barktooths are needed, or ten Trunksplitters" do
+      achieved = QuestLog.state(:achieved)
 
-      assert {892, _} =
-               List.last(kill_all(player(@down_stumpkins), List.duplicate(@barktooth, 4)))
-
-      assert {1000, _} =
-               List.last(kill_all(player(@down_stumpkins), List.duplicate(@trunksplitter, 3)))
+      for {creature, kills, before} <- [{@barktooth, 17, 960}, {@trunksplitter, 10, 900}] do
+        progress = kill_all(player(@down_stumpkins), List.duplicate(creature, kills))
+        assert Enum.take(progress, -2) == [{before, 1}, {1000, achieved}]
+      end
     end
   end
 
   describe "kills needed by rank and count" do
     # Kills of one rank that complete a dynamic objective of the count in the first column, with the
     # XpMultipliers Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2 and a
-    # group boss's 25.0. Before the weighting every row was its count; now the Minion column is about it.
+    # group boss's 25.0. The Challenger column is the count.
     @weights [0.2, 0.3, 0.5, 1.0, 1.75, 3.2, 25.0]
     @table %{
-      3 => [5, 3, 2, 1, 1, 1, 1],
-      4 => [6, 4, 3, 2, 1, 1, 1],
-      5 => [7, 5, 3, 2, 1, 1, 1],
-      6 => [9, 6, 4, 2, 1, 1, 1],
-      8 => [11, 8, 5, 3, 2, 1, 1],
-      10 => [14, 9, 6, 3, 2, 1, 1],
-      12 => [17, 11, 7, 4, 2, 2, 1],
-      20 => [27, 18, 11, 6, 4, 2, 1]
+      3 => [15, 10, 6, 3, 2, 1, 1],
+      4 => [20, 13, 8, 4, 3, 2, 1],
+      5 => [25, 17, 10, 5, 3, 2, 1],
+      6 => [25, 20, 12, 6, 4, 2, 1],
+      8 => [34, 25, 15, 8, 5, 3, 1],
+      10 => [50, 34, 20, 10, 6, 4, 1],
+      12 => [50, 34, 20, 12, 7, 4, 1],
+      20 => [100, 50, 34, 20, 12, 7, 1]
     }
 
     test "the weights are the creatures' XpMultipliers" do
@@ -211,10 +247,11 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
       end
     end
 
-    test "a Minion needs about the count: never more, at most 2 fewer up to 20" do
+    test "a Challenger needs the count: never more, and at most the rounding fewer" do
       for count <- 2..20 do
-        kills = KillCredit.kills_needed(0.3, count)
-        assert kills <= count and kills >= count - 2, "count #{count}: #{kills}"
+        kills = KillCredit.kills_needed(1.0, count)
+        assert kills == ceil(100 / ceil(100 / count)), "count #{count}: #{kills}"
+        assert kills <= count
       end
     end
   end
@@ -279,19 +316,35 @@ defmodule BezgelorWorld.Quest.KillCreditTest do
              "objectives with a weighted target: #{objectives_weighted}"
     end
 
-    test "every kill is worth between 1 per mille and the whole objective" do
-      bad = for {q, o, c, p} <- weighted(corpus()), p < 1 or p > 1000, do: {q, o.id, c, p}
+    test "every kill is worth between a whole percent and the whole objective" do
+      bad =
+        for {q, o, c, p} <- weighted(corpus()),
+            p not in 10..1000 or rem(p, 10) != 0,
+            do: {q, o.id, c, p}
+
       assert bad == []
     end
 
-    test "no target needs more than 1.35 times the objective's count in kills (a Fodder)" do
+    test "no target needs more kills than the objective's count / XpMultiplier" do
       too_many =
         for {q, o, c, p} <- weighted(corpus()),
             kills = div(1000 + p - 1, p),
-            kills > Float.ceil(1.35 * o.count),
+            kills > Float.ceil(o.count / KillCredit.weight(c) - 1.0e-6),
             do: {q, o.id, o.count, c, kills}
 
       assert too_many == []
+    end
+
+    # (Spy Hunter's saboteur, 7306, has the half of a recording.)
+    test "a Challenger, or anything weaker, does no more than its share of the count" do
+      too_much =
+        for {q, o, c, p} <- weighted(corpus()),
+            o.id != 7306,
+            KillCredit.weight(c) < 1.0 + 1.0e-6,
+            p >= 1000 / o.count + 10,
+            do: {q, o.id, o.count, c, p}
+
+      assert too_much == []
     end
 
     test "killing any one target over and over completes the objective and never passes 1000" do

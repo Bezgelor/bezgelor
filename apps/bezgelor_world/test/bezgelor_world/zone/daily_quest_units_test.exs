@@ -129,8 +129,8 @@ defmodule BezgelorWorld.Zone.DailyQuestUnitsTest do
 
   defp assemble_crew(id, quest, faction, friends, foes) do
     # Rescue 4, then 6 more, and kill 8 (counted in thousandths). At least six of each side stand at once and
-    # come back after a minute, so four rescues and two kills are done already.
-    save(id, quest, [0, 4, 250])
+    # come back after a minute, so four rescues and a part of the kills are done already: six of the weaker side do 42%.
+    save(id, quest, [0, 4, 600])
     zone = start_zone(world_id: 1061, instance_id: 830_000 + System.unique_integer([:positive]))
     centre = location(44_022)
 

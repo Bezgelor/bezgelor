@@ -8,27 +8,29 @@ defmodule BezgelorWorld.Quest.KillCredit do
   Creature2Difficulty, ArcheType and Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
   Superior 1.75, Prime 3.2, ..., or its own value in Creature2OverrideProperties):
 
-      XpMultiplier / (0.27 * count)
+      XpMultiplier / count
 
-  of the objective, rounded up to per mille.
+  of the objective, rounded up to a whole percent. So a Challenger counts as one of the count, a Superior as more and a
+  Minion as less.
 
-  Retail evidence:
+  Retail evidence, the tracker after each kill in recordings:
 
-    * "Choppin' Down Stumpkins" (Quest2 4029, objective 5287, count 5), a recording
-      (https://youtu.be/a_QvfqBTmHo?t=1308): a Pinewrath Barktooth (Minion, 0.3) gives 22%, a
-      Pinewrath Trunksplitter (Grunt, 0.5) 37%; 0.3 / 1.35 and 0.5 / 1.35.
-    * "Burn It Down" (Quest2 4667, objective 7823, count 6), observed by a community tester: a
-      Dominion Front Gunner (Challenger, 1.0) gives about 62%; 1.0 / 1.62 = 61.7%.
-    * "Skywatch Must Hold" (Quest2 4733, objective 6538, count 6), the same tester: a Stormwing
-      Warrior (Minion, 0.3) 18%, a Stormwing Eviscerator (Grunt, 0.5) 32%; 18.5% and 30.9%.
-    * The ratio of two ranks in one objective is the XpMultiplier ratio, not the cluster weight
-      (`clusterContributionValueDifficulty`, Challenger 0.8): in "Indigenous Intelligence"
-      (Quest2 3668, objective 4791, count 5) a Skeech Scratcher (Challenger) gave 40% and a Skeech
-      Diviner (Minion) 12%, and on an older patch 17% and 5%, both 1.0 : 0.3. Its scale (100% =
-      2.5) does not fit 0.27 per count. Open.
+    * "Mind the Mines, Scrap the Scrab" (Quest2 5593, objective 8248, count 4): a Scrab Striker (Challenger, 1.0) gives
+      25%, and the fourth completes the step (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=45, 2015;
+      https://www.youtube.com/watch?v=4UHJH34Y1OU&t=90 and https://www.youtube.com/watch?v=uu4avnomefU&t=101, 2016).
+    * "Stasis, Interrupted" (objective 15907, count 8): a Megatech Battlebot (Challenger) gives 13%, and the eighth
+      completes the step: 12.5%, rounded up (the same three recordings).
+    * "Fire and Brimstone" (Quest2 5609, objective 8287, count 6): a Minion (0.3) 5%, a Challenger 17%, a Superior
+      (1.75) 30% (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=606).
 
-  The scale 0.27 per count is fitted to the first quest and holds for the next two. Designed value: docs/design/
-  designed-values.md, Quests, "Tougher creatures advance kill objectives more".
+  Other recordings show more for a kill, by the factor of that player's own experience. In one of 2018
+  (https://www.youtube.com/watch?v=lUd2ca8XRo8&t=1140) each kill of "Fire and Brimstone" pays half its experience again as
+  rest experience, and the shares are 1.5 times the plain ones: 12% for a Grunt, 45% for a Superior, 25% for a Challenger. In
+  "Toxin Feeders" (Quest2 5347, count 10) a kill paid twice the plain experience and gave 20%
+  (https://www.youtube.com/watch?v=JaUbqyEfnLE, 2016). A player without such a factor has the plain share in 2017 too
+  ("Reporting for Duty", https://www.youtube.com/watch?v=MaH7jzQ8p-4&t=140). "Choppin' Down Stumpkins" (Quest2 4029,
+  count 5, https://youtu.be/a_QvfqBTmHo?t=1308) has 3.75 times the plain 6% and 10%. Raised experience does not raise the
+  credit here (docs/design/designed-values.md).
 
   That a creature's own value counts here is taken from its kill experience and its weight in a
   Combat challenge, where retail recordings show it (`BezgelorWorld.CreatureProperties`), and from a Carbine
@@ -37,7 +39,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
 
   A step whose recording shows another worth has it (`@recorded`): a Snowshadow Saboteur of "Spy Hunter" (Quest2 5075, objective
   7306, count 5) gives half of the step to who kills him alone (https://youtu.be/hVUE_kVAb2I?t=833, 2018; about 12% in 2014,
-  https://youtu.be/NuFSMnbOvRQ?t=270).
+  https://youtu.be/NuFSMnbOvRQ?t=270). In the recording of 2018 a kill also paid 2.5 times the plain experience.
 
   A creature with no XpMultiplier (difficulty 0, critters, 0 of its own) counts as before: one kill
   is `1/count`. So does a kill for the hidden tally of "Eaten!" (3297, QuestObjective 7943, 4 mammodins), which the player
@@ -49,8 +51,6 @@ defmodule BezgelorWorld.Quest.KillCredit do
   alias BezgelorData.Store
   alias BezgelorWorld.CreatureProperties
 
-  # The XpMultiplier that is one of the objective's count (1.35 / 5 in Down Stumpkins).
-  @weight_per_count 0.27
   # UnitProperty2 131, XpMultiplier.
   @xp_multiplier 131
   # Tallies of kills, whatever was killed.
@@ -67,7 +67,7 @@ defmodule BezgelorWorld.Quest.KillCredit do
   The per mille one kill of `creature_id` adds to the dynamic objective `objective`, or nil
   when the creature has no XpMultiplier or the objective is one of `@plain_tallies`: the caller then counts the kill as
   `1/count`.
-  Always at least 1, at most 1000.
+  Always at least 10, at most 1000.
   """
   @spec permille(map(), non_neg_integer()) :: pos_integer() | nil
   def permille(%{id: id}, _creature_id) when id in @plain_tallies, do: nil
@@ -86,16 +86,13 @@ defmodule BezgelorWorld.Quest.KillCredit do
 
   @doc """
   The per mille a kill of XpMultiplier `weight` (> 0) adds to a dynamic objective of `count`:
-  `weight / (0.27 * count)`, rounded up (a hair below the next whole number counts as that
-  number, for float error), at least 1 and at most 1000.
+  `weight / count`, rounded up to a whole percent (a hair above a whole number counts as that
+  number, for float error), at least 10 and at most 1000.
   """
   @spec weight_permille(number(), pos_integer()) :: pos_integer()
   def weight_permille(weight, count) when weight > 0 and count > 0 do
-    (weight * 1000 / (@weight_per_count * count) - 1.0e-6)
-    |> Float.ceil()
-    |> trunc()
-    |> max(1)
-    |> min(1000)
+    percent = (weight * 100 / count - 1.0e-6) |> Float.ceil() |> trunc()
+    min(max(percent, 1), 100) * 10
   end
 
   @doc "Kills of XpMultiplier `weight` that complete a dynamic objective of `count`."
