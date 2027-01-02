@@ -34,7 +34,8 @@ defmodule BezgelorWorld.WriteBehind.WritesNotMadeTest do
   # As in NoDuplicateTest: a weapon, a commodity, a salvageable sword, Iron Chunk (a material), what schematic 2958
   # takes.
   @weapon 50_873
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @sword 5465
   @iron 81_821
   @omni_plasm 14_781

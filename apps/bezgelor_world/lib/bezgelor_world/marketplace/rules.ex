@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Marketplace.Rules do
   `BezgelorDb.Marketplace.Settings` field.
   """
 
-  import Bitwise, only: [band: 2]
+  import Bitwise, only: [band: 2, bor: 2]
 
   alias BezgelorCore.ItemClass
   alias BezgelorData.{ScaledItems, Store}
@@ -43,6 +43,12 @@ defmodule BezgelorWorld.Marketplace.Rules do
   # 1.7.8.16042, 0x14041cc50) answers false for either bit (`flags & 0xc0`), so the
   # auction window never lists such an item.
   @flags_destroyed 0xC0
+
+  # Of the flags of an item's kind: a commodity (0x8000) that can be traded (0x80).
+  @kind_commodity 0x8080
+
+  # Item2 bindFlags: bind on pickup
+  @bind_on_pickup 0x08
 
   # GameFormula 1049: the auction listing fee (`GetItemAuctionCost`): dataint0 is the
   # smallest fee in copper, datafloat0 the share of the item's value.
@@ -102,16 +108,34 @@ defmodule BezgelorWorld.Marketplace.Rules do
   # -- what may be traded ------------------------------------------------------------------
 
   @doc """
-  May this item be sold on the commodity exchange? Stackable items (not bags) that are not
-  retired (a commodity is something you trade by the unit). The client lists the
-  commodity categories from its own tables; this is the server's check that the
-  item could be in one.
+  May this item be traded on the commodity exchange? The client's own rule (WildStar64.exe 1.7.8.16042,
+  0x1406197b0): its kind (the flags of Item2Family, Item2Category and Item2Type together) is a commodity
+  (0x8000) and one that can be traded (0x80), it does not bind on pickup, does not vanish on logout or on a
+  zone change, and is not retired. How many fit in a stack does not count: most dyes come one by one.
+  (The client also asks for no expirationTimeMinutes; no commodity has one.)
   """
   @spec commodity_item?(non_neg_integer()) :: boolean()
   def commodity_item?(item_id) do
     case Store.get(:items, item_id) do
-      {:ok, item} -> BezgelorWorld.Inventory.item_info(item_id).stackable? and not depreciated?(item)
-      :error -> false
+      {:ok, item} ->
+        band(kind_flags(item), @kind_commodity) == @kind_commodity and
+          band(Map.get(item, :bind_flags) || 0, @bind_on_pickup) == 0 and
+          not destroyed?(item) and not depreciated?(item)
+
+      :error ->
+        false
+    end
+  end
+
+  defp kind_flags(item) do
+    for {table, key} <- [
+          item_families: :family_id,
+          item_categories: :category_id,
+          item_types: :type_id
+        ],
+        {:ok, row} <- [Store.get(table, Map.get(item, key) || 0)],
+        reduce: 0 do
+      flags -> bor(flags, Map.get(row, :flags) || 0)
     end
   end
 

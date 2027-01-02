@@ -21,7 +21,8 @@ defmodule BezgelorWorld.Marketplace.PriceMemoryTest do
 
   @moduletag :database
 
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @not_commodity 12_886
 
   setup do

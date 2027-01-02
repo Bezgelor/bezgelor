@@ -79,14 +79,15 @@ defmodule BezgelorWorld.WriteBehind.NoDuplicateTest do
   # How long the slow write ahead of the loot takes (and the writer stays busy).
   @slow_ms 300
 
-  # Item 175 does not stack; 50873 is a level 5 weapon; 15891 a commodity (stacks to 99);
+  # Item 175 does not stack; 50873 is a level 5 weapon;
   # 13179 Mazzu's first vendor item (525 credits, sells for 78); 5465 a salvageable
   # greatsword; 6066 stacks to 6; Technologist 2958: 2 Omni-Plasm (satchel) + 5 Yellowbell
   # -> 5 Yellowbell Serum. The items mailed, listed or banked carry no bind-on-pickup bit
   # (Item2 bind_flags 0x08): mail, the auction house and the guild bank refuse soulbound items.
   @single 175
   @weapon 50_873
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @vendor_item 13_179
   @sword 5465
   @guild_stack 6_066

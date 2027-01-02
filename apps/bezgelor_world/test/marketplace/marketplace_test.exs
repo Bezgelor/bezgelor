@@ -37,10 +37,11 @@ defmodule BezgelorWorld.MarketplaceTest do
 
   @moduletag :database
 
-  # Item2 15891 stacks to 99 (a crafting material). 50873 is a level 5 weapon without the
+  # 50873 is a level 5 weapon without the
   # bind-on-pickup bit 0x08 (Item2 bind_flags 16). 13176, the weapon these tests used before
   # (level 5), carries 0x08 and the auction house refuses it (bez-ckm1).
-  @commodity 15_891
+  # Major Potion of Vision: stacks to 99.
+  @commodity 11_531
   @weapon 50_873
 
   setup do
