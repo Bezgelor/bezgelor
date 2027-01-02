@@ -155,6 +155,18 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     {[67_980, 67_981, 67_983, 67_984, 67_985, 68_020, 68_021, 68_022, 68_032] ++
        [66_028, 66_029, 66_030, 66_031, 67_395], 14, nil}
   ]
+  # Its objects for Settlers in Algoroc, Celestion and Galeras, which no quest names: how many of each stand there.
+  @settler_objects %{
+    65_201 => 1,
+    65_205 => 14,
+    65_209 => 2,
+    65_326 => 2,
+    65_342 => 21,
+    65_343 => 63,
+    65_346 => 1
+  }
+  # The player of the report, beside the Uncut Topiary of Tremor Ridge.
+  @tremor_ridge {3694.1, -1026.7, -4596.1}
   # The Revelers' own prerequisiteIdVisibility.
   @revelers_seen 31_361
   @peddler_cal 68_080
@@ -283,8 +295,8 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
       listed =
         for row <- LiveEvents.get("shades_eve").crowd, creature <- row.creature_ids, do: creature
 
-      assert Enum.sort(listed) ==
-               Enum.sort(for({creatures, _, _} <- @crowd, creature <- creatures, do: creature))
+      crowd = for {creatures, _, _} <- @crowd, creature <- creatures, do: creature
+      assert Enum.sort(listed) == Enum.sort(crowd ++ Map.keys(@settler_objects))
     end
 
     test "a row of the list that isn't right is left out with a line in the log, and the others stay" do
@@ -585,6 +597,29 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
       LiveEvents.override("shades_eve", :off)
       sync(zone)
       out_of_season.()
+      assert script_errors(zone) == []
+    end
+
+    test "its objects for Settlers are out of view outside the event", %{zone: zone} do
+      guid = come_in(zone, character(), @tremor_ridge, active_path: 1)
+
+      in_view = fn ->
+        Map.new(@settler_objects, fn {c, _} -> {c, length(seen(zone, guid, c))} end)
+      end
+
+      none = Map.new(@settler_objects, fn {c, _} -> {c, 0} end)
+
+      LiveEvents.override("winterfest", :on)
+      sync(zone)
+      assert in_view.() == none
+
+      LiveEvents.override("shades_eve", :on)
+      sync(zone)
+      assert in_view.() == @settler_objects
+
+      LiveEvents.override("shades_eve", :off)
+      sync(zone)
+      assert in_view.() == none
       assert script_errors(zone) == []
     end
 

@@ -48,7 +48,7 @@
     68
    ],
    "provenance": "derived",
-   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". Dates: designed_event_calendar.json. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here. crowd: the 317 people the captured Thayd holds for the event, by their Creature2 descriptions (\"SE14\") and the TargetGroups of the quests (10513, 10903, 11093). quest_ids: the quests, of both sides, whose steps use them or at whose places they stand. That they are out of view while the event is off is ours.",
+   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". Dates: designed_event_calendar.json. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here. crowd: the 317 people the captured Thayd holds for the event, by their Creature2 descriptions (\"SE14\") and the TargetGroups of the quests (10513, 10903, 11093). quest_ids: the quests, of both sides, whose steps use them or at whose places they stand. The last row is the 104 objects of the event for Settlers in Algoroc, Celestion and Galeras, by their descriptions (\"SE14 Minfrastructure - Settler\"). That they are out of view while the event is off is ours.",
    "crowd": [
     {
      "creature_ids": [
@@ -102,6 +102,18 @@
       66030,
       66031,
       67395
+     ],
+     "quest_ids": []
+    },
+    {
+     "creature_ids": [
+      65201,
+      65205,
+      65209,
+      65326,
+      65342,
+      65343,
+      65346
      ],
      "quest_ids": []
     }

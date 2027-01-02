@@ -42,12 +42,13 @@ gives any quest. When an event starts or ends, the players in the world see the 
 
 Shade's Eve's crowd in Thayd (317 people of the captured world: the Hooligans and their victims, the Revelers, the pilgrims, the
 angel troupe, the dancers at the effigy) follows the same rule by the event's `crowd` list: creature ids, and the quests whose
-holders see them all year.
+holders see them all year. The list also names the event's 104 objects for Settlers in Algoroc, Celestion and Galeras
+(topiaries, occult items, a shrine), which no quest names.
 
 Starfall, the zPrix and Residence Renovation are switches for their quests only and have no dates. Shade's Eve has dates (below) and
 switches its quests, its crowd in Thayd, its skies in Thayd and Illium, and the decor, FABkits and remodel options sold during it.
 None of the four has units, vendors or stages that come with it; what the captured Thayd holds of Shade's Eve besides the givers and
-the crowd (Peddler Cal, Effigy Engineer Barney, the effigies, candles and other objects) stands all year.
+the list (Peddler Cal, Effigy Engineer Barney, the effigies, candles and other objects) stands all year.
 
 ## The calendar
 

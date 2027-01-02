@@ -15598,8 +15598,12 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
     taken, which holds for everybody; the dancers' (35578) asks for an objective of the event, which the server does not read.
     They follow the rule of the givers: in view while the event is on, and for a player who holds the quest (`crowd` in
     `designed_live_events.json`, `Quest.LiveEventGivers.crowd_gate/1`). Who they are: derived (their Creature2 descriptions and
-    the quests' TargetGroups). That they leave with the event is ours: designed. The event's vendor (Peddler Cal, 68080), its
-    effigies, candles and other objects stand all year as before.
+    the quests' TargetGroups). That they leave with the event is ours: designed. The event's vendor (Peddler Cal, 68080) and
+    Thayd's effigies, candles and other objects stand all year as before.
+  - The event's 104 objects for Settlers in Algoroc, Celestion and Galeras follow the same rule since 2027-01-01 (issues 3450 and
+    4506): the topiaries and their candles (65205, 65201, 65209), the Occult Items with their props (65342, 65343) and the
+    one shrine with two Shadelings (65346, 65326). No quest names them, so outside the event nobody sees them. Who they are:
+    derived (their Creature2 descriptions, "SE14 Minfrastructure - Settler"). That they leave with the event: designed.
   - Shade's Eve is on from 19 October to 2 November every year, both days counted, midnight Pacific
     (`designed_event_calendar.json`). A chosen date: the 2015 retail run ([news](https://mmos.com/news/shades-eve-begins-in-wildstar)).
     The clocks may change within it: the end is midnight, or 01:00 in a year whose clocks change after 2 November. Starfall, the
@@ -18865,6 +18869,9 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   Rod (51324) and the Minebots (37515 and others) are not broken objects (a quest door and a scan target) and are not
   covered. Where: `Scripts.SettlerRepairs` (`pairs/0`, `repaired_ms/0`); logs `[Repair]`. Status: guess (the
   pairs), designed (the duration and the Settler-only rule).
+  Since 2027-01-01 the Occult Items of Shade's Eve (65342, issue 4506) become the Shade's Eve Shrine (65346) with two
+  Shadelings (65326) 3 m from it (`beside/0`). Basis: in Celestion the capture holds the finished set on the spot of one of the
+  21 Occult Items, and nowhere else. Status: derived.
 - **The Eldan Information Construct of Exo-Lab 71** (2026-12-04). The construct of the Everstar Grove's Exo-Lab 71
   (Creature2 25040, world 990) is named by no mission of the zone, so a scanbot never scanned it. A walkthrough video
   of the zone's Scientist missions shows the scan: the Caretaker reads the lab's progress report in the chat and

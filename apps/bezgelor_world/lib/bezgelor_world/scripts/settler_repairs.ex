@@ -15,7 +15,9 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
   issue, option A, 2026-12-14): the pairs come from the Creature2 descriptions alone ("Broken
   Banner Exile" and "Exile Banner", "Broken Science Bot" and "Repaired Science Bot", "Unbuilt
   Street Lamp DOM" and "Street Lamp - DOM"). A broken object with no single named counterpart (a
-  fence with no matching fence, a shrine with two parts, a dining set) is left out. Only a Settler
+  fence with no matching fence, a shrine with two parts, a dining set) is left out. Shade's Eve's
+  Occult Items are the one pair a capture shows: of the 21 places one holds, on the same spot, a
+  Shade's Eve Shrine with two Shadelings 3 m from it, so those stand with it (`beside/0`). Only a Settler
   repairs; the repaired form keeps the broken one's position and facing. Its entity type follows
   its Creature2 CreationTypeEnum as the captures show it (20 is captured as SimpleCollidable 32,
   as the Exile Banner and the Protostar Generator are; any other as Simple 10). Logs `[Repair]`.
@@ -91,14 +93,25 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
     58_569 => 58_570,
     # Shade's Eve Topiary - Uncut => Shade's Eve Topiary
     65_205 => 65_201,
+    # Occult Items => Shade's Eve Shrine
+    65_342 => 65_346,
     # Unbuilt Sleeping Pod => Sleeping Pod
     67_626 => 67_625
   }
 
   @broken Map.keys(@pairs)
 
+  # What stands beside a built object: {creature, where from the object, yaw}, as captured in
+  # Celestion. Every Occult Items faces the same way, so the places need no turning.
+  @beside %{
+    65_346 => [{65_326, {-2.99, 0.0, 0.05}, -1.553}, {65_326, {-0.05, 0.0, -2.99}, -3.124}]
+  }
+
   @doc "Each broken or unbuilt Creature2 id and the repaired form that replaces it."
   def pairs, do: @pairs
+
+  @doc "What comes and goes with a repaired form: `%{creature_id => [{creature_id, offset, yaw}]}`."
+  def beside, do: @beside
 
   @doc "How long a repaired object stands before the broken one comes back (ms)."
   def repaired_ms, do: @repaired_ms
@@ -124,12 +137,18 @@ defmodule BezgelorWorld.Scripts.SettlerRepairs do
       "[Repair] #{player.name} repairs #{unit.guid} (#{id}) into #{repaired} at #{inspect(unit.position)}"
     )
 
-    actions = [
-      {:despawn, unit.guid},
-      {:spawn, repaired, unit.position,
-       %{tag: {:repaired, n}, yaw: yaw, entity_type: entity_type(repaired)}},
-      {:timer, {:back, n}, @repaired_ms, broken}
-    ]
+    {x, y, z} = unit.position
+
+    company =
+      for {creature_id, {dx, dy, dz}, yaw} <- Map.get(@beside, repaired, []),
+          do: {:spawn, creature_id, {x + dx, y + dy, z + dz}, %{tag: {:repaired, n}, yaw: yaw}}
+
+    actions =
+      [
+        {:despawn, unit.guid},
+        {:spawn, repaired, unit.position,
+         %{tag: {:repaired, n}, yaw: yaw, entity_type: entity_type(repaired)}}
+      ] ++ company ++ [{:timer, {:back, n}, @repaired_ms, broken}]
 
     {actions, %{s | next: n + 1}}
   end
