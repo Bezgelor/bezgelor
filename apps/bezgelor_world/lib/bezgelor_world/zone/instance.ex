@@ -18034,6 +18034,8 @@ defmodule BezgelorWorld.Zone.Instance do
         send_modified_property(state, guid, Mounts.mount_speed_property())
         Logger.info("Player #{guid} dismounted #{mount.guid}")
         state = if RunOver.vehicle?(mount.creature_id), do: refresh_gates(state, guid), else: state
+        # The get-on step of a quest vehicle is open again (`PlayerQuests.ride_steps/1`).
+        state = update_quests(state, guid, &PlayerQuests.ride_steps/1)
         return_pilot(state, guid, mount, opts)
 
       _ ->

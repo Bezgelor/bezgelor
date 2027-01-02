@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestHelpers
 
@@ -160,19 +161,75 @@ defmodule BezgelorWorld.Quest.StormTheGatesRoostTest do
     assert eventually(fn -> progress(id) == [0, 0, 0] end, 3_000)
   end
 
-  test "a pilot who left the bike can take it again at Skywatch", %{id: id} do
-    quest(id, [0, 0, 0])
+  # The bike's step is open again for a player who is off it, so the client offers the bike (see above); the
+  # Murgh and the huts done so far stay done (#2418).
+  test "a pilot who left the bike can take it again at Skywatch, time after time", %{id: id} do
+    quest(id, [0, 7, 2])
     zone = galeras()
 
     {guid, bike} = mount_at_skywatch(zone, id)
+    assert progress(id) == [1, 7, 2]
 
-    Instance.dismount(zone, guid)
-    assert TestHelpers.wait_until(fn -> mount_of(zone, guid) == nil end, 3_000)
+    for take <- 1..2 do
+      collect_packets(200)
+      Instance.dismount(zone, guid)
+      assert TestHelpers.wait_until(fn -> mount_of(zone, guid) == nil end, 3_000)
+      assert eventually(fn -> progress(id) == [0, 7, 2] end, 3_000), "take #{take}"
 
-    # The bike still stands for the pilot, and takes them aboard again.
-    refute hidden?(zone, guid, bike)
-    Process.sleep(500)
-    Instance.activate_unit(zone, guid, bike, :cast, 3)
-    assert TestHelpers.wait_until(fn -> mount_of(zone, guid) != nil end, 6_000)
+      data = await_packet(:server_quest_objective_update)
+      {:ok, @quest, r} = PacketReader.read_bits(PacketReader.new(data), 15)
+      {:ok, 0, r} = PacketReader.read_uint32(r)
+      assert {:ok, 0, _} = PacketReader.read_uint32(r)
+
+      # The bike still stands for the pilot, and takes them aboard again.
+      refute hidden?(zone, guid, bike)
+      Instance.activate_unit(zone, guid, bike, :cast, take + 2)
+      assert TestHelpers.wait_until(fn -> mount_of(zone, guid) != nil end, 6_000)
+      assert eventually(fn -> progress(id) == [1, 7, 2] end, 3_000), "take #{take}"
+    end
+
+    # On the bike a change of area leaves the step alone.
+    Instance.zone_entered(zone, guid, 980)
+    _ = Instance.info(zone)
+    assert progress(id) == [1, 7, 2]
+  end
+
+  # A player who logged out on the bike comes back without it, as those whose bike was gone before did.
+  test "a player who comes into the zone without the bike has its step open again", %{id: id} do
+    quest(id, [1, 7, 2])
+    zone = start_zone()
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @skywatch,
+        character: [level: 20, faction_id: 167]
+      )
+
+    Instance.zone_entered(zone, guid, 979)
+    assert eventually(fn -> progress(id) == [0, 7, 2] end, 3_000)
+  end
+
+  test "a quest that is ready to hand in stays so for a player off the bike", %{id: id} do
+    MemoryStore.save_quest(id, %{
+      id: @quest,
+      state: 2,
+      flags: 2,
+      objectives: [1, 12, 4],
+      reset: nil
+    })
+
+    zone = start_zone()
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @skywatch,
+        character: [level: 20, faction_id: 167]
+      )
+
+    Instance.zone_entered(zone, guid, 979)
+    _ = Instance.info(zone)
+    assert progress(id) == [1, 12, 4]
   end
 end

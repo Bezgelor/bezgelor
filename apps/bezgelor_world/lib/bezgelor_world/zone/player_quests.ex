@@ -1835,7 +1835,8 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       run(info, :enter_zone, zone_id, QuestLog.objective_update_matching(log(info), match?, 1))
 
     {info, supplied} = resupply(info)
-    out = out ++ supplied
+    {info, rides} = ride_steps(info)
+    out = out ++ supplied ++ rides
     held_awards(info)
     owed_reputations(info)
 
@@ -3764,6 +3765,48 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       info_q.objectives
       |> Enum.with_index()
       |> Enum.any?(fn {o, index} -> Enum.at(quest.objectives, index, 0) < Info.max_progress(o) end)
+  end
+
+  @doc """
+  The player is not on the vehicle of a quest's get-on step (it got off, or came into a zone without it): the
+  step is open again while the quest is unfinished, the other steps keep their progress.
+
+  Only where the client ties the unit that gives the vehicle to that step (Creature2 questAnimStateId and
+  questAnimObjectiveIndex): it offers such a unit only while the step is open (WildStar64 0x46c4d0,
+  0x5a8b30), so once the step is done nothing the server shows would let the player take the vehicle again. That is
+  the Mark IX Rocket Bike of "Storm the Gates" (4670, #2418) alone. Designed
+  (docs/design/designed-values.md, "Getting off a quest vehicle opens its get-on step").
+  """
+  @spec ride_steps(map()) :: {map(), outbound()}
+  def ride_steps(info) do
+    riding = get_in(info, [:mount, :spell4_id])
+
+    steps =
+      for {quest, info_q} <- accepted_quests(log(info)),
+          {o, index} <- Enum.with_index(info_q.objectives),
+          Enum.at(quest.objectives, index, 0) >= Info.max_progress(o),
+          ride_step?(o, quest.id, index, riding),
+          do: {quest.id, index}
+
+    Enum.reduce(steps, {info, []}, fn {quest_id, index}, {info, out} ->
+      result = QuestLog.objective_reset(log(info), quest_id, index)
+      {info, more} = run(info, :ride_step, quest_id, result)
+      {info, out ++ more}
+    end)
+  end
+
+  # Objective `o` (step `index` of the quest) is done by using a unit that gives a vehicle, the client offers that
+  # unit for this step alone, and the player does not ride what it gives (`riding`: the mount's spell).
+  defp ride_step?(%{data: creature_id} = o, quest_id, index, riding) do
+    with true <- is_integer(creature_id) and creature_id > 0,
+         {:ok, %{questAnimStateId: ^quest_id, questAnimObjectiveIndex: ^index} = creature} <-
+           BezgelorData.Store.get_creature_full(creature_id),
+         true <- ObjectiveRules.matches?(o, {:activate, creature_id}, MapSet.new()) do
+      vehicle_unit?(creature_id) and
+        riding not in Enum.map(0..3, &Map.get(creature, :"spell4IdActivate0#{&1}"))
+    else
+      _ -> false
+    end
   end
 
   defp vehicle_unit?(creature_id) do
