@@ -7731,6 +7731,25 @@ first; everything after them is ours and gives way to any recording of the event
   3012, 3752 and 3834 (untitled rows) have the same shape. A quest for both sides
   is left alone. Where: `quest/foes.ex`, `zone/quest_foes.ex`. Status: designed (client check: Pyrius's name
   turns red after the confrontation and he attacks).
+- **Fade from Black's augmented creatures are held in their cells until their monitor is used** (6880, 2026-12-22,
+  GitHub #1183). The eight captured creatures of the Recombination Complex (32981 to 32984, Friendly To All 219) can
+  be neither hurt nor targeted while they are held. A Holding Cell Monitor (32827) used for "Activate a chamber to
+  release pressure" (12603), or again after it while the quest is unfinished, releases the creature nearest to it
+  within **12 m**: Faction2 218 "Hates Player", and it attacks the player who used the monitor. It is held again when
+  it is back in its cell after a fight it did not finish, and in its next life; the monitor looks every **5 s** whether the
+  creature it released stands idle and free, for a fight that ended before the zone saw it begin. The monitor is not taken
+  from the player's view as a used unit while the kill is open.
+  A failed tapping window (Spell4 36543) casts 66470 "Interact Fail Fluff" on the player, or 66471 "Interact Fail
+  Fluff 2" while 66470 lasts; the client then casts 66469, which needs no window. Basis: the quest's texts ("Activate
+  a chamber", "Kill the Augmented creature"), the monitor's four activate spells and their prerequisites (28127 needs
+  66471, 28126 needs 66470, 12164 the inspections done), its interaction gate 11964 (offered during steps 2 to 4)
+  and the captured places: each monitor 7 to 9 m from one cell, 14 m or more from the next. The general rule for a
+  creature freed from an object (`Faction.kill_target?/1`) leaves these out because quest 6884 and challenge 507 name
+  them as well; both also count the free creatures of the complex: of the 21 captured spawns of their TargetGroup 3796,
+  8 stand in cells and 13 are free (and one more is placed by us). Quest 6884 needs 6; the third tier of challenge 507
+  needs 12, so it takes nearly every free one, or those that come back. Not known: retail's faction, and what the cell
+  itself shows as it opens. Where: `scripts/fade_from_black.ex`. Status: designed; client check: the creature's name
+  turns red after the window and it attacks, the others stay in their cells.
 - **A quest foe waits for an earlier scan of the same creature** (2026-12-16, report 2677). A kill objective does
   not turn a creature while an earlier objective of the same quest (a lower index, not optional, not done) asks
   the player to activate, use or scan that creature: one of the activation types of `ObjectiveRules.matches?/3`
