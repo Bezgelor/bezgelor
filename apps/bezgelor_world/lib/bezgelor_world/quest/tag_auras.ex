@@ -36,6 +36,10 @@ defmodule BezgelorWorld.Quest.TagAuras do
   The Poisoned Farmers of 4745 (17419, 17420) have the shape too and are left out (`@not_handed_over`): their tag, "Leading
   Poisoned Farmer" 26812, should go as the farmer arrives, and nothing here takes it off, so the next farmer would
   not be offered while the player has it.
+
+  A challenge's units have the second rule's shape too (`for_challenge/2`): offered only while the challenge runs and the
+  player is not under S. Those are the dead soldiers of "Disarming Fingers" (39905 of 689, 58405 of 1088), each of whom
+  leaves a "Limb in Hand" (41755, 30 s); the challenge's own ability, Limb Toss (41747), takes it off again (#4326).
   """
 
   alias BezgelorData.Store
@@ -51,8 +55,10 @@ defmodule BezgelorWorld.Quest.TagAuras do
   @max_depth 4
   # "Generic Quest Spell - Instant Activate": one Activate effect and nothing else.
   @generic_activate 1817
-  # Tags of the second rule that nothing here takes off when their use is over (see the module doc).
-  @not_handed_over [26_812]
+  # Tags of the second rule that nothing here takes off when their use is over (see the module doc), and the blow of a
+  # garbage pile, which only a failed search of it deals (`BezgelorWorld.Scripts.Housing.DumpDiving`).
+  @not_handed_over [26_812, 42_759]
+  @challenge_active 69
 
   @doc """
   The spells activating `creature_id` puts the player under, given the player's quest log before the use: those
@@ -66,6 +72,27 @@ defmodule BezgelorWorld.Quest.TagAuras do
         uniq: true,
         do: spell
   end
+
+  @doc """
+  The spells activating `creature_id` puts a player under whose challenges `running` (ids) run: the second rule, for a
+  challenge in place of a quest (see the module doc).
+  """
+  @spec for_challenge(non_neg_integer(), Enumerable.t()) :: [non_neg_integer()]
+  def for_challenge(creature_id, running) do
+    with {:ok, %{spell4IdActivate00: @generic_activate} = c} <- Store.get_creature_full(creature_id),
+         conditions = conditions(Map.get(c, :prerequisiteIdAnimState, 0), @max_depth),
+         true <- Enum.any?(conditions, &runs?(&1, running)) do
+      for {@under_spell, @not_equal, _object, spell} <- conditions,
+          spell > 0 and spell not in @not_handed_over,
+          uniq: true,
+          do: spell
+    else
+      _ -> []
+    end
+  end
+
+  defp runs?({@challenge_active, @equal, challenge, _value}, running), do: challenge in running
+  defp runs?(_condition, _running), do: false
 
   @doc "Every giver of the two rules, as creature id => [{quest id, spell}], built once from the client tables."
   @spec givers() :: %{non_neg_integer() => [{non_neg_integer(), non_neg_integer()}]}

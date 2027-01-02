@@ -4509,6 +4509,11 @@ Within each area the most gameplay-relevant entries come first.
   tool (41663), whose mission counts the kills of the units it would turn. Creatures do not start fights with each other on this server,
   so the turned turret does not fire at the Crimson Legion. Where: `Zone.CreatureFactions`. Status: derived
   (Spell4Effects effectType 9); leaving the fight at once is designed.
+- **A challenge's unit that is offered only while the player is not under spell S gives S** (2026-12-31, GitHub #4326).
+  The dead soldiers of "Disarming Fingers" (39905 of 689, 58405 of 1088) have only the generic activate spell 1817 and ask
+  for the running challenge and no "Limb in Hand" (41755, 30 s): using one gives it, and the challenge's Limb Toss (41747)
+  takes it off (its SpellForceRemove row). The server does not ask for a limb at the throw: no client table we read says
+  so. Where: `Quest.TagAuras.for_challenge/2`. Status: derived (client tables).
 - **A challenge that fails with no tier reached has no cooldown** (2026-12-10,
   player report 1078, Licking Lolli-Lopps, Celestion). Every failure (time out, leaving the area
   before bronze) set the 30-minute cooldown, so the failed-challenge panel's Retry button was refused
