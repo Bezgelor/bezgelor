@@ -261,6 +261,14 @@ defmodule BezgelorPortalWeb.CommunityDocs.Pages do
         "Every in-game admin (GM) command, by area, with who may use them and how to give an account the rights."
     },
     %{
+      slug: "writing-bots",
+      file: "writing-bots.md",
+      group: :hosting,
+      nav: "Writing bots",
+      summary:
+        "How to write a program that plays a character: where bots are welcome, the two ways to connect one (Bot Link and the Python bot kit), and a first bot on your own server."
+    },
+    %{
       slug: "linux-client",
       file: "linux-client.md",
       group: :hosting,

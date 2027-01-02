@@ -37,7 +37,8 @@ defmodule BezgelorPortalWeb.SelfHostingDocsTest do
 
     assert links == [
              {"Running a server", "/community/docs/self-hosting"},
-             {"Admin commands", "/community/docs/self-hosting-admin-commands"}
+             {"Admin commands", "/community/docs/self-hosting-admin-commands"},
+             {"Writing bots", "/community/docs/writing-bots"}
            ]
   end
 

@@ -60,6 +60,7 @@ have not opened issues or pull requests anywhere ourselves.
   isolated branch, independent review and layered testing to a published result.
 - [self-hosting/](self-hosting/README.md): running a Bezgelor server of your own, and the
   [admin commands](self-hosting/admin-commands.md) its administrators can type in the game.
+- [writing-bots.md](writing-bots.md): writing a program that plays a character on your own server.
 
 ## Run the client on your platform
 
