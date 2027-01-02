@@ -790,11 +790,7 @@ defmodule BezgelorWorld.Crafting do
 
     result = Map.get(order, :result, :pass)
 
-    # Crafts count for the tradeskill achievements (types 35, 76, 40): "crafting 2 sets of ..." is two
-    # crafts, however many items one craft makes (a schematic makes 5 Spirovine Extracts). A failed
-    # craft's scrap does not count.
     if output_item != 0 and result == :pass do
-      BezgelorWorld.Progress.publish(cid, {:craft, output_item, order.count})
       # Tradeskill quests (CraftSchematic, ObtainSchematic, CollectItem objectives)
       BezgelorWorld.Tradeskills.QuestHooks.crafted(Map.get(ctx, :session, %{}), order.base.id, order.schematic.id, order.count)
     end
@@ -806,6 +802,16 @@ defmodule BezgelorWorld.Crafting do
     xp_mult = Modifiers.xp_multiplier(mods, ts, Data.item_type(order.base.item2IdOutput), result)
     base_xp = Rules.craft_xp(order.base, result) * order.count
     {xp, xp_packets} = Tradeskills.award_xp(cid, ts, Modifiers.scale_xp(base_xp, xp_mult), if(result == :fail, do: :fail, else: :craft))
+
+    # Crafts count for the tradeskill achievements (types 35, 76, 40): "crafting 2 sets of ..." is two
+    # crafts, however many items one craft makes (a schematic makes 5 Spirovine Extracts). A failed
+    # craft's scrap does not count. After the XP: an achievement may give a talent point, and the
+    # message about that point holds the XP as it is stored. The tracker tells the XP last, so the
+    # last message of two crafts in quick succession is right too.
+    if output_item != 0 and result == :pass,
+      do: BezgelorWorld.Progress.publish(cid, {:craft, output_item, order.count})
+
+    if xp > 0, do: BezgelorWorld.Progress.publish(cid, {:tradeskill_changed, ts})
 
     event_fields = %{
       character_id: cid,

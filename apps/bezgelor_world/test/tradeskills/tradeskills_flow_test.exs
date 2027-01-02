@@ -122,6 +122,42 @@ defmodule BezgelorWorld.Tradeskills.FlowTest do
       assert_receive {:progress, {:craft, 14_978, 2}}
     end
 
+    test "an achievement hears of a craft when its XP is stored, and the XP is told after it", %{
+      character: c,
+      cid: cid
+    } do
+      {:ok, _} = Registry.register(BezgelorWorld.Progress.Registry, cid, nil)
+      {satchel, _, 0} = SupplySatchel.add(%{}, 14_781, 10)
+      Db.put_satchel(cid, satchel)
+      give(cid, 14_426, 20)
+      id = "craft-xp-#{System.unique_integer([:positive])}"
+      # (the handler runs here, as the craft does)
+      :telemetry.attach(
+        id,
+        [:bezgelor, :tradeskill, :xp],
+        fn _, _, _, test -> send(test, :xp_stored) end,
+        self()
+      )
+
+      on_exit(fn -> :telemetry.detach(id) end)
+
+      assert {:ok, _} =
+               Crafting.auto_craft(ctx(c), %{schematic_id: 2958, station_unit_id: 1, count: 1})
+
+      {:messages, messages} = Process.info(self(), :messages)
+
+      assert [
+               :xp_stored,
+               {:progress, {:craft, 14_978, 1}},
+               {:progress, {:tradeskill_changed, @technologist}}
+             ] =
+               Enum.filter(
+                 messages,
+                 &(&1 == :xp_stored or match?({:progress, {:craft, _, _}}, &1) or
+                     match?({:progress, {:tradeskill_changed, _}}, &1))
+               )
+    end
+
     test "missing materials change nothing", %{character: c, cid: cid} do
       give(cid, 14_426, 5)
       Db.put_satchel(cid, %{11 => 1})

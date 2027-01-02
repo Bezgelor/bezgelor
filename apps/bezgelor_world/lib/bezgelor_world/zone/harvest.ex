@@ -199,7 +199,7 @@ defmodule BezgelorWorld.Zone.Harvest do
 
     {ts, tier} = if info, do: {info.tradeskill_id, info.tier}, else: {nil, nil}
     {xp, packets} = if ts, do: Tradeskills.award_xp(cid, ts, Rules.harvest_xp(ts, tier), :harvest), else: {0, []}
-    Enum.each(packets, &send_packet(conn, &1))
+    Tradeskills.tell_xp(cid, ts, packets, &send_packet(conn, &1))
 
     Events.emit(:harvest_gathered, %{
       character_id: cid,
