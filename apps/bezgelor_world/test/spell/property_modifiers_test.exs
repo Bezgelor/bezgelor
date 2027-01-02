@@ -42,8 +42,19 @@ defmodule BezgelorWorld.Spell.PropertyModifiersTest do
     test "the Cloudblazing buff stacks its two speeds and its jump height, not its gravity" do
       # Spell4 70728 is "x5 Stackable Jump Buff"; its jump row is x1.05, the x1 buff's (47899) x2.0.
       # "Increases run speed by 20% and mount speed by 10% (stacks up to 5 times). Also increases jump height."
+      effects =
+        if BezgelorData.DataDir.available?() do
+          BezgelorData.Store.get_spell4_effects(70_728)
+        else
+          # Exercise the same stack rules without the client tables. A missing
+          # effect in a real extraction must still fail the assertions below.
+          for {property, scale} <- [{100, 1.2}, {191, 1.1}, {129, 1.05}, {130, 0.7}] do
+            %{id: 0, effectType: 11, dataBits00: property, dataBits02: bits(scale)}
+          end
+        end
+
       auras = fn stacks ->
-        for effect <- BezgelorData.Store.get_spell4_effects(70_728), effect.effectType == 11 do
+        for effect <- effects, effect.effectType == 11 do
           %{
             modifier: PropertyModifiers.from_effect(effect),
             effect_id: effect.id,

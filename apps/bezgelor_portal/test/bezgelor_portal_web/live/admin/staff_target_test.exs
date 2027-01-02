@@ -201,12 +201,23 @@ defmodule BezgelorPortalWeb.Admin.StaffTargetTest do
     test "leaves its currencies and account items alone" do
       {moderator, _} = staff("Moderator")
       {:ok, view, _} = live(sign_in(staff("Senior GM")), ~p"/admin/users/#{moderator.id}")
+      assert has_element?(view, "#account-holds-more")
+      refute has_element?(view, "#currency-table th", "Change")
       refute has_element?(view, "#account-layer form[phx-submit=currency]")
+      refute has_element?(view, "#account-layer #entitlement-form")
+      refute has_element?(view, "#account-layer #item-form")
 
-      # The Senior GM has the key: a player's page has the form.
+      # The Change heading and both grant forms use the same permissions even
+      # when there are no client currency definitions to populate the table.
       {:ok, view, _} = live(sign_in(staff("Senior GM")), ~p"/admin/users/#{player().id}")
-      assert has_element?(view, "#account-layer form[phx-submit=currency]")
       refute has_element?(view, "#account-holds-more")
+      assert has_element?(view, "#currency-table th", "Change")
+      assert has_element?(view, "#account-layer #entitlement-form")
+      assert has_element?(view, "#account-layer #item-form")
+
+      if BezgelorData.DataDir.available?() do
+        assert has_element?(view, "#account-layer form[phx-submit=currency]")
+      end
     end
 
     test "a role given while the page is open counts at the next press" do
