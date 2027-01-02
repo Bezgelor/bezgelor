@@ -559,8 +559,9 @@ defmodule BezgelorWorld.Path.MissionRulesTest do
         for {i, node} <- Explorer.nodes(row(mission)), Explorer.on_arrival?(node), do: i
       end
 
-      # Everstar Grove, a vista on open ground of the Northern Wilds, the sixteen places of an area of Galeras.
-      for mission <- [1528, 158, 846], do: assert(on_arrival.(mission) == [])
+      # Everstar Grove, a vista on open ground of the Northern Wilds, the sixteen places of an area of Galeras, and
+      # "Cutting Through the Fog" of Levian Bay.
+      for mission <- [1528, 158, 846, 1264], do: assert(on_arrival.(mission) == [])
 
       # The two vistas of the Northern Wilds behind rocks that players fall through.
       for mission <- [35, 36], do: assert(on_arrival.(mission) == [0])
