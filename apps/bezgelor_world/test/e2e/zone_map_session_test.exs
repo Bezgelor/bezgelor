@@ -10,11 +10,14 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
   server sees the drop only when the socket closes, or after the idle timeout.
   The new session must still get the map at login and keep revealing it, and
   the old connection's late logout must not end the new session's tracking.
+
+  An Explorer's cartography mission is the zone map: each reveal also sends a
+  ServerPathMissionUpdate, or the path tracker on the screen keeps its percent.
   """
   use ExUnit.Case, async: false
 
   alias BezgelorDb.{Accounts, Characters, Lore, Realms, Repo}
-  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.TestClient
 
@@ -29,6 +32,8 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
   @pod {4110.7099609375, -660.8599853515625, -5145.47998046875}
   # 120 units south of the pod, in hex group 46 (the pod is in group 45 only).
   @south {4110.7099609375, -660.8599853515625, -5265.48}
+  # "CARTOGRAPHY: Northern Wilds Survey", the Explorer mission that is this map.
+  @survey 1254
 
   setup_all do
     {:ok, _} =
@@ -164,6 +169,41 @@ defmodule BezgelorWorld.E2E.ZoneMapSessionTest do
     assert more != bits and revealed?(more)
     assert 46 in Lore.list_hex_groups(ctx.character.id)[@map_zone]
     TestClient.close(new)
+  end
+
+  test "an Explorer's cartography moves on with each reveal, after the map itself", ctx do
+    {:ok, explorer} = ctx.character |> Ecto.Changeset.change(active_path: 3) |> Repo.update()
+    client = ctx |> log_in() |> enter_world(explorer)
+    {client, _login} = TestClient.collect(client, 1_500)
+
+    client = TestClient.clear(client)
+    client = TestClient.send_packet(client, :client_entity_command, Wire.move(1_000, @pod))
+    {client, at_pod} = TestClient.collect(client, 2_000)
+    first = survey_count(at_pod)
+    assert first > 0
+
+    client = client |> TestClient.clear() |> walk(@pod, @south, 1_000)
+    {client, further} = TestClient.collect(client, 2_000)
+    # The client drops an update with the numbers it has.
+    assert survey_count(further) > first
+    TestClient.close(client)
+  end
+
+  # The count of the survey's last update, which came after the last map.
+  defp survey_count(packets) do
+    newest_first = Enum.reverse(packets)
+    after_map = Enum.take_while(newest_first, fn {op, _} -> op != :server_zone_map end)
+    assert length(after_map) < length(packets), "no map was sent"
+
+    counts =
+      for {:server_path_mission_update, data} <- after_map,
+          {:ok, @survey, r} <- [PacketReader.read_bits(PacketReader.new(data), 15)],
+          {:ok, 0, r} <- [PacketReader.read_bits(r, 1)],
+          {:ok, count, _} <- [PacketReader.read_bits(r, 32)],
+          do: count
+
+    assert counts != [], "no update of mission #{@survey} after the map"
+    hd(counts)
   end
 
   # Ten-unit steps, one a second, from `from` to `to`.

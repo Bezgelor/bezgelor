@@ -662,6 +662,25 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
+  Tell the client that an open mission it counts by itself (cartography: the revealed share of its
+  map) has moved on. Its path tracker draws such a mission again only at a ServerPathMissionUpdate,
+  and the client drops one that has the numbers it holds already (`0x14079d700`): `count` goes out
+  as the mission's objective number, which the client does not read for this type
+  (`GetNumCompleted` `0x14056d0d0`). It is not saved.
+  """
+  @spec show_count(map(), non_neg_integer(), non_neg_integer()) :: {map(), outbound()}
+  def show_count(info, mission_id, count) do
+    case progress(info, mission_id) do
+      %{completed: false} = progress ->
+        shown = wire(%{progress | objective_flags: count})
+        {info, [player(struct(ServerPathMissionUpdate, shown))]}
+
+      _ ->
+        {info, []}
+    end
+  end
+
+  @doc """
   A Soldier mission's beacon was used (Assassinate, Demolition, Rescue, SWAT):
   the mission goes from Unlocked to Started (saved, ServerPathMissionUpdate)
   and a SWAT mission's tool spell goes on the path tracker. Using the beacon
