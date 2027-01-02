@@ -18675,6 +18675,17 @@ messages; everything below is ours.
 - `The tokens and the path are saved in one transaction, or neither is; a failure is answered with
   InsufficientFunds` — the client has no text for another failure — `Zone.PlayerPaths` — designed
 
+### The Hidden Path of Ghostpyre Plains (2026-12-31)
+
+- **The Hidden Path of Ghostpyre Plains** (`Scripts.GhostpyreHiddenPath`, issues 4062 and 4064). An Explorer who uses
+  the switch (Creature2 12982) in the Northern Wastes gets twelve slabs (34309) up to the Central Signal Flare (34166) of
+  "OPERATIONS: Maintaining Communications" (7104, 7105). Reference: the slab, a Platform unit the client names "Hidden
+  Path - Northern Wilds PC - Explorer Object", and the places of switch and flare. Guesses: the places of the slabs,
+  computed from the collision meshes of the slab and the map's props so that each step is 2.2 m up and has 3 m of air
+  over it (2.2 m as for the Explorer Hidden Paths below); that they stand for 60 s, one of the two times the client's
+  explorer platforms name (49966 "30 sec", 49967 "60 sec"); that only the player who used the switch sees them; and that
+  a use while they stand starts the time again. Status: guess.
+
 ### Explorer Hidden Paths (2026-12-05)
 
 - **The Northern Wilds' Hidden Paths** (`Scripts.ExplorerHiddenPaths`): an
