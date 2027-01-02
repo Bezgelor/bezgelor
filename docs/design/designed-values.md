@@ -33540,6 +33540,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `speed_pads.json`, `Zone.SpeedPads`, `Zone.SceneProps.mark/2`. Status: reference (what a touch does), derived (the
   spell), guess (the trigger, the respawn time below the two minutes), designed (the 2 s
   before the remains leave).
+- **The Pure Loftite Crystals on an Explorer's way up give the same jump** (Creature2 36772, 24 captured spawns round
+  Shardspire Canyon and Highbed Creek). Basis: the name, the display group and the scale are those of 35884, the
+  internal name says "Malgrave T2 - paths", and the crystals hang in lines up to the rocks of the VISTA missions 2057 and
+  2070. No table names a spell for them; 39926 is the only Loftite jump of that tract. Touch, trigger, break and return
+  are those of 35884; no quest counts them and no call rings. Any player gets the jump, not an Explorer alone, as no
+  condition on the unit asks for the path. Where: `speed_pads.json`. Status: guess (the spell), designed (for everyone).
 - **A server-started call can wait for a touch** (`call_id` of a `speed_pads.json` record): call 3633, which offers A
   Purer Form, rings when the player touches a Pure Loftite Crystal, and no longer on entering the canyon. Basis: in the
   second recording above it rings 0.2 s after the first touch, 11 minutes into the canyon. The 10 s between two calls

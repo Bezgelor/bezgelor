@@ -307,6 +307,22 @@
       }
     },
     {
+      "creature_id": 36772,
+      "spell4_id": 39926,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "provenance": "guess",
+      "basis": "Creature2 36772 \"Pure Loftite Crystal - Malgrave T2 - paths - LM\" has the name, the display group (25769) and the scale of the Pure Loftite Crystals 35884 of the same tract, and hangs in lines up to the rocks of two Explorer missions (2057, 2070). No table names its spell: it gives the one of 35884, the only Loftite jump of that tract.",
+      "trigger": {
+        "radius": 2.6,
+        "center_height": 3.4,
+        "provenance": "guess",
+        "basis": "As 35884: the same model at the same scale."
+      }
+    },
+    {
       "creature_id": 30974,
       "spell4_id": 35740,
       "kind": "firefly",

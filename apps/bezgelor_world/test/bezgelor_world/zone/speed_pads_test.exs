@@ -109,10 +109,11 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
         assert {:ok, _} = Store.get(:spells, pad.spell4_id)
         assert pad.basis =~ "derived" == false
 
-        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess,
+        # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess, the
+        # Explorers' Pure Loftite Crystal's too, by its likeness to the tagged one (35884),
         # and so are the waterspouts' (a jump chosen by us, docs/design/designed-values.md).
         assert pad.provenance ==
-                 if(pad.creature_id == 13_120 or pad.kind == "waterspout",
+                 if(pad.creature_id in [13_120, 36_772] or pad.kind == "waterspout",
                    do: "guess",
                    else: "derived"
                  )
