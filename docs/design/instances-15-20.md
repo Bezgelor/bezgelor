@@ -136,8 +136,8 @@ at 17 against the finder's 19) are not touched.
 
 `BezgelorWorld.Loot.Seed` gives every random draw of the loot framework its source: the drops of a kill
 (`{:kill, creature_id}`), each member's need or greed value (`{:roll, creature_id, item_id, member_index}`), the draw that
-breaks a tie (`{:decide, creature_id, item_id}`) and the gear of a public event's or a challenge's reward
-(`{:event_reward, event_id, class_id}`, `{:challenge_reward, challenge_id, class_id}`). Without a seed the source is
+breaks a tie (`{:decide, creature_id, item_id}`) and the gear of a public event's reward
+(`{:event_reward, event_id, class_id}`). Without a seed the source is
 `&:rand.uniform/0`, exactly as before. A seed can be set only in a `MIX_ENV=test` build (as `BezgelorCore.TimeScale`): in
 any other build `Seed.seed/0` is nil and the application environment is not read. A seeded source is a generator of its
 own, so the zone's own random draws are left alone. Unit test: `test/loot/seed_test.exs`. The test helper is

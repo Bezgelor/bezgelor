@@ -214,12 +214,12 @@ defmodule BezgelorWorld.Loot.ItemLevelCapsTest do
     assert {:ok, %{item_level_cap: 60, boss: [], boss_list?: true}} = Inspect.creature_table(54_927, 50, 3)
   end
 
-  test "events and challenges pay an ordinary creature's item levels, but for raids and Prime levels" do
+  test "events pay an ordinary creature's item levels, but for raids and Prime levels" do
     levels = fn place ->
       rand = seeded(9)
 
-      for kind <- [:event, :challenge], class <- @classes, _ <- 1..80,
-          {:item, id, 1} <- Rewards.loot(kind, 3, 50, class, rand, place),
+      for class <- @classes, _ <- 1..80,
+          {:item, id, 1} <- Rewards.loot(:event, 3, 50, class, rand, place),
           do: Loot.gear_item(id).pl
     end
 

@@ -184,6 +184,7 @@ defmodule BezgelorWorld.Challenge do
     do: %{duration_ms: @duration_ms, cooldown_ms: @cooldown_ms, area_fail_ms: @area_fail_ms}
 
   @durations_file "designed_challenge_durations.json"
+  @levels_file "designed_challenge_levels.json"
 
   @doc """
   How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
@@ -216,6 +217,32 @@ defmodule BezgelorWorld.Challenge do
           is_integer(id) and is_integer(ms) and ms > 0,
           into: %{},
           do: {id, ms}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The level challenge `id`'s medals are paid by (`PublicEvent.Rewards.medal_amounts/3`), from
+  `apps/bezgelor_data/priv/data/designed_challenge_levels.json`; nil for one that is paid by the player's level.
+  """
+  @spec level(non_neg_integer()) :: pos_integer() | nil
+  def level(id), do: Map.get(levels(), id)
+
+  defp levels do
+    with nil <- :persistent_term.get({__MODULE__, :levels}, nil) do
+      levels = load_levels()
+      :persistent_term.put({__MODULE__, :levels}, levels)
+      levels
+    end
+  end
+
+  defp load_levels do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @levels_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"id" => id, "level" => level} <- rows, is_integer(id) and is_integer(level) and level > 0, into: %{}, do: {id, level}
     else
       _ -> %{}
     end
@@ -353,6 +380,7 @@ defmodule BezgelorWorld.Challenge do
   def warm do
     PlugChallenges.warm()
     durations()
+    levels()
     collect_creatures(0)
     touch_creatures(0)
     starters(0)

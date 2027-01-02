@@ -168,6 +168,12 @@
     "challenges"
    ]
   },
+  "designed_challenge_levels.json": {
+   "area": "Open world and spawns: Challenges",
+   "sections": [
+    "challenges"
+   ]
+  },
   "designed_quest_areas.json": {
    "area": "Quests: Area objectives",
    "sections": [

@@ -786,18 +786,6 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     # The medals this one pays for: a time-tiered challenge has one medal, for all up to it.
     medals = if first?, do: 1..tier, else: tier..tier
 
-    gear =
-      Enum.flat_map(medals, fn medal ->
-        Rewards.loot(
-          :challenge,
-          medal,
-          level,
-          BezgelorWorld.Loot.Roller.looter(character),
-          BezgelorWorld.Loot.Seed.rand({:challenge_reward, id, class}),
-          BezgelorWorld.Loot.Place.of_reward(Map.get(state, :zone_id), get_in(state, [:zone_data, :instance]))
-        )
-      end)
-
     # What the challenge gave in retail: housing decor or a dye collection (Loot.DecorFinds).
     decor =
       DecorFinds.challenge_medal(
@@ -807,7 +795,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         BezgelorWorld.Loot.Seed.rand({:challenge_decor, id, class})
       )
 
-    actions = Rewards.for_medal(info, tier, level) ++ gear ++ decor
+    actions = Rewards.for_medal(info, tier, level) ++ decor
 
     # One `challenge.completed` a run, with its first medal; the later ones are `challenge.medal`.
     if p,

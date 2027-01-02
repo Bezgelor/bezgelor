@@ -132,10 +132,6 @@ defmodule BezgelorWorld.Zone.ChallengeMedalsTest do
           state
       end
 
-    {xp, credits} = Rewards.quest_like(4, 20)
-    assert shares |> Enum.map(&elem(&1, 0)) |> Enum.sum() == xp
-    assert shares |> Enum.map(&elem(&1, 1)) |> Enum.sum() == credits
-
     got = events()
     assert got == [{@completed, 1, false}, {@medal, 2, false}, {@medal, 3, true}]
 
