@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   @empress 35_974
   @dreglord 36_155
   @kurg 45_662
+  @whitevale 51
+  @warmonger 24_282
   # "Buried Shinies" (8778): the mound its step before the kill has players dig up.
   @dirt_mound 45_667
   # QuestObjective type KillCreature.
@@ -163,7 +165,7 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
   describe "the list" do
     test "each entry is one spawn of its world" do
       units = BezgelorData.SingleUnits.all()
-      assert units |> Map.values() |> List.flatten() |> length() == 45
+      assert units |> Map.values() |> List.flatten() |> length() == 46
 
       for {world_id, entries} <- units do
         {:ok, defs, _designed} = Creatures.world_spawn_defs(world_id)
@@ -193,8 +195,8 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
 
       for {id, [%{name: name, world_id: world_id} | _]} <-
             entries() |> Enum.filter(& &1.near) |> Enum.group_by(& &1.creature_id),
-          # (the one without a marker: the next test)
-          id != @kurg do
+          # (the one without a marker and the one on a patrol: the next tests)
+          id not in [@kurg, @warmonger] do
         named =
           for {quest, %{type: @kill_creature, data: ^id, count: 1} = step, _} <- steps,
               do: {quest, step.locations ++ step.direction}
@@ -226,6 +228,17 @@ defmodule BezgelorWorld.Zone.SingleUnitsTest do
 
       closest = Enum.min_by(raw_places(@kurg), &distance(&1, mound))
       assert unit_places(@farside, @kurg) == [closest]
+    end
+
+    # Issue #5050: the captures have the robot that patrols the Blasted Fields (objective 8603 wants one) on its
+    # route, and twice more in a fight beside that route, hurt and without one. Those two stood there in a stack.
+    test "one Dominion Warmonger, the one on patrol" do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(@whitevale)
+      assert length(raw_places(@warmonger)) == 3
+      assert [%{patrol_path_id: 14_721} = unit] = Enum.filter(defs, &(&1.creature_id == @warmonger))
+      refute Map.has_key?(unit, :places)
+      wanted = for {_, %{data: @warmonger, count: count}, _} <- kill_steps(), do: count
+      assert wanted != [] and Enum.all?(wanted, &(&1 == 1))
     end
 
     # A rare moves and is away for minutes: no step may hang on it alone. The quest boss that moves, the Toxic

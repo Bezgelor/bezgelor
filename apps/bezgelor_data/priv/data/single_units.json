@@ -266,6 +266,21 @@
    "basis": "Its Creature2 row is tagged [Rare]. The archive keeps places without a time, so it can't say that two were ever there at once; 165 of the 175 units so tagged in the captured zones stand in one place."
   },
   {
+   "world_id": 51,
+   "creature_id": 24282,
+   "name": "Dominion Warmonger",
+   "kind": "quest",
+   "near": [
+    [
+     3596.2,
+     -986.4,
+     294.8
+    ]
+   ],
+   "provenance": "derived",
+   "basis": "Destroy the Warmonger patrolling the Blasted Fields (objective 8603) wants one, and one spline of the client is its route (14721). The captures have it three times: at full health on that route, and twice beside the route's point 14, without a route and with 61 and 95 percent of its health. Those two are the same robot, seen in a fight on its way. It keeps its rank's time."
+  },
+  {
    "world_id": 1421,
    "creature_id": 38676,
    "name": "Acolyte Ember-Walker",
