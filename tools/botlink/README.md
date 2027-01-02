@@ -11,6 +11,8 @@ has two programs in plain Python (3.10 or later, nothing to install).
 | `brain.py` | The sample's brain: rest, follow a leader, hunt, answer whispers, take quests from items |
 | `tour.py` | One pass over the whole API, step by step, recording pass, fail or skip |
 | `launcher.py` | Runs either: `tour` (a test) or `play` (bots for a while) |
+| `schema/botlink.v1.json` | A JSON Schema of every message, with an example of each in `schema/examples.jsonl` |
+| `check.py` | Checks a program in any language against the schema: a stand-in server, or a recorded session |
 
 Every part of the sample is commented as a guide for writing your own program, in any language: what each message
 is for, what the server answers, and the habits a program needs (wait for `retry_ms`, stand still when parked, say
@@ -32,6 +34,25 @@ tools/botlink/hunter.py --bots 2 --minutes 30
 
 `--url wss://<the site>/botlink` reaches a server on another machine that lets programs in. On a test server you
 can also reach it through SSH: `ssh -L 4510:127.0.0.1:4510 <server>`.
+
+## Checking your own program
+
+`check.py` needs no game server, no account and no real token. Start it, point your program at it, and read what it
+says:
+
+```sh
+tools/botlink/check.py serve --once                     # then: your program, with ws://127.0.0.1:4511/botlink
+tools/botlink/check.py serve --record session.jsonl     # also keep the session, without the token
+tools/botlink/check.py transcript session.jsonl         # check a session kept earlier, yours or another's
+```
+
+It names each message that does not fit, with the field that is wrong, and the habits the real server does not allow
+or that lose answers: an intent before `retry_ms` has passed, a `ref` used twice, a bot that is gone, pings left
+unanswered. It sends a percept no program knows, and says whether yours went on. The exit status is 1 when there was a
+fault, so it can be a step of your tests. Its world is one creature in a field: it checks how a program talks, not how
+well it plays. The tour below makes mistakes on purpose, to see them refused, so the kit names those.
+
+`python3 -I tools/botlink/test_check.py` tests the kit itself.
 
 ## The tour as a test
 

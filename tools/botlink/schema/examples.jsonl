@@ -1,0 +1,78 @@
+{"from": "program", "message": {"op": "hello", "protocol": "botlink.v1", "token": "blt_example", "client": "mybot/0.1"}}
+{"from": "server", "message": {"op": "welcome", "protocol": "botlink.v1", "session": "s-91c2", "world": "Bezgelor", "limits": {"online": 5, "owned": 20, "intents_per_s": 20, "logins_per_s": 2}}}
+{"from": "program", "message": {"op": "ping", "ref": 1}}
+{"from": "server", "message": {"op": "pong", "ref": 1}}
+{"from": "program", "message": {"op": "create", "ref": 2, "bots": [{"class": "warrior", "faction": "exile"}, {"class": "medic", "faction": "dominion", "race": "chua", "sex": "male", "path": "explorer", "start": "nexus", "level": 50}]}}
+{"from": "server", "message": {"op": "created", "ref": 2, "results": [{"ok": true, "character": "Brenis Ashford", "level": 3, "class": "warrior", "race": "human", "faction": "exile", "path": "soldier"}, {"ok": false, "reason": "level_above_owner", "max": 12}]}}
+{"from": "program", "message": {"op": "list", "ref": "all"}}
+{"from": "server", "message": {"op": "list", "ref": "all", "bots": [{"character": "Brenis Ashford", "level": 3, "online": false, "assigned_level": null, "class": "warrior", "race": "human", "faction": "exile", "path": "soldier"}]}}
+{"from": "program", "message": {"op": "attach", "ref": 3, "bots": [{"character": "Brenis Ashford"}, {"character": "Nobody", "level": 5}]}}
+{"from": "server", "message": {"op": "queued", "ref": 3, "count": 1, "eta_ms": 500, "refused": [{"character": "Nobody", "ok": false, "reason": "no_such_bot"}]}}
+{"from": "server", "message": {"op": "attached", "ref": 3, "bot": "b-7", "character": "Brenis Ashford", "tier": "warm", "self": {"guid": 536872523, "name": "Brenis Ashford", "class": "warrior", "level": 3, "xp": 0, "world": 426, "pos": [4090.0, -780.2, -2399.8], "hp": 1.0, "dead": false}}}
+{"from": "server", "message": {"op": "not_attached", "ref": 3, "character": "Brenis Ashford", "reason": "login_failed"}}
+{"from": "server", "message": {"op": "tier", "bot": "b-7", "tier": "hot"}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 812, "ev": [["world", 426, [4090.0, -780.2, -2399.8]], ["self", 536872523], ["enter", 88213, {"kind": "creature", "name": "Yeti Snowstalker", "level": 4, "pos": [4110.0, -781.0, -2391.0], "hp": 1.0, "stance": "hostile", "id": 8803}], ["enter", 90001, {"kind": "player", "name": "Ann", "level": 7, "pos": null, "hp": null, "stance": "friendly", "bot": false}], ["abilities", {"0": 18309, "1": 18310}]]}}
+{"from": "program", "message": {"op": "state", "bot": "b-7", "ref": 4}}
+{"from": "server", "message": {"op": "state", "bot": "b-7", "ref": 4, "state": {"self": {"guid": 536872523, "name": "Brenis Ashford", "class": "warrior", "level": 3, "xp": 0, "world": 426, "pos": [4090.0, -780.2, -2399.8], "hp": 1.0, "dead": false}, "quests": [{"quest": 3488, "state": "accepted", "objectives": {"0": 2}}], "completed": [3480], "items": [{"item": 19190, "count": 1, "at": [1, 0], "starts_quest": 5593}], "money": {"1": 250}, "abilities": {"0": 18309}, "group": null, "units": [{"kind": "creature", "name": "Yeti Snowstalker", "level": 4, "pos": [4110.0, -781.0, -2391.0], "hp": 1.0, "stance": "hostile", "id": 8803, "guid": 88213}]}}}
+{"from": "program", "message": {"op": "subscribe", "bot": "b-7", "kinds": ["pos", "self", "dead"]}}
+{"from": "program", "message": {"op": "subscribe", "bot": "b-7"}}
+{"from": "program", "message": {"op": "trace", "bot": "b-7", "text": "hunts Yeti Snowstalker, 22 m away"}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 1, "intent": "move_to", "pos": [4110.0, -781.0, -2391.0]}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 1, "ok": true, "state": "moving", "eta_ms": 3100}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 4020, "ev": [["pos", 536872523, [4110.0, -781.0, -2391.0]], ["arrived", 1]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 2, "intent": "move_to", "pos": [4000, -781, -2391], "run": false, "interrupt": true}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 2, "ok": true, "state": "moving", "eta_ms": 18000}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 3, "intent": "stop"}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 3, "ok": true, "state": "sent"}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 4300, "ev": [["stopped", 2, "stop"]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 4, "intent": "face", "yaw": 1.5}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 5, "intent": "face", "target": 88213}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 6, "intent": "target", "target": 88213}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 7, "intent": "target", "target": null}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 8, "intent": "attack", "target": 88213}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 8, "ok": true, "state": "sent"}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 9, "intent": "cast", "slot": 0, "target": 88213}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 9, "ok": true, "cast": 7001}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 10, "intent": "cast", "slot": 1, "release": true}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 10, "ok": false, "reason": "cast_refused", "why": "cooldown", "code": 14}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 5200, "ev": [["target", 88213, 536872523], ["combat", 536872523, true], ["cast_start", 536872523, {"cast": 7001, "spell": 32893, "target": 88213, "telegraphs": [{"id": 1, "pos": [4110.0, -781.0, -2391.0], "yaw": 0.5}]}], ["damage", 88213, {"cast": 7001, "by": 536872523, "amount": 120, "shield": 0, "killed": true}], ["damage", 536872523, {"amount": 4, "by": null, "killed": false}], ["cooldown", 32893, 8000], ["cast_end", 7001], ["hp", 88213, 0.0], ["dead", 88213, true], ["xp", 120], ["level", 536872523, 4], ["heal", 536872523, {"amount": 30, "by": 536872523, "spell": 101}]]}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 5400, "ev": [["loot", 88213, [{"unit": 88214, "type": 0, "item": 19190, "count": 1, "roll": false}]], ["leave", 88213]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 11, "intent": "loot"}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 5600, "ev": [["looted", 536872523, {"type": 0, "item": 19190, "count": 1}], ["item", {"item": 19190, "count": 1, "at": [1, 3], "starts_quest": 5593}]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 12, "intent": "interact", "target": 90010}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 13, "intent": "interact", "target": 90010, "as": "vendor"}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 6000, "ev": [["dialog", 90010], ["vendor", 90010, [{"index": 0, "item": 101}]]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 14, "intent": "buy", "index": 0, "count": 2}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 15, "intent": "sell", "at": [1, 3]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 16, "intent": "equip", "at": [1, 3], "slot": 16}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 16, "ok": false, "reason": "no_such_item"}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 17, "intent": "use_item", "at": [1, 3]}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 17, "ok": false, "reason": "starts_quest", "quest": 5593}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 18, "intent": "accept_quest", "at": [1, 3]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 19, "intent": "accept_quest", "quest": 3488}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 19, "ok": true}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 20, "intent": "turn_in", "quest": 3488, "reward": 0}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 21, "intent": "abandon", "quest": 5593}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 22, "intent": "activate", "target": 90011}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 22, "ok": false, "reason": "throttled", "retry_ms": 50}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 6500, "ev": [["quest", 3488, "achieved"], ["objective", 3488, 0, 3], ["refused", 17]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 23, "intent": "say", "text": "Hello."}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 24, "intent": "say", "text": "Ready.", "channel": "party"}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 25, "intent": "whisper", "to": "Ann", "text": "I am a bot."}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 26, "intent": "emote", "emote": 1}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 26, "ok": false, "reason": "quiet", "retry_ms": 290000}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 7000, "ev": [["chat", "whisper", {"from": "Ann", "unit": 90001, "text": "hi"}], ["invited", "Ann"]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 27, "intent": "accept_invite", "accept": true}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 28, "intent": "invite", "name": "Other Bot [bot]"}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 29, "intent": "leave_group"}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 7500, "ev": [["group", {"leader": 11, "members": [{"character": 11, "name": "Ann", "level": 7, "leader": true}]}], ["ready_check", 11], ["group", null]]}}
+{"from": "server", "message": {"op": "see", "bot": "b-7", "t": 8000, "ev": [["dead", 536872523, true], ["resurrect", {"cost": 100, "wait_ms": 0, "wake_here_ms": 30000}]]}}
+{"from": "program", "message": {"op": "do", "bot": "b-7", "id": 30, "intent": "resurrect"}}
+{"from": "server", "message": {"op": "result", "bot": "b-7", "id": 30, "ok": true, "state": "sent"}}
+{"from": "program", "message": {"op": "detach", "ref": 5, "bots": ["b-7", "b-9"]}}
+{"from": "server", "message": {"op": "detaching", "ref": 5, "bots": ["b-7"], "unknown": ["b-9"]}}
+{"from": "server", "message": {"op": "detached", "bot": "b-7", "reason": "asked"}}
+{"from": "program", "message": {"op": "delete", "ref": 6, "bots": ["Brenis Ashford", "Nobody"]}}
+{"from": "server", "message": {"op": "deleted", "ref": 6, "results": [{"ok": true, "character": "Brenis Ashford"}, {"ok": false, "character": "Nobody", "reason": "no_such_bot"}]}}
+{"from": "server", "message": {"op": "error", "reason": "unknown_op", "ref": 7}}
+{"from": "server", "message": {"op": "error", "reason": "silent"}}

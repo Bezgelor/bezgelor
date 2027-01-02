@@ -1,7 +1,8 @@
 defmodule BezgelorBots.Test.Program do
   @moduledoc """
   A bot program for the tests: a WebSocket client (RFC 6455, text frames only) in the test's own process. It keeps
-  what it was sent, so a test can wait for a message and look back at the others.
+  what it was sent, so a test can wait for a message and look back at the others. A message that does not fit the
+  published schema fails the test (`BezgelorBots.Test.Schema`).
   """
 
   import Bitwise
@@ -131,8 +132,10 @@ defmodule BezgelorBots.Test.Program do
 
   defp frames(program), do: program
 
-  defp frame(1, text, program),
-    do: frames(%{program | inbox: program.inbox ++ [Jason.decode!(text)]})
+  defp frame(1, text, program) do
+    message = text |> Jason.decode!() |> BezgelorBots.Test.Schema.server!()
+    frames(%{program | inbox: program.inbox ++ [message]})
+  end
 
   defp frame(8, <<_code::16, reason::binary>>, program), do: %{program | closed: reason}
   defp frame(8, _, program), do: %{program | closed: ""}
