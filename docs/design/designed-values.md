@@ -11986,6 +11986,17 @@ first; everything after them is ours and gives way to any recording of the event
   test/quest/tool_only_steps_test.exs. Status: designed, client check pending (does the button aim at a unit that is
   fighting the player?).
 
+- **The Demolition Bot is for a Loftite Formation within 10 m, and says so when there is none** (Automated
+  Demolition 4771, objective 6603; 2026-12-22, GitHub #1724). The quest item (12452) casts Spell4 26699, whose only
+  row is a RavelSignal: no range, no telegraph, no tooltip distance, and the formation (Creature2 17581) wears no
+  ring. The nearest thing to a distance is the bot's own blast, Spell4 26701 "Q4771 - Demolish - PBAE"
+  (Spell4AoeTargetConstraints 142: 7 m, 10 targets), so 10 m is the more generous of the two. Ours: the reach of 10 m,
+  and two system chat lines when the cast finds no formation there while the step is open: one to move closer, one when
+  the player's bot has already destroyed the formations in reach. Before, such a use did nothing and said nothing. A
+  formation counts once per player until the quest log's record of it runs out (its respawn time) or the quest is
+  abandoned, as other quest units do; before, once until the zone restarted. Where:
+  `BezgelorWorld.Scripts.AutomatedDemolition`. Status: guess (the reach), designed (the lines).
+
 - **Quest abilities a zone calls for (bez-c57, bez-tk6): a quest-tagged spell
   nothing grants is the ability of the objective whose marker zone its cast
   prerequisite names; a cast is for the nearest of the objective's units within
