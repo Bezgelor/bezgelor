@@ -21872,6 +21872,12 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   store error, for a gift with the one for the recipient. Where: `storefront/limits.ex`, `BezgelorDb.AccountLimits`.
   Status: derived (the maximum, whose it is), designed (that waiting items count, what counts in a pack, the error
   codes).
+- **A store purchase for another character of the same account is bound to that character, and is no gift** (#137). The
+  client's store asks which character it is for and sends the other one's name in the field of a gift's recipient, with
+  friend 0. The items wait in the account inventory, only that character can take them, and the chat line names it. What
+  cannot be a gift (an entitlement, an account currency) can be bought this way. Where: `BezgelorWorld.Storefront`
+  `recipient/3`. Status: reference (what the client sends, `docs/community/lua-api/server-feature-guide.md`, Storefront),
+  designed (the chat line, that it is bound).
 - **Price of the n-th bought bank bag slot: 5 gold x n** (5, 10 ... 40 gold,
   180 gold for all eight), paid in credits. Retail sold the slots through the
   store (`StorefrontLib.BankSlots` / the ExtraBankSlots entitlement); no price

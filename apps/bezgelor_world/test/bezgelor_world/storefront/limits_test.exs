@@ -198,6 +198,28 @@ defmodule BezgelorWorld.Storefront.LimitsTest do
     assert sold?(buy(ctx, @bank_offer, %{quantity: 8}))
   end
 
+  # The store's character picker names the other character as it names the recipient of a gift.
+  test "a bank slot for another character of the account goes by that character", %{
+    ctx: ctx,
+    account: account,
+    character: c
+  } do
+    other = create_character!(account.id, %{name: "Banker#{System.unique_integer([:positive])}"})
+    :ok = Entitlements.set_character(c.id, @bank, 8)
+
+    assert_refused(ctx, @bank_offer, %{gift_name: c.name})
+    assert sold?(buy(ctx, @bank_offer, %{gift_name: other.name}))
+
+    # It is the other character's: the buyer can't take it.
+    [row] = AccountItems.list(ctx.account_id)
+    Items.take(ctx, row.id)
+    assert Entitlements.list_character(c.id) == %{@bank => 8}
+
+    Items.take(ctx(account, other), row.id)
+    assert Entitlements.list_character(other.id) == %{@bank => 1}
+    assert AccountItems.list(ctx.account_id) == []
+  end
+
   test "a gift goes by the recipient's account and costs nothing when it is refused", %{ctx: ctx} do
     other = create_account("limitgift")
     friend = create_character!(other.id, %{name: "Limitee#{System.unique_integer([:positive])}"})
