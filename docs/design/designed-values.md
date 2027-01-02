@@ -7613,6 +7613,16 @@ first; everything after them is ours and gives way to any recording of the event
   radius. They speak against a height of 3 m (Aqua).
   A client reports its place about every 135 ms in a run or a jump, 1.5 m apart, so nobody flies over the place between two
   reports. Where: `designed_quest_areas.json`. Status: guess (the volume is a server table; a measurement would settle it).
+  *What it does to the player:* as the step is done the player casts the core's spell on themselves, once, as a pressed one
+  with its global cooldown: Earth's Defense (41305, Geo and Terra, 10 minutes), Tissue Regeneration (41306, Bio and Vita, 10
+  minutes) or Aggression Release (41308, Hydro and Aqua, 5 minutes). Basis: the descriptions of the three rows name the quests
+  ("q7918 / 7993 - earth analysis node side effects") and no table casts them; on recordings of five of the six quests the icon
+  comes with the step with a clock of 10 or 5 minutes, the action bar goes dark for the global cooldown, and the tooltip over
+  Bio's icon reads "Tissue Regeneration" (the same recording, 31:08).
+  Each spell has four higher tiers, and the recording of Geo-Analysis shows a second cast two seconds after the first with the
+  player still in the core (18:09). It was seen once, and neither what made it nor its tier is known, so it is left out: the
+  first tier, once. A player who comes back with the step done gets nothing, which no recording shows either way.
+  Where: `BezgelorWorld.Scripts.PrimalEnergyCores`. Status: derived (the spell and the moment), guess (once, the first tier).
 - **An ActivateEntity objective whose `data` names no unit is a place, like EnterArea's trigger volume, when it has
   no marker of its own: it is placed at its QuestDirection's first entry and done there** (bez-33ji, 2026-10-23). The
   test (`ObjectiveRules.volume_data?/1`): type 5, no TargetGroup, `data` neither a Creature2 nor a TargetGroup of
