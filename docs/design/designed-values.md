@@ -8383,6 +8383,22 @@ first; everything after them is ours and gives way to any recording of the event
     How retail counted him for a group is not known. Whoever stays within reach is looked at again every half second, so a
     player who takes the quest beside him, or waits where he comes back, frees him without a step.
   Where: `Scripts.CalmingTheStorm`. Status: reference (what the recording and the tables show), guess (the designed values).
+- **The turrets of Heightened Security** (2027-01-01, #4983): what a failed window at a Lightreach Defense Turret (Creature2
+  30470) in Ellevar does ("Heightened Security", 6607, Dominion). Before, it did nothing.
+  - From the patch notes of 2014-07-01 (Strain): "The player can no longer farm the dagun that are spawned when failing the
+    CSI connected to the turrets." So a failed window brought Dagun. No source tells of any at a passed one, and none come then.
+  - From the client's tables: the Dagun, Highland Stalker 52559 "Ellevar - T1E1 Q6607 - D2 cluster" (level 6 to 9, faction 327,
+    hostile to players; in TargetGroup 7541 of the kill step, so each counts as a Dagun of the fields does), and Turret Shock
+    51602 "Ellevar - Q6607 - Turret Shock" (a Knockdown of 3 s, no damage). The captured world has neither. Health, damage,
+    loot and experience are those of the Stalker's own rows.
+  - Designed: three of them (a player's memory in #4983), in a row 12 m in front of the turret and 4 m apart, who attack the
+    player at once; that they come only while the player's kill step is open and none of the player's last ones at this turret
+    lives, which is the reading of "can no longer farm" here; a group for each player; and that they leave at the first look,
+    one every 10 s, at which none of them fights.
+  - Designed: that the turret shocks the Dagun, each once, the nearest first, 2 s after they come and then every 4 s. The name
+    alone does not say whom it shocks: it may have been the player whose window failed.
+  Where: `Scripts.HeightenedSecurity`. Status: reference (that a failed window brings Dagun), derived (which Dagun and which
+  spell), guess (the designed values).
 - **The captives of Leave No Man Behind** (2026-12-26, #3035): what hacking a Fence Control Panel (Creature2 22429) and
   opening Kendra Fellrock's cage (17917) in the Noxbane Prison Camp of Galeras do ("Leave No Man Behind", 4799) is read
   off [a recording of the retail quest](https://www.youtube.com/watch?v=YF28O2IInvY&t=6459) (captured 2016 to 2018, at a
