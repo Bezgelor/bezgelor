@@ -20,6 +20,13 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   33441), 409 (7040: the Augmented Conifers) and 416 (7086, 7092: the Iridescent Crystals 34077, 21 of them in
   the Northern Wastes, world 1658). The units of 406 and 409 have no spawns.
 
+  **A step that counts.** "Scan vats of Dreg Mutagen in Palehusk Camp" (Analysis: Malicious Mutagen 7462 and 7466, GitHub
+  #3167) is an ActivateEntity (5) step that names its units itself: its TargetGroup 4401 is the vat 36080, and info 475 has
+  a raw-scan prerequisite 13941 that asks only for objective 0 of either quest to be active (type 43). So the units of an
+  ActivateEntity step a raw scan asks for are its TargetGroup's. The client data has two such infos: 475, and 411 (Biology:
+  Bred for Aggression 7041, whose units have no spawns). Such a unit has no bit: the quest's record of used units says that
+  it was counted (`recorded?/1`).
+
   The scan itself is `BezgelorWorld.Zone.PathHooks`, the credit `BezgelorWorld.Zone.PlayerQuests.scanned/4`.
 
   **A scan with a bar.** "Scan Eldan Maintenance Construct Bays" (Station Optimization 9396, QuestObjective 18039) is a
@@ -40,8 +47,10 @@ defmodule BezgelorWorld.Quest.ScanSteps do
 
   @type step :: {quest_id :: non_neg_integer(), index :: non_neg_integer()}
 
-  # Prerequisite types: another prerequisite, the unit's own checklist bit; comparison NotEqual.
+  # Prerequisite types: another prerequisite, a quest's objective is active, the unit's own checklist bit; comparison
+  # NotEqual.
   @prerequisite 11
+  @objective_active 43
   @checklist_bit 94
   @not_equal 2
   @max_depth 4
@@ -50,6 +59,8 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   @equal 1
   @accepted 1
   @succeed_csi 12
+  # QuestObjective type ActivateEntity.
+  @activate_entity 5
 
   @unit_fields [
     :prerequisiteIdAnimState,
@@ -71,18 +82,27 @@ defmodule BezgelorWorld.Quest.ScanSteps do
   @spec bar(non_neg_integer()) :: non_neg_integer() | nil
   def bar(creature_id), do: Map.get(index().bars, creature_id)
 
+  @doc """
+  Is `creature_id` a scanned unit without a checklist bit, so that the quest's record of used units says whether it was
+  counted (`QuestLog.unit_recorded?/2`)?
+  """
+  @spec recorded?(non_neg_integer()) :: boolean()
+  def recorded?(creature_id),
+    do: bar(creature_id) != nil or MapSet.member?(index().counted, creature_id)
+
   defp index do
     case :persistent_term.get({__MODULE__, :index}, nil) do
       nil ->
         creatures = Store.list(:creatures_full)
         barred = barred()
+        counted = counted()
 
         index = %{
           units:
-            Map.merge(
-              build(creatures),
-              Map.new(barred, fn {id, {_spell, steps}} -> {id, steps} end)
-            ),
+            build(creatures)
+            |> Map.merge(counted, fn _id, checked, counted -> Enum.uniq(checked ++ counted) end)
+            |> Map.merge(Map.new(barred, fn {id, {_spell, steps}} -> {id, steps} end)),
+          counted: counted |> Map.keys() |> MapSet.new(),
           bars: Map.new(barred, fn {id, {spell, _steps}} -> {id, spell} end)
         }
 
@@ -167,6 +187,22 @@ defmodule BezgelorWorld.Quest.ScanSteps do
     Enum.group_by(units, &elem(&1, 0), &elem(&1, 1))
   end
 
+  # The units of the ActivateEntity steps that a raw scan asks for: creature id => `[{step, PathScientistCreatureInfo id}]`.
+  defp counted do
+    units =
+      for row <- PathData.rows(:scientist_creature_info),
+          {@equal, {quest, index} = step} <-
+            read(Map.get(row, :prerequisiteIdRawScan), @objective_active, @max_depth),
+          %{type: @activate_entity, target_group: group} when is_integer(group) and group > 0 <- [
+            objective(quest, index)
+          ],
+          unit <- PathData.target_group_creatures(group),
+          uniq: true,
+          do: {unit, {step, row.id}}
+
+    Enum.group_by(units, &elem(&1, 0), &elem(&1, 1))
+  end
+
   # The units scanned with a bar: creature id => `{its spell, [{step, PathScientistCreatureInfo id}]}`.
   defp barred do
     steps =
@@ -201,22 +237,25 @@ defmodule BezgelorWorld.Quest.ScanSteps do
 
   defp taken_quests(_id), do: []
 
-  # The checklist bits a prerequisite reads, through the prerequisites it refers to: `{comparison, step}`.
-  defp bits(id, depth) when is_integer(id) and id > 0 and depth > 0 do
+  # The checklist bits a prerequisite reads: `{comparison, step}`.
+  defp bits(id, depth), do: read(id, @checklist_bit, depth)
+
+  # What a prerequisite asks with `type`, through the prerequisites it refers to: `{comparison, {object, value}}`.
+  defp read(id, type, depth) when is_integer(id) and id > 0 and depth > 0 do
     case Store.get_prerequisite(id) do
       {:ok, row} ->
         Enum.flat_map(0..2, fn i ->
           object = Map.get(row, :"objectId#{i}")
 
           case Map.get(row, :"prerequisiteTypeId#{i}") do
-            @checklist_bit ->
+            ^type ->
               [
                 {Map.get(row, :"prerequisiteComparisonId#{i}"),
                  {object, Map.get(row, :"value#{i}")}}
               ]
 
             @prerequisite ->
-              bits(object, depth - 1)
+              read(object, type, depth - 1)
 
             _ ->
               []
@@ -228,5 +267,5 @@ defmodule BezgelorWorld.Quest.ScanSteps do
     end
   end
 
-  defp bits(_id, _depth), do: []
+  defp read(_id, _type, _depth), do: []
 end

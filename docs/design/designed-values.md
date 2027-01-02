@@ -18457,7 +18457,10 @@ messages; everything below is ours.
   Logic (9274, 9750): info 786, the four Eldan Pylons 63094; The Reason behind
   the Experiment (9288, 9841): info 791, the two Power Conduits 63397. Each unit
   counts once, by its checklist bit, and stays in view (the client draws it
-  done). The scan's range, time and cooldown are those of "Scanning".
+  done). A step that counts (ActivateEntity) is scanned too when a raw scan asks for it to be active: its units are its
+  TargetGroup's. Analysis: Malicious Mutagen (7462, 7466; GitHub #3167): info 475, the vats of Dreg Mutagen 36080. Each
+  vat counts once; one that is destroyed still counts too, as before (ours).
+  The scan's range, time and cooldown are those of "Scanning".
   Where: `quest/scan_steps.ex`, `zone/path_hooks.ex`. Status: derived from the client
   tables; the scan not yet checked in a client.
 - **Power maps:** the TRACKING missions, see "Tracking missions" below.
