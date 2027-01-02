@@ -528,6 +528,11 @@ CORRECTED_PLACES = {
                         "on the plate of the interrogation table (25328), 0.974 m over the planks it stands on (-926.326), "
                         "as two recordings of the quest show him, turned as the marker is; Jabbithole's users saw him at "
                         "(-2476, -925, -1845)", 1.570796),
+    # "Prisoner to the Mordesh" (6778; GitHub #3929): Professor Cornelius waits in the cage the player unlocks for him.
+    (22, 31234, 6778): ((-1718.5, -698.75, -3192.03),
+                        "in the prison cage (30898), where one of the three sightings of Jabbithole's users at the camp has him "
+                        "(https://datacube.nexus/#/creatures/2783); the marker is 2.6 m from its middle, outside the bars. He "
+                        "faces the cage's Security Panel (31288)", -2.0558, 'reference'),
     # "Power Struggle" (4826) and "Closing the Circuit" (4825; GitHub #3602): Belle's two scanbots side by side.
     (51, 23448, 4826): ((4837.9, -1071.215, -4219.6), BOTS_SEEN % 7692, 0.6, 'reference'),
     (51, 23449, 4825): ((4835.1, -1071.215, -4218.4), BOTS_SEEN % 7647, -0.15, 'reference'),

@@ -11789,12 +11789,12 @@
    "creature_id": 31234,
    "entity_type": 0,
    "position": [
-    -1717.039,
-    -698.649,
-    -3194.943
+    -1718.5,
+    -698.75,
+    -3192.03
    ],
    "rotation": [
-    -2.381706,
+    -2.0558,
     0.0,
     0.0
    ],
@@ -11806,8 +11806,8 @@
    "respawn_time_ms": 0,
    "quest_id": 6778,
    "role": "receiver",
-   "basis": "quest 6778 receiver location (WorldLocation2 24211)",
-   "provenance": "derived"
+   "basis": "quest 6778 receiver location (WorldLocation2 24211); corrected by hand: in the prison cage (30898), where one of the three sightings of Jabbithole's users at the camp has him (https://datacube.nexus/#/creatures/2783); the marker is 2.6 m from its middle, outside the bars. He faces the cage's Security Panel (31288)",
+   "provenance": "reference"
   },
   {
    "world_id": 22,
