@@ -26868,6 +26868,12 @@ Nexus Survival Kit, had been salvaged into materials).
   (84762, above). Neither the client nor an archived page gives its contents; it was
   refused and kept before. Where: `Crafting.LootBags` (`@rolled_bags`),
   `Crafting.Salvage`. Status: guess, the owner's choice; retail contents unknown.
+- **The Chest of Crafting Components (44094) gives three to five crafting materials of the top step** (2027-01-02,
+  #5054). Nine quests of level 50 give it: A New God, Moodie Mash and Timely Observations of both factions, Star-Comm
+  Basin Hit List, SCS Prime's Disloyalty and The Guardian's Remains. It rolls as the Expert Crafter's Bag (84762, above).
+  The client names no contents; an archived page of the item exists and was not read. It was refused and kept before.
+  Its five namesakes (38292, 44091-44093, 44095) come from no quest and stay shut. Where: `Crafting.LootBags`
+  (`@rolled_bags`), `Crafting.Salvage`. Status: guess; retail contents unknown.
 - **The Prestigious Bag of Signs (73833) gives 24 to 30 signs and the
   Prestigious Bag of Fragments (73834) 10 to 12 Pure Rune Fragments (78102).**
   Vendors sell them for 1,000 and 1,250 Prestige. Each sign is equally likely

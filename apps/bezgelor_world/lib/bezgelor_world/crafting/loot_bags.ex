@@ -58,6 +58,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   Bag of the top step and holds a Superb Runecrafting Bag besides (`@rolled_bags`): a designed guess, no record of its
   contents was found.
 
+  Listed: the Chest of Crafting Components (44094), the reward of nine quests of level 50 (Northern Wastes and
+  Star-Comm Basin). It rolls as the challenge Crafter's Bag of the top step (`@rolled_bags`): a designed guess.
+
   Listed: the Prestigious Bag of Signs (73833) and the Prestigious Bag of Fragments (73834), which vendors sell for
   Prestige (`@rolled_bags`): 24 to 30 signs, each drawn for itself, and 10 to 12 Pure Rune Fragments, both designed
   guesses.
@@ -191,6 +194,8 @@ defmodule BezgelorWorld.Crafting.LootBags do
   @rolled_bags %{
     # Fruit Basket: three to five crafting materials of the top step (Crafter's Bag 84762), a Superb Runecrafting Bag
     47_155 => {ChallengeBags.rule(84_762), [{83_760, 1}]},
+    # Chest of Crafting Components of the level 50 quests: three to five crafting materials of the top step
+    44_094 => {ChallengeBags.rule(84_762), []},
     # Prestigious Bag of Signs, 1,000 Prestige: signs of every element and of Fusion (without Fusion: 78_089..78_094)
     73_833 => {{:signs, 24..30, 78_089..78_095}, []},
     # Prestigious Bag of Fragments, 1,250 Prestige: Pure Rune Fragments, as many as a Pure Runecrafting Bag's
