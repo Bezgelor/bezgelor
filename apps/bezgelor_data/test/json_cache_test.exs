@@ -39,6 +39,30 @@ defmodule BezgelorData.JsonCacheTest do
     assert File.ls!(ctx.dir) == ["table.etf"]
   end
 
+  # A longer text cut out of the file keeps the whole file in memory, and every read of it from a table weighs as
+  # much as the file: the reader's memory is then cleaned at each.
+  test "the texts of a first load hold no part of the file, as those of the copy", ctx do
+    text = String.duplicate("long ", 40)
+
+    File.write!(
+      ctx.json,
+      Jason.encode!(%{
+        rows: [%{text: text, names: %{one: text}}],
+        rest: String.duplicate("x", 100_000)
+      })
+    )
+
+    for from <- ["the file", "the copy"] do
+      assert {:ok, %{rows: [%{text: ^text = row, names: %{one: ^text = name}}]}} =
+               JsonCache.load(ctx.json, ctx.dir)
+
+      held = Enum.map([row, name], &:binary.referenced_byte_size/1)
+
+      assert held == [200, 200],
+             "texts of 200 bytes read from #{from} hold #{inspect(held)} bytes"
+    end
+  end
+
   test "the copy of this very file is used, also when the file is newer", ctx do
     json = ~s({"rows": "file"})
     File.write!(ctx.json, json)
