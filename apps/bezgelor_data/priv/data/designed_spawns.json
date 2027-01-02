@@ -31448,29 +31448,29 @@
    "provenance": "derived"
   },
   {
-   "world_id": 51,
+   "area_id": 1141,
+   "basis": "objective 7424 marker WorldLocation2 15110 (activate of 2)",
    "creature_id": 2368,
+   "display_info": 25001,
    "entity_type": 0,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
    "position": [
     4963.93,
     -925.114,
     -593.73
    ],
+   "provenance": "derived",
+   "quest_id": 5079,
+   "respawn_time_ms": 60000,
+   "role": "activate",
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 1141,
-   "display_info": 25001,
-   "faction1": 0,
-   "faction2": 0,
-   "level": 1,
-   "respawn_time_ms": 60000,
-   "quest_id": 5079,
-   "role": "activate",
-   "basis": "objective 7424 marker WorldLocation2 15110 (activate of 2)",
-   "provenance": "derived"
+   "world_id": 51
   },
   {
    "world_id": 51,
@@ -75531,6 +75531,1020 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1156.0,
+    -968.75,
+    -1481.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1157.4,
+    -968.75,
+    -1481.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1185.0,
+    -969.26,
+    -1503.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1185.8,
+    -969.33,
+    -1503.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1190.4,
+    -969.15,
+    -1483.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1191.6,
+    -969.19,
+    -1483.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1204.8,
+    -967.62,
+    -1427.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1206.2,
+    -967.46,
+    -1427.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1214.0,
+    -967.38,
+    -1687.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1214.4,
+    -967.38,
+    -1687.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1216.5,
+    -968.75,
+    -1452.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1217.9,
+    -968.75,
+    -1452.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1220.8,
+    -964.33,
+    -1380.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1222.0,
+    -964.36,
+    -1380.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1222.7,
+    -966.81,
+    -1590.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1223.7,
+    -966.68,
+    -1591.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1228.2,
+    -961.28,
+    -1348.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1230.1,
+    -961.39,
+    -1348.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1230.4,
+    -965.05,
+    -1420.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1230.9,
+    -965.37,
+    -1419.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1236.5,
+    -967.38,
+    -1654.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1237.7,
+    -967.38,
+    -1654.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1240.4,
+    -963.45,
+    -1623.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1241.6,
+    -963.53,
+    -1623.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1245.8,
+    -967.38,
+    -1717.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1245.9,
+    -964.19,
+    -1397.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1246.7,
+    -964.43,
+    -1396.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1247.5,
+    -967.38,
+    -1718.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1248.8,
+    -960.17,
+    -1366.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1250.1,
+    -959.74,
+    -1366.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1251.1,
+    -967.38,
+    -1687.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1252.6,
+    -967.38,
+    -1686.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1256.4,
+    -957.0,
+    -1330.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1257.2,
+    -956.84,
+    -1331.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1264.4,
+    -967.38,
+    -1714.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1265.5,
+    -955.22,
+    -1314.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1265.9,
+    -967.38,
+    -1714.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1266.1,
+    -955.17,
+    -1315.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: on a slime patch of the client's map (prp_slime_skugthickmini_greendark_000): eggs stood on the patches of all nine sites that recordings show, this site is in no recording",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39658,
+   "entity_type": 0,
+   "position": [
+    1267.1,
+    -967.38,
+    -1712.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 28018,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 664: a recording of the live game shows a Garr Egg here (Kirsti, part 76, https://www.youtube.com/watch?v=4euUaA8luac&t=1958; BezScemy, https://www.youtube.com/watch?v=WGG_5i44250&t=1036; Mirta, part 29, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2762 and 2985): on or beside a slime patch of the client's map, which gives the place",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
    "creature_id": 39688,
    "entity_type": 10,
    "position": [
@@ -75553,6 +76567,1384 @@
    "role": "beacon",
    "basis": "path mission 2320: the other faction's beacon, on the spot of beacon 39687 (each is shown to its own faction only)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2524.1,
+    -720.5,
+    -1942.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: turned from the other hall: the archive has a Life Mote at this place of the same building in the Exiles' hall, in the part of the Dominion's that no recording shows well enough to measure",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2544.4,
+    -714.5,
+    -1920.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: turned from the other hall: the archive has a Life Mote at this place of the same building in the Exiles' hall, in the part of the Dominion's that no recording shows well enough to measure",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2567.8,
+    -726.48,
+    -1969.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: turned from the other hall: the archive has a Life Mote at this place of the same building in the Exiles' hall, in the part of the Dominion's that no recording shows well enough to measure",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2574.2,
+    -721.5,
+    -1929.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: turned from the other hall: the archive has a Life Mote at this place of the same building in the Exiles' hall, in the part of the Dominion's that no recording shows well enough to measure",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2608.0,
+    -723.2,
+    -1953.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2630.0,
+    -730.3,
+    -1970.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2631.0,
+    -719.17,
+    -2002.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: turned from the other hall: the archive has a Life Mote at this place of the same building in the Exiles' hall, in the part of the Dominion's that no recording shows well enough to measure",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2652.4,
+    -703.4,
+    -1100.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2653.1,
+    -703.5,
+    -1984.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2658.6,
+    -703.5,
+    -1132.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2660.8,
+    -703.4,
+    -1953.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2661.0,
+    -728.0,
+    -1966.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2664.1,
+    -714.9,
+    -2001.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2673.1,
+    -719.44,
+    -1065.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2675.6,
+    -716.5,
+    -1100.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2675.6,
+    -714.9,
+    -1143.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2682.2,
+    -716.5,
+    -1962.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2687.8,
+    -705.1,
+    -2014.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2694.5,
+    -719.43,
+    -1929.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2694.6,
+    -718.58,
+    -1055.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2700.1,
+    -736.7,
+    -1110.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2702.7,
+    -705.1,
+    -1145.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2707.5,
+    -707.5,
+    -1970.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2708.0,
+    -712.9,
+    -1065.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2714.7,
+    -712.6,
+    -2016.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2718.0,
+    -718.58,
+    -1930.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2720.1,
+    -722.2,
+    -1097.4
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2723.7,
+    -722.2,
+    -1978.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2726.0,
+    -712.9,
+    -1944.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2726.2,
+    -735.5,
+    -1992.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2728.0,
+    -712.6,
+    -1135.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2728.2,
+    -735.5,
+    -1109.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2736.2,
+    -709.1,
+    -1054.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2744.2,
+    -735.6,
+    -1085.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2748.0,
+    -722.0,
+    -1973.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2748.9,
+    -720.9,
+    -2022.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2750.7,
+    -735.6,
+    -1977.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2756.2,
+    -709.1,
+    -1946.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2761.6,
+    -720.9,
+    -1127.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2770.4,
+    -731.3,
+    -2000.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2771.9,
+    -731.3,
+    -1098.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2784.7,
+    -728.9,
+    -1075.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2791.5,
+    -728.9,
+    -1985.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2797.5,
+    -712.3,
+    -1996.8
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2800.6,
+    -720.3,
+    -2038.9
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2808.3,
+    -720.4,
+    -1068.3
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2815.3,
+    -719.74,
+    -1120.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2816.0,
+    -720.4,
+    -1989.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2819.8,
+    -715.6,
+    -2010.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2828.0,
+    -713.2,
+    -1966.7
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2855.0,
+    -700.6,
+    -1057.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 948: turned from the other hall: the Dominion's hall has a Life Mote at this place of the same building (a recording, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810); 7 of the 10 motes the archive has in that stretch fall on a measured one when turned, and a recording of this hall (https://www.youtube.com/watch?v=JnaSbilAsK8&t=4011) has glows on 4 of these places",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2856.2,
+    -712.2,
+    -2022.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 45247,
+   "entity_type": 0,
+   "position": [
+    2863.0,
+    -700.6,
+    -1998.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22629,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "challenge 953: a recording of the live game shows a Life Mote here (Mirta, part 29, 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=3810 to 3831): the glow measured with the camera of the ride, the unit 3.5 m under it, as the archive's motes hang; good to 1 to 3 m",
+   "provenance": "reference",
+   "keep_height": true
   },
   {
    "world_id": 1421,
@@ -78630,29 +81022,29 @@
    "provenance": "derived"
   },
   {
-   "world_id": 1421,
+   "area_id": 2038,
+   "basis": "quest 8787 receiver location (WorldLocation2 37630)",
    "creature_id": 45786,
+   "display_info": 24983,
    "entity_type": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
    "position": [
     1874.676,
     -728.016,
     -1119.475
    ],
+   "provenance": "derived",
+   "quest_id": 8787,
+   "respawn_time_ms": 0,
+   "role": "receiver",
    "rotation": [
     0.0,
     0.0,
     0.0
    ],
-   "area_id": 2038,
-   "display_info": 24983,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 8787,
-   "role": "receiver",
-   "basis": "quest 8787 receiver location (WorldLocation2 37630)",
-   "provenance": "derived"
+   "world_id": 1421
   },
   {
    "world_id": 1421,

@@ -345,6 +345,22 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     end
   end
 
+  @doc """
+  Would the use of a unit of `creature_id` count for a challenge of the player now: one that runs, or one it would start
+  (`Challenge.takes?/5`)?
+  """
+  @spec takes?(map(), non_neg_integer(), non_neg_integer()) :: boolean()
+  def takes?(state, guid, creature_id) do
+    case players(state)[guid] do
+      %{challenges: s} = p ->
+        ctx = ctx(state, guid, p)
+        Challenge.takes?(s, activation(creature_id), now(), ctx, ctx.elsewhere)
+
+      _ ->
+        false
+    end
+  end
+
   defp activation(creature_id),
     do:
       {:activate, creature_id,

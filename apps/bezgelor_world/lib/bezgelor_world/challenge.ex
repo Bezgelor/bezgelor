@@ -34,7 +34,7 @@ defmodule BezgelorWorld.Challenge do
       some, or with a reward pane the uses of the pane's units (Frantic Field
       Medicine's wounded; `pane_counts?/1`; with a target too, Help Wanted's wine glasses), or the uses of the units
       labelled with it (Dig Site Security's lights; `labelled_creatures/1`) or chosen for it (Chasing Fireflies'
-      swarms; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
+      swarms, Full of Life's motes; `@designed_units`), else reaching its indicator location; Item (4) and Collect (5) kills or
       uses (activations) of the
       units in the group of `targetGroupIdRewardPane` (`creature_groups/1`; designed: a drop each). The panes say
       which: of the 75 Collect challenges, 36 panes hold only challenge objects
@@ -449,7 +449,13 @@ defmodule BezgelorWorld.Challenge do
   # 0, no reward pane) and its unit, the Fireflies 30974, carries the label of the quest of the same place (Q6680), not
   # the challenge's. In recordings the first swarm jumped through starts it at 1/6
   # (docs/design/designed-values.md, Challenges). A swarm is used by moving through it (`Zone.SpeedPads`).
-  @designed_units %{493 => [30_974]}
+  #
+  # The two Full of Life (948 in the Exiles' Alpha Complex on Farside, 953 in the Dominion's), "Gather Motes of Primal
+  # Life around the Alpha Complex", count 10: their rows name nothing either. The Life Mote 45247 carries the label of
+  # 948 alone and has no activate spell, so `labelled_creatures/1` does not have it. In recordings the first mote a
+  # player runs or jumps into starts the challenge at 1/10, without a key (docs/design/designed-values.md, "The motes and
+  # the eggs of Farside's challenges").
+  @designed_units %{493 => [30_974], 948 => [45_247], 953 => [45_247]}
 
   # The labelled units a General challenge counts (`labelled_creatures/1`), or those of our choice
   # (`@designed_units`): only when nothing else in its
@@ -1354,6 +1360,14 @@ defmodule BezgelorWorld.Challenge do
   def crediting(%__MODULE__{} = s, what),
     do: for(run <- Map.values(s.active), counts?(info(run.id), what), do: run.id)
 
+  @doc """
+  Would `what` count for the player now (as `event/5` takes it): for a running challenge not in `except`, or for one it
+  would start?
+  """
+  @spec takes?(t(), tuple(), integer(), map(), [non_neg_integer()]) :: boolean()
+  def takes?(%__MODULE__{} = s, what, now, ctx, except \\ []),
+    do: crediting(s, what) -- except != [] or first_event_start(s, what, now, ctx) != nil
+
   # A used unit that a challenge of the player's takes is logged, counted or not, so that "the
   # clams do nothing" (Pilfering Pearls, 2026-11-30) can be told from "never reached the server":
   # which challenges counted the use, or which unlocked ones would have taken it if started.
@@ -1643,8 +1657,41 @@ defmodule BezgelorWorld.Challenge do
         starts_on_event?(info) and counts?(info, what) and
         not aimed_past_pane?(info, what, ctx) and active_of_type(s, info.type) == nil and
         in_area?(info, ctx) and off_cooldown?(s, id, now) and
-        under_limit?(s, id, info)
+        under_limit?(s, id, info) and not nearer_twin?(s, info, what, ctx)
     end)
+  end
+
+  # Two challenges of one name that count the same unit are one challenge at two places: each side's Alpha Complex has its
+  # own Full of Life (948, 953) and its own Hot Feet (952, 954), in one zone, and every player has all four unlocked. The
+  # one whose start place is nearer is the one of this place, and the other does not start in its stead, not while it
+  # cools down either.
+  defp nearer_twin?(s, info, what, ctx) do
+    with {_, _, _} = position <- Map.get(ctx, :position),
+         here when is_number(here) <- start_distance(info, position, ctx) do
+      Enum.any?(s.records, fn {id, %{unlocked: unlocked}} ->
+        twin = id != info.id and unlocked and info(id)
+
+        is_map(twin) and counts?(twin, what) and
+          plain_name(twin.name_text_id) == plain_name(info.name_text_id) and
+          start_distance(twin, position, ctx) < here
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  # How far `position` is from the middle of the challenge's start place: `:none` for one without, or in another world
+  # (an atom is over every number, so that one is never the nearer).
+  defp start_distance(%{start_location: loc}, position, ctx) do
+    world_id = Map.get(ctx, :world_id)
+
+    case BezgelorData.get_world_location(loc) do
+      {:ok, wl} when world_id in [nil, wl.worldId] ->
+        distance(position, {wl.position0, wl.position1, wl.position2})
+
+      _ ->
+        :none
+    end
   end
 
   # Something the challenge counts can start it: not a General challenge with no target, no

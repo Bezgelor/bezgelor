@@ -227,6 +227,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # Check different creature IDs as well as duplicates. The Poxbrew prisoners are
     # deliberately inside their captured cage props, which remain separate cure targets;
     # Exo-Lab 14's XAS Scientists stand inside their designed Eldan Cages, the Exile Prisoners of Snowshadow in theirs.
+    # The Garr Eggs of Farside lie in pairs 0.85 to 0.94 m apart, as a recording shows them.
     offenders =
       for zone <- Store.get_all_spawn_zones(),
           world = zone.world_id,
@@ -237,6 +238,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not exo_lab_cage_pair?(world, a, b),
           not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
+          not garr_egg_pair?(world, a, b),
           not blackheart_hut_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
@@ -300,6 +302,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         Enum.any?(@exo_lab_holograms, &(MapSet.member?(&1, a) and MapSet.member?(&1, b)))
 
   defp exo_lab_hologram_pair?(_world, _a, _b), do: false
+
+  defp garr_egg_pair?(1421, %{creature_id: 39_658} = a, %{creature_id: 39_658} = b),
+    do: distance(a.position, b.position) > 0.8
+
+  defp garr_egg_pair?(_world, _a, _b), do: false
 
   # Detonator Duplicates (6346): the hut's target unit, shown while its step is open, and the fire that burns in its
   # place once the quest is achieved. Their gates exclude each other.
@@ -756,6 +763,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
             e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
+            # Units a challenge counts, at places measured in a recording (tools/designed_spawns/challenge_units.json).
+            e["basis"] =~ ~r/^challenge \d+: a recording of the live game shows/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
@@ -847,11 +856,13 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert units["provenance"] == "reference"
 
     # (The units of a path mission are sighted too: `BezgelorWorld.Path.MissionUnitsTest`. The Slush Crates of an Explorer
-    # hunt's clue come from the crate's own page; `PathExplorerHuntTest` has one in the clue's circle.)
+    # hunt's clue come from the crate's own page; `PathExplorerHuntTest` has one in the clue's circle. The motes and the
+    # eggs of Farside's challenges come from recordings; `Zone.FarsidePickupChallengesTest` has them.)
     for e <- designed_entries(),
         e["provenance"] == "reference",
         e["quest_id"] == 0,
-        not (e["basis"] =~ ~r/this unit path mission|in clue \d+ of path mission/) do
+        not (e["basis"] =~
+               ~r/this unit path mission|in clue \d+ of path mission|^challenge \d+: a recording of the live game/) do
       assert Enum.any?(
                units["units"],
                &(&1["creature_id"] == e["creature_id"] and &1["world_id"] == e["world_id"] and
