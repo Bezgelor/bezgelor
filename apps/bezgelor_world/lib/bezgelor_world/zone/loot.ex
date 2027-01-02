@@ -37,6 +37,12 @@ defmodule BezgelorWorld.Zone.Loot do
       NeedVsGreed popup); ClientLootRollAction answers; ServerLootRoll tells
       the party each choice; ServerLootWinner ends it, listing every Need and
       Greed roll, the winner's included (need rolls are sent as value + 100).
+    * The client makes the item of a roll's or an assignment's chat line from
+      the entry ServerLootNotify gave it. Without the entry the line is a Lua
+      error, and a change of world clears them all. So a member who enters is
+      told of every drop of its party (`introduce/3`), one who leaves is told
+      nothing more (`left/2`), and an assignment is told before the grant,
+      which removes the entry.
     * Master loot: a drop with a master list is in GameLib.GetMasterLoot;
       the master's ClientLootAssignMaster picks the member.
 
@@ -1193,16 +1199,8 @@ defmodule BezgelorWorld.Zone.Loot do
          true <- (entry.state == :master and entry.master == guid) || {:error, :not_master},
          true <- target in entry.members || {:error, :not_in_party},
          true <- eligible?(state, target, entry.position, config.group_range) || {:error, :out_of_range} do
-      state = grant(state, entry, target, :master)
-
-      broadcast(state, entry.members, %ServerLootWinner{
-        loot_unit_id: entry.id,
-        winner: {BezgelorCore.Realm.id(), target_character_id, ServerLootWinner.no_roll()},
-        item_id: entry.drop.item_id,
-        other_rolls: []
-      })
-
-      state
+      # (`give/4` tells the party who got it)
+      grant(state, entry, target, :master)
     else
       {:error, reason} -> refuse(state, guid, :assign, reason)
       _ -> refuse(state, guid, :assign, :unknown)
@@ -1307,6 +1305,7 @@ defmodule BezgelorWorld.Zone.Loot do
     case deliver(state, entry, recipient, how) do
       {:ok, state} ->
         state = remove_drop(state, entry.id)
+        if how == :master, do: tell_assigned(state, entry, recipient)
 
         # "X looted Y" for the others first: the client builds it from its loot
         # entry (FUN_1403db1f0), which the grant then removes.
@@ -1338,6 +1337,16 @@ defmodule BezgelorWorld.Zone.Loot do
       {:error, reason} ->
         refuse(state, recipient, how, reason)
     end
+  end
+
+  # The master looter gave the drop to `recipient`. Before the grant: the client's line is made from its loot entry too.
+  defp tell_assigned(state, entry, recipient) do
+    broadcast(state, entry.members, %ServerLootWinner{
+      loot_unit_id: entry.id,
+      winner: {BezgelorCore.Realm.id(), character_id(recipient), ServerLootWinner.no_roll()},
+      item_id: entry.drop.item_id,
+      other_rolls: []
+    })
   end
 
   # Credits: split between the party members near the pinata.
@@ -1879,9 +1888,18 @@ defmodule BezgelorWorld.Zone.Loot do
   `guid` left the zone (logout, teleport): a roll it has not made is a pass (one it wins comes by mail), drops
   it alone could take (round robin) or assign (master) become free for all,
   and its tags lapse. Its personal drops stay its own.
+
+  Its own client is told nothing of this: on a change of world these messages would reach it after
+  ServerChangeWorld, which has cleared its loot entries.
   """
   @spec left(map(), non_neg_integer()) :: map()
   def left(state, guid) do
+    {info, others} = Map.pop(state.player_info, guid)
+    state = let_go(%{state | player_info: others}, guid)
+    if info, do: %{state | player_info: Map.put(state.player_info, guid, info)}, else: state
+  end
+
+  defp let_go(state, guid) do
     # Its client has no pinata units any more (introduce/3 sends them again).
     l = loot(state)
     drops = Map.new(l.drops, fn {id, e} -> {id, Map.update(e, :shown_to, MapSet.new(), &MapSet.delete(&1, guid))} end)
@@ -1916,7 +1934,8 @@ defmodule BezgelorWorld.Zone.Loot do
 
   @doc """
   A player entered: it sees its party's pinatas within view range (the others
-  as it comes near them, `tick/2`).
+  as it comes near them, `tick/2`). Its client is told of all its party's drops,
+  near or far: what becomes of a roll is told to every member.
   """
   @spec introduce(map(), non_neg_integer(), pid()) :: map()
   def introduce(state, guid, connection) do
@@ -1926,16 +1945,17 @@ defmodule BezgelorWorld.Zone.Loot do
       for {_, e} <- loot(state).drops,
           guid in e.members,
           Map.get(e, :pinata_units, true),
-          in_view?(state, guid, e, range),
           do: e
 
-    for e <- entries do
+    seen = Enum.filter(entries, &in_view?(state, guid, &1, range))
+
+    for e <- seen do
       Connection.send_packet(connection, :server_entity_create, encode(pinata_create(e)))
     end
 
     notify(connection, entries, guid)
 
-    Enum.reduce(entries, state, fn e, state ->
+    Enum.reduce(seen, state, fn e, state ->
       put_drop(state, Map.update(e, :shown_to, MapSet.new([guid]), &MapSet.put(&1, guid)))
     end)
   end

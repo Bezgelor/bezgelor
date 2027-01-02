@@ -7692,8 +7692,10 @@ table or NF data has drop rates) and **to tune**.
   never lost kept "V - loot" up after the player walked off (bez-6a1);
   NexusForever removes every grid entity out of its vision range. The ranges
   are our creature view's (`CreatureView.view_range/0`, `forget_range/0`).
-  Where: `Zone.Loot` `sync_views/1`. Status: designed (the ranges; retail's
-  view distance is not known).
+  A member who enters the zone is sent the ServerLootNotify of all its party's
+  drops, those out of view too: a roll's chat line is made from it.
+  Where: `Zone.Loot` `sync_views/1`, `introduce/3`. Status: designed (the ranges;
+  retail's view distance is not known).
 - **Pinata switch (diagnostic, 2026-10-12):** `!loot pinatas off` hands each
   drop straight to a party member instead of spawning pinatas (drop *i* to
   member *i* mod party size; credits still split between the members near the
