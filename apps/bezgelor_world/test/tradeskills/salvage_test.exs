@@ -989,6 +989,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
         # the client is told the new total
         told = BezgelorProtocol.Packets.World.ServerCombatReward.currency(type, before + amount)
         assert told in packets, "bag #{bag}"
+
+        # and sees the amount in the loot chat
+        line = %BezgelorProtocol.Packets.World.ServerChannelUpdateLoot{currency_id: type, amount: amount}
+        assert line in packets, "bag #{bag}"
       end
 
       assert SupplySatchel.load(cid) == %{}

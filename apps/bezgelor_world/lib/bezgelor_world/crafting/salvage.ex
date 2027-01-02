@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   alias BezgelorDb.Schema.CharacterCurrency
   alias BezgelorDb.Tradeskills, as: Db
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
-  alias BezgelorProtocol.Packets.World.ServerCombatReward
+  alias BezgelorProtocol.Packets.World.{ServerChannelUpdateLoot, ServerCombatReward}
   alias BezgelorWorld.{EconomyEvents, Inventory, SupplySatchel}
   alias BezgelorWorld.Account.{Currencies, Unlocks}
   alias BezgelorWorld.Crafting.{LootBags, QuestSalvage}
@@ -547,12 +547,17 @@ defmodule BezgelorWorld.Crafting.Salvage do
            {:ok, currency} <- BezgelorDb.Inventory.modify_currency(cid, field, amount) do
         balance = Map.fetch!(currency, field)
         EconomyEvents.currency(cid, type, amount, balance, :salvage)
-        {:cont, {:ok, packets ++ [ServerCombatReward.currency(type, balance)]}}
+        {:cont, {:ok, packets ++ money_packets(type, amount, balance)}}
       else
         nil -> {:halt, {:error, :unsupported_currency}}
         {:error, reason} -> {:halt, {:error, reason}}
       end
     end)
+  end
+
+  # The line in the loot chat, then the new total, as for looted money
+  defp money_packets(type, amount, balance) do
+    [%ServerChannelUpdateLoot{currency_id: type, amount: amount}, ServerCombatReward.currency(type, balance)]
   end
 
   defp pay_tokens(_cid, 0), do: {:ok, []}
@@ -593,7 +598,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
     case BezgelorDb.Inventory.modify_currency(cid, :gold, credits) do
       {:ok, currency} ->
         EconomyEvents.currency(cid, @currency_credits, credits, currency.gold, :salvage)
-        {:ok, [ServerCombatReward.currency(@currency_credits, currency.gold)]}
+        {:ok, money_packets(@currency_credits, credits, currency.gold)}
 
       {:error, reason} ->
         {:error, reason}
