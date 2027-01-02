@@ -467,6 +467,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     with mode when is_integer(mode) <- session[:move_speed_mode],
          do: ZoneInstance.mobility(zone_key, guid, {:move_speed, mode})
 
+    # Likewise what a group member's challenge does.
+    BezgelorProtocol.Handler.OptionsHandler.tell_shared_challenges(session)
+
     # 4. Occupancy of an instanced world (unload timer, group checks, resets).
     BezgelorWorld.Instances.entered(zone_key, session.character.id, self())
 

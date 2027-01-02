@@ -130,8 +130,9 @@ end
 defmodule BezgelorProtocol.Packets.World.ServerChallengeShared do
   @moduledoc """
   ServerChallengeShared (0x00A9): another player shared a challenge; the
-  client prompts (ChallengeShared, timeout GameFormula 1046 = 30 s) unless its
-  preference is AutoAccept / AutoReject. Layout: `Id 14, SharerUnitId u32`.
+  client prompts (ChallengeShared, timeout GameFormula 1046 = 30 s) whatever its
+  preference is, so the server sends none to a player who accepts or rejects
+  them unasked (ClientOptions type 1). Layout: `Id 14, SharerUnitId u32`.
   """
   @behaviour BezgelorProtocol.Packet.Writable
 

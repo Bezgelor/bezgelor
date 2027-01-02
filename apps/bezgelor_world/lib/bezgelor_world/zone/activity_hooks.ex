@@ -124,10 +124,14 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
     |> PublicEvents.spell_cast(guid, spell4_id, hit_guids, effect)
   end
 
-  @doc "A client message: `{:vote, msg}`, `{:scoreboard, msg}`, `{:challenge, msg}`."
+  @doc "A client message: `{:vote, msg}`, `{:scoreboard, msg}`, `{:challenge, msg}`, `{:shared_challenges, value}`."
   def request(state, guid, {:vote, msg}, effect), do: PublicEvents.vote(state, guid, msg, effect)
   def request(state, guid, {:scoreboard, msg}, _effect), do: PublicEvents.scoreboard(state, guid, msg)
   def request(state, guid, {:challenge, msg}, effect), do: PlayerChallenges.choice(state, guid, msg, effect)
+
+  def request(state, guid, {:shared_challenges, value}, _effect),
+    do: PlayerChallenges.share_preference(state, guid, value)
+
   def request(state, _guid, _request, _effect), do: state
 
   @doc """
