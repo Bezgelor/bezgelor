@@ -2,8 +2,9 @@ defmodule BezgelorWorld.Scripts.DisarmedMines do
   @moduledoc """
   Quest mines that go off once the player has disarmed (or detonated) them: as the activation ends the
   mine casts, at itself and together, "Q4544 - Detonate Mine - Fluff" 26537 (the mine's visual) and its
-  own Disarm Explosion, whose cast shows the red circle the player has to step out of before it knocks
-  back (ForcedMove), damages and debuffs (Proxy 40192) the units in it.
+  own Disarm Explosion, whose cast shows the red circle the player has to step out of before it throws up
+  and away (ForcedMove, flown by the player's client: `Spell.SupportEffects`), damages and debuffs (Proxy
+  40192) the units in it.
 
     * **Exile Mine** 24251, "Beware of Mines and Scrabions" (5593, and 5595): activate spell 42303 (2 s,
       Activate, QuestAdvanceObjective for both quests, SetBusy 6 s), then "Q5593 - Mine Disarm Explosion"

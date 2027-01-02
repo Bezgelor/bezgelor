@@ -122,4 +122,35 @@ defmodule BezgelorWorld.Script.MarauderMinesTest do
 
     assert finished < destroyed, "the mine left the player's view before its explosion ended"
   end
+
+  # GitHub #3792: the explosion hurt who stayed in its circle and threw nobody.
+  test "a player who stays by the mine is thrown by its explosion", %{id: id, zone: zone} do
+    {x, y, z} = @mine_at
+    near = {x + 1.5, y, z}
+    conn = connection()
+
+    guid =
+      enter(zone, conn,
+        id: id,
+        position: near,
+        character: [faction_id: 166, level: 6],
+        health: 100_000,
+        luck: false
+      )
+
+    [%{entity: %{guid: mine}} | _] = creatures_of(zone, @mine, @mine_at, 3.0)
+    BezgelorWorld.CreatureViewers.add(mine, conn)
+
+    Instance.player_moved(zone, guid, near, {Telegraph.angle_to(near, @mine_at), 0.0, 0.0})
+    _ = collect_packets(300)
+    Instance.activate_unit(zone, guid, mine, :cast, 7)
+
+    thrown? = fn -> is_map_key(player_info(zone, guid), :fall_thrown) end
+    assert eventually(thrown?, 8_000), "not thrown"
+  end
+
+  defp player_info({world_id, instance_id}, guid) do
+    state = GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
+    state.player_info[guid]
+  end
 end

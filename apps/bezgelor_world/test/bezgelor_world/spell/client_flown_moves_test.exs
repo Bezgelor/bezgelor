@@ -156,6 +156,22 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     assert thrown(41_355, body, player(), 0x04) == [{:thrown, 7, 0, 500}]
   end
 
+  # "Mine Disarm Explosion" of the Marauder Mine (faction 1231) and of the Exile Mine (865, a foe of the Dominion). The
+  # rows give a gravity (dataBits04) in place of a height, so the client's throw is 15 * 3² / 8, 17 m high.
+  test "a disarmed mine throws who stays in its circle, and the landing is free" do
+    for {spell, faction} <- [{26_443, 1_231}, {30_675, 865}] do
+      assert %{dataBits00: 4, dataBits03: 3_000, dataBits04: 0x41700000} = row = move(spell)
+      assert Map.get(row, :dataBits06, 0) == 0
+      mine = unit(9, :creature, faction)
+
+      for own <- [166, 167] do
+        stays = unit(7, :player, own)
+        assert land(spell, mine, [{stays, 0x04}]) == {%{7 => [4]}, []}
+        assert thrown(spell, mine, stays, 0x04) == [{:thrown, 7, 0, 3_000}]
+      end
+    end
+  end
+
   # "E.D.P. Attack (Player)": a station of Bug Zapper (6891) used out of turn, friendly to everyone. Kind 12 with damage.
   test "a station of the Electric Defense Perimeter throws who uses it out of turn, and the landing is free" do
     assert %{dataBits00: 12, dataBits03: 500} = move(36_374)
