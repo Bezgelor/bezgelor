@@ -10688,6 +10688,7 @@
    },
    "script": {
     "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (hideously_malformed_mutant); health: the archived page (reference; the Battery: the client formula, derived)",
+    "module": "GeneticArchives.MalformedMutant",
     "encounter": {
      "tuning": {
       "normal": {
@@ -10751,7 +10752,8 @@
        "provenance": "guess"
       }
      ],
-     "interrupt_armor": 1
+     "interrupt_armor": 1,
+     "combat_prerequisites": true
     },
     "provenance": "guess"
    },
@@ -10990,6 +10992,7 @@
    },
    "script": {
     "basis": "derived (spells) / reference (mechanics: https://web.archive.org/web/2017/https://www.origination-jabbit.com/index.php/Guides/--ga/, https://github.com/olbat/ws-strategies/tree/master/ga/mini_bosses_1.md) / guess (cadence); docs/raids/genetic-archives.md \"Minibosses and event rooms\" (genetic_monstrosity); health: the archived page (reference; the Battery: the client formula, derived)",
+    "module": "GeneticArchives.GeneticMonstrosity",
     "encounter": {
      "tuning": {
       "normal": {
@@ -11013,16 +11016,6 @@
      ],
      "abilities": [
       {
-       "name": "Foul Rupture",
-       "spell4_id": 61341,
-       "first_ms": 6000,
-       "every_ms": 15000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 61341 circle r7",
-       "provenance": "guess"
-      },
-      {
        "name": "Repulsive Cultivation",
        "spell4_id": 61357,
        "first_ms": 12000,
@@ -11031,18 +11024,9 @@
        "target": "self",
        "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / guess (cadence: no published timer); Spell4 61357 (cast 4 s)",
        "provenance": "guess"
-      },
-      {
-       "name": "Radiation Bath",
-       "spell4_id": 61378,
-       "first_ms": 18000,
-       "every_ms": 30000,
-       "jitter_ms": 0,
-       "target": "random_player",
-       "basis": "derived (spell, cast, telegraph: Spell4 / Spell4Telegraph) / reference / guess (cadence: no published timer); Spell4 61378 circle r12",
-       "provenance": "guess"
       }
-     ]
+     ],
+     "combat_prerequisites": true
     },
     "provenance": "guess"
    },
@@ -21985,5 +21969,15 @@
     "provenance": "guess"
    }
   }
- ]
+ ],
+ "skip_summons": {
+  "normal": [
+   54970,
+   56183
+  ],
+  "veteran": [
+   54970,
+   56183
+  ]
+ }
 }

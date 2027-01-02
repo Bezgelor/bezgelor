@@ -926,6 +926,266 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
     defp drops({world, instance}), do: Instance.loot_list(GenServer.whereis(Instance.via_tuple(world, instance))).drops
   end
 
+  # The Act 1 minibosses' own mechanics (GitHub #210).
+  describe "the Act 1 minibosses" do
+    alias BezgelorWorld.Scripts.GeneticArchives.{GeneticMonstrosity, MalformedMutant}
+
+    @mutant 56_178
+    @mutant_at {-1097.9, -95.1, -126.4}
+    @growth 56_183
+    @monstrosity 54_968
+    @monstrosity_at {-463.6, -77.5, -124.8}
+    @pustule 54_970
+
+    # The boss in a fight it only stands in: no swings, no steps, and its timers held, so that what is measured is what the
+    # test sets off.
+    defp held_fight(creature_id, module, at, offsets) do
+      [%{args: args} | _] =
+        for b <- Registry.all(), b.type == :creature and b.id == creature_id, do: b
+
+      zone = raid_zone(specs: %{creature_id => %{args | auto_attack: false}})
+      boss = unit(zone, creature_id, at)
+      {x, y, z} = Instance.get_creature(zone, boss).entity.position
+
+      players =
+        for {{dx, dz}, i} <- Enum.with_index(offsets),
+            do: join(zone, {x + dx, y, z + dz}, 7_701 + i)
+
+      :ok =
+        Instance.update_creature(
+          zone,
+          boss,
+          &Map.put(
+            &1,
+            :script_flags,
+            Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)
+          )
+        )
+
+      join_fight(zone, boss, players)
+      assert eventually(fn -> sstate(zone, module, boss).phase == 1 end, 2_000)
+      hold_timers(zone, script_id(zone, module, boss))
+      {zone, boss, players, args}
+    end
+
+    defp cast_ability(zone, module, boss, args, name) do
+      release_timers(zone, script_id(zone, module, boss))
+      ability = Enum.find(args.abilities, &(&1.name == name))
+      fire(zone, module, boss, :on_timer, [{:ability, ability.index}, nil])
+    end
+
+    defp life(zone, guid) do
+      case Instance.get_entity(zone, guid) do
+        {:ok, %{health: health}} -> health
+        :error -> Instance.get_creature(zone, guid).entity.health
+      end
+    end
+
+    # How many times the health of `guid` goes down within `ms`.
+    defp losses(zone, guid, ms) do
+      for _ <- 1..div(ms, 25), reduce: {life(zone, guid), 0} do
+        {last, n} ->
+          Process.sleep(25)
+          now = life(zone, guid)
+          {now, if(now < last, do: n + 1, else: n)}
+      end
+      |> elem(1)
+    end
+
+    defp stacks(zone, guid, spell) do
+      z = :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+
+      Context.stacks(
+        Context.new(z, nil, nil, nil, nil, %{}, System.monotonic_time(:millisecond)),
+        guid,
+        spell
+      )
+    end
+
+    defp living(zone, creature_id, at),
+      do:
+        zone
+        |> creatures_of(creature_id, at, 120.0)
+        |> Enum.filter(&(&1.ai.state != :dead))
+        |> Enum.map(& &1.entity.guid)
+
+    test "a growth of the Mutant that reaches a player is gone, and its leech hurts them and who stands beside them" do
+      {zone, mutant, [carrier, beside, far], args} =
+        held_fight(@mutant, MalformedMutant, @mutant_at, [{20.0, 0.0}, {21.5, 0.0}, {20.0, 12.0}])
+
+      cast_ability(zone, MalformedMutant, mutant, args, "Mitosis")
+
+      assert [growth | rest] =
+               eventually(
+                 fn ->
+                   with [_, _] = two <- living(zone, @growth, @mutant_at),
+                        do: two,
+                        else: (_ -> nil)
+                 end,
+                 5_000
+               ),
+             "no growths"
+
+      for other <- rest, do: {:ok, _, _} = damage(zone, other, far, 1_000_000_000)
+
+      {:ok, %{position: at}} = Instance.get_entity(zone, carrier)
+      stand(zone, growth, at)
+
+      assert eventually(fn -> living(zone, @growth, @mutant_at) == [] end, 3_000),
+             "the growth is still there"
+
+      assert_action(zone, {:cast, :self, 62_936, ^carrier, _})
+
+      assert eventually(fn -> stacks(zone, carrier, 69_923) == 1 end, 2_000),
+             "no Cellular Breakdown"
+
+      before = for g <- [carrier, far], do: life(zone, g)
+      assert losses(zone, beside, 5_000) >= 3, "who stands beside the carrier is not hurt"
+      [carrier_after, far_after] = for g <- [carrier, far], do: life(zone, g)
+      assert carrier_after < hd(before)
+      assert far_after == List.last(before), "hit 12 m away"
+      assert script_errors(zone) == []
+    end
+
+    test "Genetic Consumption, cast to its end, eats the growths that stand: each heals the Mutant and gives it a stack" do
+      {zone, mutant, [player], args} =
+        held_fight(@mutant, MalformedMutant, @mutant_at, [{30.0, 0.0}])
+
+      cast_ability(zone, MalformedMutant, mutant, args, "Mitosis")
+
+      assert [_, _] =
+               growths =
+               eventually(
+                 fn ->
+                   with [_, _] = two <- living(zone, @growth, @mutant_at),
+                        do: two,
+                        else: (_ -> nil)
+                 end,
+                 5_000
+               )
+
+      for g <- growths,
+          do:
+            :ok =
+              Instance.update_creature(
+                zone,
+                g,
+                &Map.put(&1, :script_flags, %{stationary: true, passive: true})
+              )
+
+      health_pct(zone, mutant, player, 50)
+      wounded = life(zone, mutant)
+      assert stacks(zone, mutant, 70_490) == 0
+
+      fire(zone, MalformedMutant, mutant, :on_cast_completed, [62_733, []])
+      assert eventually(fn -> living(zone, @growth, @mutant_at) == [] end, 2_000)
+      assert life(zone, mutant) > wounded
+
+      assert eventually(fn -> stacks(zone, mutant, 70_490) == 2 end, 2_000),
+             "#{stacks(zone, mutant, 70_490)} stacks"
+
+      # none left: nothing to eat
+      healed = life(zone, mutant)
+      fire(zone, MalformedMutant, mutant, :on_cast_completed, [62_733, []])
+      assert life(zone, mutant) == healed
+      assert script_errors(zone) == []
+    end
+
+    test "Repulsive Cultivation leaves four pustules; the one that is hit bursts and its slime stays; a wipe clears them" do
+      {zone, boss, [near, far], args} =
+        held_fight(@monstrosity, GeneticMonstrosity, @monstrosity_at, [{25.0, 0.0}, {-30.0, 0.0}])
+
+      cast_ability(zone, GeneticMonstrosity, boss, args, "Repulsive Cultivation")
+
+      assert [hit | rest] =
+               eventually(
+                 fn ->
+                   with [_, _, _, _] = four <- living(zone, @pustule, @monstrosity_at),
+                        do: four,
+                        else: (_ -> nil)
+                 end,
+                 7_000
+               ),
+             "no four pustules"
+
+      home = Instance.get_creature(zone, boss).entity.position
+
+      for g <- [hit | rest],
+          do:
+            assert_in_delta(
+              Context.distance(Instance.get_creature(zone, g).entity.position, home),
+              14.14,
+              1.5
+            )
+
+      Process.sleep(1_500)
+      assert length(living(zone, @pustule, @monstrosity_at)) == 4, "they do not stay"
+
+      {px, py, pz} = Instance.get_creature(zone, hit).entity.position
+      :ok = Instance.update_entity(zone, near, &%{&1 | position: {px + 3.0, py, pz}})
+      assert losses(zone, near, 1_000) == 0, "a pustule nobody hit hurts"
+
+      {:ok, _, _} = damage(zone, hit, near, 1_000)
+      assert losses(zone, near, 6_000) >= 4, "no slime"
+      assert life(zone, far) == @sturdy
+      assert length(living(zone, @pustule, @monstrosity_at)) == 4
+      assert length(for({_, {:cast, :self, 61_341, _}} <- actions(zone), do: 1)) == 1, "one burst"
+
+      for p <- [near, far], do: {:ok, _} = Instance.leave(zone, p)
+
+      assert eventually(fn -> living(zone, @pustule, @monstrosity_at) == [] end, 10_000),
+             "a pustule is left after the wipe"
+
+      assert script_errors(zone) == []
+    end
+
+    test "a terminal turns its bath on: the Monstrosity under it loses Cellular Amplification and gives a Moment of Opportunity" do
+      {zone, boss, [player], _args} =
+        held_fight(@monstrosity, GeneticMonstrosity, @monstrosity_at, [{20.0, 0.0}])
+
+      assert eventually(fn -> stacks(zone, boss, 61_326) >= 2 end, 13_000),
+             "no Cellular Amplification"
+
+      release_timers(zone, script_id(zone, GeneticMonstrosity, boss))
+      moments = fn -> length(for({_, {:apply_aura, :self, 74_360}} <- actions(zone), do: 1)) end
+
+      use_terminal = fn n ->
+        [terminal] =
+          living(zone, 54_972, GeneticMonstrosity.terminals()[n])
+          |> Enum.filter(
+            &(Context.distance(
+                Instance.get_creature(zone, &1).entity.position,
+                GeneticMonstrosity.terminals()[n]
+              ) < 3.0)
+          )
+
+        fire(zone, GeneticMonstrosity.Terminal, terminal, :on_activate, [
+          %{guid: 1},
+          %{guid: terminal},
+          :activate
+        ])
+      end
+
+      # the boss is in the middle of the room: neither bath reaches it
+      use_terminal.(2)
+      Process.sleep(5_500)
+      assert moments.() == 0
+      assert stacks(zone, boss, 61_326) >= 2
+
+      # (its player goes with it: held where it stands, it would drop one out of its reach and end the fight)
+      {x, y, z} = GeneticMonstrosity.baths()[1]
+      :ok = Instance.update_entity(zone, player, &%{&1 | position: {x + 8.0, y, z}})
+      stand(zone, boss, {x, y, z})
+      use_terminal.(1)
+      assert eventually(fn -> moments.() == 1 end, 5_000), "no Moment of Opportunity"
+
+      assert eventually(fn -> stacks(zone, boss, 61_326) == 0 end, 1_000),
+             "Cellular Amplification stays"
+
+      assert script_errors(zone) == []
+    end
+  end
+
   describe "the map script" do
     test "the Fetid Miscreation's death brings the teleporter to Act 2; stepping on it moves the player to the hub" do
       zone = raid_zone()
