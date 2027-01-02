@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Lore.Events do
   player's zone that a zone map is fully revealed: when it becomes so, and again at each zone
   entry into a zone of that map (the path missions that are a zone map, an Explorer's
   cartography, complete then: `BezgelorWorld.Zone.PathHooks.map_completed/4`).
+  `{:zone_map_revealed, map_zone, groups}` tells it at the same moments how many hex groups of a
+  map that is not complete yet are revealed (`BezgelorWorld.Zone.PathHooks.map_revealed/5`).
   """
 
   alias BezgelorWorld.Lore.{Archive, Datacubes, Tutorials, ZoneMap}
@@ -103,7 +105,7 @@ defmodule BezgelorWorld.Lore.Events do
 
   def handle(state, {:zone_entered, zone_ids, world_id}, _now) do
     level = state.character[:level] || 1
-    maps = complete_maps(state, zone_ids, world_id)
+    maps = known_maps(state, zone_ids, world_id)
 
     case Tutorials.zone_due(zone_ids, state.character[:faction_id], level, state.lore.tutorials) do
       [] ->
@@ -168,15 +170,20 @@ defmodule BezgelorWorld.Lore.Events do
     ]
   end
 
-  # The fully revealed zone maps of the zone entered and its parents: the zone hears of each
-  # again (`{:zone_map_complete, id}`), so a path mission that opened after its map was done (an
-  # Explorer's cartography in an episode that was not current then) is credited. Not a
+  # The zone maps of the zone entered and its parents that the player has revealed: the zone hears
+  # of each again. A complete one (`{:zone_map_complete, id}`) credits a path mission that opened
+  # after its map was done (an Explorer's cartography in an episode that was not current then). Not a
   # `{:map_complete, id}` follow-up: achievements counted the map when it was completed.
-  defp complete_maps(state, zone_ids, world_id) do
+  defp known_maps(state, zone_ids, world_id) do
     for map_zone <- zone_ids |> Enum.map(&ZoneMap.map_zone_for(&1, world_id)) |> Enum.uniq(),
-        is_integer(map_zone),
-        ZoneMap.complete?(state.lore.zone_map, map_zone),
-        do: {:zone_map_complete, map_zone}
+        is_map_key(state.lore.zone_map, map_zone),
+        do: map_news(state, map_zone)
+  end
+
+  defp map_news(state, map_zone) do
+    if ZoneMap.complete?(state.lore.zone_map, map_zone),
+      do: {:zone_map_complete, map_zone},
+      else: {:zone_map_revealed, map_zone, MapSet.size(state.lore.zone_map[map_zone])}
   end
 
   defp map_effects(state, map_zone, fresh) do
@@ -188,7 +195,9 @@ defmodule BezgelorWorld.Lore.Events do
       {:log, :debug,
        "[Lore] #{state.name} revealed hex groups #{inspect(fresh)} of zone map #{map_zone} (#{ZoneMap.percent(state.lore.zone_map, map_zone)}%)"},
       {:telemetry, [:bezgelor, :lore, :map_revealed], %{groups: length(fresh)},
-       %{character_id: state.character_id, map_zone_id: map_zone}}
+       %{character_id: state.character_id, map_zone_id: map_zone}},
+      # After the map itself: the client counts a cartography mission from it.
+      map_news(state, map_zone)
     ]
 
     if complete? do
@@ -197,8 +206,7 @@ defmodule BezgelorWorld.Lore.Events do
          [
            {:log, :info, "[Lore] #{state.name} revealed the whole map of zone #{map_zone}"},
            {:telemetry, [:bezgelor, :zone, :map_completed], %{count: 1},
-            %{character_id: state.character_id, map_zone_id: map_zone}},
-           {:zone_map_complete, map_zone}
+            %{character_id: state.character_id, map_zone_id: map_zone}}
          ], [{:map_complete, map_zone}]}
     else
       {state, effects, []}

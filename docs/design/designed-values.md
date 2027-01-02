@@ -18396,6 +18396,12 @@ messages; everything below is ours.
   `path/explorer.ex` `map_zone/1`, `explored_by_entering?/2`,
   `zone/path_hooks.ex` `map_completed/4`, `entered/3`, `lore/events.ex`.
   Status: derived (client); the completion moment inferred.
+  At each reveal and zone entry the client gets a ServerPathMissionUpdate
+  whose objective number is the count of revealed hex groups
+  (`map_revealed/5`). Basis: the tracker draws the mission again only at a
+  mission event, and the client drops an update with the numbers it holds
+  (`0x14079d700`) and does not read this number for type 16. Status: designed
+  (what retail sent there is not known).
 - **Scavenger hunts:** started by activating the start creature and started for
   good (mission state flag bit 30, which the client reads: `0x14056b410`,
   `0x14056b690`); the open clues are sent again on each zone entry.

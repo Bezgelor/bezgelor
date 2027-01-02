@@ -1409,6 +1409,31 @@ defmodule BezgelorWorld.Zone.PathMissionsZoneTest do
       Instance.map_completed(zone, guid, @survey_map)
       assert %{completed: true} = await_mission(@survey)
     end
+
+    # The path tracker draws a cartography mission again only at a mission update (PathTracker.lua), and the client
+    # drops an update with the numbers it has already (0x14079d700).
+    test "each reveal of the map tells the client that the cartography has moved on" do
+      {zone, guid} = start(3, 9_101_060)
+
+      Instance.map_revealed(zone, guid, @survey_map, 1)
+      assert %{completed: false, flags: 1} = await_mission(@survey)
+
+      Instance.map_revealed(zone, guid, @survey_map, 3)
+      assert %{completed: false, flags: 3} = await_mission(@survey)
+
+      # Another zone's map is not this mission.
+      Instance.map_revealed(zone, guid, @survey_map + 1, 4)
+      refute_packet(:server_path_mission_update, 3_000)
+
+      # Only the client is told: nothing is saved before the map is complete.
+      refute Map.has_key?(MemoryStore.dump(9_101_060).missions, @survey)
+
+      Instance.map_completed(zone, guid, @survey_map)
+      assert %{completed: true} = await_mission(@survey)
+
+      Instance.map_revealed(zone, guid, @survey_map, 5)
+      refute_packet(:server_path_mission_update, 3_000)
+    end
   end
 
   describe "Scientist" do

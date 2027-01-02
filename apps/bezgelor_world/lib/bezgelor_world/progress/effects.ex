@@ -79,6 +79,16 @@ defmodule BezgelorWorld.Progress.Effects do
 
   defp effect({:zone_map_complete, _map_zone}, _ctx), do: :ok
 
+  # The zone tells the client that its cartography has moved on.
+  defp effect({:zone_map_revealed, map_zone, groups}, %{zone: zone, guid: guid})
+       when not is_nil(zone) and is_integer(guid) do
+    Instance.map_revealed(zone, guid, map_zone, groups)
+  catch
+    :exit, _ -> :ok
+  end
+
+  defp effect({:zone_map_revealed, _map_zone, _groups}, _ctx), do: :ok
+
   # Realm First: announce to everyone, once, when nobody completed it before.
   defp effect({:realm_first, achievement_id}, ctx) do
     unless Store.impl().completed_by_others?(ctx.character_id, achievement_id) do

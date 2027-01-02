@@ -252,17 +252,33 @@ defmodule BezgelorWorld.Zone.PathHooks do
   MapZone its objectId names (`Explorer.map_zone/1`), so it is done when the map is.
   """
   def map_completed(state, guid, map_zone_id, effect) do
+    for mission <- cartography(state, guid, map_zone_id), reduce: state do
+      state -> effect.(state, {:path_mission, guid, mission, :complete})
+    end
+  end
+
+  @doc """
+  `groups` hex groups of the player's zone map `map_zone_id` are revealed, not all yet
+  (`BezgelorWorld.Progress`, at each reveal and each zone entry): the client is told of the open
+  cartography missions of that map (`PlayerPaths.show_count/3`), or its tracker keeps the percent
+  it drew last.
+  """
+  def map_revealed(state, guid, map_zone_id, groups, effect) do
+    for mission <- cartography(state, guid, map_zone_id), reduce: state do
+      state -> effect.(state, {:path_update, guid, &PlayerPaths.show_count(&1, mission, groups)})
+    end
+  end
+
+  # The player's open cartography missions that are zone map `map_zone_id`.
+  defp cartography(state, guid, map_zone_id) do
     case state.player_info[guid] do
       %{} = info ->
-        info
-        |> PlayerPaths.open_missions([Explorer.explore_zone_type()])
-        |> Enum.filter(fn {row, _} -> Explorer.map_zone(row) == map_zone_id end)
-        |> Enum.reduce(state, fn {row, _}, state ->
-          effect.(state, {:path_mission, guid, row.id, :complete})
-        end)
+        for {row, _} <- PlayerPaths.open_missions(info, [Explorer.explore_zone_type()]),
+            Explorer.map_zone(row) == map_zone_id,
+            do: row.id
 
       _ ->
-        state
+        []
     end
   end
 

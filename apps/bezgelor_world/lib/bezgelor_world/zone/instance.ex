@@ -1285,6 +1285,21 @@ defmodule BezgelorWorld.Zone.Instance do
   def map_completed({zone_id, instance_id}, guid, map_zone_id),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:map_completed, guid, map_zone_id})
 
+  @doc """
+  `groups` hex groups of the player's zone map `map_zone_id` are revealed, not all yet
+  (`BezgelorWorld.Progress`, at each reveal and each zone entry): the client is told that the
+  cartography of that map has moved on (`BezgelorWorld.Zone.PathHooks.map_revealed/5`).
+  """
+  @spec map_revealed(
+          {non_neg_integer(), instance_id()},
+          non_neg_integer(),
+          non_neg_integer(),
+          non_neg_integer()
+        ) :: :ok
+  def map_revealed({zone_id, instance_id}, guid, map_zone_id, groups),
+    do:
+      GenServer.cast(via_tuple(zone_id, instance_id), {:map_revealed, guid, map_zone_id, groups})
+
   @doc "The player's datacube collection changed. Refresh the models visible to them."
   def datacubes_changed({zone_id, instance_id}, guid),
     do: GenServer.cast(via_tuple(zone_id, instance_id), {:datacubes_changed, guid})
@@ -3280,6 +3295,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:map_completed, guid, map_zone_id}, state),
     do: {:noreply, PathHooks.map_completed(state, guid, map_zone_id, &script_effect/2)}
+
+  def handle_cast({:map_revealed, guid, map_zone_id, groups}, state),
+    do: {:noreply, PathHooks.map_revealed(state, guid, map_zone_id, groups, &script_effect/2)}
 
   def handle_cast({:title_changed, guid, title_id}, state) do
     case state.player_info do

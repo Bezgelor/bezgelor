@@ -31,6 +31,14 @@ into a zone of that map; `PathHooks.map_completed/4` completes the open cartogra
 (`Explorer.map_zone/1`). The client sends ClientPathExplorerProgressReport for areas, vistas and scout caches (types 3,
 15 and 27: `0x56fc9c`, `0x57017e`) and none for a cartography mission, so the server takes none for it.
 
+The tracker on the screen does not follow the map by itself. `PathTracker.lua` lists a cartography mission for its
+fast timer but does not start that timer, so its row is drawn again only at a mission event, while the path log reads
+the count each time it is opened. So at each reveal, and at each zone entry, the progress tracker also tells the zone
+`{:zone_map_revealed, map, groups}`, and `PathHooks.map_revealed/5` sends a ServerPathMissionUpdate for the open
+missions of that map, after the map. The client drops an update that has the numbers it holds (`0x14079d700`), so the
+objective number is the count of revealed hex groups, which grows with each reveal. The client does not read that
+number for this type. It is sent only, not saved.
+
 Known limits:
 
 * Halon Ring (2414, MapZone 48) has no hex groups: there is nothing to reveal and the client reads 0%. Entering a

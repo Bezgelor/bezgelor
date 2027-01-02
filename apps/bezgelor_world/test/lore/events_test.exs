@@ -132,6 +132,35 @@ defmodule BezgelorWorld.Lore.EventsTest do
       assert effects == []
     end
 
+    test "the zone hears how much of the map is revealed, after the client got the map, and at each zone entry" do
+      {state, effects} = handle(state(), {:position, @pod})
+      groups = MapSet.size(state.lore.zone_map[1])
+      news = {:zone_map_revealed, 1, groups}
+
+      map_or_news? = &(match?({:send, %P.ZoneMap{}}, &1) or elem(&1, 0) == :zone_map_revealed)
+
+      assert [{:send, %P.ZoneMap{zone_map_id: 1}}, ^news] = Enum.filter(effects, map_or_news?)
+
+      refute {:zone_map_complete, 1} in effects
+
+      {state, effects} = handle(state, {:zone_entered, [35], 426})
+      assert news in effects
+
+      # The whole map is complete, and no longer only revealed.
+      {state, :ok, effects} = command(state, {:reveal_map, 1})
+      assert Enum.count(effects, &(&1 == {:zone_map_complete, 1})) == 1
+      refute Enum.any?(effects, &(elem(&1, 0) == :zone_map_revealed))
+
+      {_state, effects} = handle(state, {:zone_entered, [35], 426})
+      assert {:zone_map_complete, 1} in effects
+      refute Enum.any?(effects, &(elem(&1, 0) == :zone_map_revealed))
+    end
+
+    test "a zone whose map the player has not seen is no news" do
+      {_state, effects} = handle(state(), {:zone_entered, [35], 426})
+      refute Enum.any?(effects, &(elem(&1, 0) in [:zone_map_revealed, :zone_map_complete]))
+    end
+
     test "a position with no known zone map does nothing" do
       s = put_in(state().character[:world_id], 1)
       s = put_in(s.character[:world_zone_id], 0)
