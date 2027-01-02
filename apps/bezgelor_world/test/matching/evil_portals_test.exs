@@ -257,7 +257,7 @@ defmodule BezgelorWorld.Matching.EvilPortalsTest do
 
   @tag :pure
   test "Prime brings the veteran organisms, and they count the same" do
-    actions =
+    {actions, _state} =
       EvilFromTheEther.Event.on_public_event_phase(17, %BezgelorWorld.Script.Context{
         z: %{zone_data: %{instance: %{difficulty: 1}}}
       })

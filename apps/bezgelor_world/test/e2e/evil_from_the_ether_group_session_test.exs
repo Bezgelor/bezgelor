@@ -368,12 +368,13 @@ defmodule BezgelorWorld.E2E.EvilFromTheEtherGroupSessionTest do
     Instance.damage_creature(zone, katja.entity.guid, killer, 100_000_000)
     status(zone, 4925, :succeeded)
     wait_count(zone, 71_821, 1)
-    clients = click(clients, zone, 71_821, 5013)
-    status(zone, 5013, :succeeded)
 
-    # The seven crew logs, all still lying where they were.
+    # The seven crew logs, all still lying where they were. (Before the schematics: with those the escape begins, and its
+    # portals hit who stands still.)
     wait_count(zone, 71_234, 7)
     clients = click(clients, zone, 71_234, 4947)
+    clients = click(clients, zone, 71_821, 5013)
+    status(zone, 5013, :succeeded)
 
     # The escape: standing at the teleporter completes 4927; back to Weir's ship; all the crew logs; the last talk.
     status(zone, 4927, :active)
