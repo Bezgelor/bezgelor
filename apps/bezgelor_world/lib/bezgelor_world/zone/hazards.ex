@@ -48,6 +48,9 @@ defmodule BezgelorWorld.Zone.Hazards do
   (`Spell.Caster`, `aura_tick_of`). It spares whom a blast spares (`blast/3`): who does not see the unit or is still
   loading, also when somebody else sets the tick off.
 
+  A hazard with `out_ms` lies in the ground (the spell it was created in, `BezgelorProtocol.StandingSpells`) and is out of
+  it only from its strike until it has dug itself in again (`surfaced/2`).
+
   Another hazard casts nothing while a script runs it, while it fights, dies or casts, or at a player
   who is dead, still loading or more than `@height_band` m above or below it. Who the spell hurts
   is the spell's and the faction rules' business (`Faction.units_hostile?/2`); of those, a `standing` hazard's tick strikes
@@ -71,7 +74,7 @@ defmodule BezgelorWorld.Zone.Hazards do
   # as it casts (the request's `pull_to`). With `arm` it casts that spell first and the blast
   # `fuse_ms` later, both at itself; `foe` and `respite_ms`: whom the blast hurts, and how often. With `hold_ms` the
   # unit holds the spell on itself instead, and it goes off that often at whoever is in its circle (`reach`, the
-  # circle's radius).
+  # circle's radius). `out_ms`: when, counted from the start of its cast, it comes out of the ground and is in it again.
   @hazards %{
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 83_281, reach: 2.0, hold_ms: 250},
@@ -95,8 +98,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     # (41567: 2 s cast, 15 m telegraph, damage to the players in it, and 200% of its own health to the
     # mine). Not a recorded ability: the spell's base is named for the mine, no table links them.
     39_679 => %{spell: 41_567, reach: 3.0, every_ms: 10_000},
-    # Elderoot Tendril (Everstar): the ground strike, 2 s warning.
-    52_367 => %{spell: 54_518, reach: 6.0, every_ms: 6_000},
+    # Elderoot Tendril (Everstar; GitHub #1322): the ground strike, 2 s warning. The strike ("Undermine Hazard") takes the
+    # tendril's Burrow (54551) off it (its SpellForceRemove row 129371) and falls in its last phase, 2.5 s after the start
+    # (SpellPhase: 0, 2000 and 500 ms). Half a second later the client plays the way down (VisualEffect 28175), for which
+    # it has 2 s here.
+    52_367 => %{spell: 54_518, reach: 6.0, every_ms: 6_000, out_ms: {2_500, 5_000}},
     # Falling rock (Celestion): the marked spot, 3 s warning.
     39_598 => %{spell: 38_114, reach: 2.5, every_ms: 8_000},
     # Lightning strike (Celestion): the marked spot, 2.5 s warning.
@@ -278,6 +284,7 @@ defmodule BezgelorWorld.Zone.Hazards do
       {{guid, player}, _} ->
         {creature_state
          |> Map.put(:hazard_ready_at, now + hazard.every_ms)
+         |> surfaces(hazard, now)
          |> caught(hazard, guid),
          [
            {creature_state.entity.guid,
@@ -285,6 +292,20 @@ defmodule BezgelorWorld.Zone.Hazards do
          ]}
     end
   end
+
+  # When a buried hazard that strikes comes out of the ground, and when it is in it again (`:hazard_out`).
+  defp surfaces(c, %{out_ms: {out, back}}, now), do: Map.put(c, :hazard_out, [out: now + out, back: now + back])
+  defp surfaces(c, _hazard, _now), do: c
+
+  @doc """
+  Does a buried hazard (`out_ms`) come out of the ground now (`:out`: the spell it was created in is to be taken off it),
+  or is it in it again (`:back`)? `{nil, creature_state}` when neither.
+  """
+  @spec surfaced(map(), integer()) :: {:out | :back | nil, map()}
+  def surfaced(%{hazard_out: [{what, at} | later]} = c, now) when at <= now,
+    do: {what, if(later == [], do: Map.delete(c, :hazard_out), else: %{c | hazard_out: later})}
+
+  def surfaced(c, _now), do: {nil, c}
 
   # The players a `once` hazard has caught and who have not left it since (`:hazard_caught`).
   defp caught(c, %{once: true}, guid), do: Map.update(c, :hazard_caught, [guid], &[guid | &1])

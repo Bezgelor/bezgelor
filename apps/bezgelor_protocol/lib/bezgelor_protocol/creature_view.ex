@@ -226,7 +226,26 @@ defmodule BezgelorProtocol.CreatureView do
   def standing_aura_packets(%{entity: entity}) do
     case BezgelorData.StandingAuras.get(Map.get(entity, :creature_id)) do
       nil -> []
-      spell4_id -> open_cast_packets(entity, spell4_id)
+      spell4_id -> open_cast_packets(entity, spell4_id, BezgelorData.StandingAuras.cast_id(entity.guid))
+    end
+  end
+
+  @doc """
+  The spell a unit was created in (`BezgelorProtocol.StandingSpells`), put on it again for who has it in view after it was
+  taken off: a whole cast with the id it had, whose endless row stays on the unit. `[]` for a unit without one and for a
+  dead one. Who comes later has it from the create.
+  """
+  @spec standing_spell_packets(map()) :: [{atom(), binary()}]
+  def standing_spell_packets(%{ai: %{state: :dead}}), do: []
+
+  def standing_spell_packets(%{entity: entity}) do
+    case BezgelorProtocol.StandingSpells.of(Map.get(entity, :creature_id)) do
+      nil ->
+        []
+
+      {spell4_id, _effect_id} ->
+        cast = open_cast_packets(entity, spell4_id, BezgelorProtocol.StandingSpells.cast_id(entity.guid))
+        cast ++ [hd(cast)]
     end
   end
 
@@ -235,8 +254,7 @@ defmodule BezgelorProtocol.CreatureView do
   # TargetInfo flags: the caster's own entry, as `BezgelorWorld.Spell.Caster` sends it for a spell that strikes others.
   @caster 0x1
 
-  defp open_cast_packets(%{guid: guid, position: position} = entity, spell4_id) do
-    cast_id = BezgelorData.StandingAuras.cast_id(guid)
+  defp open_cast_packets(%{guid: guid, position: position} = entity, spell4_id, cast_id) do
     yaw = elem(entity.rotation || {0.0, 0.0, 0.0}, 0)
     initial = [%{unit_id: guid, position: position, yaw: yaw}]
 

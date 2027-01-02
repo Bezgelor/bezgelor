@@ -5312,7 +5312,7 @@ Within each area the most gameplay-relevant entries come first.
   | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
   | Wilderrun Trap (49808) | 47818 | 1.4 m | 25 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
-  | Elderoot Tendril (52367) | 54518 | 6 m | 6 s |
+  | Elderoot Tendril (52367), out of the ground for its strike | 54518 | 6 m | 6 s |
   | Falling rock (39598) | 38114 | 2.5 m | 8 s |
   | Lightning strike (38674) | 41004 | 2.5 m | 8 s |
   | Bee Swarm (46431) | 45211 | 3 m | 6 s |
@@ -5336,6 +5336,14 @@ Within each area the most gameplay-relevant entries come first.
   tuned as a whole. Someone who crosses the circle between two hits is not hit. Who comes into
   view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
   where the caster was at its last one (`Caster.held_view/1`).
+
+  The Elderoot Tendril (#1322) lies in the ground until it strikes. Reference: its Burrow (Spell4 54551, "Elderoot Tendril
+  Burrow") is an endless Fluff row whose visual is the animation "Default_Cast_Burrow_Loop" (ModelSequence 822), which
+  its model has; the strike (54518, "Undermine Hazard") has a row that takes 54551 off; its visuals are earth thrown up
+  at the start and the way down (ModelSequence 819, then 822) half a second after its last phase. Derived: it is created in
+  that spell (`BezgelorProtocol.StandingSpells`), as the frozen animals are in theirs. Ours: it comes out as the strike
+  falls, 2.5 s after the start (the strike's row names all three phases, the first of them at once: then it would stand
+  there for the whole warning), and has the spell again 5 s after the start, when the way down has been seen.
 
   Reach follows the spell's telegraph radius where it has one; the rest, and
   every period but the Soulrot Canister's (the tickTime of its Damage row), are ours. The Snap Trap springs at 0.5 m (its model's size: Creature2ModelInfo hitRadius 1.0 at
