@@ -255,10 +255,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp load_world_spawns(%__MODULE__{world_id: world_id} = cs, exclude, entity_types) do
     case BezgelorWorld.Zone.SpawnDefs.fetch(world_id, entity_types) do
       {:ok, %{defs: defs, designed: designed}} ->
-        spawns = excluding(defs, exclude)
-
-        {count, cs} = spawn_from_definitions(cs, spawns)
-        cs = spawn_harvest_companions(cs, spawns)
+        {count, cs} = defs |> excluding(exclude) |> then(&spawn_world(cs, &1))
 
         Logger.info(
           "Loaded #{count} creature spawns for world #{world_id} (#{designed} designed)"
@@ -279,9 +276,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         defs = reject_overlapping(world_id, defs)
 
         spawns = defs |> excluding(exclude) |> with_entity_types(entity_types)
-
-        {count, cs} = spawn_from_definitions(cs, spawns)
-        cs = spawn_harvest_companions(cs, spawns)
+        {count, cs} = spawn_world(cs, spawns)
 
         Logger.info(
           "Loaded #{count} creature spawns for world #{world_id} (#{length(designed)} designed)"
@@ -293,6 +288,13 @@ defmodule BezgelorWorld.Zone.Creatures do
         Logger.debug("No spawn data found for world #{world_id}")
         {0, %{cs | loaded: true}}
     end
+  end
+
+  # The world's spawns, a gathering node of several kinds as the one drawn for it, and the nodes' companions.
+  defp spawn_world(cs, spawns) do
+    spawns = Enum.map(spawns, &BezgelorWorld.Zone.Harvest.draw_kind/1)
+    {count, cs} = spawn_from_definitions(cs, spawns)
+    {count, spawn_harvest_companions(cs, spawns)}
   end
 
   @doc false

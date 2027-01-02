@@ -3,6 +3,7 @@
     python3 -I -m unittest discover -s tools/spawn_importer
 """
 
+import json
 import os
 import sys
 import collections
@@ -525,6 +526,116 @@ class Unseen(unittest.TestCase):
         for world, rows in js.UNSEEN.items():
             have = {(s["creature_id"], s["position"][0], s["position"][2]) for s in zones[world]}
             self.assertEqual([row for row in rows if row[:3] in have], [])
+
+
+class OneNode(unittest.TestCase):
+    """One gathering node at a place, with the kinds the archive saw there (step 14, #4490)."""
+
+    TRADES = {23293: 20, 23294: 20, 27959: 20, 29536: 15, 24681: 13, 38681: None}
+
+    def tables(self):
+        return {"trade": self.TRADES.get}
+
+    def zone(self, *nodes, world_id=1421):
+        return {"world_id": world_id, "creature_spawns": [], "object_spawns": [
+            {"creature_id": c, "position": [float(x), float(y), float(z)], "display_info": c * 10} for c, x, y, z in nodes]}
+
+    def stands(self, zone):
+        return [(s["creature_id"], *s["position"], [k["creature_id"] for k in s.get("kinds", [])])
+                for s in zone["object_spawns"]]
+
+    def test_the_kinds_of_a_place_become_one_node(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), (27959, 0, 5, 0), (23293, 50, 5, 0))
+        self.assertEqual(js.one_node(zone, self.tables()), {20: 2})
+        self.assertEqual(self.stands(zone), [(23293, 0, 5, 0, [23293, 23294, 27959]), (23293, 50, 5, 0, [])])
+        self.assertEqual(zone["object_spawns"][0]["kinds"][1],
+                         {"creature_id": 23294, "display_info": 232940, "weight": js.KIND_WEIGHT[23294]})
+
+    def test_it_stands_where_most_of_them_were_seen(self):
+        zone = self.zone((23293, 0, 5, 0), (23294, 6, 5, 8), (27959, 6, 5, 8))
+        js.one_node(zone, self.tables())
+        self.assertEqual(self.stands(zone), [(23294, 6, 5, 8, [23293, 23294, 27959])])
+
+    def test_a_node_further_off_or_far_over_it_is_another_place(self):
+        nodes = [(23293, 0, 5, 0), (23294, 6, 5, 9), (23294, 0, 26, 0)]
+        zone = self.zone(*nodes)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(self.stands(zone), [(*n, []) for n in nodes])
+
+    def test_another_trade_or_a_quest_s_plant_stays_beside_it(self):
+        nodes = [(23293, 0, 5, 0), (29536, 1, 5, 0), (38681, 1, 5, 1), (38681, 2, 5, 1)]
+        zone = self.zone(*nodes)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(len(zone["object_spawns"]), 4)
+
+    def test_two_of_one_kind_become_one_without_a_choice(self):
+        zone = self.zone((24681, 0, 5, 0), (24681, 3, 5, 0))
+        self.assertEqual(js.one_node(zone, self.tables()), {13: 1})
+        self.assertEqual(self.stands(zone), [(24681, 0, 5, 0, [])])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0))
+        js.one_node(zone, self.tables())
+        before = self.stands(zone)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(self.stands(zone), before)
+
+    def test_a_kind_found_later_joins_the_others(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0))
+        js.one_node(zone, self.tables())
+        zone["object_spawns"] += self.zone((27959, 1, 5, 0))["object_spawns"]
+        js.one_node(zone, self.tables())
+        self.assertEqual(self.stands(zone), [(23293, 0, 5, 0, [23293, 23294, 27959])])
+
+    def test_another_world_is_left_alone(self):
+        zone = self.zone((23294, 0, 5, 0), (23293, 0, 5, 0), world_id=2997)
+        self.assertEqual(js.one_node(zone, self.tables()), {})
+        self.assertEqual(len(zone["object_spawns"]), 2)
+
+
+class TreeStats(unittest.TestCase):
+    """A tree has the health and level the client draws it by (step 15)."""
+
+    TRADES = {23293: 20, 29536: 15, 24861: 15, 99999: 15, 24681: 13, 27267: 18, 38681: None}
+
+    def tables(self):
+        return {"trade": self.TRADES.get}
+
+    def zone(self, *nodes):
+        return {"world_id": 1421, "creature_spawns": [], "object_spawns": [
+            {"creature_id": c, "position": [float(i), 5.0, 0.0]} for i, c in enumerate(nodes)]}
+
+    def stats(self, zone):
+        return [{o["stat_id"]: o["value"] for o in s["stat_overrides"]} if "stat_overrides" in s else None
+                for s in zone["object_spawns"]]
+
+    def test_a_tree_has_its_health_and_level_and_nothing_else_has(self):
+        zone = self.zone(29536, 23293, 24681, 27267, 38681, 24861)
+        self.assertEqual(js.tree_stats(zone, self.tables()), {29536: 1, 24861: 1})
+        self.assertEqual(self.stats(zone), [{0: 17839.0, 10: 30.0}, None, None, None, None, {0: 1992.0, 10: 8.0}])
+
+    def test_a_second_run_changes_nothing(self):
+        zone = self.zone(29536, 24861, 29536)
+        js.tree_stats(zone, self.tables())
+        before = json.dumps(zone)
+        self.assertEqual(js.tree_stats(zone, self.tables()), {})
+        self.assertEqual(json.dumps(zone), before)
+
+    def test_a_tree_without_a_value_stops_the_import(self):
+        with self.assertRaisesRegex(ValueError, "99999"):
+            js.tree_stats(self.zone(99999), self.tables())
+
+    def test_the_captured_ones_are_what_most_captured_trees_have(self):
+        seen = collections.defaultdict(collections.Counter)
+        for zone in json.loads((js.OUT.parent / "creature_spawns.json").read_text())["zone_spawns"]:
+            for s in zone["object_spawns"]:
+                if s["creature_id"] in js.TREE_STATS:
+                    stats = {o["stat_id"]: o["value"] for o in s["stat_overrides"]}
+                    seen[s["creature_id"]][stats[0], stats[10]] += 1
+        # (29536 stands in Farside only, and no capture has Farside)
+        self.assertEqual(sorted(seen), [24861, 29506, 29548])
+        for tree, values in seen.items():
+            self.assertEqual(values.most_common(1)[0][0], js.TREE_STATS[tree], tree)
 
 
 if __name__ == "__main__":
