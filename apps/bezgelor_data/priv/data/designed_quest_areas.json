@@ -35,6 +35,15 @@
    "basis": "On to Sylvan Glade (Exile, level 9; GitHub #3740): 'Travel to Sylvan Glade' (EnterArea, data TriggerVolume2 6772) has one marker, WorldLocation2 49466, at the end of the Kurg's road. A recording of the retail quest (https://www.youtube.com/watch?v=2usHgeVfuPU, 1:37) has the step done on the way, just past the bridge into the glade, 15 s before the ride ends. The road enters WorldZone 300 'Sylvan Glade' there (692 m along Spline2 10473, 46 s at the ride's 15 u/s), so the zone is read as the volume."
   },
   {
+   "objective_id": 13949,
+   "quest_id": 6960,
+   "world_locations": [28756],
+   "replace": true,
+   "radius": 5.0,
+   "provenance": "derived",
+   "basis": "Revealing the Source (Exile, level 12; GitHub #4085): 'Use the teleporter' (EnterArea, data = TriggerVolume2 4292) has the marker WorldLocation2 28756 (radius 1), 3.0 m from the middle of the Teleporter 36596. Alchemist Polovic, who gives the quest, stands 13.3 m from the marker, inside the 15 m a small marker reaches, so the step was done, and the player moved, as the quest was taken. The objective's text says what the area is: the teleporter. 5 m take in all of its pad and end 8 m short of Polovic."
+  },
+  {
    "objective_id": 13714,
    "quest_id": 6897,
    "world_locations": [26357],
