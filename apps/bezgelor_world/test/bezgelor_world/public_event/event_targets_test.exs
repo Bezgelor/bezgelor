@@ -48,6 +48,8 @@ defmodule BezgelorWorld.EventTargetsTest do
   @marked 1853
   @plain 1849
   @valve 48_992
+  # The valve's activate spell, a minigame: the use counts when the client answers that it succeeded.
+  @jumpstart 47_303
   @cortex 48_996
 
   # Hidden Mine (262): Exterminate (flags 0x3411), whose units the event spawns.
@@ -211,7 +213,11 @@ defmodule BezgelorWorld.EventTargetsTest do
 
     test "is told to who comes into the event later, once, and again when they come back to it" do
       zone = zone(447, %{"sequence" => [[@marked, @plain]]})
-      enter(zone, connection(), position: {3.0, 0.0, 3.0}, health: 1_000_000)
+
+      # (The first player's messages go to a process of their own: the view of the one who comes later reads what waits
+      # here, and would take the units shown to the first for units it has been sent.)
+      elsewhere = spawn_link(fn -> Process.sleep(:infinity) end)
+      enter(zone, connection(elsewhere), position: {3.0, 0.0, 3.0}, health: 1_000_000)
       valves = spawn_units(zone, @valve, {5.0, 0.0, 5.0}, 2)
       spawn_units(zone, @cortex, {8.0, 0.0, 8.0}, 1)
       assert :ok = activity(zone, {:start, 447, :gm})
@@ -244,7 +250,16 @@ defmodule BezgelorWorld.EventTargetsTest do
       collect_packets_for(1_500)
 
       Instance.activate_unit(zone, player, valve, :cast)
-      assert taken(collect_packets_for(4_000)) == [{valve, @marked}]
+
+      {:ok, cast_id, _} =
+        @jumpstart |> await_spell_start(5_000) |> PacketReader.new() |> PacketReader.read_uint32()
+
+      assert taken(collect_packets_for(500)) == [], "the minigame is not won yet"
+
+      for started_then_won <- [3, 1],
+          do: Instance.client_side_interaction(zone, player, cast_id, started_then_won)
+
+      assert taken(collect_packets_for(2_000)) == [{valve, @marked}]
     end
   end
 
