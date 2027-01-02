@@ -10020,6 +10020,23 @@ first; everything after them is ours and gives way to any recording of the event
     ones only the Webbed Wood's two (45479 and 46021) do.
   Status: guess (the bite); the rest as marked. Where: `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`),
   `Zone.VisibilityGates`, `designed_scenery.json`, test/quest/raving_ravenok_test.exs.
+- **Heightened Security's turrets (6607, QuestObjectives 10278 and 10279; GitHub #4983).** A Lightreach Defense Turret (30470)
+  activated by a player on the quest brings attackers and shoots at them. Source: a retail recording
+  ([Ghost Ravenstorm](https://www.youtube.com/watch?v=jI__2rhHVUw&t=790), four turrets); the client's tables do not name the attackers.
+  - Two Highland Stalkers and a Highland Howler a turret, 1 s after the use, the fourth turret too (reference: the recording).
+    Creature2 52559 ("T1E1 Q6607 - D2 cluster") and 35562 (difficulty 2; the recording's Howler has 971 health at level 7)
+    (derived). The Stalkers are level 6 (reference); the Howler has any level of its table row, 6 or 7 (reference: both are seen).
+  - They come from 10 m, 3.5 m apart, on the side of the turret where the player stands (designed, after the recording).
+  - A shot takes 133 health, the first 3 s after the use, at the Howler (reference: one shot measured). Every 2 s, after the
+    Howler the nearest, up to 20 m, the range of Spell4 23121 "Turret - Auto-Attack" (designed).
+  - The health is lost in the player's name, so the turret's kill is theirs (reference: the recording's kills count).
+  - The turret stays before its user and is not offered again for 300 s, its spawn's respawn time, or until the quest is dropped
+    (designed). Attackers whom nobody fights go after 30 s (designed).
+  - Its user is told that the turret is in combat, which keeps its guns up between two shots (derived: a client test). They fold
+    about 2 s after the last shot; the recording's stay up.
+  - Not made: the Howler's bites at the turret, and its telegraph.
+
+  Status: designed (pace, target order, places, times); the rest as marked. Where: `Scripts.HeightenedSecurity`.
 - **Goldy gives up (6597, QuestObjective 12906; GitHub #3847).** The Veggie Bait (33669) is placed on the Bait Rock (60069, a 2 s
   cast) and Goldy (33665) comes for it. Sources: as the entry before.
   - From the client: the rock's spell (34512) keeps it busy for 33 s, so another player's bait waits that long (Spell4Effects 179989,
