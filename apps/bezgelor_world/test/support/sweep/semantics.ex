@@ -287,7 +287,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
       creature_difficulty: nil,
       public_events: MapSet.new(),
       public_event_objectives: %{},
-      item: %{family_id: 0, category_id: 0, power_level: 0},
+      item: %{family_id: 0, category_id: 0, type_id: 0, power_level: 0},
       challenges_activated: MapSet.new(),
       challenges_unlocked: MapSet.new(),
       pet_flairs: [],

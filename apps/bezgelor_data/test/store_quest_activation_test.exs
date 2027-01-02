@@ -47,4 +47,14 @@ defmodule BezgelorData.StoreQuestActivationTest do
     assert Store.quest_activation_items(3480) == []
     assert Store.quest_activation_items(0) == []
   end
+
+  test "the items that start a quest, also when the quest does not name them (12648 for 4968)" do
+    # "A Heart of Stone" has no `preq_item`; "Frozen Trophy" (3895) has one.
+    assert {:ok, %{preq_item: 0}} = Store.get_quest(4968)
+    assert Store.quest_started_by(4968) == [12_648]
+    assert Store.quest_started_by(3895) == [7099]
+    # 6013 has two: the deed and the poster.
+    assert Store.quest_started_by(6013) == [15_092, 17_201]
+    assert Store.quest_started_by(0) == []
+  end
 end

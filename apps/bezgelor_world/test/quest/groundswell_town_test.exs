@@ -67,17 +67,32 @@ defmodule BezgelorWorld.Quest.GroundswellTownTest do
 
     gates = VisibilityGates.checklist_index(zone)
 
-    hidden = fn state, checklist ->
-      quest = %{id: @quest, state: QuestLog.state(state), checklist: checklist}
-      VisibilityGates.checklist_hidden(zone, gates, QuestLog.new([quest]))
+    hidden = &VisibilityGates.checklist_hidden(zone, gates, &1)
+
+    loaded = fn state, checklist ->
+      QuestLog.new([%{id: @quest, state: QuestLog.state(state), checklist: checklist}])
     end
 
-    # Prerequisite 26533 reads objective 1 for the animation. Visibility 26535 reads objective 2.
-    assert hidden.(:accepted, %{1 => 1}) == MapSet.new()
-    assert hidden.(:accepted, %{2 => 1}) == MapSet.new([{17_549, 0}, {20_414, 0}])
+    # The checklist as it stands while the player is there, not as a login reads it.
+    now = fn checklist ->
+      log = loaded.(:accepted, %{})
+      %{log | quests: Map.update!(log.quests, @quest, &Map.put(&1, :checklist, checklist))}
+    end
+
+    # Prerequisite 26533 reads objective 1 for the animation. Visibility 26535 reads objective 2, whose bit
+    # follows two seconds later (`QuestLog.tally/1`): until then both still show.
+    gone = MapSet.new([{17_549, 0}, {20_414, 0}])
+    assert hidden.(now.(%{1 => 1})) == MapSet.new()
+    {:ok, followed, _events} = QuestLog.tally(now.(%{1 => 1}))
+    assert hidden.(followed) == gone
+    assert hidden.(now.(%{2 => 1})) == gone
+
+    # A login brings the bit along at once: what was destroyed before is gone.
+    assert hidden.(loaded.(:accepted, %{1 => 1})) == gone
+    assert hidden.(loaded.(:accepted, %{2 => 1})) == gone
 
     for state <- [:achieved, :completed] do
-      assert hidden.(state, %{}) == MapSet.new(Map.keys(zone.creatures))
+      assert hidden.(loaded.(state, %{})) == MapSet.new(Map.keys(zone.creatures))
     end
   end
 end

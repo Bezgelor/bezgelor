@@ -20,7 +20,7 @@ MatchingGameMap 86) and every creature row is level 50, so the content is the sa
 |---|---|---|
 | Entry (`!instance enter 3176`), the arrival at WorldLocation2 49003, the exit portal, no lockout, group of five | 1 | the way in from Star-Comm Basin (the Simulation Entrance 67597) has no capture (#309) |
 | The run: the intro (672), the Trials of Will (674), Cunning (675) and Endurance (676), the Charging Station (695), Calidor, the adventure's event (673) | 2 | where each pack stands is ours (guess, #337) |
-| Technopathy: drain, spend, the charge's decay; the bomb, the sentry, the tether, the analyzer, mind control of augmented creatures, the thumpers, the pillars | 2 | a stand-in by activation (guess, #336) |
+| Technopathy: drain, spend, the charge's decay; the bomb, the sentry, the tether, the analyzer, mind control of augmented creatures, the thumpers, the pillars | 2 | the client's ability and rows; the button's place and some numbers are ours (guess, #336) |
 | The rival teams: four of five drawn two by two, the 45 s windows, the 240 s race, killed or moved on, the tailoring by the group's earlier medals | 2 | the teams and every number are ours (guess, #338) |
 | The canimids and the battery (the flood, the drain, the 12 percent stand, the control of both at once, the dig) | 2 | quadrant and battery numbers are ours (guess) |
 | Calidor: Variance Protocol, Point of Division (six interrupts), Fractured Symmetry (the waltz, three tiers), Siphoning Power with the four batteries, the Terminus Blast | 2 | cadences, thresholds and shares are ours (guess, #335) |
@@ -66,11 +66,11 @@ vault's security room and the gauntlet are the Trial of Endurance, the gauntlet 
 ## The scripts
 
 * `Scripts.BayOfBetrayal` (map script, once per instance): starts the adventure's event (673) and the intro (672); the sub-events in order, the tracker's objectives
-  advanced as each ends; **Technopathy** (drain by activation after 5 s, a charge full for 20 s and running out over 60, spends on the units); the bomb, the sentry, the tether, the
+  advanced as each ends; **Technopathy** (the Logic Charge of each player, moved by the pulses of the ability's two channels, and what the units do that obey); the bomb, the sentry, the tether, the
   analyzer, the controlled augmented creatures; the waves of the Trial of Will; **the rival teams** (appearance, window, engagement, killed, moved on, the race clock);
   **the canimids' room** (flood, battery, the window of control, the dig); the corridors (pulses until their machines are controlled); the security room (panels, pillars,
   grapple); the gauntlet and the Battery Packs; the teleporter; Security Hub Sigma; the medals and the end.
-* `.Event`: the sub-events' chains (`AdventureChain`). `.Technopathy`, `.Rivals`, `.Corridor`: pure.
+* `.Event`: the sub-events' chains (`AdventureChain`). `.Pulse`: Technopathy's two channels (Spell4 76096, 76099), each pulse passed to the map script. `.Technopathy`, `.Rivals`, `.Corridor`: pure.
 * `.Calidor`: Point of Division's armor window, Fractured Symmetry's tier and beats, Siphoning Power (batteries, shield, blast), stronger for the teams killed. `.Canimid`: the stand at
   12 percent, recuperating, controlled.
 * The acolytes, the trash and the other bosses' rotations are data (`units`, `trash`, `encounters[].script`), run by `Script.Encounter`.
@@ -83,20 +83,21 @@ GM signals (`!script signal <name>`): `skip`, `charge`, `panels`, `packs_<n>`.
 
 ## Tests
 
-* `apps/bezgelor_world/test/bezgelor_world/script/bay_test.exs` (21): the data (every boss, acolyte and kit labelled and bound once, spells and creatures exist, health matches the
-  archived figures, the twenty acolytes as four teams, events against the client's objectives, places against anchors) and the pure parts (charge on a negative clock, corridors, teams,
+* `apps/bezgelor_world/test/bezgelor_world/script/bay_test.exs`: the data (every boss, acolyte and kit labelled and bound once, spells and creatures exist, health matches the
+  archived figures, the twenty acolytes as four teams, events against the client's objectives, places against anchors) and the pure parts (the Logic Charge on a negative clock, corridors, teams,
   medals).
 * `apps/bezgelor_world/test/bezgelor_world/script/bay_zone_test.exs`: zone tests with the client oracle on every packet: each of the 47 bosses, acolytes and kits casts its rotation
   (telegraphs accepted); Technopathy (drain, spend, bomb, sentry, beacon, analyzer, mind control); the intro and the Trial of Will to the first team; the team engaged and killed or
   moved on; the canimids' room (flood, drain, the window, both controlled, recuperating); Sublevel Theta's thumpers; the vault's panels; the gauntlet, the packs and the teleporter;
-  Sigma to the kill; Calidor's mechanics; the four medal outcomes and the lost race.
+  Sigma to the kill; Calidor's mechanics; the four medal outcomes and the lost race; two whole runs, one of each faction. A unit is used only when the client offers it, and Technopathy
+  is pressed as the client sends it.
 * `apps/bezgelor_world/test/e2e/bay_session_test.exs`: a headless client enters with `!instance enter 3176`, the GM skips the intro and the Trial of Will, Team Alpha waits,
   the client engages Zekoza (his script wakes, ServerSpellStart), kills him (loot on the floor, no lockout, `encounter.defeated`) and the other four (the kill objective).
 
 ## Open questions (need the client)
 
-1. Does the client deliver an activation of a pylon, battery, node, thumper, pillar or the Teleporter Control Panel as an interaction (#336)?
-2. Is the first hallway really 40 units long, and where are the rooms (#337)?
+1. Does the button of Technopathy on the event tracker accept a pylon, a thumper and a canimid (#336)? None of them has an activate spell, so the client offers no use of them.
+2. Did the run begin further out? Places that players' add-ons recorded in retail (https://datacube.nexus) show the herald and the first mobs about 700 m from our start, near WorldLocation2 48316, 49811 and 49019 (#337).
 3. Do the hazard casters' telegraphs (the Defense Grid strip, the strikes of Fractured Symmetry, the Discharge pies) show where a player expects them?
 4. Does Calidor's Siphoning Power read right (the shield as a refund, the batteries' heal, the blast by batteries left)?
 5. Do the controlled creatures and the sentry look right (no projectile is drawn: hurts only)?
@@ -107,7 +108,7 @@ See the client-test issue #339.
 
 ## Issues
 
-Client test: #339. Leftovers (enhancement): #334 Level 3; #335 boss and kit mechanics beyond the ability lists; #336 Technopathy is a stand-in; #337 places, hazards and flavour;
+Client test: #339. Leftovers (enhancement): #334 Level 3; #335 boss and kit mechanics beyond the ability lists; #336 Technopathy (the client's ability is in; the button's place is open); #337 places, hazards and flavour;
 #338 rookie challenge (5188), achievements (category 330), medal rewards, the tailored difficulty's memory. The registry lint (#242) finds no per-id objective references in the new
 scripts beyond the data's own objective ids (`adventure.objectives`, `rivals.objectives`, `medals.carriers`); the chain steps are data.
 

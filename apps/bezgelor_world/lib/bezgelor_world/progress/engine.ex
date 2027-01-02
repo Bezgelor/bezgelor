@@ -241,7 +241,46 @@ defmodule BezgelorWorld.Progress.Engine do
     end
   end
 
+  # A Challenge reward track finished. Its achievements ask for the track's world (`AchievementTypes`, type 129), and the
+  # last reward can be claimed anywhere: for this event the place is the track's.
+  defp core_event(state, {:reward_track_finished, _rewards, world_id} = event, now)
+       when is_integer(world_id) do
+    here = Map.get(state.character, :world_id)
+    {state, effects, follow_ups} = count(put_character(state, :world_id, world_id), event, now)
+    {put_character(state, :world_id, here), effects, follow_ups}
+  end
+
+  # A track whose challenges lie in several worlds has no place, and no achievement asks for it.
+  defp core_event(state, {:reward_track_finished, _rewards, nil}, _now), do: {state, [], []}
+
   defp core_event(state, {:title_grant, title_id}, _now), do: grant_title(state, title_id)
+
+  # The titles of what a character has already reached (`Zone.PlayerPaths`), sent at each map entry.
+  # Only one with no record is given: one it holds stays, and one that was taken away stays away.
+  # They go to the client as one list, as in `:grant_all_titles`.
+  defp core_event(state, {:titles_due, ids}, _now) do
+    case Enum.filter(ids, &(Titles.exists?(&1) and not Titles.recorded?(state.titles, &1))) do
+      [] ->
+        {state, [], []}
+
+      missing ->
+        titles = Enum.reduce(missing, state.titles, &elem(Titles.add(&2, &1), 0))
+
+        granted =
+          for id <- missing,
+              do:
+                {:telemetry, [:bezgelor, :title, :granted], %{count: 1},
+                 %{character_id: state.character_id, title_id: id}}
+
+        {%{state | titles: titles},
+         [
+           {:save_titles, Enum.filter(Titles.rows(titles), &(&1.title_id in missing))},
+           {:send, titles_packet(titles)},
+           {:log, :info,
+            "[Title] #{state.name} gained titles #{inspect(missing, limit: :infinity)} of levels reached before"}
+         ] ++ granted, [{:title_count, Titles.owned_count(titles)}]}
+    end
+  end
 
   # The zone asks for the standing with a faction (a quest with a reputation
   # objective was accepted).
@@ -293,16 +332,7 @@ defmodule BezgelorWorld.Progress.Engine do
   defp achieved(state, []), do: {state, [], []}
 
   defp achieved(state, changes) do
-    rows =
-      Enum.map(
-        changes,
-        &Map.take(Achievements.client_entry(&1.id, &1.row), [
-          :achievement_id,
-          :data0,
-          :data1,
-          :date_completed
-        ])
-      )
+    rows = Enum.map(changes, &Achievements.stored_entry(&1.id, &1.row))
 
     # The client adds a completed row's points each time it is sent one, so a row that was
     # complete before this change (a GM or portal edit of its counter) is saved, not sent (#2211).
@@ -453,6 +483,7 @@ defmodule BezgelorWorld.Progress.Engine do
       [{:challenge, challenge_id, 0, 1}] ++
         if(first_gold?, do: [{:challenge_gold, 0, 0, 1}], else: [])
 
+  def probes({:reward_track_finished, rewards, _world}), do: [{:reward_track, rewards, 0, 1}]
   def probes({:zone_entered, zone_ids, _world}), do: for(id <- zone_ids, do: {:zone, id, 0, 1})
   def probes({:path_mission_completed, _path}), do: [{:path_mission, 0, 0, 1}]
 
@@ -461,6 +492,7 @@ defmodule BezgelorWorld.Progress.Engine do
 
   def probes({:path_level, path, level}), do: [{:path_level, path, 0, level}]
   def probes({:currency, type, amount}) when amount > 0, do: [{:currency, type, 0, amount}]
+  def probes({:account_currency, type, collected}), do: [{:account_currency, type, 0, collected}]
   def probes({:taxi_node, node_id}), do: [{:taxi, node_id, 0, 1}]
   def probes({:group_joined}), do: [{:group_joined, 0, 0, 1}]
   def probes({:emote, creature_id, emote_id}), do: [{:emote, creature_id, emote_id, 1}]
@@ -475,8 +507,12 @@ defmodule BezgelorWorld.Progress.Engine do
 
   # the whole zone map revealed: objectId = MapZone id
   def probes({:map_complete, map_zone_id}), do: [{:map_complete, map_zone_id, 0, 1}]
-  # tradeskills: items crafted (objectId = Item2), a TradeskillTier reached
-  def probes({:craft, item_id, count}), do: [{:craft_item, item_id, 0, count}]
+
+  # tradeskills: items crafted, counted by their own id (objectId = Item2) and under every objective
+  # prerequisite (item type) they meet (35)
+  def probes({:craft, item_id, count}),
+    do: [{:craft_item, item_id, 0, count} | item_matches(:craft_match, item_id, count)]
+
   # (a plug's kit is also the plug collected, type 140)
   def probes({:item_acquired, item_id}),
     do: [{:item_acquired, item_id, 0, 1}] ++ for(plug <- Housing.kit_plugs(item_id), do: {:plug_kit, plug, 0, 1})
@@ -515,22 +551,22 @@ defmodule BezgelorWorld.Progress.Engine do
 
   # an item salvaged: counted by its own id (77) and under every objective
   # prerequisite (item family, category, level) it meets (33)
-  def probes({:salvage, item_id, count}) do
-    matches =
-      case BezgelorData.Store.get(:items, item_id) do
-        {:ok, item} ->
-          for id <- BezgelorData.AchievementIndex.object_ids(:salvage_match),
-              Prerequisite.met?(id, %{item: item}),
-              do: {:salvage_match, id, 0, count}
-
-        _ ->
-          []
-      end
-
-    [{:salvage, item_id, 0, count} | matches]
-  end
+  def probes({:salvage, item_id, count}),
+    do: [{:salvage, item_id, 0, count} | item_matches(:salvage_match, item_id, count)]
 
   def probes(_event), do: []
+
+  defp item_matches(kind, item_id, count) do
+    case BezgelorData.Store.get(:items, item_id) do
+      {:ok, item} ->
+        for id <- BezgelorData.AchievementIndex.object_ids(kind),
+            Prerequisite.met?(id, %{item: item}),
+            do: {kind, id, 0, count}
+
+      _ ->
+        []
+    end
+  end
 
   # The unit Prerequisite.tbl entries are checked against: every player field a
   # clause reads, from the character facts the engine tracks and its own
@@ -583,6 +619,12 @@ defmodule BezgelorWorld.Progress.Engine do
     {state, result, effects, follow_ups} = LoreEvents.command(state, command, now)
     {state, effects} = settle(state, follow_ups, now, effects)
     {state, result, effects}
+  end
+
+  # An event of a character that is not in the world (`Progress.count/2`).
+  def command(state, {:count, event}, now) do
+    {state, effects} = handle(state, event, now)
+    {state, :ok, effects}
   end
 
   def command(state, {:grant_achievement, id}, now) do

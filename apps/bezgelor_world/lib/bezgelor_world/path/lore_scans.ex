@@ -66,6 +66,10 @@ defmodule BezgelorWorld.Path.LoreScans do
   @spec target?(non_neg_integer() | nil, non_neg_integer() | nil) :: boolean()
   def target?(world_id, creature_id), do: Map.has_key?(@targets, {world_id, creature_id})
 
+  @doc "The creatures that are lore targets in world `world_id`."
+  @spec creatures(non_neg_integer() | nil) :: [non_neg_integer()]
+  def creatures(world_id), do: for({{^world_id, creature}, _} <- @targets, do: creature)
+
   @doc "Every lore target: `[{world_id, creature_id, target}]`."
   @spec all() :: [{non_neg_integer(), non_neg_integer(), map()}]
   def all, do: for({{world, creature}, t} <- @targets, do: {world, creature, t})

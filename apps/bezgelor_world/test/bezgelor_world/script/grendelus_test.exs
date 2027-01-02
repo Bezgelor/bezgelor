@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.GrendelusTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{Grendelus, WorldBoss}
 
   @boss 33_734
@@ -30,8 +30,8 @@ defmodule BezgelorWorld.Script.GrendelusTest do
     assert boss.encounter.auto_attack == [64_877, 64_878]
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [63_215, 63_364, 63_484, 63_556]
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{Grendelus, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
 
     adds = BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"])
@@ -224,7 +224,7 @@ defmodule BezgelorWorld.Script.GrendelusTest do
     fire(zone, guid, {:ability, index_of(boss, 63_484)})
     assert eventually(fn -> length(creatures_of(zone, @probe, boss.position, 100.0)) == 4 end, 3_000)
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
 
     assert eventually(
              fn ->

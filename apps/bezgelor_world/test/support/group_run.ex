@@ -568,17 +568,18 @@ defmodule BezgelorWorld.GroupRun do
   The boss `boss_guid` (creature `creature_id`) has died at `level` with every member near it, under a fixed seed
   (`loot_seed!/1`). Every member is told of its drops (ServerLootNotify, owner the corpse), and they are exactly what the seed
   makes the boss drop for the five (`seeded_drops/3`). The group's default rules (read from the group's own settings, not
-  assumed): an item BELOW the loot threshold quality is free for all (can be looted, no roll: the leader's Vacuum key takes
-  it, so it goes to the leader); an item AT OR ABOVE the threshold is rolled for (need before greed): each member greeds it
-  over the wire (ClientLootRollAction); every member hears the five choices
+  assumed): an item BELOW the loot threshold quality is one member's, whose turn it is (round robin: that member alone is told
+  it can loot it, no roll; the leader's Vacuum key leaves another's, and its member's takes it); an item AT OR ABOVE the
+  threshold is rolled for (need before greed): each member greeds it over the wire (ClientLootRollAction); every member
+  hears the five choices
   (ServerLootRoll) and the winner (ServerLootWinner), which is the member the seed's roll values name, and the item is granted
   to that member (ServerLootGrant to all; in its bags unless it is a material, which goes to the supply satchel). The credits
   are free for all: the leader takes them with the Vacuum key (ClientLootVacuum) and every member is told its share
   (ServerChannelUpdateLoot); its last total (ServerCombatReward, and on record) is `credits_before` plus every share it was
   told of (the key also takes the cash of the run's earlier kills).
 
-  Returns `{clients, %{credits: total_credits, items: [{item_id, winner_character_id}]}}` (a free-for-all item's winner is the
-  leader, who vacuums it).
+  Returns `{clients, %{credits: total_credits, items: [{item_id, winner_character_id}]}}` (the winner of an item
+  given in turn is the member whose turn it was).
   """
   def take_boss_loot(clients, players, boss_guid, creature_id, level, credits_before \\ %{}) do
     expected = seeded_drops(creature_id, level, players)
@@ -596,7 +597,17 @@ defmodule BezgelorWorld.GroupRun do
           )
 
     cash = LootItem.type_id(:cash)
-    wire = items |> Enum.map(&{&1.type == cash, &1.item_id, &1.amount}) |> Enum.sort()
+
+    # (a member is told the amount 0 of an item that is another's in turn: the true one is the largest)
+    amount = fn i ->
+      seen
+      |> List.flatten()
+      |> Enum.filter(&(&1.id == i.id))
+      |> Enum.map(& &1.amount)
+      |> Enum.max()
+    end
+
+    wire = items |> Enum.map(&{&1.type == cash, &1.item_id, amount.(&1)}) |> Enum.sort()
     seeded = expected |> Enum.map(&{&1.kind == :cash, &1.item_id, &1.count}) |> Enum.sort()
 
     assert wire == seeded,
@@ -605,16 +616,16 @@ defmodule BezgelorWorld.GroupRun do
     {cash_items, goods} = Enum.split_with(items, &(&1.type == cash))
     assert [%{amount: credits}] = cash_items
 
-    # The group's own settings: the designed default is free for all below the threshold quality and need before greed
+    # The group's own settings: the designed default is round robin below the threshold quality and need before greed
     # at or above it (docs/design/designed-values.md); the threshold is read, not assumed.
     leader_cid = hd(players).character.id
     group_id = BezgelorWorld.Group.Manager.group_id(leader_cid)
 
-    assert %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: threshold} =
+    assert %{loot_rule: 1, loot_rule_threshold: 2, loot_threshold: threshold} =
              BezgelorWorld.Group.Manager.loot_settings(group_id)
 
     quality = Map.new(expected, &{&1.item_id, &1.quality})
-    {rolled, free} = Enum.split_with(goods, &(Map.fetch!(quality, &1.item_id) >= threshold))
+    {rolled, in_turn} = Enum.split_with(goods, &(Map.fetch!(quality, &1.item_id) >= threshold))
 
     for list <- seen do
       for i <- list do
@@ -629,13 +640,29 @@ defmodule BezgelorWorld.GroupRun do
             )
 
           true ->
-            assert(
-              i.can_loot and not i.requires_roll,
-              "item #{i.item_id} (quality #{quality[i.item_id]}, below #{threshold}) is free for all"
-            )
+            refute i.requires_roll,
+                   "item #{i.item_id} (quality #{quality[i.item_id]}, below #{threshold}) is not rolled for"
         end
       end
     end
+
+    # Exactly one member is told that it can loot an item given in turn.
+    turn_of =
+      Map.new(in_turn, fn i ->
+        owners =
+          for {list, p} <- Enum.zip(seen, players),
+              Enum.any?(list, &(&1.id == i.id and &1.can_loot)),
+              do: p.character.id
+
+        for list <- seen, %{id: id, can_loot: false} = other <- list, id == i.id do
+          assert other.amount == 0, "the others are told no amount of item #{i.item_id}"
+        end
+
+        assert [owner] = owners,
+               "item #{i.item_id} (below quality #{threshold}) is one member's turn: #{inspect(owners)}"
+
+        {i.id, owner}
+      end)
 
     # Every member greeds every item.
     clients =
@@ -737,20 +764,29 @@ defmodule BezgelorWorld.GroupRun do
         }
       end
 
-    # A free-for-all item is taken by the leader's Vacuum key (sent above, with the credits): it is in the leader's bags
-    # (a material goes to the satchel), and nobody rolled for it.
-    for i <- free, SupplySatchel.material_id(i.item_id) == nil do
+    # An item given in turn is taken by the Vacuum key of the member whose turn it was (the leader's was sent above, with
+    # the credits): it is in that member's bags (a material goes to the satchel), and nobody rolled for it.
+    clients =
+      for {c, p} <- Enum.zip(clients, players) do
+        if p.character.id != leader_cid and p.character.id in Map.values(turn_of),
+          do: TestClient.send_packet(c, :client_loot_vacuum, <<>>),
+          else: c
+      end
+
+    for i <- in_turn, SupplySatchel.material_id(i.item_id) == nil do
+      owner = turn_of[i.id]
+
       until(
         fn ->
-          Enum.any?(BezgelorDb.Inventory.get_items(leader_cid, :bag), &(&1.item_id == i.item_id))
+          Enum.any?(BezgelorDb.Inventory.get_items(owner, :bag), &(&1.item_id == i.item_id))
         end,
-        "free-for-all item #{i.item_id} in the leader's bags"
+        "item #{i.item_id} in the bags of the member whose turn it was"
       )
     end
 
     items_won =
       Enum.map(rolled, &{&1.item_id, expected_winner[&1.id]}) ++
-        Enum.map(free, &{&1.item_id, leader_cid})
+        Enum.map(in_turn, &{&1.item_id, turn_of[&1.id]})
 
     {clients, %{credits: credits, items: items_won}}
   end

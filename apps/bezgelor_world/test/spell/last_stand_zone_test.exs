@@ -3,10 +3,11 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
 
   import BezgelorWorld.CombatCase
 
-  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.{ClientCommitAmpSpec, ServerCombatLog}
   alias BezgelorWorld.Ability.Persistence
   alias BezgelorWorld.AmpWire
+  alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
   @stalker_id 77_383
@@ -61,8 +62,13 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
                "Last Stand heal aura did not land"
              )
 
-    assert_receive {:sent, @stalker_id, :server_combat_log, payload}, 2_000
-    assert last_stand_heal?(payload, guid)
+    # The tick's result, by the heal's own row: the client makes its number from it, not from a combat log entry.
+    assert_receive {:sent, @stalker_id, :server_spell_effect_result_announce, payload}, 5_000
+
+    assert %{spell4_effect_id: 91_947, target_id: ^guid, results: [%{adjusted_damage: healed}]} =
+             SpellPacketDecode.effect_result_announce(payload)
+
+    assert healed > 0
     assert player(zone, guid).health > 1
 
     assert %{effect_id: 99_320, duration: 120_000} =
@@ -73,6 +79,25 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
 
     lethal_hit(zone, guid)
     assert {:ok, %{dead?: true}} = Instance.death_admin(zone, guid, :status)
+  end
+
+  for spell <- [52_577, 53_455] do
+    test "unstuck #{spell} kills without triggering Last Stand", %{zone: zone, guid: guid} do
+      allocate(zone, guid)
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: unquote(spell),
+        tier: 1,
+        target_id: 0,
+        client_cast_id: 1
+      })
+
+      assert_receive {:sent, @stalker_id, :server_resurrection_show, _}, 20_000
+      assert {:ok, %{dead?: true}} = Instance.death_admin(zone, guid, :status)
+      log = death_save_log(guid)
+      refute_received {:sent, @stalker_id, :server_combat_log, ^log}
+      refute aura(zone, guid, @marker)
+    end
   end
 
   test "Last Stand saves again after the marker expires", %{zone: zone, guid: guid} do
@@ -144,20 +169,5 @@ defmodule BezgelorWorld.Spell.LastStandZoneTest do
       )
 
     PacketWriter.to_binary(writer)
-  end
-
-  defp last_stand_heal?(payload, guid) do
-    with {:ok, 12, reader} <- PacketReader.read_bits(PacketReader.new(payload), 6),
-         {:ok, amount, reader} when amount > 0 <- PacketReader.read_uint32(reader),
-         {:ok, _, reader} <- PacketReader.read_uint32(reader),
-         {:ok, _, reader} <- PacketReader.read_uint32(reader),
-         {:ok, 10, reader} <- PacketReader.read_bits(reader, 8),
-         {:ok, ^guid, reader} <- PacketReader.read_uint32(reader),
-         {:ok, ^guid, reader} <- PacketReader.read_uint32(reader),
-         {:ok, @heal, _reader} <- PacketReader.read_bits(reader, 18) do
-      true
-    else
-      _ -> false
-    end
   end
 end

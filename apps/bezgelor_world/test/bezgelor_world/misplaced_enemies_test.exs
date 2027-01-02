@@ -16,6 +16,8 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
 
   alias BezgelorData.Instances
   alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.Quest.{QuestLog, Relations}
+  alias BezgelorWorld.Zone.Creatures
 
   @alizar 51
 
@@ -76,14 +78,59 @@ defmodule BezgelorWorld.MisplacedEnemiesTest do
           s <- spawns,
           homes = Map.get(units, s.creature_id),
           homes != nil and world_id not in homes,
-          # The rule covers the guess for an objective with no marker; a friendly quest receiver of the
-          # open world who also appears in an instance (Captain Milo 41201, Freight Supervisor Lola 71762)
-          # is another rule's business.
+          # The rule covers the guess for an objective with no marker, and the one for a receiver beside the giver (next test).
           String.contains?(s.label || "", "has no marker"),
           String.ends_with?(s.label || "", ": guess"),
           do: {world_id, s.creature_id, s.label}
 
     assert strays == []
+  end
+
+  # "Expedition: The Steady Traveler" (6426, 7574) and "Expedition: Lost in the Ring" (9837, 9838) lead into an expedition and are
+  # handed in there. The guess had put the captain and the supervisor of the inside beside those who give the quests.
+  test "who takes an expedition's quest inside does not stand beside its giver" do
+    units = instance_units()
+
+    for {receiver, giver} <- [{41_201, 52_800}, {41_201, 23_532}, {71_762, 68_637}] do
+      assert Map.has_key?(units, receiver)
+
+      for world <- [22, 51] do
+        assert designed(world, receiver) == []
+      end
+
+      assert Enum.any?([22, 51], fn world ->
+               {:ok, defs, _} = Creatures.world_spawn_defs(world)
+               Enum.any?(defs, &(&1.creature_id == giver))
+             end)
+    end
+  end
+
+  # The captain outside gives the quest, and the captain in the expedition takes it back: the client's rows name no other.
+  for {quest, giver, race, faction} <- [{6426, 52_800, 5, 166}, {7574, 23_532, 1, 167}] do
+    test "The Steady Traveler (#{quest}) is taken from Captain Milo outside and handed in to him inside" do
+      {quest, giver} = {unquote(quest), unquote(giver)}
+      assert Relations.receivers(quest) == [41_201]
+      assert designed(@alizar, 41_201) == []
+
+      ctx = %{
+        visible_creatures: MapSet.new([giver]),
+        level: 13,
+        race: unquote(race),
+        class: 1,
+        faction: unquote(faction),
+        meets_prerequisite: fn _ -> true end,
+        item: nil,
+        now: ~U[2026-12-30 12:00:00Z]
+      }
+
+      assert {:ok, log, _} = QuestLog.accept(QuestLog.new(), quest, ctx)
+      {:ok, log, _} = QuestLog.objective_set(log, fn _quest, _objective -> true end, 1)
+      assert QuestLog.quest_state(log, quest) == 2
+
+      assert {:error, _} = QuestLog.complete(log, quest, 0, false, ctx)
+      inside = %{ctx | visible_creatures: MapSet.new([41_201])}
+      assert {:ok, _, _} = QuestLog.complete(log, quest, 0, false, inside)
+    end
   end
 
   test "Captain Thokov stands where the Skull's Eye is boarded, out of Tremor Ridge" do

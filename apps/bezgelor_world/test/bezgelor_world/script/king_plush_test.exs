@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.KingPlushTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Script.{HeldHazards, Registry}
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.{KingPlush, WorldBoss}
 
   @boss 71_731
@@ -30,8 +30,8 @@ defmodule BezgelorWorld.Script.KingPlushTest do
     assert Enum.map(boss.encounter.abilities, & &1.spell4_id) == [82_467, 82_456, 82_568, 82_499]
     assert [%{spell4_id: 82_456, hazard: %{creature: @hazard, linger_ms: 3_000}, burst: %{count: 3, every_ms: 5_000}}] = Enum.filter(boss.encounter.abilities, & &1.hazard)
     assert [%{health_below: 100.0}] = boss.encounter.phases
-    # 1.0 in its document, lower while it is held
-    assert boss.encounter.tuning["normal"].damage_scale == HeldHazards.adds(@boss)
+    # the full damage
+    assert boss.encounter.tuning["normal"].damage_scale == 1.0
     assert [{KingPlush, %{creature_id: @boss}}] = Registry.lookup(:creature, @boss)
     assert Enum.any?(Registry.lookup(:map, 51), &match?({WorldBoss, %{slug: @slug}}, &1))
     assert BezgelorData.Instances.world_bosses() |> Enum.find(&(&1["slug"] == @slug)) |> get_in(["encounters", Access.at(0), "adds"]) == []
@@ -153,6 +153,22 @@ defmodule BezgelorWorld.Script.KingPlushTest do
     assert encounter_state(zone, guid).crushes == 1
   end
 
+  test "King Crusher: a player in a jump is spared by the slam, one who has landed is not" do
+    {zone, _boss, guid, [standing, jumper]} = fight([{0.0, -6.0}, {0.0, 8.0}])
+    # (the client's movement state: 0x40 in a jump, 0x100 on the ground)
+    Instance.player_state(zone, jumper, 0x42)
+    before = {health(zone, standing), health(zone, jumper)}
+
+    completed(zone, guid, 82_499)
+    assert health(zone, standing) < elem(before, 0) - 1_000
+    assert health(zone, jumper) == elem(before, 1)
+
+    Instance.player_state(zone, jumper, 0x102)
+    Process.sleep(BezgelorWorld.Zone.Jump.landing_ms() + 50)
+    completed(zone, guid, 82_499)
+    assert health(zone, jumper) < elem(before, 1) - 1_000
+  end
+
   test "Foul Weather: lightning from a hazard unit under a player, three strikes five seconds apart" do
     {zone, boss, guid, [p1]} = fight([{0.0, 6.0}])
     fire(zone, guid, {:ability, index_of(boss, 82_456)})
@@ -163,11 +179,12 @@ defmodule BezgelorWorld.Script.KingPlushTest do
   end
 
   test "a wipe: the reset takes the fight's state with it" do
-    {zone, _boss, guid, [p1]} = fight([{0.0, -8.0}])
+    {zone, boss, guid, [p1]} = fight([{0.0, -8.0}])
     completed(zone, guid, 82_568)
     assert encounter_state(zone, guid).windbreaks == 1
     {:ok, _} = Instance.leave(zone, p1)
-    assert eventually(fn -> Instance.get_creature(zone, guid) == nil end, 3_000)
+    assert home_again(zone, guid, boss.position)
+    assert encounter_state(zone, guid).windbreaks == 0
   end
 
   test "the packets of his casts and spawns are accepted by the client's parser (the oracle, when it is available)" do

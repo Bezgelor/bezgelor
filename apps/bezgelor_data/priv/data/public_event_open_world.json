@@ -95,47 +95,6 @@
    "basis": "derived: the event's WorldLocation2 29372; objective 1022 Exterminate: Jabbithole recorded 3 creature kinds in the event (Augmented Rockhound Guardian, Augmented Rockhound Slasher, Augmented Slateform Charger); 0 captured in the area, the event spawns 6 more (Creature2 21003, Augmented Rockhound Slasher). Guesses: proximity start, area radius, where and how many of the spawned units (docs/design/designed-values.md, Public events)"
   },
   {
-   "id": 221,
-   "name": "A Ravenous Rescue (Celestion)",
-   "start": {
-    "kind": "proximity"
-   },
-   "anchor": [
-    3492.2,
-    -839.1,
-    -2239.0
-   ],
-   "radius": 280,
-   "cooldown_ms": 300000,
-   "units": [
-    {
-     "objective": 813,
-     "creature_ids": [
-      52374
-     ]
-    }
-   ],
-   "sequence": [
-    [
-     813
-    ],
-    [
-     811
-    ],
-    [
-     815
-    ]
-   ],
-   "not_required": [
-    1115
-   ],
-   "may_fail": [
-    1115
-   ],
-   "provenance": "guess",
-   "basis": "derived: the event's WorldLocation2 25508; objective 811 DefendObjectiveUnit: the word \"citizen\" of the text names 5 captured creature kinds in the area (Thayd Citizen); 9 captured in the area; objective 813 Exterminate: the name \"ravenous mordesh\" matches Creature2 52374, captured in the area; 1 captured in the area are its units; objective 815 TimedWin: timer 600 s; objective 1115 TimedWin: timer 120 s. Guesses: proximity start, area radius, the order of the steps (docs/design/designed-values.md, Public events)"
-  },
-  {
    "id": 569,
    "name": "Abandoned Hideout (Celestion)",
    "start": {
@@ -269,22 +228,142 @@
    "objective_spawns": {
     "681": [
      {
+      "creature_id": 36971,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       -72.8,
+       13.5,
+       -48.5
+      ],
+      "yaw": -1.577,
+      "invulnerable": true
+     },
+     {
+      "creature_id": 36971,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       -74.0,
+       14.4,
+       -1.5
+      ],
+      "yaw": -1.56,
+      "invulnerable": true
+     },
+     {
+      "creature_id": 36971,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       -74.2,
+       21.1,
+       47.7
+      ],
+      "yaw": -1.592,
+      "invulnerable": true
+     },
+     {
       "creature_id": 31859,
-      "count": 10,
-      "radius": 14.0,
-      "aggro": false
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       46.2,
+       -11.0,
+       81.1
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       51.2,
+       -10.2,
+       48.6
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       56.9,
+       -11.5,
+       15.9
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       54.4,
+       -9.4,
+       1.5
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       57.2,
+       -10.6,
+       -17.0
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       59.6,
+       -10.5,
+       -52.7
+      ],
+      "respawn_ms": 30000
+     },
+     {
+      "creature_id": 31859,
+      "count": 1,
+      "radius": 0,
+      "aggro": false,
+      "offset": [
+       56.3,
+       -10.9,
+       -80.4
+      ],
+      "respawn_ms": 30000
      }
     ]
    },
    "credit": {
     "681": {
      "activate": [
-      31859
+      36971
      ]
     }
    },
+   "each_use": [
+    681
+   ],
    "provenance": "guess",
-   "basis": "derived: the event's WorldLocation2 24041; objective 681 Script: script objective credited by activations (\"arm\"): the name \"primal water core\" matches Creature2 31859; 0 captured in the area, the event spawns 10 more (Creature2 31859, Primal Water Core). Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb) (docs/design/designed-values.md, Public events)"
+   "basis": "derived: the event's WorldLocation2 24041; objective 681 Script: script objective credited by every use of Creature2 36971: the client describes the aura of Creature2 31859 (Primal Water Core) with \"You are carrying a Primal Water Core, use it to boost the Dominion Artillery!\", and Creature2 36971 (Dominion Artillery) is the unit that takes it; the event spawns it at WorldLocation2 24053, 24055, 24054 and Creature2 31859 at 29879, 29880, 29881, 31509, 29882, 29883, 29884. Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb) (docs/design/designed-values.md, Public events)"
   },
   {
    "id": 238,
@@ -369,23 +448,53 @@
    ],
    "radius": 100,
    "cooldown_ms": 300000,
-   "units": [
-    {
-     "objective": 52,
-     "creature_ids": [
-      22192,
-      22193,
-      37395
-     ]
-    }
-   ],
    "objective_spawns": {
+    "52": [
+     {
+      "creature_id": 19286,
+      "count": 2,
+      "radius": 3.0,
+      "aggro": false,
+      "offset": [
+       10.2,
+       1.7,
+       -17.3
+      ]
+     },
+     {
+      "creature_id": 19286,
+      "count": 2,
+      "radius": 3.0,
+      "aggro": false,
+      "offset": [
+       10.7,
+       0.2,
+       50.6
+      ]
+     },
+     {
+      "creature_id": 19286,
+      "count": 2,
+      "radius": 3.0,
+      "aggro": false,
+      "offset": [
+       32.9,
+       -2.7,
+       22.3
+      ]
+     }
+    ],
     "53": [
      {
       "creature_id": 19287,
       "count": 1,
       "radius": 0,
-      "aggro": true
+      "aggro": false,
+      "offset": [
+       15.0,
+       0.0,
+       0.0
+      ]
      }
     ]
    },
@@ -398,7 +507,7 @@
     ]
    ],
    "provenance": "guess",
-   "basis": "derived: the event's WorldLocation2 14279; objective 52 Exterminate: the word \"groundswell\" of the text names 3 captured creature kinds in the area (Groundswell Drilldozer, Groundswell Gunner, Groundswell Operative); 3 captured in the area are its units; objective 53 KillEventObjectiveUnit: the name \"captain wungo\" matches Creature2 19287; 0 captured in the area, the event spawns 1 more (Creature2 19287, Captain Wungo). Guesses: proximity start, area radius, where and how many of the spawned units, the order of the steps (docs/design/designed-values.md, Public events)"
+   "basis": "derived: the event's WorldLocation2 14279; objective 52 Exterminate: Creature2 19286 (Groundswell Surgeshot), described \"Dynamic Event Creature -Groundswell Fodder\", the words of the objective text, in one TargetGroup (1921) with the captain of objective 53, and recorded in the event by Jabbithole under its name; the event spawns 2 at each of the 3 captured Creature2 37395 (Groundswell Drilldozer); objective 53 KillEventObjectiveUnit: the name \"captain wungo\" matches Creature2 19287; 0 captured in the area, the event spawns 1 more (Creature2 19287, Captain Wungo). Guesses: proximity start, area radius, where and how many of the spawned units (each 20 m and more from every quest giver, vendor, flight master and bind point), the order of the steps (docs/design/designed-values.md, Public events)"
   },
   {
    "id": 265,
@@ -1423,9 +1532,25 @@
     "5056": [
      {
       "creature_id": 71442,
-      "count": 2,
-      "radius": 14.0,
-      "aggro": true
+      "count": 1,
+      "radius": 0,
+      "aggro": true,
+      "offset": [
+       -219.1,
+       -23.3,
+       232.5
+      ]
+     },
+     {
+      "creature_id": 71443,
+      "count": 1,
+      "radius": 0,
+      "aggro": true,
+      "offset": [
+       -247.1,
+       -23.3,
+       232.5
+      ]
      }
     ],
     "5057": [
@@ -1433,7 +1558,12 @@
       "creature_id": 70448,
       "count": 1,
       "radius": 0,
-      "aggro": true
+      "aggro": true,
+      "offset": [
+       -103.5,
+       -60.7,
+       548.9
+      ]
      }
     ],
     "5058": [
@@ -1441,7 +1571,12 @@
       "creature_id": 70448,
       "count": 1,
       "radius": 0,
-      "aggro": true
+      "aggro": true,
+      "offset": [
+       -104.2,
+       -60.7,
+       555.5
+      ]
      }
     ]
    },
@@ -1479,7 +1614,7 @@
     5165
    ],
    "provenance": "guess",
-   "basis": "derived: objective 5055's WorldLocation2 50902; objective 5055 KillTargetGroup: target group 14170; 0 captured in the area, the event spawns 1 more (Creature2 71444, Bula the Blinding); objective 5056 KillTargetGroup: target group 14171; 0 captured in the area, the event spawns 2 more (Creature2 71442, Darksister Zura); objective 5057 Script: script objective credited by kills (\"destroy\"): the objective text names Creature2 70448, 70923; 0 captured in the area, the event spawns 1 more (Creature2 70448, Darkwitch Kulgha); objective 5058 KillTargetGroup: target group 14173; 0 captured in the area, the event spawns 1 more (Creature2 70448, Darkwitch Kulgha); objective 5152 ParticipantsInTriggerVolume: presence in WorldLocation2 51370; objective 5165 TimedWin: timer 600 s. Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb), the order of the steps (docs/design/designed-values.md, Public events)"
+   "basis": "derived: objective 5055's WorldLocation2 50902; objective 5055 KillTargetGroup: target group 14170; 0 captured in the area, the event spawns 1 more (Creature2 71444, Bula the Blinding); objective 5056 KillTargetGroup: target group 14171; 0 captured in the area, the event spawns one of each (Creature2 71442, Darksister Zura, 71443, Darksister Dura); objective 5057 Script: script objective credited by kills (\"destroy\"): the objective text names Creature2 70448, 70923; 0 captured in the area, the event spawns 1 more (Creature2 70448, Darkwitch Kulgha); objective 5058 KillTargetGroup: target group 14173; 0 captured in the area, the event spawns 1 more (Creature2 70448, Darkwitch Kulgha); objective 5152 ParticipantsInTriggerVolume: presence in WorldLocation2 51370; objective 5165 TimedWin: timer 600 s. Guesses: proximity start, area radius, where and how many of the spawned units, what progresses the script objectives (read from the text's verb), the order of the steps (docs/design/designed-values.md, Public events)"
   },
   {
    "id": 864,

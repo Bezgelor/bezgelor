@@ -52,6 +52,9 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
     |> PlayerChallenges.killed(guids, creature, effect)
   end
 
+  @doc "A creature died and nobody killed it (a script's kill, damage without a source): no kill counts."
+  def lost(state, creature, effect), do: PublicEvents.creature_lost(state, creature, effect)
+
   @doc "A creature took damage from `attacker`."
   def damaged(state, target, attacker, amount, effect) when is_integer(attacker) and amount > 0,
     do: PublicEvents.creature_damaged(state, attacker, target, amount, effect)
@@ -64,13 +67,15 @@ defmodule BezgelorWorld.Zone.ActivityHooks do
   @doc """
   A player activated (`:activate`) or interacted with (`:interact`) unit `unit_id`. What the
   unit already counted for for this player is in `except` (`crediting/4`): public event
-  objective ids and `{:challenge, id}`; those are not advanced again.
+  objective ids and `{:challenge, id}`; those are not advanced again. `:not_offered` among them: the client
+  does not offer the unit to this player, so it starts no challenge.
   """
   def used(state, guid, kind, unit_id, effect, except \\ []) do
     case state.zone_creatures.creatures[unit_id] do
       %{entity: %{creature_id: cid}} = creature when is_integer(cid) ->
         objectives = for id <- except, is_integer(id), do: id
         challenges = for {:challenge, id} <- except, do: id
+        challenges = if :not_offered in except, do: [:not_offered | challenges], else: challenges
         # A unit given its own checklist entry (an instance document's `quest_checklist_idx`, 0 to 31) marks that
         # entry of the checklist objectives it counts for (`PublicEvent.credit/6`).
         entry =

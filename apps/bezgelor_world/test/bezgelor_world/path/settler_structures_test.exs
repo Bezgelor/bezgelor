@@ -92,6 +92,40 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     refute SettlerStructures.cast_by_use?(group(732), 3)
   end
 
+  test "the Grimvault's dispenser and its Pell stand, and give the display spell as the button of a bar" do
+    # Bomber Probe Dispenser (2308, 2336), and the Pell of the Life Drain (2357, 2391): one for each faction.
+    for {id, creature, spell} <- [
+          {2308, 50_453, 48_041},
+          {2336, 50_453, 48_041},
+          {2357, 51_983, 53_503},
+          {2391, 51_983, 53_503}
+        ] do
+      assert Paths.row(:improvement, group(id).pathSettlerImprovementIdTier00).spell4IdDisplay ==
+               spell
+
+      for faction <- [167, 166, nil],
+          do: assert(SettlerStructures.units(group(id), 0, faction) == [{creature, 0, 0}])
+
+      assert SettlerStructures.cast_by_use?(group(id), 0), "group #{id}"
+    end
+  end
+
+  test "no other display spell that its unit does not cast itself is taken for a button" do
+    buttons =
+      for g <- BezgelorData.Store.list(:path_settler_improvement_groups),
+          tier <- 0..3,
+          i = Paths.row(:improvement, Map.get(g, :"pathSettlerImprovementIdTier0#{tier}")),
+          i != nil,
+          SettlerStructures.cast_by_use?(g, tier),
+          [{creature, _, _} | _] = SettlerStructures.units(g, tier),
+          {:ok, unit} = BezgelorData.Store.get(:creatures_full, creature),
+          i.spell4IdDisplay not in [unit.spell4IdActivate00, unit[:spell4IdActivate01]],
+          uniq: true,
+          do: g.id
+
+    assert Enum.sort(buttons) == [2308, 2336, 2357, 2391]
+  end
+
   test "every mailbox improvement puts up the mailbox, for both factions" do
     # Spell4 40752 "Mailbox - Settler Improvemnt".
     mailboxes =
@@ -209,6 +243,28 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              SettlerStructures.stand(group(2149), 0, 166, groups, fort, 22)
   end
 
+  test "the Aurin War Council stands on the floor under its display point" do
+    # The point (WorldLocation2 38902) hangs 12.6 m above the only floor there (#4366).
+    depot = {-69.6, -926.6, -3452.1}
+
+    units =
+      SettlerStructures.stand(
+        group(1453),
+        0,
+        167,
+        Paths.improvement_groups_for_depot(28_512),
+        depot,
+        990
+      )
+
+    assert length(units) == 6
+
+    for {creature, {x, y, z}, _yaw} <- units do
+      assert_in_delta y, -921.78, 0.01, "unit #{creature}"
+      assert apart({x, y, z}, {-104.77, 0.0, -3533.38}) < 10.0
+    end
+  end
+
   test "no structure goes up beside another depot than the one it is built at" do
     # Some groups' display point is another depot's: those of 56601 and 56602 (Grimvault, 165 units, the other
     # side's depot), Wilderrun's 29761 (391) and 52347 (904), and one of Farside's 39264 (2,874). A
@@ -262,6 +318,30 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              "group #{id}"
 
       assert apart(place, depot) > 50.0
+    end
+  end
+
+  test "a sighted platform hangs at its own height, and who was seen on its deck stands on the deck" do
+    seen = %{
+      # the taxis of Bio-Mech and Webwood (Wilderrun): deck 4.9 over the platform
+      2144 => {34_500, -757.0, 47_788, -752.1},
+      2145 => {34_500, -735.0, 47_790, -730.1},
+      # Star-Comm Basin: the same platform at three quarters of its size
+      2423 => {53_626, -878.0, 53_628, -874.33},
+      2512 => {56_413, -952.0, 40_348, -948.33}
+    }
+
+    for {id, {platform, origin, on_it, deck}} <- seen do
+      [{g, groups, world, depot} | _] = for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+      units = SettlerStructures.stand(g, 0, 166, groups, depot, world)
+
+      assert {_, {_, height, _}, _} = unit = List.keyfind(units, platform, 0), "group #{id}"
+      assert_in_delta height, origin, 0.01, "the platform of group #{id}"
+      refute SettlerStructures.on_deck?(unit, units)
+
+      assert {_, {_, height, _}, _} = unit = List.keyfind(units, on_it, 0), "group #{id}"
+      assert_in_delta height, deck, 0.01, "who stands on the platform of group #{id}"
+      assert SettlerStructures.on_deck?(unit, units)
     end
   end
 

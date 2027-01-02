@@ -164,7 +164,7 @@ defmodule BezgelorData.DataDir do
   end
 
   @doc """
-  The directory of the generated ETF cache (`BezgelorData.Compiler`). `BEZGELOR_COMPILED_DIR`
+  The directory of the generated ETF cache (`BezgelorData.Compiler`, `BezgelorData.JsonCache`). `BEZGELOR_COMPILED_DIR`
   names it outright; else it lives beside the extracted data when that is used, and in the app's
   `priv/compiled` otherwise (where the release build puts it).
   """

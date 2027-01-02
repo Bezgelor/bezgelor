@@ -1,7 +1,7 @@
 """Trash kits of the Malgrave Trail from the archived Jabbithole ability lists (Level 2).
 
 A creature of the adventure has one Creature2 row for both difficulties, so a kit binds to one id; veteran-only abilities that the veteran page adds
-are not played (the encounter binds the normal spec once). The kit's slug is the creature's name with the page's zone suffix: `-24` is "The Malgrave Trail".
+are played on veteran (the encounter binds once and goes by the run's difficulty, `EncounterSpec.for_run/2`). The kit's slug is the creature's name with the page's zone suffix: `-24` is "The Malgrave Trail".
 """
 import re
 

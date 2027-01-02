@@ -7,7 +7,7 @@ defmodule BezgelorProtocol.Handler.CharacterCreateStartTest do
   """
   use BezgelorDb.DataCase
 
-  alias BezgelorDb.{AccountCurrencies, Characters}
+  alias BezgelorDb.{AccountCurrencies, Characters, Inventory}
   alias BezgelorProtocol.{CreationStart, PacketReader, PacketWriter}
   alias BezgelorProtocol.Handler.CharacterCreateHandler
 
@@ -57,6 +57,28 @@ defmodule BezgelorProtocol.Handler.CharacterCreateStartTest do
     assert character.level == 3 and character.total_xp == 1710
   end
 
+  # GitHub #1107: the Veteran row's eighth item is Protostar's Revolutionary Rucksack 1 (80875), no gear.
+  test "a Veteran starts with the first rucksack in the bags and the gear worn; a Novice's bags are empty",
+       %{account: account} do
+    assert {3, veteran, 426} = create(account, @veteran)
+    assert [%{item_id: 80_875, quantity: 1}] = Inventory.get_items(veteran.id, :bag)
+
+    {:ok, row} = BezgelorData.Store.get_character_creation(@veteran)
+
+    gear =
+      for {key, id} <- row,
+          String.starts_with?(to_string(key), "itemId"),
+          id not in [0, 80_875],
+          do: id
+
+    worn = for item <- Inventory.get_items(veteran.id, :equipped), do: item.item_id
+    assert gear != [] and Enum.sort(worn) == Enum.sort(gear)
+
+    # The Novice gets it from a quest at the end of the New Player Experience.
+    assert {3, novice, 3460} = create(account, @novice)
+    assert Inventory.get_items(novice.id, :bag) == []
+  end
+
   test "Level 50 costs a Character Boost Token; refused without one, token taken with one",
        %{account: account} do
     assert {0x39, false, 0} = create(account, @level50)
@@ -65,6 +87,27 @@ defmodule BezgelorProtocol.Handler.CharacterCreateStartTest do
     assert {3, character, 51} = create(account, @level50)
     assert character.level == 50
     assert AccountCurrencies.balance(account.id, @boost_token) == 0
+    # The row's Veteran's Utility Crate (91208) has no known contents and is left out.
+    assert Inventory.get_items(character.id, :bag) == []
+  end
+
+  # Its armour has random slots.
+  test "Level 50: each piece of the starting gear with random stats has a number of its own",
+       %{account: account} do
+    {:ok, 1} = AccountCurrencies.add(account.id, @boost_token, 1, "test")
+    assert {3, character, 51} = create(account, @level50)
+
+    {random, others} =
+      character.id
+      |> BezgelorDb.Inventory.get_items(:equipped)
+      |> Enum.split_with(&BezgelorData.RandomStats.random?(&1.item_id))
+
+    assert length(random) >= 6
+    numbers = Enum.map(random, & &1.random_seed)
+    assert Enum.all?(numbers, &is_integer/1)
+    assert Enum.uniq(numbers) == numbers
+    for item <- random, do: refute(item.random_seed == item.id)
+    for item <- others, do: assert(item.random_seed == nil)
   end
 
   test "a disabled (Arkship) row is refused", %{account: account} do

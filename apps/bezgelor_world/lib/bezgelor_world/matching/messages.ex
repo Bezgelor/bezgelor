@@ -45,6 +45,13 @@ defmodule BezgelorWorld.Matching.Messages do
     W.Chat.ServerChat.system("#{name} is for #{side} characters only.#{rest}")
   end
 
+  @doc "A chat line for who asks the group finder for a map it does not open, with the way that leads in. The wording is ours."
+  def not_in_finder(name, way_in),
+    do:
+      W.Chat.ServerChat.system(
+        "#{name} is not in the group finder for now. The way in is #{way_in}."
+      )
+
   @doc """
   ServerMatchingQueueStatus: `queued` are the match types the player has a
   request in, `joined` the match type of the match it is in, `ready` the

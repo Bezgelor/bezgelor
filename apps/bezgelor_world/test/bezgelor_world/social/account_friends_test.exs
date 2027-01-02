@@ -57,7 +57,8 @@ defmodule BezgelorWorld.Social.AccountFriendsTest do
                      public_note: "",
                      days_since_login: 0.0,
                      private_note: "",
-                     display_name: "Account #{b.account_id}",
+                     # no nickname set (report 2875): the character's name
+                     display_name: b.name,
                      presence: 0,
                      characters: [
                        %{
@@ -74,6 +75,62 @@ defmodule BezgelorWorld.Social.AccountFriendsTest do
                    }
                  ]
                })
+    end
+
+    test "an invitation carries no character's name: when it is sent, at login and after a decline",
+         %{a: a, b: b, b_email: email} do
+      number = "Account #{a.account_id}"
+      Friends.account(a.id, {:add_by_email, email, "hi"})
+      settle()
+      assert invited_by(expect(:b, :server_friendship_account_invite_list)) == [number]
+      # the one who invited hears that it was sent, and nothing of the other account
+      assert packets(:a) == [{:server_friendship_result, result(17)}]
+
+      for {who, tag} <- [{a, :a}, {b, :b}] do
+        logout(who, Presence.connection(who.id))
+        login(who, tag)
+      end
+
+      assert invited_by(expect(:b, :server_friendship_account_invite_list)) == [number]
+      at_login = packets(:a)
+      assert {:server_friendship_account_list, encode(%F.AccountList{friends: []})} in at_login
+
+      assert {:server_friendship_account_invite_list,
+              encode(%F.AccountInviteList{account_id: a.account_id, invites: []})} in at_login
+
+      # with a nickname, the nickname
+      {:ok, _} = AccountFriends.update_social(a.account_id, %{nickname: "Alfa Prime"})
+      logout(b, Presence.connection(b.id))
+      login(b, :b)
+      assert invited_by(expect(:b, :server_friendship_account_invite_list)) == ["Alfa Prime"]
+
+      for tag <- [:a, :b], do: packets(tag)
+      invite = AccountFriends.pending_invite(a.account_id, b.account_id)
+      Friends.account(b.id, {:invite_response, invite.id, false})
+      settle()
+
+      assert packets(:b) == [
+               {:server_friendship_account_invite_remove,
+                encode(%F.AccountInviteRemove{account_id: b.account_id, id: invite.id})}
+             ]
+
+      assert packets(:a) == []
+    end
+
+    test "once it is accepted both see a character's name, also while the friend is invisible or offline",
+         %{a: a, b: b} do
+      {:ok, invite} = AccountFriends.create_invite(a.account_id, b.account_id, nil, 60)
+      {:ok, _} = AccountFriends.update_social(b.account_id, %{presence: 3})
+      Friends.account(b.id, {:invite_response, invite.id, true})
+      settle()
+      assert friend_name(expect(:a, :server_friendship_account_list)) == b.name
+      assert friend_name(expect(:b, :server_friendship_account_list)) == a.name
+
+      logout(b, Presence.connection(b.id))
+      logout(a, Presence.connection(a.id))
+      packets(:a)
+      login(a, :a)
+      assert friend_name(expect(:a, :server_friendship_account_list)) == b.name
     end
 
     test "by upgrading a character friend, and by adding a character with the account type",
@@ -170,6 +227,17 @@ defmodule BezgelorWorld.Social.AccountFriendsTest do
       settle()
       results = for {:server_friendship_result, data} <- packets(:b), do: data
       assert results == [result(39), result(33)]
+    end
+
+    test "a nickname can't be another player's character name; one's own is fine", %{a: a, b: b} do
+      Friends.account(a.id, {:set_display_name, String.upcase(b.name)})
+      settle()
+      assert expect(:a, :server_friendship_result) == result(39)
+      assert AccountFriends.social(a.account_id).nickname == nil
+
+      Friends.account(a.id, {:set_display_name, a.name})
+      settle()
+      assert AccountFriends.social(a.account_id).nickname == a.name
     end
 
     test "presence and the settings the client sets", %{a: a, b: b} do
@@ -278,6 +346,39 @@ defmodule BezgelorWorld.Social.AccountFriendsTest do
       settle()
       assert %ServerPlayerInfoFullResponse{last_online_days: nil} = ask(a, b, 2)
     end
+  end
+
+  # AccountInviteList: account id 32, count 32, then per invitation its id 64, 2 bits, the name, the note, days 32, seen 32.
+  defp invited_by(payload) do
+    alias BezgelorProtocol.PacketReader
+    {:ok, _account_id, r} = PacketReader.read_uint32(PacketReader.new(payload))
+    {:ok, count, r} = PacketReader.read_uint32(r)
+
+    {names, _r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn nil, r ->
+        {:ok, _id, r} = PacketReader.read_uint64(r)
+        {:ok, _, r} = PacketReader.read_bits(r, 2)
+        {:ok, name, r} = PacketReader.read_wide_string(r)
+        {:ok, _note, r} = PacketReader.read_wide_string(r)
+        {:ok, _days, r} = PacketReader.read_bits(r, 32)
+        {:ok, _seen, r} = PacketReader.read_uint32(r)
+        {name, r}
+      end)
+
+    names
+  end
+
+  # AccountList with one friend: count 32, account id 32, id 64, public note, days 32, private note, the name.
+  defp friend_name(payload) do
+    alias BezgelorProtocol.PacketReader
+    {:ok, 1, r} = PacketReader.read_uint32(PacketReader.new(payload))
+    {:ok, _account_id, r} = PacketReader.read_uint32(r)
+    {:ok, _id, r} = PacketReader.read_uint64(r)
+    {:ok, _note, r} = PacketReader.read_wide_string(r)
+    {:ok, _days, r} = PacketReader.read_bits(r, 32)
+    {:ok, _note, r} = PacketReader.read_wide_string(r)
+    {:ok, name, _r} = PacketReader.read_wide_string(r)
+    name
   end
 
   # AccountUpdate: account id 32, presence 3, count 32, then the character's name.

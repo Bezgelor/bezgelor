@@ -14,8 +14,11 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   `crash-reports/<hash>/<UTC date and time>-<n>/` with `id.txt`, `info.txt`, `dump.dmp` and `log.txt` (the
   parts it had). `<hash>` is the `Hash=` value (letters and digits only; `unknown` without one), the crash's
   signature, so the reports of one crash are together. The client reads nothing but the status code, and it retries
-  a failed upload after 30 s, then doubling. The answer is 200 whether or not the report was kept, so that it does
-  not send one again that would be refused again; only an upload that found no free place gets 503.
+  a failed upload after 30 s, then doubling. The answer is 200 whether or not the report is kept, so that it does
+  not send one again that would be refused again; only an upload that found no free place gets 503. The answer goes out
+  as soon as the upload has arrived, and the report is stored after it: storing can wait for another report or for the
+  daily clean-up, and the client would wait with it. What cannot be stored gets one line in the log, without its content.
+  A server that is killed between the two loses the report, which the client takes for delivered.
 
   **No password or sign-in token of the command line is stored**: the client takes `/password` and `/authtoken`
   there and writes them into `Info` as they are. `without_secrets/1` removes their values from the text parts
@@ -35,7 +38,8 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   `Machine=` line is not copied into it.
 
   **Anyone can send one, without signing in, so every cost has a limit.** At most two uploads are read at once
-  (`BezgelorPortal.CrashUploads`); a further one is answered 503 before its body is read. An upload is at most
+  (`BezgelorPortal.CrashUploads`), and each keeps its place until its report is stored; a further one is answered 503
+  before its body is read. An upload is at most
   #{div(64_000_000, 1_000_000)} MB, all parts together: one that declares more, or no length, is refused unread. It has
   60 seconds to arrive. Of `Id` and `Info` the first 4 MB are kept, of `Log` the last 4 MB. The body is held in
   memory once and its parts are not copied. At most 1,000 reports and 2 GB of them are kept: past that, the oldest
@@ -99,16 +103,18 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     case CrashUploads.enter() do
       {:ok, place} ->
         try do
-          conn = receive_report(conn, limits)
+          {upload, conn} = receive_report(conn, limits)
+          conn = answer(conn, 200, "OK")
+          keep(upload, conn)
           # The upload's memory goes before its place does.
           :erlang.garbage_collect()
-          answer(conn, 200, "OK")
+          conn
         after
           CrashUploads.leave(place)
         end
 
       :busy ->
-        Logger.info("[CrashReport] refused: two uploads are being read")
+        Logger.info("[CrashReport] refused: two uploads are being read or stored")
         answer(conn, 503, "Busy")
     end
   end
@@ -127,23 +133,22 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     _ -> halt(conn)
   end
 
+  # What arrived: `{:parts, map}`, `{:body, iodata}` or nil when it is refused.
   # Parameters given as such (a test's `post/3` with a map): nothing to read.
   defp receive_report(%Plug.Conn{body_params: params} = conn, _limits)
-       when not is_struct(params, Plug.Conn.Unfetched) do
-    store(params, sender: sender(conn))
-    conn
-  end
+       when not is_struct(params, Plug.Conn.Unfetched),
+       do: {{:parts, params}, conn}
 
   defp receive_report(conn, %{max_bytes: max_bytes, upload_ms: upload_ms}) do
     case declared_length(conn) do
       nil ->
         # In pieces of any size each piece could take its own time.
         Logger.info("[CrashReport] refused: no Content-Length")
-        conn
+        {nil, conn}
 
       length when length > max_bytes ->
         Logger.info("[CrashReport] refused: over #{max_bytes} bytes")
-        conn
+        {nil, conn}
 
       length ->
         read_report(conn, length, max_bytes, now() + upload_ms)
@@ -153,8 +158,7 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
   defp read_report(conn, length, max_bytes, deadline) do
     case read_all(conn, [], 0, max_bytes, deadline) do
       {:ok, body, conn} ->
-        parse_and_store(conn, body)
-        conn
+        {{:body, body}, conn}
 
       {:closed, body, reason} ->
         Logger.info(
@@ -162,12 +166,11 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
             "keeping its whole parts"
         )
 
-        parse_and_store(conn, body)
-        conn
+        {{:body, body}, conn}
 
       {:too_large, conn} ->
         Logger.info("[CrashReport] refused: over #{max_bytes} bytes")
-        conn
+        {nil, conn}
     end
   end
 
@@ -201,12 +204,22 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
     :exit, reason -> {:closed, acc, inspect(reason)}
   end
 
-  # What went wrong is logged by its kind only: an error's message can quote the upload.
-  defp parse_and_store(conn, body) do
-    body |> IO.iodata_to_binary() |> whole_parts(boundary(conn)) |> store(sender: sender(conn))
+  # The client has its answer by now. What went wrong is logged by its kind only: an error's message can quote the upload.
+  defp keep(nil, _conn), do: :ignored
+  defp keep({:parts, parts}, conn), do: store_logged(fn -> parts end, conn)
+
+  defp keep({:body, body}, conn),
+    do: store_logged(fn -> body |> IO.iodata_to_binary() |> whole_parts(boundary(conn)) end, conn)
+
+  defp store_logged(parts, conn) do
+    store(parts.(), sender: sender(conn))
   rescue
     e ->
-      Logger.info("[CrashReport] refused: #{inspect(e.__struct__)}")
+      Logger.warning("[CrashReport] not kept: #{inspect(e.__struct__)}")
+      :refused
+  catch
+    kind, _reason ->
+      Logger.warning("[CrashReport] not kept: #{kind}")
       :refused
   end
 
@@ -407,11 +420,20 @@ defmodule BezgelorPortalWeb.Plugs.CrashReport do
         report -> BugReports.add_client_crash(report, dir)
       end
 
-    with {:error, reason} <- result, do: Logger.warning("[CrashReport] not filed: #{inspect(reason)}")
+    with {:error, reason} <- result,
+         do: Logger.warning("[CrashReport] not filed: #{inspect(reason_only(reason))}")
+
     result
   rescue
-    e -> Logger.warning("[CrashReport] not filed: #{Exception.message(e)}")
+    e -> Logger.warning("[CrashReport] not filed: #{inspect(e.__struct__)}")
+  catch
+    # (the files are kept: `store_logged/2` would say that they are not)
+    kind, _reason -> Logger.warning("[CrashReport] not filed: #{kind}")
   end
+
+  # A changeset shows what the report says; its errors don't.
+  defp reason_only(%Ecto.Changeset{errors: errors}), do: errors
+  defp reason_only(reason), do: reason
 
   defp report_attrs(id, hash, dir) do
     id = is_binary(id) && without_secrets(id)

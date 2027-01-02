@@ -21,11 +21,30 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
 
   test "a gate is applied when the quest log alone decides it" do
     assert VisibilityGates.gate(@artemis_after_the_cube) == 19_189
-    # M.A.C. 54658: prerequisite 6232 is a level condition, which the gate does not read.
-    assert VisibilityGates.gate(54_658) == nil
+    # Tempest Refuge Citizen 21135: prerequisite 6863 is a level condition, which the gate does not read.
+    assert VisibilityGates.gate(21_135) == nil
     # The Dominion Soldiers in the Crimson Isle stasis fields: 19523, objective active (43) or
     # another prerequisite (11) of quest conditions.
     assert VisibilityGates.gate(47_687) == 19_523
+  end
+
+  # The Thayd Vinds (53365: 1004 runs), the Surveillance Bot TX-22 (31408: 455 does not), M.A.C. (54658: a level).
+  test "a gate that asks only whether a challenge runs reads the player's challenges" do
+    creatures =
+      for {unit, id} <- [{1, 53_365}, {2, 31_408}, {3, 54_658}, {4, @artemis}], into: %{} do
+        {unit, %{entity: %{creature_id: id}, spawn_def: %{}}}
+      end
+
+    gates = VisibilityGates.challenge_index(%{creatures: creatures})
+    assert gates == %{1 => 23_653, 2 => 11_429}
+
+    hidden = fn running ->
+      VisibilityGates.challenge_hidden(gates, %{challenges_activated: MapSet.new(running)})
+    end
+
+    assert hidden.([]) == MapSet.new([1])
+    assert hidden.([1004]) == MapSet.new()
+    assert hidden.([455]) == MapSet.new([1, 2])
   end
 
   # Sergeant Kormak 16664 stands until "He's the Brains" 3765 is achieved, and gives other quests too.
@@ -76,7 +95,7 @@ defmodule BezgelorWorld.Zone.VisibilityGatesTest do
   describe "a copy the zone does not have" do
     # Sergeant Kormak of Tremor Ridge: 16664 until "He's the Brains" (3765) is achieved (gate
     # 6904: 3765 not taken or accepted), then 21263 (6910: achieved or completed), who takes it in
-    # too. The captured world has no spawn of 21263.
+    # too. The captured world has no spawn of 21263 (designed_scenery.json has him, #1626).
     @kormak 16_664
     @kormak_after 21_263
     @hes_the_brains 3765

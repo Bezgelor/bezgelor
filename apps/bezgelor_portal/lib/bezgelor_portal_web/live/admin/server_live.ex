@@ -5,6 +5,8 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
   - server status (uptime, players, running zone instances)
   - announcements (ServerRealmBroadcast to everyone or to one zone, at a
     BroadcastTier)
+  - a planned restart: a countdown everybody online is told, which can be called
+    off (`BezgelorWorld.RestartNotice`)
   - connected players, with kick
 
   Maintenance mode and the message of the day were removed in the F1 cleanup:
@@ -39,6 +41,7 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
        active_tab: :status,
        broadcast_form: %{"message" => "", "target" => "all", "tier" => "medium"},
        tiers: @tiers,
+       restart_input: "15",
        server_start_time: get_server_start_time()
      )
      |> refresh(), layout: {BezgelorPortalWeb.Layouts, :admin}}
@@ -54,7 +57,8 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
     assign(socket,
       connected_players: load_online_players(instances),
       zones: Portal.zone_player_counts(instances),
-      zone_instance_count: length(instances)
+      zone_instance_count: length(instances),
+      restart_minutes: Portal.restart_minutes_left()
     )
   end
 
@@ -89,6 +93,7 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
           />
         <% :broadcast -> %>
           <.broadcast_tab form={@broadcast_form} zones={@zones} tiers={@tiers} />
+          <.restart_card minutes={@restart_minutes} input={@restart_input} />
         <% :players -> %>
           <.players_tab players={@connected_players} />
       <% end %>
@@ -188,6 +193,59 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
     """
   end
 
+  attr :minutes, :integer, default: nil
+  attr :input, :string, required: true
+
+  defp restart_card(assigns) do
+    ~H"""
+    <div class="card bg-base-100 shadow max-w-2xl mt-6">
+      <div class="card-body">
+        <h2 class="card-title">Restart Notice</h2>
+        <p class="text-sm text-base-content/70">
+          Everybody online, and everybody at character select, reads that the server restarts: now, again as
+          the time runs down, and at the restart. Players who log in meanwhile are told too. This only tells the
+          players; it does not restart the server.
+        </p>
+        <p class="text-sm text-base-content/70">
+          The countdown is lost when the server process restarts. Announce it again if it is still needed.
+        </p>
+
+        <div :if={@minutes} id="restart-status" class="alert alert-warning mt-4">
+          <span :if={@minutes > 0}>Restart announced: about {@minutes} min left.</span>
+          <span :if={@minutes == 0}>The time is up: the players have read that the server restarts now.</span>
+          <button type="button" id="cancel-restart" class="btn btn-sm" phx-click="cancel_restart">
+            Call it off
+          </button>
+        </div>
+
+        <form
+          method="post"
+          id="restart-form"
+          phx-change="restart_input"
+          phx-submit="announce_restart"
+          class="mt-4 flex items-end gap-3"
+        >
+          <label class="form-control">
+            <span class="label-text">Minutes until the restart</span>
+            <input
+              type="number"
+              name="minutes"
+              min="1"
+              max={BezgelorWorld.RestartNotice.max_minutes()}
+              value={@input}
+              required
+              class="input input-bordered w-32"
+            />
+          </label>
+          <button type="submit" class="btn btn-primary">
+            <.icon name="hero-clock" class="size-4" /> {if @minutes, do: "Announce a new time", else: "Announce restart"}
+          </button>
+        </form>
+      </div>
+    </div>
+    """
+  end
+
   attr :players, :list, required: true
 
   defp players_tab(assigns) do
@@ -264,6 +322,16 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
       else: denied(socket, "events.broadcast_message")
   end
 
+  # What the operator typed stays in the field when the countdown draws the card again.
+  def handle_event("restart_input", %{"minutes" => typed}, socket) when is_binary(typed),
+    do: {:noreply, assign(socket, restart_input: typed)}
+
+  def handle_event(event, params, socket) when event in ["announce_restart", "cancel_restart"] do
+    if "events.broadcast_message" in socket.assigns.permissions,
+      do: restart_notice(event, params, socket),
+      else: denied(socket, "events.broadcast_message")
+  end
+
   def handle_event("kick_player", params, socket) do
     if "server.kick_players" in socket.assigns.permissions,
       do: kick_player(params, socket),
@@ -305,6 +373,60 @@ defmodule BezgelorPortalWeb.Admin.ServerLive do
        |> assign(broadcast_form: %{"message" => "", "target" => target, "tier" => to_string(tier)})
        |> put_flash(:info, "Broadcast sent to #{count} player(s)")}
     end
+  end
+
+  defp restart_notice("announce_restart", params, socket) do
+    minutes =
+      case Integer.parse(params["minutes"] || "") do
+        {minutes, ""} -> minutes
+        _ -> nil
+      end
+
+    case Portal.announce_restart(minutes) do
+      {:ok, count} ->
+        socket
+        |> assign(restart_input: Integer.to_string(minutes))
+        |> restart_told(
+          "server.announce_restart",
+          %{minutes: minutes, recipients: count},
+          "Restart in #{minutes} min announced"
+        )
+
+      {:error, :minutes} ->
+        max = BezgelorWorld.RestartNotice.max_minutes()
+        {:noreply, put_flash(socket, :error, "Enter 1 to #{max} minutes")}
+
+      {:error, :unavailable} ->
+        {:noreply, put_flash(socket, :error, "The game server did not answer")}
+    end
+  end
+
+  defp restart_notice("cancel_restart", _params, socket) do
+    case Portal.cancel_restart() do
+      {:ok, count} ->
+        restart_told(
+          socket,
+          "server.cancel_restart",
+          %{recipients: count},
+          "Restart called off"
+        )
+
+      {:error, :not_announced} ->
+        {:noreply, socket |> refresh() |> put_flash(:error, "No restart is announced")}
+
+      {:error, :unavailable} ->
+        {:noreply, put_flash(socket, :error, "The game server did not answer")}
+    end
+  end
+
+  # (Connections, not players: bots and accounts at character select are among them.)
+  defp restart_told(socket, action, details, done) do
+    Authorization.log_action(socket.assigns.current_account, action, "system", nil, details)
+
+    {:noreply,
+     socket
+     |> refresh()
+     |> put_flash(:info, "#{done}: told #{details.recipients} connection(s)")}
   end
 
   defp kick_player(%{"id" => id_str}, socket) do

@@ -129,7 +129,8 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
       center = foe(1, @hole)
       near = foe(2, @hole + 4.0)
       pulled = foe(3, @hole + 13.0)
-      behind = foe(4, @hole - 10.0)
+      # (behind the Engineer: the press's lane begins 1 m ahead of them, so it touches a foe who stands on them)
+      behind = foe(4, @hole - 12.0)
       out = foe(5, @hole + 17.0)
 
       for press <- @presses do
@@ -146,6 +147,16 @@ defmodule BezgelorWorld.Spell.PortableBlackHoleTest do
 
         assert ticks(timed, out) == [], "Spell4 #{press} damaged a foe out of its reach"
       end
+    end
+
+    test "is where the closest foe stands whom the press's lane touches, one against the Engineer too" do
+      close = foe(1, 0.2)
+      center = foe(2, @hole)
+      timed = run(@press, [close, center])
+
+      assert ticks(timed, close) == Enum.to_list(1_000..6_000//1_000)
+      assert [to] = moves(timed, center.guid)
+      assert_in_delta flat(to, close.position), 1.5, 0.01
     end
 
     test "ends for a foe who leaves, and begins again when they come back" do

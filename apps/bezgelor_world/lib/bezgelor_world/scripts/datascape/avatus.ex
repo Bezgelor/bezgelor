@@ -5,27 +5,30 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
   final showdown. Research: `docs/raids/datascape.md` ("7. Avatus").
 
     * **Grids** (reference, RaidCore: first 21 s into a main phase, then 112 s in
-      phases 1 and 2, 81 s in phase 3): "SECURITY PROTOCOL: Gun Grid Activated" -
-      Gun Grid (45321, cast 8 s, square 250), Laser Grid (46047) in phase 2, Threat
-      Deterrent Grid (46066) in phase 3.
+      phases 1 and 2, 81 s in phase 3): Laser Grid (46047) in phase 2, Threat
+      Deterrent Grid (46066) in phase 3. Phase 1 has none until the Gun Grid is built
+      as the client has it, lanes with gaps between them (Quick Beam 44498, Charged
+      Beam 44799, the channels 44582 and 44583). The spell cast for it before, 45321
+      (the client's "Explorer Phase Laser Grid"), covers the whole floor for its eight
+      seconds and leaves nowhere to stand.
     * **Holo Hands and Cannons** (reference: 22 s into a phase, active 93 / 93 / 64
       s): two Holo Hands (48977) in phase 1, three Lateral Shot Cannons (47771) in
-      phases 2 and 3 (hands 600,000 and cannons 500,000 health, designed); gone
+      phases 2 and 3 (hands 3,000,000 health, reference; cannons 1,000,000, derived); gone
       when their time is up.
     * **Portals** (reference: at 75 and 50 %, "Avatus' power begins to surge!
       Portals have opened!", at most 10 players per color): Avatus can't be hurt
-      for the time the rooms take (90 s, designed); the color-room bosses stand on a
+      for the time the rooms take (390 s at 75 %, 225 s at 50 %, designed); the color-room bosses stand on a
       ring around him (designed: the arenas of zones 2371-2373 are not placed):
       Mobius Physics Constructor (yellow) and Unstoppable Object Simulation (green)
       at 75 %, Excessive Force Protocol (red) and Infinite Logic Loop (blue) at 50 %
-      (1,200,000 health each, designed). Dead, or the time up (the raid takes 40 % of
+      (2,000,014 to 15,000,000 health, reference). Dead, or the time up (the raid takes 40 % of
       its health, designed), Avatus goes on. Their challenges (2513-2516) are held
       unless lost: Tactical Strike (2515) is lost after 135 s (reference, derived
       135000 ms); the others' conditions (platforms, matrices, towers) are not tracked.
     * **Final Showdown** (reference: at 25 %, Avatus against the Caretaker, "destroy
       cannons every 23 s"): the Caretaker (32378) stands by, Avatus casts Clashing
-      Forces (45779) every 23 s and two cannons come with it (500,000 health,
-      designed); Avatus can be hurt.
+      Forces (45779) every 23 s and two cannons come with it (1,000,000 health,
+      derived); Avatus can be hurt.
 
   Script state for the simulator: `main` (phase 1-3), `rooms`, `grids`, `showdown`.
   """
@@ -33,7 +36,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
 
   require Logger
 
-  alias BezgelorWorld.Script.{Context, Encounter}
+  alias BezgelorWorld.Script.{Context, Encounter, PlaceHealth}
 
   @event 157
 
@@ -42,33 +45,36 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
   @caretaker 32_378
   @rooms_75 [{:yellow, 46_267, 2513}, {:green, 32_272, 2516}]
   @rooms_50 [{:red, 46_268, 2515}, {:blue, 46_266, 2514}]
-  @room_health 1_200_000
+  # The rooms' bosses, each its archived page's health (reference).
+  @room_health %{yellow: 8_000_000, green: 15_000_000, red: 2_000_014, blue: 11_500_000}
   # The Best Defense (2516) is a pool of 18 towers (type 21): held, it is filled at the end
   @room_amount %{2516 => 18}
   @tactical_strike 2515
   @tactical_ms 135_000
 
-  @gun_grid 45_321
   @laser_grid 46_047
   @threat_grid 46_066
   @clash 45_779
 
   @grid_first 21_000
-  @grid_every %{1 => 112_000, 2 => 112_000, 3 => 81_000}
+  @grid_every %{2 => 112_000, 3 => 81_000}
   @holo_first 22_000
   @holo_window %{1 => 93_000, 2 => 93_000, 3 => 64_000}
-  @hand_health 600_000
-  @cannon_health 500_000
-  @portal_ms 90_000
+  # The Hand's archived page (reference); the Cannon has none for the raid of twenty: its health of the raid of forty
+  # (1,850,000, the wiki) times the Hand's own ratio of the two (3.0 of 5.5 million), derived.
+  @hand_health 3_000_000
+  @cannon_health 1_000_000
+  # What the two bosses of a round have in all, at 60,000 a second: "A limit of ours asks for 60,000 damage a second at
+  # most" (docs/design/designed-values.md).
+  @portal_ms {390_000, 225_000}
   @portal_loss 0.4
   @clash_every 23_000
   @ring 40.0
 
-  @doc "The grid spell of a main phase."
-  def grid_spell(1), do: @gun_grid
+  @doc "The grid spell of a main phase; `nil` for phase 1, whose Gun Grid is not built yet."
   def grid_spell(2), do: @laser_grid
   def grid_spell(3), do: @threat_grid
-  def grid_spell(_), do: @gun_grid
+  def grid_spell(_), do: nil
 
   @doc "The color rooms of a portal opening (1: 75 %, 2: 50 %): `[{color, creature id, challenge}]`."
   def rooms(1), do: @rooms_75
@@ -94,7 +100,10 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     end)
   end
 
-  defp main_phase(_main), do: [{:timer, :grid, @grid_first}, {:timer, :holo, @holo_first}]
+  defp main_phase(main) do
+    grid = if grid_spell(main), do: [{:timer, :grid, @grid_first}], else: []
+    grid ++ [{:timer, :holo, @holo_first}]
+  end
 
   # -- grids -------------------------------------------------------------------------------------
 
@@ -105,8 +114,9 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     cond do
       s.phase == nil -> :ok
       s.phase in ["portals1", "portals2"] -> :ok
+      grid_spell(s.main) == nil -> :ok
       true ->
-        name = Enum.at(["Gun Grid", "Laser Grid", "Threat Deterrent Grid"], min(s.main, 3) - 1)
+        name = if s.main == 2, do: "Laser Grid", else: "Threat Deterrent Grid"
         Logger.info("[Script] Avatus: SECURITY PROTOCOL: #{name} Activated.", zone_id: ctx.world_id)
         mechanic(ctx, "grid", String.downcase(String.replace(name, " ", "_")))
 
@@ -141,7 +151,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     end
   end
 
-  def on_timer({:holo_flags, tag, health}, _data, _ctx), do: [{:set_max_health, {:spawned, tag}, health}]
+  def on_timer({:holo_flags, tag, health}, _data, ctx), do: [{:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, health)}]
   def on_timer({:holo_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
 
   # -- portals --------------------------------------------------------------------------------------
@@ -159,7 +169,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     end
   end
 
-  def on_timer({:room_flags, tag}, _data, _ctx), do: [{:set_max_health, {:spawned, tag}, @room_health}]
+  def on_timer({:room_flags, {:room, color} = tag}, _data, ctx), do: [{:set_max_health, {:spawned, tag}, PlaceHealth.of(ctx, @room_health[color])}]
 
   def on_timer(:tactical_strike, _data, ctx) do
     s = state(ctx)
@@ -217,7 +227,7 @@ defmodule BezgelorWorld.Scripts.Datascape.Avatus do
     {[
        {:yell, :self, "Avatus' power begins to surge! Portals have opened!"},
        {:set_flags, :self, %{invulnerable: true}}
-     ] ++ spawns ++ flags ++ tactical ++ [{:timer, :portal_over, @portal_ms}],
+     ] ++ spawns ++ flags ++ tactical ++ [{:timer, :portal_over, elem(@portal_ms, min(n, 2) - 1)}],
      %{s | portals: n, room_bosses: bosses, rooms: Map.new(bosses)}}
   end
 

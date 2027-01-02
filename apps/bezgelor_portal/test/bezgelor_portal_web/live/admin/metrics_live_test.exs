@@ -22,6 +22,10 @@ defmodule BezgelorPortalWeb.Admin.MetricsLiveTest do
   end
 
   test "renders the stats, the charts and the counters before any data", %{conn: conn} do
+    # A zone left running by another test can tick between the reset and the page load.
+    :ok = BezgelorWorld.TestHelpers.stop_all_instances()
+    Store.reset()
+
     {:ok, _view, html} = live(conn, ~p"/admin/metrics")
 
     assert html =~ "Server Metrics"

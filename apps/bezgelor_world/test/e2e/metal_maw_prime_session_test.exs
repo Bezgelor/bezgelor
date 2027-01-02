@@ -12,8 +12,7 @@ defmodule BezgelorWorld.E2E.MetalMawPrimeSessionTest do
   shown the boss and the event tracker, and delivers the killing blow. Public
   event 169 ends in success for all six: each gets the end packet and a
   history row (`BezgelorDb.PublicEvents`, tier and contribution), the players on
-  his threat list get experience, and the group gets his loot (pinatas, the
-  credits taken).
+  his threat list get experience, and each who took part gets his bag.
 
   The boss is brought down with the GM damage command on the selected unit
   (`!script damage`); his abilities are the zone tests' (`test/bezgelor_world/script/metal_maw_prime_test.exs`).
@@ -24,8 +23,8 @@ defmodule BezgelorWorld.E2E.MetalMawPrimeSessionTest do
   use BezgelorDb.DataCase
 
   alias BezgelorDb.{Accounts, Characters, PublicEvents, Realms}
-  alias BezgelorProtocol.{PacketReader, PacketWriter, TcpListener}
-  alias BezgelorWorld.{CreatureManager, TestClient}
+  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.{CreatureManager, Inventory, TestClient}
   alias BezgelorWorld.Zone.Instance
 
   @moduletag timeout: 900_000
@@ -54,12 +53,8 @@ defmodule BezgelorWorld.E2E.MetalMawPrimeSessionTest do
 
   setup do
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
-    # Loot is vacuumed from where the group stands.
-    Application.put_env(:bezgelor_world, :loot, %{loot_range: 500.0})
-
     on_exit(fn ->
       Application.delete_env(:bezgelor_world, :gm_commands_for_all)
-      Application.delete_env(:bezgelor_world, :loot)
     end)
 
     {:ok, players: for(n <- 1..6, do: player(n))}
@@ -171,33 +166,11 @@ defmodule BezgelorWorld.E2E.MetalMawPrimeSessionTest do
     end
   end
 
-  # ServerLootNotify: see client_session_test's loot_notify/1.
-  defp loot_notify(data) do
-    r = PacketReader.new(data)
-    {:ok, owner, r} = PacketReader.read_bits(r, 32)
-    {:ok, _parent, r} = PacketReader.read_bits(r, 32)
-    {:ok, _explosion, r} = PacketReader.read_bits(r, 1)
-    {:ok, count, r} = PacketReader.read_bits(r, 32)
+  # How many of the boss's bag (`Loot.BossBags`) the character holds.
+  defp bags_of(character_id), do: character_id |> Inventory.load() |> Inventory.item_count(85_084)
 
-    {items, _} =
-      Enum.map_reduce(1..count//1, r, fn _, r ->
-        {:ok, id, r} = PacketReader.read_bits(r, 32)
-        {:ok, type, r} = PacketReader.read_bits(r, 32)
-        {:ok, item_id, r} = PacketReader.read_bits(r, 32)
-        {:ok, amount, r} = PacketReader.read_bits(r, 32)
-        {:ok, can_loot, r} = PacketReader.read_bits(r, 1)
-        {:ok, requires_roll, r} = PacketReader.read_bits(r, 1)
-        {:ok, _flags, r} = PacketReader.read_bits(r, 2)
-        {:ok, _rest, r} = PacketReader.read_bits(r, 32 + 64 + 32 + 32)
-        {:ok, masters, r} = PacketReader.read_bits(r, 32)
-        r = if masters > 0, do: elem(PacketReader.read_bits(r, 78 * masters), 2), else: r
-        {%{id: id, type: type, item_id: item_id, amount: amount, can_loot: can_loot == 1, requires_roll: requires_roll == 1}, r}
-      end)
-
-    {owner, items}
-  end
-
-  test "five headless clients call Metal Maw Prime, a sixth joins mid-fight, he dies: event credit and loot", ctx do
+  test "five headless clients call Metal Maw Prime, a sixth joins mid-fight, he dies: event credit and his bag",
+       ctx do
     {first5, [late]} = Enum.split(ctx.players, 5)
     [p1 | others] = first5
     leader = enter(ctx.port, p1)
@@ -290,19 +263,11 @@ defmodule BezgelorWorld.E2E.MetalMawPrimeSessionTest do
     late_row = Enum.find(rows, &(&1.character_id == late.character.id))
     assert late_row.contribution > 0, "the late joiner's damage counts"
 
-    # -- experience for the player who took part, and his loot: pinatas for the group.
+    # -- experience for the player who took part, and his bag for each who did; he drops nothing himself.
     {joiner, _} = TestClient.expect(joiner, :server_combat_reward, 30_000)
 
-    {leader, notify} = TestClient.expect(leader, :server_loot_notify, 30_000)
-    {owner, items} = loot_notify(notify)
-    assert owner == guid
-    assert [_ | _] = items
-    cash = Enum.find(items, &(&1.type == 2))
-    assert cash, "the boss drops credits"
-    credits = BezgelorDb.Inventory.get_currency(p1.character.id, :gold)
-    leader = TestClient.send_packet(leader, :client_loot_vacuum, <<>>)
-    {leader, _} = TestClient.expect(leader, :server_loot_grant, 30_000)
-    assert BezgelorDb.Inventory.get_currency(p1.character.id, :gold) > credits
+    for id <- [p1.character.id, late.character.id],
+        do: assert(until(fn -> bags_of(id) == 1 end, "his bag for character #{id}"))
 
     # Clean up the shared zone: the boss's lifecycle back to idle.
     Instance.scripts(@zone, {:trigger, map.id, :on_signal, [:despawn, nil]})

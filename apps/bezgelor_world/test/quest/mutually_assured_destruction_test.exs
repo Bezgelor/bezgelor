@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Quest.MutuallyAssuredDestructionTest do
   alias BezgelorWorld.Spell.{Caster, Prerequisite}
   alias BezgelorWorld.Zone.PlayerChallenges
 
+  @pathfinder 67_573
   @pack 44_437
   @thrust 44_428
   @throw 39_262
@@ -370,7 +371,12 @@ defmodule BezgelorWorld.Quest.MutuallyAssuredDestructionTest do
   end
 
   describe "Doing Things The Hard Way (979 Dominion, 981 Exile), the climb without a jetpack" do
+    # 979 starts on the walk into its start place. 981 starts on the use of its Pathfinder, who stands there for the
+    # Exiles; the Dominion's (67572) stands nowhere, see `Challenge.starters/1`.
     test "does not start for who wears the pack, and starts without it" do
+      assert Challenge.starters(979) == []
+      assert Challenge.starters(981) == [@pathfinder]
+
       for {id, start} <- [{979, 48_373}, {981, 48_372}] do
         at = place(start)
         away = put_elem(at, 0, elem(at, 0) + 60.0)
@@ -379,7 +385,14 @@ defmodule BezgelorWorld.Quest.MutuallyAssuredDestructionTest do
           {s, _} = Challenge.unlock(%Challenge{}, id, 0)
           {s, _} = Challenge.arrived(s, 1_000, where(away, spells))
           {s, _} = Challenge.arrived(s, 2_000, where(at, spells))
-          assert Map.has_key?(s.active, id) == started, "#{id} under #{inspect(spells)}"
+
+          assert Map.has_key?(s.active, id) == (started and id == 979),
+                 "#{id} under #{inspect(spells)}"
+
+          {s, _} = Challenge.event(s, {:activate, @pathfinder, []}, 3_000, where(at, spells))
+
+          assert Map.has_key?(s.active, id) == started,
+                 "#{id} under #{inspect(spells)}, the Pathfinder used"
         end
       end
     end

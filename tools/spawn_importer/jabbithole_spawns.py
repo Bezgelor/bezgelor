@@ -1154,6 +1154,78 @@ WRONG_ROWS = [
     (1658, 34133, None, None, "the ghost a Risen Granok (33978) leaves for some seconds as it dies "
                               "(BezgelorWorld.Scripts.ReleasedExiles): the archive's sightings lie round the Risen's places, "
                               "and recordings show none where no Risen has just died"),
+    (1421, 40345, 45813, None, "\"Farside - 1 - Alpha Complex - Dominion - Warbot\"; 40345 is the enemy of a housing challenge "
+     "and attacked the Dominion's own players in their camp"),
+    (1421, 40344, 45815, None, "the same in the Exiles' half of the Alpha Complex: \"Alpha Complex - Exile - Warbot\""),
+    (1421, 51913, 51914, (-5195.0, -5193.0), "Sovereign's Landing is the Dominion's: their Appearance Modificator, of the same "
+     "name and look; 51913 is the Exiles'"),
+    (1421, 51913, 51914, (-1939.0, -1932.0), "the same in the Dominion's two camps of the first tract, Silvos Overlook one of them"),
+    (1421, 37916, None, (-1965.0, -1960.0), "the Exiles' giver of 7939 in the Dominion's two camps: the archive saw the "
+     "Caretakers of 8788 and 8790 (45787, 45789), which stand there"),
+    (1421, 37916, None, (-1943.0, -1941.0), "the same: there stands the Dominion's giver of 8005 (37917)"),
+    (1421, 37916, None, (-1120.0, -1109.0), "the same in the Exiles' two camps: the Caretakers of 8787 and 8789 (45786, 45788)"),
+    (1421, 43669, None, None, "Belle Walker as the enemy of the Halon Ring (7814), 3 m from the quest giver of the name (38211), "
+     "whom the archive saw"),
+    (1421, 50803, None, None, "the hostile Kezrek Warbringer of a fight in world 2352: Farside's own are the friendly quest "
+     "units of the name (27957, 27958, 27960, 27962, 44721), and he stood a metre from two of them"),
+    # The flavor units of the first tract's camps. The archive has one creature for a name, and both sides' camps have the
+    # name: the Dominion's camps lie south of z -1540, the Exiles' north of it. Each unit below has the faction of the
+    # other side by its Creature2 row, so the players who live there saw an enemy; the one put in its place is the camp's
+    # own with the same name and part ("Flavor 1" for "Flavor 1"). The Engineers and Biologists have no part and several
+    # units on the right side: which of them stands there is our choice. Only places with a guard, vendor, or quest giver
+    # of the camp's side within 120 m and none of the other's, or beside the tour panel of one side: the domes between the
+    # camps are left as they are.
+    (1421, 40207, 40212, (-2098.0, -1967.0), "Bio-Dome Researcher, the Exiles' (faction 171), in a Dominion camp: \"Dominion - Flavor 1\" (170)"),
+    (1421, 40207, 40212, (-1961.0, -1955.0), "the same"),
+    (1421, 40207, 40212, (-1900.0, -1898.0), "the same"),
+    (1421, 40207, 40212, (-1868.0, -1844.0), "the same"),
+    (1421, 40207, 46089, (-1825.0, -1823.0), "the same in Bogwatch Post, whose own he is: \"Dom Bogwatch Post Flavor 2\" (170)"),
+    (1421, 40211, 40216, (-2102.0, -1968.0), "Bio-Dome Archaeologist, the Exiles' (171), in a Dominion camp: \"Dominion - Flavor 4\" (170)"),
+    (1421, 40211, 40216, (-1900.0, -1898.0), "the same"),
+    (1421, 40211, 40216, (-1856.0, -1854.0), "the same"),
+    (1421, 53963, 54038, (-1252.0, -1217.0), "Bio-Dome Engineer, the Dominion's Chua (170), in an Exile camp: the Granok (171)"),
+    (1421, 53963, 54038, (-1191.0, -1189.0), "the same"),
+    (1421, 53963, 54038, (-1175.0, -1173.0), "the same"),
+    (1421, 53963, 54038, (-1129.0, -1117.0), "the same"),
+    (1421, 53963, 54038, (-1109.0, -1107.0), "the same"),
+    (1421, 53963, 54038, (-1099.0, -1097.0), "the same"),
+    (1421, 53963, 54038, (-1084.0, -1050.0), "the same"),
+    (1421, 53963, 54038, (-994.0, -985.0), "the same"),
+    (1421, 53963, 54038, (-1019.0, -1017.0), "the same, 26 m from the Exiles' tour panel of Bio-Dome 3 (45490, quest 8787)"),
+    (1421, 53964, 54044, (-1224.0, -1218.0), "Bio-Dome Biologist, the Dominion's Mechari (170), in an Exile camp: the Aurin (171)"),
+    (1421, 53964, 54044, (-1191.0, -1189.0), "the same"),
+    (1421, 53964, 54044, (-1175.0, -1173.0), "the same"),
+    (1421, 53964, 54044, (-1159.0, -1157.0), "the same"),
+    (1421, 53964, 54044, (-1110.0, -1108.0), "the same"),
+    (1421, 53964, 54044, (-1080.0, -1039.0), "the same"),
+    (1421, 53964, 54044, (-1010.0, -982.0), "the same"),
+    (1421, 53964, 54044, (-1017.0, -1015.0), "the same, beside the Engineer at the Exiles' tour panel"),
+    (1421, 46149, 46154, (-1902.0, -1900.0), "Bio-Dome Surveyor, the Exiles' (171), in the Dominion's camp: \"Dom Flavor\" (170)"),
+    (1421, 40209, 40215, (-1868.0, -1866.0), "Bio-Dome Geologist, the Exiles' (171), in the Dominion's camp: \"Dominion - "
+     "Flavor 3\" (170)"),
+    (1421, 28970, 28975, (-5207.0, -5205.0), "the Settlers' Protostar Corporate Vendor of the Exiles (171) in a camp of the "
+     "Dominion's: \"Settler - Dominion Farside Tract 2\" (170)"),
+    (1421, 28970, 28975, (-5391.0, -5389.0), "the same at the Dominion's Settler place of Shatter Ledge: WorldLocation2 22496 is a metre "
+     "off, 22494 beside it is the depot of the Dominion's 29006. The Exiles' vendor and depot are 60 m away"),
+    (1421, 28970, 28975, (-12026.0, -12024.0), "the same at the Derelict Silo: WorldLocation2 22478 is a metre off, 22475 beside it "
+     "is the depot of the Dominion's 29010"),
+    (1421, 18002, 45714, (-2069.0, -1990.0), "Eldan Probe, \"Q4850 Horde Bot - Galeras\" of level 15 to 18 and the Dominion's "
+     "side (170), in the Dominion's camp of the Alpha Complex: \"AC Eldan Bot - Flavor\", friendly to both (219)"),
+    (1421, 18002, 45714, (-1079.0, -1007.0), "the same in the Exiles' camp there"),
+    (1421, 18002, 46167, None, "the same outside of it: \"Farside - 1 - Bio-Dome 4 Flavor Eldan Probe Bot\" (219)"),
+    (1421, 39615, 39620, None, "\"Teleport to Alpha Complex - Exile Payoff\" (171) in Bogwatch Post, the Dominion's: \"Dominion "
+     "Payoff\" (170)"),
+    # A second copy of a quest giver, from another place, 3 m from him: the archive saw him.
+    (1421, 37899, None, (-1831.0, -1829.0), "Lucent, the Exiles' giver (171), on the marker (WorldLocation2 30670) of the "
+     "Dominion's Lucent (37901) in Bogwatch Post"),
+    (1421, 26081, None, None, "Kevo of Levian Bay (5864), beside Farside's Kevo (38215)"),
+    (1421, 14515, None, None, "Rusty of a holdout in Algoroc, beside Farside's Rusty (38532)"),
+    (1421, 23449, None, None, "Bolt of Algoroc (4826), beside Farside's Bolt (38533)"),
+    (1421, 49696, None, None, "the hologram of Artemis Zin of another place, beside Farside's Artemis Zin (38212)"),
+    (1421, 49697, None, None, "the hologram of Dorian Walker of another place, beside Farside's Dorian Walker (38213)"),
+    (1421, 50149, None, (-6418.0, -6416.0), "the hologram of the Dominion's arkship, beside Commander Durek (27780)"),
+    (1421, 50149, None, (-6513.0, -6511.0), "the same, beside Commander Durek (27787)"),
+    (1421, 50149, None, (-5505.0, -5503.0), "the same, beside Commander Durek (27404)"),
 ]
 
 

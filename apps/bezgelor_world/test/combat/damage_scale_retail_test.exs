@@ -15,8 +15,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   Measures what a boss deals with the encounter `damage_scale` of its data file, in a real zone instance (ScriptCase):
   spawn one boss of each kind of content (dungeon, adventure, expedition, world boss), pull it, keep only the attack
   being measured, and read the player's health every 10 ms. Prints each hit, with the document's own scale (1.0, the
-  retail formula unscaled) and, for one of each kind that is held (`Script.HeldHazards`), with the scale the server uses:
-  those hits are about 12.5 times (world bosses about 2.9 times) smaller, as they were before the documents said 1.0.
+  retail formula unscaled) and, for one of each kind, as the server has it (with its place's value, `Script.HeldHazards`):
+  those hits are the same.
 
   The player has no armor or shield, so a hit is the formula's number before mitigation (creature level x Group /
   Prime tier x GameFormula 1266, times the spell's coefficient).
@@ -33,8 +33,8 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
   @boss_at {0.0, 0.0, 0.0}
   @player_at {2.0, 0.0, 0.0}
 
-  # No place, boss or attack held: the documents' own scales.
-  @document %{places: %{}, bosses: %{}, hazards: %{}}
+  # The documents alone, without the values of the places and bosses.
+  @document %{places: %{}, bosses: %{}}
 
   # {label, creature, level, abilities kept (none: the auto attack alone), auto attack?, difficulty}
   @cases [
@@ -53,48 +53,33 @@ defmodule BezgelorWorld.Combat.DamageScaleRetailTest do
     end
   end
 
-  # {the case, what the hits were lowered to before}
-  @held [
-    {17_160, 0.08},
-    {68_151, 0.08},
-    {24_740, 0.35},
-    {24_895, 0.08}
-  ]
-
-  for {creature_id, before} <- @held, {label, ^creature_id, level, keep, auto?, difficulty} <- @cases do
+  for creature_id <- [17_160, 68_151, 24_740, 24_895], {label, ^creature_id, level, keep, auto?, difficulty} <- @cases do
     @tag timeout: 120_000
-    test "as held: " <> label do
+    test "as the server has it: " <> label do
       # (abilities without the auto attack: one that lands within the same 10 ms as an ability's hit is read as one larger hit)
       auto? = unquote(auto? and keep == [])
-      run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), unquote(keep), auto?, unquote(difficulty), 10_000) end
-      {full, held} = {run.(@document), run.(HeldHazards.all())}
-      assert full != [] and held != []
-      # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)
-      ratio = Enum.max(held) / Enum.max(full)
-      wanted = if held?(unquote(creature_id)), do: unquote(before), else: ratio
-      assert_in_delta ratio, wanted, wanted * 0.12
+
+      # (each ability by itself, for the same reason: Electrocute's ticks and Flash Bang's hit came as one hit in most runs)
+      for one <- if(unquote(keep) == [], do: [[]], else: Enum.map(unquote(keep), &[&1])) do
+        run = fn held -> measure(held, unquote(creature_id), unquote(level), unquote(label), one, auto?, unquote(difficulty), 10_000) end
+        {full, now} = {run.(@document), run.(HeldHazards.all())}
+        assert full != [] and now != [], "#{inspect(one)}: no hit in 10 s"
+        # (a hit varies from 95 to 103 %, and one attack may have several hits of different size: the largest are compared)
+        assert_in_delta Enum.max(now) / Enum.max(full), 1.0, 0.12, "#{inspect(one)}: #{Enum.max(now)} for #{Enum.max(full)}"
+      end
     end
   end
 
-  # Is what this creature deals here on the list still?
-  defp held?(creature_id) do
-    %{places: places, bosses: bosses} = HeldHazards.all()
-    is_map_key(bosses, creature_id) or is_map_key(places, %{68_151 => 1323, 24_895 => 1263}[creature_id])
-  end
-
-  # The raids keep their own scale (docs/design/designed-values.md); everything else deals the formula's damage. The attacks
-  # held at an old scale are on one list, not in these documents (`Script.HeldHazards`; held_places_test.exs).
+  # Everything deals the formula's damage. A place can be given a lower value on one list, not in its document
+  # (`Script.HeldHazards`; held_places_test.exs).
   # The measurements above only print, so this is what fails when a scale below 1.0 comes back.
-  @raids ~w(datascape genetic-archives initialization-core-y83 redmoon-terror)
-
-  test "no encounter, trash kit or hazard outside the raids is scaled below the retail formula" do
+  test "no encounter, trash kit or hazard is scaled below the retail formula" do
     files =
       :bezgelor_data
       |> Application.app_dir("priv/data/instances/*.json")
       |> Path.wildcard()
-      |> Enum.reject(&(Path.basename(&1, ".json") in @raids))
 
-    assert length(files) > 10
+    assert length(files) > 14
 
     low =
       for file <- files,

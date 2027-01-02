@@ -396,6 +396,6 @@ Each cell is `W` (weapons) and `A` (armour slots covered out of six) among items
 
 ## Observations on the data
 
-* Item2 `class_required` is a bit mask over class ids (bit class minus 1: 1 Warrior, 2 Engineer, 4 Esper, 8 Medic, 16 Stalker, 64 Spellslinger; sums for several classes), but `BezgelorWorld.Marketplace.Rules.equippable_by?/5` (used by `/c why` and the exchange filter) compares it with `==` against the class id. 1647 of 71918 items carry a class requirement, 75 of them a mask of several classes. In the band's gear (2933 items) 4 carry one, so the band is not affected; the rule is wrong for items outside it.
+* Item2 `class_required` is a bit mask over class ids (bit class minus 1: 1 Warrior, 2 Engineer, 4 Esper, 8 Medic, 16 Stalker, 64 Spellslinger; sums for several classes); `BezgelorCore.ItemClass` reads it so for `BezgelorWorld.Marketplace.Rules.equippable_by?/5` (used by `/c why` and the exchange filter). 1647 of 71918 items carry a class requirement, 75 of them a mask of several classes. In the band's gear (2933 items) 4 carry one.
 * Proficiency comes from the world-drop gear table (`loot/gear.json`): 0 of the band's gear items are in an Item2Category that table has no item of (categories none), so no class is credited with them.
 * The gear table counts a vendor when it stands in a world and its faction is not hostile to the player's; it does not ask whether the vendor is in the zone where the character levels, and it does not count world drops (shown only as "drops only" when a missing slot has them).

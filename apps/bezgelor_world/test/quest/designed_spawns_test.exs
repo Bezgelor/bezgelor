@@ -19,6 +19,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     for id <- [12_484, 12_737, 12_521, 13_150, 13_151], do: assert(id in ids, "creature #{id}")
   end
 
+  test "Firewalker SOS keeps the Captain beside the Deradune campfire" do
+    assert [%{quest_id: 6037, position: [x, y, z]}] =
+             Enum.filter(DesignedSpawns.for_world(22), &(&1.creature_id == 33_776))
+
+    # Campfire prop 307162 is only 0.38 m from the first objective marker (WorldLocation2 20330).
+    from_fire = :math.sqrt((x + 4424.771) ** 2 + (z + 605.16) ** 2)
+    assert from_fire > 4.0
+    assert from_fire < 7.0
+    assert_in_delta y, -967.75, 0.2
+  end
+
   test "Electrical Disturbance's second Surge Beacon Placement stands on its overlook (#2562)" do
     # Jabbithole's users saw the first placement (36371) at both overlooks, so the second one (36373, the only
     # unit objective 13569 counts) stood nowhere and the beacon could not be placed. The shared sightings (#2686) place
@@ -171,6 +182,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # quest units they lack (#309). Star-Comm Basin (2979) has its Jabbithole sightings too (PR #2145), so its quests get
     # the units they lack. The Wurm Tunnels (3158-3170, 3187, 3457) stand on their escape ropes and nodes
     # (wurm_tunnels.json) and the Omni-Plasm Laboratories (3262, 3284, 3300-3302) on their relic nodes (relic_labs.json).
+    # Palaver Point (3519) has the two ways back the capture lacks (designed_scenery.json).
     for {world, spawns} <- DesignedSpawns.all(), s <- spawns do
       assert world in [
                426,
@@ -207,7 +219,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
                3302,
                3335,
                3457,
-               3460
+               3460,
+               3519
              ]
 
       assert is_binary(s.label) and s.label != ""
@@ -221,6 +234,29 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
       assert s.designed
     end
+  end
+
+  # A unit sent with a display that its Creature2DisplayInfo lacks makes the client stop its game for an error report.
+  # The packets send such a unit without a display (`Store.display_info_or_none/1`), so it is found here.
+  test "every unit the open worlds spawn has a display the client has" do
+    missing =
+      for %{world_id: world} <- Store.get_all_spawn_zones(),
+          {:ok, defs, _designed} <- [Creatures.world_spawn_defs(world)],
+          s <- defs,
+          display = s[:display_info] || 0,
+          display > 0 and not Store.display_info?(display),
+          do: {world, s.creature_id, display, s.position}
+
+    assert missing == [],
+           "{world, creature, display, position} without a Creature2DisplayInfo row: #{inspect(missing)}"
+  end
+
+  test "the Damaged Skywatch Battlebot (2368) southeast of Thermock Hold is drawn as an Exile Battlebot" do
+    assert [battlebot] = for(s <- DesignedSpawns.for_world(51), s.creature_id == 2368, do: s)
+    {:ok, exile_battlebot} = BezgelorData.get_creature(25_839)
+
+    assert battlebot.display_info ==
+             Store.display_info_for_group(exile_battlebot.display_group_id)
   end
 
   test "designed units keep a metre from other units except for intended scenery pairs" do
@@ -237,7 +273,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not exo_lab_cage_pair?(world, a, b),
           not snowshadow_cage_pair?(world, a, b),
           not exo_lab_hologram_pair?(world, a, b),
-          not blackheart_hut_pair?(world, a, b) do
+          not blackheart_hut_pair?(world, a, b),
+          not felis_pair?(world, a, b),
+          not burgaska_load_pair?(world, a, b) do
         {world, a.creature_id, Map.get(a, :designed, false), b.creature_id,
          Map.get(b, :designed, false), Float.round(distance(a.position, b.position), 3)}
       end
@@ -301,10 +339,26 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   defp exo_lab_hologram_pair?(_world, _a, _b), do: false
 
+  # Felis Gladedancer (46605) gives "In Memory" (8813) where her ghost (46666) takes it in: opposite visibility
+  # prerequisites, so a player sees one of them (units_at_sightings_test.exs).
+  @felis [46_605, 46_666]
+
+  defp felis_pair?(51, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == @felis
+  defp felis_pair?(_world, _a, _b), do: false
+
   # Detonator Duplicates (6346): the hut's target unit, shown while its step is open, and the fire that burns in its
   # place once the quest is achieved. Their gates exclude each other.
   defp blackheart_hut_pair?(22, %{creature_id: a}, %{creature_id: b}), do: Enum.sort([a, b]) == [28_280, 28_337]
   defp blackheart_hut_pair?(_world, _a, _b), do: false
+
+  # Swapping Troubles (7003): the Burgaska Eggs lie heaped on the Cargo Lifter they are loaded on, as on the captured one
+  # beside it (designed-values.md), so closer than a metre to it and to each other, but not in one another.
+  defp burgaska_load_pair?(51, a, b) do
+    48_568 in [a.creature_id, b.creature_id] and Enum.all?([a, b], &(&1.creature_id in [48_568, 33_699])) and
+      distance(a.position, b.position) >= 0.75
+  end
+
+  defp burgaska_load_pair?(_world, _a, _b), do: false
 
   defp overlaps_within(defs, radius) do
     defs
@@ -750,18 +804,29 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
             String.starts_with?(e["basis"], "Jabbithole's database") -> "reference"
             # A unit stood by hand where Jabbithole's users saw it (the Fuses of Redmoon's Ruin, #2077).
             e["basis"] =~ "corrected by hand: where Jabbithole's users saw" -> "reference"
+            # And one that stands on the very place of a sighting, whose number the basis gives, or hangs on the wall
+            # beside it (#1305, "Units where players saw them"). A unit on a marker near a sighting (Gim, 5916) or at a
+            # place measured in the client (the Cage Panels, 5261) is derived.
+            e["basis"] =~ ~r/by hand: stands (on the ground )?where Jabbithole's users saw [^;:(]*\(\d+ sighting/ -> "reference"
+            e["basis"] =~ "by hand: hangs on the wall beside the place where Jabbithole's users saw it" -> "reference"
             # The same for a recording of the retail quest (the Caretaker of the Divergence, #2453).
             e["basis"] =~ "corrected by hand: where a recording of the quest has him" -> "reference"
             # A unit for each place of its step's direction, which are the places of the sightings (#3491).
             e["basis"] =~ ~r/ entry \d+ of \d+ \(WorldLocation2 \d+\): where Jabbithole's users saw/ -> "reference"
             # Units stood by hand where a recording of the live quest has them (the Eldan Energy Shards, #2483).
             e["basis"] =~ ~r/corrected by hand: .*where a recording of the quest has the five/ -> "reference"
+            # Three Lopps in one trap, as a recording has them (Breaking Free, #4242).
+            e["basis"] =~ ~r/^one of three side by side, .*, as a recording of the retail quest shows it,/ -> "reference"
             # The crates of an Explorer hunt's clue whose row names no unit: the page of the crate names the hunt (#3873).
             e["basis"] =~ ~r/in clue \d+ of path mission \d+, where Jabbithole's users saw one;/ -> "reference"
             # A console of the client's map that a recording shows used (7940 and 8006 in Farside).
             e["basis"] =~ ~r/the map's own prop \d+.*a recording shows it used there/ -> "reference"
             # A unit of a hunt that no capture and no archived page has (#3873).
             e["basis"] =~ ~r/^the middle of the circle of clue \d+ of path mission \d+ \(WorldLocation2 \d+\)$/ -> "guess"
+            # A single placement can serve the corresponding clue of each faction's hunt.
+            e["basis"] =~ ~r/^the middle of the circle of clues \d+ and \d+ of path missions \d+ and \d+ \(WorldLocation2 \d+\)$/ -> "guess"
+            # The units of a challenge where a recording of it shows the player beside them (Roan Tipping, 138).
+            e["basis"] =~ ~r/^challenge \d+: read from the minimap of a recording of the retail challenge/ -> "reference"
             e["basis"] =~ ~r/: guess$/ -> "guess"
             true -> "derived"
           end
@@ -799,6 +864,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       # nor those that are props of the client's map, `SIGHTED_QUEST_PROPS`: checklist_units_count_test.exs,
       # nor those of rooms, which have the height of the floor, `SIGHTED_ROOM_UNITS`: misery_loves_company_test.exs and
       # primal_elements_test.exs.
+      # Nor are the three Lopps a recording has in one trap: breaking_free_test.exs.
       # Nor is one on a place of its step's direction: "a unit on each place of its step's direction" below.)
       for e <- designed_entries(),
           e["provenance"] == "reference",
@@ -806,6 +872,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           not (e["basis"] =~ "corrected by hand"),
           not (e["basis"] =~ "places where its users saw this unit"),
           not (e["basis"] =~ "the height is the floor's of the client's map"),
+          not (e["basis"] =~ ~r/^one of three side by side, .*, as a recording of the retail quest shows it,/),
           e["active_prop_id"] == nil,
           not (e["basis"] =~ ~r/QuestDirection \d+ entry \d+ of \d+/) do
         assert Enum.any?(
@@ -849,11 +916,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert units["provenance"] == "reference"
 
     # (The units of a path mission are sighted too: `BezgelorWorld.Path.MissionUnitsTest`. The Slush Crates of an Explorer
-    # hunt's clue come from the crate's own page; `PathExplorerHuntTest` has one in the clue's circle.)
+    # hunt's clue come from the crate's own page; `PathExplorerHuntTest` has one in the clue's circle. The longhorns of Roan
+    # Tipping, 138, come from a recording: `Scripts.RoanTippingTest`.)
     for e <- designed_entries(),
         e["provenance"] == "reference",
         e["quest_id"] == 0,
-        not (e["basis"] =~ ~r/this unit path mission|in clue \d+ of path mission/) do
+        not (e["basis"] =~ ~r/this unit path mission|in clue \d+ of path mission|a recording of the retail challenge/) do
       assert Enum.any?(
                units["units"],
                &(&1["creature_id"] == e["creature_id"] and &1["world_id"] == e["world_id"] and
@@ -943,7 +1011,24 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
     assert [lutton] = Enum.filter(defs, &(&1.creature_id == 51_166))
     assert %{designed: true, quest_id: 8968, area_id: 1959} = lutton
-    assert lutton.position == [-1621.0, -731.5, -3800.0]
+    assert lutton.position == [-1618.0, -730.25, -3810.0]
+  end
+
+  test "Field Medic Lutton (8968) stands beside his marker, and the build animation on it is gone" do
+    assert {:ok, defs, _designed} = Creatures.world_spawn_defs(22)
+    assert [lutton] = Enum.filter(defs, &(&1.creature_id == 51_166))
+    [x, _y, z] = lutton.position
+
+    # The capture has a build animation on the marker (Creature2 23789, 31 m wide), which never ended: it is left out
+    # (`designed_spawn_moves.json`, `BuildingAnimationsTest`), so nothing hides the medic.
+    assert {:ok, marker} = Store.get_world_location(40_661)
+
+    refute Enum.any?(defs, fn d ->
+             [bx, _by, bz] = d.position
+             d.creature_id == 23_789 and :math.sqrt((bx - x) ** 2 + (bz - z) ** 2) < 60.0
+           end)
+
+    assert :math.sqrt((x - marker.position0) ** 2 + (z - marker.position2) ** 2) < 25.0
   end
 
   test "the Ellevar daily The Hottest Fashions (9427) has its giver in Larallen Lowlands" do
@@ -1360,33 +1445,29 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert length(Scope.places(30_238)) == 1
   end
 
-  test "kill targets that hide in other units stand beside them, apart (6625: the Bonerazer Ambushers in the Suspicious Bushes)" do
-    # "Kill $m(creature=30600) hiding in $m(creature=31054)": the objective's targetGroupIdRewardPane
-    # (3570) names the bushes. On the marker's ring the five ambushers stood within 12 units of each
-    # other and were fought four at a time (bez-3pc); beside the bushes each is fought alone.
-    {:ok, store} = BezgelorData.Store.get_creature_spawns(51)
+  test "kill targets that hide in other units stand beside them (8582: 12 of 50557 beside the 50558)" do
+    # The objective's targetGroupIdRewardPane (7728) names the units its targets hide in.
+    {:ok, store} = BezgelorData.Store.get_creature_spawns(1061)
 
-    bushes =
+    hides =
       for s <- store.creature_spawns,
-          s.creature_id == 31_054,
+          s.creature_id == 50_558,
           do: Enum.map(s.position, &(&1 * 1.0))
 
-    ambushers = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 30_600))
+    hiding =
+      Enum.filter(
+        DesignedSpawns.for_world(1061),
+        &(&1.label =~ "objective 15351: beside a spawn of 50558 it hides in")
+      )
 
-    assert length(ambushers) == 5
+    assert length(hiding) == 12
 
-    for a <- ambushers do
-      assert a.label =~ "beside a spawn of 31054 it hides in (targetGroupIdRewardPane 3570"
-
-      assert Enum.any?(bushes, &(distance(&1, a.position) <= 2.5)),
-             "#{inspect(a.position)} beside no bush"
-    end
-
-    # The creatures' aggro reach is 10-20 units: no two ambushers within 20 of each other.
-    for a <- ambushers,
-        b <- ambushers,
-        a != b,
-        do: assert(distance(a.position, b.position) > 20.0)
+    for h <- hiding,
+        do:
+          assert(
+            Enum.any?(hides, &(distance(&1, h.position) <= 2.5)),
+            "#{inspect(h.position)} beside none"
+          )
   end
 
   test "every group member without a spawn gets one (9195: seven members, 26919 captured)" do
@@ -1534,11 +1615,13 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
           &(&1.creature_id == creature_id and &1.quest_id == quest_id)
         )
 
-    test "Miner Cutoff (5357): four of each Bomb Plant Loc round its own drill site marker" do
+    test "Miner Cutoff (5357): four of each Bomb Plant Loc at its own drill site" do
       for {id, x, z} <- [
             {45_043, 2306.51, -643.36},
-            {45_046, 2502.29, -493.741},
-            {45_047, 2552.345, -348.621}
+            # (the middle of the four places where it was seen; its marker, WorldLocation2 16339, lies 33 m from one)
+            {45_046, 2479.0, -496.0},
+            # (between its marker, WorldLocation2 16341, and the drill, 26 m from it)
+            {45_047, 2542.0, -356.5}
           ] do
         spawns = whitevale(id, 5357)
         assert length(spawns) == 4, "creature #{id}"
@@ -1546,8 +1629,8 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
         for s <- spawns do
           assert_in_delta Enum.at(s.position, 0), x, 28.0
           assert_in_delta Enum.at(s.position, 2), z, 28.0
-          # none on a generator's roof or a fence
-          refute s[:keep_height], "creature #{id} at #{inspect(s.position)}"
+          # on the wall it was seen at, not lowered to the ground (units_at_sightings_test.exs)
+          assert s[:keep_height], "creature #{id} at #{inspect(s.position)}"
         end
 
         # each one a place of its own: the step counts every one of the four
@@ -1580,6 +1663,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
       assert bike.label =~ "marker WorldLocation2 37755"
       assert_in_delta Enum.at(bike.position, 0), 4229.262, 12.0
       assert BezgelorWorld.Zone.VehicleSeats.vehicle(24_340) != nil
+    end
+
+    # "Answer the Game Show Host's questions" (8872, count 3) is three questions of the captured host; two more
+    # hosts beside him let a press of each count (GitHub #1791).
+    test "The Intern (5832): no second Game Show Host" do
+      assert whitevale(26_210, 5832) == []
     end
 
     test "Elder Tree saplings (5118, level 23): the five Soul Sprouts each have a spawn" do

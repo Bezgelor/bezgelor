@@ -13,25 +13,36 @@ defmodule BezgelorWorld.Rewards.Tracks do
       every way of changing the balance moves the tracks (`loyalty_changed/4` tells a
       connected client);
     * **Challenge tracks**: a completed challenge adds `points_per_tier/0` (100) per medal
-      tier to the track the challenge names (`Challenge.reward_track`; designed, the tracks'
-      costs of 300 to 1,200 make a reward every three bronze completions);
+      tier to the track the challenge names (`Challenge.reward_track`), as the client's challenge log says
+      in the medals' tooltips (GameFormula 1268, WildStar64.exe 0x14079d2f0);
     * **Contract tracks (PvP, PvE)** exist in the tables but the Contracts feature is not
       built; a game master can give them points (`/c rewardtrack points`). They are still sent
       at world entry, active, because the client's Contracts window needs them
       (`login_packet/1`).
 
   A claim checks, in this order: the row exists and is one the character is offered; its cost
-  is reached; the choice exists; then it sets the claimed bit (one atomic statement) and
-  grants the choice. A grant that fails (full bags) clears the bit again. Items go to the
+  is reached; the choice exists; then it sets the claimed bit and grants the choice, in one
+  transaction: a grant that fails (full bags) leaves the point unclaimed. Items go to the
   character's bags, account items to the account inventory (the player takes them), a row
   currency (credits) to the character.
+
+  A Challenge track starts over once its last reward is claimed: points and claims go back to 0, whatever was over the
+  highest cost (GitHub #3868). The client says so itself: "When you finish a track, start it again to earn even more
+  rewards." (text 233307), and it counts one, five and ten times through Arcterra's (achievements 6095 to 6097), which the
+  server does here. Its challenge log has no button and the protocol no message for it: `ChallengeLog.lua` only claims, and
+  the client's two track messages are the claim and the choice of a track. So it is the server that starts it. Which
+  reward is claimed last does not matter: the track waits for the others. It is part of the claim's transaction, so a
+  reward that did not fit the bags leaves the track as it was. A track that is found finished as the character enters the
+  world starts over then (`login_packet/1`).
   """
 
+  import Bitwise
+
   alias BezgelorData.Store
-  alias BezgelorDb.{AccountCurrencies, RewardTracks}
+  alias BezgelorDb.{AccountCurrencies, Characters, Repo, RewardTracks, WriteBehind}
   alias BezgelorProtocol.Packets.World
   alias BezgelorWorld.Account.{Delivery, Items}
-  alias BezgelorWorld.Inventory
+  alias BezgelorWorld.{Inventory, Progress}
   alias BezgelorWorld.Rewards.TrackRules
   alias BezgelorWorld.Spell.{Prerequisite, Unit}
 
@@ -43,7 +54,7 @@ defmodule BezgelorWorld.Rewards.Tracks do
 
   @type ctx :: %{required(:account_id) => integer(), required(:character_id) => integer() | nil, optional(any()) => any()}
 
-  @doc "Challenge track points per medal tier (designed)."
+  @doc "Challenge track points per medal tier (GameFormula 1268)."
   def points_per_tier, do: @points_per_tier
 
   @doc "The account currency the Loyalty tracks are derived from."
@@ -68,6 +79,7 @@ defmodule BezgelorWorld.Rewards.Tracks do
     # map entry sends it, with about 30 tracks.
     snap = snapshot(ctx)
     ctx = Map.put(ctx, :character, ctx[:character] || character_of(ctx) || %{})
+    snap = Map.update!(snap, :rows, &start_finished_over(ctx, &1))
 
     %World.ServerRewardTracksReload{tracks: Enum.map(shown_tracks(snap), &view(ctx, &1, snap))}
   end
@@ -172,16 +184,20 @@ defmodule BezgelorWorld.Rewards.Tracks do
 
     with {:ok, row, track} <- claimable_row(ctx, rewards_id),
          :ok <- cost_reached(track, row, snap),
-         {:ok, pick} <- pick(row, choice),
-         {:ok, _state} <- RewardTracks.claim(ctx.account_id, scope_character(ctx, track), track.id, row.index) |> claim_result(row) do
-      case grant(ctx, row, pick) do
-        {:ok, packets, effects} ->
-          snap = snapshot(ctx)
+         {:ok, pick} <- pick(row, choice) do
+      case claim_and_grant(ctx, track, row, pick) do
+        {:ok, {{packets, effects, finished_at}, announce}} ->
+          announce.()
           log_claim(ctx, track, row, pick)
+          if finished_at, do: finished(ctx, track, finished_at)
+          snap = snapshot(ctx)
           {[update_packet(view(ctx, track, snap)) | packets], effects}
 
+        {:error, :already_claimed} ->
+          refused(ctx, rewards_id, :already_claimed)
+          {[], []}
+
         {:error, reason} ->
-          RewardTracks.unclaim(ctx.account_id, scope_character(ctx, track), track.id, row.index)
           Logger.warning("[RewardTrack] claim of row #{rewards_id} failed: #{inspect(reason)}", character_id: ctx.character_id)
           {restate(ctx, track), []}
       end
@@ -196,8 +212,102 @@ defmodule BezgelorWorld.Rewards.Tracks do
     end
   end
 
-  defp claim_result({:ok, state}, _row), do: {:ok, state}
-  defp claim_result({:error, reason}, _row), do: {:error, reason}
+  # The claimed bit, the track's new start when it was the last reward, and the reward: all of it or nothing. The events
+  # wait for the commit (`Bezgelor.Events.hold/1`). `finished_at` is the points a finished track had, or nil.
+  defp claim_and_grant(ctx, track, row, pick) do
+    in_turn(ctx, pick, fn ->
+      Bezgelor.Events.hold(fn ->
+        with {:ok, state} <- set_claimed(ctx, track, row),
+             fresh = start_over(ctx, track, state),
+             {:ok, packets, effects} <- grant(ctx, row, pick) do
+          {packets, effects, if(fresh, do: state.points)}
+        else
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+    end)
+  end
+
+  # An item goes into the bags, which the zone fills too: the claim takes turns with loot (`Inventory.exchange/2`).
+  defp in_turn(%{character_id: character_id}, %{type: 0}, save) when is_integer(character_id) do
+    Inventory.exchange(character_id, fn ->
+      case Characters.lock_for_write(character_id) do
+        :ok -> save.()
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp in_turn(ctx, _pick, save), do: WriteBehind.transaction(ctx.character_id, save)
+
+  # (a Loyalty tier's points are the account's, not the row's)
+  defp set_claimed(ctx, track, row) do
+    cost =
+      if track.type == TrackRules.loyalty_type(), do: 0, else: Enum.at(track.costs, row.index)
+
+    RewardTracks.claim(ctx.account_id, scope_character(ctx, track), track.id, row.index, cost)
+  end
+
+  # Of the stored rows, the Challenge tracks with every reward claimed start over; the rows as they are then.
+  defp start_finished_over(ctx, rows) do
+    Map.new(rows, fn {id, row} ->
+      track = TrackRules.get(id)
+
+      if fresh = start_over(ctx, track, row) do
+        finished(ctx, track, row.points)
+        {id, fresh}
+      else
+        {id, row}
+      end
+    end)
+  end
+
+  # The row as it starts over, or nil when a reward is still to be claimed (or the track is of a type that never does).
+  defp start_over(ctx, %{type: @challenge_type} = track, %{claimed: claimed}) when claimed > 0 do
+    with all when all > 0 <-
+           TrackRules.claims_mask(TrackRules.select_rows(track, ctx.character_id, met?(ctx))),
+         true <- (claimed &&& all) == all,
+         {:ok, fresh} <-
+           RewardTracks.start_over(ctx.account_id, scope_character(ctx, track), track.id, all) do
+      fresh
+    else
+      _ -> nil
+    end
+  end
+
+  defp start_over(_ctx, _track, _state), do: nil
+
+  defp finished(ctx, track, points) do
+    Logger.info("[RewardTrack] track #{track.id} (#{track.name}) starts over, #{points} points",
+      character_id: ctx.character_id,
+      account_id: ctx.account_id
+    )
+
+    :telemetry.execute([:bezgelor, :reward, :track_started_over], %{count: 1}, %{
+      track_id: track.id
+    })
+
+    count_finished(ctx, track)
+  end
+
+  # "You completed the Arcterra Reward Track ... times" (achievement type 129).
+  defp count_finished(%{character_id: character_id}, track) do
+    event = {:reward_track_finished, length(track.costs), track.world_id}
+
+    with {:error, reason} <- Progress.count(character_id, event) do
+      Logger.error(
+        "[RewardTrack] track #{track.id} finished, but not counted: #{inspect(reason)}",
+        character_id: character_id
+      )
+    end
+  rescue
+    # The player has the reward, and is told so.
+    error ->
+      Logger.error(
+        "[RewardTrack] track #{track.id} finished, but not counted: #{Exception.message(error)}",
+        character_id: character_id
+      )
+  end
 
   defp refused(ctx, rewards_id, reason) do
     Logger.warning("[RewardTrack] claim of row #{rewards_id} refused: #{inspect(reason)}",
@@ -250,7 +360,7 @@ defmodule BezgelorWorld.Rewards.Tracks do
     model = Inventory.load(character_id)
 
     with {:ok, model} <- Inventory.create(model, item_id, count, :reward),
-         {:ok, packets} <- Inventory.commit(model, reason: :reward) do
+         {:ok, packets} <- Inventory.commit(model, reason: :reward, flush_pending: false) do
       {:ok, packets, [:items_changed]}
     else
       {:error, reason} -> {:error, reason}

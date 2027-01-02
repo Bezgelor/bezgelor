@@ -1,0 +1,248 @@
+{
+ "description": [
+  "One health value for every place with fights of its own (BezgelorWorld.Script.PlaceHealth; docs/design/designed-values.md, 'One health value for each place'). 1.0 is the original game's health, and it is what every one of them has.",
+  "places: normal and veteran multiply every maximum health the encounters of the place set (tuning), and every one its scripts give a helper they bring. A creature nobody gives a health keeps the client's. The damage has its own list (held_attacks.json)."
+ ],
+ "places": [
+  {
+   "slug": "protogames-academy",
+   "name": "Protogames Academy",
+   "kind": "dungeon",
+   "world_id": 3173,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "ruins-of-kel-voreth",
+   "name": "Ruins of Kel Voreth",
+   "kind": "dungeon",
+   "world_id": 1336,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "sanctuary-of-the-swordmaiden",
+   "name": "Sanctuary of the Swordmaiden",
+   "kind": "dungeon",
+   "world_id": 1271,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "skullcano",
+   "name": "Skullcano",
+   "kind": "dungeon",
+   "world_id": 1263,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "stormtalons-lair",
+   "name": "Stormtalon's Lair",
+   "kind": "dungeon",
+   "world_id": 382,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "ultimate-protogames",
+   "name": "Ultimate Protogames",
+   "kind": "dungeon",
+   "world_id": 2980,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "bay-of-betrayal",
+   "name": "Bay of Betrayal",
+   "kind": "adventure",
+   "world_id": 3176,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "crimelords-of-whitevale",
+   "name": "Crimelords of Whitevale",
+   "kind": "adventure",
+   "world_id": 1323,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "hycrest-insurrection",
+   "name": "The Hycrest Insurrection",
+   "kind": "adventure",
+   "world_id": 1149,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "malgrave-trail",
+   "name": "The Malgrave Trail",
+   "kind": "adventure",
+   "world_id": 1181,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "siege-of-tempest-refuge",
+   "name": "The Siege of Tempest Refuge",
+   "kind": "adventure",
+   "world_id": 1233,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "war-of-the-wilds",
+   "name": "War of the Wilds",
+   "kind": "adventure",
+   "world_id": 1393,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "deep-space-exploration",
+   "name": "Deep Space Exploration",
+   "kind": "expedition",
+   "world_id": 2188,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "evil-from-the-ether",
+   "name": "Evil from the Ether",
+   "kind": "expedition",
+   "world_id": 3404,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "fragment-zero",
+   "name": "They Came from Fragment Zero!",
+   "kind": "expedition",
+   "world_id": 3180,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "infestation",
+   "name": "Infestation",
+   "kind": "expedition",
+   "world_id": 1232,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "outpost-m-13",
+   "name": "Outpost M-13",
+   "kind": "expedition",
+   "world_id": 1319,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "rage-logic",
+   "name": "Rage Logic",
+   "kind": "expedition",
+   "world_id": 1627,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "space-madness",
+   "name": "Space Madness",
+   "kind": "expedition",
+   "world_id": 2149,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "the-gauntlet",
+   "name": "The Gauntlet",
+   "kind": "expedition",
+   "world_id": 2183,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "datascape",
+   "name": "Datascape",
+   "kind": "raid",
+   "world_id": 1333,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "genetic-archives",
+   "name": "Genetic Archives",
+   "kind": "raid",
+   "world_id": 1462,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "initialization-core-y83",
+   "name": "Initialization Core Y-83",
+   "kind": "raid",
+   "world_id": 3040,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  },
+  {
+   "slug": "redmoon-terror",
+   "name": "Redmoon Terror",
+   "kind": "raid",
+   "world_id": 3032,
+   "normal": 1.0,
+   "veteran": 1.0,
+   "provenance": "derived",
+   "basis": "the health of the archived pages where there is one, else the client's creature formula, unscaled"
+  }
+ ]
+}

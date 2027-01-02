@@ -191,9 +191,9 @@ defmodule BezgelorWorld.Combat.MultiHealDualShockTest do
     Instance.change_vital(zone, medic, Vital.resource1(), 1)
 
     heal(zone, medic, @mending_probes, 1)
-    logs = heal_logs(character, 5_200)
-    assert Enum.any?(logs, &match?({@heal_log, _, ^medic, ^medic, n} when n > 0, &1))
-    refute Enum.any?(logs, &match?({@multi_heal_log, _, _, _, _}, &1))
+    packets = collect(5_200, character)
+    assert Enum.any?(announced_heals(packets, medic), &(&1 > 0)), "no heal tick"
+    refute Enum.any?(heal_logs(packets), &match?({@multi_heal_log, _, _, _, _}, &1))
     refute readiness(zone, medic)
 
     refute @direct_heal_group in Store.get_spell4_groups(@potion_heal)
@@ -365,6 +365,14 @@ defmodule BezgelorWorld.Combat.MultiHealDualShockTest do
   defp auras(zone, medic), do: Map.get(player_info(zone, medic), :auras, %{})
 
   defp player_info(zone, medic), do: zone_state(zone).player_info[medic]
+
+  # The ticks of a heal over time come as announced results (damage type 4: a heal).
+  defp announced_heals(packets, target) do
+    for {:server_spell_effect_result_announce, packet} <- packets,
+        %{target_id: ^target, results: results} <- [SpellPacketDecode.effect_result_announce(packet)],
+        %{damage_type: 4, adjusted_damage: amount} <- results,
+        do: amount
+  end
 
   defp heal_logs(character, wait), do: heal_logs(collect(wait, character))
 

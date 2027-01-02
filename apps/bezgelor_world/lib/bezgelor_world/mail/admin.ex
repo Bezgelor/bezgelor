@@ -131,7 +131,11 @@ defmodule BezgelorWorld.Mail.Admin do
               "This mail was removed. Its contents are returned to you.\n\n" <>
                 (row.message || ""),
             credits: row.credits,
-            items: Enum.map(row.attachments, &{&1["item_id"], &1["quantity"]}),
+            items:
+              Enum.map(
+                row.attachments,
+                &%{item_id: &1["item_id"], quantity: &1["quantity"], random_seed: &1["random_seed"]}
+              ),
             expires: :default,
             admin_account_id: admin_account_id,
             source: "restore"
@@ -217,8 +221,7 @@ defmodule BezgelorWorld.Mail.Admin do
         message: mail.message,
         credits: BezgelorWorld.Mail.Rules.uncollected_credits(mail),
         cod: 0,
-        attachments:
-          Enum.map(mail.attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
+        attachments: Enum.map(mail.attachments, &BezgelorWorld.Mail.Rules.logged/1),
         admin_account_id: admin_account_id,
         details: %{}
       })
@@ -254,8 +257,7 @@ defmodule BezgelorWorld.Mail.Admin do
               credits: BezgelorWorld.Mail.Rules.uncollected_credits(mail),
               cod:
                 if(BezgelorWorld.Mail.Rules.unpaid_cod?(mail), do: mail.currency_amount, else: 0),
-              attachments:
-                Enum.map(mail.attachments, &%{"item_id" => &1.item_id, "quantity" => &1.quantity}),
+              attachments: Enum.map(mail.attachments, &BezgelorWorld.Mail.Rules.logged/1),
               admin_account_id: admin_account_id,
               details: %{"reason" => reason}
             })
