@@ -402,7 +402,7 @@ def room_unit(name, module, abilities, interrupt_armor=None):
 MB = 'derived (spells) / reference (mechanics: ' + OJ + 'Ds-minibosses/) / guess (cadence)'
 
 
-def mini(key, health, abilities, interrupt_armor=None, phases=None, leash=90.0):
+def mini(key, health, abilities, interrupt_armor=None, phases=None, leash=90.0, module=None):
     enc = {
         'tuning': tuning(health),
         'leash_range': leash,
@@ -413,7 +413,10 @@ def mini(key, health, abilities, interrupt_armor=None, phases=None, leash=90.0):
     }
     if interrupt_armor is not None:
         enc['interrupt_armor'] = interrupt_armor
-    return {'label': MB, 'basis': DOC + ' "Minibosses and wings" (' + key + '); ' + HEALTH_NOTE, 'encounter': enc}
+    script = {'label': MB, 'basis': DOC + ' "Minibosses and wings" (' + key + '); ' + HEALTH_NOTE, 'encounter': enc}
+    if module:
+        script['module'] = MODULE_ROOT + module
+    return script
 
 
 def minibosses(h):
@@ -461,9 +464,9 @@ def minibosses(h):
             sp('Exploding Ice', 62555, 12000, 22000, 'random_player', 'reference / ' + CADENCE, 'Spell4 62555 (cast 5 s) -> 62557 donut'),
             sp('Frost Waves', 62567, 20000, 36000, 'self', 'reference / ' + CADENCE, 'Spell4 62567 (10 s channel)'),
         ], interrupt_armor=2),
-        'warmonger_agratha': mini('warmonger_agratha', h['warmonger_agratha'], _warmonger(sp)),
-        'warmonger_chuna': mini('warmonger_chuna', h['warmonger_chuna'], _warmonger(sp)),
-        'warmonger_talarii': mini('warmonger_talarii', h['warmonger_talarii'], _warmonger(sp)),
+        'warmonger_agratha': mini('warmonger_agratha', h['warmonger_agratha'], _warmonger(sp), module='Warmonger'),
+        'warmonger_chuna': mini('warmonger_chuna', h['warmonger_chuna'], _warmonger(sp), module='Warmonger'),
+        'warmonger_talarii': mini('warmonger_talarii', h['warmonger_talarii'], _warmonger(sp), module='Warmonger'),
         'grand_warmonger_targresh': mini('grand_warmonger_targresh', h['grand_warmonger_targresh'], [
             sp('Pulverize', 47691, 8000, 18000, 'self', 'reference / ' + CADENCE, 'Spell4 47691 (cast 2 s) -> 47693 donut'),
             sp('Meteor Storm', 47708, 14000, 30000, 'random_player', 'reference ("Firewalker": avoid 47921) / ' + CADENCE, 'Spell4 47708 meteors'),
@@ -488,8 +491,8 @@ def minibosses(h):
 
 def _warmonger(sp):
     return [
-        # No Conflagration: 47664 is only its fire. The client casts 47663 (2.9 s), whose row 186149 draws the circles for 2 s (72275)
-        # and whose row 111964 lights them (47664); our server casts neither from it, for want of targets (it has no telegraph).
+        # 47663 draws circles on five random players (72275) and lights them 2 s later (47664): Datascape.Warmonger does both.
+        sp('Conflagration', 47663, 8000, 24000, 'self', 'reference (Conflagration) / ' + CADENCE, 'Spell4 47663 (cast 2.9 s) -> 72275 circles r5 for 2 s, then 47664 fire for 5 s'),
         sp('Fire Burst', 71369, 14000, 30000, 'random_player', 'reference (bombs) / ' + CADENCE, 'Spell4 71369 (cast 6 s)'),
         # No Incineration Beam: 71467 is only its hit. The client begins with 71436 (6.5 s), which roots up to six targets
         # (71464) and draws the beams on them (71438); cast alone the hit has no warning. Not built yet.
@@ -783,6 +786,8 @@ def main():
             units.append({'id': 'optimized_memory_probe_%d' % obj, 'name': name, 'creature_id': {'normal': cid}, 'encounter': 'optimized_memory_probes',
                           'script': mk['optimized_memory_probes']})
     doc['units'] = units
+    # (their script puts these: the Warmongers' Conjured Fire Elementals)
+    doc['skip_summons'] = {d: [49622] for d in ('normal', 'veteran')}
 
     # -- trash ----------------------------------------------------------------------------------
     for t in doc['trash']:

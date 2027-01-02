@@ -34,7 +34,8 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     LimboInfomatrix,
     MaelstromAuthority,
     SystemDaemons,
-    VolatilityLattice
+    VolatilityLattice,
+    Warmonger
   }
 
   @world 1333
@@ -164,14 +165,15 @@ defmodule BezgelorWorld.Script.DatascapeTest do
     end
 
     # The hit of the Incineration Beam (71467) comes from a cast of 6.5 s (71436) that is not built: alone it has no warning.
-    # Conflagration's fire (47664) comes from 47663 in circles drawn before (72275): alone it has no warning either.
-    test "no script of the raid casts the hit of the Incineration Beam or Conflagration's fire by itself; the Warmongers keep their other two" do
+    # Conflagration's fire (47664) comes from 47663 in circles drawn before (72275, `Datascape.Warmonger`): alone it has no
+    # warning either.
+    test "no script of the raid casts the hit of the Incineration Beam or Conflagration's fire by itself; the Warmongers cast Conflagration itself" do
       scripted = Enum.filter(doc()["encounters"], & &1["script"]) ++ doc()["units"] ++ doc()["trash"]
       spells = fn e -> for a <- e["script"]["encounter"]["abilities"], do: a["spell4_id"] end
       for hit <- [71_467, 47_664], do: refute(Enum.any?(scripted, &(hit in spells.(&1))), "#{hit}")
 
       for id <- ~w(warmonger_agratha warmonger_chuna warmonger_talarii) do
-        assert spells.(Enum.find(doc()["encounters"], &(&1["id"] == id))) == [71_369, 47_667], id
+        assert spells.(Enum.find(doc()["encounters"], &(&1["id"] == id))) == [47_663, 71_369, 47_667], id
       end
     end
 
@@ -1454,6 +1456,146 @@ defmodule BezgelorWorld.Script.DatascapeTest do
       assert eventually(fn -> status_of(zone, 398) == :succeeded end, 3_000), "the datacores are placed"
       assert eventually(fn -> not Map.get(Instance.get_creature(zone, av), :script_flags, %{})[:invulnerable] end, 3_000), "Avatus opens"
       assert map_state(zone).seal_open
+      drain_packets()
+    end
+  end
+
+  describe "the Warmongers" do
+    @agratha 48_295
+    @agratha_at {-4012.98, -905.65, 2576.48}
+    @fire_unit 49_645
+    @fire_elemental 49_622
+
+    # Agratha in a fight she only stands in, and the players round her at `offsets`.
+    defp warmonger_fight(offsets) do
+      [%{args: args}] =
+        Enum.filter(Registry.all(), &(&1.type == :creature and &1.id == @agratha))
+
+      # (none of her abilities comes by itself: the test fires the one it looks at)
+      still = for a <- args.abilities, do: %{a | first_ms: 600_000, every_ms: 600_000}
+      zone = raid_zone(specs: %{@agratha => %{args | auto_attack: false, abilities: still}})
+      {x, y, z} = @agratha_at
+      # (one comes first, so that the room is awake)
+      first = join(zone, {x + 30.0, y, z})
+      boss = unit(zone, @agratha, @agratha_at, 60.0)
+      {bx, by, bz} = Instance.get_creature(zone, boss).entity.position
+
+      :ok =
+        Instance.update_creature(
+          zone,
+          boss,
+          &Map.put(
+            &1,
+            :script_flags,
+            Map.put(Map.get(&1, :script_flags) || %{}, :stationary, true)
+          )
+        )
+
+      others =
+        for {{dx, dz}, i} <- Enum.with_index(tl(offsets), 2),
+            do: join(zone, {bx + dx, by, bz + dz}, 7_700 + i)
+
+      {dx, dz} = hd(offsets)
+      :ok = Instance.update_entity(zone, first, &%{&1 | position: {bx + dx, by, bz + dz}})
+      players = [first | others]
+      join_fight(zone, boss, players)
+      assert eventually(fn -> sstate(zone, Warmonger, boss).phase == 1 end, 2_000)
+      {zone, boss, players, args}
+    end
+
+    defp cast_by_name(zone, boss, args, name) do
+      ability = Enum.find(args.abilities, &(&1.name == name))
+      fire(zone, Warmonger, boss, :on_timer, [{:ability, ability.index}, nil])
+    end
+
+    defp places(zone, creature_id) do
+      for c <- creatures_of(zone, creature_id, @agratha_at, 150.0),
+          c.ai.state != :dead,
+          do: c.entity.position
+    end
+
+    defp lost(zone, guid), do: @sturdy - elem(Instance.get_entity(zone, guid), 1).health
+
+    defp flat({x1, _, z1}, {x2, _, z2}), do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
+
+    test "Conflagration draws circles round five players, burns in them when they have been drawn, and spares who has left" do
+      # seven players, 20 m and more from each other
+      offsets =
+        for i <- 0..6,
+            a = i * 2 * :math.pi() / 7,
+            do: {30.0 * :math.cos(a), 30.0 * :math.sin(a)}
+
+      {zone, boss, players, args} = warmonger_fight(offsets)
+      cast_by_name(zone, boss, args, "Conflagration")
+
+      assert [_, _, _, _, _] =
+               circles =
+               eventually(
+                 fn ->
+                   with [_, _, _, _, _] = five <- places(zone, @fire_unit),
+                        do: five,
+                        else: (_ -> nil)
+                 end,
+                 3_000
+               ),
+             "no five circles"
+
+      drawn = System.monotonic_time(:millisecond)
+      at = Map.new(players, &{&1, elem(Instance.get_entity(zone, &1), 1).position})
+      inside = for p <- players, Enum.any?(circles, &(flat(&1, at[p]) < 1.0)), do: p
+      assert length(inside) == 5, "one circle each, round five players"
+      [leaves | stay] = inside
+
+      # one leaves, to a place outside every circle
+      {bx, by, bz} = Instance.get_creature(zone, boss).entity.position
+      :ok = Instance.update_entity(zone, leaves, &%{&1 | position: {bx + 2.0, by, bz + 2.0}})
+
+      Process.sleep(max(drawn + 1_500 - System.monotonic_time(:millisecond), 0))
+      for p <- players, do: assert(lost(zone, p) == 0, "hit while it was drawn")
+
+      assert eventually(fn -> Enum.all?(stay, &(lost(zone, &1) > 0)) end, 2_000), "no fire"
+      one = lost(zone, hd(stay))
+      assert eventually(fn -> lost(zone, hd(stay)) >= 3 * one end, 3_500), "it does not go on"
+      for p <- players -- stay, do: assert(lost(zone, p) == 0, "hit outside the circles")
+
+      assert eventually(fn -> places(zone, @fire_unit) == [] end, 6_000), "the fire stays"
+      assert script_errors(zone) == []
+      drain_packets()
+    end
+
+    test "an interrupted Conflagration draws no circle, and an interrupted channel brings no more elementals" do
+      {zone, boss, [player], args} = warmonger_fight([{20.0, 0.0}])
+      cast_by_name(zone, boss, args, "Conflagration")
+      fire(zone, Warmonger, boss, :on_interrupted, [[47_663]])
+      Process.sleep(1_800)
+      assert places(zone, @fire_unit) == []
+
+      cast_by_name(zone, boss, args, "Conjure Fire Elementals")
+
+      assert [_, _ | _] =
+               came =
+               eventually(
+                 fn ->
+                   with [_, _ | _] = some <- places(zone, @fire_elemental),
+                        do: some,
+                        else: (_ -> nil)
+                 end,
+                 5_000
+               ),
+             "no elementals"
+
+      at = elem(Instance.get_entity(zone, player), 1).position
+      for p <- came, do: assert(flat(p, at) > 1.5 and flat(p, at) < 5.5, "#{flat(p, at)} m away")
+
+      fire(zone, Warmonger, boss, :on_interrupted, [[47_667]])
+      n = length(places(zone, @fire_elemental))
+      Process.sleep(2_500)
+      assert length(places(zone, @fire_elemental)) <= n, "they go on coming"
+
+      # each is there for 10 s, its ring of fire with it
+      assert 47_674 in casts(zone)
+      assert eventually(fn -> places(zone, @fire_elemental) == [] end, 11_000), "they stay"
+      assert script_errors(zone) == []
       drain_packets()
     end
   end
