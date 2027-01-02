@@ -40,7 +40,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Sanctuary Enshrined", "Blademother's Refuge", "Frozen Dinners", "Stop the Scouts", "Rescuing the Chief Mineralogist"),
   using it again starts one.
 
-  It is bound to worlds 22, 51, 1061, 1658 and 2997; in a world with no record it does nothing.
+  It is bound to worlds 22, 51, 1061, 1421, 1658 and 2997; in a world with no record it does nothing.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing, nor does
   another unit of the creature where the step has a place of its own (`BezgelorWorld.Quest.StepPlaces`: the last of the
@@ -66,7 +66,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [22, 51, 1061, 1658, 2997]
+  use BezgelorWorld.Script, map: [22, 51, 1061, 1421, 1658, 2997]
 
   alias BezgelorCore.Spline
   alias BezgelorData.{QuestHoldouts, Store}
@@ -147,14 +147,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
   @doc """
-  A line of holdout `h`, to be said by the one at this place where it is by somebody who is there from its start
-  (`leavers`): the same creature can be at another holdout too (Tender Kaiya at two of her stones, for different players).
+  A line of holdout `h`, to be said by the one who was put at this place where it is by somebody who is there from its
+  start (`leavers`), wherever they have run to since: the same creature can be at another holdout too (Tender Kaiya at two
+  of her stones, for different players).
   """
   @spec by_onlooker(map(), map(), Context.t()) :: map()
   def by_onlooker(line, h, ctx) do
     case Enum.find(Map.get(h, :leavers, []), &(&1.on == :start and &1.creature_id == line.creature_id)) do
       %{at: at} ->
-        units = for u <- Context.creatures(ctx, line.creature_id), Context.distance(u.position, at) <= @onlooker_m, do: u.guid
+        units =
+          for u <- Context.creatures(ctx, line.creature_id),
+              Context.distance(u.spawn_position || u.position, at) <= @onlooker_m,
+              do: u.guid
+
         Map.put(line, :by, List.first(units, []))
 
       nil ->

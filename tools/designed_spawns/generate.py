@@ -1412,6 +1412,32 @@ SIGHTED_MISSION_UNITS = {
         ((-597.648, -643.388, -3406.065), 0.1739, 23429047874549),
     ]),
 }
+# What the defence fights of Farside's quests begin with, or have beside it, that the Jabbithole archive has at another
+# place, under another creature or not at all (it keys a unit by its name): (quest, creature, role, area id, place, yaw,
+# prop of the client's map it is (ActivePropId), what it rests on, provenance). A place is a WorldLocation2 row or a
+# point (x, y, z): the prop's, or on the client's terrain.
+FIGHT_UNITS = [
+    (7940, 38659, 'activate', 2032, (5063.37, -986.51, -1286.28), 1.1938, 2404206,
+     "the console at the foot of the Flamewalkers' pit, the map's own prop 2404206, of the model of this unit "
+     '("firewalker console - q7940 holdout start"); a recording shows it used there '
+     '(https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640)', 'reference'),
+    (8006, 40031, 'activate', 2032, (5080.72, -986.51, -1818.68), 1.9162, 2403990,
+     "the console at the foot of the Dominion's pit, the map's own prop 2403990; a recording shows it used there, under this "
+     "unit's name, red before the fight and green during it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The "
+     'archive saw the unit 1.4 m from it', 'reference'),
+    (7744, 38707, 'activate', 2030, 30783, -2.356, None,
+     'WorldLocation2 30783, the marker of the step this pioneer begins ("Exile Pioneer 3 - Q7744"); the archive has two '
+     'pioneers of this name within 14 m, as 38704, the first group\'s', 'derived'),
+    (7744, 40139, 'display', 2030, (4279.02, -908.93, -1377.09), 0.785, None,
+     'beside the pioneer who begins the fight ("Exile Pioneer 3 - Q7744 Flavor"), as a recording shows the two '
+     '(https://www.youtube.com/watch?v=MZImxQcGYB4&t=311); the spot is read by eye, to about 1 m', 'derived'),
+    (7745, 40142, 'display', 2031, (4263.5, -897.94, -1711.1), 0.507, None,
+     'beside the settler who begins the fight ("Dominion Settler 3 - Q7745 Flavor"), as a recording shows the two '
+     '(https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6112); the spot is read by eye, to about 1 m', 'derived'),
+    (6463, 43729, 'activate', 1423, 35768, 0.0, None,
+     'WorldLocation2 35768, the marker of the step this flamethrower begins ("Q6463 Holdout Flag"); the archive saw it there '
+     "under the name it shares with the Exiles' (43720)", 'derived'),
+]
 # Units of SIGHTED_QUEST_UNITS that rest in a ring, when a recording shows it: quest -> (StandState, {index of a place: its
 # yaw}, the recording).
 # Each looks to the middle of the places but those with a yaw of their own.
@@ -3438,6 +3464,16 @@ def main():
         if role == 'scenery':
             # The point is the unit's own height (a containment field's middle, in the air).
             out[-1]['keep_height'] = True
+    for qid, cid, role, area, where, yaw, prop, why, provenance in FIGHT_UNITS:
+        if isinstance(where, int):
+            m = wl[where]
+            where = (m['position0'], m['position1'], m['position2'])
+        # (the archive's unit that 43729 takes the place of, 0.9 m off, is retired in designed_spawn_moves.json)
+        if not place(1421, cid, where, area, qid, role, why, RESPAWN_MS, repeat=True, provenance=provenance, twin=cid == 43729):
+            sys.exit('FIGHT_UNITS: creature %d at %s stands on another unit' % (cid, (where,)))
+        out[-1].update(rotation=[yaw, 0.0, 0.0], faced=True)
+        if prop:
+            out[-1].update(active_prop_id=prop, keep_height=True)
     # Before the rules, so that they find these units standing.
     for oid, (qid, cid, area, cited, spots) in sorted(SIGHTED_QUEST_PROPS.items()):
         world = wl[objectives[oid]['worldLocationsIdIndicator00']]['worldId']
