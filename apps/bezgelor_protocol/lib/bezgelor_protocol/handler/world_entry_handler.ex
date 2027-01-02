@@ -54,6 +54,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
   require Logger
 
+  # By then the entry's packets are out.
+  @collect_garbage_after_ms 2_000
+
   @impl true
   def handle(_payload, state) do
     # Direct callers wait outside the account lock too. The wire handler uses
@@ -454,6 +457,9 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
       creature_packets ++
         packets ++
         [{:server_player_entered_world, encode(%ServerPlayerEnteredWorld{})}] ++ voice
+
+    # What the login built is garbage once these packets are out (Connection, :collect_garbage).
+    Process.send_after(self(), :collect_garbage, @collect_garbage_after_ms)
 
     {:reply_multi_world_encrypted, final_packets, state}
   end

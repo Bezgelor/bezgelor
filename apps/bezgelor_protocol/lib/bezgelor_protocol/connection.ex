@@ -920,6 +920,13 @@ defmodule BezgelorProtocol.Connection do
     end
   end
 
+  # A login leaves up to 110 MB of garbage in its connection (measured with 20), and a process that does little
+  # afterwards may keep it for as long as the player stays. The world entry asks for this once its packets are out.
+  def handle_info(:collect_garbage, state) do
+    :erlang.garbage_collect()
+    {:noreply, state}
+  end
+
   # Never let an unexpected message crash the player's connection.
   def handle_info(msg, state) do
     Logger.warning(
