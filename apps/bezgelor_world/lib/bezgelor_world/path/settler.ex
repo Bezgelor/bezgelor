@@ -18,12 +18,14 @@ defmodule BezgelorWorld.Path.Settler do
   Designed (docs/design/designed-values.md, "Paths"):
 
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
-      creatures, which have no spawns in the data) are placed at each hub's
+      creatures) are placed at each hub's
       resource map places, or #{6} around each depot when it has none, some
-      #{35} units away where a player can walk to (`node_places/4`);
-      activating one gives one resource item, with a #{20}% chance of a
-      second (any path, as the items are ordinary items;
-      only Settlers see the missions); it comes back after #{60} s;
+      #{35} units away where a player can walk to (`node_places/4`); those of the
+      captured world (Farside, Galeras and nine more zones) are gathered the same way.
+      Who may take one, and how many it gives, is
+      `BezgelorWorld.Path.SettlerNodes`; where no recording shows the number
+      it is one, with a #{20}% chance of a second. A placed node comes back
+      after #{60} s, a captured one after #{7} minutes;
     * building a tier costs what the depot window shows (`price/5`): the tier
       and the lower ones not standing yet, from the supply satchel and the
       bags together, as the client counts them; it lasts
@@ -56,6 +58,7 @@ defmodule BezgelorWorld.Path.Settler do
   @ring_radius 35.0
   @project_radius 30.0
   @node_respawn_ms 60_000
+  @captured_respawn_ms 420_000
   @node_bonus_chance 0.20
   @buff_range 30.0
   @buff_pulse_ms 30_000
@@ -72,7 +75,12 @@ defmodule BezgelorWorld.Path.Settler do
   def infrastructure_type, do: @infrastructure
   def mayor_type, do: @mayor
   def sheriff_type, do: @sheriff
-  def node_respawn_ms, do: BezgelorCore.TimeScale.scale_ms(:respawn, @node_respawn_ms)
+  @doc "In how many ms a gathered node comes back: one placed round a depot, or one of the captured world."
+  @spec node_respawn_ms(:placed | :captured) :: pos_integer()
+  def node_respawn_ms(kind \\ :placed)
+  def node_respawn_ms(:placed), do: BezgelorCore.TimeScale.scale_ms(:respawn, @node_respawn_ms)
+  def node_respawn_ms(:captured), do: BezgelorCore.TimeScale.scale_ms(:respawn, @captured_respawn_ms)
+
   def buff_range, do: @buff_range
   def buff_pulse_ms, do: @buff_pulse_ms
 
@@ -91,7 +99,8 @@ defmodule BezgelorWorld.Path.Settler do
   def result_refused, do: @refused
 
   @doc """
-  How many of a resource node's item one activation gives: 1, or 2 with a
+  How many of a resource node's item one activation gives where no recording of its
+  zone shows it (`SettlerNodes.count/1`): 1, or 2 with a
   #{round(@node_bonus_chance * 100)}% chance (a community tester's retail
   recording shows a Settler collecting two Salvaged Machine Parts from one
   node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate;

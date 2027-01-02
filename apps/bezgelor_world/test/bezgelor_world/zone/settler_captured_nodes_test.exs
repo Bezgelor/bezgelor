@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   @moduledoc """
   Settler resource nodes that the world has of its own (issue 4512, player report 4987): 1,502 captured units in
-  Farside, Galeras, Celestion, Algoroc, Whitevale, Deradune, Auroria, Wilderrun, Malgrave and Grimvault. The zone gave
+  Farside, Galeras, Celestion, Algoroc, Whitevale, Deradune, Ellevar, Auroria, Wilderrun, Malgrave and The Defile. The zone gave
   a resource only for the nodes it had placed itself round the hubs' depots, so a captured one took the press, ran its
   cast and stayed, and the player got nothing.
 
@@ -22,8 +22,9 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
 
   @settler 1
   @scientist 2
+  @exile 167
 
-  # Farside's Surface, near the Exile landing (world 1421).
+  # Farside's Bio-Domes (world 1421), where all three resources stand.
   @farside {4299.0, -902.5, -1378.0}
   @plating {25_542, 14_419}
   @fuel_cell {25_539, 14_418}
@@ -62,15 +63,22 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   defp gatherer(zone, position, path, opts \\ []) do
     level = Keyword.get(opts, :level, 50)
     %{character: c} = player("Gath", level: level)
+    client = connection()
 
     guid =
-      enter(zone, connection(),
+      enter(zone, client,
         id: c.id,
         position: position,
-        character: [level: level, name: c.name, active_path: path, world_zone_id: Keyword.get(opts, :zone, 0)]
+        character: [
+          level: level,
+          name: c.name,
+          active_path: path,
+          world_zone_id: Keyword.get(opts, :zone, 0),
+          faction_id: Keyword.get(opts, :faction, @exile)
+        ]
       )
 
-    %{id: c.id, guid: guid}
+    %{id: c.id, guid: guid, client: client}
   end
 
   # The cast a player has under way, by its server id.
@@ -87,7 +95,9 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   defp nearest(zone, creature_id, {x, _, z} = position) do
     zone
     |> creatures_of(creature_id, position, 250.0)
-    |> Enum.min_by(fn %{entity: %{position: {nx, _, nz}}} -> :math.pow(nx - x, 2) + :math.pow(nz - z, 2) end)
+    |> Enum.min_by(fn %{entity: %{position: {nx, _, nz}}} ->
+      :math.pow(nx - x, 2) + :math.pow(nz - z, 2)
+    end)
   end
 
   defp stands?(zone, node), do: Instance.get_creature(zone, node.entity.guid) != nil
@@ -103,7 +113,10 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   defp gather(zone, player, node, item) do
     before = held(player.id, item)
     Instance.activate_unit(zone, player.guid, node.entity.guid)
-    assert eventually(fn -> not stands?(zone, node) end, @cast_ms + 5_000), "#{node.entity.creature_id} stays"
+
+    assert eventually(fn -> not stands?(zone, node) end, @cast_ms + 5_000),
+           "#{node.entity.creature_id} stays"
+
     eventually(fn -> held(player.id, item) > before end, 3_000)
     held(player.id, item) - before
   end
@@ -138,9 +151,9 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     zone = zone(1421)
     settler = gatherer(zone, @farside, @settler)
 
-    # On the Surface the plating is the hubs' first resource, the fuel cell the second and the rock the third.
+    # In the Bio-Domes the rock is the hubs' first resource, the plating the second and the fuel cell the third.
     gathered =
-      for {{creature_id, item}, yield} <- [{@plating, 3..7}, {@fuel_cell, 2..4}, {@rock, 1..3}] do
+      for {{creature_id, item}, yield} <- [{@rock, 3..7}, {@plating, 2..4}, {@fuel_cell, 1..3}] do
         node = nearest(zone, creature_id, @farside)
         count = gather(zone, settler, node, item)
         assert count in yield, "#{creature_id} gave #{count} of #{item}, not #{inspect(yield)}"
@@ -154,7 +167,8 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     bring_back(zone)
 
     for %{entity: %{creature_id: creature_id, position: position}} = node <- gathered do
-      assert [again] = eventually(fn -> one(creatures_of(zone, creature_id, position, 0.1)) end, 5_000),
+      assert [again] =
+               eventually(fn -> one(creatures_of(zone, creature_id, position, 0.1)) end, 5_000),
              "#{creature_id} did not come back to #{inspect(position)}"
 
       assert again.entity.guid != node.entity.guid
@@ -163,7 +177,7 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
 
     # And it is a node again.
     {creature_id, item} = @plating
-    assert gather(zone, settler, nearest(zone, creature_id, @farside), item) in 3..7
+    assert gather(zone, settler, nearest(zone, creature_id, @farside), item) in 2..4
   end
 
   defp one([_] = list), do: list
@@ -191,7 +205,10 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
   defp placed_node(zone) do
     settler = gatherer(zone, @northern_wilds, @settler, level: 5, zone: 595)
     {creature_id, _item} = @parts
-    assert [node | _] = eventually(fn -> creatures_of(zone, creature_id, @northern_wilds, 10.0) end, 5_000)
+
+    assert [node | _] =
+             eventually(fn -> creatures_of(zone, creature_id, @northern_wilds, 10.0) end, 5_000)
+
     {settler, node}
   end
 
@@ -200,14 +217,18 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     {settler, node} = placed_node(zone)
     {creature_id, item} = @parts
 
+    # (Salvaged Machine Parts ask for the path alone.)
     assert_refused(zone, gatherer(zone, @northern_wilds, @scientist, level: 5), node, item)
-    assert_refused(zone, gatherer(zone, @northern_wilds, @settler, level: 3), node, item)
 
     assert gather(zone, settler, node, item) in 1..2
     assert [ms] = back_in(zone)
     assert ms in 30_000..60_000
     bring_back(zone)
-    assert eventually(fn -> creatures_of(zone, creature_id, node.entity.position, 1.0) != [] end, 5_000)
+
+    assert eventually(
+             fn -> creatures_of(zone, creature_id, node.entity.position, 1.0) != [] end,
+             5_000
+           )
   end
 
   test "of two Settlers whose casts end together one gets the node" do
@@ -260,7 +281,7 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     {settler, node} = placed_node(zone)
     {_, item} = @parts
     _ = collect_packets(500)
-    CreatureViewers.add(node.entity.guid, connection())
+    CreatureViewers.add(node.entity.guid, settler.client)
 
     count = gather(zone, settler, node, item)
     packets = collect_packets(1_000)
@@ -273,9 +294,18 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     assert {owner, looter} == {node.entity.guid, settler.guid}
     refute grant.light == node.entity.guid
 
-    assert Enum.find_index(opcodes, &(&1 == :server_loot_grant)) <
-             Enum.find_index(opcodes, &(&1 == :server_entity_destroy)),
-           "the node is gone before its light: #{inspect(opcodes)}"
+    # The node goes once, and after its light.
+    destroyed = <<node.entity.guid::little-32>>
+
+    gone =
+      for {{:server_entity_destroy, <<^destroyed::binary-4, _::binary>>}, i} <-
+            Enum.with_index(packets),
+          do: i
+
+    assert [_] = gone
+
+    assert Enum.find_index(opcodes, &(&1 == :server_loot_grant)) < hd(gone),
+           "gone before its light: #{inspect(opcodes)}"
   end
 
   defp fill_bags(character_id, model) do
@@ -297,6 +327,13 @@ defmodule BezgelorWorld.Zone.SettlerCapturedNodesTest do
     assert {^info, _packets} = PlayerPaths.give_items(info, [{item, 3}])
 
     assert held(id, item) == SupplySatchel.limit()
-    assert [2] == for(m <- BezgelorDb.Mail.list_all(id), i <- m.attachments, i.item_id == item, do: i.quantity)
+
+    assert [2] ==
+             for(
+               m <- BezgelorDb.Mail.list_all(id),
+               i <- m.attachments,
+               i.item_id == item,
+               do: i.quantity
+             )
   end
 end

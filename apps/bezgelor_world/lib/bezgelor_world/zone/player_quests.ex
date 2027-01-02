@@ -850,16 +850,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
          false <- Enum.any?(packets, &match?({:player, :server_item_error, _}, &1)),
          true <- packets != [] do
       [
-        player(%ServerLootGrant{
-          owner_unit_id: owner,
-          looter_unit_id: looter,
-          item: %LootItem{
-            loot_unit_id: BezgelorWorld.WorldManager.generate_guid(:object),
-            type: :static_item,
-            item_id: item_id,
-            amount: count
-          }
-        })
+        player(flight(owner, looter, :static_item, item_id, count))
       ]
     else
       _ -> []
@@ -867,6 +858,24 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   defp collected_flight(_info, _owner, _item_id, _count, _packets), do: []
+
+  @doc """
+  The packet of that flight: `count` of an item fly from unit `owner` to the player `looter`. The client must still have
+  the unit when it comes, so it goes out before the unit's destroy (also `Zone.PathHooks`, a Settler's resource node).
+  """
+  @spec flight(pos_integer(), pos_integer(), :static_item | :virtual_item, pos_integer(), pos_integer()) :: struct()
+  def flight(owner, looter, type, item_id, count) do
+    %ServerLootGrant{
+      owner_unit_id: owner,
+      looter_unit_id: looter,
+      item: %LootItem{
+        loot_unit_id: BezgelorWorld.WorldManager.generate_guid(:object),
+        type: type,
+        item_id: item_id,
+        amount: count
+      }
+    }
+  end
 
   # The same flight for the virtual items a use counted (VirtualCollect, 32): the pile of Mudcrawler Bones of "Moodoo
   # Voodoo" (6667) goes, and a gold orb flies from it to the player just after the tracker has moved
@@ -880,16 +889,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
          {:ok, %{CreationTypeEnum: @collectable_unit}} <-
            BezgelorData.Store.get_creature_full(creature_id) do
       for {virtual_id, count} <- counted do
-        player(%ServerLootGrant{
-          owner_unit_id: owner,
-          looter_unit_id: looter,
-          item: %LootItem{
-            loot_unit_id: BezgelorWorld.WorldManager.generate_guid(:object),
-            type: :virtual_item,
-            item_id: virtual_id,
-            amount: count
-          }
-        })
+        player(flight(owner, looter, :virtual_item, virtual_id, count))
       end
     else
       _ -> []

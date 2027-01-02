@@ -448,6 +448,17 @@ defmodule BezgelorData.Paths do
   @spec resource_item(non_neg_integer()) :: non_neg_integer() | nil
   def resource_item(creature_id), do: Map.get(targets().resource_items, creature_id)
 
+  @doc """
+  What a settler resource node creature gives, `%{item, grade}` (grade 1 common, 2 uncommon, 3 rare), or nil. All grades of
+  each resource, those the server places (`resource_node/1`) among them: the captured world has all three.
+  """
+  @spec settler_node(non_neg_integer()) :: %{item: pos_integer(), grade: 1..3} | nil
+  def settler_node(creature_id), do: Map.get(targets().settler_nodes, creature_id)
+
+  @doc "Every settler resource node creature: `%{creature_id => %{item, grade}}` (`settler_node/1`)."
+  @spec settler_nodes() :: %{non_neg_integer() => %{item: pos_integer(), grade: 1..3}}
+  def settler_nodes, do: targets().settler_nodes
+
   @doc "The Datacube id a creature holds (Creature2.datacubeId), or nil."
   @spec datacube_for_creature(non_neg_integer()) :: non_neg_integer() | nil
   def datacube_for_creature(creature_id), do: Map.get(targets().datacubes, creature_id)
@@ -537,6 +548,10 @@ defmodule BezgelorData.Paths do
             end),
           resource_nodes: nodes,
           resource_items: Map.new(nodes, fn {item, creature} -> {creature, item} end),
+          settler_nodes:
+            Map.new(data["settler_node_items"] || %{}, fn {k, v} ->
+              {String.to_integer(k), %{item: v["item"], grade: v["grade"]}}
+            end),
           datacubes: int_map(data["datacube_creatures"]),
           experiments: int_map(data["experimentation_creatures"]),
           soldier: soldier,
@@ -552,7 +567,8 @@ defmodule BezgelorData.Paths do
               Map.keys(t.soldier_beacons) ++
               Map.keys(t.datacubes) ++
               Map.keys(t.experiments) ++
-              Map.values(t.resource_nodes)
+              Map.values(t.resource_nodes) ++
+              Map.keys(t.settler_nodes)
 
           Map.put(t, :path_units, MapSet.new(units))
         end)
@@ -564,6 +580,7 @@ defmodule BezgelorData.Paths do
             scans: %{},
             resource_nodes: %{},
             resource_items: %{},
+            settler_nodes: %{},
             datacubes: %{},
             experiments: %{},
             soldier: %{},
