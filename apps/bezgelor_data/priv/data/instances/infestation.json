@@ -108,7 +108,7 @@
    "yaw": 58.75,
    "phase": 7,
    "provenance": "derived",
-   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070943, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 0 (designed)",
+   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070943, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 0 (designed)",
    "faction1": 219,
    "faction2": 219,
    "quest_checklist_idx": 0,
@@ -127,7 +127,7 @@
    "yaw": -112.39,
    "phase": 7,
    "provenance": "derived",
-   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070942, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 1 (designed)",
+   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070942, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 1 (designed)",
    "faction1": 219,
    "faction2": 219,
    "quest_checklist_idx": 1,
@@ -146,7 +146,7 @@
    "yaw": 121.62,
    "phase": 7,
    "provenance": "derived",
-   "basis": "Objective 228 \"Close the ship vents on the Blue Sparrow\" (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070941, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 2 (designed)",
+   "basis": "Objective 228 (3, TargetGroup 2324 = Creature2 22493 \"Vent\") (derived); on area prop 1070941, the map's hinged vent of the same model (derived: the client's area files), where a community tester measured it in the client (reference); checklist entry 2 (designed)",
    "faction1": 219,
    "faction2": 219,
    "quest_checklist_idx": 2,
@@ -165,7 +165,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -181,7 +181,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -197,7 +197,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -213,7 +213,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -229,7 +229,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -245,7 +245,7 @@
    "yaw": 0.0,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 4699 \"Tag valuable cargo scattered around the ship\" (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 4699 (6, TargetGroup 12593 = Creature2 69877 \"Cargo Container\") (derived); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 219,
    "faction2": 219
   },
@@ -637,7 +637,7 @@
    "yaw": 183.2,
    "phase": 0,
    "provenance": "reference",
-   "basis": "Objective 230 \"Find Medical Supplies aboard the X-82 Cargo Ship\" (TargetGroup 2323 = Creature2 22489 \"Medical Supplies\") (derived); there from the start (the client lets it be used only while 230 is active and 4698 is not: prerequisite 7404, derived); in the Medical Bay where a community tester measured it in the client (the archived Jabbithole sighting -78 -525 51 is 4 m off)",
+   "basis": "Objective 230 (TargetGroup 2323 = Creature2 22489 \"Medical Supplies\") (derived); there from the start (the client lets it be used only while 230 is active and 4698 is not: prerequisite 7404, derived); in the Medical Bay where a community tester measured it in the client (the archived Jabbithole sighting -78 -525 51 is 4 m off)",
    "faction1": 219,
    "faction2": 219,
    "keep_height": true
@@ -654,7 +654,7 @@
    "yaw": 0.0,
    "phase": 3,
    "provenance": "reference",
-   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
   },
@@ -670,7 +670,7 @@
    "yaw": 0.0,
    "phase": 3,
    "provenance": "reference",
-   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
   },
@@ -686,7 +686,7 @@
    "yaw": 0.0,
    "phase": 3,
    "provenance": "reference",
-   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
   },
@@ -702,7 +702,7 @@
    "yaw": 0.0,
    "phase": 3,
    "provenance": "reference",
-   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
   },
@@ -718,125 +718,9 @@
    "yaw": 0.0,
    "phase": 3,
    "provenance": "reference",
-   "basis": "Objective 231 \"Use medicine to heal Contaminated Shiphands\" (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
+   "basis": "Objective 231 (derived; Exterminate, optional, 4); Creature2 23837 \"Contaminated Shiphand\" (faction 843, level 19: derived); when healing them opens (231, after the medical supplies: a community tester on retail); the place is a Jabbithole sighting (archived database, zone 21 \"Shiphand: Infestation\", world 1232) (reference)",
    "faction1": 843,
    "faction2": 843
-  },
-  {
-   "id": "p5-1",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69871
-   },
-   "name": "Lashing Fiend",
-   "position": [
-    -66.77,
-    -524.57,
-    34.17
-   ],
-   "yaw": 180.0,
-   "phase": 5,
-   "provenance": "derived",
-   "basis": "Objective 4698 \"Defeat the attack on medbay\" (TargetGroup 12905 = Creature2 69871 \"Lashing Fiend (Veteran) - Infestation Shiphand Holdout\", at WorldLocation2 16400 r25) (derived); the tables hold only the veteran fiend and veteran \"Lashing Spawn\" (69870): the normal version has none, so the normal mission uses three Lashing Terrors as the attack (designed, guess)",
-   "faction1": 218,
-   "faction2": 218,
-   "role": "boss",
-   "encounter": "lashing_fiend"
-  },
-  {
-   "id": "p5-2",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69870
-   },
-   "name": "Lashing Spawn",
-   "position": [
-    -59.77,
-    -524.57,
-    26.17
-   ],
-   "yaw": -90.0,
-   "phase": 5,
-   "provenance": "guess",
-   "basis": "Creature2 69870 \"Lashing Spawn (Veteran) - Infestation Shiphand Holdout\" (faction 218, level 50: derived): the fiend's wave; the normal mission uses Lashing Terrors",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p5-3",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69870
-   },
-   "name": "Lashing Spawn",
-   "position": [
-    -64.61,
-    -524.57,
-    32.83
-   ],
-   "yaw": -162.0,
-   "phase": 5,
-   "provenance": "guess",
-   "basis": "Creature2 69870 \"Lashing Spawn (Veteran) - Infestation Shiphand Holdout\" (faction 218, level 50: derived): the fiend's wave; the normal mission uses Lashing Terrors",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p5-4",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69870
-   },
-   "name": "Lashing Spawn",
-   "position": [
-    -72.43,
-    -524.57,
-    30.28
-   ],
-   "yaw": 126.0,
-   "phase": 5,
-   "provenance": "guess",
-   "basis": "Creature2 69870 \"Lashing Spawn (Veteran) - Infestation Shiphand Holdout\" (faction 218, level 50: derived): the fiend's wave; the normal mission uses Lashing Terrors",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p5-5",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69870
-   },
-   "name": "Lashing Spawn",
-   "position": [
-    -72.43,
-    -524.57,
-    22.06
-   ],
-   "yaw": 54.0,
-   "phase": 5,
-   "provenance": "guess",
-   "basis": "Creature2 69870 \"Lashing Spawn (Veteran) - Infestation Shiphand Holdout\" (faction 218, level 50: derived): the fiend's wave; the normal mission uses Lashing Terrors",
-   "faction1": 218,
-   "faction2": 218
-  },
-  {
-   "id": "p5-6",
-   "creature_id": {
-    "normal": 53820,
-    "veteran": 69870
-   },
-   "name": "Lashing Spawn",
-   "position": [
-    -64.61,
-    -524.57,
-    19.51
-   ],
-   "yaw": -18.0,
-   "phase": 5,
-   "provenance": "guess",
-   "basis": "Creature2 69870 \"Lashing Spawn (Veteran) - Infestation Shiphand Holdout\" (faction 218, level 50: derived): the fiend's wave; the normal mission uses Lashing Terrors",
-   "faction1": 218,
-   "faction2": 218
   },
   {
    "id": "p6-1",
@@ -853,7 +737,7 @@
    "yaw": 178.75,
    "phase": 6,
    "provenance": "derived",
-   "basis": "Objective 1500 \"Kill the Cyclopean Parasite aboard the X-82 Cargo Ship\" (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); on the Blue Sparrow by the entrance, where a community tester placed it in the client (retail; the 166 Jabbithole sightings lie around it) and \"grab the medical supplies and make your way back to the entrance\" (reference: https://wildstar.fandom.com/wiki/Infestation)",
+   "basis": "Objective 1500 (Exterminate, flags 0x2000020; Creature2 26833, faction 845, level 21, difficulty 5: derived); on the Blue Sparrow by the entrance, where a community tester placed it in the client (retail; the 166 Jabbithole sightings lie around it) and \"grab the medical supplies and make your way back to the entrance\" (reference: https://wildstar.fandom.com/wiki/Infestation)",
    "faction1": 845,
    "faction2": 845,
    "role": "boss",
@@ -1020,7 +904,6 @@
   "counts": {
    "0": 28,
    "3": 5,
-   "5": 6,
    "6": 1,
    "7": 3
   }
@@ -1256,45 +1139,60 @@
     "basis": "Spell4 30461 \"Toxic Fumes - Sky Change - W1232\" (visual group 4662: the fumes seen) (derived) on whoever is aboard the Blue Sparrow (within 60 m of its vents) while they are open (guess: no table says who casts it)"
    }
   ],
-  "waves": [
+  "holdouts": [
    {
     "id": "medbay",
-    "creatures": [
-     {
-      "normal": 36506,
-      "veteran": 69870
-     },
-     {
-      "normal": 36505,
-      "veteran": 69870
-     }
-    ],
-    "sites": [
-     16400,
-     29168,
-     32901,
-     49452
-    ],
-    "pack": 3,
-    "cap": 9,
-    "radius": 6.0,
-    "every_ms": 14000,
-    "aggro": true,
     "start": {
      "event": 95,
      "objective": 4698,
      "status": "active"
     },
-    "stop": {
-     "event": 95,
-     "objective": 4698,
-     "status": "succeeded"
-    },
-    "provenance": "guess",
-    "basis": "Objective 4698 \"Defeat the attack on medbay\" (at WorldLocation2 16400 r25) is the veteran \"Infestation Shiphand Holdout\": Creature2 69870 \"Lashing Spawn (Veteran)\" are the fiend's waves and the 2015-09-29 notes say \"(Veteran) The final boss of the medbay holdout will always properly spawn\" (reference: https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded; derived: the rows); the normal mission has no rows of its own, so Lashing Horrors and Shredders attack in packs of three every 14 s while fewer than nine stand, until the fiend (a Lashing Terror on normal) is dead (guess)"
+    "site": 16400,
+    "radius": 7.0,
+    "gap_ms": 3000,
+    "aggro": true,
+    "faction": 218,
+    "waves": [
+     [
+      {
+       "creature": {
+        "normal": 36506,
+        "veteran": 69873
+       },
+       "count": 2
+      },
+      {
+       "creature": {
+        "normal": 36505,
+        "veteran": 69803
+       },
+       "count": 1
+      }
+     ],
+     [
+      {
+       "creature": {
+        "normal": 36506,
+        "veteran": 69870
+       },
+       "count": 3
+      }
+     ],
+     [
+      {
+       "creature": {
+        "normal": 53820,
+        "veteran": 69871
+       },
+       "count": 1
+      }
+     ]
+    ],
+    "provenance": "reference",
+    "basis": "Objective 4698 (at WorldLocation2 16400 r25, TargetGroup 12905 = the Lashing Fiend 69871) is the veteran \"Infestation Shiphand Holdout\": the tables have the Deceased Guard 69873 and the Deceased Shiphand 69803 (\"Holdout NPC\", faction 843), the Lashing Spawn 69870 and the Lashing Fiend 69871 for it (derived). One set after the other, two guards and a shiphand, three spawns, the fiend: a player who knew retail (reference); the 2015-09-29 notes name the fiend as the last boss of this holdout (reference: https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded). The ring of 7 m, the 3 s between two sets and faction 218 for the dead crew, which attack, are ours (guess). The objective is the veteran mission's alone; the normal rows stand in where a test or a game master opens it on normal (designed)"
    }
   ],
   "provenance": "guess",
-  "basis": "The vents' fumes and the medical bay's waves; the rest of the mission is the event's own (the definition and the phases)"
+  "basis": "The vents' fumes and the medical bay's holdout; the rest of the mission is the event's own (the definition and the phases)"
  }
 }

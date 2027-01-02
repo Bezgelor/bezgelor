@@ -150,8 +150,14 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
     kill(zone, player, 69_023)
     assert %{status: :active} = objective(zone, @event, 4698)
 
-    # The Lashing Fiend that comes with the attack does.
-    assert eventually(fn -> alive_of(zone, 69_871) == 1 end, 3_000)
+    # The Lashing Fiend, the last of the attack's three sets, does.
+    for set <- [[69_873, 69_803], [69_870]] do
+      assert eventually(fn -> Enum.all?(set, &(alive_of(zone, &1) > 0)) end, 10_000), "#{inspect(set)} did not come"
+      assert alive_of(zone, 69_871) == 0
+      for id <- set, do: kill(zone, player, id)
+    end
+
+    assert eventually(fn -> alive_of(zone, 69_871) == 1 end, 10_000)
     kill(zone, player, 69_871)
     await_status(zone, @event, 4698, :succeeded)
   end
