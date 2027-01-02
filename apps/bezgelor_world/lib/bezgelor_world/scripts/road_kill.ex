@@ -21,7 +21,7 @@ defmodule BezgelorWorld.Scripts.RoadKill do
   # After the warning, in the order they come: {LocalizedText, how long until the next}.
   @count [{520_035, 1_000}, {520_034, 1_000}, {520_033, 1_000}]
 
-  # The player rides a bike of their own by now (`Zone.Instance` `ride_parked/3`).
+  # The player rides the bike by now (`Zone.Instance` `ride_parked/3`).
   @impl true
   def on_activate(%{guid: player}, %{creature_id: creature}, kind, ctx)
       when kind in [:activate, :plain] do
@@ -72,4 +72,15 @@ defmodule BezgelorWorld.Scripts.RoadKill do
 
   defp panel(player, text, ms),
     do: {:packet, player, ServerStoryPanelCustomShow.new(:urgent, text, duration_ms: ms)}
+
+  defmodule Turbocharge do
+    @moduledoc """
+    What retail's script did with the signal of Turbocharge 30761 (RavelSignal 12186, 300 ms after the cast, to the units of
+    its area): the bike runs them over (`BezgelorWorld.Zone.RunOver.hit/5`).
+    """
+    use BezgelorWorld.Script, spell: 30_761
+
+    @impl true
+    def on_area_signal(rider, _spell4_id, signals, _ctx), do: [{:run_over, rider, Enum.map(signals, &elem(&1, 0))}]
+  end
 end

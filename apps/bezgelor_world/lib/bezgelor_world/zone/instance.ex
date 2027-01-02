@@ -4431,13 +4431,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # The vehicle a player sits in stays in their view: the client keeps the seat until the server
     # unseats them, and sends its exit only while the vehicle is known to it (`release_riders/2`).
+    # So does a parked bike that they, or a player they see, ride by now (`keep_ridden/3`).
     leaving =
       case get_in(state.player_info, [viewer, :vehicle]) do
         %{guid: unit_id} -> List.delete(leaving, unit_id)
         _ -> leaving
       end
 
-    {:reply, {entering, leaving}, state}
+    {:reply, {entering, keep_ridden(state, viewer, leaving)}, state}
   end
 
   def handle_call({:get_unit, guid}, _from, state) do
@@ -5406,6 +5407,23 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:script_timer, key, name, token, data}, state),
     do: {:noreply, ScriptHooks.timer(state, key, name, token, data, &script_effect/2)}
 
+  # (A caster who has died, left or got off or on a ride since signals nothing.)
+  def handle_info({:area_signal, guid, ride, spell4_id, signals}, state) do
+    with %{health: health} when health > 0 <- state.entities[guid],
+         ^ride <- get_in(state.player_info, [guid, :mount, :guid]) do
+      {:noreply, ScriptHooks.area_signal(state, guid, spell4_id, signals, &script_effect/2)}
+    else
+      _ -> {:noreply, state}
+    end
+  end
+
+  # The wear held back for a dash's end (`Zone.RunOver.hit/5`) is due, if they still ride that vehicle.
+  def handle_info({:worn_out, guid, ride, wear}, state) do
+    if rides_as_mount?(state.player_info[guid], ride),
+      do: {:noreply, state |> RunOver.dash_over(guid) |> script_effect({:player_cast, guid, wear})},
+      else: {:noreply, state}
+  end
+
   def handle_info(:scripts_reloaded, state),
     do: {:noreply, ScriptHooks.reloaded(state, &script_effect/2)}
 
@@ -6233,6 +6251,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:spell_success, _, _}), do: true
   defp state_action?({:cast_executed, _}), do: true
   defp state_action?({:cast_landed, _, _}), do: true
+  defp state_action?({:area_signal, _, _, _}), do: true
   defp state_action?({:actuators_spent, _}), do: true
   defp state_action?({:actuators_consumed, _}), do: true
   defp state_action?({:quest_advance_step, _, _, _, _}), do: true
@@ -6533,6 +6552,12 @@ defmodule BezgelorWorld.Zone.Instance do
     |> fire_player_procs(guid, :spell_used, guid, source: source)
     |> fire_player_procs(guid, :ability_used, guid, source: source)
     |> tap(&count_cast(&1, guid, spell4_id))
+  end
+
+  # A player's spell signals the units of its area to its scripts, as late as its rows say.
+  defp apply_state_action(state, guid, {:area_signal, spell4_id, delay, signals}) do
+    Process.send_after(self(), {:area_signal, guid, get_in(state.player_info, [guid, :mount, :guid]), spell4_id, signals}, delay)
+    state
   end
 
   # Recharge took its Actuators by an effect row. Fissure's refund stays with the paid costs below.
@@ -11422,15 +11447,15 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       # (a drain, the source :vital_drain, is no hit: the pilot pays their own)
       case source != :vital_drain && Mounts.hit(get_in(state.player_info, [guid, :mount]), amount) do
-        {:ok, mount} -> damage_vehicle(state, guid, mount, attacker)
+        {:ok, mount} -> state |> shield_struck(guid, mount, amount, attacker) |> damage_vehicle(guid, mount, attacker)
         _ -> apply_player_damage(state, guid, amount, attacker, mask, source)
       end
     end
   end
 
   # A hit on the pilot of a vehicle that fights as a unit of its own (`Mounts.fights?/1`): `mount` is the vehicle after
-  # it. The pilot is not hurt. With no health left the vehicle goes (`Mounts.wreck?/1`) and the pilot stands where it was; the hit
-  # that did it takes nothing from them.
+  # it. The pilot's health is not touched (a rented one's pilot can have paid with the shield, `Mounts.as_fighter/2`). With
+  # no health left the vehicle goes (`Mounts.wreck?/1`) and the pilot stands where it was.
   defp damage_vehicle(state, guid, mount, attacker) do
     state = put_in(state.player_info[guid].mount, mount)
     state = creature_hit_player(state, attacker, guid)
@@ -11448,6 +11473,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state
     end
+  end
+
+  # The shield of a rented vehicle's pilot takes a share of its hits, so it waits for the last of them before it fills up
+  # again, as on foot (`PlayerResources.damaged/2`); not for the vehicle's wear, which its pilot casts and no shield takes.
+  defp shield_struck(state, guid, mount, amount, attacker) do
+    if amount > 0 and attacker != guid and Mounts.rented?(mount),
+      do: update_player_info(state, guid, &PlayerResources.damaged(&1, now())),
+      else: state
   end
 
   # How long the wreck of a destroyed vehicle lies there: the Flank Tanks' are gone 6 to 8 s after the explosion in
@@ -13375,6 +13408,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
         creatures ++ players_near.(position, radius)
       end,
+      # Is a spell script of the zone bound to this spell?
+      area_signals: &ScriptHooks.spell_scripted?(state, &1),
       # `units_near` filtered by `keep?`, which a unit answers from its guid, position, hit radius and
       # field-unit flag and whom it is there for (`Unit.light_from_creature/2`, `Unit.light_from_player/1`): only the units it
       # keeps are built in full (`Unit.from_creature/1` works out every property, 0.1 to 0.5 ms a
@@ -16566,8 +16601,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp hide_spent_unit(state, guid, unit_id, now? \\ false) do
     with %{connection: _} = info <- Map.get(state.player_info, guid),
-         # A vehicle the player sits in stays until they get off (`leave_vehicle/2`).
-         false <- match?(%{guid: ^unit_id}, Map.get(info, :vehicle)),
+         # A vehicle the player sits in stays until they get off (`leave_vehicle/2`), and so does a parked one they ride.
+         false <- match?(%{guid: ^unit_id}, Map.get(info, :vehicle)) or rides_as_mount?(info, unit_id),
          %Entity{} = entity <- Map.get(state.entities, guid),
          creature_id when is_integer(creature_id) <-
            spent_creature_id(state, entity, unit_id, now?),
@@ -17607,15 +17642,23 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:forced_move, guid, position}),
     do: forced_move(state, guid, position)
 
-  # A vehicle with a health of its own is whole again (`Zone.RunOver`: a Health Boost).
+  # A vehicle with a health of its own is whole again (`Zone.RunOver`: a Health Boost), and a red heart bursts over it, for
+  # everybody who sees it.
+  @mended_visual 17_469
   defp script_effect(state, {:mend_vehicle, guid}) do
     case get_in(state.player_info, [guid, :mount]) do
-      %{max_health: max} when is_integer(max) -> heal_pilot(state, guid, max, guid)
+      %{max_health: max, guid: vehicle} when is_integer(max) ->
+        send_mount_outbound(state, guid, for(packet <- ScriptHooks.visual_effect_packets(vehicle, @mended_visual), do: {:all, packet}))
+        heal_pilot(state, guid, max, guid)
+
       _ -> state
     end
   end
 
-  # A unit taken by touch (`Zone.RunOver`) or a parked bike ridden off leaves its viewers at once, until its spawn comes back.
+  # What a dash of the player's vehicle hit (`{:run_over, player, units}`).
+  defp script_effect(state, {:run_over, guid, units}), do: RunOver.hit(state, guid, units, now(), &script_effect/2)
+
+  # A unit taken by touch (`Zone.RunOver`) leaves its viewers at once, until its spawn comes back.
   defp script_effect(state, {:despawn_unit, unit_id}), do: apply_state_action(state, unit_id, {:despawn_unit, unit_id, 0})
 
   # A script puts a player on the vehicle a unit stands for (`{:ride_from, player, unit}`).
@@ -17807,7 +17850,8 @@ defmodule BezgelorWorld.Zone.Instance do
     do: script_effect(state, {:mount, guid, creature_id, []})
 
   # With `returns: true` the mount keeps where the rider is now (`return_to`), for `return_pilot/4`; `at: position` has it
-  # stand there and not at the rider, `facing: rotation` (with `at`) turned as given.
+  # stand there and not at the rider, `facing: rotation` (with `at`) turned as given. `takes: unit` makes that parked unit
+  # the mount (`ride_parked/3`).
   defp script_effect(state, {:mount, guid, creature_id, opts}) do
     back =
       with true <- Keyword.get(opts, :returns, false),
@@ -17823,7 +17867,8 @@ defmodule BezgelorWorld.Zone.Instance do
       creature_id: creature_id,
       vehicle_id: unit_vehicle(creature_id),
       item_display_id: 0,
-      return_to: back
+      return_to: back,
+      takes: Keyword.get(opts, :takes)
     })
   end
 
@@ -17908,7 +17953,8 @@ defmodule BezgelorWorld.Zone.Instance do
         character_id: Map.get(character, :id)
       }
 
-      {mount, outbound} = Mounts.summon(player, effect, WorldManager.generate_guid(:vehicle))
+      {mount, outbound} = Mounts.summon(player, effect, effect[:takes] || WorldManager.generate_guid(:vehicle))
+      outbound = if effect[:takes], do: take_parked(state, guid, mount.guid, outbound), else: outbound
       send_mount_outbound(state, guid, outbound)
       send(connection, {:control_unit, mount.guid, :mount})
       state = put_in(state.player_info[guid].mount, mount)
@@ -17951,6 +17997,45 @@ defmodule BezgelorWorld.Zone.Instance do
     else
       _ -> state
     end
+  end
+
+  # The parked unit is the mount from now on: who has it is sent no create (a new unit fades in, and in recordings the
+  # rider sits on the bike that stood there). Who sees the rider and has it not is; who has it and does not see the rider
+  # loses it.
+  defp take_parked(state, guid, unit_id, [{:all, create} | boarding]) do
+    viewers = BezgelorWorld.CreatureViewers.viewers(unit_id)
+    seen = [guid | MapSet.to_list(PlayerViews.seen(player_views(state), guid))]
+    near? = fn player -> PlayerViews.settings() == nil or player in seen end
+
+    for {player, %{connection: connection}} <- state.player_info do
+      case {near?.(player), connection in viewers} do
+        {true, false} -> send_packet_to_player(state, player, create)
+        {false, true} -> take_unit(unit_id, connection)
+        _ -> :ok
+      end
+    end
+
+    boarding
+  end
+
+  # A view sync that was under way as a parked unit became somebody's mount (`take_parked/4`) still counts it among the
+  # creatures its client has. It is no creature any more, and the client keeps it as long as it sees the rider: it leaves
+  # the connection's creatures, not the view.
+  defp keep_ridden(_state, _viewer, []), do: []
+
+  defp keep_ridden(state, viewer, leaving) do
+    seen = if PlayerViews.settings(), do: [viewer | MapSet.to_list(PlayerViews.seen(player_views(state), viewer))], else: Map.keys(state.player_info)
+    rides = for player <- seen, %{mount: %{guid: guid}} <- [state.player_info[player]], into: MapSet.new(), do: guid
+    {ridden, leaving} = Enum.split_with(leaving, &(&1 in rides))
+
+    with [_ | _] <- ridden, %{connection: connection} <- state.player_info[viewer] do
+      for guid <- ridden do
+        BezgelorWorld.CreatureViewers.remove(guid, connection)
+        send(connection, {:forget_creature, guid})
+      end
+    end
+
+    leaving
   end
 
   # The mount key toggles: its press while mounted, or just after the player left the
@@ -18436,7 +18521,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Hycrest's Securitybots, Rage Logic's
   # speeders): the player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
-  # parked one first: the ride is its own unit, which the client moves.
+  # parked one first: the ride is its own unit, which the client moves. (A rented one is that unit: `takes`.)
   defp ride_parked(state, guid, %{guid: unit_id, creature_id: creature_id} = parked) do
     Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
 
@@ -18445,7 +18530,8 @@ defmodule BezgelorWorld.Zone.Instance do
     opts =
       cond do
         Mounts.flies?(parked) -> [returns: true, at: parked.position]
-        Mounts.rented?(parked) or Mounts.held?(parked) -> [at: parked.position, facing: parked.rotation]
+        Mounts.rented?(parked) -> [at: parked.position, facing: parked.rotation, takes: unit_id]
+        Mounts.held?(parked) -> [at: parked.position, facing: parked.rotation]
         true -> []
       end
 
@@ -18453,8 +18539,10 @@ defmodule BezgelorWorld.Zone.Instance do
     |> dismount_player(guid)
     |> script_effect({:mount, guid, creature_id, opts})
     |> unit_activated(guid, unit_id)
-    |> then(&if(Mounts.rented?(parked), do: script_effect(&1, {:despawn_unit, unit_id}), else: &1))
+    |> then(&if(rides_as_mount?(&1.player_info[guid], unit_id), do: %{&1 | zone_creatures: Creatures.hand_over(&1.zone_creatures, unit_id)}, else: &1))
   end
+
+  defp rides_as_mount?(info, unit_id), do: match?(%{mount: %{guid: ^unit_id}}, info)
 
   defp unit_vehicle(creature_id) do
     case VehicleSeats.vehicle(creature_id) do

@@ -2118,6 +2118,27 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  @doc """
+  A parked vehicle becomes its rider's (`Zone.Instance` `ride_parked/3`): the zone gives up the unit without a word to its
+  viewers, who keep it, and the next one comes to its place under another guid, after the spawn's respawn period.
+  """
+  @spec hand_over(t(), non_neg_integer()) :: t()
+  def hand_over(%__MODULE__{} = cs, guid) do
+    case Map.get(cs.creatures, guid) do
+      %{spawn_def: %{} = spawn_def} ->
+        for pid <- CreatureViewers.viewers(guid) do
+          send(pid, {:forget_creature, guid})
+          CreatureViewers.remove(guid, pid)
+        end
+
+        {:ok, next} = spawn_creature_from_def(Map.delete(spawn_def, :guid), cs.world_id)
+        cs |> drop(guid) |> put(next) |> do_despawn_unit(next.entity.guid, next)
+
+      _ ->
+        cs
+    end
+  end
+
   # How long the break of a thing taken by touch is left to play (a Pure Loftite Crystal's takes about 1.3 s).
   @break_ms 2_000
 
@@ -4196,8 +4217,10 @@ defmodule BezgelorWorld.Zone.Creatures do
         {:error, reason}
 
       {:ok, template, display_info, outfit_info, templates} ->
-        # A unit whose guid its spawner already named (a ground cast's field unit, Spell.FieldUnit).
-        guid = spawn_def[:guid] || WorldManager.generate_guid(:creature)
+        # A unit whose guid its spawner already named (a ground cast's field unit, Spell.FieldUnit). (A rented bike's is a
+        # vehicle's: its rider takes the unit itself, `hand_over/2`, and a connection drops commands of creatures it has not.)
+        kind = if BezgelorWorld.Zone.Mounts.rented?(%{creature_id: creature_id}), do: :vehicle, else: :creature
+        guid = spawn_def[:guid] || WorldManager.generate_guid(kind)
 
         # The level the client is told (the spawn's captured Level stat, else
         # the template's) and the max health it derives from it.

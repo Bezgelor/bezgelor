@@ -8992,6 +8992,15 @@
           },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@sized_by_pilot",
+            "ids": [
+              30761
+            ],
+            "issue": "#4429",
+            "reason": "Turbocharge: the client sizes its shell (VisualEffect 12678) by the unit the packets name, and round the bike the camera is inside it, so they name the pilot. Seen in the client; no table says which of the two (docs/design/designed-values.md, Road Kill)."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
             "match": "@moved_to_vehicle",
             "ids": [
               40918,

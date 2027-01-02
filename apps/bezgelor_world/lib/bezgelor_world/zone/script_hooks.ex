@@ -1128,6 +1128,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  A player's cast of `spell4_id` signalled the units of its area (`{:area_signal, ...}` from `Spell.Caster`): the spell's
+  scripts' `on_area_signal(caster, spell4_id, signals, ctx)`.
+  """
+  def area_signal(state, caster, spell4_id, signals, effect) do
+    keys = for {:spell, ^spell4_id, _} = k <- Map.keys(scripts(state).instances), do: k
+    Enum.reduce(keys, state, &fire(&2, &1, :on_area_signal, [caster, spell4_id, signals], effect))
+  end
+
+  @doc """
   A creature's cast ran to its end (`{:spell_completed, spell4_id, hit}` from its
   caster: the last execution of a single cast, a channel or a multiphase cast ran,
   nothing interrupted it): telemetry `[:bezgelor, :script, :creature_cast_completed]`,
@@ -2811,21 +2820,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
-    for guid <- units(state, key, who) do
-      packets = [
-        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
-        {:server_cinematic_visual_effect_add,
-         %World.ServerCinematicVisualEffectAdd{
-           visual_effect_unique_id: visual_effect_key(guid, visual_effect_id),
-           visual_effect_id: visual_effect_id,
-           unit_id: guid
-         }},
-        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
-        {:server_cinematic_complete, %World.ServerCinematicComplete{}}
-      ]
-
-      send_effect(state, guid, packets)
-    end
+    for guid <- units(state, key, who),
+        do: send_effect(state, guid, for(%module{} = packet <- visual_effect_packets(guid, visual_effect_id), do: {module.opcode(), packet}))
 
     state
   end
@@ -3107,6 +3103,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     case one(state, key, unit) do
       nil -> state
       unit_id -> Enum.reduce(units(state, key, who), state, &effect.(&2, {:ride_from, &1, unit_id}))
+    end
+  end
+
+  # A player's vehicle runs units over, all at once: `{:run_over, player, units}` (`Zone.RunOver.hit/5`).
+  defp apply_action(state, key, {:run_over, who, units}, effect) do
+    case one(state, key, who) do
+      nil -> state
+      guid -> effect.(state, {:run_over, guid, units})
     end
   end
 
@@ -4387,6 +4391,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             CreatureView.shown_to?(c, pg),
             do: conn
     end
+  end
+
+  @doc "The packets that play a VisualEffect row on the unit `guid`, with no spell (`{:visual_effect, who, id}`)."
+  @spec visual_effect_packets(non_neg_integer(), pos_integer()) :: [struct()]
+  def visual_effect_packets(guid, visual_effect_id) do
+    [
+      %World.ServerCinematicNotify{delay: @visual_effect_ms},
+      %World.ServerCinematicVisualEffectAdd{
+        visual_effect_unique_id: visual_effect_key(guid, visual_effect_id),
+        visual_effect_id: visual_effect_id,
+        unit_id: guid
+      },
+      %World.ServerCinematicNotify{delay: @visual_effect_ms},
+      %World.ServerCinematicComplete{}
+    ]
   end
 
   # The client's id of a visual effect played on a unit: the same for its start and its end.

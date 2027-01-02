@@ -17,7 +17,8 @@ defmodule BezgelorWorld.Sight do
       more than #{1.0} m under the terrain (a cave, a room under a hill) is out of what
       the heightmap describes, so the line is taken as clear, as it is with no terrain
       file. A creature does not aggro across a ridge, a stationary one gives up a target
-      behind one, and a targeted spell's hit does not land through one, either way: checked
+      behind one, and a targeted spell's hit does not land through one, either way (but for the
+      exceptions `Spell.Caster` makes, as for the kill of a run-over): checked
       when the cast executes and, for a hit the client times (a swing that connects at its
       Hit, a missile in flight: `Spell.HitTiming`), again as it lands, where both stand then
       (`Zone.Instance`; not what a unit's own activate spell does to it, `Spell.Caster` `own_use?/3`). A player whose hit the terrain stops is sent CastResult

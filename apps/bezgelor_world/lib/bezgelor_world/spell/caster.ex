@@ -3895,6 +3895,7 @@ defmodule BezgelorWorld.Spell.Caster do
            cooldown_changes ++
            cast_success(unit, spell4, Map.put(cast, :last?, last?), hit, targets) ++
            ravel_signal_action(unit, spell4, targets) ++
+           area_signal_action(unit, spell4, world) ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ probe_flight(cast) ++ proxy_actions ++ shield_heals ++ next}
@@ -4849,6 +4850,27 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp ravel_signal_action(_unit, _spell4, _targets), do: []
+
+  # The same for a player's spell that has no telegraph and signals the units of its AoE target constraints (targetFlags
+  # 0x4): `{:area_signal, spell4_id, delay, signals}` for each delay its rows name, for the scripts of the spell
+  # (`ScriptHooks.area_signal/5`). The units are those of the moment of the cast; the rest of the cast knows nothing of them.
+  defp area_signal_action(%{type: :player} = unit, spell4, %{area_signals: listened?} = world) do
+    rows =
+      if listened?.(spell4.id) do
+        for %{effectType: @ravel_signal, targetFlags: flags} = row <- Store.get_spell4_effects(spell4.id),
+            Bitwise.band(flags, @target_telegraph) != 0,
+            do: {Map.get(row, :delayTime) || 0, Map.get(row, :dataBits01) || 0}
+      else
+        []
+      end
+
+    units = if rows == [], do: [], else: AoeTargets.signalled(spell4, unit, world, &can_damage?/2)
+
+    for {delay, signals} <- Enum.group_by(rows, &elem(&1, 0), &elem(&1, 1)), units != [],
+        do: {:area_signal, spell4.id, delay, for(signal <- signals, u <- units, do: {u.guid, signal})}
+  end
+
+  defp area_signal_action(_unit, _spell4, _world), do: []
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
   # not a generated spell in the same group or an execution that did not pay.
@@ -7942,7 +7964,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp primary_reach(spell4, unit, target, world) do
     with true <- player_creature_pair?(unit, target),
          why when why != :ok <-
-           BezgelorWorld.Sight.reaches(unit, target, spell4, Map.get(world, :world_id)),
+           BezgelorWorld.Sight.reaches(unit, target, spell4, Map.get(world, :world_id)) |> run_over_reach(spell4.id),
          false <- why == :no_line_of_sight and Missile.vehicle_speed(unit, spell4.id) != nil,
          true <- can_damage?(target, unit) or BezgelorData.Paths.counting_tool?(spell4.id) do
       Logger.debug(
@@ -10951,6 +10973,10 @@ defmodule BezgelorWorld.Spell.Caster do
   @pet_sparing_spells [47_271]
 
   defp spares_pet?(victim, spell4), do: Map.get(victim, :hurtable_pet?, false) and spell4.id in @pet_sparing_spells
+
+  # The kill of a run-over needs no line of sight: the vehicle goes there (`primary_reach/4`).
+  defp run_over_reach(:no_line_of_sight, @run_over_kill), do: :ok
+  defp run_over_reach(why, _spell4_id), do: why
 
   # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
   # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.

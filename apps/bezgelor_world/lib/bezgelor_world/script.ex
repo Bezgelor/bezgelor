@@ -148,6 +148,10 @@ defmodule BezgelorWorld.Script do
   quest's zone ability (`BezgelorWorld.Quest.ZoneAbilities`) whose cast found its unit,
   `target_guids` is that unit, and the script uses it (`{:use_unit, ...}`) when its
   sequence says; otherwise they are the units the cast hit.
+  `on_area_signal(caster_guid, spell4_id, signals, ctx)`: for a player's cast of a spell that has no telegraph, and whose
+  RavelSignal rows are for the units of its AoE target constraints, a cone or a circle at the caster (`Spell.AoeTargets.signalled/4`). `signals` are
+  `{unit_guid, signal}`, the units in the spell's order, those of the moment of the cast; they come after the row's
+  delay, and not at all when the caster has died, left or changed their ride since.
 
   Public event (NF IPublicEventScript): `on_public_event_status(status, ctx)`,
   `on_public_event_phase(phase, ctx)`, `on_objective_status(objective_id,
@@ -249,6 +253,14 @@ defmodule BezgelorWorld.Script do
   @callback on_cast(non_neg_integer(), non_neg_integer(), [non_neg_integer()], Context.t()) ::
               result()
 
+  @callback on_area_signal(
+              non_neg_integer(),
+              non_neg_integer(),
+              [{non_neg_integer(), non_neg_integer()}],
+              Context.t()
+            ) ::
+              result()
+
   @callback on_interaction_answer(
               non_neg_integer(),
               non_neg_integer(),
@@ -309,6 +321,7 @@ defmodule BezgelorWorld.Script do
                       on_quest_state_change: 5,
                       on_objective_update: 5,
                       on_cast: 4,
+                      on_area_signal: 4,
                       on_activate: 4,
                       on_interaction_failed: 4,
                       on_ravel_signal: 3,

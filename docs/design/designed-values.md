@@ -5128,7 +5128,8 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
     and a creature hostile to each other is hit only within the spell's Spell4
     range (no range: the view range) plus both hit radii plus 3 m for position
     lag, in view and in line of sight, at each execution. A player's cast
-    doesn't land on a creature beyond its range either. Telegraphs are not
+    doesn't land on a creature beyond its range either. The kill of a vehicle that
+    runs creatures over (Spell4 38731, `Zone.RunOver`) needs no line of sight. Telegraphs are not
     changed.
   - *Line of sight when a hit lands* (bez-iere; owner rule 2026-10-22: "in
     range and not shielded by geometry, you're hit; out of range or fully
@@ -36807,7 +36808,7 @@ Datacube creatures/519 (24340), creatures/4599 (46129) and creatures/12103 (4621
 
 | Value | Ours | Provenance | Basis |
 |---|---|---|---|
-| The ride | a bike of the player's own from where the parked one stood, until it is left or lost | `reference` | A, B, C; before, the parked unit seated the player for 5 s |
+| The ride | the parked bike itself, from where it stood, until it is left or lost; the next one is another unit | `reference` | A, B, C; before, the parked unit seated the player for 5 s |
 | Its bar | ActionBarShortcutSet 217: Turbocharge 30761 and the exit | `reference` | A, B, C show both buttons; no table links the set to the bike |
 | Its health | its own, 5037 at level 29 | `reference` | Datacube creatures/4599; in A the player's frame shows the bike's name, level 29 and a bar |
 | A zombie it touches | Spell4 38731, twice the target's maximum health, never deflected | `derived` | The spell carries the names of both quests and nothing in the tables casts it; 30217 to 46445 shown in C; each zombie touched in the recordings dies |
@@ -36817,9 +36818,15 @@ Datacube creatures/519 (24340), creatures/4599 (46129) and creatures/12103 (4621
 | What a zombie run over gives | the step and the challenge; no experience, no loot | `reference` | C's chat, 29:50 to 30:26: nothing for some seventeen zombies, then the challenge's bronze; A's chat, 0:07 to 0:27: nothing for seven |
 | One that another player hit first | pays as any kill of two players does | `guess` | no recording shows one |
 | A zombie running home | not touched, nothing charged | `guess` | nothing can hurt it here (`Creatures.refusal/1`); no recording was found that shows one |
-| Turbocharge | the client's own dash; the zone takes the bike's place from what the client reports | `derived` | Spell4 30761 has a ForcedMove of 30 m in 0.5 s; the pilot's client moves the bike |
+| Turbocharge | 30 m in 0.5 s, made by the client; what stood in a cone of 30 degrees and 30 m before the bike at the press, at most 30, is run over at once 300 ms later | `reference` for the shape and the delay, `derived` for the kill | Spell4 30761: a ForcedMove, and a RavelSignal row for its area targets, 300 ms late, whose units Spell4AoeTargetConstraints 302 names; retail's script did the rest. In B and C the numbers of ten dashes come 0.2 s after the red strip (VisualEffect 12677, 3 m by 30 m), all in one frame, over zombies still ahead and over those already passed; B 23:56.8 has three, one of them some 3.5 m beside the strip's middle. Walls and height do not matter, as for any cone (`Spell.AoeTargets.signalled/4`) |
+| The end of a dash | one step of up to 40 m of the bike counts as its way | `designed` | the server takes the start and the end of a dash only, 30 m apart (it skips the position keys the client sends between them), so a heart on the line would be missed; 10 m more for a late report. A farther step is no ride (`Zone.RunOver` `longest_step`) |
+| Boarding | the bike stands on the ground, solid, with the rider on it from the first frame | `reference` | A, B and C. The client fades the bike in (some 0.7 s) when it comes as a new unit, and drops it from the air with the birth sequence (create flag 0x01), so the rider gets the parked unit and no new one (`Zone.Creatures.hand_over/2`) |
+| Turbocharge's shell | its packets name the pilot, not the bike | `derived` | B and C show the whole shell (VisualEffect 12678) close round the bike in each dash. Seen in the client: its size goes by the unit named, and named with the bike it is so large that the camera is inside |
+| A dash that takes the bike's last health | the wear that would take it lands 0.5 s after the hits, and the bike runs over nothing more until then | `designed` | no recording shows one. The server learns the end of a dash only when it is over; without the wait the rider is put back at its start |
+| A zombie's strike on the bike | the pilot's shield takes its share, the bike the rest | `derived` for the shield, `guess` for the rest | "57 (244)" and "47 (200)" in C at 29:55 and 30:05, "42 (177)" and "21 (87)" in B at 23:38 and 23:39.6: in brackets the client shows what the target's shield took (FloatText.lua), 81 % each time, a share that some of the players' shield items have (GameFormula 1261: 25 to 100 % by the item's budget, 81.25 % at 0.75); the level table gives a creature 50 %. Whether the rest was the bike's or the pilot's is not to be seen. The shield waits for the last strike before it fills up again, as on foot, but not for the bike's own wear (`designed`) |
 | A bike without health | gone at once, no wreck | `reference` | A at 1:43 |
 | A Health Boost | fills the health | `reference` | A at 1:19, B at 25:06, 25:33 and 25:59, from about 60, 45, 25 and 15 % |
+| What shows it | a red heart bursts over the bike, hangs for about 1 s and shatters: VisualEffect 17469, sent at the touch | `reference` for the look, `derived` for the row | A 1:18.5, B 25:06, C 30:02.8, some 0.6 s after the touch. No table ties a row to the Health Boost; of six rows with a heart that were played on the bike in the client, only this one has the burst and the turning arrow |
 | Who sees a Health Boost | the rider of a Corpse Rider alone | `reference` | Its visibility prerequisite 18663 (type 83, the two bikes); in C at 32:33 a heart goes as the rider gets off |
 | A Health Boost's return | 30 s | `guess` | |
 | The ten Health Boosts | 7 at Genesis Installation, 3 at Inception's Hold | `reference` | Datacube creatures/12103, whole metres; there may have been more |
