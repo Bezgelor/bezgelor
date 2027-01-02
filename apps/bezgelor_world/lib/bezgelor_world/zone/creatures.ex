@@ -65,7 +65,8 @@ defmodule BezgelorWorld.Zone.Creatures do
           loaded: boolean()
         }
 
-  # `grid` is a spatial index for in_range/5: cell {cx, cz} => %{guid => true}.
+  # `grid` is a spatial index for in_range/5 and view_diff/7: cell {cx, cz} => %{guid => place}, `place` being the
+  # position of a creature that stands where it is stored, else true (`grid_place/1`).
   # `grid_cells` is guid => the cells it is filed in, or :mobile for a creature
   # whose position can't be bounded from its stored state (a patrol spline),
   # which every query checks (`grid_mobile`). nil (a struct not made by new/1):
@@ -1214,7 +1215,14 @@ defmodule BezgelorWorld.Zone.Creatures do
           {[{non_neg_integer(), creature_state()}], [non_neg_integer()]}
   def view_diff_walk(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
     step = view_step(position, view_range, forget_range, known, hidden, now)
-    acc = :maps.fold(fn _guid, creature_state, acc -> step.(creature_state, acc) end, {%{}, %{}}, cs.creatures)
+
+    acc =
+      :maps.fold(
+        fn _guid, creature_state, acc -> step.(creature_state, acc) end,
+        {[], [], []},
+        cs.creatures
+      )
+
     view_result(acc, known)
   end
 
@@ -1222,38 +1230,98 @@ defmodule BezgelorWorld.Zone.Creatures do
   `view_diff/7` from the spatial index: only the creatures filed in the cells the forget range touches are tested,
   with the same test as the walk, and the answer is the walk's, newcomers in the same order. A range so wide that
   the walk is cheaper, or a struct without an index, walks.
+
+  Nearly every creature stands where it is stored, and for those the cell holds the position (`grid_place/1`): the
+  creature itself is looked up only when it is a newcomer.
   """
   @spec view_diff_index(t(), {float(), float(), float()}, float(), float(), MapSet.t(), MapSet.t(), integer()) ::
           {[{non_neg_integer(), creature_state()}], [non_neg_integer()]}
   def view_diff_index(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
-    case grid_candidates(cs, position, forget_range) do
+    case grid_near(cs, position, forget_range) do
       :all ->
         view_diff_walk(cs, position, view_range, forget_range, known, hidden, now)
 
-      guids ->
-        step = view_step(position, view_range, forget_range, known, hidden, now)
-
-        acc =
-          Enum.reduce(guids, {%{}, %{}}, fn guid, acc ->
-            case Map.get(cs.creatures, guid) do
-              nil -> acc
-              creature_state -> step.(creature_state, acc)
-            end
+      cells ->
+        # (one under way may be filed in several cells: it is looked at once, after the others)
+        {acc, others} =
+          Enum.reduce(cells, {{[], [], []}, cs.grid_mobile}, fn cell, acc ->
+            :maps.fold(
+              &view_member(&1, &2, &3, cs, position, view_range, forget_range, known, hidden),
+              acc,
+              cell
+            )
           end)
 
-        view_result(acc, known)
+        step = view_step(position, view_range, forget_range, known, hidden, now)
+
+        others
+        |> Map.keys()
+        |> Enum.reduce(acc, fn guid, acc ->
+          case Map.get(cs.creatures, guid) do
+            nil -> acc
+            creature_state -> step.(creature_state, acc)
+          end
+        end)
+        |> view_result(known)
     end
   end
 
-  # One creature's part of the view, as a function of the accumulator `{near, kept}`. `near`: every creature within
-  # the view range (its newcomer's state, or nil), so the newcomers come out in the order a map of all of them gives
-  # (the same set of keys gives the same order, whichever order they were put in: the walk and the index agree).
-  # `kept`: the known guids still within the forget range. Creatures out of the forget range, and despawned ones,
-  # change nothing. Nor does a unit seen from afar: `with_far_view/6` looks at each of them.
+  # One creature of a grid cell: `view_step/6` for one that stands at `place`, the rest are kept for it.
+  defp view_member(
+         guid,
+         {_x, _y, _z} = place,
+         {{new, near, kept} = acc, others},
+         cs,
+         position,
+         view_range,
+         forget_range,
+         known,
+         hidden
+       ) do
+    distance = AI.distance(place, position)
+
+    if distance > forget_range do
+      {acc, others}
+    else
+      near = if distance <= view_range, do: [guid | near], else: near
+
+      cond do
+        MapSet.member?(known, guid) ->
+          {{new, near, [guid | kept]}, others}
+
+        distance > view_range or MapSet.member?(hidden, guid) ->
+          {{new, near, kept}, others}
+
+        true ->
+          case cs.creatures do
+            %{^guid => creature_state} -> {{[{guid, creature_state} | new], near, kept}, others}
+            _ -> {acc, others}
+          end
+      end
+    end
+  end
+
+  defp view_member(
+         guid,
+         _moving,
+         {acc, others},
+         _cs,
+         _position,
+         _view_range,
+         _forget_range,
+         _known,
+         _hidden
+       ),
+       do: {acc, Map.put(others, guid, true)}
+
+  # One creature's part of the view, as a function of the accumulator `{new, near, kept}`. `new`: the newcomers,
+  # `{guid, state}`. `near`: the guids within the view range, `kept`: the known ones still within the forget range, each
+  # once. Creatures out of the forget range, and despawned ones, change nothing. Nor does a unit seen from afar:
+  # `with_far_view/6` looks at each of them.
   defp view_step({qx, qy, qz} = position, view_range, forget_range, known, hidden, now) do
     reach = forget_range * (1 + 1.0e-9) + 1.0e-9
 
-    step = fn creature_state, {near, kept} = acc ->
+    step = fn creature_state, {new, near, kept} = acc ->
       current = position_now(creature_state, now)
       {x, y, z} = from = BezgelorWorld.Zone.Platforms.seen_from(creature_state, current)
 
@@ -1261,17 +1329,14 @@ defmodule BezgelorWorld.Zone.Creatures do
            not Map.get(creature_state, :despawned, false) and
            AI.distance(from, position) <= forget_range do
         guid = creature_state.entity.guid
-        known? = MapSet.member?(known, guid)
-        kept = if known?, do: Map.put(kept, guid, true), else: kept
 
-        if AI.distance(from, position) <= view_range do
-          new =
-            unless known? or MapSet.member?(hidden, guid),
-              do: put_in(creature_state.entity.position, current)
+        near? = AI.distance(from, position) <= view_range
+        near = if near?, do: [guid | near], else: near
 
-          {Map.put(near, guid, new), kept}
-        else
-          {near, kept}
+        cond do
+          MapSet.member?(known, guid) -> {new, near, [guid | kept]}
+          not near? or MapSet.member?(hidden, guid) -> {new, near, kept}
+          true -> {[{guid, put_in(creature_state.entity.position, current)} | new], near, kept}
         end
       else
         acc
@@ -1284,12 +1349,29 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  defp view_result({near, kept}, known) do
-    entering = for {_guid, creature_state} = new <- near, creature_state != nil, do: new
+  defp view_result({[], _near, kept}, known), do: {[], view_leaving(known, kept)}
+
+  # The newcomers come out in the order a map of every creature within the view range gives (the same set of keys gives
+  # the same order, whichever order they were put in: the walk and the index agree).
+  defp view_result({new, near, kept}, known) do
+    in_order = near |> Map.from_keys(nil) |> Map.merge(Map.new(new))
+
+    entering =
+      for {_guid, creature_state} = newcomer <- in_order, creature_state != nil, do: newcomer
+
     # (what is aboard a platform after it: `Zone.Platforms.seen_from/2`)
     {aboard, entering} = Enum.split_with(entering, fn {_guid, creature_state} -> Map.has_key?(creature_state, :aboard) end)
-    entering = entering ++ aboard
-    {entering, Enum.reject(known, &Map.has_key?(kept, &1))}
+    {entering ++ aboard, view_leaving(known, kept)}
+  end
+
+  # (nearly always all are still there)
+  defp view_leaving(known, kept) do
+    if length(kept) == MapSet.size(known) do
+      []
+    else
+      kept = MapSet.new(kept)
+      Enum.reject(known, &MapSet.member?(kept, &1))
+    end
   end
 
   # The creature index check compares lists of creatures by guid and position: a view's newcomers are creatures, its
@@ -4743,19 +4825,37 @@ defmodule BezgelorWorld.Zone.Creatures do
       cs
     else
       cells = grid_cells_of(creature_state)
+      place = grid_place(creature_state)
 
       case Map.get(cs.grid_cells, guid) do
-        ^cells -> cs
-        previous -> cs |> grid_unfile(guid, previous) |> grid_file(guid, cells)
+        # (a step within its cell)
+        ^cells -> grid_file(cs, guid, cells, place)
+        previous -> cs |> grid_unfile(guid, previous) |> grid_file(guid, cells, place)
       end
     end
   end
 
-  # Everything grid_cells_of/1 reads is unchanged.
+  # What a cell holds of a creature: its position when it stands where it is stored and a view needs nothing else of it
+  # (`view_step/6`), else true: one under way, aboard a platform, despawned or seen from afar.
+  defp grid_place(%{spawn_def: %{far_view: far}}) when far != false, do: true
+
+  defp grid_place(
+         %{ai: %AI{movement_start_time: start}, entity: %{position: {x, y, z} = position}} =
+           creature_state
+       )
+       when not is_integer(start) and is_number(x) and is_number(y) and is_number(z) and
+              not is_map_key(creature_state, :move) and not is_map_key(creature_state, :aboard) do
+    if Map.get(creature_state, :despawned, false), do: true, else: position
+  end
+
+  defp grid_place(_creature_state), do: true
+
+  # Everything grid_cells_of/1 reads is unchanged, and what grid_place/1 gives.
   defp grid_same_place?(old, new) do
     old.entity.position === new.entity.position and
       Map.get(old, :move) === Map.get(new, :move) and
-      grid_same_ai?(Map.get(old, :ai), Map.get(new, :ai))
+      grid_same_ai?(Map.get(old, :ai), Map.get(new, :ai)) and
+      grid_place(old) === grid_place(new)
   end
 
   defp grid_same_ai?(%AI{} = a, %AI{} = b),
@@ -4790,17 +4890,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     %{cs | grid: grid, grid_cells: Map.delete(cs.grid_cells, guid)}
   end
 
-  defp grid_file(cs, guid, :mobile),
+  defp grid_file(cs, guid, :mobile, _place),
     do: %{
       cs
       | grid_mobile: Map.put(cs.grid_mobile, guid, true),
         grid_cells: Map.put(cs.grid_cells, guid, :mobile)
     }
 
-  defp grid_file(cs, guid, cells) do
+  defp grid_file(cs, guid, cells, place) do
     grid =
       Enum.reduce(cells, cs.grid, fn cell, grid ->
-        Map.update(grid, cell, %{guid => true}, &Map.put(&1, guid, true))
+        Map.update(grid, cell, %{guid => place}, &Map.put(&1, guid, place))
       end)
 
     %{cs | grid: grid, grid_cells: Map.put(cs.grid_cells, guid, cells)}
@@ -4869,30 +4969,33 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   # The guids worth testing for a query, or :all (no index, or a range so wide
   # that a full scan is cheaper).
-  defp grid_candidates(%{grid: nil}, _position, _range), do: :all
+  defp grid_candidates(cs, position, range) do
+    case grid_near(cs, position, range) do
+      :all -> :all
+      cells -> cells |> Enum.reduce(cs.grid_mobile, &Map.merge(&2, &1)) |> Map.keys()
+    end
+  end
 
-  defp grid_candidates(cs, {x, _y, z}, range)
+  # What is filed in each cell a query touches (`grid`, without the mobile ones), or :all as above.
+  defp grid_near(%{grid: nil}, _position, _range), do: :all
+
+  defp grid_near(cs, {x, _y, z}, range)
        when is_number(x) and is_number(z) and is_number(range) do
     {cx0, cx1} = {grid_cell(x - range), grid_cell(x + range)}
     {cz0, cz1} = {grid_cell(z - range), grid_cell(z + range)}
 
-    if (cx1 - cx0 + 1) * (cz1 - cz0 + 1) > @grid_max_cells do
-      :all
-    else
-      found =
-        for cx <- cx0..cx1//1, cz <- cz0..cz1//1, reduce: cs.grid_mobile do
-          acc ->
-            case Map.get(cs.grid, {cx, cz}) do
-              nil -> acc
-              members -> Map.merge(acc, members)
-            end
-        end
-
-      Map.keys(found)
-    end
+    if (cx1 - cx0 + 1) * (cz1 - cz0 + 1) > @grid_max_cells,
+      do: :all,
+      else:
+        for(
+          cx <- cx0..cx1//1,
+          cz <- cz0..cz1//1,
+          members = Map.get(cs.grid, {cx, cz}),
+          do: members
+        )
   end
 
-  defp grid_candidates(_cs, _position, _range), do: :all
+  defp grid_near(_cs, _position, _range), do: :all
 
   # A moving creature's entity.position is where its current leg ends (the client
   # animates the leg from one command); spells and other readers want where it
