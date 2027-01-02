@@ -1,0 +1,302 @@
+{
+  "schema": "bezgelor.class_kits.v1",
+  "level": 50,
+  "classes": [
+    {
+      "class": 1,
+      "name": "Warrior",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 151,
+      "coverage_percent": 100.0,
+      "does_nothing": [],
+      "left_out": [],
+      "not_granted": [
+        {
+          "id": 87964,
+          "name": "Warrior - Atomic Slash - Base - Tier 1"
+        },
+        {
+          "id": 88012,
+          "name": "Warrior - Rive - Base - Tier 1"
+        }
+      ]
+    },
+    {
+      "class": 2,
+      "name": "Engineer",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 149,
+      "coverage_percent": 98.7,
+      "does_nothing": [],
+      "left_out": [
+        {
+          "kind": "ability",
+          "id": 88033,
+          "name": "Engineer - Portable Black Hole - Base - Tier 1",
+          "rows": [
+            [
+              142,
+              230482
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 88142,
+          "name": "Engineer - Portable Black Hole - Base - Tier 9",
+          "rows": [
+            [
+              142,
+              230750
+            ]
+          ]
+        }
+      ],
+      "not_granted": [
+        {
+          "id": 87977,
+          "name": "Engineer - Electro-Drill - Base - Tier 1"
+        },
+        {
+          "id": 88033,
+          "name": "Engineer - Portable Black Hole - Base - Tier 1"
+        }
+      ]
+    },
+    {
+      "class": 3,
+      "name": "Esper",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 145,
+      "coverage_percent": 96.0,
+      "does_nothing": [],
+      "left_out": [
+        {
+          "kind": "ability",
+          "id": 33181,
+          "name": "Esper - Reverie - Base - Tier 1",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 52245,
+          "name": "Esper - Reverie - Base - Tier 9",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 33257,
+          "name": "Esper - Mental Boon - Base - Tier 1",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 55929,
+          "name": "Esper - Mental Boon - Base - Tier 9",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 33345,
+          "name": "Esper - Mending Banner - Tier 1",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 54425,
+          "name": "Esper - Mending Banner - Tier 9",
+          "rows": [
+            [
+              55,
+              228666
+            ]
+          ]
+        }
+      ],
+      "not_granted": [
+        {
+          "id": 87947,
+          "name": "Esper - Locus of Power - Base - Tier 1"
+        },
+        {
+          "id": 88558,
+          "name": "Esper - Epiphany- Base - Tier 1"
+        }
+      ]
+    },
+    {
+      "class": 4,
+      "name": "Medic",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 147,
+      "coverage_percent": 97.4,
+      "does_nothing": [],
+      "left_out": [
+        {
+          "kind": "ability",
+          "id": 78081,
+          "name": "Medic - Barrier - Base - Tier 1",
+          "rows": [
+            [
+              148,
+              228254
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 78105,
+          "name": "Medic - Barrier - Base - Tier 9",
+          "rows": [
+            [
+              148,
+              228261
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 88568,
+          "name": "Medic - Fusion Probe - Base - Tier 1",
+          "rows": [
+            [
+              55,
+              231994
+            ]
+          ]
+        },
+        {
+          "kind": "ability",
+          "id": 88578,
+          "name": "Medic - Fusion Probe - Base - Tier 9",
+          "rows": [
+            [
+              55,
+              231994
+            ]
+          ]
+        }
+      ],
+      "not_granted": [
+        {
+          "id": 88169,
+          "name": "Medic - Nerve Induction - Base - Tier 1"
+        },
+        {
+          "id": 88568,
+          "name": "Medic - Fusion Probe - Base - Tier 1"
+        }
+      ]
+    },
+    {
+      "class": 5,
+      "name": "Stalker",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 151,
+      "coverage_percent": 100.0,
+      "does_nothing": [],
+      "left_out": [],
+      "not_granted": [
+        {
+          "id": 88168,
+          "name": "Stalker - Maelstrom - Base - Tier 1"
+        },
+        {
+          "id": 88219,
+          "name": "Stalker - Nano Spike - Base - Tier 1"
+        }
+      ]
+    },
+    {
+      "class": 7,
+      "name": "Spellslinger",
+      "abilities": 32,
+      "ability_casts": 64,
+      "amps": 87,
+      "acting": 151,
+      "complete": 150,
+      "coverage_percent": 99.3,
+      "does_nothing": [],
+      "left_out": [
+        {
+          "kind": "amp",
+          "id": 279,
+          "name": "Spellslinger - A/U - Tier 2 - Shock & Awe - Tier 1",
+          "rows": [
+            [
+              24,
+              149361
+            ]
+          ]
+        }
+      ],
+      "not_granted": [
+        {
+          "id": 88040,
+          "name": "Spellslinger - Magnum - Base - Tier 1"
+        },
+        {
+          "id": 88020,
+          "name": "Spellslinger - Sigil of Recovery - Base - Tier 1"
+        }
+      ]
+    }
+  ],
+  "shared_amps": {
+    "amps": 374,
+    "without_spell": 126,
+    "does_nothing": [
+      121,
+      211,
+      212,
+      213,
+      513,
+      514,
+      535,
+      612,
+      913,
+      914,
+      915
+    ]
+  }
+}
