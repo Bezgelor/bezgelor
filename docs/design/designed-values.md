@@ -17790,7 +17790,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   16770, and the one outside to 16772, the passage's marker nearest the vent inside (5.5 m). Two markers of zone 1153 stand
   at the vent outside: 16771 lies on it, 16770 on the ground 5 m from it, with a facing, as the landings of other doors
   have. The vent outside has no activate spell and no prompt, and its `prerequisiteIdAnimState` (7944: path mission 884)
-  offers the press to an Explorer on that mission only, so it is pressed and not walked into. Basis: the client's pair
+  offers the press only to an Explorer who has completed that mission, so it is pressed and not walked into. Basis: the client's pair
   and markers; which of the two markers is the landing is our reading. Status: derived. Where:
   `tools/objective_teleports/generate.py`, `objective_teleports.json`, `Zone.Instance.plain_exit_unit/4`,
   `Zone.WalkInDoorsTest`. Not checked in a client.

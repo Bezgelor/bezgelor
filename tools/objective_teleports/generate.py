@@ -197,7 +197,7 @@ def explorer_doors(creatures, units, moves, wl, wz, hand, prerequisites):
                 and not c.get('prerequisiteIdAnimState') and not c.get('instancePortalId'))
 
     def mission_press(cid):
-        """A unit with no activate spell and no prompt that the client offers a press on while the player holds a path
+        """A unit with no activate spell and no prompt that the client offers a press on once the player has completed a path
         mission (its prerequisiteIdAnimState asks for one): the air vent 23182, mission 884."""
         c = creatures.get(cid) or {}
         p = prerequisites.get(c.get('prerequisiteIdAnimState') or 0) or {}

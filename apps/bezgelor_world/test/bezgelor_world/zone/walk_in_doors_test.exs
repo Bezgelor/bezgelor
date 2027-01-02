@@ -217,8 +217,8 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     assert distance(to.position, marker(16_770)) < 0.5
   end
 
-  # The client offers a press on the vent outside to an Explorer on mission 884 (its prerequisiteIdAnimState 7944), so
-  # nobody is taken in by walking past it.
+  # The client offers a press on the vent outside to an Explorer who has completed mission 884 (its
+  # prerequisiteIdAnimState 7944), so nobody is taken in by walking past it.
   test "the air vent outside is pressed, not walked into", %{id: id} do
     {x, y, z} = at = {2134.0, -978.3, -277.7}
     {zone, guid} = start(id, {x, y, z - 12.0}, 51)
