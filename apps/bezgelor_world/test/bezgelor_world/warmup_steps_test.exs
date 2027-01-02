@@ -57,6 +57,7 @@ defmodule BezgelorWorld.WarmupStepsTest do
     assert {:combat_training_room, &BezgelorWorld.Scripts.CombatTrainingRoom.warm/0} in Warmup.steps()
     assert {:instances, &BezgelorData.Instances.warm/0} in Warmup.steps()
     assert {:teleport_shortcuts, &BezgelorWorld.TeleportShortcuts.warm/0} in Warmup.steps()
+    assert {:next_quests, &BezgelorWorld.NextQuests.warm/0} in Warmup.steps()
   end
 
   test "the first boss of a veteran dungeon finds the dungeons' item lists built at start-up" do

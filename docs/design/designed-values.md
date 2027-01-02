@@ -28145,6 +28145,13 @@ recalls to the bind point). Everything here is our design, for players and for t
   `Marketplace.Rules.equippable_by?/5`. A unit's activation prerequisites
   (`prerequisiteIdActivateSpell00..03`) are explained although the server does not enforce them
   (the client does). Where: `BezgelorWorld.Why.*`. Status: designed from the registry.
+- **`/c next` suggests quests of levels 4 below to 2 above the player's**, 5 of the player's region (those that can
+  be done once before the repeatable ones, then the nearest), then 3 other regions, the one with the most quests
+  first. Why: most quests ask for a level 3 below their own, so the range holds what a player has just been given
+  access to and what they left behind a few levels ago; older quests still exist and give little. What counts as
+  open is the accept's own verdict (`QuestLog.accept/3`), not a value. Where: `BezgelorWorld.NextQuests`
+  (`@below`, `@above`, `@near_shown`, `@regions_shown`). Basis: ours, the original game had no such command.
+  Status: designed, to tune.
 - **`!progress` shows at most 3 guesses of a creature**, then "and N more", and one line for the
   place. The fidelity levels and their one-line meanings are those of
   `docs/community/fidelity-map.md`; the guesses are the `guess` labelled records under the

@@ -29,6 +29,7 @@ If the chat box is already open, type the whole line, `/c stuck`, and press Ente
 | `/c where` | Show your exact position, the world, zone and instance, to paste into a report |
 | `/c leave` | Leave the dungeon, adventure or expedition you are in ([how](getting-unstuck.md#leaving-a-dungeon-or-expedition)) |
 | `/c why` | What the game can see in your way; `/c why quest` explains your quest step by step ([how](asking-why.md)) |
+| `/c next` | Where the next quests for your level are: what you can hand in, the nearest quests open to you, and other regions that have some |
 | `/c known` | Problems we already know about in your quests ([how](asking-why.md#problems-we-already-know-about)) |
 | `/c progress` | How far along the place you are in is ([how](how-complete-is-it.md)) |
 | `/c remember` | Tell us what you remember of the original game ([how](remembering-the-original.md)) |

@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Handler.ClientCheatHandler do
 
   require Logger
 
-  @empty_reply "Commands for everyone: /c bug, /c idea, /c stuck, /c where, /c leave, /c why, /c known, /c progress, /c remember. " <>
+  @empty_reply "Commands for everyone: /c bug, /c idea, /c stuck, /c where, /c leave, /c why, /c next, /c known, /c progress, /c remember. " <>
                  "Each answers help, for example /c stuck help."
 
   @impl true
