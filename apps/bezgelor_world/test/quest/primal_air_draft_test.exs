@@ -62,6 +62,45 @@ defmodule BezgelorWorld.Quest.PrimalAirDraftTest do
       hand_in(zone, id, guid)
     end
 
+    # GitHub #4415: they hung near the ground, counted for who walked under them, and stayed in view.
+    test "an anomaly hangs out of a plain jump's reach, counts for the boosted one and goes", %{id: id, zone: zone} do
+      save(id, [1, 0, 1, 0])
+      anomalies = creatures_of(zone, @anomaly, @converter)
+      # Two that stand well apart from the others.
+      [first, second | _] =
+        for a <- anomalies, Enum.all?(anomalies -- [a], &(across(a, &1) > 15.0)), do: a
+
+      {x, y, z} = first.entity.position
+      guid = enter(zone, connection(), id: id, position: {x - 8.0, y - 10.0, z}, character: [level: 18])
+
+      # Under it on foot, and with a jump of 3 m.
+      for height <- [0.0, 3.0] do
+        Instance.player_moved(zone, guid, {x - 8.0, y - 10.0, z}, nil)
+        Instance.player_moved(zone, guid, {x, y - 10.0 + height, z}, nil)
+        Instance.player_moved(zone, guid, {x + 8.0, y - 10.0, z}, nil)
+      end
+
+      _ = Instance.info(zone)
+      assert Enum.at(objectives(id), 1) == 0, "walking under the anomaly counted"
+
+      through = fn {x, y, z} ->
+        Instance.player_moved(zone, guid, {x - 6.0, y - 2.0, z}, nil)
+        Instance.player_moved(zone, guid, {x + 6.0, y - 2.0, z}, nil)
+        _ = Instance.info(zone)
+      end
+
+      through.({x, y, z})
+      assert eventually(fn -> Enum.at(objectives(id), 1) == 1 end, 5_000)
+
+      # It has gone for this player: a second jump gives nothing, another anomaly does.
+      unit = first.entity.guid
+      assert_receive {:connection_message, {:hide_creature, ^unit}}, 5_000
+      through.({x, y, z})
+      assert Enum.at(objectives(id), 1) == 1
+      through.(second.entity.position)
+      assert eventually(fn -> Enum.at(objectives(id), 1) == 2 end, 5_000)
+    end
+
     test "a quest saved with both steps open can be handed in", %{id: id, zone: zone} do
       save(id, [1, 10, 0, 0])
       guid = enter(zone, connection(), id: id, position: @belle_at, character: [level: 18])
@@ -104,6 +143,9 @@ defmodule BezgelorWorld.Quest.PrimalAirDraftTest do
     Instance.quest_complete(zone, guid, @quest, 0, false)
     assert eventually(fn -> state(id) == 3 end, 5_000), "not handed in: #{inspect(quest(id))}"
   end
+
+  defp across(%{entity: %{position: {x1, _, z1}}}, %{entity: %{position: {x2, _, z2}}}),
+    do: :math.sqrt((x1 - x2) ** 2 + (z1 - z2) ** 2)
 
   defp saved(objectives),
     do: %{id: @quest, state: 1, flags: 2, objectives: objectives, reset: nil}

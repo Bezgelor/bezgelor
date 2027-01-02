@@ -2617,6 +2617,15 @@
      ],
      "issue": "#3428",
      "reason": "For 16322 (Components for Life 8994) and 16512 (Perfect Blemishes 9002) the use of a hole 52619, a member of the TargetGroup 7981, does not count: the samples of the Grimwort it brings up do. Seen in a retail recording's tracker (docs/design/designed-values.md, Terrain Tremors)."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@high_units",
+     "ids": [
+      18481
+     ],
+     "issue": "#4415",
+     "reason": "Designed, not retail evidence (docs/design/designed-values.md, Quests): the Primal Air Anomalies of If It Ain't Broke, Break It 4908 hang 10 m over the ground and count only for a player up there. The client's tables hold no height for them."
     }
    ],
    "next_experiment": "",

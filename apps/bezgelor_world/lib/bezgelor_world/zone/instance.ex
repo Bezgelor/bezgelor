@@ -15266,6 +15266,7 @@ defmodule BezgelorWorld.Zone.Instance do
         ObjectiveRules.touch_collectable?(creature_id) or
         ObjectiveRules.gathered_unit?(creature_id) or
         ObjectiveRules.jump_crystal?(creature_id) or
+        ObjectiveRules.high_unit?(creature_id) or
           ObjectiveRules.stand_in_pickup?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)
 
@@ -16432,6 +16433,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp inert_unit_trigger(@algoroc_loftite_crystal),
     do: {:sphere, SpeedPads.radius(@algoroc_loftite_crystal)}
 
+  # How far above and below a unit that hangs high (`ObjectiveRules.high_unit?/1`) a player touches it (ours).
+  @high_unit_height 4.5
+
   defp inert_unit_trigger(creature_id) do
     cond do
       trigger = PassThrough.touch_trigger(creature_id) ->
@@ -16449,6 +16453,10 @@ defmodule BezgelorWorld.Zone.Instance do
       # An Eldan Energy Shard: two of them hang 2.7 m apart, and a jump over one takes that one.
       ObjectiveRules.bursting_unit?(creature_id) ->
         {PassThrough.hit_radius(creature_id), PassThrough.height()}
+
+      # A Primal Air Anomaly, 10 m over the ground: a plain jump stays under its column.
+      ObjectiveRules.high_unit?(creature_id) ->
+        {PassThrough.radius(creature_id), @high_unit_height}
 
       ObjectiveRules.pass_through_unit?(creature_id) or
         PrimalLifeEnergy.anomaly?(creature_id) or

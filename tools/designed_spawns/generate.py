@@ -1777,6 +1777,10 @@ STATIONS |= {converter: (51, 18477, {940: 4908},
                          'name comes up as the player moves into one (https://www.youtube.com/watch?v=PUws8iJ3Smk&t=323)')
              for converter in (23739, 23741, 23742)}
 SEEN_REACH = 300.0               # a place of jabbithole_quest_places.json counts this near a marker of its quest
+# The Primal Air Anomalies of 4908 hang this far over the surface (GitHub #4415): the boosted jump of the quest's Eldan Power
+# Converters leads up to them, and a plain jump does not. In the recording above they hang high over the ruins; the
+# archive's places have no height, and the 10 m are our guess.
+HANGS = {18481: 10.0}
 OFF_GROUND = 0.3                 # a unit of it this far over the terrain is sent at its own height
 SEEN_BESIDE = 1.2                # units of two quests seen in one square metre stand this far apart
 SEEN_APART = 2.0                 # and this far from every unit of its name: nearer, it is that unit's own place
@@ -3370,6 +3374,10 @@ def main():
             label = ("Jabbithole's database (Datacube creature%s %s): one of %d places where its users saw this unit; the height "
                      "is the client's surface there" % ('s' if len(u['datacube_creatures']) > 1 else '',
                                                         ' and '.join(map(str, u['datacube_creatures'])), u['sightings']))
+            lift = HANGS.get(cid, 0.0)
+            if lift:
+                label = label.replace("the height is the client's surface there", "it hangs %d m over the client's surface there, for "
+                                      "the quest's boosted jump (the height is a guess)" % lift)
             for p in chosen:
                 zone = min(mk, key=lambda m: away(p, [m])).get('worldZoneId', 0)
                 ground = ground_height(world, p[0], p[2])
@@ -3380,10 +3388,10 @@ def main():
                     there = ground_height(world, p[0] + dx, p[2] + dz)
                     rise = there - ground if (dx or dz) and None not in (there, ground) else 0.0
                     if abs(rise) <= OFF_GROUND and place(
-                            world, cid, (p[0] + dx, p[1] + rise, p[2] + dz), zone, qid, role,
+                            world, cid, (p[0] + dx, p[1] + rise + lift, p[2] + dz), zone, qid, role,
                             label + ('; beside the unit of another quest seen there' if dx or dz else ''),
                             RESPAWN_MS, repeat=True, provenance='reference'):
-                        if role == 'activate' and own_height(p, world):
+                        if role == 'activate' and (lift or own_height(p, world)):
                             out[-1]['keep_height'] = True
                         held_here.add(tuple(p))
                         break
