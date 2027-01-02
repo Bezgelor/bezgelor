@@ -20854,6 +20854,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Arboretum lift's. Where: `designed_lifts.json`. Provenance guess (the unit and when it moves), reference (the splines).
   Status: designed; not yet tried in a client.
 
+- **Lifts: the Return Platform of Spineridge Nest** (2027-01-01, GitHub #3894). The pit in the middle of Spineridge Nest
+  (Southern Grimvault, world 1061) is 39 m deep, and a player who fell in, or went down for the datacube, had no way out. The
+  capture has a Platform unit there, "Return Platform" (Creature2 49754), and the client's Spline2 20323 starts 0.08 m from it,
+  with its facing, and rises 42.9 m in 8.6 s to 10 m over the walkway round the pit. It was not spawned, since its capture has
+  no spline. It is a lift now, with the Arboretum lift's rules above. Where: `designed_lifts.json`. Provenance guess (when it
+  moves), reference (the unit, its place and its spline). Status: designed; not yet tried in a client.
+
 - **Lifts: the Elder Vault's platform, "Hacking the Grid" (2026-12-13, player report 2515).** The Explorer vista
   "SURVEILLANCE: Hacking the Grid" (1340, Levian Bay, world 1387) needs the upper floor of The Elder Vault (the vista,
   WorldLocation2 20055, at y -1309.2), about 21 m above its Platform Control Panel (Creature2 48259, captured at

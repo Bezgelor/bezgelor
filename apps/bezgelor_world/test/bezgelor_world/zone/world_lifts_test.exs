@@ -180,6 +180,35 @@ defmodule BezgelorWorld.Zone.WorldLiftsTest do
     end
   end
 
+  # GitHub #3894: a player in the pit of Spineridge Nest had no way out. The capture has the Return Platform (49754) on the
+  # pit's floor, 33 m under the walkway round it.
+  describe "the Return Platform of Spineridge Nest (Southern Grimvault, 1061)" do
+    @return_platform 49_754
+    @walkway_y -898.0
+
+    defp return_platform do
+      {:ok, defs, _designed} = Creatures.world_spawn_defs(1061)
+      for d <- defs, d.creature_id == @return_platform, do: d
+    end
+
+    test "it stands where the capture has it, once, as a lift" do
+      assert [%{entity_type: 11, keep_height: true, lift: record, position: position}] = return_platform()
+      assert dist(vec(position), {1884.821, -931.57, -2113.645}) < 0.2
+      {:ok, lift} = Lifts.build(0x4000_0001, record)
+      assert dist(lift.bottom, vec(position)) < 0.01
+    end
+
+    test "a player who stands on it is carried up past the walkway" do
+      assert [%{lift: record}] = return_platform()
+      {:ok, lift} = Lifts.build(0x4000_0001, record)
+      assert elem(lift.top, 1) > @walkway_y
+
+      on_it = %{1 => lift.bottom}
+      {lift, nil} = Lifts.step(lift, 0, on_it)
+      assert {_lift, {:go, :top}} = Lifts.step(lift, lift.board_ms, on_it)
+    end
+  end
+
   test "a player at the foot of the Algoroc cliff calls the car resting at the top, which comes down" do
     {:ok, lift} = Lifts.build(0x4000_0001, record(4642))
     {_, rest_y, _} = lift.bottom

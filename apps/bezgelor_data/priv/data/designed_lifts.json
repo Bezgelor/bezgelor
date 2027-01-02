@@ -106,6 +106,23 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 49754,
+   "name": "Southern Grimvault, Spineridge Nest: the Return Platform out of the pit",
+   "entity_type": 11,
+   "area_id": 2128,
+   "display_info": 25111,
+   "position": [1884.88, -931.57, -2113.5901],
+   "rotation": [0.473052, 0.0, 0.0],
+   "spline": 20323,
+   "dwell_ms": 4000,
+   "board_ms": 1500,
+   "return_ms": 15000,
+   "reach": 2.5,
+   "provenance": "guess",
+   "basis": "Creature2 49754 ('Return Platform - M3124 - Grimvault T1 - MBC') is a Platform unit; the capture (NexusForever world data) has one at the bottom of the pit in Spineridge Nest, parked at 1884.82 -931.57 -2113.65, with no spline. The client's Spline2 20323 (world 1061) starts 0.08 m from it with the same facing and rises straight up 42.9 m to 1884.88 -888.68 -2113.59 in 8.6 s, 10 m over the walkway round the pit (y -898 to -899). What is not in any data: what makes it move and how long it waits; chosen as for the Arboretum lift: it rests at the bottom, a player standing on it for 1.5 s is carried up, it waits 4 s after arriving and goes back to the bottom after 15 s with nobody aboard. GitHub #3894."
+  },
+  {
+   "world_id": 1061,
    "creature_id": 43196,
    "name": "Southern Grimvault, the eastern Corrupted Installation: the platform to the generator at 2685 -1356",
    "entity_type": 11,
