@@ -767,6 +767,12 @@ CORRECTED_PLACES = {
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
                         "stands 4 m before WorldLocation2 14910, on the bunker's bare floor on the side the entrance lands "
                         "players; the location itself is inside the edge of the chopper's landing pad (GitHub #1216)"),
+    # "Sylvan Test of Courage" (7024; GitHub #4348): the kill's marker (WorldLocation2 26516) is Consort Yaenna's place, 47 m
+    # from the Stone of Courage whose use brings Bohumir (33560). The archive's 132 sightings of him (Datacube creatures 2925 and
+    # 29202) lie round the stone and on the way from it to Yaenna, most of them within 8 m of the stone.
+    (51, 33560, 7024): ((2682.5, -974.74, -2343.5),
+                        "where Jabbithole's users saw Spirit Guardian Bohumir most, (2682, -2343), 4 m from the Stone of Courage, on "
+                        "the client's floor; he faces the way the player comes, which is ours (#4348)", -0.627, 'reference'),
     # "Calling the Arkship" (4926): Sergeant Kara takes it before the Chronicle House. The receiver location (WorldLocation2
     # 13672) is 1.0 m from where she stands here: Jabbithole's users saw her at (5193, -2318), whole metres with the rest cut
     # off, and a recording (youtube p02b2-jlGXQ, 2:46) shows her there between two Granok Troopers (36368,

@@ -8753,6 +8753,9 @@ first; everything after them is ours and gives way to any recording of the event
   are not changed. A player already past the kill with the stone unused stays stuck until the quest is abandoned
   and taken again. Switch `config :bezgelor_world, step_gates_off: [33560]`. Status: designed; client check: in the
   den with 7024 taken the stone is offered and Bohumir appears once it is used.
+  Since 2027-01-01 he appears 4 m from the stone in place of the marker, which is Yaenna's place 47 m away (#4348): the
+  archive's sightings of him (Datacube creatures 2925 and 29202) lie round the stone (`CORRECTED_PLACES`). Status: reference
+  (the place, to a metre), derived (the height, the client's floor), chosen (he faces Yaenna's place).
 
   **"Journey to Woodhaven": the Greenbough Guardian comes when it is called** (2026-12-29, quest 6805, GitHub #1295;
   player reports 538, 591, 1187, 1616, 4451). A Guardian (31734) stood at the Shrine of the Guardian for everyone at

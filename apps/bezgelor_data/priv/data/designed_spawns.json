@@ -36933,12 +36933,12 @@
    "creature_id": 33560,
    "entity_type": 0,
    "position": [
-    2710.878,
-    -974.571,
-    -2378.598
+    2682.5,
+    -974.74,
+    -2343.5
    ],
    "rotation": [
-    0.0,
+    -0.627,
     0.0,
     0.0
    ],
@@ -36950,8 +36950,8 @@
    "respawn_time_ms": 60000,
    "quest_id": 7024,
    "role": "kill",
-   "basis": "objective 12886 marker WorldLocation2 26516 (kill of 1)",
-   "provenance": "derived"
+   "basis": "objective 12886 marker WorldLocation2 26516 (kill of 1); corrected by hand: where Jabbithole's users saw Spirit Guardian Bohumir most, (2682, -2343), 4 m from the Stone of Courage, on the client's floor; he faces the way the player comes, which is ours (#4348)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
