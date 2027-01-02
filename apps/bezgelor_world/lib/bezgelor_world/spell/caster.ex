@@ -225,6 +225,8 @@ defmodule BezgelorWorld.Spell.Caster do
     Vital
   }
 
+  alias BezgelorWorld.Path.SwatTools
+
   require Logger
 
   alias BezgelorProtocol.Packets.World.{
@@ -3875,6 +3877,8 @@ defmodule BezgelorWorld.Spell.Caster do
             do: send_field(caster, next, cast_id, cast, targets, telegraphs, params, now, world),
             else: {caster, next}
 
+        {effect_actions, tool_used} = path_tool_action(unit, spell4, targets, effect_actions)
+
         # Queue the capacity proxy before arming the heal that depends on it.
         {shield_heals, effect_actions} = Enum.split_with(effect_actions, &shield_heal_impact?/1)
 
@@ -3895,6 +3899,7 @@ defmodule BezgelorWorld.Spell.Caster do
            cooldown_changes ++
            cast_success(unit, spell4, Map.put(cast, :last?, last?), hit, targets) ++
            ravel_signal_action(unit, spell4, targets) ++
+           tool_used ++
            recent_events(unit, infos) ++
            completed_action(last?, unit, spell4, hit) ++
            teleports ++ probe_flight(cast) ++ proxy_actions ++ shield_heals ++ next}
@@ -4849,6 +4854,57 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   defp ravel_signal_action(_unit, _spell4, _targets), do: []
+
+  # A player's execution of a Soldier SWAT mission's tool (`Path.SwatTools`): the units one of its rows took effect on. A
+  # unit that deflected all of its damage was not hit, though the tool's other rows (a stun, a Fluff) do not deflect. What flies
+  # to its target (the Burrow Buster Grenade) hits it as it lands: then the unit goes with that impact.
+  # `{effect_actions, actions}`.
+  defp path_tool_action(%{type: :player, guid: player} = unit, spell4, targets, effect_actions) do
+    if SwatTools.missions(spell4.id) == [] do
+      {effect_actions, []}
+    else
+      hit =
+        for t <- targets,
+            t.unit.guid != player,
+            {lost, landed} = Enum.split_with(t.effects, &Map.get(&1, :dropped, false)),
+            Enum.any?(landed, &SwatTools.lands?(&1.entry)),
+            not Enum.any?(lost, &Map.get(&1, :deflected, false)) or
+              Enum.any?(landed, &(Map.has_key?(&1, :damage) or Map.has_key?(&1, :hit_result))),
+            uniq: true,
+            do: {t.unit.guid, tool_flight(landed, spell4, unit, t.unit)}
+
+      {effect_actions, now} =
+        Enum.reduce(hit, {effect_actions, []}, fn {guid, flight_ms}, {effect_actions, now} ->
+          used = {:path_tool_hit, spell4.id, [guid]}
+
+          case first_impact(effect_actions, guid) do
+            nil when flight_ms > 0 -> {effect_actions ++ [{:impact, flight_ms, guid, [used], nil}], now}
+            nil -> {effect_actions, now ++ [guid]}
+            index -> {List.update_at(effect_actions, index, &put_elem(&1, 3, elem(&1, 3) ++ [used])), now}
+          end
+        end)
+
+      {effect_actions, if(now == [], do: [], else: [{:path_tool_hit, spell4.id, now}])}
+    end
+  end
+
+  defp path_tool_action(_unit, _spell4, _targets, effect_actions), do: {effect_actions, []}
+
+  # The flight of a tool whose own rows do no damage (the Deep Water Devolver 32053), which the server applies at once: a
+  # row with the missile flag comes with the spell's missile (`HitTiming.proxy_timing/3`).
+  defp tool_flight(landed, spell4, %{position: {_, _, _} = from} = unit, %{position: {_, _, _} = to}) do
+    Enum.find_value(landed, 0, fn %{entry: row} ->
+      with %{} = timing <- HitTiming.proxy_timing(row, spell4, unit), do: HitTiming.impact_ms(timing, from, to)
+    end)
+  end
+
+  defp tool_flight(_landed, _spell4, _unit, _target), do: 0
+
+  # Where the first impact on the unit stands in `actions`; of those that land together, the last.
+  defp first_impact(actions, guid) do
+    impacts = for {{:impact, ms, ^guid, _, _}, index} <- Enum.with_index(actions), do: {ms, -index}
+    if impacts != [], do: -elem(Enum.min(impacts), 1)
+  end
 
   # Fissure's next-spender refund needs a paid Actuator cost (client vital 18),
   # not a generated spell in the same group or an execution that did not pay.
@@ -7530,8 +7586,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A SWAT tool closes what a mission asks it to close in one hit (the Burrow Buster Grenade and the
   # Canimid Burrows, "SWAT: Fire in the Hole"). A burrow has the health of a level 12 creature (about
-  # 5000) and the grenade deals about 150, so the mission could not be finished; no source says how
-  # retail closed it. Designed: the hit takes the unit's whole health.
+  # 5000) and the grenade deals about 150, so one hit would leave it open (the mission counts the
+  # hit by itself, `Path.SwatTools`); no source says how retail closed it. Designed: the hit takes the unit's whole health.
   defp swat_closes(
          %{id: spell4_id},
          %{type: :creature, creature_id: creature_id, health: health},
@@ -10353,6 +10409,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # The proxy effect's own delayTime beyond the delay the whole execution already waited
   # (`effect_delay/1`): the proxied spell is cast that much later (`{:delayed_cast, ms, request}`),
   # a creature's with the exceptions of `proxy_wait/3` (#303).
+  #
+  # Designed: the Fire Extinguisher's water (34673, "SWAT: Emberwood Extinguisher") takes 750 ms to put a plant out. Its
+  # row names no delay; in the recording of the beta the count comes more than 0.5 s and less than 1 s after the cone
+  # (https://www.youtube.com/watch?v=xxmGd8y-ACY, 0:30.5 to 0:31.25). The 34716 it casts has a channelInitialDelay of 1 s.
+  defp proxy_delay(_effect, %{id: 34_673}), do: 750
+
   defp proxy_delay(effect, spell4),
     do: max((Map.get(effect, :delayTime) || 0) - effect_delay(spell4), 0)
 

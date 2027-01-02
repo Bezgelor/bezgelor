@@ -100,7 +100,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   alias BezgelorWorld.Account.Currencies
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
-  alias BezgelorWorld.Path.{Missions, Scientist, Settler, Store}
+  alias BezgelorWorld.Path.{Missions, Scientist, Settler, Store, SwatTools}
   alias BezgelorWorld.Storefront.Mode
   alias BezgelorWorld.SupplySatchel
 
@@ -375,19 +375,15 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
   @doc """
   The player got kill credit for a creature: Assassinate / SWAT missions, once
-  started at their beacon (`Missions.awaits_beacon?/2`).
+  started at their beacon (`Missions.awaits_beacon?/2`). A unit that counted already in its present life
+  (`unit_ref`, `Creatures.unit_ref/2`: the SWAT tool hit it before it died) does not count again.
   """
-  @spec creature_killed(map(), non_neg_integer()) :: {map(), outbound()}
-  def creature_killed(info, creature_id) do
+  @spec creature_killed(map(), non_neg_integer(), term()) :: {map(), outbound()}
+  def creature_killed(info, creature_id, unit_ref \\ nil) do
     progress_missions(info, fn row, progress ->
       case Missions.driver(row) do
-        {:kill, target} ->
-          if Missions.targets?(target, creature_id),
-            do: {:update, Missions.add_one(progress, target)},
-            else: :skip
-
-        _ ->
-          :skip
+        {:kill, target} -> count_unit(info, row, progress, target, creature_id, unit_ref)
+        _ -> :skip
       end
     end)
   end
@@ -424,6 +420,45 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         _ -> :skip
       end
     end)
+  end
+
+  @doc """
+  The player used a SWAT mission's tool (`BezgelorWorld.Path.SwatTools`) on `units` (`{creature_id, unit_ref}`): each
+  target of the mission among them adds one, once in its present life.
+  """
+  @spec tool_hit(map(), non_neg_integer(), [{non_neg_integer(), term()}]) :: {map(), outbound()}
+  def tool_hit(info, spell4_id, units) do
+    missions = SwatTools.missions(spell4_id)
+
+    Enum.reduce(units, {info, []}, fn {creature_id, unit_ref}, {info, out} ->
+      {info, more} =
+        tool_missions(info, missions, fn row, progress, target ->
+          count_unit(info, row, progress, target, creature_id, unit_ref)
+        end)
+
+      {info, out ++ more}
+    end)
+  end
+
+  defp tool_missions(info, missions, fun) do
+    progress_missions(info, fn row, progress ->
+      with true <- row.id in missions,
+           {:kill, target} <- Missions.driver(row),
+           do: fun.(row, progress, target),
+           else: (_ -> :skip)
+    end)
+  end
+
+  # By the unit's key alone, which holds its life: unlike a used unit, a target the tool hit stays, and would count again
+  # once its respawn period (`checked?/2`) is over.
+  defp count_unit(info, row, progress, target, creature_id, unit_ref) do
+    {unit_ref, _period} = split_ref(unit_ref)
+
+    cond do
+      not Missions.targets?(target, creature_id) -> :skip
+      unit_ref && unit_counted?(info, row.id, unit_ref) -> :skip
+      true -> {:update, Missions.add_one(progress, target), {:checked, unit_ref}}
+    end
   end
 
   @doc """

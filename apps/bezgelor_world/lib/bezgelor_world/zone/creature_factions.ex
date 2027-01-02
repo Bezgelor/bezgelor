@@ -21,8 +21,8 @@ defmodule BezgelorWorld.Zone.CreatureFactions do
   alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   # Denial of Service (Soldier mission 2306, Wilderrun): its tool puts the mission's own targets on the Soldier's
-  # side for 10 s, as long as its cooldown, and the mission counts their kills only (`Zone.PlayerPaths`). Left out
-  # until the mission can credit the overload.
+  # side for 10 s, as long as its cooldown, and the mission counts the tool's hit and a kill (`Path.SwatTools`). Left out:
+  # it has a row for each side (166 and 167), and which one holds is not read here.
   @left_out [41_663]
 
   @doc """

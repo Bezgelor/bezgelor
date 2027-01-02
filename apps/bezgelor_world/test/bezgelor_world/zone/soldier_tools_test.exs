@@ -213,7 +213,8 @@ defmodule BezgelorWorld.Zone.SoldierToolsTest do
 
     press(zone, guid, 34_673)
     assert eventually(fn -> count(id, 1711) == 2 end, 6_000), "counted: #{count(id, 1711)}"
-    assert {:error, :invulnerable} = damage(zone, ashthorn, guid, 10)
+    # (calmed: friendly to all, so nobody attacks it any more)
+    assert eventually(fn -> Instance.get_creature(zone, ashthorn).spawn_def.faction2 == 219 end, 2_000)
 
     # They go 4 s later, while the foam still sprays. (Nobody is counted twice.)
     gone? = fn guid ->

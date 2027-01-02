@@ -4506,7 +4506,7 @@ Within each area the most gameplay-relevant entries come first.
   runs out; a creature does not deflect it, designed).
   It leaves the fight with players it is no longer hostile to, where it stands, and goes home as its side
   changes back. A row with no duration is left to the quest that uses it, and so is Denial of Service's
-  tool (41663), whose mission counts the kills of the units it would turn. Creatures do not start fights with each other on this server,
+  tool (41663), whose mission counts its hit and which has a row for each side. Creatures do not start fights with each other on this server,
   so the turned turret does not fire at the Crimson Legion. Where: `Zone.CreatureFactions`. Status: derived
   (Spell4Effects effectType 9); leaving the fight at once is designed.
 - **A challenge that fails with no tier reached has no cooldown** (2026-12-10,
@@ -18781,6 +18781,33 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   the mouth, and the nearest is 18 m from the mouth (derived). That it vanishes there and not before is a guess, and so
   are the even odds of the lines. Everyone near sees the Lopp (guess). Where:
   `Scripts.RescuedTreasureSeekers`; the ways were worked out on the floor of the client's map.
+- **A SWAT mission counts what its tool hits** (2027-01-02, #4909, report 5096). Each target of a SWAT mission
+  (PathSoldierSWAT) counts one as a spell of the mission's tool takes effect on it, alive or not, and once in its present
+  life; killing it afterwards adds nothing. What flies to its target counts as it lands. The tool's spells are the tool, the other spells tagged with the mission and
+  all that these proxy or proc; a Proxy row by itself is no effect on the unit, so the count comes with the spell it
+  casts. Basis, recordings of the beta: in "SWAT: Deep Water Devolver" (1333,
+  https://www.youtube.com/watch?v=awIx49kWsW0) the count goes to 1/5 at 0:27 as the tool lands, and the target dies at 0:52
+  without a second count; "SWAT: Air Superiority" (1110, https://www.youtube.com/watch?v=k5HiwWX-0eE) counts at 1:32 and
+  3:18 with the target alive, several for one strike; "SWAT: Emberwood Extinguisher" (1711,
+  https://www.youtube.com/watch?v=xxmGd8y-ACY) counts 0.75 s after the water starts (0:30.5 to 0:31.25), and the same plant
+  counts once in all the water after it. Its tool (34673) does no damage, so using it counted nothing.
+  Its cone is for the group its Spell4Base names (`targetGroupIdAoeGroup` 3562, `AoeTargets`); by its mechanic's ally flag
+  it took none of the plants.
+  Ours: a kill without the tool counts as before (no source says it does not), and a unit that deflected all of the
+  tool's damage does not count. Left out: 2424 and 3256, which count by rules of their own (below), and 1521, whose tool only
+  summons a decoy: it counts kills only, like the missions without a tool spell. Where: `path/swat_tools.ex`,
+  `zone/player_paths.ex` `tool_hit/3`. Test: `zone/swat_tools_test.exs`. Status: reference (the hit counts), guess (kills).
+- **The doused plants of Emberwood** (2027-01-02, #4909). A burning plant of "SWAT: Emberwood Extinguisher" that the
+  water reaches casts 85541 (30416 and 30417) or 85548 (30437) on itself, once: it looks unburnt (Creature2 13763 or 12656),
+  is called Calmed Ashthorn or Calmed Tangleroot, is friendly to all (faction 219) and is gone after **4 s**, back after its
+  respawn time. Basis: the two spells are tagged with the mission and hold all of this; no row casts them, and the
+  extinguisher's 34716 sends a RavelSignal to retail's script. The recording of the beta shows the plants unchanged after
+  the count; the spells' ids are far above the tool's, so they came later. Their Disguise and FactionSet rows have no
+  duration; for these two spells they hold until the unit goes (`Spell.AuraEffects` `own_state/2`). Ours: a plant that
+  fights the one who douses it goes home first, and one that somebody else fights counts and stays theirs. The water puts
+  a plant out after **750 ms**: in the recording the count comes more than 0.5 s and less than 1 s after the cone (0:30.5 to
+  0:31.25), and no row names a delay. Where: `Scripts.EmberwoodExtinguisher`, `Spell.Caster` `proxy_delay/2`. Status:
+  derived (what the spells do, the 750 ms), guess (when a plant casts them).
 - **A SWAT mission's tool spell:** the Spell4 tagged `M<mission>` in its
   designer description that no other tagged spell casts by proxy, skipping
   NOT USED/DEPRECATED/TEST rows; of several, the one with the name of the
@@ -18827,10 +18854,8 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   * Electro-Crowd Control 7000 (34695, 1720): the angle of 0 of its arc's constraints (134: 3 targets, 8 m) is read as
     a whole circle; its text is "jumps to nearby targets ... Hits up to 3 targets". The selected unit is hit as itself and
     the 3 are beside it, as for every such spell (`AoeTargets.counts_others?/1`); its text alone would make it one less.
-  * The extinguisher (34673, 1711): its cone takes the mission's plants (TargetGroup 3562) alone. A plant the foam
-    reaches casts "Calmed Ashthorn" (85541) or "Calmed Tangleroot" (85548) on itself, which no row casts and which turns
-    it friendly and takes it away 4 s later, and counts one. The first second of foam is enough; until it is gone the
-    plant does not fight, cannot be hurt and does not count again; the one that comes back in its place burns and fights.
+  * The extinguisher (34673, 1711): its cone takes the mission's plants (TargetGroup 3562) alone. What it does to them:
+    "The doused plants of Emberwood", above.
   * The stimpack (63262, "SWAT: Stimulus Pack-Age!", 3256): the mission's row names neither a creature nor a group, so
     it counts the uses of its tool, ten. The spell's own prerequisite (20514, half health or less) refuses the rest.
   Where: `spell/designed_links.ex` `on_finish_around/1`, `spell/caster.ex` `self_tool?/1` and `set_down?/3`,

@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Path.Missions do
     * 4 Soldier Assassinate (PathSoldierAssassinate) and 7 Soldier SWAT
       (PathSoldierSWAT): a kill of the target creature (`creature2Id`, or any
       creature of `targetGroupId`) adds one; complete at `count`. A SWAT mission
-      the client's data counts by its tool (`BezgelorData.Paths.counted_by_tool/0`)
+      counts a hit of its tool too (`BezgelorWorld.Path.SwatTools`), each unit
+      once. One the client's data counts by its tool (`BezgelorData.Paths.counted_by_tool/0`)
       adds one for a target the tool takes hold of, and none for a kill. One whose row names
       neither a creature nor a group ("Stimulus Pack-Age!", 3256) adds one for each use of its tool.
     * 5 Soldier Demolition and 6 Soldier Rescue (PathSoldierActivate): an
