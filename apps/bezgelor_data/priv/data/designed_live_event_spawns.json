@@ -5,46 +5,6 @@
    "spawns": [
     {
      "world_id": 22,
-     "creature_id": 68648,
-     "entity_type": 0,
-     "position": [
-      -3485.07,
-      -884.964,
-      -991.752
-     ],
-     "rotation": [
-      -1.58,
-      0.0,
-      0.0
-     ],
-     "area_id": 2196,
-     "level": 50,
-     "world_location_id": 49200,
-     "provenance": "derived",
-     "basis": "WorldLocation2 49200, quest 9829's receiver; turned half a turn from the marker's facing (-1.57999): derived by analogy with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and both units faced the wrong way in play; 49200 is the same kind of marker for the mirrored quest 9829); not seen in Illium"
-    },
-    {
-     "world_id": 51,
-     "creature_id": 68652,
-     "entity_type": 0,
-     "position": [
-      3717.6,
-      -837.912,
-      -1638.79
-     ],
-     "rotation": [
-      -0.6743,
-      0.0,
-      0.0
-     ],
-     "area_id": 4408,
-     "level": 50,
-     "world_location_id": 49202,
-     "provenance": "derived",
-     "basis": "WorldLocation2 49202, quest 9830's receiver; turned half a turn from the marker's facing (owner's test, 2026-12-20)"
-    },
-    {
-     "world_id": 22,
      "creature_id": 72585,
      "entity_type": 0,
      "position": [
@@ -11748,6 +11708,46 @@
   },
   "supermall": {
    "spawns": [
+    {
+     "world_id": 22,
+     "creature_id": 68648,
+     "entity_type": 0,
+     "position": [
+      -3485.07,
+      -884.964,
+      -991.752
+     ],
+     "rotation": [
+      -1.58,
+      0.0,
+      0.0
+     ],
+     "area_id": 2196,
+     "level": 50,
+     "world_location_id": 49200,
+     "provenance": "derived",
+     "basis": "WorldLocation2 49200, quest 9829's receiver; turned half a turn from the marker's facing (-1.57999): derived by analogy with Thayd (rotation copied from the quest receiver's marker 49202 gave 2.4673 and both units faced the wrong way in play; 49200 is the same kind of marker for the mirrored quest 9829); not seen in Illium"
+    },
+    {
+     "world_id": 51,
+     "creature_id": 68652,
+     "entity_type": 0,
+     "position": [
+      3717.6,
+      -837.912,
+      -1638.79
+     ],
+     "rotation": [
+      -0.6743,
+      0.0,
+      0.0
+     ],
+     "area_id": 4408,
+     "level": 50,
+     "world_location_id": 49202,
+     "provenance": "derived",
+     "basis": "WorldLocation2 49202, quest 9830's receiver; turned half a turn from the marker's facing (owner's test, 2026-12-20)"
+    },
     {
      "world_id": 22,
      "creature_id": 68653,

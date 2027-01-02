@@ -153,7 +153,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     assert unit({@thayd, 1}, 68_652) != nil
     teleporter = unit({@thayd, 1}, 68_654)
     messages = mailbox()
-    # Winterfest is on here (Papa Phineas is its unit), so its own 671 update is sent; the mall's
+    # Winterfest is on here too, so its own 671 update is sent; the mall's
     # public event 679 is never a client trigger.
     assert {671, true} in updates(messages)
     refute Enum.any?(updates(messages), &match?({679, _}, &1))

@@ -99,8 +99,8 @@ defmodule BezgelorWorld.Zone.LiveEventHooks do
 
   @doc """
   The spawn definitions of the events that are off in `world_id` whose creature takes in a quest
-  (Creature2 `questIdReceive`), whichever event the quest belongs to: Papa Phineas is a Winterfest
-  unit and takes in the SuperMall's quest.
+  (Creature2 `questIdReceive`), whichever event the quest belongs to. For example, Papa Phineas takes
+  hand-ins while the SuperMall is closed, even during Winterfest.
   """
   @spec hand_in_defs(non_neg_integer()) :: [map()]
   def hand_in_defs(world_id), do: hand_in_defs(world_id, LiveEvents.active())

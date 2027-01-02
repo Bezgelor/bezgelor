@@ -588,7 +588,10 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
   end
 
   describe "where it stands" do
-    test "only while Winterfest is on, beside Papa Phineas in both capitals" do
+    # (Papa Phineas is the SuperMall's unit: he stands there with the mall open.)
+    test "only while Winterfest is on, beside Papa Phineas' place in both capitals" do
+      LiveEvents.override("supermall", :on)
+
       for {world, {phineas, phineas_position, yaw}} <- @phineas do
         refute @vendor in Enum.map(LiveEvents.spawn_defs(world), & &1.creature_id)
 
@@ -620,6 +623,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashVendorTest do
 
     test "the placed units really spawn: the salesbot stands beside Papa Phineas, facing his way" do
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
 
       for {world, {phineas, _position, yaw}} <- @phineas do
         # The units of an open world's zone, spawned as the event's hooks spawn them.

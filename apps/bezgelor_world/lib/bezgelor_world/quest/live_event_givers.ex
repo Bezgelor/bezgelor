@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.LiveEventGivers do
   Which event a quest belongs to (`index/0`), the first of these that says so:
 
     1. **Named.** The event names it (`quest_ids` in `designed_live_events.json`): the SuperMall's
-       two quests, which the client files under Winterfest and a Winterfest unit gives.
+       two quests, which the client files under Winterfest.
     2. **Given by the event's unit.** A unit the event puts up gives it
        (`designed_live_event_spawns.json`, Creature2 `questIdGiven`). A quest given by units of two
        events belongs to the first in definition order. One such a unit only receives is not taken.

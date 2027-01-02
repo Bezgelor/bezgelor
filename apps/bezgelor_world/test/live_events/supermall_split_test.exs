@@ -2,7 +2,8 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
   @moduledoc """
   The SuperMall is its own live event, `supermall`, off by default (docs/design/live-events.md).
   Winterfest keeps the cities, the holiday dailies and the bags; the mall's world, its run and its
-  quests 9829 and 9830 belong to `supermall`; the two city teleporters into the mall are its units.
+  quests 9829 and 9830 belong to `supermall`; the two city teleporters into the mall and Papa Phineas, who
+  gives and takes in those quests in the cities, are its units.
   """
   use ExUnit.Case, async: false
 
@@ -61,11 +62,15 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
       refute 671 in event("supermall")["public_event_ids"]
     end
 
-    test "the city teleporters into the mall are supermall's units, not Winterfest's" do
-      assert spawn_creatures("supermall", @illium) == [@illium_teleporter]
-      assert spawn_creatures("supermall", @thayd) == [@thayd_teleporter]
-      refute @illium_teleporter in spawn_creatures("winterfest", @illium)
-      refute @thayd_teleporter in spawn_creatures("winterfest", @thayd)
+    test "Papa Phineas and the city teleporters into the mall are supermall's units, not Winterfest's" do
+      assert spawn_creatures("supermall", @illium) == [@papa_phineas_illium, @illium_teleporter]
+      assert spawn_creatures("supermall", @thayd) == [@papa_phineas_thayd, @thayd_teleporter]
+
+      for id <- [@illium_teleporter, @papa_phineas_illium],
+          do: refute(id in spawn_creatures("winterfest", @illium))
+
+      for id <- [@thayd_teleporter, @papa_phineas_thayd],
+          do: refute(id in spawn_creatures("winterfest", @thayd))
     end
 
     # A player who leaves the mall with no return place of their own is sent to the entrance of the instance
@@ -78,6 +83,7 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
 
       units =
         for s <- data_file("designed_live_event_spawns.json")["events"]["supermall"]["spawns"],
+            s["creature_id"] not in [@papa_phineas_illium, @papa_phineas_thayd],
             do: {s["world_id"], s["creature_id"], s["world_location_id"], s["position"]}
 
       assert Enum.map(units, &elem(&1, 1)) |> Enum.sort() == [
@@ -129,15 +135,20 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
   end
 
   describe "the city teleporters and the quests" do
-    test "winterfest on, supermall off: neither city has the mall's teleporter" do
-      refute @illium_teleporter in creatures_on(@illium)
-      refute @thayd_teleporter in creatures_on(@thayd)
+    test "winterfest on, supermall off: neither city has the mall's teleporter or Papa Phineas" do
+      for id <- [@illium_teleporter, @papa_phineas_illium],
+          do: refute(id in creatures_on(@illium))
+
+      for id <- [@thayd_teleporter, @papa_phineas_thayd], do: refute(id in creatures_on(@thayd))
     end
 
-    test "supermall on: the teleporters are back in their cities" do
-      Application.put_env(:bezgelor_world, :live_events, ["winterfest", "supermall"])
-      assert @illium_teleporter in creatures_on(@illium)
-      assert @thayd_teleporter in creatures_on(@thayd)
+    test "supermall alone brings the teleporters and Papa Phineas to both cities" do
+      Application.put_env(:bezgelor_world, :live_events, ["supermall"])
+
+      for id <- [@illium_teleporter, @papa_phineas_illium],
+          do: assert(id in creatures_on(@illium))
+
+      for id <- [@thayd_teleporter, @papa_phineas_thayd], do: assert(id in creatures_on(@thayd))
     end
 
     test "accepting 9829 or 9830 is refused with :event_closed while supermall is off" do
@@ -154,6 +165,9 @@ defmodule BezgelorWorld.LiveEvents.SuperMallSplitTest do
         }
 
         assert {:error, :event_closed} = QuestLog.accept(QuestLog.new(), quest, ctx)
+        shared = Map.merge(ctx, %{shared: true, visible_creatures: MapSet.new()})
+        assert {:error, :event_closed} = QuestLog.accept(QuestLog.new(), quest, shared)
+        assert {:error, :event_closed} = QuestLog.push(QuestLog.new(), quest, ctx)
       end
     end
 

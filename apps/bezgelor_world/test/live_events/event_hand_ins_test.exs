@@ -10,6 +10,7 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.{ClientEntityInteract, ServerDialogStart}
   alias BezgelorWorld.{CreatureViewers, LiveEvents}
+  alias BezgelorWorld.Group.QuestShare
   alias BezgelorWorld.Handler.NpcHandler
   alias BezgelorWorld.LiveEvents.Calendar
 
@@ -19,7 +20,8 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
     Info,
     LiveEventGivers,
     MemoryStore,
-    QuestLog
+    QuestLog,
+    Relations
   }
 
   alias BezgelorWorld.Zone.{Creatures, LiveEventHooks}
@@ -37,7 +39,7 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   @completed 3
 
   # The quests an event's unit takes in, and which: the 14 of Winterfest and the SuperMall's two, which
-  # Papa Phineas (a Winterfest unit) gives and takes in in the cities.
+  # Papa Phineas (the SuperMall's unit) gives and takes in in the cities.
   @receivers %{
     @thayd => %{
       9758 => 67_511,
@@ -61,6 +63,7 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
     }
   }
   @faction %{@thayd => @exile, @illium => @dominion}
+  @phineas %{@thayd => {68_652, 9830}, @illium => {68_648, 9829}}
 
   # Characters that give and take in two quests, one for each faction.
   @twins %{
@@ -154,31 +157,47 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
       end
     end
 
-    test "with Winterfest on: its units as they are placed, and none is kept from anyone" do
+    test "with both events on: their units as they are placed, and none is kept from anyone" do
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
 
       for world <- [@illium, @thayd] do
         state = synced(world)
-
-        assert Enum.sort(creatures(state)) ==
-                 world |> LiveEvents.spawn_defs() |> Enum.map(& &1.creature_id) |> Enum.sort()
-
+        assert Enum.sort(creatures(state)) == placed(world)
         assert state.event_hand_ins == %{}
+      end
+    end
+
+    test "with Winterfest on and the mall shut: its units, and Papa Phineas kept for his quest alone" do
+      LiveEvents.override("winterfest", :on)
+
+      for {world, {phineas, quest}} <- @phineas do
+        state = synced(world)
+        refute phineas in placed(world)
+        assert Enum.sort(creatures(state)) == Enum.sort([phineas | placed(world)])
+        assert Relations.given_by(phineas) == [quest]
+
+        assert [%{entity: %{guid: guid}}] = of(state, phineas)
+        assert state.event_hand_ins == %{guid => Relations.received_by(phineas)}
+        assert quest in state.event_hand_ins[guid]
       end
     end
 
     test "the same units stand through the end and the return, one of each" do
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
       on = synced(@thayd)
       all = Map.keys(on.zone_creatures.creatures)
 
       LiveEvents.override("winterfest", :off)
+      LiveEvents.override("supermall", :off)
       {off, []} = LiveEventHooks.sync(on)
       kept = Map.keys(off.zone_creatures.creatures)
       assert length(kept) == map_size(@receivers[@thayd])
       assert kept -- all == []
 
       LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :on)
       {again, added} = LiveEventHooks.sync(off)
       assert Enum.sort(creatures(again)) == Enum.sort(creatures(on))
       assert length(added) == length(all) - length(kept)
@@ -378,6 +397,95 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
     end
   end
 
+  # Winterfest runs and the SuperMall is shut (1.2.7 to 1.2.9): Papa Phineas has nothing to give, so he stands
+  # only for a player who comes to hand his quest in, and for everyone as soon as the mall opens.
+  describe "Papa Phineas while Winterfest is on and the mall is shut" do
+    setup do
+      LiveEvents.override("winterfest", :on)
+      LiveEvents.override("supermall", :off)
+      :ok
+    end
+
+    for {name, world} <- [{"Illium", @illium}, {"Thayd", @thayd}] do
+      test "in #{name} only the player who has his quest finished sees him; the mall opens and all do" do
+        world = unquote(world)
+        {phineas, quest} = @phineas[world]
+        zone = start_zone(world_id: world, load_timeout: 120_000)
+        [%{entity: %{guid: unit_id, position: at}} = unit] = units(zone, phineas)
+
+        # The salesbot, a Winterfest unit three metres from him, is there: the event is on.
+        assert [_] = units(zone, @salesbot)
+
+        # A player without the quest: he is not there, whatever the client asks of him.
+        none = character()
+        none_conn = connection(relay())
+        none_guid = come_in(zone, none, at, none_conn, faction_id: @faction[world])
+        assert sees?(zone, none_guid, @salesbot)
+        refute sees?(zone, none_guid, phineas)
+        assert reaches_nothing(zone, none_guid, none, unit, quest)
+
+        # A player with the quest in progress: it stays in the log, and he is not there, also after a relog.
+        busy = character()
+        save(busy, quest, @accepted, Enum.map(done(quest), fn _ -> 0 end))
+
+        for _login <- 1..2 do
+          guid = come_in(zone, busy, at, connection(), faction_id: @faction[world])
+          assert state(busy, quest) == @accepted
+          refute sees?(zone, guid, phineas)
+          Instance.leave(zone, guid)
+        end
+
+        busy_guid = come_in(zone, busy, at, connection(), faction_id: @faction[world])
+        assert reaches_nothing(zone, busy_guid, busy, unit, quest, @accepted)
+        held = QuestLog.new([%{id: quest, state: @accepted}])
+        refute QuestShare.can_share?(held, quest)
+        assert {:error, reason} = QuestLog.mention(QuestLog.new(), quest)
+        assert reason in [:not_offered, :event_closed]
+
+        # A player with the quest finished: he is there and takes it, and is gone for them after that.
+        holder = character()
+        save(holder, quest, @achieved, done(quest))
+        holder_guid = come_in(zone, holder, at, connection(), faction_id: @faction[world])
+        assert sees?(zone, holder_guid, phineas)
+        Instance.quest_complete(zone, holder_guid, quest, 0, false)
+        assert eventually(fn -> state(holder, quest) == @completed end, 5_000)
+        refute sees?(zone, holder_guid, phineas)
+
+        # The mall opens: the same unit stands for all three, with nobody logging in again, and is sent.
+        flush_others()
+        collect_packets_for(300)
+        LiveEvents.override("supermall", :on)
+        sync(zone)
+        assert [%{entity: %{guid: ^unit_id, position: ^at}}] = units(zone, phineas)
+
+        for guid <- [none_guid, busy_guid, holder_guid],
+            do: assert(sees?(zone, guid, phineas))
+
+        assert created?(collect_packets_for(500), unit_id)
+
+        assert_receive {:other,
+                        {:sent, :server_entity_create, <<^unit_id::little-32, _::binary>>, _}},
+                       2_000
+
+        # And he gives his quest again: the player without it takes it from him.
+        assert {:new, quest} in ClientActivation.dialog(phineas, %{})
+        assert QuestShare.can_share?(held, quest)
+        Instance.quest_accept(zone, none_guid, quest)
+        assert eventually(fn -> state(none, quest) == @accepted end, 5_000)
+
+        # It shuts again: he leaves the two who have nothing to hand in.
+        LiveEvents.override("supermall", :off)
+        sync(zone)
+        for guid <- [none_guid, busy_guid], do: refute(sees?(zone, guid, phineas))
+        assert state(none, quest) == @accepted
+        Instance.quest_abandon(zone, busy_guid, quest)
+        assert eventually(fn -> state(busy, quest) == nil end, 5_000)
+        assert state(none, quest) == @accepted
+        assert script_errors(zone) == []
+      end
+    end
+  end
+
   describe "a character the other faction kills" do
     setup do
       # 30 s are 3 s here.
@@ -550,6 +658,10 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
   defp creatures(state),
     do: for({_guid, c} <- state.zone_creatures.creatures, do: c.entity.creature_id)
 
+  # The creatures of the events that are on, as the file places them.
+  defp placed(world),
+    do: world |> LiveEvents.spawn_defs() |> Enum.map(& &1.creature_id) |> Enum.sort()
+
   defp of(state, creature),
     do:
       for(
@@ -648,6 +760,14 @@ defmodule BezgelorWorld.LiveEvents.EventHandInsTest do
 
     sync(zone)
     guid
+  end
+
+  defp flush_others do
+    receive do
+      {:other, _} -> flush_others()
+    after
+      0 -> :ok
+    end
   end
 
   # A second player's packets, apart from the first's: `{:other, message}`.

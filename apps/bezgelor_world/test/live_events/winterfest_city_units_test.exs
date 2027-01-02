@@ -291,9 +291,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityUnitsTest do
 
         assert map_size(state.zone_creatures.creatures) == length(added)
 
-        assert length(added) == length(entries(world)),
-               "world #{world}: the file places #{length(entries(world))} units and the hook spawned " <>
-                 "#{length(added)}"
+        # The units of the event, and of the SuperMall, which is shut, those that take in a quest.
+        due = length(entries(world)) + length(LiveEventHooks.hand_in_defs(world))
+
+        assert length(added) == due,
+               "world #{world}: the file places #{due} units and the hook spawned #{length(added)}"
+
+        # A player with no quest to hand in sees the event's units and no other.
+        assert length(placed(world)) == length(entries(world))
 
         # The contributor's unit is one of them, placed once and once only.
         unit = Map.fetch!(@units, world)

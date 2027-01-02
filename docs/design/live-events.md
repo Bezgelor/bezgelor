@@ -135,7 +135,9 @@ it for testing.
 
 Quests: "To the Lofty Outlet" (9829 Dominion, 9830 Exile; level 10, daily) is given and received by Papa Phineas in
 the capital. Its first step is entering the Grand Entrance; the second, "see all there is to see", counts at Papa
-Phineas' hologram in the mall (designed). It pays 50 ColdCash.
+Phineas' hologram in the mall (designed). It pays 50 ColdCash. This is his only quest. He and the working
+teleporter beside him appear when the mall opens (event `supermall`). While it is closed, only players
+ready to hand in the quest see him ("After the end"). Players can keep or abandon a quest in progress.
 
 Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies three a day for each faction
 (`Quest.HolidayDailies`, the day changes at the daily reset, 10:00 UTC; the draw is a function of the date).
@@ -164,7 +166,7 @@ command once their own work lands: the event's document names the quests it has 
 The Holiday Merchandise Salesbot (Creature2 72585) is Winterfest's shop for ColdCash. It stands 3 metres to the side
 of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height (in Illium 0.12 m higher, on the disc of the plaza's plug) and facing the same way, and it is in
 `designed_live_event_spawns.json` under `events.winterfest.spawns`, so it comes and goes with the event like the
-quest givers and the mall teleporters. The place is designed: no source records where the retail vendor stood.
+quest givers, with the mall open or shut. The place is designed: no source records where the retail vendor stood.
 
 It sells the 67 holiday goods whose Item2VendorPrice names ColdCash (CurrencyType 9) as their buy currency, at the
 client's prices: 1 ColdCash for the Winterfest Cider (85114), 5 to 100 for the rest, in steps of 5, 10, 20, 25, 30,

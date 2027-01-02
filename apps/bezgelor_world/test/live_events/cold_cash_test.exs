@@ -78,7 +78,7 @@ defmodule BezgelorWorld.LiveEvents.ColdCashTest do
     test "#{side}: #{quest_id} from Papa Phineas through the mall to 50 ColdCash", %{character: c} do
       quest_id = unquote(quest_id)
       ctx = %{visible_creatures: [unquote(phineas)]}
-      # Papa Phineas is a Winterfest unit; his quests are offered while the event is on.
+      # Papa Phineas is the SuperMall's unit; Winterfest runs beside it here.
       previous = LiveEvents.active?("winterfest")
       LiveEvents.override("winterfest", :on)
       on_exit(fn -> LiveEvents.override("winterfest", if(previous, do: :on, else: :auto)) end)

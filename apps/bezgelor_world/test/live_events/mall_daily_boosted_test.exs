@@ -56,7 +56,7 @@ defmodule BezgelorWorld.LiveEvents.MallDailyBoostedTest do
 
   # Finish the daily from its giver through the mall; returns the experience the character has after it.
   defp finish(character, boosted?) do
-    # Papa Phineas is a Winterfest unit: his daily is offered while the event is on.
+    # Papa Phineas is the SuperMall's unit: his daily is offered while the mall is open (Winterfest runs too).
     previous = LiveEvents.active?("winterfest")
     LiveEvents.override("winterfest", :on)
     LiveEvents.override("supermall", :on)

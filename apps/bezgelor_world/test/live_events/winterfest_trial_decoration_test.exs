@@ -90,8 +90,14 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialDecorationTest do
 
   # Everything the trial is checked against, for one capital. The trial's own rows are kept apart.
   defp context(world) do
+    events = read_data("designed_live_event_spawns.json")["events"]
+
+    # Papa Phineas, the middle of it, is the SuperMall's unit (`supermall`); all others are Winterfest's.
     rows =
-      get_in(read_data("designed_live_event_spawns.json"), ["events", "winterfest", "spawns"])
+      Enum.filter(
+        events["supermall"]["spawns"],
+        &(&1["creature_id"] in Map.values(@phineas))
+      ) ++ events["winterfest"]["spawns"]
 
     event = Enum.filter(rows, &(&1["world_id"] == world))
 
@@ -518,11 +524,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestTrialFacingTest do
   @basis_prefix "our own placement"
   @phineas %{22 => 68_648, 51 => 68_652}
 
+  # Winterfest's units, and the SuperMall's, of which Papa Phineas is one.
   defp rows do
-    @rows
-    |> File.read!()
-    |> Jason.decode!()
-    |> get_in(["events", "winterfest", "spawns"])
+    events = @rows |> File.read!() |> Jason.decode!() |> Map.fetch!("events")
+    Enum.flat_map(["winterfest", "supermall"], &events[&1]["spawns"])
   end
 
   defp phineas(rows, world) do

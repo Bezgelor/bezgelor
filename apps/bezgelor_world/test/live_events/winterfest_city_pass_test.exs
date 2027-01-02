@@ -141,7 +141,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
     :ok
   end
 
-  defp entries(world), do: LiveEvents.spawn_defs(world)
+  # What stands in a city: the units of the events that are on, and those of the SuperMall (shut unless a test
+  # opens it) that stay for a finished quest: Papa Phineas.
+  defp entries(world), do: LiveEvents.spawn_defs(world) ++ LiveEventHooks.hand_in_defs(world)
 
   # The units the real hook spawns into an empty zone of the world.
   defp placed(world) do
@@ -719,7 +721,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
   # The persons the client's rows give each city; a person missing from the city is a problem of
   # its own (the zone must spawn what the file places). The mall's teleporters (68653, 68654) are not
   # in it: they are the SuperMall's own units (live event `supermall`, off in 1.2.7), so a city shows
-  # them only while that event is on (test/live_events/supermall_split_test.exs).
+  # them only while that event is on (test/live_events/supermall_split_test.exs). Papa Phineas (68648, 68652) is
+  # its unit too and stands while it is off, for a player with his quest finished (event_hand_ins_test.exs).
   defp expected(@illium),
     do: [67_507, 67_511, 68_648, 70_909, 72_263, 72_334, 72_416, 72_417, 72_585, 72_248]
 
