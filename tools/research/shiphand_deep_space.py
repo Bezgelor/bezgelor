@@ -35,7 +35,11 @@ b.sources = [
     'https://web.archive.org/web/20250815110929/https://wildstaronline-archive.fandom.com/wiki/Shiphand_Missions (shiphands: 1 to 5 players, scale with the group)',
     'https://web.archive.org/web/20220120142917/https://wildstaronline-archive.fandom.com/wiki/Patch_notes/Reloaded (the Cryo-Tranquilizer recharges faster; the quest level of the normal version fixed)',
 ]
-b.portals = []  # the doors are quest givers (Flight Recruiters in Wilderrun), not portal units
+b.portals = open_world_portals({48856, 48857}, 'the "Expedition Shuttle" the only step of the quest "Expedition: Into Deep Space" sends the player to '
+                                               '(8874 for the Exiles, 8875 for the Dominion: EnterZone 2624, the Galactic Observer of world 2188), on the '
+                                               'step\'s marker (WorldLocation2 39093, 39092)')
+for e in b.portals:  # both stand on one continent: each names its faction, whose way back it is
+    e['faction'] = {48856: 167, 48857: 166}[e['creature_id']]
 
 # -- places --------------------------------------------------------------------------------------------------------------
 TYRANIA = wl(39116)
@@ -176,7 +180,7 @@ TRASH = [(48702, 'steelfin-abductor-144'), (48705, 'steelfin-constrainer-144'), 
 b.trash = [K.trash('t_%d' % cid, cname(cid), ids(cid), slug, level=34) for cid, slug in TRASH if slug in K.J.ABIL]
 
 b.notes = [
-    'Deep Space Exploration is a shiphand (the Jabbithole event is called "Deep Space Disappearance"; renamed expedition by the 2015 Reloaded patch). Matching maps 77 (normal), 84 (veteran), 120 (Prime); entered through the group finder or !instance enter 2188.',
+    'Deep Space Exploration is a shiphand (the Jabbithole event is called "Deep Space Disappearance"; renamed expedition by the 2015 Reloaded patch). Matching maps 77 (normal), 84 (veteran), 120 (Prime); entered through the group finder, the faction\'s Expedition Shuttle in Wilderrun (Creature2 48856, 48857) or !instance enter 2188.',
     'The map holds the Galactic Observer three times (right side up near x 1000 z -900, standing on end near x 1030 z 1150, upside down near x -1030 z 1000) and the Steel Serpent (x -250 to -760, z -1000 to -380). The retail ship transitions are spells (Spell4 48079 "Knocked Down - Upside down Ship Transition", 48289, 48688, 48488 "Knocked Forward"); here the group is teleported between the places (designed).',
     'Not built: the ship transitions as effects, the ice, goo and steam vents, the laser fences (Spell4 48489, 48490, 47249), the prison cages and CSI breakouts, the abduction scenes (Spell4 47117), the maintenance drone (1966) and Ikthian guns (4687), the stasis (Spell4 47110), the cinematics.',
 ]

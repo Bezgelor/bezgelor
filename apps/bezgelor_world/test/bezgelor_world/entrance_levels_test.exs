@@ -43,6 +43,8 @@ defmodule BezgelorWorld.EntranceLevelsTest do
   # The unit and the portal agree, or the unit names no level.
   for {unit, portal_id, level} <- [
         {22_988, 7, 17},
+        {48_856, 67, 31},
+        {48_857, 68, 31},
         {70_993, 228, 20},
         {51_593, 89, 30}
       ] do

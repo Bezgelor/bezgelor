@@ -20575,6 +20575,16 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   saw the captain, (4424, -5597), 10 m from the transport. Where:
   `tools/research/shiphand_space_madness.py`, `tools/designed_spawns/generate.py`. Status: reference (the places), guess
   (height and facing).
+- **The Expedition Shuttles to the Galactic Observer** (2026-12-23, #361). "Expedition: Into Deep Space" (Exile 8874,
+  Dominion 8875) has one step, "Take the Expedition Shuttle": EnterZone 2624, the Galactic Observer, a zone of Deep Space
+  Exploration (world 2188). The captured spawns have both shuttles in Wilderrun, Creature2 48856 (Fool's Hope,
+  InstancePortal 67) and 48857 (Fort Vigilance, InstancePortal 68), each on the marker of its quest's step (WorldLocation2
+  39093 and 39092), but the instance data named no entrance, so the server refused the press. Both lead into world 2188
+  now, from level 31 (portal and unit agree). No client table names the world of an InstancePortal: that it is 2188 is read
+  from the quest. Our choice: a player with no stored place comes out at their own faction's shuttle, as at the transports
+  to Space Station Venture. The client's exit of that world (Creature2 48927, InstancePortal 69) has no known place and is
+  not put up; `/c leave` leads out. Where: `instances/deep-space-exploration.json`,
+  `tools/research/shiphand_deep_space.py`, `test/e2e/expedition_shuttle_session_test.exs`. Status: derived.
 - **Objective teleports: the steps still without a mover** (2026-12-02, before the entry above). A gap (`to: null`) fails the coverage test
   now; it is not listed as known, and the test prints each gap with the `unknown` reason the file gives. A way in
   without a way back is not written. Closed on 2026-12-02: Psychic Rescue in Progress (9063, 9122), "Solid Gold
