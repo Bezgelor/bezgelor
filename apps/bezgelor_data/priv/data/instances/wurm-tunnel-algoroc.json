@@ -56,6 +56,16 @@
    "yaw": 156.33,
    "provenance": "derived",
    "basis": "WorldLocation2 48239, one of world 3158's three locations; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Escape Rope Hole",
+   "world_id": 3158,
+   "creature_id": 67442,
+   "trigger_radius": 1.5,
+   "dialog": false,
+   "provenance": "guess",
+   "basis": "Creature2 67442 'Escape Rope Hole - Wurm Tunnel Exit - Mining', the look of the Wurm Tunnel (35379) a miner enters by: one beside each start of all 15 tunnel worlds (wurm_tunnels.json), walked into. The client offers no press for it. The trigger is the burrow's own size (hit radius 1) and a little more"
   }
  ],
  "notes": [
