@@ -8650,7 +8650,8 @@ defmodule BezgelorWorld.Zone.Instance do
          hit_radius: 1.0,
          faction: player_faction(info),
          alive?: (entity.health || 0) > 0,
-         level: entity.level || 1,
+         # (the level it plays at: a creature as strong as a rallied player notices them from its full range)
+         level: LevelScaling.effective_level(info) || entity.level || 1,
          connection: info.connection,
          target: info.target,
          # The unit whose activate spell it is casting, and its respite from mines (Zone.Hazards).
