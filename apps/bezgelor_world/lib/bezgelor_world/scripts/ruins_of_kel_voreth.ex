@@ -27,8 +27,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
     * the exo-lab **Phase Blast** (Eldan ruins): every 25 s, while the Eldan
       Phase Monitors are not all disabled (objective 459), a blast falls near a
       player near a blaster, or under it (each blaster on its own rhythm, players near or not: 20 s on, then 7 to 15 s
-      off, following a player near it); being hit before the Exanite Forge's entrance fails challenge 847,
-      reaching the entrance without a hit wins it;
+      off, following a player near it); being hit before Drokk is dead fails challenge 847, his death
+      without a hit wins it (a retail recording);
     * the **challenges** of the event: a death fails 845, a Phase Blast that hit a
       player 847, a Homing Barrage hit while Drokk is engaged 976, a Sphere of Primal
       Fire reaching Trogun 977 (signal `trogun_stack`); each loss is an
@@ -640,7 +640,8 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   defp signal("boss_down", "drokk", state, ctx),
     do:
       {[door(34_155, :open), walls(:open), door(54_221, :open), {:timer, :forge_poll, @forge_poll_ms}] ++
-         drokk_clear(ctx) ++ activate(@after_drokk), Map.merge(%{state | drokk: false}, %{drokk_stage: nil})}
+         drokk_clear(ctx) ++ dodged(state) ++ activate(@after_drokk),
+       Map.merge(%{state | drokk: false}, %{drokk_stage: nil, dodged: true})}
 
   defp signal("pit_cleared", _boss, state, ctx) do
     leaving =
@@ -1066,15 +1067,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
 
   def on_timer({:face, guid, point}, _data, _ctx), do: [{:face, guid, point}]
 
-  # The Osun elimination opens when a player reaches the forges' entrance (once). Dodging Defense (847) is won
-  # there if no Phase Blast hit a player on the way (a community tester, retail: the hits count until the Exanite
-  # Forge's entrance); a blast that hits later does not lose it.
+  # The Osun elimination opens when a player reaches the forges' entrance (once).
   def on_timer(:forge_poll, _data, ctx) do
     state = state(ctx)
 
     if Context.players_in_range(ctx, @forge_entrance, @forge_entrance_range) != [] do
-      dodged = if MapSet.member?(state.lost, @dodging), do: [], else: [{:public_event, :succeed, @event, @dodging}]
-      {activate([@osun_elimination]) ++ dodged, Map.put(state, :dodged, true)}
+      activate([@osun_elimination])
     else
       [{:timer, :forge_poll, @forge_poll_ms}]
     end
@@ -1695,6 +1693,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
           do: {:remove_aura, p.guid, @enslave_tether}
 
     show ++ freed ++ [{:despawn, {:spawned, :drokk_bombs}}, {:despawn, {:spawned, :enslave_units}} | constructs]
+  end
+
+  # "Dodging the Defense" (847) is won as Drokk dies if no Phase Blast hit a player until then (a retail recording, and
+  # the client's own text); a blast that hits later does not lose it.
+  defp dodged(state) do
+    if MapSet.member?(state.lost, @dodging), do: [], else: [{:public_event, :succeed, @event, @dodging}]
   end
 
   defp nearest(ctx, ids, at, range) do

@@ -1091,12 +1091,34 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "drokk"}})
       assert eventually(fn -> status.(451) == :active and status.(461) == :active end, 3_000)
       assert status.(846) == :inactive
-
-      join(zone, position: {457.0, -858.9, 815.0})
-      assert eventually(fn -> status.(846) == :active end, 5_000), "the Osun elimination at the forges' entrance"
-      # (no Phase Blast hit on the way: Dodging Defense is won at the forges' entrance; a community tester, retail)
-      assert eventually(fn -> status.(847) == :succeeded end, 3_000), "Dodging Defense won at the forges' entrance"
+      # (no Phase Blast hit until then: nobody has come near the forges' entrance)
+      assert eventually(fn -> status.(847) == :succeeded end, 3_000), "Dodging the Defense is won as Drokk dies"
       assert script_state(zone, "RuinsOfKelVoreth").dodged
+
+      player = join(zone, position: {457.0, -858.9, 815.0})
+      assert eventually(fn -> status.(846) == :active end, 5_000), "the Osun elimination at the forges' entrance"
+      # (a blast that hits on the way from Drokk to the forges takes nothing back)
+      trigger(zone, "RuinsOfKelVoreth", :on_creature_spell, [%{guid: 1}, 36_864, [player]])
+      refute MapSet.member?(script_state(zone, "RuinsOfKelVoreth").lost, 847)
+      assert status.(847) == :succeeded
+    end
+
+    # A retail recording, and the client's text: "Defeat Slavemaster Drokk without anyone being hit by the exo-lab
+    # defense systems".
+    for {name, difficulty} <- [{"normal", 0}, {"veteran", 1}] do
+      test "Dodging the Defense (847) on #{name}: a Phase Blast that hits before Drokk is dead loses it, and his death does not win it back" do
+        zone = dungeon_zone(unquote(difficulty))
+        player = join(zone, position: {0.0, 0.0, 0.0})
+        assert eventually(fn -> public_events(zone)[161] end, 3_000)
+        Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "grond"}})
+        assert eventually(fn -> status_of(zone, 847) == :active end, 3_000)
+
+        trigger(zone, "RuinsOfKelVoreth", :on_creature_spell, [%{guid: 1}, 36_864, [player]])
+        assert eventually(fn -> lost?(zone, 847) end, 3_000)
+        Instance.scripts(zone, {:signal_maps, "boss_down", %{"boss" => "drokk"}})
+        assert eventually(fn -> status_of(zone, 451) == :active end, 3_000)
+        assert lost?(zone, 847)
+      end
     end
 
     # GitHub #1948: [Dungeon] Into the Flames (9446) could not be handed in. Its receiver, the Toric Antevian

@@ -30334,9 +30334,12 @@ its own label and basis.
   (33764) is used, then shut (drawn); a station raises the group nearest to it (guess). Using a Phase Monitor (33768) despawns the Phase Blaster within 16 m of it (guess: the blaster hangs
   10 to 13 m over its monitor), so the blasts stop there before all five are done.
 - **The Phase Blasts and Dodging Defense (reference: a community tester, retail: the blasts do not always fall on a
-  player; the hits count until the Exanite Forge's entrance):** each blast falls at a random point within 8 m
-  (guess) of a player near a blaster; Dodging Defense (847) is won when a player reaches the forges' entrance
-  (the place where the Osun elimination opens) with no blast hit taken, and a later hit no longer loses it.
+  player):** each blast falls at a random point within 8 m
+  (guess) of a player near a blaster; Dodging Defense (847) is won the moment Drokk dies
+  with no blast hit taken (reference: a retail recording on veteran of 2014-07-07, https://youtu.be/BrL6ftfuGhM?t=1442,
+  GitHub #3763, and the client's text "Defeat Slavemaster Drokk without anyone being hit by the exo-lab defense
+  systems"; until 2027-01 it was won at the forges' entrance, a community tester's memory; normal: guess, the same
+  objective), and a later hit no longer loses it.
   The beams come and go (a community tester's retail video https://youtu.be/VCM6cmoxlXg?t=435): 20 s on (the
   20 s cast), then 7 to 15 s off; every blaster with a player within 60 m fires one; while on, a beam moves
   toward the nearest player within 20 m of it at 3 m/s; with none, it wanders at random to points up to 60 m from its blaster (a community tester; speed: guess). A beam after a player is at the player's own height (on a platform the terrain lies under the floor: a beam went into it, the tester's screenshot). A wandering beam is on the ground: the height of the client's terrain at its point (`BezgelorData.Terrain`; it matched the tester's /locs on the ruins' floor within 0.3 m), not at the height of the player it follows (it ended in the air, the tester); the blasters hang 25 to 35 m over that ground, so the 10 m under the blaster used before left the beam in the air and its pulses missed (the tester, in game); without a terrain file, 10 m under the blaster. A beam wanders only to points whose ground is within 3 m (guess) of the ground under its blaster: not up a wall or a cliff (the tester saw beams on the walls). Its pulses take only units within 5 m of the circle's height (cast option `max_height`, opt-in; a community tester was hit 20 m above it, inside the beam; 5 m a guess), and a Phase Monitor turns its blaster off only while the beam is on (the tester, retail). Each blaster keeps its own rhythm,
