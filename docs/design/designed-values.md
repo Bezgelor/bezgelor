@@ -3657,9 +3657,9 @@ Within each area the most gameplay-relevant entries come first.
   (2027-01-01, GitHub #982). The Beer Can 30048 of Radiant Contraband (443, Wilderrun) has both conditions in its
   `prerequisiteIdAnimState` (74 ChallengeLocked NotEqual, or 69 ChallengeRequirement Equal), by which the client offers a
   unit for use. Entering Fort Vigilance unlocked 443, so the cans could not be used until the challenge was started from
-  the log. The same holds for 23 Collect challenges with a placed unit and no flag 0x04 (they start on their first counted
+  the log. The same holds for 29 Collect challenges with a placed unit and no flag 0x04 (they start on their first counted
   use): 65, 68, 80, 117, 315, 328, 429, 438, 443, 446, 453, 465,
-  531, 554, 576, 676, 687, 1000, 1001, 1033, 1047, 1083, 1084. The first use now unlocks the challenge, starts it and
+  531, 554, 576, 601, 659, 661, 673, 676, 687, 694, 970, 1000, 1001, 1033, 1047, 1083, 1084. The first use now unlocks the challenge, starts it and
   counts; the area no longer unlocks it, so it is not in the log before that. Once unlocked it starts from the log, for the
   client then offers its units only in a run. Records from before, unlocked by the area and never completed or failed,
   are removed once by a migration, as for #3490. Where: `challenge.ex` `unlocked_by_use?/1`, `event/5`; tests

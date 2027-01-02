@@ -151,9 +151,9 @@ defmodule BezgelorWorld.Challenges.TurretShortCircuitTest do
       assert 494 in unlocked
 
       assert length(unlocked) ==
-               length(Challenge.area_index() |> Map.values() |> List.flatten()) - 6 - 23
+               length(Challenge.area_index() |> Map.values() |> List.flatten()) - 6 - 29
 
-      # (The 23 are unlocked by the first use of a unit they count: `first_use_unlock_test.exs`.)
+      # (The 29 are unlocked by the first use of a unit they count: `first_use_unlock_test.exs`.)
     end
 
     test "start their challenge where they lie" do
