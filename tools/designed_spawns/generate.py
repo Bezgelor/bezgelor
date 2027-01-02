@@ -540,6 +540,11 @@ CORRECTED_PLACES = {
     (51, 16814, 4509): ((5612.047, -1012.37, -2435.099),
                         "stands on the captured earlier copy (16594) and turned as it is: a recording has one Armin, on one "
                         "spot before and after 'Taken Away' (#3443)", -2.679376),
+    # "Death From Above" (4984; GitHub #4362): Mercenary Terek takes aim (the captured 19340) until the cliff is down. This one
+    # then stands at ease.
+    (51, 19351, 4984): ((4639.896, -1070.165, -4295.031),
+                        "where a recording of the quest has him (youtube 46Jcn6LOS1M, 40:54): the one who takes aim fades into him, "
+                        "on the quest's location itself (WorldLocation2 14355), and looks west as he does", 1.570796, 'reference'),
     # "Spy Hunter" (5075; GitHub #3741): Agent Zero waits on the hill, on the marker of the step that sends the player to him (8846, "The
     # Black Hoods" 5070), where a recording has him (https://www.youtube.com/watch?v=hVUE_kVAb2I&t=681s). The rule for givers stood
     # him on the first marker of what he asks for, 73 m off and 36 m lower.

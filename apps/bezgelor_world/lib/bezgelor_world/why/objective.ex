@@ -529,6 +529,11 @@ defmodule BezgelorWorld.Why.Objective do
        "Board the copter again if the flight ends before you are done.", false}
   end
 
+  # "Death From Above" (`BezgelorWorld.Scripts.DeathFromAbove`).
+  defp counts_text(%{id: 7095}, _ids) do
+    {"Stand near Mercenary Terek and use the detonator on the quest tracker. It counts a few seconds later.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

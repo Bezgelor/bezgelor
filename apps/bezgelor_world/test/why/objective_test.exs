@@ -91,6 +91,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
     refute counts =~ "I can't tell"
   end
 
+  test "the detonator of Death From Above, whose script owns the step, says where to stand and what to use" do
+    {:ok, result} = Objective.explain(4984, 2, snap(%{log: log([{4984, 1, [3, 1, 0]}])}))
+    counts = inspect(Enum.map(result.objectives, & &1.counts), printable_limit: :infinity)
+    assert counts =~ "Stand near Mercenary Terek and use the detonator on the quest tracker"
+    refute counts =~ "I can't tell"
+  end
+
   test "the agents of The Black Hoods, whose script owns the step: whom to ask, and that a patron does not count" do
     {:ok, result} = Objective.explain(5070, 0, snap(%{log: in_progress(5070)}))
     counts = inspect(first_step(result), printable_limit: :infinity)

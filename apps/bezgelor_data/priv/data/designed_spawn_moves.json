@@ -545,6 +545,22 @@
   },
   {
    "world_id": 51,
+   "creature_id": 19340,
+   "from": [
+    4639.897,
+    -1070.165,
+    -4295.031
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "label": "Mercenary Terek - Exo-Site 14, Algoroc (quest 4984 Death From Above, GitHub #4362)",
+   "basis": "reference: a recording of the quest (youtube 46Jcn6LOS1M, 37:47 to 38:00 and 40:45 to 40:53) has him aim west, at the Augmented Gronyx on the pipe (19321), before the player comes up and after; the capture has facing 0, north. The place is the capture's."
+  },
+  {
+   "world_id": 51,
    "creature_id": 66131,
    "from": [
     3728.785,
