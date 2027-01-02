@@ -504,7 +504,8 @@ defmodule BezgelorWorld.Zone.Loot do
   (`PlayerQuests.virtual_drops/2`: the Pantaloons from the Clothesline of "So, Ye Wanna Be a Pirate"):
   one pinata each (LootItemType VirtualItem), at the unit, looted like an item. The pick-up
   is the quest progress (VirtualCollect with that item as `data`); nothing goes in the bags. An item
-  the player already has a pinata of waiting is not dropped again.
+  the player already has a pinata of waiting within loot range of the unit is not dropped again; one
+  left further off goes, and the unit drops it anew.
   """
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()]) :: map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids) do
@@ -521,10 +522,8 @@ defmodule BezgelorWorld.Zone.Loot do
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) ::
           map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
-    waiting =
-      for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
-          source == :quest,
-          do: id
+    {state, waiting} =
+      if source == :quest, do: still_waiting(state, guid, unit, virtual_ids), else: {state, []}
 
     case Enum.uniq(virtual_ids) -- waiting do
       [] ->
@@ -533,6 +532,27 @@ defmodule BezgelorWorld.Zone.Loot do
       ids ->
         place_virtual(state, guid, unit, Enum.map(ids, &{&1, 1}), source)
     end
+  end
+
+  # Which of a quest unit's items lie near `unit` for player `guid` already. One that the player left at another unit, out
+  # of reach from here, is taken away: it kept every other unit from dropping the item until its time was up (GitHub #4975).
+  # (A pickup may be waiting for a save of the player: then it stays, as in `tick_drop/3`.)
+  defp still_waiting(state, guid, unit, virtual_ids) do
+    config = Config.get()
+
+    lying =
+      for {_id, %{drop: %{kind: :virtual, source: :quest, item_id: id}, members: [^guid]} = entry} <-
+            loot(state).drops,
+          id in virtual_ids,
+          do: entry
+
+    {near, left} =
+      Enum.split_with(
+        lying,
+        &(PendingSaves.saving?(state, guid) or in_reach?(&1, unit.position, config, :pickup))
+      )
+
+    {Enum.reduce(left, state, &despawn(&2, &1)), Enum.map(near, & &1.drop.item_id)}
   end
 
   @doc """
