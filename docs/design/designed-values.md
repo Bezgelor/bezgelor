@@ -4248,12 +4248,11 @@ Within each area the most gameplay-relevant entries come first.
   continents are streamed per area. Where: `zone/creature_activity.ex`
   `@default_range`, `config :bezgelor_world, :creature_activity_range`.
   Status: designed; raise it if something needs idle creatures to act out of sight.
-- **Aggro range shrinks with the player's level advantage:** 80/60/40% at
-  1/2/3 levels above the creature, none at 4+ (grey, the client's trivial
-  con). Retail: "Creatures will now aggro less often if you are of a much
-  higher level" (Closed Beta 3), "run through lvl 10 mobs on your level 50"
-  (player). Steps designed. Where: `zone/creature_combat.ex` `level_factor/2`.
-  Status: designed, to tune.
+- **A creature four or more levels below a player does not notice them;** up to three levels below it
+  uses its whole aggro range. Retail: "Creatures will now aggro less often if you are of a much higher
+  level" (Closed Beta 3), "run through lvl 10 mobs on your level 50" (player). Four levels is the client's
+  trivial con (grey); drawing the line there is designed. The range was 80/60/40% at 1/2/3 levels above
+  before (#5000). Where: `zone/creature_combat.ex` `level_factor/2`, `@trivial_gap`. Status: designed, to tune.
 - **Creatures stand still while casting a spell with a cast time** (a GM's
   `!creature attack` or a script's): `casting_until` for the cast time; the
   next swing waits for it. Cleared on interrupt and evade. Where:

@@ -129,4 +129,23 @@ defmodule BezgelorWorld.Zone.ReportedNoAggroTest do
     assert aggro(c, @exile, 11) == 1, "no aggro: #{inspect(facts(c))}"
     assert aggro(c, @exile, 16) == nil
   end
+
+  # Issue 5000: the Battlesworn of Battleblood Trench (levels 20 to 22) noticed a level 23 player from 5 to 10 m.
+  test "a slave master in Battleblood Trench notices a player one to three levels above it from 12 m" do
+    c = spawned(22, 31_800, 4857)
+    level = Unit.from_creature(c).level
+    assert level in 20..22
+
+    at = fn player_level, distance ->
+      near = players(c, @dominion, player_level, distance)
+      CreatureCombat.aggro_target(c, near, c.entity.position)
+    end
+
+    for above <- 0..3 do
+      assert at.(level + above, 11.9) == 1, "#{above} above: #{inspect(facts(c))}"
+      assert at.(level + above, 12.5) == nil
+    end
+
+    assert at.(level + 4, 11.9) == nil
+  end
 end

@@ -174,8 +174,8 @@ defmodule BezgelorWorld.Script.CreepingSpawnerTest do
       assert noticed(state, spawner) == nil
       assert noticed(with_level.(46), spawner) == near
 
-      # (12 m for a player of its level; a higher one it notices on contact only: 11 m, both hit radii)
-      assert noticed(with_level.(47), spawner) == nil
+      # (12 m for a player of its level, and for one up to three levels above it)
+      assert noticed(with_level.(49), spawner) == near
       assert noticed(with_level.(43), spawner) == near
 
       low = with_level.(46)

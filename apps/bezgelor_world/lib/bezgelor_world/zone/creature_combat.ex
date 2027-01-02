@@ -108,6 +108,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # quanticascience). A creature too big to be reached that close notices on contact.
   # `@aggro_range` stays the least reach of a standing creature that is already fighting.
   @notice_range 12.0
+  # A creature this many levels below the player is trivial to it (the client's grey con).
+  @trivial_gap 4
   # Re-path a chase when its destination would move this far.
   @repath_distance 1.5
   # Stop this far inside reach, so small target moves don't restart the chase.
@@ -489,22 +491,18 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
   @doc """
   How much of its aggro range a creature of `creature_level` uses against a
-  player of `player_level`: all of it against equal or higher players; less
-  for each level the player is above it (80%, 60%, 40%); none once it is
-  trivial to the player (4+ levels below, the client's grey con, "No XP").
+  player of `player_level`: all of it until the creature is trivial to the
+  player (4+ levels below, the client's grey con, "No XP"), then none.
   Retail: "Creatures will now aggro less often if you are of a much higher
   level than the creature" (Closed Beta 3); "you can run through lvl 10 mobs
-  on your level 50 and they will not aggro" (player, 2017). The steps are
-  designed (docs/research/2026-10-11-combat-audit.md).
+  on your level 50 and they will not aggro" (player, 2017). One to three
+  levels are not "much higher", so the range stays whole there; where the line
+  is drawn is designed (docs/design/designed-values.md).
   """
   @spec level_factor(integer() | nil, integer() | nil) :: float()
   def level_factor(creature_level, player_level)
       when is_integer(creature_level) and is_integer(player_level) do
-    case player_level - creature_level do
-      gap when gap >= 4 -> 0.0
-      gap when gap > 0 -> 1.0 - 0.2 * gap
-      _ -> 1.0
-    end
+    if player_level - creature_level >= @trivial_gap, do: 0.0, else: 1.0
   end
 
   def level_factor(_creature_level, _player_level), do: 1.0
