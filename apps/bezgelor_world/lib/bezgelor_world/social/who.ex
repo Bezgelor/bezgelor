@@ -27,11 +27,17 @@ defmodule BezgelorWorld.Social.Who do
   the players in the asker's own top-level zone (NexusForever's comment on the
   message: "if no parameters are sent, send a who response for the current
   zone"); a truncated answer is `Partial`; players who set themselves
-  invisible are not listed.
+  invisible are not listed. The search text "Cassian" also finds the
+  Cassians: they are race 1, Human, in the client's tables too, which has no
+  race of that name to send.
   """
 
   alias BezgelorProtocol.Packets.World.Who, as: Packet
   alias BezgelorWorld.Social.{Config, Presence, RateLimit}
+
+  # A Cassian is a Human of the Dominion.
+  @human 1
+  @dominion 166
 
   @ok 0
   @partial 1
@@ -99,7 +105,12 @@ defmodule BezgelorWorld.Social.Who do
   defp parameter?(r, {:combo, %{path: path}}) when path != 4, do: r.path == path
   defp parameter?(r, {:combo, %{class: class}}) when class != 0, do: r.class == class
   defp parameter?(r, {:combo, %{zone: zone}}) when zone != 0, do: in_zone?(r, zone)
-  defp parameter?(r, {:combo, %{text: text}}), do: contains?(r.name, BezgelorDb.BotNames.bare(text))
+
+  defp parameter?(r, {:combo, %{text: text}}),
+    do: contains?(r.name, BezgelorDb.BotNames.bare(text)) or (cassians?(text) and cassian?(r))
+
+  defp cassians?(text), do: String.downcase(String.trim(text)) in ["cassian", "cassians"]
+  defp cassian?(r), do: r.race == @human and r.faction == @dominion
 
   defp in_zone?(r, zone), do: zone in zone_chain(r.world_zone_id)
 
