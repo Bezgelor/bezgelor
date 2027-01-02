@@ -85,7 +85,8 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
 
   # Casts `spell4_id` at 0 ms and runs every timer: `[{ms, action}]`. `at.(ms)` gives the other units then;
   # the Medic stands where its last move put it, facing `opts[:turns_to]` once it has moved. `opts[:during]`:
-  # `{ms, fun}`, `fun.(caster)` run once, at the first timer from `ms` on.
+  # `{ms, fun}`, `fun.(caster)` run once, at the first timer from `ms` on. `opts[:late]`: by how many ms each timer after
+  # the first is late.
   defp play(spell4_id, at, opts \\ []) do
     medic = player(@medic, @start, Keyword.get(opts, :yaw, 0.0))
 
@@ -132,7 +133,7 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
       medic,
       at,
       opts,
-      enqueue(queue, actions, now),
+      enqueue(queue, actions, now + Keyword.get(opts, :late, 0)),
       log ++ stamp(extra ++ actions, now)
     )
   end
@@ -246,7 +247,7 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
   end
 
   test "a foe in the field is snared every 0.5 s for its 4 s; one where the Medic lands is not" do
-    assert snared(play(@restrictor, still([foe(@in_field)])), @foe) == Enum.to_list(0..3_500//500)
+    assert snared(play(@restrictor, still([foe(@in_field)])), @foe) == Enum.to_list(0..4_000//500)
     assert snared(play(@restrictor, still([foe({100.0, 0.0, 112.0})])), @foe) == []
     assert snared(play(@restrictor, still([foe(@outside)])), @foe) == []
   end
@@ -278,7 +279,7 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
 
   test "a foe that walks in is snared from then on, and one that walks out no more" do
     walks_in = fn ms -> [foe(if(ms < 1_200, do: @outside, else: @in_field))] end
-    assert snared(play(@restrictor, walks_in), @foe) == Enum.to_list(1_500..3_500//500)
+    assert snared(play(@restrictor, walks_in), @foe) == Enum.to_list(1_500..4_000//500)
 
     walks_out = fn ms -> [foe(if(ms < 1_200, do: @in_field, else: @outside))] end
     assert snared(play(@restrictor, walks_out), @foe) == [0, 500, 1_000]
@@ -287,7 +288,7 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
   test "the field keeps its facing when the Medic turns" do
     # 12 m to the side: in the field as laid (15 m to each side), out of it turned a quarter (7 m).
     log = play(@restrictor, still([foe({112.0, 0.0, 99.0})]), turns_to: :math.pi() / 2)
-    assert snared(log, @foe) == Enum.to_list(0..3_500//500)
+    assert snared(log, @foe) == Enum.to_list(0..4_000//500)
   end
 
   test "the field and its unit go when its 4 s are up, and it is announced to the client once" do
@@ -315,7 +316,7 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
         during: {1_200, &Caster.interrupt_controlled(&1, 0x101, player(@medic, @start), 1_200)}
       )
 
-    assert snared(log, @foe) == Enum.to_list(0..3_500//500)
+    assert snared(log, @foe) == Enum.to_list(0..4_000//500)
 
     log =
       play(@restrictor, still([foe(@in_field)]),
@@ -326,9 +327,36 @@ defmodule BezgelorWorld.Spell.RestrictorFieldTest do
     assert Enum.any?(log, &match?({_, {:despawn_field_unit, _}}, &1))
   end
 
+  # {press, its field's ms, its Snare}: a field of 4.25 s ends between two ticks, so its last one is at 4 s.
+  @tiers [
+    {60_003, 4_250, 77_120},
+    {60_004, 4_500, 77_121},
+    {60_005, 4_750, 77_122},
+    {60_006, 5_000, 77_123},
+    {60_007, 5_250, 77_124},
+    {60_008, 5_500, 77_125},
+    {60_009, 5_750, 77_126}
+  ]
+
+  test "every tier's field snares every 0.5 s from its start, as it ends too when a tick falls there, and goes on time" do
+    for {press, ms, snare} <- @tiers do
+      log = play(press, still([foe(@in_field)]))
+      assert {press, snared(log, @foe, snare)} == {press, Enum.to_list(0..ms//500)}
+      assert {press, [ms]} == {press, for({at, {:despawn_field_unit, _}} <- log, do: at)}
+    end
+  end
+
+  test "timers that come late do not cost the field the tick at its end, nor put its ticks off" do
+    for late <- [1, 20, 100] do
+      times = snared(play(@restrictor, still([foe(@in_field)]), late: late), @foe)
+      assert {late, length(times)} == {late, 9}
+      assert_in_delta List.last(times) - hd(times), 4_000, late
+    end
+  end
+
   test "the eighth tier's field lasts 6 s with its own Snare, beside the Deflect on the Medic" do
     log = play(@restrictor_t8, still([foe(@in_field)]))
-    assert snared(log, @foe, @snare_t8) == Enum.to_list(0..5_500//500)
+    assert snared(log, @foe, @snare_t8) == Enum.to_list(0..6_000//500)
     assert Enum.any?(log, &match?({_, {:apply_aura, @medic, %{spell4_id: 70_663}}}, &1))
 
     assert Enum.any?(log, fn

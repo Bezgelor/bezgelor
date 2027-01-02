@@ -2160,7 +2160,7 @@ Within each area the most gameplay-relevant entries come first.
 - **The field Restrictor leaves behind (Spell4Base 22866):** it is laid where
   the Medic stood and faced before the blink and stays there for the spell's
   duration (4 s at the first rank, 0.25 s more with each rank, 6 s at the last), with its positional unit
-  16623. At each tick (every 0.5 s, the first at once, none at the end) its
+  16623. At each tick (every 0.5 s, the first at once, and one as it ends, below) its
   Proxy row casts the Snare (2 s) at up to ten foes then in the field, so a foe
   that walks in is snared and one that walks out is no longer refreshed.
   Crowd control on the Medic leaves the field standing; death or leaving the
@@ -2169,6 +2169,29 @@ Within each area the most gameplay-relevant entries come first.
   Status: derived (duration, tick, area, Snare and target limit from the client's
   tables, "Blink backward and leave behind a field" from its text); designed
   (the first tick at once, what ends it, and the quiet ticks).
+- **A Medic's laid field ticks as it ends** (2027-01-01, GitHub #2911): Field
+  Probes' two fields cast Beacon and Wound 21 times in their 10 s, at 0, 0.5 ...
+  10 s, and Restrictor's field its Snare 9 times in the 4 s of its first rank.
+  They ticked 20 and 8 times: the tick that falls on the end was dropped. Retail
+  logs: every Field Probes field of rank 1 that an ally stayed in gave Beacon 21
+  times, the last 9.8 to 10.2 s after the first, and Beacon went 4.0 s after that
+  (eight series on four units in four fields, one fight of 14 January 2017: the
+  Medic, two other players and the fight's boss); one foe was given Restrictor's
+  Snare 9 times in 3,996 ms (one field, 11 March 2015). At the last rank, whose
+  Beacon heals every 0.5 s, a unit that stayed was healed or hit 29 times in 14.0
+  s (24 February 2015 to 4 March 2016, 74 series of heals); one Beacon alone ticks
+  9 times in 4.0 s, so the last was given at 10.0 s (ours heals 28 times, and 29
+  once an effect over time ticks as it lands, #4393). The ticks are counted from
+  the field's start: a Restrictor of 4.25, 4.75, 5.25 or 5.75 s (the tables' ranks
+  2, 4, 6 and 8, which the game shows as Tiers 1, 3, 5 and 7) ends between two
+  ticks and has none at its end, as before. Only fields a player lays
+  (`laid_field`): a creature's field (`field: true`) and the Fusion Probe have no
+  tick at the end, as no log shows one. Not changed: in the logs each unit has a
+  clock of its own from when it walks in, where ours gets its first tick at the
+  field's next one, up to 0.5 s later; the number of ticks comes out the same.
+  Where: `spell/caster.ex` `laid_field_step/2`. Status: reference for Field Probes
+  and Restrictor's first rank (the logs); derived for Restrictor's other ranks (the
+  same rows).
 - **Field Probes' fields for allies and for foes (Spell4Base 25601 and 35779,
   every tier) take who stands in them at each tick** (2026-12-25, GitHub #2911):
   their Proxy rows cast Beacon and Wound (4 s) every 0.5 s for the fields' 10 s,

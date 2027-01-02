@@ -2763,20 +2763,31 @@ defmodule BezgelorWorld.Spell.Caster do
             else: Map.put(cast, :field_until, now)
       end
 
-    # The tick whose next one would fall at or after the end is the last. A laid field stays drawn until its end.
+    # The tick whose next one would fall at or after the end is the last; a laid field has one at its end too.
     cond do
-      not repeats?(cast) or now + cast.repeat_ms < cast.field_until ->
-        cast
-
-      Map.get(cast, :laid_field) == true ->
-        cast |> Map.delete(:repeat_ms) |> Map.put(:hold_finish_ms, cast.field_until - now)
-
-      true ->
-        Map.delete(cast, :repeat_ms)
+      not repeats?(cast) -> cast
+      Map.get(cast, :laid_field) == true -> laid_field_step(cast, now)
+      now + cast.repeat_ms < cast.field_until -> cast
+      true -> Map.delete(cast, :repeat_ms)
     end
   end
 
   defp field_step(cast, _now), do: cast
+
+  # A laid field's next tick. Its ticks are every `tick` from its start, up to and at its end: a timer comes a little late,
+  # and counted from there the one at the end would fall behind it and be lost. Retail's Field Probes cast Beacon 21 times
+  # in 10 s and Restrictor its Snare 9 times in 4 s (docs/design/designed-values.md, "A Medic's laid field ticks as it
+  # ends"). A field that ends between two ticks (Restrictor's 4.25 s) stays drawn until its end.
+  defp laid_field_step(cast, now) do
+    tick = field_tick(cast.spell4)
+    left = cast.field_until - now
+    gone = cast.spell4.duration - left
+    next = (round(gone / tick) + 1) * tick
+
+    if next <= cast.spell4.duration,
+      do: Map.put(cast, :repeat_ms, max(next - gone, 1)),
+      else: cast |> Map.delete(:repeat_ms) |> Map.put(:hold_finish_ms, max(left, 0))
+  end
 
   # A cast that is one tick of an aura its unit has carried since it stands there (`BezgelorData.StandingAuras`; the request's
   # `aura_tick_of` is the id the client knows that aura by). The client was shown it with the unit
