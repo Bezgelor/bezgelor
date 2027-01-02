@@ -7119,23 +7119,48 @@ first; everything after them is ours and gives way to any recording of the event
   (`BezgelorWorld.Scripts.LoyalSubject`). That retail's script gave 32297 is our reading. The tag is not saved, so
   after a new login the prison is shut again for that player. Status: designed; not yet seen in a client.
 
-- **Tougher creatures advance kill objectives more** (2026-12-12). A kill objective whose progress is per mille
-  (`Info.dynamic?/1`: kill types 2, 8, 15, 16, 46 with a count above 1, about 500 objectives) adds, per kill,
-  `XpMultiplier / (0.27 * count)` of the objective, rounded up to per mille, where XpMultiplier is the creature's
-  UnitProperty2 131 (Creature2Difficulty x ArcheType x Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0,
-  Superior 1.75, Prime 3.2, group ranks more). Basis: a retail recording of "Choppin' Down Stumpkins" (4029,
-  count 5; https://youtu.be/a_QvfqBTmHo?t=1308): a Pinewrath Barktooth (Minion) 22%, a Pinewrath Trunksplitter
-  (Grunt) 37%, 0.3 / 1.35 and 0.5 / 1.35; a community tester's observation of "Burn It Down" (4667, count 6): a
-  Dominion Front Gunner (Challenger) about 62%, 1.0 / 1.62; "Skywatch Must Hold" (4733, count 6): a Stormwing
-  Warrior (Minion) 18%, a Stormwing Eviscerator (Grunt) 32% (18.5% and 30.9%). The weight is the XpMultiplier, not the cluster weight
+- **Tougher creatures advance kill objectives more** (2026-12-12, scale corrected 2027-01-02). A kill objective whose
+  progress is per mille (`Info.dynamic?/1`: kill types 2, 8, 15, 16, 46 with a count above 1, 500 objectives of quests)
+  adds, per kill, `XpMultiplier / count` of the objective, rounded up to a whole percent, where XpMultiplier is the
+  creature's UnitProperty2 131 (Creature2Difficulty x ArcheType x Tier: Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger
+  1.0, Superior 1.75, Prime 3.2, group ranks more). Basis, the tracker in recordings: "Mind the Mines, Scrap the Scrab"
+  (5593, count 4), a Scrab Striker (Challenger) 25%, four kills (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=45,
+  https://www.youtube.com/watch?v=4UHJH34Y1OU&t=90, https://www.youtube.com/watch?v=uu4avnomefU&t=101); "Stasis,
+  Interrupted" (15907, count 8), a Megatech Battlebot (Challenger) 13%, eight kills (the same recordings); "Fire and
+  Brimstone" (8287, count 6), a Minion 5%, a Challenger 17%, a Superior 30%
+  (https://www.youtube.com/watch?v=XWMzPIfFyZQ&t=606). The scale before was `XpMultiplier / (0.27 * count)`, 3.7 times as
+  much, fitted to "Choppin' Down Stumpkins" (4029, count 5; https://youtu.be/a_QvfqBTmHo?t=1308: a Minion 22%, a Grunt
+  37%) and two observations by a tester ("Burn It Down" 4667, a Challenger about 62%; "Skywatch Must Hold" 4733, 18% and
+  32%). All three are 3.75 times the plain value.
+  The larger shares belong to the player, not to a later version of the game. In the original game the credit of a kill
+  rose by the factor of that player's own experience (dates are those of the uploads):
+
+  - 2016-07-10, "Toxin Feeders" (5347, count 10; https://www.youtube.com/watch?v=JaUbqyEfnLE): twice the experience, 20% for
+    a Challenger's 10%.
+  - 2017-03-22, "Reporting for Duty" (3480, count 8; https://www.youtube.com/watch?v=MaH7jzQ8p-4&t=140), an account without
+    Signature, no rest experience: 9, 19, 31, 41, 52, 62, 74, 84% for kills that paid 33, 34, 44, 32, 39, 37, 40 and 35
+    experience, so 45, the plain experience of a Challenger there, is 13%. The plain scale, after the raised one of 2016.
+  - 2018-10-28, the same step (https://www.youtube.com/watch?v=NvvKp_MHNM8&t=50), a Signature account whose kills
+    show no experience: 39% for one Challenger, 3 times 13%; "Indigenous Intelligence" by the same player
+    (https://www.youtube.com/watch?v=GVFRAFZiURI&t=1130) 60% and 18%, 3 times 20% and 6%.
+  - 2018-11-29, "Fire and Brimstone" (https://www.youtube.com/watch?v=lUd2ca8XRo8&t=1140), an account without Signature:
+    each kill pays the plain experience and half of it again as rest experience, and the tracker shows 12, 24, 69, 94%
+    for two Grunts, a Superior and a Challenger: 1.5 times the plain share.
+
+  The client's tables raise experience by effects on the player (potions, rest, housing) and have no property for quest
+  credit, and no patch note found names a change of the percentage. Credit does not follow raised experience here. Open. Also open: the
+  rounding. 13% (of 8) and 30% (of 6) are rounded up, but the Grunt's 12% above is 1.5 times 8%, not 9%.
+  The weight is the XpMultiplier, not the cluster weight
   (`clusterContributionValueDifficulty`, Challenger 0.8): in "Indigenous Intelligence" (3668, count 5) a Skeech
-  Scratcher (Challenger) gave 40% and a Skeech Diviner (Minion) 12% (an older patch: 17% and 5%), 1.0 : 0.3. That
-  quest's scale (100% = 2.5) does not fit 0.27 per count. Open. A creature with no XpMultiplier (difficulty 0, critter archetypes) counts as `1/count`, as before.
+  Scratcher (Challenger) gave 40% and a Skeech Diviner (Minion) 12% (an older patch: 17% and 5%), 1.0 : 0.3; 40% and 12%
+  are twice the plain 20% and 6%. A creature with no XpMultiplier (difficulty 0, critter archetypes) counts as
+  `1/count`, as before.
   The hidden tally of "Eaten!" (7943) counts every kill the same too ("The one eaten is in the beast that fills the hidden tally").
-  A Snowshadow Saboteur is half of "Spy Hunter" (7306), as recorded (`@recorded`; "The Covert-A-Tron").
+  A Snowshadow Saboteur is half of "Spy Hunter" (7306), as recorded (`@recorded`; "The Covert-A-Tron"); the plain value
+  would be 20%, and a kill in that recording paid 2.5 times the plain experience. Open.
   Objectives with flag 0x200 are not dynamic and count every kill the same (Crash Site Chaos 4947, count 8: 12.5% a
-  kill, observed). Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Status: reference (weights and ratio), designed (the scale
-  0.27 per count, fitted to one quest, holding for two more; rounding up).
+  kill, observed). Where: `BezgelorWorld.Quest.KillCredit`, `QuestLog.apply_progress/3`. Status: reference (weights, scale
+  and rounding), designed (no more credit for raised experience).
 - **Objects that show a text** (2026-12-24, GitHub #3317, report 3713). The client has 2,413 story panels ready made
   (StoryPanel: the text, the window, how long it stays, its style), and no table says which object opens which. A
   recording of "Housing of the Future" in Thayd (9160; Wintherman, 2016-10-18, https://www.youtube.com/watch?v=73ba5XMFOCg)

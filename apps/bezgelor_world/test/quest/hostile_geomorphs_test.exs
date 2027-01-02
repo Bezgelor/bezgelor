@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Quest.HostileGeomorphsTest do
   end
 
   test "Biting Boulder kills count towards objective 8973" do
-    assert %{8973 => {done, done}} = progress(26_189, 10)
+    # A Grunt, half of one of the count (`Quest.KillCredit`).
+    assert %{8973 => {done, done}} = progress(26_189, 20)
   end
 
   test "Mozyk Rumbler kills count towards objective 5090" do

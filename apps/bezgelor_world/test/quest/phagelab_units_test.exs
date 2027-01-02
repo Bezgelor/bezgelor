@@ -241,13 +241,13 @@ defmodule BezgelorWorld.Quest.PhagelabUnitsTest do
     test "the lantern does a step of 8155, and the enemies those of 8156", %{id: id} do
       save(id, @into_the_phagelabs, 3, [1])
       save(id, @protected_light, 1, [0])
-      save(id, @shadows_over_eldan, 1, [0, 0])
+      save(id, @shadows_over_eldan, 1, [560, 0])
       [lantern] = Enum.filter(units(), &(&1.creature_id == @lantern))
       at = List.to_tuple(lantern.position)
       {zone, guid} = start(id, at)
 
       # Both steps count in thousandths, and a strong enemy for more than a weak one (`Quest.KillCredit`): the eight canimids do
-      # theirs, and the six of the lab's own the other.
+      # 44% of theirs, and come back after a minute, so the rest is done already; the six of the lab's own do the other.
       for {creatures, index} <- Enum.with_index([@canimids, @keepers]) do
         for {creature, count} <- creatures do
           assert found = creatures_of(zone, creature, at, 120.0)

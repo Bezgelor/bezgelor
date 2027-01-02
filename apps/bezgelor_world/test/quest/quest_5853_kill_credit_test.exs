@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
   count 3, dynamic: per mille). The objective belongs to quest 5884, which the d01 drill of quest 5853
   did not accept (its own objectives are the talk 8895, the altars 8896 and the sole step 8994). The
   kill credit itself: the Soulcore Interrogator is a Grunt (XpMultiplier 0.5), so a kill adds
-  0.5 / (0.27 * 3) = 618 per mille, rounded up (`BezgelorWorld.Quest.KillCredit`), and the second
+  0.5 / 3 = 17%, rounded up to a whole percent (`BezgelorWorld.Quest.KillCredit`), and the sixth
   completes it. (Before the weighting each of three kills added a third.)
   """
   use ExUnit.Case, async: false
@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
     refute Enum.any?(info5853.objectives, &(&1.id == 8856))
   end
 
-  test "two kills of 26095, a Grunt, complete its per-mille objective (weighted by rank)" do
+  test "six kills of 26095, a Grunt, complete its per-mille objective (weighted by rank)" do
     {:ok, quest} = Info.get(5884)
     index = Enum.find_index(quest.objectives, &(&1.id == 8856))
     objective = Enum.at(quest.objectives, index)
@@ -32,13 +32,13 @@ defmodule BezgelorWorld.Quest.Quest5853KillCreditTest do
     info = %{character: %{id: nil, level: 28}, guid: 1, quests: QuestLog.new([%{id: 5884, state: 1, objectives: List.duplicate(0, length(quest.objectives))}])}
 
     progress =
-      Enum.map_reduce(1..3, info, fn _kill, info ->
+      Enum.map_reduce(1..7, info, fn _kill, info ->
         {info, _out} = PlayerQuests.creature_killed(info, @creature)
         [%{objectives: objectives}] = QuestLog.active(info.quests)
         {Enum.at(objectives, index), info}
       end)
       |> elem(0)
 
-    assert progress == [618, 1000, 1000]
+    assert progress == [170, 340, 510, 680, 850, 1000, 1000]
   end
 end
