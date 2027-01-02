@@ -38,9 +38,13 @@ challenge Bleeder of the Pack (https://www.youtube.com/watch?v=bMhf3yv4yYI&t=165
   the amount of XP you earned killing it" (2026-10-12-quest-audit.md, B13).
 - Quest item drops: our own rule (the XpMultiplier rounded, at least 1), which now rounds the creature's own value.
 
-## Open: the base is too low at low levels
+## The base
 
 The recording pays twice the plain award: "Final Farewell" gives 152 where the table and older recordings have 76, and the
 Signature bonus, a quarter of the plain award, is an eighth of what the chat shows (15 of 120, 38 of 304). So a Challenger of
-level 6 is worth 60 to a player two levels above it. Ours gives 29 there (1% of the player's level, 60% for two levels below).
-The 1% rests on measurements at levels 15 and 35. Not changed here: the ratio between creatures does not depend on it.
+level 6 is worth 60 to a player two levels above it. The first rule, 1% of the player's level and 60% for two levels below, gave
+29 there.
+
+The rule used since (`KillExperience`: a base for each creature level and a multiplier for each level difference, from network
+sniffs) gives 86 x 0.7 = 60, and 86 x 0.4 x 0.7 = 24 for the Ultrabot: the recording's 120 and 48. The two sources are
+independent.

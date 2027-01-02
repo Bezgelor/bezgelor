@@ -591,9 +591,9 @@ defmodule BezgelorWorld.Zone.CreatureCombatTest do
     {:ok, :killed, _} = CreatureManager.damage_creature(w, guid, @player, 1_000_000)
 
     xp = await(:server_experience_gained)
-    # 12 for a same-level Challenger (1% of the 1,150 the level needs), plus the
-    # 50% rest bonus from the rested pool; ExpReason KillCreature (2).
-    assert <<18::little-32, 6::little-32, 0::little-32, 2::little-32, _::binary>> = xp
+    # 45 for a same-level Challenger at level 3 (retail's base, KillExperience), plus the
+    # 50% rest bonus from the rested pool (22); ExpReason KillCreature (2).
+    assert <<67::little-32, 22::little-32, 0::little-32, 2::little-32, _::binary>> = xp
   end
 
   test "a kill that levels the player up grants the new level's abilities", %{zone: zone, world_id: w} do

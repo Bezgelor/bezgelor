@@ -366,8 +366,8 @@ defmodule BezgelorWorld.Guild.EarningsTest do
 
     # Level 50, with experience and a rested pool left from before the cap.
     @capped %{level: 50, total_xp: 26_400_000, rest_bonus_xp: 5_000}
-    # What a level 50 Challenger is worth: 1% of the span of level 49 (KillExperience.for_guild/3).
-    @capped_kill 24_981
+    # What a level 50 Challenger is worth (KillExperience.for_guild/3).
+    @capped_kill 6_078
 
     test "two level 50s grouped earn from kills, and gain nothing themselves", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
@@ -467,15 +467,15 @@ defmodule BezgelorWorld.Guild.EarningsTest do
       gid = guild([a, b])
       group([a, b])
 
-      # 1% of the span of level 49 (2,498,080), ten times, for each of the two; 10 experience are 1 influence.
-      assert influence_for(ctx, gid, a, 23_809, 50, %{}) in 49_961..49_962
+      # 6,078 ten times, for each of the two; 10 experience are 1 influence.
+      assert influence_for(ctx, gid, a, 23_809, 50, %{}) == 12_156
     end
 
     test "two level 50s stop at the day's 200,000 like anyone", ctx do
       [a, b] = for n <- ~w(Ann Bob), do: join(ctx, n, @capped)
       today = Rules.influence_day(DateTime.utc_now())
       # one kill short of the day's allowance, and a little
-      gid = guild([a, b], data: %{influence: 195_100, bonus_influence: 4_900, bonus_day: today})
+      gid = guild([a, b], data: %{influence: 198_900, bonus_influence: 1_100, bonus_day: today})
       group([a, b])
 
       kill(ctx, a, 1, 50)

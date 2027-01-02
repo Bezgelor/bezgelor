@@ -7292,31 +7292,26 @@ docs/research/2026-10-14-death-and-flavour.md.
 
 ## Experience and progression
 
-- **Kill XP** = the XP the player's level needs to reach the next
-  (XpPerLevel span) x **1%** x the creature's XpMultiplier (UnitProperty2 131
-  through Creature2Difficulty, Tier and ArcheType: Fodder 0.2, Minion 0.3, Grunt
-  0.5, Challenger 1.0, Superior 1.75, Prime 3.2; the creature's own value in
-  Creature2OverrideProperties when it has one) x the level modifier, where the
-  modifier follows the client's level-differential bands (creature level minus
-  player level): **+10% per level above, up to +4 (140%); -20% per level below
-  (-1 80%, -2 60%, -3 40%); nothing at -4 or lower** (the client's "Trivial"
-  con, "No XP"). A same-level Challenger gives 12 XP to a level 3 player (1% of
-  1,150) and 303 to a level 15 one. Basis: the rank weights are the client's
-  XpMultiplier column, which matches a Carbine developer's statement exactly
-  (Fodder 20%, Superior +75%, Challenger the baseline; `reddit.com/r/WildStar`
-  2k7l9u, 2014); the 1% is two player measurements (a level 15 creature at level
-  15: 1.00% of the bar, a level 19 one 1.2%; level 35 Wilderrun: 0.7-1.2%); the
-  band edges are the client's (TargetFrame.lua `karConInfo`,
-  LevelDifferentialAttribute.tbl); the percentages per level are ours. It
-  replaced `base quest XP x 0.2 x clusterContributionValueDifficulty` (24 XP at
-  level 3, 0.55% at level 15, and the wrong rank weights: Challenger 0.8,
-  Prime 1.8). Where: `kill_experience.ex` `@span_fraction`, `@grey_diff`,
-  `@max_diff`, `level_modifier/1`. Status: designed, anchored on two retail
-  measurements. Against it at low levels: a retail recording of November 2018 pays
-  a level 8 player 120 XP for a Challenger of level 6, twice the plain award (its
-  quests pay twice their table XP and the Signature bonus is an eighth, not a
-  quarter), so 60 where the 1% gives 29
-  (docs/research/2026-12-22-creature-xp-overrides.md). Open.
+- **Kill XP** = retail's base for the **creature's** level (a Challenger's worth: 38 at
+  level 1, 150 at 10, 278 at 15, 461 at 20, 1,495 at 30, 3,839 at 40, 6,078 at 50) x the
+  creature's XpMultiplier (UnitProperty2 131 through Creature2Difficulty, Tier and ArcheType:
+  Fodder 0.2, Minion 0.3, Grunt 0.5, Challenger 1.0, Superior 1.75, Prime 3.2; the creature's
+  own value in Creature2OverrideProperties when it has one) x the level
+  difference's multiplier (creature level minus player level): **-3 50%, -2 70%, -1 90%,
+  0 100%, +1 102%, +2 104%, +3 107%, +4 and above 110%; nothing at -4 or lower** (the
+  client's "Trivial" con, "No XP"), truncated; none at level 50 (Elder Points). Basis:
+  reference: the base and the multipliers are NexusForever's (9e17d3b1, "based off network
+  sniffs": retail's ServerExperienceGained). They give exactly what a retail recording of
+  November 2018 shows, 120 for a level 6 Challenger and 48 for a Superior with 0.4 of its own to a level 8
+  player, read as twice the plain award (60 and 24; docs/research/2026-12-22-creature-xp-overrides.md); and they agree with a player's measurement (a
+  level 15 creature at level 15: about 1% of the bar; the sniffs give 0.92%) and a Carbine
+  developer ("a bit of a boost in XP for tackling higher level creatures, but the difficulty
+  of the creature has far more of an impact", `reddit.com/r/WildStar` 2k7l9u, 2014); the rank
+  weights are the client's XpMultiplier column. It replaced 1% of the player's level span x
+  +10% / -20% per level (ours), which gave three times retail's XP from level 25 (a level 40
+  Challenger 11,294, retail 3,839). A creature above level 50 counts as one of 50 (ours: the sniffs end there).
+  Where: `kill_experience.ex` `@base`, `@differential`.
+  Status: reference (NF says the sniffed values "may not be 100% correct").
 - **A kill in an adventure pays by the creature's rank, not by its own XpMultiplier**
   (Hycrest, the Siege, Crimelords, War of the Wilds, the Malgrave Trail, Bay of Betrayal). Basis: most
   enemies of three adventures have an own value of 0.05 to 0.7 of their rank's, and no recording shows
@@ -24437,13 +24432,12 @@ from the client's own GameFormula rows (764, 872, 1044, 1159, 744, 1020, 945).
   too, as gained (rested bonus included); a GM's grant, battlegrounds and
   arenas do not. **A level 50 counts too, though it gains none itself (our own
   choice):** a quest by its own experience, which the level cap alone cuts, and a
-  kill as one at level 49 (1% of what level 49 needs for the next, 24,981 for a
-  Challenger), because the kill formula has no next level to go by at 50; without
-  the rested bonus, whose pool is not spent at the cap. The player gains and is
+  kill by the kill formula, whose base goes to level 50 (6,078 for a
+  Challenger); without the rested bonus, whose pool is not spent at the cap. The player gains and is
   told nothing. A kill that gives no experience below 50 gives the guild nothing
   at 50 either: a boss's add in an instance (`Zone.Loot.add_experience/2`), a
-  grey creature. Two level 50s earn the guild's 200,000 in about 40 Challenger
-  kills, as two level 49s do. Others in the group
+  grey creature. Two level 50s earn the guild's 200,000 in about 165 Challenger
+  kills (about 40 before kills gave retail's experience). Others in the group
   change nothing, nor does how far the guildies are apart. The day turns at the
   server's daily reset, the quests' (10:00 UTC, `Quest.QuestLog.next_reset/2`);
   the allowance left is sent as the client's "bonus influence remaining". Counted in memory and paid every 10 seconds; a clean stop
@@ -36484,7 +36478,7 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
 
 - **No kill experience while boosted (SuperMall, Shade's Eve).** Provenance `guess`; status: our choice, not a
   retail value. Basis: the mall's units are level 50, so a boosted level 10 killing them would level up quickly
-  (a level 10 kill of a level 50 turret gives 36 XP, of a bot 60, at level 35 a bot gives 4,713), which would be a
+  (a level 10 or 35 kill of a level 50 turret would give 2,005 XP, of a bot 3,342), which would be a
   levelling shortcut. Kill experience is zero while `boost` is set (`Zone.Instance.grant_kill_experience/3`); quest
   and event rewards are unchanged, and so are kills outside a flag-8 world. The alternative (a same-level cap) was
   not chosen.

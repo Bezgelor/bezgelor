@@ -17,16 +17,19 @@ defmodule BezgelorWorld.KillExperienceTest do
   # B-819 "Brawler" (Fragment Zero): archetype 27, whose XpMultiplier is 0, with 0.04 of its own.
   @brawler 67_516
 
-  test "a same-level Challenger: 1% of the player's level (retail: about 1% of the bar)" do
-    # XpPerLevel: level 3 needs 2860 - 1710 = 1150 to reach level 4.
-    assert KillExperience.level_span(3) == 1150
-    assert KillExperience.for_kill(@snowstalker, 3, 3) == 12
-    # Level 15: 101,530 -> 131,820, about 1% = 303 (a measured level 15 kill: 1.00%).
-    assert KillExperience.for_kill(@snowstalker, 15, 15) == 303
+  test "a same-level Challenger: retail's base for the creature's level (sniffs)" do
+    assert KillExperience.for_kill(@snowstalker, 3, 3) == 45
+    # Level 15: 278 of the level's 30,290 (0.92%; a measured level 15 kill: about 1% of the bar).
+    assert KillExperience.level_span(15) == 30_290
+    assert KillExperience.for_kill(@snowstalker, 15, 15) == 278
+    assert KillExperience.for_kill(@snowstalker, 40, 40) == 3839
+    assert KillExperience.base(50) == 6078
+    # above the sniffs' last level: as at 50
+    assert KillExperience.base(60) == 6078 and KillExperience.base(0) == 0
   end
 
   test "the creature's rank scales it by its XpMultiplier (a Grunt is half a Challenger)" do
-    assert KillExperience.for_kill(@frostclaw, 15, 15) == 151
+    assert KillExperience.for_kill(@frostclaw, 15, 15) == 139
 
     assert KillExperience.for_kill(@frostclaw, 15, 15) * 2 <=
              KillExperience.for_kill(@snowstalker, 15, 15) + 1
@@ -35,33 +38,29 @@ defmodule BezgelorWorld.KillExperienceTest do
   test "a creature's own XpMultiplier replaces its rank's (retail: Dominion Ultrabot 48, Swordsman 120)" do
     # The recording pays 48 and 120 to a level 8 player, 0.4 : 1.0
     # (https://www.youtube.com/watch?v=oHHbHPAMOIE&t=1035); a Superior's 1.75 would be 210.
-    # XpPerLevel: level 6 needs 2,640, so a Challenger is worth 26.4 here.
-    assert KillExperience.for_kill(@swordsman, 6, 6) == 26
-    assert KillExperience.for_kill(@ultrabot, 6, 6) == 11
-    assert_in_delta KillExperience.for_kill(@ultrabot, 6, 6) / KillExperience.for_kill(@swordsman, 6, 6),
-                    48 / 120,
-                    0.03
+    # It pays twice the plain award (docs/research/2026-12-22-creature-xp-overrides.md).
+    assert KillExperience.for_kill(@swordsman, 6, 8) * 2 == 120
+    assert KillExperience.for_kill(@ultrabot, 6, 8) * 2 == 48
   end
 
   test "an own XpMultiplier of 0 gives nothing, one above 0 gives XP where the archetype has none" do
     assert KillExperience.for_kill(@target_practice, 10, 10) == 0
-    # Level 20 needs 82,350: 823.5 x 0.04.
-    assert KillExperience.for_kill(@brawler, 20, 20) == 33
+    # 461 x 0.04
+    assert KillExperience.for_kill(@brawler, 20, 20) == 18
   end
 
   test "in an adventure a creature's own XpMultiplier does not count, elsewhere it does" do
     # Arsenax Severus of the Hycrest Insurrection (17.5 of his own, his rank's 25), Overbot of the Crimelords of
-    # Whitevale (10 of 25); XpPerLevel: 1% of level 15 is 302.9, of level 40 4,517.7.
+    # Whitevale (10 of 25).
     for {creature, level, world, own, rank} <- [{17_928, 15, 1149, 17.5, 25.0}, {23_809, 40, 1323, 10.0, 25.0}] do
-      base = KillExperience.level_span(level) * 0.01
-      assert KillExperience.for_kill(creature, level, level, world) == round(base * rank)
+      base = KillExperience.base(level)
+      assert KillExperience.for_kill(creature, level, level, world) == trunc(base * rank)
       # The open world (Olyssia), a dungeon (Stormtalon's Lair), and where the world is not known.
-      for other <- [22, 382, nil], do: assert(KillExperience.for_kill(creature, level, level, other) == round(base * own))
+      for other <- [22, 382, nil], do: assert(KillExperience.for_kill(creature, level, level, other) == trunc(base * own))
     end
 
-    # The guild of a player at the level cap counts its own value everywhere (at the span of level 49).
-    base = KillExperience.level_span(49) * 0.01
-    assert KillExperience.for_guild(23_809, 50, 50) == round(base * 10.0)
+    # The guild of a player at the level cap counts its own value everywhere.
+    assert KillExperience.for_guild(23_809, 50, 50) == KillExperience.base(50) * 10
 
     # A creature without one is worth the same in both.
     assert KillExperience.for_kill(@snowstalker, 15, 15, 1149) == KillExperience.for_kill(@snowstalker, 15, 15)
@@ -96,13 +95,13 @@ defmodule BezgelorWorld.KillExperienceTest do
   test "there is no kill XP at the level cap (the bar is Elder Points)" do
     assert KillExperience.level_span(50) == 0
     assert KillExperience.for_kill(@snowstalker, 50, 50) == 0
+    assert KillExperience.for_kill(@snowstalker, 50, 49) == 6199
   end
 
-  test "at the level cap a kill still counts for the guild, as much as one at level 49" do
-    # XpPerLevel: 23,862,010 -> 26,360,090, 1% of it.
-    assert KillExperience.for_kill(@snowstalker, 49, 49) == 24_981
-    assert KillExperience.for_guild(@snowstalker, 50, 50) == 24_981
-    assert KillExperience.for_guild(@frostclaw, 50, 50) in 12_490..12_491
+  test "at the level cap a kill still counts for the guild, by the same formula" do
+    assert KillExperience.for_kill(@snowstalker, 49, 49) == 5_820
+    assert KillExperience.for_guild(@snowstalker, 50, 50) == 6_078
+    assert KillExperience.for_guild(@frostclaw, 50, 50) == 3_039
     # nothing for a creature that is grey to a level 50
     assert KillExperience.for_guild(@snowstalker, 47, 50) > 0
     assert KillExperience.for_guild(@snowstalker, 46, 50) == 0
@@ -137,13 +136,12 @@ defmodule BezgelorWorld.KillExperienceTest do
     assert xp.(5) > 0
   end
 
-  test "the modifier: 40% at -3, 80% at -1, 100% at 0, 140% from +4" do
-    assert_in_delta KillExperience.level_modifier(-3), 0.4, 1.0e-9
-    assert_in_delta KillExperience.level_modifier(-1), 0.8, 1.0e-9
-    assert KillExperience.level_modifier(0) == 1.0
-    assert_in_delta KillExperience.level_modifier(2), 1.2, 1.0e-9
-    assert_in_delta KillExperience.level_modifier(4), 1.4, 1.0e-9
-    assert_in_delta KillExperience.level_modifier(9), 1.4, 1.0e-9
+  test "the modifier (retail sniffs): 50% at -3, 90% at -1, 100% at 0, +2% to +10% above, nothing from -4" do
+    assert KillExperience.level_modifier(-9) == 0.0 and KillExperience.level_modifier(-4) == 0.0
+    assert KillExperience.level_modifier(-3) == 0.5 and KillExperience.level_modifier(-2) == 0.7
+    assert KillExperience.level_modifier(-1) == 0.9 and KillExperience.level_modifier(0) == 1.0
+    assert KillExperience.level_modifier(2) == 1.04 and KillExperience.level_modifier(4) == 1.1
+    assert KillExperience.level_modifier(9) == 1.1
   end
 
   test "a level 3 player gets nothing for level 3-4 creatures only above the grey line" do
