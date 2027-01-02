@@ -186,10 +186,17 @@ defmodule BezgelorWorld.Group.Core do
     # Not for a player without a group: `add_member/3` sends both when it joins.
     grouped? = group_of(state, cid) != nil
 
+    path? = previous[:dirty_path] == true or previous[:path] != info[:path]
+
     player =
       (previous || %{})
       |> Map.merge(info)
-      |> Map.merge(%{online: true, dirty_stats: grouped?, dirty_position: grouped?})
+      |> Map.merge(%{
+        online: true,
+        dirty_stats: grouped?,
+        dirty_position: grouped?,
+        dirty_path: grouped? and path?
+      })
 
     state = %{
       state
@@ -272,8 +279,8 @@ defmodule BezgelorWorld.Group.Core do
   end
 
   @doc """
-  The zone's view of a grouped player (every second): level, health, shield, world,
-  position. Stats and position are marked dirty when they changed and sent by
+  The zone's view of a grouped player (every second): level, path, health, shield,
+  world, position. Stats and position are marked dirty when they changed and sent by
   `flush/1` (NexusForever CharacterDirtyStats / GroupDirtyPosition jobs).
   """
   def report(state, cid, snapshot) do
@@ -285,6 +292,8 @@ defmodule BezgelorWorld.Group.Core do
             &(Map.get(snapshot, &1) != Map.get(player, &1))
           )
 
+        path? = Map.get(snapshot, :path, player[:path]) != player[:path]
+
         moved? =
           Enum.any?(
             [:position, :world_id, :world_zone_id],
@@ -294,7 +303,8 @@ defmodule BezgelorWorld.Group.Core do
         player =
           player
           |> Map.merge(snapshot)
-          |> Map.update!(:dirty_stats, &(&1 or stats?))
+          |> Map.update!(:dirty_stats, &(&1 or stats? or path?))
+          |> Map.put(:dirty_path, path? or player[:dirty_path] == true)
           |> Map.update!(:dirty_position, &(&1 or moved?))
 
         {put_in(state.players[cid], player), []}
@@ -307,7 +317,10 @@ defmodule BezgelorWorld.Group.Core do
   @doc """
   Send what changed since the last flush: each member's new stats to the other
   members (ServerGroupMemberStatUpdate) and moved members' positions to the
-  whole group, one ServerGroupPositionUpdate per world.
+  whole group, one ServerGroupPositionUpdate per world. A new path goes to the
+  member too: its own window reads level and bars from its unit, but the path of
+  everyone in it from the group's record (WildStar64.exe 0x1406057da), which only
+  this message changes after the join (0x1406075bb).
   """
   def flush(state) do
     Enum.reduce(state.groups, {state, []}, fn {group_id, group}, {state, out} ->
@@ -317,7 +330,8 @@ defmodule BezgelorWorld.Group.Core do
 
       stats =
         Enum.flat_map(dirty, fn m ->
-          to_members(state, group, stat_update(state, group_id, m), except: m.cid)
+          except = if get_in(state.players, [m.cid, :dirty_path]), do: nil, else: m.cid
+          to_members(state, group, stat_update(state, group_id, m), except: except)
         end)
 
       positions =
@@ -345,7 +359,8 @@ defmodule BezgelorWorld.Group.Core do
 
       players =
         Enum.reduce(dirty ++ moved, state.players, fn m, players ->
-          Map.update!(players, m.cid, &%{&1 | dirty_stats: false, dirty_position: false})
+          clean = %{dirty_stats: false, dirty_position: false, dirty_path: false}
+          Map.update!(players, m.cid, &Map.merge(&1, clean))
         end)
 
       {%{state | players: players}, out ++ stats ++ positions}

@@ -638,6 +638,43 @@ defmodule BezgelorWorld.Group.CoreTest do
     assert {_, []} = Core.flush(s)
   end
 
+  test "a new path goes to the whole group once, in every zone and to the member itself" do
+    s = group_of_two()
+    {s, _} = Core.add_to_group(s, Core.group_of(s, @a), @c)
+    {s, _} = Core.player_online(s, @c, info("Cara", world_id: 22, world_zone_id: 9))
+    {s, _} = Core.flush(s)
+    assert {s, []} = Core.flush(s)
+
+    {s, []} = Core.report(s, @b, %{s.players[@b] | path: 2})
+    {s, out} = Core.flush(s)
+
+    for to <- [@a, @b, @c] do
+      assert [%{target: {1, @b}, character: %{path: 2, level: 3, health: 600}}] =
+               sent(out, to, ServerGroupMemberStatUpdate)
+    end
+
+    assert {s, []} = s |> report_unchanged(@b) |> Core.flush()
+
+    # What changes next is for the others alone again.
+    {s, []} = Core.report(s, @b, %{s.players[@b] | health: 218})
+    {_, out} = Core.flush(s)
+    assert [%{character: %{path: 2}}] = sent(out, @a, ServerGroupMemberStatUpdate)
+    assert sent(out, @b, ServerGroupMemberStatUpdate) == []
+  end
+
+  test "a path changed right before the member leaves the zone reaches its own window too" do
+    {s, _} = Core.flush(group_of_two())
+    {s, _} = Core.player_online(s, @b, info("Bob", path: 3, world_id: 22))
+    {s, out} = s |> report_unchanged(@b) |> Core.flush()
+
+    for to <- [@a, @b] do
+      assert [%{target: {1, @b}, character: %{path: 3}}] =
+               sent(out, to, ServerGroupMemberStatUpdate)
+    end
+
+    assert {_, []} = s |> report_unchanged(@b) |> Core.flush()
+  end
+
   test "a member's shield goes out with its health, and a change of the shield alone counts" do
     s = group_of_two()
     p = Map.merge(s.players[@b], %{shield: 150, shield_max: 400})

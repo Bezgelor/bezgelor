@@ -91,6 +91,18 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
     vitals
   end
 
+  # The path at the end of a ServerGroupMemberStatUpdate: after the 12 packed floats and the two
+  # phase flags of 32 bits.
+  defp path(payload) do
+    {:ok, _, reader} =
+      payload
+      |> PacketReader.new()
+      |> PacketReader.read_bits(64 + 14 + 64 + 7 + 7 + 17 + 16 + 5 * 24 + 12 * 16 + 2 * 32)
+
+    {:ok, path, _reader} = PacketReader.read_bits(reader, 3)
+    path
+  end
+
   # The packets the members (all of them this process) were sent as the group formed.
   defp forget_messages do
     receive do
@@ -143,6 +155,39 @@ defmodule BezgelorWorld.Group.ZoneHooksTest do
            ]
 
     assert %{shield: 350, shield_max: 900} = Manager.state().players[@b]
+  end
+
+  test "the zone reports a member's new path, and both group windows are sent it" do
+    b = EntityId.player(@b)
+
+    state = %{
+      zone_id: 426,
+      players_in_combat: MapSet.new(),
+      player_info: %{b => put_in(shielded(@b), [:character, :active_path], 2)},
+      entities: %{
+        b => %Entity{
+          guid: b,
+          type: :player,
+          level: 3,
+          position: {0.0, 0.0, 0.0},
+          health: 600,
+          max_health: 600
+        }
+      }
+    }
+
+    forget_messages()
+    ZoneHooks.report(state)
+
+    # One for the other member, one for the member itself (both are this process).
+    for _ <- 1..2 do
+      assert_receive {:"$gen_cast", {:send_packet, :server_group_member_stat_update, payload}},
+                     3_000
+
+      assert path(payload) == 2
+    end
+
+    assert %{path: 2} = Manager.state().players[@b]
   end
 
   test "a member who enters a zone brings its shield, before the zone's first report" do
