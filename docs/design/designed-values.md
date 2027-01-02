@@ -17779,11 +17779,21 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   Protostar Deep Storage). The inside unit 58899 of the Deadrock Prison hatch lands on WorldLocation2 16773, open
   ground 5.6 m from the row's surface marker 32391 (which lies on the shut door prop) and 9.1 m from the walked-into
   surface entrance 23183, so the landing does not sit on that unit. Walking into a door is the use of its unit: it completes an Explorer's door mission as a press
-  does (`PortalPads.moved/5`), these and the thirteen of the next entry. A door of type 2 opens in place and stays out. Still not written: row 23 (the air vent
-  23182, whose row has no surface marker) and the rows whose units have no capture. Status: derived (which doors,
+  does (`PortalPads.moved/5`), these and the thirteen of the next entry. A door of type 2 opens in place and stays out. Still not written: the rows whose units have no capture
+  (row 23 follows in the entry "The air vents of Cragshank Passage"). Status: derived (which doors,
   where they lead) / designed (walking in). Where: `tools/objective_teleports/generate.py`,
   `objective_teleports.json`, `Zone.WalkInDoorsTest`. Since 2026-12-27 a door without a target completes inside, not by the use
   of its entrance ("Doors" under Paths), and an Explorer's press on such an entrance does what walking into it does.
+- **The air vents of Cragshank Passage** (2027-01-01, issue 4526; generator rule `explorer_door`, `DOOR_SURFACE_MISSING`,
+  `mission_press`). PathExplorerDoorEntrance 23 pairs the air vent in the Whitevale snow (Creature2 23182) with the one
+  inside (58875), but names no surface marker, so neither led anywhere. The vent inside now leads out to WorldLocation2
+  16770, and the one outside to 16772, the passage's marker nearest the vent inside (5.5 m). Two markers of zone 1153 stand
+  at the vent outside: 16771 lies on it, 16770 on the ground 5 m from it, with a facing, as the landings of other doors
+  have. The vent outside has no activate spell and no prompt, and its `prerequisiteIdAnimState` (7944: path mission 884)
+  offers the press only to an Explorer who has completed that mission, so it is pressed and not walked into. Basis: the client's pair
+  and markers; which of the two markers is the landing is our reading. Status: derived. Where:
+  `tools/objective_teleports/generate.py`, `objective_teleports.json`, `Zone.Instance.plain_exit_unit/4`,
+  `Zone.WalkInDoorsTest`. Not checked in a client.
 - **Exo-Lab K58's teleport pads** (2026-12-20, issue 2711, report 3256). The pad at the XAS Campsite (Whitevale, Creature2
   21063, "m793 - Explorer Door - Surface Teleport Pad") moved nobody, so the lab and its mission "EXPLORATION: The Eldan
   Dig" (793) could not be reached. The pad now leads to the pad in the lab's first hall and back. Basis (derived):
