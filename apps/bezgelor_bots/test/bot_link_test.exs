@@ -98,6 +98,31 @@ defmodule BezgelorBots.BotLinkTest do
       Process.sleep(1_000)
       assert {_, "silent"} = Program.closed(program)
     end
+
+    @tag bots: [heartbeat_ms: 100]
+    test "staff see how a program talks: how much, how many errors, how fast it answers", %{
+      port: port
+    } do
+      {program, _} = sign_in(port, person().token)
+      assert [%{client: "test/1"}] = BezgelorBots.programs()
+
+      program = Enum.reduce(1..5, program, fn _, p -> Program.tell(p, %{op: "ping"}) end)
+      Program.tell(program, %{op: "fly"})
+      {program, _} = Program.hear(program, "error")
+
+      # Reading is what answers the pings.
+      program = Program.listen(program, 1_000)
+      assert program.closed == nil
+
+      assert [%{client: "test/1", errors: 1, latency_ms: ms, per_s: per_s}] =
+               BezgelorBots.programs()
+
+      assert ms in 0..1_000
+      assert is_float(per_s)
+
+      Program.close(program)
+      wait_until(fn -> BezgelorBots.programs() == [] end)
+    end
   end
 
   describe "making bots" do

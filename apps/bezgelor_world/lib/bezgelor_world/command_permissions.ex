@@ -182,6 +182,7 @@ defmodule BezgelorWorld.CommandPermissions do
 
     # Debugging
     {"latency", "server.view_metrics", []},
+    {"bots", "bots.manage", []},
     {"script", "world.scripts",
      [
        {["list"], "server.view_logs"},

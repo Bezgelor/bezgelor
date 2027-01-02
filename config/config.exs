@@ -127,6 +127,8 @@ config :bezgelor_world,
   config_env: config_env(),
   host: System.get_env("WORLD_HOST", "0.0.0.0"),
   port: String.to_integer(System.get_env("WORLD_PORT", "24000")),
+  # Who answers `/c bots`: the bots are an app above the world server (BezgelorWorld.BotCommands).
+  bot_commands: BezgelorBots.Commands,
   # Public address clients connect to (defaults to 127.0.0.1; an empty or
   # unset WORLD_PUBLIC_ADDRESS must not become an empty address - the realm
   # server would hand the client a blank address and crash on it)

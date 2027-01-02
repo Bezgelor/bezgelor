@@ -559,6 +559,10 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
       ["latency" | _] ->
         {Enum.flat_map(BezgelorWorld.Latency.Commands.lines(), &system/1), state}
 
+      # Player bots: status, why, kick, off and on (BezgelorWorld.BotCommands).
+      ["bots" | args] ->
+        {Enum.flat_map(BezgelorWorld.BotCommands.run(args, state.session_data), &system/1), state}
+
       # The event stream's debug tier (F12): BezgelorWorld.EventStreamCommands.
       ["events" | args] ->
         reply(state, BezgelorWorld.EventStreamCommands.run(args, state.session_data))
@@ -729,7 +733,8 @@ defmodule BezgelorWorld.Handler.ClientChatHandler do
             "points <id> <n>|cooldown|vouchers <n>|salvage <itemId> | " <>
             "/c events debug on|off [hours]|debug <name> on|off [hours]|debug global on|off|status | " <>
             "/c creature attack <spell4Id> (0 restores it) | /c creature turn [sweep|snap] | " <>
-            "/c creature index on|off|check <n>|check off|status"
+            "/c creature index on|off|check <n>|check off|status | " <>
+            "/c bots status|why <name>|kick <name>|off|on"
         )
 
       [] ->

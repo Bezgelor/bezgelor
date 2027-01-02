@@ -58,6 +58,16 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
       assert html =~ "hunts a Yeti Snowstalker"
     end
 
+    test "where the bots are and how far they have come", %{conn: conn, admin: admin} do
+      for id <- 77..79, do: bot_online(id, admin.id)
+      :sys.replace_state(BezgelorBots.Manager, &put_in(&1.online[79].level, 50))
+      {:ok, view, _html} = live(conn, ~p"/admin/bots")
+      levels = view |> element("#bots-by-level") |> render()
+      assert levels =~ "Level 1 to 9"
+      assert levels =~ "Level 50"
+      assert view |> element("#bots-by-world") |> render() =~ BezgelorPortal.GameData.world_name(426)
+    end
+
     test "the programs, the samples and the refusals", %{conn: conn, admin: admin} do
       bot_online(77, admin.id)
       since = DateTime.utc_now(:second)
@@ -68,6 +78,10 @@ defmodule BezgelorPortalWeb.Admin.BotsLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/admin/bots")
       assert has_element?(view, "#programs td", "hunter/1")
+      refute has_element?(view, "#programs td", "42 ms")
+      Registry.register(BezgelorBots.Sessions, :talk, %{per_s: 3.5, errors: 2, latency_ms: 42})
+      send(view.pid, :refresh)
+      for cell <- ["3.5", "42 ms"], do: assert(has_element?(view, "#programs td", cell))
       assert view |> element("#chart-asked title") |> render() =~ ": 4"
       assert view |> element("#chart-memory title") |> render() =~ "3.0 MB"
       assert has_element?(view, "#refusals", "too_far")

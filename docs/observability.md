@@ -171,6 +171,9 @@ counts are `%{count: n}`; durations are native time units (convert with
 | `[:bezgelor, :alert, :raised / :cleared]` | `count` | `rule`, `severity` |
 | `[:bezgelor, :logging, :level_set]` | `count`, `modules` | `subsystem`, `level` |
 | `[:bezgelor, :bug, :reported / :cancelled / :refused / :filed / :status_changed / :reply_sent]` (stream) | `count` (+ `length` for reported) | `bug_report_id`, `source`, `area`, `quest_id`, `reason`, `bead_id`, `from`, `to` (never the text; `docs/design/bug-reports.md`) |
+| `[:bezgelor, :bot, :asked / :refused / :intent / :attach / :detach / :tier_change / :unreadable / :sign_in_refused]` | `count` | `intent`, `reason`, `result`, `origin`, `from`, `to`, `message` (`BezgelorBots.Body`, `BezgelorBots.Session`; `intent` is the program's own word: never a label) |
+| `[:bezgelor, :bot, :population]` | `online`, `hot`, `warm`, `parked`, `waiting`, `programs`, `memory` | (none) (`BezgelorBots.Meter`, once a minute on a server with bots) |
+| `[:bezgelor, :bot, :link]` | `latency_ms` | (none) (`BezgelorBots.Session`: a bot program answered a ping, every 15 s) |
 | `[:bezgelor, :bug, :sync]` | `count`, `filed`, `adopted`, `changed`, `mailed`, `mail_failed`, `duration_ms` | (none) (`BugReport.Sync.run/1`, every 5 minutes in dev) |
 
 Normalised in F9: `[:bezgelor, :pets, :summon]` is now `[:bezgelor, :pet, :summon]`
@@ -258,7 +261,7 @@ metrics are in megabytes. Counters count since the node started; a restart reset
 |---|---|
 | `bezgelor_zone_tick_duration` (ms) | 5, 10, 25, 50, 100, 125, 175, 250, 500, 1000 |
 | `bezgelor_zone_creature_tick_duration` (ms) | 0.5, 1, 2, 5, 10, 25, 50, 100, 250 |
-| `phoenix_endpoint_duration`, `phoenix_router_dispatch_duration` (ms) | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 |
+| `phoenix_endpoint_duration`, `phoenix_router_dispatch_duration`, `bezgelor_bot_link_latency_ms` (ms) | 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000 |
 | `bezgelor_db_repo_query_total_time` (ms) | 1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 5000 |
 | `bezgelor_db_repo_query_queue_time` (ms) | 0.5, 1, 5, 10, 25, 50, 100, 250, 1000 |
 | `bezgelor_packet_encode_duration` (us) | 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000 |
@@ -305,6 +308,10 @@ A span's `.stop` is not part of its name: `[:bezgelor, :zone, :tick, :stop]` is 
 | `bezgelor_matching_queued_count`, `bezgelor_matching_proposal_count`, `bezgelor_matching_match_started_count` | counter | `match_type` | Group finder requests queued, proposals made, matches started |
 | `bezgelor_matching_match_finished_count` | counter | `result` | Matches finished |
 | `bezgelor_spell_effect_unhandled_count` | counter | `type` | Spell effect rows with no handler |
+| `bezgelor_bot_population_online`, `_hot`, `_warm`, `_parked`, `_waiting`, `_programs`, `_memory` | gauge | none | Player bots, by how awake they are, those that wait to enter, the connected programs, and the bots' memory in bytes |
+| `bezgelor_bot_asked_count`, `bezgelor_bot_attach_count`, `bezgelor_bot_sign_in_refused_count`, `bezgelor_bot_unreadable_count` | counter | none | What bots were asked, bots given to a program, programs not let in, server messages a bot's client could not read |
+| `bezgelor_bot_refused_count`, `bezgelor_bot_detach_count` | counter | `reason` | What bots were refused, and why bots left |
+| `bezgelor_bot_link_latency_ms` | histogram | none | How long bot programs take to answer a ping |
 | `bezgelor_progress_event_duration` | histogram | `kind` | Progression event time |
 | `bezgelor_script_hook_duration` | histogram | `hook` | Zone script hook time |
 | `bezgelor_packet_encode_duration` | histogram | none | Frame and encrypt time of 1 packet in 64 |

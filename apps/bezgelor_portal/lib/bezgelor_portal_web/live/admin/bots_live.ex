@@ -68,6 +68,8 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
       status: status,
       online: Enum.take(online, @shown),
       tiers: Enum.frequencies_by(online, & &1.tier),
+      worlds: worlds(online),
+      levels: levels(online),
       count: length(online),
       owners: online |> Enum.uniq_by(& &1.owner) |> length(),
       tokens: BotTokens.list_active(BezgelorCore.Realm.id()),
@@ -75,6 +77,25 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
       bots_of: Enum.frequencies_by(online, & &1.token),
       detail: selected && BezgelorBots.bot(selected)
     )
+  end
+
+  # Where the bots are and how far they have come, most first and by level, for all of them and not the shown ones.
+  defp worlds(online) do
+    online
+    |> Enum.reject(&is_nil(&1.world))
+    |> Enum.frequencies_by(& &1.world)
+    |> Enum.sort_by(fn {world, n} -> {-n, world} end)
+    |> Enum.map(fn {world, n} -> {GameData.world_name(world), n} end)
+  end
+
+  defp levels(online) do
+    online
+    |> Enum.frequencies_by(&div(&1.level, 10))
+    |> Enum.sort()
+    |> Enum.map(fn
+      {5, n} -> {"Level 50", n}
+      {ten, n} -> {"Level #{max(ten * 10, 1)} to #{ten * 10 + 9}", n}
+    end)
   end
 
   @impl true
@@ -189,6 +210,11 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
         </div>
       </div>
 
+      <div :if={@count > 0} id="population" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <StreamCharts.bars id="bots-by-world" title="Bots by world" rows={@worlds} />
+        <StreamCharts.bars id="bots-by-level" title="Bots by level" rows={@levels} />
+      </div>
+
       <div :if={@detail} id="bot-detail" class="card bg-base-100 shadow">
         <div class="card-body">
           <div class="flex justify-between">
@@ -224,6 +250,9 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
                   <th>Owner</th>
                   <th>Since</th>
                   <th>Bots in the world</th>
+                  <th title="Lately, over all its bots">Messages a second</th>
+                  <th title="Messages the server could not use, since it signed in">Errors</th>
+                  <th title="How long it took to answer the last ping">Answers in</th>
                 </tr>
               </thead>
               <tbody>
@@ -235,6 +264,9 @@ defmodule BezgelorPortalWeb.Admin.BotsLive do
                   </td>
                   <td>{time(program.since)}</td>
                   <td>{@bots_of[program.token] || 0}</td>
+                  <td>{program.per_s || "-"}</td>
+                  <td>{program.errors || "-"}</td>
+                  <td>{if program.latency_ms, do: "#{program.latency_ms} ms", else: "-"}</td>
                 </tr>
               </tbody>
             </table>

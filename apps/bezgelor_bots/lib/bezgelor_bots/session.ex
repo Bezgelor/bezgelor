@@ -6,6 +6,9 @@ defmodule BezgelorBots.Session do
   What a token may do is read from the owner's account at sign-in and again at every heartbeat. A revoked token, a removed
   role or a suspended account closes the connection at once (`BezgelorBots.Manager`).
 
+  How the program talks (`BezgelorBots.programs/0`) is counted here and written down at each heartbeat, not at each
+  message.
+
   Tokens are never logged, and a refusal does not say why, nor whether the token exists.
   """
 
@@ -33,7 +36,14 @@ defmodule BezgelorBots.Session do
        bots: %{},
        client: nil,
        heard_at: now(),
-       errors: {0, 0}
+       errors: {0, 0},
+       # Since the last heartbeat, and since it signed in
+       asked: 0,
+       faults: 0,
+       beat_at: now(),
+       # When the ping was sent that is not answered yet, and how long the last answer took
+       pinged_at: nil,
+       latency_ms: nil
      }}
   end
 
@@ -41,7 +51,7 @@ defmodule BezgelorBots.Session do
 
   @impl true
   def handle_in({text, opcode: :text}, state) do
-    state = %{state | heard_at: now()}
+    state = %{state | heard_at: now(), asked: state.asked + 1}
 
     case Jason.decode(text) do
       {:ok, %{"op" => op} = message} when is_binary(op) -> handle_op(op, message, state)
@@ -53,6 +63,12 @@ defmodule BezgelorBots.Session do
     do: error(%{state | heard_at: now()}, "malformed", nil)
 
   @impl true
+  def handle_control({_payload, opcode: :pong}, %{pinged_at: at} = state) when at != nil do
+    ms = now() - at
+    :telemetry.execute([:bezgelor, :bot, :link], %{latency_ms: ms}, %{})
+    {:ok, %{state | heard_at: now(), pinged_at: nil, latency_ms: ms}}
+  end
+
   def handle_control(_frame, state), do: {:ok, %{state | heard_at: now()}}
 
   defp handle_op("hello", message, %{owner: nil} = state), do: sign_in(message, state)
@@ -330,7 +346,7 @@ defmodule BezgelorBots.Session do
         close(state, "cut_off")
 
       true ->
-        {:push, {:ping, ""}, state}
+        {:push, {:ping, ""}, state |> note_talk() |> Map.put(:pinged_at, now())}
     end
   end
 
@@ -338,6 +354,17 @@ defmodule BezgelorBots.Session do
 
   @impl true
   def terminate(_reason, _state), do: :ok
+
+  # Under a key of its own: `{:token, id}`, by which a revoked token ends its sessions, is never away.
+  defp note_talk(%{owner: nil} = state), do: state
+
+  defp note_talk(state) do
+    per_s = Float.round(state.asked * 1000 / max(now() - state.beat_at, 1), 1)
+    talk = %{per_s: per_s, errors: state.faults, latency_ms: state.latency_ms}
+    Registry.unregister(BezgelorBots.Sessions, :talk)
+    {:ok, _} = Registry.register(BezgelorBots.Sessions, :talk, talk)
+    %{state | asked: 0, beat_at: now()}
+  end
 
   defp still_welcome?(owner),
     do: BotTokens.valid?(owner.token) and Authorization.has_permission?(owner.id, "bots.run")
@@ -350,7 +377,7 @@ defmodule BezgelorBots.Session do
   defp error(state, reason, ref) do
     {count, since} = state.errors
     {count, since} = if now() - since >= 1_000, do: {1, now()}, else: {count + 1, since}
-    state = %{state | errors: {count, since}}
+    state = %{state | errors: {count, since}, faults: state.faults + 1}
 
     if count >= Config.get(:errors_per_s),
       do: close(state, "too_many_errors"),

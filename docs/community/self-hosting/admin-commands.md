@@ -510,6 +510,20 @@ is the guild you belong to, or else your first circle.
 |---|---|---|
 | `/c latency` | `server.view_metrics` | Every player connection that has reported network statistics, one line each: character name, sample count, and the p50, p95 and maximum round trip in milliseconds, worst p95 first (at most 40 lines, then how many are left). Records are kept per character session: a line is logged at logout and one row is written to `connection_latency` with the player's network prefix, never the address. Nothing in the game reads it |
 
+### Player bots
+
+The website's page Player Bots (Admin) shows the same and more. On a server without bots each answers so.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/c bots status` | `bots.manage` | Whether bots may enter, how many are in the world and how awake, how many wait, how many programs are connected, and the worlds with the most bots |
+| `/c bots why <name>` | `bots.manage` | What a bot is doing, whose it is, and the last five lines its program sent about it. The start of a name is enough when it is one bot's |
+| `/c bots kick <name>` | `bots.manage` | Log a bot out. Its program may bring it back |
+| `/c bots kick here` | `bots.manage` | Log out every bot in your world |
+| `/c bots kick all` | `bots.manage` | Log out every bot |
+| `/c bots off` | `bots.manage` | Log out every bot and let none in, until `/c bots on` or a restart of the server |
+| `/c bots on` | `bots.manage` | Let bots in again |
+
 ### Scripts and creatures
 
 From NexusForever's script commands (`reload`), with testing aids added.

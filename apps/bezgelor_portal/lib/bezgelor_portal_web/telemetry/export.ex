@@ -71,6 +71,7 @@ defmodule BezgelorPortalWeb.Telemetry.Export do
     "bezgelor.progress.event.duration" => Buckets.HookUs,
     "bezgelor_db.repo.query.total_time" => Buckets.QueryMs,
     "bezgelor_db.repo.query.queue_time" => Buckets.QueueMs,
+    "bezgelor.bot.link.latency_ms" => Buckets.HttpMs,
     "phoenix.endpoint.stop.duration" => Buckets.HttpMs,
     "phoenix.router_dispatch.stop.duration" => Buckets.HttpMs
   }

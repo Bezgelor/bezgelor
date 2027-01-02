@@ -88,6 +88,13 @@ defmodule BezgelorBots.Meter do
       memory: status.online |> Enum.map(& &1.memory) |> Enum.sum()
     }
 
+    # For LiveDashboard and the metrics endpoint.
+    :telemetry.execute(
+      [:bezgelor, :bot, :population],
+      Map.take(sample, [:online, :hot, :warm, :parked, :waiting, :programs, :memory]),
+      %{}
+    )
+
     samples = :queue.in(sample, state.samples)
     samples = if :queue.len(samples) > @kept, do: :queue.drop(samples), else: samples
     %{state | samples: samples, before: total}

@@ -92,6 +92,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       assert CommandPermissions.required(~w(store mode)) == "store.view"
       assert CommandPermissions.required(~w(store mode free)) == "store.manage"
       assert CommandPermissions.required(~w(latency)) == "server.view_metrics"
+      assert CommandPermissions.required(~w(bots status)) == "bots.manage"
+      assert CommandPermissions.required(~w(bots off)) == "bots.manage"
       assert CommandPermissions.required(~w(nosuchverb)) == :unknown
     end
 
@@ -187,6 +189,7 @@ defmodule BezgelorWorld.CommandPermissionsTest do
       refute may?(gm, "item fill 2")
       refute may?(gm, "item clear-filler")
       refute may?(gm, "event start 1")
+      refute may?(gm, "bots off")
     end
 
     test "a Senior GM can grant currency and change the world, not the server's settings", %{
@@ -224,7 +227,8 @@ defmodule BezgelorWorld.CommandPermissionsTest do
             "currency character add credits 1",
             "quest list",
             "events status",
-            "latency"
+            "latency",
+            "bots status"
           ] do
         refute may?(a["Player"], line), line
       end

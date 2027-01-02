@@ -46,8 +46,12 @@ levels for the last day, week or month, from the event stream (`Bezgelor.Events.
 
 **Watching and stopping.** **Admin, Player Bots** (`bots.manage`) lists the bots and what each is doing, the connected
 programs and the tokens; it has graphs of how many bots there are, what they ask and are refused, and their memory
-(`BezgelorBots.Meter`: a sample a minute for 24 hours, gone with a restart). Staff can log a bot out, revoke a token,
-and switch every bot off at once.
+(`BezgelorBots.Meter`: a sample a minute for 24 hours, gone with a restart). It counts the bots by world and by level,
+and of each program it shows the messages a second, the faulty ones and how long it takes to answer a ping. Staff can
+log a bot out, revoke a token, and switch every bot off at once. In the game the same permission has
+`/c bots status`, `/c bots why <name>`, `/c bots kick <name>` (or `here`, or `all`), `/c bots off` and `/c bots on`
+(`BezgelorBots.Commands`). LiveDashboard and the metrics endpoint chart the events under `[:bezgelor, :bot]`
+([observability](../observability.md)).
 
 ## A session
 

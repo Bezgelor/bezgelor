@@ -110,7 +110,35 @@ defmodule BezgelorPortalWeb.Telemetry do
         unit: :millisecond,
         description: "Client main loop buffer time (should be ~1000ms)"
       )
-    ] ++ BezgelorWorld.Telemetry.metrics()
+    ] ++ bot_metrics() ++ BezgelorWorld.Telemetry.metrics()
+  end
+
+  # Player bots (docs/design/bot-link.md). No tag for what a program asks: that word is the program's own.
+  defp bot_metrics do
+    [
+      last_value("bezgelor.bot.population.online", description: "Bots in the world"),
+      last_value("bezgelor.bot.population.hot", description: "Bots near people"),
+      last_value("bezgelor.bot.population.warm", description: "Bots awake alone"),
+      last_value("bezgelor.bot.population.parked", description: "Parked bots"),
+      last_value("bezgelor.bot.population.waiting", description: "Bots that wait to enter"),
+      last_value("bezgelor.bot.population.programs", description: "Connected bot programs"),
+      last_value("bezgelor.bot.population.memory",
+        unit: :byte,
+        description: "Memory of the bots"
+      ),
+      counter("bezgelor.bot.asked.count", description: "What bots were asked to do"),
+      counter("bezgelor.bot.refused.count", tags: [:reason], description: "Of that, refused"),
+      counter("bezgelor.bot.attach.count", description: "Bots given to a program"),
+      counter("bezgelor.bot.detach.count", tags: [:reason], description: "Bots that left"),
+      counter("bezgelor.bot.sign_in_refused.count", description: "Programs not let in"),
+      counter("bezgelor.bot.unreadable.count",
+        description: "Server messages a bot's client could not read"
+      ),
+      summary("bezgelor.bot.link.latency_ms",
+        unit: :millisecond,
+        description: "How long programs take to answer a ping"
+      )
+    ]
   end
 
   defp periodic_measurements do
