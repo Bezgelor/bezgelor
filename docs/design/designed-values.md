@@ -6524,6 +6524,7 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   |---|---|---|---|
   | Eldan Security Beam, Everstar (36198) | 83281, held on | 2 m | 0.25 s |
   | Eldan Security Beam, Celestion (33874) | 35997, held on | 2 m | 1 s |
+  | Eldan Security Beam, Levian Bay and Malgrave (32602) | 35997, held on | 2 m | 1 s |
   | Snap Trap (31507) | 46537 | 0.5 m, and pulls | 10 s |
   | Wilderrun Trap (49808) | 47818 | 1.4 m | 25 s |
   | Strain Mine, Boiling Cauldron (39679) | 41567 | 3 m | 10 s |
@@ -6548,7 +6549,9 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   ability is 35998. Celestion's beam (33874) goes off once a second and not every
   250 ms: 15 % four times a second would kill in under two seconds, and before, 35998
   went off at most once a second. Ours (designed), until the damage of creatures is
-  tuned as a whole. Someone who crosses the circle between two hits is not hit. Who comes into
+  tuned as a whole. The beam of Levian Bay (32602, GitHub #1289) does the same; its recorded ability is 35998. Three
+  beams of other ids hurt nobody yet: 35757 (Ellevar) and 38654 (Auroria) are friendly to all, so that the client would
+  draw their circle green, and 33817 (Exo-Lab A37) also stands at places with no path. Someone who crosses the circle between two hits is not hit. Who comes into
   view of any cast held on (`repeat_ms`) is sent its start and first execution, placed
   where the caster was at its last one (`Caster.held_view/1`).
 

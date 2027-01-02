@@ -36,8 +36,8 @@ defmodule BezgelorWorld.Zone.Hazards do
   An Eldan Security Beam is not set off by the player: it holds its spell on (`hold_ms`) for as long as anyone has it
   in view, so its circle is there to be seen before it hits, and the spell takes whoever is in the circle. That is
   what its own spell says (Spell4 35997 "Eldan Security Beam - Base": no end, every 250 ms Spell4 35998 at whoever is
-  in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282). Celestion's beam goes off once a second
-  instead (designed): its hit takes 15 % of the maximum health, and it went off at most that often before.
+  in its 2 m circle; the Everstar Grove has a pair of its own, 83281 and 83282). The other beams go off once a second
+  instead (designed): a hit takes 15 % of the maximum health, and they went off at most that often before.
 
   A player whose client is not sent a hazard (`unseen`) does not set it off, and the blast of one with a fuse
   spares them: a mine is out of the view of the player who disarmed it for minutes (`Zone.Instance`, a spent unit)
@@ -76,6 +76,10 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Eldan Security Beam, the moving spot on the floor: Exo-Lab 71 (Everstar), Celestion.
     36_198 => %{spell: 83_281, reach: 2.0, hold_ms: 250},
     33_874 => %{spell: 35_997, reach: 2.0, hold_ms: 1_000},
+    # The same spot in the Star-Comm Station of Levian Bay and in Malgrave (GitHub #1289). New characters meet it at
+    # level 3, so it goes off once a second too. Two kinds are left out: 35757 and 38654 (Ellevar, Auroria) are friendly
+    # to all, and the client would draw their circle green; 33817 (Exo-Lab A37) also stands at places with no path.
+    32_602 => %{spell: 35_997, reach: 2.0, hold_ms: 1_000},
     # Snap Trap (Celestion): the cast takes the trap away after 7 s. It springs at the size its model
     # has (Creature2ModelInfo hitRadius 1.0 at modelScale 0.5) and `pulls`: the player it catches is
     # put onto it, so that who is held is held in the trap and not beside it (GitHub #1527).
