@@ -928,6 +928,95 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGroveEventTest do
       assert script_errors(zone) == []
     end
 
+    test "a striker beside an Anti-Primal that runs out for a player gets there, and is not called back half-way",
+         %{zone: zone, player: player} do
+      done(zone, 2392)
+      hold_timers(zone, script(zone, @battle).id)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+      [%{entity: %{guid: guid, position: {x, y, z}}}] = strain(zone)
+
+      # In the 60 m it looks for a player in, beyond the 40 m a creature follows unless it is told otherwise.
+      at = {x + 52.0, y, z}
+      Instance.player_moved(zone, player, at, nil)
+      turn(zone)
+      assert Instance.get_creature(zone, guid).ai.state == :combat
+
+      assert eventually(
+               fn ->
+                 striker = Instance.get_creature(zone, guid)
+                 assert striker.ai.state == :combat
+                 Fight.dist(striker.entity.position, at) < 10.0
+               end,
+               30_000
+             ),
+             "it reaches the player"
+
+      assert script_errors(zone) == []
+    end
+
+    test "a striker lured to its leash's end neither ends nor holds up the round, and whoever fights it there is counted",
+         %{zone: zone, player: player} do
+      done(zone, 2392)
+      hold_timers(zone, script(zone, @battle).id)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+      assert phase(zone) == {:attack, 1}
+      [%{entity: %{guid: guid, position: {x, y, z} = home}}] = strain(zone)
+
+      # Away from the tree, at the end of its 60 m and out of the event's area.
+      {cx, _, cz} = Plan.centre()
+      out = :math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz))
+      at = {x + (x - cx) / out * 58.0, y, z + (z - cz) / out * 58.0}
+      assert Fight.dist(at, Plan.centre()) > Plan.radius()
+      Instance.player_moved(zone, player, at, nil)
+      turn(zone)
+
+      assert eventually(
+               fn ->
+                 Fight.dist(Instance.get_creature(zone, guid).entity.position, home) > 45.0
+               end,
+               30_000
+             ),
+             "it comes out"
+
+      # The fight out there counts for the player, and the round goes on.
+      before = fights(zone, 7_701)
+      strike(zone, player, %{entity: %{guid: guid, position: at}}, 5)
+      assert fights(zone, 7_701) >= before + 5
+      assert phase(zone) == {:attack, 1}
+      assert status(zone, 2402) == :active
+
+      # The Anti-Primal falls while the striker is still out: the round is over at once, and the striker is gone with it.
+      assert Instance.get_creature(zone, guid).ai.state == :combat
+      kill(zone, living(zone, Plan.anti_primal()))
+      turn(zone)
+      assert phase(zone) == {:rest, 2}
+      assert status(zone, 2402) == :succeeded
+      assert strain(zone) == []
+      assert script_errors(zone) == []
+    end
+
+    test "a striker that dies does not end the round either", %{
+      zone: zone,
+      player: player
+    } do
+      done(zone, 2392)
+      hold_timers(zone, script(zone, @battle).id)
+      kill(zone, living(zone, Plan.primal()))
+      turn(zone)
+      [striker] = strain(zone)
+      strike(zone, player, striker)
+      kill(zone, [striker])
+      turn(zone)
+
+      assert strain(zone) == []
+      assert length(living(zone, Plan.anti_primal())) == 1
+      assert phase(zone) == {:attack, 1}
+      assert status(zone, 2402) == :active
+      assert script_errors(zone) == []
+    end
+
     test "a battle with a lost round is won all the same, and rewarded", %{
       zone: zone,
       player: player

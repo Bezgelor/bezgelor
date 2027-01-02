@@ -626,15 +626,20 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     guards =
       for {quadrant, count} <- standing, i <- 1..count//1 do
         position = Plan.around(Plan.quadrant_centre(quadrant), 9.0, 45 + 360 * i / count)
+        tag = {:strain, {n, :guard}, quadrant, i}
 
-        {:spawn, Plan.strain(:striker), position,
-         %{
-           tag: {:strain, {n, :guard}, quadrant, i},
-           level: Plan.level(),
-           ground: true,
-           keeps_wounds: true,
-           script_data: %{kind: :striker}
-         }}
+        # (it follows as far as it looks: with a shorter leash it ran out for a player and home again, over and over)
+        [
+          {:spawn, Plan.strain(:striker), position,
+           %{
+             tag: tag,
+             level: Plan.level(),
+             ground: true,
+             keeps_wounds: true,
+             script_data: %{kind: :striker}
+           }},
+          {:set_leash, {:spawned, tag}, @hunt_range}
+        ]
       end
 
     constructs =
@@ -654,7 +659,7 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     {off(ctx, [:strain, :construct, :sproutling, :primal]) ++
        [{:cancel_timer, :wave}] ++
        List.flatten(anti_primals) ++
-       guards ++
+       List.flatten(guards) ++
        Enum.flat_map(constructs, &elem(&1, 1)) ++
        [{:public_event, :activate, @event, objectives.attack}] ++
        bar(objectives.anti, 0) ++
@@ -750,7 +755,9 @@ defmodule BezgelorWorld.Scripts.GuardiansOfTheGrove.Battle do
     for {tag, unit} <- units(ctx),
         reduce: %{strain: [], sproutlings: [], primals: [], constructs: [], anti_primals: []} do
       field ->
-        walking? = Map.get(s.arrivals, tag, 0) > now(ctx)
+        # (the clock is the BEAM's, which is below 0: a unit without an arrival has none to wait for)
+        arrives = s.arrivals[tag]
+        walking? = arrives != nil and arrives > now(ctx)
 
         case tag do
           {:strain, wave, quadrant, _} ->
