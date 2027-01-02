@@ -282,6 +282,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       the earlier steps are done in, hostile, so they show from the boot sequence until the third kill
       (GitHub #2261); that they appear then is our reading. `step_gates_off` turns each off.
 
+    * 49672, the Hidden Explosives of "Bomb Threat" (8896, GitHub #5035): shown to nobody (`{:any, []}`, a gate that is never
+      met). The Bomb Beacon finds them all the same, and `BezgelorWorld.Scripts.BombBeacon` then shows the finder a copy.
+      `step_gates_off: [49672]` turns it off.
+
   Or by a quest Prerequisite.tbl entry, applied as above:
 
     * 33560, Spirit Guardian Bohumir of "Sylvan Test of Courage" (7024): the Stone of Courage (33558,
@@ -440,6 +444,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     # The Primal Life Anomalies of Sylvan Test of Heart: while the energy is collected or delivered (#2396).
     33_564 => @primal_anomaly_gate,
     51_857 => @primal_anomaly_gate,
+    # The Hidden Explosives of Bomb Threat: never in view; the Bomb Beacon's script shows what it finds (#5035).
+    49_672 => {:any, []},
     # Marcel Vinos of Fort Dominus, who takes "Blood for Brew" (7176) in: there once the giver (34746, gate 16476) goes, as
     # the quest is achieved. The gate of his own row (16469) also asks that none of the three quests before it is
     # completed, which 7176 needs, so nobody would ever see him.
