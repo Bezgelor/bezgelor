@@ -30244,6 +30244,27 @@ test/bezgelor_world/script/ravenok_racer_test.exs. Sources: the client's tables 
     as spawns of the basin. They are what openings had brought (`WRONG_ROWS` of
     `tools/spawn_importer/jabbithole_spawns.py`). Status: reference (the recording shows none before an opening).
 
+## Summoning objects
+
+- **The Thundercall Staff and the Extinguisher call a Vengeful Elemental** (2027-01-01, issue 4982). The staff (Creature2
+  37613, High Henge in Galeras) and the Extinguisher (62997, beside the Spontaneous Fire 62990 in Auroria) ask a yes or no,
+  and their spells (40605, 72740) then only signal retail's server script. Where: `BezgelorWorld.Scripts.SummoningObjects`.
+  - **Who comes.** 62991 in Galeras and 62992 in Auroria, "Vengeful Elemental - Summoned Group Boss", level 19, by their names.
+    The staff has an older one (37622); 62991 is of the revision that made the Auroria pair, quests 9581 and 9582 and the text
+    of the staff that recharges (589076). An archived Jabbithole page (item 45900, 2017-09-02) has the level 19 elemental in
+    both zones. Level, health, damage and faction are the creature's own rows. Status: derived.
+  - **When.** 9.5 s after the yes at the staff, 2 s at the Extinguisher: the delay of the RavelSignal row. Status: derived.
+  - **Where.** 6 m in front of the staff, where the ground is level with it, and out of the Spontaneous Fire in Auroria. No
+    source shows the place. Status: guess.
+  - **The Dustdevil** (37631, "Vengeful Elemental Summon - Flavor NPC") stands at the place from the yes until the elemental
+    comes. That it belongs to the summoning is in its name; the time is a guess. Status: guess.
+  - **Recharge.** One elemental at a time. When it is dead or gone the object needs as long as a killed creature of that rank
+    takes to come back (`Zone.Respawn`: 90 to 150 s). That the staff recharges is in its text, the time is not. A use before
+    that shows the text at the staff; the Extinguisher has none and is shown in use. Status: guess (the time).
+  - **Nobody fights it.** It goes after 60 s without a fight, as the foes of the Ikthian Vents. Status: designed.
+  - **What is not there.** The elemental has its auto-attack only: no source read lists its abilities. Its Vengeful Elemental Core
+    (45900, 45901; quests 9581 and 9582) does not drop, and the Lava Geysers of Auroria (62993, 62996) do nothing.
+
 ## Terrain Tremors
 
 - **The holes and the Grimwort of the Harrowing Heights** (2026-12-25, issue 3428; Perfect Blemishes 9002, Dominion, and
