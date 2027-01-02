@@ -100,6 +100,7 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:forced_move, guid, position, ms}` - a creature's own move, made in `ms` milliseconds (a charge)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
+    * `{:slide, guid, position}` - a creature slid there, and goes on with what it did (`Spell.VectorSlide`)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
     * `{:swap_positions, caster_guid, target_guid}` - the two units change places (Spatial Shift)
     * `{:delayed_cast, delay_ms, request}` - call `cast/4` with `request` after the
@@ -222,6 +223,7 @@ defmodule BezgelorWorld.Spell.Caster do
     TravellingField,
     Unit,
     UnitEffects,
+    VectorSlide,
     Vital
   }
 
@@ -618,6 +620,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:forced_move, non_neg_integer(), tuple(), pos_integer()}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:teleport_unit, non_neg_integer(), tuple()}
+          | {:slide, non_neg_integer(), tuple()}
           | {:swap_positions, non_neg_integer(), non_neg_integer()}
           | {:delayed_cast, non_neg_integer(), map()}
           | {:impact, non_neg_integer(), non_neg_integer(), [tuple()], [tuple()] | nil}
@@ -2407,7 +2410,26 @@ defmodule BezgelorWorld.Spell.Caster do
       end)
 
     again = for wait <- [look_again(field, unit, now)], wait != nil, do: {:schedule, wait, cast_id}
-    {caster, off ++ on ++ again}
+    {caster, off ++ on ++ drift(field, stayed, world) ++ again}
+  end
+
+  # The creatures that were in the hole since its last look have slid towards its middle (Spell.VectorSlide). The foe it
+  # opened on does not slide.
+  defp drift(%{cast: cast, telegraphs: telegraphs, params: params}, guids, world) do
+    lookup = Map.get(world, :unit)
+
+    with speed when is_number(speed) <- VectorSlide.pull_speed(cast.spell4),
+         true <- is_function(lookup, 1),
+         [%{position: middle} | _] <- TelegraphRows.hit_areas(telegraphs, params.phase) do
+      for guid <- guids,
+          guid != Map.get(cast, :target_id),
+          %{position: from} = slid <- [lookup.(guid)],
+          VectorSlide.moves?(slid),
+          to = VectorSlide.drift(from, middle, speed, @field_check_ms),
+          do: {:slide, guid, to}
+    else
+      _ -> []
+    end
   end
 
   # Spore Cloud (36320) is drawn for 2 s from when it lands and its spell lasts 6.5 s: nothing is hit outside of a telegraph.
@@ -8715,6 +8737,20 @@ defmodule BezgelorWorld.Spell.Caster do
             do: apply_travel_effect(type, effect, effect_id, t, index, params, acc),
             else: acc
         end)
+
+      # A slide (Spell.VectorSlide): a player's client moves its own unit by the row, for as long as the field that put it
+      # there holds them. A creature is moved at the field's looks (`drift/3`).
+      VectorSlide.runs?(effect) ->
+        info = %{entry: effect, effect_unique_id: next_effect_id(world), time_remaining: Map.get(spell4, :duration) || 0}
+
+        listed =
+          for t <- targets do
+            if Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
+              do: %{t | effects: t.effects ++ [info]},
+              else: t
+          end
+
+        {listed, actions, proxies}
 
       # A SummonVehicle the rule does not allow (summon_vehicle_ok?/1) is ignored, as before it was handled.
       type == @effect_summon_vehicle and not summon_vehicle_ok?(effect) ->

@@ -1535,6 +1535,26 @@ Within each area the most gameplay-relevant entries come first.
   `Spell.Caster` `@fields_at_target`, `stand_field/10`, `check_field/6`. Status: derived (the damage, its second, the 6 s,
   the 6 m and the four from the tables; that foes in the hole take it from the text); designed (the 250 ms, the first
   tick after a second in the hole, the loss on leaving, the places kept and the hole that stays), not checked in a client.
+- **Foes in Portable Black Hole drift to its middle** (2027-01-01, issue 2911). The hole's VectorSlide row (230482 at
+  tier 0, every tier alike) holds 4.0 m/s towards the cast's primary target, the foe the hole opened on, where it is
+  then. That is how the client moves its own player by such a row (WildStar64.exe 0x1403a56c5): along the ground, on
+  top of the player's own movement, slower below 1 m (speed x distance^2), no nearer than 0.1 m, and not while rooted
+  or held (CCStates flag 0x40). So a player in the hole (a duel, a battleground) gets the row in ServerSpellGo and
+  their client slides them. No client moves a creature by it, so the server does: at each look of the field, every 250
+  ms, a creature that was in the hole goes the way it would have slid, and walks on from there. Creatures and players
+  part when that foe walks off: a creature goes to the fixed middle of the hole, which stays where it opened (above),
+  as after the foe itself it would be drawn out of the hole; a player's client follows the foe where it is then. A
+  creature's steps do not look at walls or ledges, and its height follows the straight line to the middle, so on
+  uneven ground it can go through a wall, or under or over the ground. When the Engineer dies nobody looks at the
+  field any more (`Zone.Instance` runs no execution of a dead player's cast, also not once they are up again):
+  creatures stop drifting, but a player in the hole is still drawn until the hole's time is up, also outside its
+  circle, as their client is told of no end before. Not moved: the foe the hole opened on, a creature immune to crowd
+  control or to ForcedMove, one with infinite interrupt armor, and a gathering node. Only the foes the hole holds
+  (four at a time) drift. The creature spells with such a row do not run it yet. Where: `Spell.VectorSlide`,
+  `Spell.Caster` `drift/3`. Status: client (the speed, the direction, who is moved and how near), designed (that the
+  server moves creatures by the same rule, the 250 ms steps, the middle of the hole for a foe that has walked off, the
+  height along the line there with no walls or ledges, the death of the Engineer, and the immunities), not checked in
+  a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
   the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
   in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at

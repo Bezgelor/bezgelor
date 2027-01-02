@@ -6258,6 +6258,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:forced_move, _, _, _}), do: true
   defp state_action?({:thrown, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
+  defp state_action?({:slide, _, _}), do: true
   defp state_action?({:swap_positions, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
   defp state_action?({:fuel_tank_blast, _}), do: true
@@ -7029,6 +7030,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
   defp apply_state_action(state, _guid, {:thrown, target, delay_ms, ms}),
     do: BezgelorWorld.Zone.FallDamage.thrown(state, target, delay_ms, ms)
+
+  # A creature in Portable Black Hole's hole (`Spell.VectorSlide`).
+  defp apply_state_action(state, _guid, {:slide, target, position}),
+    do: %{state | zone_creatures: Creatures.slide(state.zone_creatures, target, position, now())}
 
   # A Teleport on a creature (`Spell.Caster`): placed where the location is at once (not blended: its
   # viewers would see it slide across), and stopped as a ForcedMove stops it.

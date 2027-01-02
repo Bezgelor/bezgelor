@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
   `:unhandled` (skipped, as NexusForever skips types it has no handler for).
   """
 
-  alias BezgelorWorld.Spell.{AuraEffects, SettlerCampfire, SupportEffects, Traps, UnitEffects}
+  alias BezgelorWorld.Spell.{AuraEffects, SettlerCampfire, SupportEffects, Traps, UnitEffects, VectorSlide}
 
   @table :bezgelor_spell_effect_stats
 
@@ -66,6 +66,8 @@ defmodule BezgelorWorld.Spell.EffectCoverage do
       type == 0x23 -> :handled
       # SettlerCampfire (Spell.SettlerCampfire): the caster puts the fire (Zone.Summons).
       type == SettlerCampfire.type() -> :handled
+      # VectorSlide: Portable Black Hole's alone.
+      VectorSlide.runs?(effect) -> :handled
       true -> :unhandled
     end
   end

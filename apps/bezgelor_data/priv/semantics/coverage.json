@@ -5971,11 +5971,13 @@
     },
     "142": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 9,
+      "routes": {
+        "listed": 9
+      },
       "rows": 30,
-      "static_handled": 0,
-      "unhandled_count": 30,
+      "static_handled": 9,
+      "unhandled_count": 21,
       "unhandled_sample": [
         194335,
         223265,
@@ -5995,13 +5997,9 @@
         227918,
         229895,
         230316,
-        230482,
-        230708,
-        230714,
-        230720,
-        230726,
-        230732,
-        230738
+        230885,
+        231403,
+        231407
       ]
     },
     "143": {

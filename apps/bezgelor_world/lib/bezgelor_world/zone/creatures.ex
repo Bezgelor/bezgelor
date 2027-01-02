@@ -3096,6 +3096,21 @@ defmodule BezgelorWorld.Zone.Creatures do
   def pet_owner(%__MODULE__{} = cs, guid),
     do: get_in(cs.creatures, [guid, :spawn_def, :pet, :owner])
 
+  @doc """
+  A slide (`Spell.VectorSlide`) takes a living creature to `position`: one that is on its way goes on from there
+  (`CreatureCombat.slid/3`), one that stands is moved as by a pull (`forced_move/5`).
+  """
+  @spec slide(t(), non_neg_integer(), tuple(), integer()) :: t()
+  def slide(%__MODULE__{} = cs, guid, position, now) do
+    case Map.get(cs.creatures, guid) do
+      %{ai: %{state: :combat}, move: %{to: _, arrives_at: at}} = c when at > now and not is_map_key(c, :aboard) ->
+        put(cs, CreatureCombat.slid(c, position, now))
+
+      _ ->
+        forced_move(cs, guid, position, now)
+    end
+  end
+
   # Entering combat while patrolling or wandering: the client would keep the
   # creature walking, so stop it where the server thinks it is, facing the way it
   # walked until it turns to its target. The AI

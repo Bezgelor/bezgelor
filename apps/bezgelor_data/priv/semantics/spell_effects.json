@@ -18941,8 +18941,8 @@
     },
     "142": {
       "name": "VectorSlide",
-      "meaning": "Named VectorSlide by the client's SpellEffectType enum; what it does and how its data columns are read is not established.",
-      "status": "unknown",
+      "meaning": "While it lasts its target slides at a steady pace on top of its own movement: towards a unit, or the way that unit faces. The player's client moves its own unit by it; a creature is the server's to move. Only Portable Black Hole's rows run.",
+      "status": "probable",
       "hypotheses": [],
       "evidence": [
         {
@@ -18960,63 +18960,104 @@
           "kind": "data-correlation",
           "source": "Spell4Effects.tbl (Spell4Effects.json)",
           "note": "30 rows in 30 spells; 7 with a duration, 0 with a tickTime, 0 with parameters"
+        },
+        {
+          "kind": "client-decompile",
+          "address": "0x1403a56c5",
+          "source": "WildStar64.exe 1.7.8.16042 the movement step of the player's own unit, the one place that compares an effect type with 142",
+          "note": "Adds a velocity for each VectorSlide on the player. Skipped in a crowd-control state with flag 0x40 of CCStates. Towards a unit: along the ground, nothing nearer than 0.1 m, times the squared distance below 1 m."
         }
       ],
-      "consumers": [],
+      "consumers": [
+        "apps/bezgelor_world/lib/bezgelor_world/spell/vector_slide.ex",
+        "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex"
+      ],
       "tests": [
-        "apps/bezgelor_world/test/semantics/generalisation_test.exs"
+        "apps/bezgelor_world/test/semantics/generalisation_test.exs",
+        "apps/bezgelor_world/test/spell/vector_slide_test.exs",
+        "apps/bezgelor_world/test/spell/portable_black_hole_test.exs"
       ],
       "special_cases": [],
-      "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 30 spells.",
+      "next_experiment": "The creature spells with the type (Redmoon Terror, Cold Blood, events) are not enabled: list the row for the players they take and check one in the client.",
       "columns": {
         "dataBits00": {
           "name": "dataBits00",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "0 towards the unit dataBits02 names, 1 the way that unit faces.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 142",
               "note": "5 of 30 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x5"
+            },
+            {
+              "kind": "client-decompile",
+              "address": "0x1403a56c5",
+              "source": "WildStar64.exe 1.7.8.16042 the movement step of the player's own unit, the one place that compares an effect type with 142",
+              "note": "Kept at +0x150 (0x1405d8bd0); 0 takes the direction to the unit's position, 1 its facing vector."
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "apps/bezgelor_world/lib/bezgelor_world/spell/vector_slide.ex"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/vector_slide_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits01": {
           "name": "dataBits01",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "The speed in m/s, a float; a negative one pushes away.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 142",
               "note": "30 of 30 rows non-zero, 15 distinct values, 30 look like floats; top values: 1082130432 (4.0) x12, 1094713344 (12.0) x3, 1084227584 (5.0) x2, 1088421888 (7.0) x2, 1093664768 (11.0) x1"
+            },
+            {
+              "kind": "client-decompile",
+              "address": "0x1403a56c5",
+              "source": "WildStar64.exe 1.7.8.16042 the movement step of the player's own unit, the one place that compares an effect type with 142",
+              "note": "Kept at +0x154; multiplies the unit direction."
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "apps/bezgelor_world/lib/bezgelor_world/spell/vector_slide.ex"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/vector_slide_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "Whose place or facing it is: 0 the caster, 1 the cast's primary target.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 142",
               "note": "12 of 30 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x12"
+            },
+            {
+              "kind": "client-decompile",
+              "address": "0x1403a56c5",
+              "source": "WildStar64.exe 1.7.8.16042 the movement step of the player's own unit, the one place that compares an effect type with 142",
+              "note": "Kept at +0x158; 0 looks up the cast's caster (+0x154), 1 the other unit that ServerSpellStart names (+0x158). Row 226803 (1) is on its own caster."
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "apps/bezgelor_world/lib/bezgelor_world/spell/vector_slide.ex"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/spell/vector_slide_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         }
