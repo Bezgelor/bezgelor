@@ -15474,8 +15474,8 @@ script.
   friendly creature: `Creatures.heal/3`. Where: `scripts/combat_training_room.ex` `Healing`, `Assailant`;
   `instances/combat-training-room.json`.
 - **Tanking rooms: twelve M.A.C.s, each in a fight with a Holo-Assailant.** Exile room 70975 and the Tenacious 71386,
-  Dominion room 70968 and the Tenacious 71382, all level 6. Source: the recording "Drop 6 PTR - Support Training Instance (Tank Version)" of the Exile
-  room, Big Damn Heroes, 2015.
+  Dominion room 70968 and the Tenacious 71382, all level 6. Source: a recording of the Exile room,
+  BigDamn_Heroes, "Drop 6 PTR - Support Training Instance - Tank", https://www.youtube.com/watch?v=-NZXDZgaslg.
   - Places: the dots on the minimap at t=36 s are the Healing room's, seen from the arrival. Tenacious: the six on the
     west side. Status: derived. The Dominion room has the same layout: by analogy.
   - M.A.C.: no Creature2 row names one of the Tanking room; the Healing room's (70967, 70966) stand here, at full
