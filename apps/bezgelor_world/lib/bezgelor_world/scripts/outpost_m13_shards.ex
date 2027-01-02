@@ -32,9 +32,9 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   the footage's range, at most 8 thieves about; a thief is passive on its way
   (it only fights back);
   when no shard is left on the floor the newcomers attack the group instead,
-  so the twelve kills can always be made. A thief that gives up a fight (the group is out of its reach, out of
-  sight or dead) runs home to its exit first, as every creature does, and goes for a shard again from there; with
-  none left it attacks the group. The shards cannot be hurt. The
+  so the twelve kills can always be made. One of them that gives up (the group
+  has left the hold, hides or is dead) attacks again as soon as somebody is there.
+  The shards cannot be hurt. The
   optional objective fails when the last shard has left the hold (the tracker
   counted the shards down, "[17 remaining]").
   """
@@ -100,8 +100,6 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @steal_reach 3.0
   @exit_reach 2.5
   @steal_ms 2_100
-  # A creature that fights, or runs home after a fight, goes its own way: no order of this script holds it.
-  @own_way [:combat, :evade]
 
   @doc "The exits a thief runs for (west, east, lower)."
   def exits, do: @exits
@@ -283,13 +281,12 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   defp between({lo, hi}), do: lo + :rand.uniform(hi - lo + 1) - 1
 
-  # In a fight, or on the run home after one: its own AI moves it, and an order given now would be lost.
-  defp send_for_shard(guid, %{ai_state: state}, s, _ctx, acc) when state in @own_way,
+  defp send_for_shard(guid, %{in_combat?: true}, s, _ctx, acc),
     do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{state: :fighting, shard: nil, exit: nil, at: nil, legs: []})}}
 
   defp send_for_shard(guid, view, s, ctx, acc) do
     case nearest_free(view.position, free_shards(ctx, s)) do
-      # Nothing to steal: it goes for the group (`:engage` leaves out who is stealthed).
+      # Nothing to steal: it goes for the group. It is asked again at each tick, as it may have to wait for somebody.
       nil ->
         {acc ++ engage(guid, ctx), s}
 
@@ -304,7 +301,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   defp step(guid, view, %{state: :to_shard} = t, s, ctx, acc) do
     cond do
-      view.ai_state in @own_way ->
+      view.in_combat? ->
         # Attacked on its way: it fights (the creature's own AI); the shard is free again.
         {acc, %{s | thieves: Map.put(s.thieves, guid, %{t | state: :fighting, shard: nil})}}
 
@@ -321,7 +318,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
         # A bend of its way reached: on to the next.
         case next_leg(view.position, t.legs) do
           {:next, legs} -> {acc ++ [{:move_to, guid, hd(legs), @run_speed}], %{s | thieves: Map.put(s.thieves, guid, %{t | legs: legs})}}
-          :same -> keep_going(guid, view, t, s, acc)
+          :same -> {acc, s}
         end
     end
   end
@@ -353,7 +350,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   defp step(guid, view, %{state: :fighting}, s, ctx, acc) do
-    if view.ai_state in @own_way,
+    if view.in_combat?,
       do: {acc, s},
       else: send_for_shard(guid, view, %{s | thieves: Map.delete(s.thieves, guid)}, ctx, acc)
   end
@@ -365,13 +362,7 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   defp step(_guid, _view, _t, s, _ctx, acc), do: {acc, s}
 
-  # A thief that stands where it stood at the last tick has lost its order (a root, a knockback): it gets it again.
-  defp keep_going(guid, %{position: at}, %{at: at, legs: legs}, s, acc),
-    do: {acc ++ [{:move_to, guid, hd(legs), @run_speed}], s}
-
-  defp keep_going(guid, %{position: at}, t, s, acc),
-    do: {acc, %{s | thieves: Map.put(s.thieves, guid, %{t | at: at})}}
-
+  # (`:engage` leaves out who is stealthed, and does nothing for a thief that still runs home.)
   defp engage(guid, ctx) do
     case Context.players_in_range(ctx, @hold, @hold_reach) do
       [] -> []

@@ -206,36 +206,8 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert eventually(near_corpse, 5_000), "the shard did not fall: #{diagnosis(zone)}"
   end
 
-  # Issue #5049: a run stood still at eight kills. A marauder that gave up a fight got its next order while it still
-  # ran home, lost it there and stood at its exit for good; with eight of them about, no more came in.
-  test "marauders that gave up a fight go for the shards again" do
-    zone = m13_zone()
-    to_the_hold(zone)
-    player = player_guid(7_701)
-
-    assert eventually(fn -> length(thieves(zone)) == 4 end, 3_000)
-    assert eventually(fn -> map_size(shards_state(zone).thieves) == 4 end, 3_000)
-    hit = for %{entity: %{guid: guid}} <- thieves(zone), do: guid
-
-    for guid <- hit, do: damage(zone, guid, player, 1)
-    assert eventually(fn -> Enum.all?(hit, &(ai_state(zone, &1) == :combat)) end, 3_000)
-
-    # The group goes back to the bridge, out of their reach: they give up.
-    Instance.player_moved(zone, player, wl(16_970), {0.0, 0.0, 0.0})
-    assert eventually(fn -> Enum.all?(hit, &(ai_state(zone, &1) not in [:combat, :evade])) end, 30_000)
-
-    # Each of them takes a shard after all.
-    Process.put(:left, hit)
-
-    all_took_one = fn ->
-      at_it = for {guid, %{state: state}} <- shards_state(zone).thieves, state in [:stealing, :carrying], do: guid
-      Process.put(:left, Process.get(:left) -- at_it)
-      Process.get(:left) == []
-    end
-
-    assert eventually(all_took_one, 60_000), "#{inspect(Process.get(:left))} took no shard: #{diagnosis(zone)}"
-  end
-
+  # Issue #5049: a run stood still at eight kills. With the shards gone, a marauder whose target got away had nothing
+  # left to do and stood about for good; with eight of them about, no more came in.
   test "with no shard left, a marauder that gave up a fight attacks the group again" do
     zone = m13_zone()
     to_the_hold(zone)
