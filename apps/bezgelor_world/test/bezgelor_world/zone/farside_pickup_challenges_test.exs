@@ -35,7 +35,12 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
     test "say what they rest on: seen in a recording, turned from the other hall, or a patch of the client's map" do
       kinds =
         for d <- designed(), into: %{} do
-          [kind] = for {start, kind} <- kinds(), String.starts_with?(d.label, start), do: kind
+          [kind] =
+            for {start, kind} <- kinds(),
+                id <- [@exile_hall, @dominion_hall, @squish],
+                String.starts_with?(d.label, "challenge #{id}: " <> start),
+                do: kind
+
           {{d.creature_id, d.position}, kind}
         end
 
@@ -133,7 +138,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
            } do
         id = unquote(id)
         [first, second | _] = places(id)
-        guid = join(zone, first, @complex, unquote(faction))
+        guid = join(zone, beside(first), @complex, unquote(faction))
         assert counted(zone, guid, id) == :none
 
         touch(zone, guid, first)
@@ -164,7 +169,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
     test "a player who goes from mote to mote has gold, and only then is it over", %{zone: zone} do
       for {id, faction} <- [{@exile_hall, @exile}, {@dominion_hall, @dominion}] do
         [first | _] = motes = Enum.take(places(id), 25)
-        guid = join(zone, first, @complex, faction)
+        guid = join(zone, beside(first), @complex, faction)
 
         for {mote, n} <- Enum.with_index(motes, 1) do
           touch(zone, guid, mote)
@@ -191,10 +196,10 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
       {x, up, z} = high = {2737.0, -722.5, -1084.0}
       assert high in places(@exile_hall)
       floor = -739.7
-      guid = join(zone, high, @complex, @exile)
+      guid = join(zone, {x - 9.0, floor, z}, @complex, @exile)
 
       for height <- [0.0, 2.5] do
-        Instance.player_moved(zone, guid, {x + 9.0, floor, z}, nil)
+        Instance.player_moved(zone, guid, {x - 9.0, floor, z}, nil)
         Instance.player_moved(zone, guid, {x, floor + height, z}, nil)
 
         assert counted(zone, guid, @exile_hall) == :none,
@@ -213,7 +218,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
       [first, second | _] = places(@exile_hall)
 
       # A Dominion player in the Exiles' hall, whose zone is not told yet: no challenge is unlocked.
-      guid = join(zone, first, nil, @dominion)
+      guid = join(zone, beside(first), nil, @dominion)
       touch(zone, guid, first)
       touch(zone, guid, first)
       assert running(zone, guid) == []
@@ -238,8 +243,8 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
 
     test "two players at one mote: the first has it, the other goes on to the next", %{zone: zone} do
       [first, second | _] = places(@exile_hall)
-      a = join(zone, first, @complex, @exile)
-      b = join(zone, first, @complex, @exile)
+      a = join(zone, beside(first), @complex, @exile)
+      b = join(zone, beside(first), @complex, @exile)
       touch(zone, a, first)
       assert eventually(fn -> counted(zone, a, @exile_hall) == 1 end, 5_000)
       touch(zone, b, first)
@@ -257,7 +262,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
          %{zone: zone} do
       [first | rest] = eggs = Enum.take(places(@squish), 20)
       assert length(eggs) == 20, "no eggs in the village"
-      guid = join(zone, first, @village, @exile, 10)
+      guid = join(zone, beside(first), @village, @exile, 10)
       refute Unit.attackable?(Unit.from_creature(unit(zone, @egg, first)))
 
       # A step beside it breaks nothing.
@@ -295,7 +300,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
 
     test "an egg stays whole for a player without the challenge", %{zone: zone} do
       [first | _] = places(@squish)
-      guid = join(zone, first, nil, @exile)
+      guid = join(zone, beside(first), nil, @exile)
       touch(zone, guid, first)
       touch(zone, guid, first)
       assert running(zone, guid) == []
@@ -361,12 +366,12 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
     }
   end
 
-  defp join(zone, place, world_zone_id, faction, level \\ 31) do
+  defp join(zone, position, world_zone_id, faction, level \\ 31) do
     id = 74_000 + System.unique_integer([:positive])
 
     enter(zone, connection(),
       id: id,
-      position: beside(place),
+      position: position,
       health: 50_000,
       character: [level: level, faction_id: faction, world_zone_id: world_zone_id]
     )

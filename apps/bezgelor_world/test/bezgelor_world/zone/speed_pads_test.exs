@@ -105,7 +105,11 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
              } = Map.new(Store.list_speed_pads(), &{&1.creature_id, &1})
 
       for pad <- Store.list_speed_pads() do
-        assert {:ok, _} = Store.get(:spells, pad.spell4_id)
+        # (The Garr Egg's touch casts nothing: it only breaks.)
+        if pad.creature_id == 39_658,
+          do: assert(pad.spell4_id == nil),
+          else: assert({:ok, _} = Store.get(:spells, pad.spell4_id))
+
         assert pad.basis =~ "derived" == false
 
         # Pairs by a shared tag in the names are derived; the Loftite Crystal's, by its place, a guess,

@@ -127,7 +127,11 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       target); `activates` counts the swarm for the quest and for the challenge Chasing Fireflies (493);
     * the Pure Loftite Crystals of Shardspire Canyon (35884, A Purer Form 7434 and Upstairs Management 7432):
       a crystal gives the high jump of its own spell (39926, 30 s), counts, breaks and goes, quest or no quest.
-      Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`).
+      Its touch also rings the call that offers 7434 (`call_id`, `BezgelorWorld.Quest.Communicator`);
+    * the Life Motes of Farside's Alpha Complexes (45247, the challenges Full of Life 948 and 953) and the Garr Eggs of
+      Zoran'hul (39658, Garr Egg Squish 664): a mote gives the high jump of its own spell (44302), an egg has no spell
+      (`spell4_id` null) and only breaks. Both are `challenge_only`: for a player with no challenge that the unit would
+      count for now, or start, nothing happens and it stays.
 
   A unit that both counts and goes (`activates` and `despawn`) is a thing to pick up, not a creature
   (`pickup?/1`): it cannot be attacked and is sent at its captured height (`Zone.SceneProps.mark/2`).
@@ -162,7 +166,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   @type pad :: %{
           guid: non_neg_integer(),
           creature_id: non_neg_integer(),
-          spell4_id: non_neg_integer(),
+          spell4_id: non_neg_integer() | nil,
           position: {float(), float(), float()},
           radius: float(),
           cooldown_ms: non_neg_integer(),
@@ -175,6 +179,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
           prerequisite_id: non_neg_integer() | nil,
           center_height: float(),
           activates: boolean(),
+          challenge_only: boolean(),
           call_id: non_neg_integer() | nil,
           targets_unit: boolean(),
           jump_to: non_neg_integer() | nil
@@ -285,6 +290,8 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
   @doc "Is `spell4_id` the spell of some pad's record (`spells_at` included)?"
   @spec pad_spell?(non_neg_integer() | nil) :: boolean()
+  def pad_spell?(nil), do: false
+
   def pad_spell?(spell4_id) do
     Enum.any?(Store.list_speed_pads(), fn record ->
       record.spell4_id == spell4_id or
@@ -356,7 +363,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   a rider who crosses it again after the tiers' 6 s can raise the tier. For a spell that throws the player
   (`jump?/1`) it is at least `#{@thrown_cooldown_ms}` ms.
   """
-  @spec cooldown(non_neg_integer()) :: non_neg_integer()
+  @spec cooldown(non_neg_integer() | nil) :: non_neg_integer()
   def cooldown(spell4_id) do
     effects = Store.get_spell4_effects(spell4_id)
     least = if Enum.any?(effects, &jump?/1), do: @thrown_cooldown_ms, else: @default_cooldown_ms
@@ -374,7 +381,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
   (docs/design/designed-values.md, "Airshrooms and Jumpshrooms"). One who has not left the trigger waits `cooldown/1`:
   the steps of one landing, read late by a slow zone, are one launch. Every other pad's is `cooldown/1`.
   """
-  @spec again_ms(non_neg_integer()) :: non_neg_integer()
+  @spec again_ms(non_neg_integer() | nil) :: non_neg_integer()
   def again_ms(spell4_id) do
     if spell4_id |> Store.get_spell4_effects() |> Enum.any?(&jump?/1),
       do: @thrown_again_ms,
@@ -503,7 +510,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
       fired =
         measured
         |> within_radius()
-        |> Enum.filter(&live?(state, &1))
+        |> Enum.filter(&(live?(state, &1) and wanted?(state, guid, &1)))
         |> due(info, :speed_pads, now, from)
 
       if fired == [], do: state, else: fire(state, guid, info, fired, cast, despawn, launched)
@@ -556,6 +563,12 @@ defmodule BezgelorWorld.Zone.SpeedPads do
     Prerequisite.met?(id, unit)
   end
 
+  # A record that says `challenge_only` is for a player whose challenge counts its unit now, or starts on it.
+  defp wanted?(state, guid, %{challenge_only: true} = pad),
+    do: PlayerChallenges.takes?(state, guid, pad.creature_id)
+
+  defp wanted?(_state, _guid, _pad), do: true
+
   defp path_matches?(nil, _info), do: true
 
   defp path_matches?("explorer", info) do
@@ -605,7 +618,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
 
     Enum.reduce(fired_pads, state, fn pad, state ->
       target = Map.get(pad, :jump_to) || if(Map.get(pad, :targets_unit, false), do: pad.guid, else: guid)
-      state = cast.(state, pad.spell4_id, target)
+      state = if pad.spell4_id, do: cast.(state, pad.spell4_id, target), else: state
       state = if Map.get(pad, :despawn, false), do: despawn.(state, pad.guid), else: state
       if Map.get(pad, :activates, false), do: launched.(state, pad), else: state
     end)
@@ -704,6 +717,7 @@ defmodule BezgelorWorld.Zone.SpeedPads do
         prerequisite_id: Map.get(record, :prerequisite_id),
         center_height: height,
         activates: Map.get(record, :activates) == true,
+        challenge_only: Map.get(record, :challenge_only) == true,
         call_id: Map.get(record, :call_id),
         targets_unit: Map.get(record, :targets_unit) == true,
         jump_to: nil

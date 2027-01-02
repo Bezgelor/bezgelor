@@ -1,5 +1,5 @@
 {
-  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
+  "_comment": "The creatures that are hoverboard speed pads and holorings, and the boost spell each casts on a rider who crosses it; and the touch pickups (on_foot: any player, mounted or not), the Speed Boost critters and the Explorer trail markers; and the trampolines (kind trampoline, on_foot) of two climbs and of the crashed ships of Western Grimvault. A designed value (docs/design/designed-values.md, 'Speed pads'): the pad creatures carry no activate spell and the client has no touch message, so the server detects the crossing. Each record's basis says why the pad casts that spell, most by a shared tag in their names or descriptions. moving: the trigger follows the creature on its patrol; despawn: the creature leaves after it fires and comes back after its spawn's respawn time; call_id: the server-started communicator call (CommunicatorMessages id) its touch rings, which then no longer rings on entering the zone; path: the player path it fires for; targets_unit: the player casts the spell at the pad's unit, not on itself; prerequisite_id: the Prerequisite a player must meet for it to fire. challenge_only: it fires only for a player with a challenge that its unit would count for now, or start. spell4_id null: the touch casts nothing. The direction arrows (Creature2 72051) are not pads and are not listed. jump_target_id and jumps: the unit each platform (at x, z) throws the player to (at to). jump_pad: the ramps of the hoverboard courses.",
   "speed_pads": [
     {"creature_id": 71787, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 71787 (HA15 Jump, Single, Apex 15) and Spell4 82607 (HA15 Hoverboard Jump, 15 Apex): the same tag in their internal names; the spell's ForcedMove (kind 11) has the arc height 15.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "The ramp the rider sees: PRP_Racing_JumpPad_002.m3 is 3.16 m to each side by its header bounds, times modelScale 1.25 = 3.95. The generic hit radius is 1.25."}},
     {"creature_id": 72040, "spell4_id": 82607, "kind": "jump_pad", "provenance": "derived", "basis": "Creature2 72040 (HA15 Jump, Double, Apex 15) and Spell4 82607: as 71787.", "trigger": {"radius": 4.0, "center_height": 0.0, "provenance": "derived", "basis": "As 71787: the single ramp's half width; the wider ramp's edges are outside it."}},
@@ -286,6 +286,40 @@
         "center_height": 3.4,
         "provenance": "guess",
         "basis": "Measured in the client: the crystal hangs 2.7 to 6.4 m above its spawn point and is about 2 m wide. The player's position is its feet and the body is 1.9 m tall, so the body meets the crystal with the feet 0.8 to 6.4 m above the spawn point. Who walks under it takes nothing; a plain jump reaches it."
+      }
+    },
+    {
+      "creature_id": 45247,
+      "spell4_id": 44302,
+      "kind": "jump_boost",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "challenge_only": true,
+      "provenance": "derived",
+      "basis": "Creature2 45247 \"Life Mote - Farside - 1 - CH948 - HCon\" and Spell4 44302 \"Farside - 1 - CH948 - Life Mote Jump Buff - HCon\": the same tag in their internal names. The spell's rows give JumpHeight x8.0, less gravity and no falling damage for 15 s. A recording shows it: a player who rides into a mote without a key press has \"Challenge Active!\" with 2:30 and 1/10, the mote bursts, and the next ones count as they are passed or jumped into (FlamingGnats, 'Wildstar Dominion Playthrough - 31 - Scientific Methods', 2018-10-29, https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80). Only for a player whose challenge counts it (challenge_only): designed, no recording shows a mote touched without the challenge.",
+      "trigger": {
+        "radius": 5.0,
+        "center_height": 0.0,
+        "provenance": "derived",
+        "basis": "The same recording, against the size of the rider: the three motes taken at 1:20.0, 1:20.25 and 1:25.66 hang with their unit's place about 4.4 m, 5 to 6 m and within 4 m from his feet. Good to 1 to 2 m. The glow is 3.5 m above the unit's place."
+      }
+    },
+    {
+      "creature_id": 39658,
+      "spell4_id": null,
+      "kind": "egg",
+      "on_foot": true,
+      "despawn": true,
+      "activates": true,
+      "challenge_only": true,
+      "provenance": "derived",
+      "basis": "Creature2 39658 \"Garr Egg - Farside - 1 - CH664 - HCon\", the only unit of the challenge's reward pane (TargetGroup 5022). It has no activate spell, and no spell carries its tag. A recording shows an egg break under the player's boots without a key press, which starts Garr Egg Squish at 1/10 with 3:00 (Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2985). Only for a player whose challenge counts it (challenge_only): designed, no recording shows an egg stepped on without the challenge.",
+      "trigger": {
+        "radius": 2.0,
+        "center_height": 0.0,
+        "provenance": "guess",
+        "basis": "The reach of the other eggs a player breaks with the boots, the Squirg Eggs and the Silo Eggs (BezgelorWorld.Scripts.StompedEggs)."
       }
     },
     {

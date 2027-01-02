@@ -4281,6 +4281,20 @@ def main():
 
     place_challenge_units()
 
+    # The units a challenge counts that neither a capture nor Jabbithole's archive has, at places measured in
+    # recordings of the live game or worked out from them (challenge_units.json beside this file; each group says
+    # which, and its provenance with it). Two eggs of one place stand under a metre apart (`twin`).
+    def place_measured_units():
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'challenge_units.json')
+        for group in json.load(open(path))['units']:
+            for pos in group['positions']:
+                place(group['world_id'], group['creature_id'], tuple(pos), 0, 0, 'activate',
+                      'challenge %d: %s' % (group['challenge_id'], group['basis']), MISSION_UNIT_RESPAWN_MS, repeat=True,
+                      provenance=group['provenance'], twin=True)
+                out[-1]['keep_height'] = True
+
+    place_measured_units()
+
     # (after the challenges' units: a page's places, one spawn each)
     for (world, cid), (places, why, page) in sorted(SIGHTED_UNITS.items()):
         for pos in places:
