@@ -194,7 +194,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   def accept(info, quest_id, @no_item, ctx, _bag_index),
     do:
-      accept_run(info, quest_id, QuestLog.accept(log(info), quest_id, check_ctx(info, ctx)), ctx)
+      accept_run(
+        info,
+        quest_id,
+        QuestLog.accept(log(info), quest_id, accept_ctx(info, quest_id, ctx)),
+        ctx
+      )
 
   def accept(info, quest_id, location, ctx, bag_index) do
     case starter_item(info, location, bag_index) do
@@ -215,6 +220,28 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
         {info, []}
     end
+  end
+
+  # A call is answered where the player stands by then, not where it rang: "Check on Windward Notch" (5136) asks for a
+  # player in Windward Notch, or one who has done "Calling the Arkship" (Prerequisite 7228), and its call rings in
+  # Windward Notch. For a quest Mentioned by a call the Prerequisite may also be met in the zone of that call (#4164).
+  defp accept_ctx(info, quest_id, ctx) do
+    check = check_ctx(info, ctx)
+
+    zones =
+      if QuestLog.quest_state(log(info), quest_id) == @mentioned_state,
+        do: Communicator.zones_rung(quest_id),
+        else: []
+
+    unit = quest_unit(info, Map.get(ctx, :unit, %{}))
+
+    %{
+      check
+      | meets_prerequisite: fn id ->
+          check.meets_prerequisite.(id) or
+            Enum.any?(zones, &Prerequisite.met?(id, Map.put(unit, :world_zone_id, &1)))
+        end
+    }
   end
 
   # The item at the packet's location, from the player's saved bags.

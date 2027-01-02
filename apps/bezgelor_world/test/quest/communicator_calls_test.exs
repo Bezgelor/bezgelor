@@ -348,6 +348,24 @@ defmodule BezgelorWorld.Quest.CommunicatorCallsTest do
       assert QuestLog.quest_state(log, 10_457) == 2
     end
 
+    # GitHub #4164: call 2175 rings in Windward Notch (1037), and "Check on Windward Notch" (5136) asks for a player who
+    # is there or has done "Calling the Arkship" (Prerequisite 7228). Answered from Windy Hollow (974), the quest was refused.
+    test "5136 is taken from its call after the player has left the zone where the call rang" do
+      assert Communicator.zones_rung(5136) == [1037]
+      ctx = %{visible_creatures: [], unit: %{world_zone_id: 974}, now: ~U[2026-12-29 12:00:00Z]}
+      character = %{id: @character_id + 1, level: 20, race: 1, class: 1, faction_id: @exile}
+      on_exit(fn -> BezgelorWorld.Quest.MemoryStore.reset(character.id) end)
+
+      called = tester_info(%{character: character, quests: QuestLog.new([%{id: 5136, state: 5}])})
+      {called, _out} = PlayerQuests.accept(called, 5136, PlayerQuests.no_item(), ctx)
+      assert QuestLog.quest_state(called.quests, 5136) == 1
+
+      # Without a call the place still counts.
+      uncalled = tester_info(%{character: character})
+      {uncalled, _out} = PlayerQuests.accept(uncalled, 5136, PlayerQuests.no_item(), ctx)
+      assert QuestLog.quest_state(uncalled.quests, 5136) == nil
+    end
+
     # Only a quest a call delivers is Mentioned; any other is taken at its giver.
     test "a quest no call delivers is not Mentioned, and is taken at its giver" do
       # 3667 has Prerequisite 3560 (a quest state) and no call delivers it.
