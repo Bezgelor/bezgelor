@@ -68,6 +68,19 @@ defmodule BezgelorData.TradeskillsTest do
     refute Tradeskills.salvageable?(5465, 51, 4)
     refute Tradeskills.salvageable?(14_426, 221, 1)
     assert Tradeskills.salvageable?(12_843, 199, 10)
+    # between two rows an item takes the lower one; below the lowest there is none
+    assert Enum.map([4, 5, 50, 51, 58, 120, 130], &Tradeskills.salvage_level(204, &1)) == [
+             nil,
+             5,
+             50,
+             50,
+             56,
+             120,
+             120
+           ]
+
+    assert Tradeskills.salvage_level(221, 50) == nil
+    assert Tradeskills.salvageable?(52_484, 204, 58)
     assert %{flags: 0} = Tradeskills.salvage_exception(12_843)
     assert %{salvageCritChance: 0.05, defaultRunes: 1, maxRunes: 2} = Tradeskills.item_quality(3)
     assert %{definedSocketCount: 2, definedSocketType00: 7} = Tradeskills.rune_instance(2)

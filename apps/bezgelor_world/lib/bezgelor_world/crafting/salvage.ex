@@ -7,8 +7,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
       armour slots of the three armour weights, pistols, psyblades, claws,
       greatswords, heavy guns, resonators, energy shields, weapon attachments,
       support systems, implants and decor) at power levels 5 to 120 (every
-      level to 50, then the content levels); `SalvageException` names about
-      1,100 single items (junk, supply bags, heirloom kits).
+      level to 50, then the content levels), and an item between two rows takes
+      the lower one (`BezgelorData.Tradeskills.salvage_level/2`);
+      `SalvageException` names about 1,100 single items (junk, supply bags,
+      heirloom kits).
     * **The crit chance**: `ItemQuality.salvageCritChance` (5% for good items
       and better); the Lua inventory marks items with `CanSalvage` /
       `CanAutoSalvage` and asks the server, which answers with a
@@ -253,9 +255,17 @@ defmodule BezgelorWorld.Crafting.Salvage do
   def rolls_materials?(type_id),
     do: type_id == @cloth_salvageables or type_id in @roll_containers or (is_integer(type_id) and Data.salvage_type?(type_id))
 
+  # Item2 flag: never salvaged. The client asks for it before it looks at a row or an exception (WildStar64 0x1403d67d0).
+  @no_salvage 0x100
+
   @doc "Can the item be salvaged (the client's `CanSalvage`)? `item` is an Item2 row."
   @spec salvageable?(map()) :: boolean()
-  def salvageable?(%{id: id, type_id: type, power_level: level}), do: Data.salvageable?(id, type, level || 0)
+  def salvageable?(%{flags: flags})
+      when is_integer(flags) and Bitwise.band(flags, @no_salvage) != 0, do: false
+
+  def salvageable?(%{id: id, type_id: type, power_level: level}),
+    do: Data.salvageable?(id, type, level || 0)
+
   def salvageable?(_), do: false
 
   # -- the order --------------------------------------------------------------------------

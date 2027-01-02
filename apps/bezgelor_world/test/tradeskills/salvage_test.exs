@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
   @support 13_498
   @decor 15_354
   @junk 14_426
+  # Exceptional Technomancer's Polished Autocannon, excellent, power level 58: the heavy gun rows have 56 and 60
+  @between 52_484
 
   defp row(item_id), do: BezgelorData.Store.get(:items, item_id) |> elem(1)
 
@@ -49,6 +51,108 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       # the right type at an uncovered level
       refute Data.salvageable?(@sword, 51, 4)
       assert Data.salvageable?(@sword, 51, 120)
+    end
+
+    # Every item of a salvage type whose power level has no row of its own. The Salvage table holds a type and a
+    # level and no materials, so what the row gives is our roll at the row's level. Item2 flag 0x100: the client
+    # refuses the item whatever its level.
+    test "every item between two rows is salvaged and gives what the row below it gives" do
+      levels = Enum.group_by(BezgelorData.Store.list(:salvage), & &1.item2TypeId, & &1.level)
+
+      {between, below} =
+        for item <- BezgelorData.Store.list(:items),
+            rows = levels[item.type_id],
+            item.type_id != 0 and item.power_level not in rows and
+              Bitwise.band(item.flags, 0x100) == 0,
+            lower = Enum.filter(rows, &(&1 < item.power_level)) do
+          {item, Enum.max(lower, fn -> nil end)}
+        end
+        |> Enum.split_with(fn {_, level} -> level != nil end)
+
+      assert {length(between), length(below)} == {2168, 648}
+      assert {@between, 56} in Enum.map(between, fn {item, level} -> {item.id, level} end)
+      assert for({item, _} <- below, Salvage.salvageable?(item), do: item.id) == []
+      assert for({item, _} <- between, not Salvage.salvageable?(item), do: item.id) == []
+
+      assert for(
+               {item, level} <- between,
+               Data.salvage_level(item.type_id, item.power_level) != level,
+               do: item.id
+             ) == []
+
+      # Each of the six chances at its least and its most, and a hundred rolls at random
+      :rand.seed(:exsss, {4250, 1, 2})
+
+      edges =
+        for a <- [0.0, 0.999],
+            b <- [0.0, 0.999],
+            c <- [0.0, 0.999],
+            d <- [0.0, 0.999],
+            e <- [0.0, 0.999],
+            f <- [0.0, 0.999],
+            do: [a, b, c, d, e, f]
+
+      rolls = edges ++ for _ <- 1..100, do: for(_ <- 1..6, do: :rand.uniform())
+
+      gives = fn kind ->
+        for roll <- rolls do
+          at = :counters.new(1, [])
+
+          Salvage.roll(kind, fn ->
+            :counters.add(at, 1, 1)
+            Enum.at(roll, :counters.get(at, 1) - 1)
+          end)
+        end
+      end
+
+      differ =
+        for {{type, power, quality, level}, items} <-
+              Enum.group_by(between, fn {i, level} ->
+                {i.type_id, i.power_level, i.quality_id, level}
+              end),
+            kind = %{type_id: type, power_level: power, quality_id: quality},
+            gives.(kind) != gives.(%{kind | power_level: level}),
+            {item, _} <- items,
+            do: item.id
+
+      assert differ == []
+    end
+
+    test "an item the client marks as never salvaged is refused, with a row of its own or named by an exception" do
+      marked =
+        for item <- BezgelorData.Store.list(:items),
+            Bitwise.band(item.flags, 0x100) != 0,
+            Data.salvageable?(item.id, item.type_id, item.power_level || 0),
+            do: item
+
+      assert length(marked) == 1525
+      # Aura Cloud (Green), a decoration, and one that SalvageException names
+      assert [81_050, 92_539] -- Enum.map(marked, & &1.id) == []
+      assert for(item <- marked, Salvage.salvageable?(item), do: item.id) == []
+    end
+
+    # A crafted item must not give back what it was made of
+    test "no recipe for an item between two rows gives a salvage of more than it takes" do
+      most = fn item ->
+        item
+        |> Map.take([:type_id, :power_level, :quality_id])
+        |> Salvage.roll(seq([0.0, 0.999, 0.0, 0.0, 0.0, 0.0]))
+        |> Map.new()
+      end
+
+      recipes =
+        for recipe <- BezgelorData.Store.list(:tradeskill_schematics),
+            {:ok, item} <- [BezgelorData.Store.get(:items, recipe.item2IdOutput)],
+            level = Data.salvage_level(item.type_id, item.power_level || 0),
+            level != item.power_level,
+            do: {recipe, item, Map.new(Data.materials(recipe))}
+
+      assert length(recipes) == 72
+
+      for {recipe, item, takes} <- recipes, {material, count} <- takes do
+        assert Map.get(most.(item), material, 0) < count,
+               "recipe #{recipe.id}: #{count} of item #{material}"
+      end
     end
 
     test "families by item type" do
@@ -427,6 +531,48 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       end
 
       assert yield == [{81_821, 2}]
+    end
+
+    test "a request for an item between two rows salvages it; one below the lowest row stays", %{
+      c: c,
+      cid: cid
+    } do
+      alias BezgelorProtocol.PacketWriter
+      alias BezgelorWorld.Handler.TradeskillHandler
+
+      state = %{
+        session_data: %{
+          character: Map.put(c, :level, 50),
+          entity_guid: BezgelorCore.EntityId.player(cid)
+        }
+      }
+
+      # Exile's Chestplate, power level 1: the lowest row is 5
+      low = 1126
+
+      request = fn item_id ->
+        give(cid, item_id)
+        item = cid |> Inventory.load() |> Inventory.items() |> Enum.find(&(&1.item_id == item_id))
+
+        PacketWriter.new()
+        |> PacketWriter.write_bits(item.location, 9)
+        |> PacketWriter.write_uint32(item.index)
+        |> PacketWriter.write_uint64(item.id)
+        |> PacketWriter.to_binary()
+        |> TradeskillHandler.UseLootBag.handle(state)
+      end
+
+      {chunk, _, _} = Salvage.materials(:ore, 5)
+      assert {:reply_multi_world_encrypted, _, _} = request.(@between)
+      assert count(cid, @between) == 0
+      # one or two, one more for an excellent item, doubled by a critical success
+      assert total(cid, chunk) in 2..6
+
+      held = total(cid, chunk)
+      request.(low)
+      assert count(cid, low) == 1
+      assert total(cid, chunk) == held
+      assert {:error, :not_salvageable} = Salvage.salvage(c, guid(cid, low))
     end
 
     # The report: a level 20 character salvaged more than forty pieces of gear and got no power core

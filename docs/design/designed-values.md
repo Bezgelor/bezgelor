@@ -26529,6 +26529,16 @@ Research: `docs/research/2026-10-11-crafting.md`, section 10. What can be
 salvaged (Salvage and SalvageException) and the crit chance
 (ItemQuality.salvageCritChance) are the client's; the yield is not.
 
+- **An item whose power level has no Salvage row takes the best row below it;
+  one below the lowest row of its type is refused.** Above 50 the rows have
+  gaps (51, 53, 58, 66, 76 and others), and no row above 120. Basis: the
+  client's lookup (WildStar64 `0x1404aa7d0`) keeps the highest row whose level
+  is not above the item's. This is so for 2,168 items; the yield is rolled by
+  the item's own power level, which for each of them is the same material tier
+  and the same Rune Fragment as the row's level. Where:
+  `BezgelorData.Tradeskills.salvage_level/2`. An item with Item2 flag 0x100 is
+  never salvaged, whatever its row: the client checks that first
+  (`0x1403d67d0`). Where: `Crafting.Salvage.salvageable?/1`. Status: reference.
 - **The yield is a material family by item type and a tier by power level**:
   heavy armour, weapons, shields and attachments give ore; medium armour
   leather; light armour cloth; support systems and implants Omni-Plasm; decor
