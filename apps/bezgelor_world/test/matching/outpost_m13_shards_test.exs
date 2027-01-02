@@ -206,6 +206,35 @@ defmodule BezgelorWorld.Matching.OutpostM13ShardsTest do
     assert eventually(near_corpse, 5_000), "the shard did not fall: #{diagnosis(zone)}"
   end
 
+  # Issue #5049: a run stood still at eight kills. With the shards gone, a marauder whose target got away had nothing
+  # left to do and stood about for good; with eight of them about, no more came in.
+  test "with no shard left, a marauder that gave up a fight attacks the group again" do
+    zone = m13_zone()
+    to_the_hold(zone)
+    player = player_guid(7_701)
+
+    assert eventually(fn -> length(thieves(zone)) == 4 end, 3_000)
+    [%{entity: %{guid: guid}} | _] = thieves(zone)
+
+    for shard <- everywhere(zone, @shard),
+        do: Instance.update_creature(zone, shard.entity.guid, &Map.put(&1, :despawned, true))
+
+    damage(zone, guid, player, 1)
+    assert eventually(fn -> ai_state(zone, guid) == :combat end, 3_000)
+    Instance.player_moved(zone, player, wl(16_970), {0.0, 0.0, 0.0})
+    assert eventually(fn -> ai_state(zone, guid) != :combat end, 30_000)
+
+    Instance.player_moved(zone, player, wl(33_115), {0.0, 0.0, 0.0})
+    assert eventually(fn -> ai_state(zone, guid) == :combat end, 30_000), "it stands about: #{diagnosis(zone)}"
+  end
+
+  defp ai_state(zone, guid) do
+    case Enum.find(thieves(zone), &(&1.entity.guid == guid)) do
+      %{ai: %{state: state}} -> state
+      nil -> nil
+    end
+  end
+
   test "a marauder that reaches an exit with its shard vanishes with it" do
     zone = m13_zone()
     to_the_hold(zone)

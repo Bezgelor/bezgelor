@@ -32,7 +32,9 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   the footage's range, at most 8 thieves about; a thief is passive on its way
   (it only fights back);
   when no shard is left on the floor the newcomers attack the group instead,
-  so the twelve kills can always be made. The shards cannot be hurt. The
+  so the twelve kills can always be made. One of them that gives up (the group
+  has left the hold, hides or is dead) attacks again as soon as somebody is there.
+  The shards cannot be hurt. The
   optional objective fails when the last shard has left the hold (the tracker
   counted the shards down, "[17 remaining]").
   """
@@ -88,6 +90,8 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   @second_ms {1_000, 5_000}
   # Where Rorgh walks to once he is in: the middle of the hold (WorldLocation2 23113, objective 253's anchor).
   @hold {9782.11, -939.79, 5106.71}
+  # The hold with its exits (the west one is 95 m from the middle); the bridge is farther off.
+  @hold_reach 110.0
   @rorgh 23_455
   @rorgh_speed 5.0
   @run_speed 7.0
@@ -282,8 +286,9 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
 
   defp send_for_shard(guid, view, s, ctx, acc) do
     case nearest_free(view.position, free_shards(ctx, s)) do
+      # Nothing to steal: it goes for the group. It is asked again at each tick, as it may have to wait for somebody.
       nil ->
-        {acc, s}
+        {acc ++ engage(guid, ctx), s}
 
       {shard, pos} ->
         legs = inward(view.position) ++ [pos]
@@ -356,6 +361,14 @@ defmodule BezgelorWorld.Scripts.OutpostM13Shards do
   end
 
   defp step(_guid, _view, _t, s, _ctx, acc), do: {acc, s}
+
+  # (`:engage` leaves out who is stealthed, and does nothing for a thief that still runs home.)
+  defp engage(guid, ctx) do
+    case Context.players_in_range(ctx, @hold, @hold_reach) do
+      [] -> []
+      players -> [{:engage, guid, Enum.map(players, & &1.guid)}]
+    end
+  end
 
   # The shard is the thief's: it leaves the floor and the thief runs for the nearest exit with it.
   defp stolen(guid, s, acc) do
