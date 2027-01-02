@@ -795,7 +795,7 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         BezgelorWorld.Loot.Seed.rand({:challenge_decor, id, class})
       )
 
-    actions = Rewards.for_medal(info, tier, level) ++ decor
+    actions = Rewards.for_medal(info, tier, level, faction(%{character: character})) ++ decor
 
     # One `challenge.completed` a run, with its first medal; the later ones are `challenge.medal`.
     if p,

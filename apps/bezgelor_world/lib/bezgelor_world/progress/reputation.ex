@@ -316,11 +316,11 @@ defmodule BezgelorWorld.Progress.Reputation do
   end
 
   @doc """
-  A quest's reputations (`own_side/2`) with the share of the player's main faction: 8 % of the sum of
-  those with factions under it, cut to a whole number. It is one amount with what the quest gives the
-  main faction itself, which earns no share, and follows the first local reputation. Kills, spells
-  and `/c reputation` give none. The basis is in designed-values.md, "A quest's reputation also reaches
-  the player's main faction".
+  A quest's reputations (`own_side/2`), or a challenge medal's, with the share of the player's main faction: 8
+  % of the sum of those with factions under it, cut to a whole number. It is one amount with what the quest
+  gives the main faction itself, which earns no share, and follows the first local reputation. Kills, spells
+  and `/c reputation` give none. The basis is in designed-values.md, "A quest's reputation also reaches the
+  player's main faction".
   """
   @spec with_main_share([{non_neg_integer(), integer()}], non_neg_integer() | nil) ::
           [{non_neg_integer(), integer()}]

@@ -73,8 +73,8 @@ defmodule BezgelorWorld.Quest.RewardChatLinesTest do
   # (https://www.youtube.com/watch?v=ZPpJ3bG75ac&t=1789, https://www.youtube.com/watch?v=DmPXlaJapXs&t=1749).
   test "a challenge's medal tells the money, then the experience", %{character: c} do
     for id <- [531, 47] do
-      actions = Rewards.for_medal(Challenge.info(id), 1, 20)
-      assert [{:medal_currency, 1, credits}, {:xp, _, _}] = actions
+      actions = Rewards.for_medal(Challenge.info(id), 1, 20, 167)
+      assert [{:medal_currency, 1, credits}, {:reputation, _, 150}, {:reputation, 903, 12}, {:xp, _, _}] = actions
       {:ok, before} = Characters.get_or_create_currency(c.id)
       {_info, out} = PlayerQuests.reward(info(c), actions)
       {:ok, paid} = Characters.get_or_create_currency(c.id)

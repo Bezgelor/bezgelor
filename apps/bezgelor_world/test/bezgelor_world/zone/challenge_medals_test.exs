@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Zone.ChallengeMedalsTest do
   @moduledoc """
-  The zone pays each medal of a challenge when it is reached (`Zone.PlayerChallenges`): its experience and money, its
-  reward track points, what a run does once, and the record a player who leaves before the run's end comes back to.
+  The zone pays each medal of a challenge when it is reached (`Zone.PlayerChallenges`): its experience, money and
+  reputation, its reward track points, what a run does once, and the record a player who leaves before the run's end comes back to.
   """
   use BezgelorDb.DataCase
 
@@ -52,7 +52,7 @@ defmodule BezgelorWorld.Zone.ChallengeMedalsTest do
         @guid => %{
           character_id: character.id,
           connection: self(),
-          character: %{id: character.id, class: 1}
+          character: %{id: character.id, class: 1, faction_id: 167}
         }
       },
       entities: %{
@@ -120,15 +120,16 @@ defmodule BezgelorWorld.Zone.ChallengeMedalsTest do
     state = started(ctx.character, ctx.effect)
     effects()
 
-    shares = for tier <- 1..3, do: Rewards.medal_amounts(Challenge.info(@challenge), tier, 20)
-
     state =
-      for {n, {xp, credits}} <- Enum.zip([3, 3, 2], shares), reduce: state do
+      for {n, tier} <- Enum.zip([3, 3, 2], 1..3), reduce: state do
         state ->
+          {xp, credits} = Rewards.medal_amounts(Challenge.info(@challenge), tier, 20)
           state = gm(state, :advance, n, ctx.effect)
           done = effects()
           assert [{:xp, ^xp, _}] = paid(done, :xp)
           assert [{:medal_currency, 1, ^credits}] = paid(done, :medal_currency)
+          # The Algoroc Accord, and The Exiles' 8 percent.
+          assert paid(done, :reputation) == [{:reputation, 260, 150 * tier}, {:reputation, 903, 12 * tier}]
           state
       end
 
@@ -283,6 +284,7 @@ defmodule BezgelorWorld.Zone.ChallengeMedalsTest do
 
     done = effects()
     assert [_] = paid(done, :xp)
+    assert paid(done, :reputation) == [{:reputation, 261, 450}, {:reputation, 903, 36}]
     assert Enum.count(done, &(&1 == {:quest_advance, @guid, 21_212, 1})) == 1
   end
 

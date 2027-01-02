@@ -17,8 +17,9 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   (half a normal quest), bronze 3 (a normal quest), silver 4, gold 5 (twice a
   normal quest).
 
-  Challenges pay for each medal as retail recordings of 2018 show (`medal_amounts/3`), by the challenge's own level
-  (`Challenge.level/1`), and no gear: none of the recorded medals gave an item.
+  Challenges pay for each medal as retail recordings show: money and experience by the challenge's own level
+  (`medal_amounts/3`, `Challenge.level/1`) and reputation with the zone's faction (`medal_reputations/3`), but no gear:
+  none of the medals recorded in 2018 gave an item.
 
   An open-world event has a level of its own, and pays a member at most as one 4 levels above it
   (`pay_level/2`).
@@ -32,6 +33,7 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   alias BezgelorWorld.Challenge
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Loot.PrimeCopy
+  alias BezgelorWorld.Progress.Reputation
 
   @exp_reason_public_event 17
   @credits 1
@@ -41,9 +43,14 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   # The money of each medal, in 1/8 copper x level^2 for a minute of the time limit, by the number of medals: together 16.
   @medal_money %{1 => [16], 2 => [4, 12], 3 => [1, 3, 12]}
   # The experience of bronze by level, in tens, as read from recordings; silver gives 2 and gold 3 times as much.
-  @medal_xp [{1, 0}, {5, 2}, {8, 3}, {11, 4}, {13, 6}, {15, 7}, {21, 13}, {23, 20}, {25, 20}]
-  # Above the last of them no recording was found: this times level^2, which meets those from 11 on within 17 percent.
-  @medal_xp_above 0.032
+  @medal_xp [{1, 0}, {5, 2}, {8, 3}, {11, 4}, {13, 6}, {15, 7}, {21, 13}, {23, 20}, {25, 20}, {37, 39.27}]
+  # Every amount read up to this level is in whole tens (37 gave 392, 785 and 1178).
+  @medal_xp_tens_to 25
+  # Above the last of them no recording was found: this times level^2, in tens, which meets that one.
+  @medal_xp_above 39.27 / (37 * 37)
+
+  # The reputation of bronze, whatever the level; silver gives 2 and gold 3 times as much.
+  @medal_reputation 150
 
   @doc "ExpReason PublicEvent."
   def exp_reason, do: @exp_reason_public_event
@@ -92,39 +99,56 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
 
   @doc """
   Reward actions for medal `tier` (1-3) of challenge `info` (`Challenge.info/1`), paid when it is reached. The chat says
-  its money before its experience (the recordings). `player_level` counts for a challenge with no level of its own.
+  its money before its experience (the recordings). `player_level` counts for a challenge with no level of its own,
+  `player_faction` is the player's base faction (166 or 167).
   """
-  @spec for_medal(map(), 1..3, pos_integer()) :: [tuple()]
-  def for_medal(info, tier, player_level) do
+  @spec for_medal(map(), 1..3, pos_integer(), non_neg_integer() | nil) :: [tuple()]
+  def for_medal(info, tier, player_level, player_faction) do
     {xp, credits} = medal_amounts(info, tier, player_level)
+    reputations = medal_reputations(info.zone_id, tier, player_faction)
 
     if(credits > 0, do: [{:medal_currency, @credits, credits}], else: []) ++
+      for({faction, amount} <- reputations, do: {:reputation, faction, amount}) ++
       if(xp > 0, do: [{:xp, xp, @exp_reason_public_event}], else: [])
   end
 
   @doc """
   `{xp, copper}` of medal `tier` alone. Money: bronze of three medals gives minutes of the time limit x level^2 / 8,
   silver 3 and gold 12 times that; with fewer medals each gives more (`@medal_money`). Each amount is then cut to whole
-  copper. It meets
-  every amount read from 23 recorded challenges. Experience: 1, 2 and 3 times `@medal_xp`, between two levels in
-  proportion, in tens.
+  copper. It meets every amount read from 27 recorded challenges. Experience: 1, 2 and 3 times `@medal_xp`, between two
+  levels in proportion, cut to a whole number.
   """
   @spec medal_amounts(map(), 1..3, pos_integer()) :: {non_neg_integer(), non_neg_integer()}
   def medal_amounts(%{id: id, tiers: tiers}, tier, player_level) do
     level = Challenge.level(id) || max(player_level || 1, 1)
     part = @medal_money |> Map.fetch!(length(tiers)) |> Enum.at(tier - 1)
     # (Minutes in thousandths: 2:40 as 2.666 gives Capital Trash, 710, the 0, 0 and 3 copper of its recording.)
-    {tier * bronze_xp(level), div(div(Challenge.duration_ms(id), 60) * level * level * part, 8_000)}
+    {trunc(tier * bronze_xp(level)), div(div(Challenge.duration_ms(id), 60) * level * level * part, 8_000)}
   end
 
   defp bronze_xp(level) do
     case Enum.split_while(@medal_xp, fn {at, _} -> at <= level end) do
       {_, []} ->
-        round(@medal_xp_above * level * level) * 10
+        10 * @medal_xp_above * level * level
 
       {below, [{to, more} | _]} ->
         {from, tens} = List.last(below)
-        round(tens + (more - tens) * (level - from) / (to - from)) * 10
+        tens = tens + (more - tens) * (level - from) / (to - from)
+        10 * if level <= @medal_xp_tens_to, do: round(tens), else: tens
+    end
+  end
+
+  @doc """
+  The reputations of medal `tier` alone for a player of `player_faction` (166 or 167): 150, 300 or 450 with the faction
+  of the challenge's zone (`Challenge.medal_faction/2`), if it has one, and the main faction's share of it, as a
+  quest's (`Reputation.with_main_share/2`).
+  """
+  @spec medal_reputations(non_neg_integer() | nil, 1..3, non_neg_integer() | nil) ::
+          [{non_neg_integer(), pos_integer()}]
+  def medal_reputations(zone_id, tier, player_faction) do
+    case Challenge.medal_faction(zone_id, player_faction) do
+      nil -> []
+      faction -> Reputation.with_main_share([{faction, tier * @medal_reputation}], player_faction)
     end
   end
 

@@ -44,6 +44,8 @@ READ = {
     213: (23, '1 silver 98 copper; 200 experience', 'bKAnlVVyyy8', 1489, '2018-12-02'),
     263: (25, 'silver 400 experience; gold 28 silver 12 copper, 600 experience', 'uueIsInCGe8', 1927, '2018-10-28'),
     286: (25, '2 silver 34, 7 silver 3, 28 silver 12 copper; 200, 400, 600 experience', 'iL367Ypmmvw', 2965, '2018-12-02'),
+    439: (37, '10 silver 26, 30 silver 80, 1 gold 23 silver 21 copper; gold 1260 experience, 1178 without this player\'s 7 percent more',
+          'WDD2vA74cy4', 3795, 'uploaded 2015-03-21'),
     450: (8, '6 silver 40 copper; 30 experience', 'DmPXlaJapXs', 991, '2018-11-25'),
     473: (8, '7 silver 4 copper; 30 experience', '3a2IxXzyYhM', 1346, '2018-11-24'),
     493: (8, '6 silver 40 copper; 30 experience', 'DmPXlaJapXs', 648, '2018-11-25'),
@@ -53,6 +55,11 @@ READ = {
     532: (11, '60 copper; 40 experience', 'jI__2rhHVUw', 8786, 'uploaded 2025-01-02'),
     701: (23, '99 copper, 2 silver 97, 11 silver 90 copper; 200, 400, 600 experience', 'dW2jEQ4te-E', 1608, '2018-12-01'),
     710: (1, 'nothing for bronze and silver, 3 copper for gold; no experience', 'Umk6iB4Wt4s', 664, '2018-10-20'),
+    979: (25, 'gold 1 gold 87 silver 50 copper; 600 experience', 'xSTOGTGlFzc', 166, 'uploaded 2014-06-08'),
+    980: (37, '5 silver 13, 15 silver 40, 61 silver 60 copper; 419, 839, 1260 experience, 392, 785, 1178 without this player\'s 7 percent more',
+          'WDD2vA74cy4', 3007, 'uploaded 2015-03-21'),
+    981: (25, 'gold 1 gold 87 silver 50 copper; 600 experience', 'hYQkXU7SPCY', 96, 'uploaded 2014-07-12'),
+    983: (37, 'gold 1 gold 2 silver 67 copper; 1260 experience, 1178 without this player\'s 7 percent more', 'WDD2vA74cy4', 4135, 'uploaded 2015-03-21'),
     1002: (5, 'bronze 6 copper; 20 experience', 'CSj0qk4vakM', 2432, '2018-11-23'),
 }
 

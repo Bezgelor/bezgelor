@@ -1604,11 +1604,25 @@
    "basis": "Retail recording: ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw&t=20. Timer at the start: 3:19; housing FABkit (Protostar Hazard Training Course); survival-type ('Get hit by fewer than 6 hazards', 0/6; client text says 7); HUD fades in at 0:20.75 with 03:19, ticks to 03:18 at ~0:21.5; footage continuous to 00:10 at 3:30 (timer and video clock agree), then 'Complete!' at 3:31 with 10 s left (the training sequence ended); non-round value read clearly."
   },
   {
+   "id": 979,
+   "name": "Doing Things The Hard Way",
+   "duration_ms": 1200000,
+   "provenance": "reference",
+   "basis": "Retail recording: 'Wildstar Challenge \"Doing things the hard way.\" gold reward', uploaded 2014-06-08, https://www.youtube.com/watch?v=xSTOGTGlFzc&t=6. Timer at the start: 19:59 (a 2014 client). Its silver and gold stood at 15:00 and 16:30 left; the tables of the last client ask for 3:00 and 6:00 left. No later recording was found."
+  },
+  {
    "id": 980,
    "name": "Bird Watching",
    "duration_ms": 180000,
    "provenance": "reference",
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
+  },
+  {
+   "id": 981,
+   "name": "Doing Things The Hard Way",
+   "duration_ms": 1200000,
+   "provenance": "derived",
+   "basis": "The Exile copy of 979. Its timer is hidden in the one recording found ('Wildstar - Whitevale Gold Challenge - Doing Things The Hard Way', uploaded 2014-07-12, https://www.youtube.com/watch?v=hYQkXU7SPCY&t=96), but gold pays 1 gold 87 silver 50 copper there too, which the same 20 minutes give at level 25."
   },
   {
    "id": 985,

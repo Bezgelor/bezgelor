@@ -185,6 +185,9 @@ defmodule BezgelorWorld.Challenge do
 
   @durations_file "designed_challenge_durations.json"
   @levels_file "designed_challenge_levels.json"
+  @medal_factions_file "designed_medal_factions.json"
+  @dominion 166
+  @exile 167
 
   @doc """
   How long challenge `id` runs, in ms. The client tables do not say: the retail server sent it
@@ -243,6 +246,48 @@ defmodule BezgelorWorld.Challenge do
     with {:ok, body} <- File.read(path),
          {:ok, %{"challenges" => rows}} when is_list(rows) <- Jason.decode(body) do
       for %{"id" => id, "level" => level} <- rows, is_integer(id) and is_integer(level) and level > 0, into: %{}, do: {id, level}
+    else
+      _ -> %{}
+    end
+  end
+
+  @doc """
+  The faction the reputation of a medal won in zone `zone_id` counts with for a player of `player_faction` (166 or 167):
+  that of the zone in `apps/bezgelor_data/priv/data/designed_medal_factions.json`, else of the nearest zone above it
+  that is listed; nil where none is listed for the player's side (the starting zones, the capitals,
+  Murkmire, housing and the PvP maps among them).
+  """
+  @spec medal_faction(non_neg_integer() | nil, non_neg_integer() | nil) :: pos_integer() | nil
+  def medal_faction(zone_id, player_faction), do: medal_faction(medal_factions(), zone_id, player_faction, 12)
+
+  defp medal_faction(factions, zone_id, player_faction, depth) when is_integer(zone_id) and zone_id > 0 and depth > 0 do
+    with nil <- factions[{zone_id, player_faction}],
+         {:ok, zone} <- Store.get(:zones, zone_id) do
+      medal_faction(factions, Map.get(zone, :parent_zone_id), player_faction, depth - 1)
+    else
+      :error -> nil
+      faction -> faction
+    end
+  end
+
+  defp medal_faction(_factions, _zone_id, _player_faction, _depth), do: nil
+
+  defp medal_factions do
+    with nil <- :persistent_term.get({__MODULE__, :medal_factions}, nil) do
+      factions = load_medal_factions()
+      :persistent_term.put({__MODULE__, :medal_factions}, factions)
+      factions
+    end
+  end
+
+  defp load_medal_factions do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @medal_factions_file)
+
+    with {:ok, body} <- File.read(path),
+         {:ok, %{"factions" => rows}} when is_list(rows) <- Jason.decode(body) do
+      for %{"zone_id" => zone, "side" => side, "faction_id" => faction} <- rows, into: %{} do
+        {{zone, if(side == "exile", do: @exile, else: @dominion)}, faction}
+      end
     else
       _ -> %{}
     end
@@ -381,6 +426,7 @@ defmodule BezgelorWorld.Challenge do
     PlugChallenges.warm()
     durations()
     levels()
+    medal_factions()
     collect_creatures(0)
     touch_creatures(0)
     starters(0)

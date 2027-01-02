@@ -3162,12 +3162,12 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     end
   end
 
-  # A quest's reputations (`QuestLog.rewards/3`): the tracker applies them.
+  # A quest's reputations (`QuestLog.rewards/3`) and those of a challenge's medal: the tracker applies them.
   # One no table has makes a hostile faction neutral, once: a second hand-in (a tester's `/c quest reset`) adds nothing.
   defp perform(info, {:reputation, faction, amount}) do
     if Enum.any?(Info.unlisted_reputations(), fn {_quest, given} -> {faction, amount} in given end),
       do: publish(info, {:reputation_owed, faction, amount}),
-      else: publish(info, {:reputation_gain, faction, amount, :quest})
+      else: publish(info, {:reputation_gain, faction, amount, Map.get(info, :reward_source, :quest)})
 
     {info, []}
   end
