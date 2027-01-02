@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
   The items stand at their places from the start, each a unit that comes in with its own effect (`birth`) and that nobody
   can hurt. A thief does not fight while there is an item for him: he runs to an item (`Holdout.pick_item/3`), takes it as he reaches it (the item's unit
   goes, and he is under the plan's `carry` spell, with which the client draws it over his head), and runs to the plan's
-  `exit` (of several, `exits`, to the nearest), or to where he came in. Dead, he leaves a new unit of it where he fell. One who gets there is gone with it.
+  `exit` (of several, `exits`, to the nearest), or to where he came in, at what the `carry` spell leaves of his pace, and at
+  a walk where the plan says `walks`. Dead, he leaves a new unit of it where he fell. One who gets there is gone with it.
   With every item taken or another thief's, he fights like the others. Crowd control stops him, and he goes on after it; a Snare
   slows him.
 
@@ -21,9 +22,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
     ServerPathSoldierTowerDefenseUnitUpdate
   }
 
+  alias BezgelorData.Store
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.{Context, SpellRows}
+  alias BezgelorWorld.Zone.CreatureCombat
 
   # How often they are looked at.
   @look_ms 250
@@ -31,6 +34,13 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
   @reach 1.5
   # One on its way has moved at least this much since the last look (m).
   @moved 0.3
+  # The same of one who walks.
+  @walked 0.1
+  # How fast a thief walks whose Creature2 row names no model: `walkLand` of nine in ten rows of Creature2ModelInfo (m/s).
+  @walk 3.0
+  # UnitPropertyModifier, and its property MoveSpeedMultiplier.
+  @unit_property_modifier 11
+  @move_speed 100
   # What the client reads in a unit's value: an item in its place, one that is being carried off.
   @in_place 1
   @carried 2
@@ -164,7 +174,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
 
     if flat(thief.position, exit) <= @reach,
       do: {[{:despawn, thief.guid} | remove(s, thief.guid, @carried)], :away},
-      else: go(theft, thief, exit, items, ctx)
+      else: go(s.plan, theft, thief, exit, items, ctx)
   end
 
   # (somebody else has taken it)
@@ -179,6 +189,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
 
       {more, theft, items} =
         go(
+          plan,
           %{theft | item: nil, at: nil},
           thief,
           way_out(plan, theft, thief),
@@ -188,7 +199,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
 
       {take ++ more, theft, items}
     else
-      go(theft, thief, item.position, items, ctx)
+      go(plan, theft, thief, item.position, items, ctx)
     end
   end
 
@@ -196,7 +207,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
   defp way_out(%{items: %{exits: [_ | _] = exits}}, _theft, thief), do: Enum.min_by(exits, &flat(&1, thief.position))
   defp way_out(%{items: items}, theft, _thief), do: Map.get(items, :exit) || theft.from
 
-  defp go_for_one(%{thefts: thefts}, theft, thief, items, ctx) do
+  defp go_for_one(%{plan: plan, thefts: thefts}, theft, thief, items, ctx) do
     taken = for {other, %{item: item}} <- thefts, other != thief.guid, item != nil, do: item
 
     case Holdout.pick_item(items, thief.position, taken) do
@@ -204,18 +215,53 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Thieves do
         {[{:clear_flags, thief.guid, [:passive, :never_fights, :shared_kill]}], :fights, items}
 
       item ->
-        go(%{theft | item: item.guid, at: nil}, thief, item.position, items, ctx)
+        go(plan, %{theft | item: item.guid, at: nil}, thief, item.position, items, ctx)
     end
   end
 
   # Sent on his way as he sets out, and again when he has stopped or his pace is another one, unless something holds him.
-  defp go(theft, %{guid: guid, position: here}, to, items, ctx) do
-    pace = Context.running_pace(ctx, guid) * own_speed(ctx, guid)
-    stopped? = theft.at == nil or flat(theft.at, here) < @moved
+  defp go(plan, theft, %{guid: guid, position: here}, to, items, ctx) do
+    {pace, moved} = pace(plan, theft, guid, ctx)
+    stopped? = theft.at == nil or flat(theft.at, here) < moved
     free? = Context.held(ctx, guid) == nil
     sent? = free? and (stopped? or pace != theft.pace)
     move = if sent?, do: [{:move_to, guid, to, pace}], else: []
     {move, %{theft | at: here, pace: if(sent?, do: pace, else: theft.pace)}, items}
+  end
+
+  # How fast he goes, and how far he has come at least by the next look. He runs, and is as fast with an item as the carry
+  # spell lets him be: half with the crystals of "Element of Surprise" (33304), all of it with the crates of "Supply Drop"
+  # (40060, which has no such row). With the crystals he walks besides.
+  defp pace(%{items: %{carry: carry} = items}, %{item: nil}, guid, ctx) do
+    if Map.get(items, :walks, false),
+      do: {walking_pace(ctx, guid) * own_speed(ctx, guid) * carry_speed(carry), @walked},
+      else: {Context.running_pace(ctx, guid) * own_speed(ctx, guid) * carry_speed(carry), @moved}
+  end
+
+  defp pace(_plan, _on_his_way_in, guid, ctx),
+    do: {Context.running_pace(ctx, guid) * own_speed(ctx, guid), @moved}
+
+  defp carry_speed(spell4_id) do
+    for %{dataBits00: @move_speed, dataBits02: share} <-
+          SpellRows.rows(spell4_id, @unit_property_modifier),
+        reduce: 1.0,
+        do: (speed -> speed * SpellRows.float(share))
+  end
+
+  # His model's walk, less the strongest Snare on him (the share it leaves of his run).
+  defp walking_pace(ctx, guid) do
+    unit = ctx.z.zone_creatures.creatures[guid]
+    free = CreatureCombat.running_pace(Map.put(unit, :auras, %{}), ctx.now)
+    walk(unit.entity.creature_id) * Context.running_pace(ctx, guid) / free
+  end
+
+  defp walk(creature_id) do
+    with {:ok, %{model_info_id: model}} when is_integer(model) <-
+           Store.get(:creatures, creature_id) do
+      Store.get_model_walk_speed(model) || @walk
+    else
+      _ -> @walk
+    end
   end
 
   # What its Creature2OverrideProperties row makes of its speed (property 100, MoveSpeedMultiplier): half for the Collectors of

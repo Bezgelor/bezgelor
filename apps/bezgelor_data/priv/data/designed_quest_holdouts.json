@@ -4410,6 +4410,548 @@
    },
    "provenance": "derived",
    "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar [Part 114] - My Return, https://www.youtube.com/watch?v=NcSJj576Zxw&t=1717 (a lost run 28:37 to 31:00, a won one 31:57 to 33:50), read at one frame in 0.5 to 8 s: talking to the Chief Mineralogist starts it, and starts it again after the defeat; the five waves, the same in both runs, by the name plates and their health; the next wave 5.0 to 5.5 s after the last kill; a line of his as each wave is due, picked at random from the four (the lost run's order is used here); his thanks, that he runs off to the west and is out of sight 8 to 9 s later, and that the last step is done by itself 10 to 12 s after the victory. The attackers are the camp's own Creature2 rows: their kills counted for the eco-terrorists' challenge. Their points are WorldLocation2 28526 to 28529, four rows no other table names, 14 to 22 m from him and right before the last step's marker, 28530; which attacker comes from which is our choice. Our choice too: when he sets off, his speed, that he goes from sight 58 m away, and that he then walks back for who has not saved him yet."
+  },
+  {
+   "objective_id": 14223,
+   "quest_id": 7744,
+   "name": "Staying Hydrated",
+   "start": {
+    "on": "use",
+    "creature_id": 38707
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "30787": [4270.964, -905.273, -1412.129],
+    "30786": [4254.517, -916.209, -1357.693],
+    "30788": [4246.146, -915.402, -1377.276]
+   },
+   "waves": [
+    [[38712, 2, "30787"]],
+    [[38713, 1, "30787"]],
+    [[38713, 1, "30787"], [38713, 1, ["30786", "30788"]]],
+    [[38714, 1, "30787"]]
+   ],
+   "defenders": {
+    "creature_id": 38980,
+    "at": [[4280.647, -907.717, -1376.517], [4281.515, -908.439, -1379.764], [4278.246, -908.022, -1381.553]],
+    "yaws": [228.8, 122.8, 0.0]
+   },
+   "poses": [[38707, 38184, 0, 3000], [40139, 38184, 0, 3000]],
+   "lines": [
+    {"creature_id": 38707, "text_id": 411504, "at_ms": 0, "bubble": true},
+    {"on": "won", "creature_id": 38707, "text_id": 422719, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "vigor": "reference",
+    "defenders": "reference",
+    "poses": "derived",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 79] (2015), https://www.youtube.com/watch?v=MZImxQcGYB4&t=314 (5:14 to 6:44). Talking to the Exile Pioneer of the third group (38707, a use with a cast of 2 s) starts it: three Supply Crates (38980) and the ring within half a second, the pioneer's bubble (text 411504), the player's Vigor, and both pioneers cower 3 s later. 5 s after the start, the event's time, two Aggravated Snapperlings (38712); then one Charging Sandhoof (38713), two of them, and one Burrowing Spinedragon (38714), each wave 10 s after the last kill. The attackers go for the player; two crates, which stand in their blows, lose about a quarter of their health, which they do not do here. At the victory the crates are gone, both stand up and the pioneer speaks (text 422719). The crates stand at WorldLocation2 30793 to 30795, with the yaws of those rows. Of the attackers' points the recording shows 30787, north, for all but one: the second Sandhoof of the third wave comes from another side, one of 30786 and 30788 (our reading). The pose is Cower Pose (38184)."
+  },
+  {
+   "objective_id": 14267,
+   "quest_id": 7745,
+   "name": "Surveyor Support",
+   "start": {
+    "on": "use",
+    "creature_id": 38710
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "32066": [4296.263, -891.477, -1704.797],
+    "32068": [4250.404, -900.756, -1680.94],
+    "32069": [4264.892, -903.746, -1743.257]
+   },
+   "waves": [
+    [[38712, 2, "32066"]],
+    [[38713, 1, "32066"]],
+    [[38713, 1, "32066"], [38713, 1, ["32068", "32069"]]],
+    [[38714, 1, "32066"]]
+   ],
+   "defenders": {
+    "creature_id": 38980,
+    "at": [[4268.425, -898.162, -1714.517], [4264.351, -897.459, -1707.535], [4267.291, -897.593, -1710.214]],
+    "yaws": [0.0, 87.3, -64.9]
+   },
+   "poses": [[38710, 38184, 0, 3000], [40142, 38184, 0, 3000]],
+   "lines": [
+    {"creature_id": 38710, "text_id": 411499, "at_ms": 0, "bubble": true},
+    {"on": "won", "creature_id": 38710, "text_id": 422714, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "vigor": "reference",
+    "defenders": "reference",
+    "poses": "derived",
+    "lines": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 29 (2018), https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6111 (1:41:51 to 1:42:50): the Dominion's twin of \"Staying Hydrated\" (7744), with the same waves. Talking to the Dominion Settler (38710) starts it; her bubble is text 411499, the one at the victory 422714. The crates stand at WorldLocation2 32071 to 32073, with the yaws of those rows. The attackers' points are 32066, 32068 and 32069, WorldLocation2 rows round the place that no table of the client names; which wave comes from which is taken from the Exiles' side (the first, and another one for the second Sandhoof of the third wave)."
+  },
+  {
+   "objective_id": 14246,
+   "quest_id": 7940,
+   "name": "No More Pellementals",
+   "start": {
+    "on": "use",
+    "creature_id": 38659
+   },
+   "look": [4, 3],
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "30749": [5029.281, -987.834, -1317.019],
+    "30750": [5030.169, -988.054, -1300.351],
+    "30751": [5015.254, -987.333, -1283.407],
+    "30752": [5011.442, -987.667, -1303.346]
+   },
+   "waves": [
+    [[38658, 4, ["30749", "30750", "30751", "30752"]]],
+    [[38658, 3, ["30749", "30750", "30751", "30752"]], [44516, 1, ["30749", "30750", "30751", "30752"]]],
+    [[38658, 2, ["30749", "30750", "30751", "30752"]], [44516, 2, ["30749", "30750", "30751", "30752"]]],
+    [[38675, 1, ["30749", "30750", "30751", "30752"]]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "look": "reference",
+    "vigor": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 81] (2015), https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640 (10:40 to 12:27). Using the console at the pit's foot (38659, a cast of 5 s) starts it; the console is red before, and green from the first \"Incoming!\" on, which comes at once (the event's time is 0). The waves, by their name plates: four Flamewalker Scorch-Foots (38658); three and a Flamewalker Ember (44516); two and two; Acolyte Smoke-Seeker (38675). The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. The points are the client's WorldLocation2 rows 30749 to 30752 round the place, which none of its tables names; the recording shows attackers come in from there, over the bridge and from both sides of it, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record. The StandStates of the screen, 4 red and 3 green, are those of the same console in \"Last One In, Shut the Door\" (4853)."
+  },
+  {
+   "objective_id": 14507,
+   "quest_id": 8006,
+   "name": "Summoning Shutdown",
+   "start": {
+    "on": "use",
+    "creature_id": 40031
+   },
+   "look": [4, 3],
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "32125": [5034.641, -987.834, -1818.769],
+    "32126": [5051.721, -988.178, -1809.509],
+    "32127": [5049.073, -988.35, -1784.079],
+    "32128": [5031.02, -987.689, -1797.884]
+   },
+   "waves": [
+    [[38658, 4, ["32125", "32126", "32127", "32128"]]],
+    [[38658, 3, ["32125", "32126", "32127", "32128"]], [44516, 1, ["32125", "32126", "32127", "32128"]]],
+    [[38658, 2, ["32125", "32126", "32127", "32128"]], [44516, 2, ["32125", "32126", "32127", "32128"]]],
+    [[38675, 1, ["32125", "32126", "32127", "32128"]]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "look": "reference",
+    "vigor": "reference"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=436 (7:16 to 8:46): the Dominion's twin of \"No More Pellementals\" (7940), at the other pit, with the same waves (38658, 44516, 38675), the same pause and the console (40031) red before and green while it runs. The points are the client's WorldLocation2 rows 32125 to 32128 round the place, which none of its tables names; the recording shows attackers come in from there, as at the Exiles' pit, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record."
+  },
+  {
+   "objective_id": 9933,
+   "quest_id": 6159,
+   "name": "Showdown With Harlock",
+   "start": {
+    "on": "use",
+    "creature_id": 43720
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "points": {
+    "35753": [3956.434, -666.958, -6548.402]
+   },
+   "waves": [{"boss": 27395, "spawns": [[27395, 1, "35753"]]}],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 27395, "text_id": 404653, "at_ms": 1000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 85] (2015), https://www.youtube.com/watch?v=QSKr3BPWCbw&t=1726 (28:46 to 31:10; lost once and won), and Kaos Sverige (2015), https://www.youtube.com/watch?v=RNgAII7nko8&t=1006 (16:46). Using Harlock's gun (43720, a cast of 2 s) starts it, and Corporal Harlock (27395, \"BOSS!\" in the window) comes at once, the event's time being 0; he speaks about 1 s later (text 404653, \"You don't... remember me?\"). His death is the victory. The gun stays where it is, during and after it, and after a lost fight is used again. He comes from WorldLocation2 35753, 23 m off: a row beside the place that no table of the client names, on the side the recording shows him come from. Specialist Smallgrove, who walks with the player in the recording, is not here: she stands in the camp."
+  },
+  {
+   "objective_id": 9972,
+   "quest_id": 6463,
+   "name": "Showdown With Paxton",
+   "start": {
+    "on": "use",
+    "creature_id": 43729
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "points": {
+    "35772": [3945.073, -666.685, -6548.333]
+   },
+   "waves": [{"boss": 29321, "spawns": [[29321, 1, "35772"]]}],
+   "lines": [
+    {"on": "wave", "wave": 1, "creature_id": 29321, "text_id": 404666, "at_ms": 1000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=6450 (1:47:30 to 1:47:42): the Dominion's twin of \"Showdown With Harlock\" (6159). Using Paxton's flamethrower (43729, a cast of 2 s) starts it and Private Paxton (29321, \"BOSS!\") comes at once, from WorldLocation2 35772, as at the Exiles' place. That he speaks (text 404666) about 1 s later is taken from Harlock."
+  },
+  {
+   "objective_id": 9513,
+   "quest_id": 6179,
+   "name": "Element of Surprise",
+   "place": [3524.366, -844.94, -5937.993],
+   "start": {
+    "on": "use",
+    "creature_id": 27979
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "21515": [3548.127, -844.809, -5919.599],
+    "21516": [3543.497, -844.94, -5918.6],
+    "21517": [3551.842, -844.809, -5926.5],
+    "21518": [3550.316, -844.772, -5930.67],
+    "21519": [3548.043, -844.809, -5924.438]
+   },
+   "waves": [
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [29710, 2, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 1, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ],
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [28948, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 2, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ],
+    [
+     [28120, 1, ["21515", "21516", "21517", "21518", "21519"]],
+     [29710, 2, ["21515", "21516", "21517", "21518", "21519"]],
+     [28950, 2, ["21515", "21516", "21517", "21518", "21519"], 10000]
+    ]
+   ],
+   "items": {
+    "creature_id": 28204,
+    "at": [
+     [3531.456, -844.94, -5937.052],
+     [3530.0, -844.94, -5939.556],
+     [3525.691, -844.94, -5933.137],
+     [3528.383, -844.94, -5932.67],
+     [3530.738, -844.94, -5934.077]
+    ],
+    "yaws": [213.4, -83.4, 69.5, 162.4, 46.3],
+    "thieves": [28950],
+    "carry": 33304,
+    "exit": [3564.555, -844.842, -5913.807],
+    "walks": true
+   },
+   "lines": [
+    {"on": "wave", "wave": 2, "creature_id": 27647, "text_id": 517590, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 3, "creature_id": 27647, "text_id": 517587, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 5, "creature_id": 27647, "text_id": 517590, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 6, "creature_id": 27647, "text_id": 517587, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 1, "creature_id": 28950, "text_id": 517485, "at_ms": 12000},
+    {"on": "wave", "wave": 2, "creature_id": 28950, "text_id": 517486, "at_ms": 10500},
+    {"on": "wave", "wave": 3, "creature_id": 28950, "text_id": 517489, "at_ms": 10500},
+    {"on": "wave", "wave": 4, "creature_id": 28950, "text_id": 517479, "at_ms": 10500},
+    {"on": "wave", "wave": 6, "creature_id": 28950, "text_id": 517476, "at_ms": 12000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "place": "derived",
+    "vigor": "reference",
+    "items": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 83] (2015), https://www.youtube.com/watch?v=0TpuU-roO4M&t=1922 (32:02 to 35:00). Opening the chest in the Main Hold (27979) does its own step and starts it: five Brilliant Loftite (28204) round the chest, the ring, the player's Vigor, \"Items left 5/5\" and 3:00 to go. 6 s later, the event's time, the first of three waves that come again until the time is over: a Darkspur Swindler (28120) and two Darkspur Chompers (29710), then 10 s after them one Darkspur Safecracker (28950); a Swindler and a Darkspur Mugger (28948), then two Safecrackers; a Swindler and two Chompers, then two Safecrackers. The rows of 28120, 28948 and 29710 do not name this quest (the first two name 6182, in the same hold); their name plates in the recording do. The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. It is fought round the chest, WorldLocation2 22645. The step's marker, 21568, is one place for both sides, 157 m from it. The crystals lie at 21520 to 21524, with the yaws of those rows, and a thief goes back to the gate, 22644, at a walk of 1.2 m/s: the walk of most models is 3.0 (28950 names none), his own row has 0.8 of its speed and the carry spell 33304 halves it (property 100 both). The film has about that. The points are the client's WorldLocation2 rows 21515 to 21519 round the place, which none of its tables names; the recording shows attackers come in from there, 27 to 30 m off before the far gate, so each comes from any of them (our choice). Spigo's two calls (texts 517590 and 517587, as a communicator window) come with the second and fifth, and the third and sixth wave; in the recording 1.5 s before the wave is announced, here with it. What the Swindler and the Mugger shout is in the client's Creature2ActionText, which the client says by itself; the Safecrackers have no such row, and their five lines are said here in the waves they were heard in, by every one of them who is there (two of them said the one of the second wave)."
+  },
+  {
+   "objective_id": 9988,
+   "quest_id": 6471,
+   "name": "Element of Surprise",
+   "place": [3348.146, -844.94, -5663.381],
+   "start": {
+    "on": "use",
+    "creature_id": 27979
+   },
+   "ring": 16585,
+   "vigor": true,
+   "clear_pause_ms": 10000,
+   "points": {
+    "22651": [3371.179, -844.809, -5644.964],
+    "22652": [3368.447, -844.772, -5641.481],
+    "22653": [3375.146, -844.94, -5654.714],
+    "22654": [3375.382, -844.809, -5650.429],
+    "22655": [3370.574, -844.809, -5649.145]
+   },
+   "waves": [
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [29710, 2, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 1, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ],
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [28948, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 2, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ],
+    [
+     [28120, 1, ["22651", "22652", "22653", "22654", "22655"]],
+     [29710, 2, ["22651", "22652", "22653", "22654", "22655"]],
+     [28950, 2, ["22651", "22652", "22653", "22654", "22655"], 10000]
+    ]
+   ],
+   "items": {
+    "creature_id": 28204,
+    "at": [
+     [3352.925, -844.94, -5665.35],
+     [3349.448, -844.94, -5666.72],
+     [3351.875, -844.94, -5661.377],
+     [3345.826, -844.94, -5661.052],
+     [3348.458, -844.94, -5658.792]
+    ],
+    "yaws": [-113.5, 41.8, 76.8, 117.8, 193.1],
+    "thieves": [28950],
+    "carry": 33304,
+    "exit": [3389.961, -844.842, -5638.891],
+    "walks": true
+   },
+   "lines": [
+    {"on": "wave", "wave": 2, "creature_id": 29360, "text_id": 517596, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 3, "creature_id": 29360, "text_id": 517595, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 5, "creature_id": 29360, "text_id": 517596, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 6, "creature_id": 29360, "text_id": 517595, "at_ms": 0, "talking_head": true},
+    {"on": "wave", "wave": 1, "creature_id": 28950, "text_id": 517485, "at_ms": 12000},
+    {"on": "wave", "wave": 2, "creature_id": 28950, "text_id": 517486, "at_ms": 10500},
+    {"on": "wave", "wave": 3, "creature_id": 28950, "text_id": 517489, "at_ms": 10500},
+    {"on": "wave", "wave": 4, "creature_id": 28950, "text_id": 517479, "at_ms": 10500},
+    {"on": "wave", "wave": 6, "creature_id": 28950, "text_id": 517476, "at_ms": 12000}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "place": "derived",
+    "vigor": "reference",
+    "items": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recordings of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=2195 (36:35 to 39:40), and Kaos Sverige, WildStar - Dominion Female Draken Warrior - Leveling Up #3 (2015), https://www.youtube.com/watch?v=N3V1Ofdd7SE&t=8575 (2:22:55 to 2:26): the Dominion's twin of the Exiles' 6179, in the other hold: the chest at WorldLocation2 23106, the crystals at 22660 to 22664, the gate at 22665 and the attackers' points 22651 to 22655. The ring, the crystals, the 180 s and Spigo's calls (texts 517596 and 517595) are seen; who comes in each wave (28120, 29710, 28948, 28950), and what the thieves say, is read in the Exiles' recording. In the second film a thief with a crystal goes 1.24, 1.27 and 1.25 m/s in three stretches where nothing holds him (2:23:16 to 2:23:19, 2:25:05 and 2:25:33), by the ground between the crystals, and runs in at about 8."
+  },
+  {
+   "objective_id": 9480,
+   "quest_id": 6164,
+   "name": "To the Dishonor",
+   "start": {
+    "on": "accept"
+   },
+   "ring": 16585,
+   "first_wave_ms": 10000,
+   "clear_pause_ms": 10000,
+   "points": {
+    "21663": [2934.406, -576.084, -6499.113],
+    "21664": [2938.007, -576.079, -6469.625],
+    "21665": [2919.747, -576.076, -6446.851],
+    "21666": [2888.06, -572.825, -6449.57],
+    "35953": [2884.674, -576.078, -6513.056],
+    "35954": [2868.277, -572.277, -6486.498]
+   },
+   "waves": [
+    [[28505, 5, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[28508, 3, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[28505, 5, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[44459, 1, ["21663", "21664", "21665", "21666", "35953", "35954"]]]
+   ],
+   "leavers": [
+    {"on": "start", "creature_id": 44154, "at": [2915.195, -574.906, -6417.05], "look": [2901.9, -576.1, -6479.5], "leave_ms": 500},
+    {
+     "on": "start",
+     "creature_id": 72186,
+     "at": [2908.44, -574.57, -6543.49],
+     "look": [2906.63, -576.08, -6513.43],
+     "leave_ms": 1000,
+     "path": [
+      [2908.32, -576.08, -6512.6],
+      [2912.93, -576.08, -6515.43],
+      [2919.98, -576.08, -6518.7],
+      [2934.18, -573.36, -6525.71],
+      [2953.3, -564.04, -6542.96],
+      [2981.9, -549.45, -6569.18],
+      [3004.96, -536.88, -6590.53],
+      [3033.23, -536.88, -6613.92],
+      [3056.31, -536.88, -6636.57],
+      [3074.55, -536.88, -6659.39],
+      [3082.6, -536.88, -6669.84]
+     ],
+     "speed": 8.0
+    }
+   ],
+   "walks": [
+    {"creature_id": 44154, "at_ms": 500, "to": [2909.0, -576.1, -6510.7], "look": [2906.0, -576.1, -6513.3], "speed": 7.5, "back_ms": 60000},
+    {"creature_id": 72186, "at_ms": 10500, "to": [2906.0, -576.1, -6513.3], "look": [2909.0, -576.1, -6510.7], "speed": 8.0, "back_ms": 60000}
+   ],
+   "poses": [[44154, 38186, 0, 14000], [72186, 38186, 0, 10000]],
+   "props": {
+    "creature_id": 29728,
+    "at": [[2907.5, -576.1, -6512.0]],
+    "turns": [-64.4],
+    "gone_ms": 500
+   },
+   "lines": [
+    {"creature_id": 44154, "text_id": 246298, "at_ms": 2500},
+    {"on": "wave", "wave": 1, "creature_id": 44154, "text_id": 246389, "at_ms": 0},
+    {"on": "wave", "wave": 1, "creature_id": 72186, "text_id": 253967, "at_ms": 5000},
+    {"on": "wave", "wave": 2, "creature_id": 44154, "text_id": 253753, "at_ms": 0},
+    {"on": "wave", "wave": 3, "creature_id": 44154, "text_id": 253749, "at_ms": 0},
+    {"on": "wave", "wave": 4, "creature_id": 44154, "text_id": 253749, "at_ms": 0},
+    {"on": "wave", "wave": 4, "creature_id": 44154, "text_id": 253754, "at_ms": 10000},
+    {"on": "won", "creature_id": 72186, "text_id": 253755, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "first_wave_ms": "reference",
+    "leavers": "derived",
+    "walks": "derived",
+    "poses": "derived",
+    "props": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Kirsti, Let's Play WildStar [Part 87] (2015), https://www.youtube.com/watch?v=vepsji3-5TI&t=526 (8:46 to 10:24). Taking the quest starts it: \"Incoming!\" 10 s later (the event itself has 0). Four waves, counted by bodies and name plates: five Darktide Swarmers (28505), three Darktide Bodyguards (28508), five Swarmers, one Darktide Dragoon (44459). The next wave is announced 10.0 s after the last of a wave is dead, read at 2 frames a second. The points are the client's WorldLocation2 rows 21663 to 21666, 35953 and 35954 round the place, which none of its tables names; the recording shows attackers come in from there, on every side of the ring, so each comes from any of them (our choice). What they shout as they come, as they fall and as they kill is in the client's Creature2ActionText, which the client says by itself: it is not in this record. Commander Durek runs from where he gave the quest to the ring's north side and fights Admiral Gelic Ironscale there in a blue force field until the end. He is 44154, \"Spline Runner\" in its row; his way is that of Spline2 7873 and 7874 (here straight, at 7.5 m/s: 95 m in the 13 s of the recording), and the duel's place WorldLocation2 21669, where those end and where 27787 takes the quest in. Ironscale (72186) and the field (29728) are \"Personal Q6164 Q6496\" in their rows. The two stand face to face, weapons drawn (Spell4 38186): in the recording they strike each other. The lines are read there, to about 1 s: those before a wave is announced, by up to 2 s, are said with it here. Ironscale comes in on Spline2 7875 and runs off on 7876, up the wall behind him (the Dominion's recording, https://www.youtube.com/watch?v=qH9foYuzoBc&t=4565, shows him there). In the recordings he goes, with his last line, some 12 s into the last wave; here both are at the victory."
+  },
+  {
+   "objective_id": 10063,
+   "quest_id": 6496,
+   "name": "To the Dishonor",
+   "start": {
+    "on": "accept"
+   },
+   "ring": 16585,
+   "first_wave_ms": 10000,
+   "clear_pause_ms": 10000,
+   "points": {
+    "21663": [2934.406, -576.084, -6499.113],
+    "21664": [2938.007, -576.079, -6469.625],
+    "21665": [2919.747, -576.076, -6446.851],
+    "21666": [2888.06, -572.825, -6449.57],
+    "35953": [2884.674, -576.078, -6513.056],
+    "35954": [2868.277, -572.277, -6486.498]
+   },
+   "waves": [
+    [[28505, 5, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[28508, 3, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[28505, 5, ["21663", "21664", "21665", "21666", "35953", "35954"]]],
+    [[44459, 1, ["21663", "21664", "21665", "21666", "35953", "35954"]]]
+   ],
+   "leavers": [
+    {"on": "start", "creature_id": 44722, "at": [2969.338, -574.7, -6464.648], "look": [2901.9, -576.1, -6479.5], "leave_ms": 500},
+    {
+     "on": "start",
+     "creature_id": 72186,
+     "at": [2908.44, -574.57, -6543.49],
+     "look": [2906.63, -576.08, -6513.43],
+     "leave_ms": 1000,
+     "path": [
+      [2908.32, -576.08, -6512.6],
+      [2912.93, -576.08, -6515.43],
+      [2919.98, -576.08, -6518.7],
+      [2934.18, -573.36, -6525.71],
+      [2953.3, -564.04, -6542.96],
+      [2981.9, -549.45, -6569.18],
+      [3004.96, -536.88, -6590.53],
+      [3033.23, -536.88, -6613.92],
+      [3056.31, -536.88, -6636.57],
+      [3074.55, -536.88, -6659.39],
+      [3082.6, -536.88, -6669.84]
+     ],
+     "speed": 8.0
+    }
+   ],
+   "walks": [
+    {"creature_id": 44722, "at_ms": 500, "to": [2909.0, -576.1, -6510.7], "look": [2906.0, -576.1, -6513.3], "speed": 7.5, "back_ms": 60000},
+    {"creature_id": 72186, "at_ms": 10500, "to": [2906.0, -576.1, -6513.3], "look": [2909.0, -576.1, -6510.7], "speed": 8.0, "back_ms": 60000}
+   ],
+   "poses": [[44722, 38186, 0, 14000], [72186, 38186, 0, 10000]],
+   "props": {
+    "creature_id": 29728,
+    "at": [[2907.5, -576.1, -6512.0]],
+    "turns": [-64.4],
+    "gone_ms": 500
+   },
+   "lines": [
+    {"creature_id": 44722, "text_id": 255384, "at_ms": 2500},
+    {"on": "wave", "wave": 1, "creature_id": 44722, "text_id": 255385, "at_ms": 0},
+    {"on": "wave", "wave": 1, "creature_id": 72186, "text_id": 255839, "at_ms": 5000},
+    {"on": "wave", "wave": 2, "creature_id": 44722, "text_id": 255392, "at_ms": 0},
+    {"on": "wave", "wave": 3, "creature_id": 44722, "text_id": 255388, "at_ms": 0},
+    {"on": "wave", "wave": 4, "creature_id": 44722, "text_id": 255388, "at_ms": 0},
+    {"on": "wave", "wave": 4, "creature_id": 44722, "text_id": 255393, "at_ms": 10000},
+    {"on": "won", "creature_id": 72186, "text_id": 253755, "at_ms": 0}
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "ring": "reference",
+    "clear_pause_ms": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "first_wave_ms": "reference",
+    "leavers": "derived",
+    "walks": "derived",
+    "poses": "derived",
+    "props": "derived",
+    "lines": "derived"
+   },
+   "provenance": "derived",
+   "basis": "Recording of the live game: Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 34 (2018), https://www.youtube.com/watch?v=qH9foYuzoBc&t=4486 (1:14:46 to 1:16:08): the Dominion's twin of the Exiles' 6164 at the same ring, with the same event and the same waves (28505, 28508, 44459). Here Kezrek Warbringer runs to the duel (44722, \"Spline Runner\"; Spline2 13525, then 7874). The times of the lines are those of the Exiles' recording."
   }
  ]
 }

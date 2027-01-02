@@ -76498,6 +76498,31 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 43729,
+   "entity_type": 10,
+   "position": [
+    3935.78,
+    -666.958,
+    -6528.213
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1423,
+   "display_info": 23882,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 6463,
+   "role": "activate",
+   "basis": "WorldLocation2 35768, the marker of the step this flamethrower begins (\"Q6463 Holdout Flag\"); the archive saw it there under the name it shares with the Exiles' (43720)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 29360,
    "entity_type": 0,
    "position": [
@@ -77223,6 +77248,56 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 38707,
+   "entity_type": 0,
+   "position": [
+    4278.096,
+    -908.339,
+    -1378.009
+   ],
+   "rotation": [
+    -2.356,
+    0.0,
+    0.0
+   ],
+   "area_id": 2030,
+   "display_info": 27042,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 60000,
+   "quest_id": 7744,
+   "role": "activate",
+   "basis": "WorldLocation2 30783, the marker of the step this pioneer begins (\"Exile Pioneer 3 - Q7744\"); the archive has two pioneers of this name within 14 m, as 38704, the first group's",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40139,
+   "entity_type": 0,
+   "position": [
+    4279.02,
+    -908.93,
+    -1377.09
+   ],
+   "rotation": [
+    0.785,
+    0.0,
+    0.0
+   ],
+   "area_id": 2030,
+   "display_info": 27042,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 60000,
+   "quest_id": 7744,
+   "role": "display",
+   "basis": "beside the pioneer who begins the fight (\"Exile Pioneer 3 - Q7744 Flavor\"), as a recording shows the two (https://www.youtube.com/watch?v=MZImxQcGYB4&t=311); the spot is read by eye, to about 1 m",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
    "creature_id": 38709,
    "entity_type": 0,
    "position": [
@@ -77244,6 +77319,31 @@
    "quest_id": 7745,
    "role": "activate",
    "basis": "objective 14266 marker WorldLocation2 30780 (activate of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40142,
+   "entity_type": 0,
+   "position": [
+    4263.5,
+    -897.94,
+    -1711.1
+   ],
+   "rotation": [
+    0.507,
+    0.0,
+    0.0
+   ],
+   "area_id": 2031,
+   "display_info": 27272,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 29,
+   "respawn_time_ms": 60000,
+   "quest_id": 7745,
+   "role": "display",
+   "basis": "beside the settler who begins the fight (\"Dominion Settler 3 - Q7745 Flavor\"), as a recording shows the two (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=6112); the spot is read by eye, to about 1 m",
    "provenance": "derived"
   },
   {
@@ -77748,6 +77848,33 @@
   },
   {
    "world_id": 1421,
+   "creature_id": 38659,
+   "entity_type": 10,
+   "position": [
+    5063.37,
+    -986.51,
+    -1286.28
+   ],
+   "rotation": [
+    1.1938,
+    0.0,
+    0.0
+   ],
+   "area_id": 2032,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 7940,
+   "role": "activate",
+   "basis": "the console at the foot of the Flamewalkers' pit, the map's own prop 2404206, of the model of this unit (\"firewalker console - q7940 holdout start\"); a recording shows it used there (https://www.youtube.com/watch?v=H9FYIfKf7dA&t=640)",
+   "provenance": "reference",
+   "active_prop_id": 2404206,
+   "keep_height": true
+  },
+  {
+   "world_id": 1421,
    "creature_id": 44222,
    "entity_type": 0,
    "position": [
@@ -78195,6 +78322,33 @@
    "role": "receiver",
    "basis": "quest 8005 receiver location (WorldLocation2 30083)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 40031,
+   "entity_type": 10,
+   "position": [
+    5080.72,
+    -986.51,
+    -1818.68
+   ],
+   "rotation": [
+    1.9162,
+    0.0,
+    0.0
+   ],
+   "area_id": 2032,
+   "display_info": 25149,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 8006,
+   "role": "activate",
+   "basis": "the console at the foot of the Dominion's pit, the map's own prop 2403990; a recording shows it used there, under this unit's name, red before the fight and green during it (https://www.youtube.com/watch?v=qH9foYuzoBc&t=436). The archive saw the unit 1.4 m from it",
+   "provenance": "reference",
+   "active_prop_id": 2403990,
+   "keep_height": true
   },
   {
    "world_id": 1421,

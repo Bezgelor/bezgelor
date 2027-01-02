@@ -13801,6 +13801,48 @@ first; everything after them is ours and gives way to any recording of the event
     come 25.4 s after the wave began, when the recording's holdout was won, so there is none here.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.PathHoldout` (`won_by_boss?/2`),
   `Scripts.PathHoldout.Attacker` (`at_health`). Status: the client and the recording, derived (as listed).
+- **Quest holdouts of Farside (2027-01-01):** the defence steps of six quests, three for each side, run as the quest
+  holdouts above; standing at the marker did each of them and nobody came. "Staying Hydrated" (7744, step 14223, event
+  412) and "Surveyor Support" (7745, 14267, 436), "No More Pellementals" (7940, 14246, 411) and "Summoning Shutdown" (8006,
+  14507, 438), "Showdown With Harlock" (6159, 9933, 507) and "Showdown With Paxton" (6463, 9972, 508). Recordings of both
+  sides show what starts each, who comes in each wave and the 10 s from a wave's last death to the next one; each record's
+  basis names them. Ours, by what they rest on:
+  - Derived: where each attacker comes from, out of the client's points round the place (WorldLocation2 rows that none of
+    its tables names), where the recording does not show it. "Surveyor Support" has the Exiles' waves, and "Showdown With
+    Paxton" the time of Harlock's line.
+  - Derived: where the second person of each pioneer pair stands, and how the two face each other, is read by eye, to
+    about 1 m.
+  - Designed: the two crates that stand in the attackers' blows lose about a quarter of their health in the recording of
+    "Staying Hydrated"; here nobody hurts them.
+  Where: `designed_quest_holdouts.json`, `FIGHT_UNITS` of `tools/designed_spawns/generate.py`,
+  `designed_spawn_moves.json`. Status: derived, the designed ones as named, the rest from the client and the recordings.
+- **Quest holdout "To the Dishonor" (2027-01-01):** 6164 (step 9480) and 6496 (10063), event 250, Farside, run as the quest
+  holdouts above, by the recordings their records name.
+  - Derived: the attackers' points, out of the client's points round the ring (WorldLocation2 rows that none of its tables
+    names). Commander Durek (Kezrek Warbringer) runs the way of Spline2 7873 and 7874 (13525 and 7874), straight and at
+    7.5 m/s (95 m in the 13 s of the recording), to a place 2 m from its end; Admiral Gelic Ironscale comes in on 7875 and
+    stands 4 m across from him.
+  - Designed: in the live game the two strike each other; here they stand face to face with their weapons drawn.
+  - Designed: Ironscale flees on 7876 (derived) at 8 m/s (a guess), 1 s after the victory, and says his last line then; in
+    the recordings he does both some 12 s into the last wave.
+  - Designed: a line that the recording has up to 2 s before a wave is announced is said with the announcement.
+  - Designed: the runner comes, and the fight begins, when a player with the quest is within 20 m of the ring
+    (`@return_range`), or at the accept within 60 m of it. Who gives the quest stands 64 m (Exile) and 69 m (Dominion)
+    from it, so it begins as the player arrives.
+  Where: `designed_quest_holdouts.json`, `designed_spawn_moves.json`. Status: derived, the designed ones as named.
+- **Quest holdout "Element of Surprise" (2027-01-01):** 6179 (step 9513, event 228) and 6471 (9988, 270), Farside, run as
+  the quest holdouts above, by the recordings their records name.
+  - Derived: where each attacker comes from, out of the client's points round the chest (WorldLocation2 rows that none of its
+    tables names). The Dominion's fight has the Exiles' waves.
+  - Derived: a thief walks out with his crystal at 1.2 m/s (`walks` in the record's `items`): a walk of 3.0 m/s, by his own
+    MoveSpeedMultiplier (0.8, Creature2OverrideProperties 28950) and that of the spell that draws the crystal over him
+    (33304, 0.5). His Creature2 row names no model, so the 3.0 is the common value (`walkLand` of 3,916 of the 4,328 rows
+    of Creature2ModelInfo) and not his own. A recording of 2015-10-29 has him at 1.24, 1.27 and 1.25 m/s in three
+    stretches, measured by the ground between the crystals. He runs in at 5.6 m/s (7.0, the default for a creature without
+    a model, by his 0.8); the recordings have about 8, which is 0.8 of the 10.0 of most models (`runLand`).
+  - Designed: a line that the recording has up to 2 s before a wave is announced is said with the announcement, and the
+    thieves' five lines are said in the waves they were heard in, each time the same.
+  Where: `designed_quest_holdouts.json`. Status: derived, the designed ones as named.
 - **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
   "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
   to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with

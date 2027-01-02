@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.{CreatureProperties, Faction}
+  alias BezgelorWorld.Path.Holdout
+  alias BezgelorWorld.Quest.{Info, MemoryStore}
   alias BezgelorWorld.Scripts.PathHoldout
 
   defmodule Starter do
@@ -101,6 +103,129 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     assert Enum.sort(to) == both
   end
 
+  # Who is there from the start (`leavers`) may have gone to a place of their own (`walks`) before a line of theirs is due.
+  test "who was put at its place at the start says the later lines too, wherever they have walked to",
+       %{id: id} do
+    {x, y, z} = @place
+
+    runner =
+      Map.merge(record(), %{
+        "start" => %{"on" => "accept"},
+        "leavers" => [
+          %{"on" => "start", "creature_id" => @first, "at" => [x + 20.0, y, z], "leave_ms" => 500}
+        ],
+        "walks" => [
+          %{
+            "creature_id" => @first,
+            "at_ms" => 0,
+            "to" => [x - 20.0, y, z],
+            "look" => [x, y, z],
+            "speed" => 100.0,
+            "back_ms" => 1_000
+          }
+        ],
+        "lines" => [
+          %{
+            "on" => "wave",
+            "wave" => 2,
+            "creature_id" => @first,
+            "text_id" => @assistance,
+            "at_ms" => 0
+          }
+        ]
+      })
+
+    zone = zone_of([QuestHoldouts.from_record(runner)])
+    guid = ready(zone, id)
+
+    assert [unit] =
+             eventually(fn -> some(creatures_of(zone, @first, @place, 60.0)) end, @patience)
+
+    there = fn ->
+      Enum.any?(
+        creatures_of(zone, @first, {x - 20.0, y, z}, 1.0),
+        &(&1.entity.guid == unit.entity.guid)
+      )
+    end
+
+    assert eventually(there, @patience), "#{@first} has not walked"
+
+    assert [attacker] =
+             eventually(fn -> some(creatures_of(zone, @attacker, @place, 60.0)) end, @patience)
+
+    damage(zone, attacker.entity.guid, guid, 10_000_000)
+
+    assert eventually(fn -> said_by?(zone, [unit], @assistance) end, @patience),
+           "#{@first} says nothing once it has walked off"
+  end
+
+  # Tender Kaiya stands at three stones here, each with lines of her own.
+  test "everybody who is there from the start of a recorded fight says every line of theirs", %{
+    id: id
+  } do
+    plans =
+      for h <- QuestHoldouts.all(),
+          Enum.any?(h.leavers, fn l ->
+            l.on == :start and Enum.any?(h.lines, &(&1.creature_id == l.creature_id))
+          end),
+          do: %{h | start: :accept}
+
+    assert Enum.count(plans, &(&1.quest_id == 6618)) == 3
+    zone = zone_of(plans)
+
+    fights =
+      for {h, i} <- Enum.with_index(plans) do
+        MemoryStore.reset(id + 10 + i)
+        on_exit(fn -> MemoryStore.reset(id + 10 + i) end)
+        {h, ready(zone, id + 10 + i, h)}
+      end
+
+    speakers =
+      for {h, _guid} <- fights,
+          %{on: :start} = l <- h.leavers,
+          Enum.any?(h.lines, &(&1.creature_id == l.creature_id)) do
+        units =
+          eventually(fn -> some(creatures_of(zone, l.creature_id, l.at, 5.0)) end, @patience)
+
+        # (two where both sides fight at one place: the Ironscale of each side's "To the Dishonor")
+        sides = Enum.count(plans, fn p -> Enum.any?(p.leavers, &(&1 == l)) end)
+        assert length(units || []) == sides, "#{h.name}: #{l.creature_id}"
+        {h, l.creature_id, units}
+      end
+
+    # (the zone keeps its last actions alone: what was said is noted at every look)
+    note = fn ->
+      said = MapSet.union(Process.get(:said, MapSet.new()), said(zone))
+      Process.put(:said, said)
+      said
+    end
+
+    won = fn ->
+      note.()
+
+      # (a wave lives until what is said as it comes has been said)
+      for {h, guid} <- fights,
+          %{spawns: spawns} <- h.waves,
+          {creature, _} <- spawns,
+          c <- creatures_of(zone, creature, h.position, 120.0),
+          c.entity.health > 0,
+          first_seen(c.entity.guid) +
+            Holdout.scale(Enum.max([0 | for(%{on: {:wave, _}} = l <- h.lines, do: l.at_ms)])) +
+            500 <
+            System.monotonic_time(:millisecond),
+          do: damage(zone, c.entity.guid, guid, 100_000_000)
+
+      script(zone, "PathHoldout") == nil
+    end
+
+    assert eventually(won, 240_000), "a fight does not end"
+
+    for {h, creature, units} <- speakers, %{creature_id: ^creature, text_id: text} <- h.lines do
+      heard = fn -> Enum.any?(units, &MapSet.member?(note.(), {&1.entity.guid, text})) end
+      assert eventually(heard, @patience), "#{h.name}: #{creature} does not say #{text}"
+    end
+  end
+
   # (3 is a level the attacker's row cannot give: that has 50 alone)
   for {given, level, whose} <- [{[3, 3], 3, "the record's"}, {nil, 50, "their rows'"}] do
     test "the attackers come at #{whose} levels, #{inspect(given)} being given", %{
@@ -159,6 +284,64 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     }
   end
 
+  # An empty zone where these are the holdouts.
+  defp zone_of(plans) do
+    world_id = 975_000 + System.unique_integer([:positive])
+    plans = for h <- plans, do: %{h | world: world_id}
+    # (read from the file first)
+    _ = QuestHoldouts.all()
+    key = {QuestHoldouts, :index}
+    index = :persistent_term.get(key)
+    on_exit(fn -> :persistent_term.put(key, index) end)
+
+    :persistent_term.put(key, %{
+      index
+      | all: plans,
+        by_objective: Map.new(plans, &{&1.objective_id, &1})
+    })
+
+    start_zone(
+      world_id: world_id,
+      scripts: [{:map, [world_id], BezgelorWorld.Scripts.QuestHoldouts, nil}]
+    )
+  end
+
+  # A level 50 player at the place of a recorded holdout, on its step.
+  defp ready(zone, id, h) do
+    {:ok, info} = Info.get(h.quest_id)
+    step = Enum.find_index(info.objectives, &(&1.id == h.objective_id))
+
+    progress =
+      for {o, i} <- Enum.with_index(info.objectives),
+          do: if(i < step, do: Info.max_progress(o), else: 0)
+
+    MemoryStore.save_quest(id, %{
+      id: h.quest_id,
+      state: 1,
+      flags: 2,
+      objectives: progress,
+      checklist: %{},
+      reset: nil
+    })
+
+    hardy(zone, id, h.position, side(h))
+  end
+
+  # The side its attackers fight (Sanctuary Enshrined's leave the other alone: none of them would come).
+  defp side(h) do
+    Enum.find([166, 167], fn faction ->
+      player = %{type: :player, faction: faction, reputation: %{}}
+
+      Enum.all?(h.waves, fn wave ->
+        Enum.all?(wave.spawns, fn {creature, _count} ->
+          theirs = Map.get(h, :factions, %{})[creature] || CreatureProperties.faction(creature)
+          unit = %{type: :creature, faction: theirs, creature_id: creature}
+          theirs == nil or Faction.units_hostile?(player, unit)
+        end)
+      end)
+    end)
+  end
+
   # A level 50 player at the place, on the step.
   defp ready(zone, id) do
     MemoryStore.save_quest(id, %{
@@ -171,12 +354,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
     })
 
     {x, y, z} = @place
+    hardy(zone, id, {x + 6.0, y, z + 6.0})
+  end
 
+  defp hardy(zone, id, position, faction \\ 166) do
     guid =
       enter(zone, connection(),
         id: id,
-        position: {x + 6.0, y, z + 6.0},
-        character: [level: 50, faction_id: 166],
+        position: position,
+        character: [level: 50, faction_id: faction],
         health: 5_000_000
       )
 
@@ -202,6 +388,34 @@ defmodule BezgelorWorld.Quest.QuestHoldoutLinesTest do
         actions(zone),
         &match?({_, {:say, {:creature_id, ^creature_id}, {_, ^text_id}}}, &1)
       )
+
+  # Was the text said by one of these units itself (not by every unit of its creature)?
+  defp said_by?(zone, units, text_id) do
+    guids = for u <- units, do: u.entity.guid
+
+    Enum.any?(
+      actions(zone),
+      &(match?({_, {:say, _, {_, ^text_id}}}, &1) and elem(elem(&1, 1), 1) in guids)
+    )
+  end
+
+  # Who has said what: `{unit, text}`.
+  defp said(zone),
+    do:
+      for(
+        {_, {:say, unit, {_, text}}} <- actions(zone),
+        is_integer(unit),
+        into: MapSet.new(),
+        do: {unit, text}
+      )
+
+  defp first_seen(guid),
+    do:
+      Process.get({:seen, guid}) ||
+        tap(System.monotonic_time(:millisecond), &Process.put({:seen, guid}, &1))
+
+  defp some([]), do: nil
+  defp some(list), do: list
 
   # A ServerCommunicatorMessage of the row (15 bits, then whether the client checks its conditions).
   defp await_call(id) do
