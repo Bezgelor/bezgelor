@@ -12,9 +12,11 @@ defmodule BezgelorWorld.Quest.CountsAgain do
     * Plushie Panic 10414 / 10415 (21083 / 21094): 8 catches of the 6 Runaway Plushies;
     * Consumerism Converts 10416 / 10417 (21095 / 21096): 6 conversions of the 3 proselytizers;
     * Rising Returns 10418 / 10432 (21097 / 21115): 8 packages of the Failed Deliveries;
-    * Skinflint Savings 10447 / 10448 (21135 / 21136): 8 /makeitrain on the Hesitant Customers;
     * Recommended Doses 8062 / 7757 (14556 / 14295): 8 shots at the corrupted creatures of Twilight Grove,
       which stay and fight. 14295 has no flag 0x4 and is the one a recording shows.
+
+  Skinflint Savings 10447 / 10448 (21135 / 21136) carries the flag too and is not in the list: its 8 /makeitrain go to
+  8 Hesitant Customers ("hand out these coupons to rich guys"), and each capital has more of them (GitHub #4153).
 
   Every other objective keeps the once-per-unit rule (`Quest.QuestLog`). A designed value
   (docs/design/designed-values.md, Quests). A missing file means no objective counts a unit again.
