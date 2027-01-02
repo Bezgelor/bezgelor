@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
 
   alias BezgelorCore.Telegraph
   alias BezgelorProtocol.ClientOracle
-  alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Spell.{Caster, TelegraphRows}
 
   @pulverize 64_925
   @pos {0.0, 0.0, 0.0}
@@ -175,6 +175,64 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
     moved = %{target | position: Telegraph.point_for_telegraph(ahead(10.0), 0.0, 6.0)}
     actions = execute_all(caster, @boss, world([@boss, moved]))
     assert hits(actions, target.guid) == 0
+  end
+
+  # GitHub #3913 (Darkbite, Celestion): the circle of Burrowed Ambush (Spell4 39598, TelegraphDamage 2250) is drawn on
+  # the player and goes with them. The spider moves under them as it ends, and its own circle (2251, 4 m) hits 683 ms
+  # later. It came up where the player had stood as the cast began, and hit round the place it had left.
+  @burrowed_ambush 39_598
+
+  test "a creature that burrows to its target comes up where the player is now, and hits there" do
+    there = aside(ahead(12.0), 8.0)
+    {place, hits} = burrow(@burrowed_ambush, ahead(12.0), there, there)
+
+    assert_in_delta Telegraph.distance(place, there), 1.5, 0.01
+    assert hits > 0
+  end
+
+  test "a player who leaves the circle the creature comes up in is not hit" do
+    there = aside(ahead(12.0), 8.0)
+    {place, hits} = burrow(@burrowed_ambush, ahead(12.0), there, aside(there, 8.0))
+
+    assert_in_delta Telegraph.distance(place, there), 1.5, 0.01
+    assert hits == 0
+  end
+
+  test "the circle of a burrow goes with its target, one the client leaves in its place does not" do
+    for spell <- [35_234, 37_550, @burrowed_ambush, 55_861, 56_498, 57_767],
+        do: assert(TelegraphRows.burrows_to_target?(spell), "#{spell}")
+
+    # Event Horizon (0x1000), and a circle without a move.
+    for spell <- [56_492, @laser_barrage], do: refute(TelegraphRows.burrows_to_target?(spell), "#{spell}")
+  end
+
+  defp aside(from, distance), do: Telegraph.point_for_telegraph(from, 0.0, distance)
+
+  # The boss burrows to a player who stands at `from` as the cast begins, at `there` until it has moved and at `last`
+  # after that: where it came up, and how often it hit them.
+  defp burrow(spell4_id, from, there, last) do
+    target = player(0x2000_0001, from)
+    cast = %{spell4_id: spell4_id, target_id: target.guid, target_position: from, user_initiated: false}
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    burrow_steps(caster, @boss, %{target | position: there}, last, 0, [])
+  end
+
+  defp burrow_steps(caster, unit, target, last, now, done) do
+    [id] = Map.keys(caster.pending)
+    {caster, actions} = Caster.execute(caster, id, unit, now, world([unit, target]))
+    done = done ++ actions
+    guid = unit.guid
+
+    {unit, target} =
+      case for({:forced_move, ^guid, place} <- actions, do: place) do
+        [place | _] -> {%{unit | position: place}, %{target | position: last}}
+        [] -> {unit, target}
+      end
+
+    case for({:schedule, delay, ^id} <- actions, do: delay) do
+      [delay | _] -> burrow_steps(caster, unit, target, last, now + delay, done)
+      [] -> {unit.position, hits(done, target.guid)}
+    end
   end
 
   # GitHub #2911: the target that stands in the circle is listed for each role, and took such a row twice.

@@ -3014,8 +3014,9 @@ defmodule BezgelorWorld.Spell.Caster do
         # now: Wrathbone's Flame Breath follows the tank who moves during the cast.
         # A player's cast at another unit (`aimed_at/2`) places its target rows on that unit.
         aim = aim_point(cast, world)
-        # A creature that follows its target (`follows_target`, an ore wurm): its target rows are
-        # placed where the target is now, as the client draws them on the target, moving with it.
+        # A creature that follows its target (`follows_target`, an ore wurm; a spider's Burrowed Ambush): its target
+        # rows are placed where the target is now, as the client draws them on the target, moving with it, and its
+        # own rows where it stands now: it has come up since the cast began.
         followed = follow_point(cast, unit, world)
         placement = Map.get(cast, :ground_position) || aim || followed
 
@@ -11248,6 +11249,14 @@ defmodule BezgelorWorld.Spell.Caster do
   defp follow_point(%{target_id: target} = cast, %{follows_target: true} = unit, world)
        when is_integer(target) and target > 0 do
     if target == unit.guid, do: nil, else: aim_point(Map.put(cast, :aimed_at, target), world)
+  end
+
+  # So does any creature that burrows to its target under a circle the client draws on that target
+  # (`TelegraphRows.burrows_to_target?/1`): Darkbite's Burrowed Ambush came up where the player had been (GitHub #3913).
+  defp follow_point(%{target_id: target, spell4: %{id: spell4_id}} = cast, %{type: :creature, guid: guid}, world)
+       when is_integer(target) and target > 0 and target != guid do
+    if Map.get(cast, :ground_position) == nil and TelegraphRows.burrows_to_target?(spell4_id),
+      do: aim_point(Map.put(cast, :aimed_at, target), world)
   end
 
   defp follow_point(_cast, _unit, _world), do: nil
