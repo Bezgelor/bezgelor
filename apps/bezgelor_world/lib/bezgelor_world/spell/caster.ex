@@ -10133,8 +10133,15 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed), or by a share of
-  # its maximum (dataBits05, `Vital.max_share/1`).
+  # its maximum (dataBits05, `Vital.max_share/1`), or for a meal's Focus by its level amount.
   # The zone applies it (players only) and tells the client the new value.
+  #
+  # A pulse of a meal (Spell4 82351: crafted food and the plain food of vendors) has no dataBits01. Its amount is the
+  # level budget (parameter type 18) times 4, as the heal beside it has one of 100: what the client prints in the tooltip
+  # ("... and $(eff=216690.input0pct) Focus", 0x1404de8d0), 80 at level 50. Only this row: three more give Focus
+  # the same way, two runes and a PvP gadget, and are left as they were.
+  @meal_focus_rows [216_690]
+
   defp apply_effect(
          @effect_vital_modifier,
          effect,
@@ -10150,7 +10157,13 @@ defmodule BezgelorWorld.Spell.Caster do
     info = %{entry: effect, effect_unique_id: effect_id}
     targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
-    action = vital_change(t.unit.guid, effect, vital_modifier_stacks(effect, caster))
+    action =
+      if Map.get(effect, :id) in @meal_focus_rows do
+        amount = DamageCalculator.base_value(attacker(caster), attacker(t.unit), effect)
+        {:modify_vital, t.unit.guid, Map.get(effect, :dataBits00, 0), round(amount)}
+      else
+        vital_change(t.unit.guid, effect, vital_modifier_stacks(effect, caster))
+      end
 
     {targets, actions ++ [rescue_heal(action, spell4, opts)], proxies}
   end
