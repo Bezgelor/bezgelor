@@ -115,8 +115,11 @@ def basis_of(spell, name, ref, extra=''):
 
 
 def ab(name, spell, first, every, target, ref=W, phases=None, jitter=0, hazard=None, burst=None, actions=None,
-       difficulty=None, extra='', provenance='guess', basis=None):
-    a = {'name': name, 'spell4_id': spell, 'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
+       difficulty=None, extra='', provenance='guess', basis=None, armor=None):
+    a = {'name': name, 'spell4_id': spell}
+    if armor is not None:
+        a['interrupt_armor'] = armor  # this cast's own, back to the encounter's when it ends
+    a |= {'first_ms': first, 'every_ms': every, 'jitter_ms': jitter, 'target': target}
     if phases:
         a['phases'] = phases
     if hazard:
@@ -318,8 +321,8 @@ def skash():
                 ph(2, 30, 'Veteran: the Corrupting Revolver joins the rotation below 30% (Spell4 63472 is veteran only, "likely the inward spiral": guess)', 'guess', difficulty=V),
             ],
             'abilities': [
-                ab('Tentacle Wrath', 42070, 8000, 80000, 'self', jitter=1500,
-                   extra='33 squares of 15 m with gaps, forced move; infinite interrupt armor after ' + RL + ' (not modelled: the generic runner has one armor value)'),
+                ab('Tentacle Wrath', 42070, 8000, 80000, 'self', jitter=1500, armor=-1,
+                   extra='33 squares of 15 m with gaps, forced move; infinite interrupt armor after ' + RL),
                 ab('Corruption Heartseeker', 45010, 22000, 80000, 'self', jitter=1500,
                    extra='a 16 s cast: rings (42149, 5 m) on every player and circles (42151) travelling from him. Challenge 2386 is lost when one hits'),
                 ab('Summon the Swarm', 42060, 42000, 80000, 'self', jitter=1500, actions=swarm,
@@ -494,7 +497,7 @@ def minibosses():
         ab('Blade Dance', 63649, 24000, 40000, 'self', extra='blades fly outward from the centre (Edgesmith Blades: 25 s channel); the individual blade auras are not modelled'),
     ], 4, 'Torian: objective 493 (' + W + ')', oid=493))
     out.append(mini('khalee', 'Corrupted Lifecaller Khalee', nv(28992, 28993), 600000, [
-        ab('Tainted Radiance', 63588, 6000, 20000, 'self', extra='a 30 m blind (the "asterisk"); uninterruptible on normal after ' + RL + ' (not modelled)'),
+        ab('Tainted Radiance', 63588, 6000, 20000, 'self', armor=nv(-1, None), extra='a 30 m blind (the "asterisk"); uninterruptible on normal after ' + RL),
         ab('Well of Life', 63585, 12000, 30000, 'random_player', extra='a 10 m circle that drains life and heals her, 2.5 s cast: interrupt'),
         ab('Deathbinding Bolt', 53527, 3000, 7000, 'target', extra='her filler bolt'),
     ], 2, 'Khalee: objective 494 (' + W + ')', oid=494, phases=[

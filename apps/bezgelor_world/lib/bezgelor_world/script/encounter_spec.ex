@@ -176,6 +176,9 @@ defmodule BezgelorWorld.Script.EncounterSpec do
     * ability `"stand_ms": 8000` (Ruins of Kel Voreth): the boss stands that long from the start of the cast
       (the cast's `stand_ms:`), also for a Multiphase spell without a cast time, which it would otherwise walk
       through (`CastMethod.stand_ms/1` gives those 0): Grond's Thrash, the 8 s of its phases.
+    * ability `"interrupt_armor": -1` (Sanctuary of the Swordmaiden): the boss has that much interrupt armor while this
+      one cast runs, and the encounter's own `interrupt_armor` again 200 ms after its cast bar ends: Skash's Tentacle
+      Wrath cannot be interrupted, his other casts can. Not for a boss whose phases change his armor.
     * ability `"turn": {"after_ms": 2000, "turns": 1.0, "steps": 11, "every_ms": 500}` (Ruins of Kel Voreth):
       from `after_ms` after the cast the boss turns where it stands, `turns` whole turns (positive left,
       anticlockwise seen from above) in `steps` equal steps `every_ms` apart: Grond turns once round during
@@ -542,6 +545,7 @@ defmodule BezgelorWorld.Script.EncounterSpec do
       draw_telegraphs: get(a, :draw_telegraphs, true) != false,
       hold_facing: get(a, :hold_facing, false) == true,
       stand_ms: get(a, :stand_ms),
+      interrupt_armor: get(a, :interrupt_armor),
       field: get(a, :field, false) == true,
       turn: turn(get(a, :turn)),
       target_range: target_range(get(a, :target_range)),

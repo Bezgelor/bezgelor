@@ -27132,6 +27132,10 @@ mechanic is built are ours.** Every phase, ability and spawn carries its own
 - **Damage scale 1.0 on bosses, minibosses and trash, the retail formula unscaled.** (for now held at the old scale: "Attacks held at the old damage scale") Basis:
   until 2026-12 0.08 on normal (GitHub #169), a stopgap for the bot simulator; the
   formula itself matches retail. Status: derived.
+- **Skash's Tentacle Wrath cannot be interrupted, nor Khalee's Tainted Radiance on normal; their other casts can.**
+  Basis: [RL] (reference). The armor is on from the start of the cast until 200 ms after its cast bar ends, then it is the
+  encounter's value again, in full (designed). Where: the ability's `interrupt_armor`, `Script.EncounterSpec`. Status: reference
+  (which casts), designed (when it ends).
 - **Soft enrage after 15 minutes (normal) / 10 (veteran): +50% over the tuned
   damage (1.5 as an absolute scale on both difficulties).** Basis: guess (no guide names an
   enrage here; the soft one keeps no fight endless). Where: `enrage` of each

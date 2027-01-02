@@ -315,6 +315,14 @@ defmodule BezgelorWorld.Script.Encounter do
     end
   end
 
+  # The cast of an ability with an interrupt armor of its own is over: the boss has the encounter's again.
+  def on_timer(:armor_back, _data, ctx) do
+    case args(ctx).interrupt_armor do
+      armor when is_integer(armor) -> if state(ctx).phase, do: [{:set_interrupt_armor, :self, armor}], else: :ok
+      _ -> :ok
+    end
+  end
+
   # A step of an ability's `turn`: the boss turns where it stands (a quick turn, so each step reads as one).
   def on_timer({:turn, index, _n}, _data, ctx) do
     with %{phase: phase} when phase != nil <- state(ctx),
@@ -497,7 +505,7 @@ defmodule BezgelorWorld.Script.Encounter do
 
     cast = if opts == [], do: {:cast, :self, spell, at}, else: {:cast, :self, spell, at, opts}
 
-    [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx) ++ after_cast_timer(ability)
+    own_armor(ability, spell) ++ [cast] ++ turn_timers(ability) ++ extra(ability, target, ctx) ++ after_cast_timer(ability)
   end
 
   defp cast_actions(%{hazard: hazard} = ability, ctx) do
@@ -546,6 +554,20 @@ defmodule BezgelorWorld.Script.Encounter do
     # Nobody to aim at: nothing explodes.
     if hazards == [], do: [], else: hazards ++ extra(ability, List.first(targets), ctx)
   end
+
+  # An ability's own `interrupt_armor`: on before the cast begins, off a moment after its cast bar ends.
+  @armor_back_ms 200
+  defp own_armor(%{interrupt_armor: armor}, spell) when is_integer(armor) do
+    cast_ms =
+      case BezgelorData.Store.get(:spells, spell) do
+        {:ok, spell4} -> BezgelorWorld.Spell.CastMethod.duration(spell4)
+        _ -> 0
+      end
+
+    [{:set_interrupt_armor, :self, armor}, {:timer, :armor_back, cast_ms + @armor_back_ms}]
+  end
+
+  defp own_armor(_ability, _spell), do: []
 
   # (opt-in `after_cast`: the actions that come when the cast is done)
   defp after_cast_timer(%{after_cast: %{after_ms: ms}, index: index}) when is_integer(ms),

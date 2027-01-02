@@ -590,6 +590,24 @@ defmodule BezgelorWorld.Script.SanctuaryTest do
       assert eventually(fn -> creature_count(zone3, 40_436, @arena, 60.0) == 3 end, 6_000), "three eggs"
     end
 
+    # Patch notes of 2015-09-29: Tentacle Wrath has infinite interrupt armor. His other casts keep his 2.
+    test "Tentacle Wrath cannot be interrupted, and his armor is the encounter's again after it" do
+      spec = spec(@skash, abilities: ["Tentacle Wrath"], first: 800, every: 60_000)
+      {zone, _player, guid} = fight(@skash, spec, @arena, {4.0, 0.0, 0.0}) |> pull()
+      assert Instance.get_creature(zone, guid).interrupt_armor == 2
+
+      assert eventually(fn -> 42_070 in casts(zone) end, 6_000), "Tentacle Wrath"
+      assert Instance.get_creature(zone, guid).interrupt_armor == -1
+      assert eventually(fn -> Instance.get_creature(zone, guid).interrupt_armor == 2 end, 6_000), "his armor is back"
+    end
+
+    test "only the casts the patch notes name have an armor of their own" do
+      own = fn id -> for %{interrupt_armor: armor, name: name} <- spec_for(id).abilities, armor != nil, do: {name, armor} end
+      assert own.(@skash) == [{"Tentacle Wrath", -1}]
+      assert own.(28_992) == [{"Tainted Radiance", -1}]
+      assert own.(28_993) == []
+    end
+
     test "an egg that is not killed hatches a Gaze of the Moldwood; the veteran has the Revolver below 30%" do
       zone = start_zone(scripts: [{:map, :all, Spawner, nil}, {:creature, [40_436], BezgelorWorld.Scripts.SanctuaryOfTheSwordmaiden.MoldwoodGrowth, nil}])
       _player = join(zone, position: {4.0, 0.0, 0.0})
