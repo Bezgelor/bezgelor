@@ -20891,8 +20891,8 @@ Challenges (`BezgelorWorld.Challenge`, `Zone.PlayerChallenges`); research doc
   its row names nothing to count, and the Life Mote (45247, "CH948" in its description) has no activate spell, which the
   rule for labelled units above asks for. Garr Egg Squish counts its pane's Garr Egg (39658), which stood nowhere.
   - *Taken by touch.* In recordings the first mote a player rides into starts Full of Life at 1/10 with 2:30, without a
-    key, and bursts (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80); the first egg under the boots starts Garr Egg
-    Squish at 1/10 with 3:00 (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2985). Both are records of `speed_pads.json`.
+    key, and bursts (https://www.youtube.com/watch?v=5VBcHQuKVWI&t=80); a player who drops onto an egg has Garr Egg
+    Squish at 1/10 with 3:00 (https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2988). Both are records of `speed_pads.json`.
     A mote gives Spell4 44302 "CH948 - Life Mote Jump Buff" (JumpHeight x8, 20 m, 15 s), by its tag. Reach: a mote 5 m
     round the unit's place, measured against the rider's size in the same recording and good to 1 to 2 m; an egg 2 m, as
     the Squirg and the Silo Eggs (designed). Status: reference (the touch, the times), derived (the spell, the mote's

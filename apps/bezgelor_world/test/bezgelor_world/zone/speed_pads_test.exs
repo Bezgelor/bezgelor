@@ -122,6 +122,12 @@ defmodule BezgelorWorld.Zone.SpeedPadsTest do
       end
     end
 
+    test "a cast of no spell is no pad's, though the Garr Egg's record names none" do
+      assert Enum.any?(Store.list_speed_pads(), &(&1.spell4_id == nil))
+      refute SpeedPads.pad_spell?(nil)
+      assert SpeedPads.pad_spell?(44_302)
+    end
+
     test "the Celestion Jumpshroom: GravityMultiplier x0.5 and MoveSpeedMultiplier x2.0 for 7 s, on foot" do
       by_property = Map.new(modifiers(40_649), &{&1.property, &1.percentage})
       assert_in_delta by_property[130], 0.5, 0.001

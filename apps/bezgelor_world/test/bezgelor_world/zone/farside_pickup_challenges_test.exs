@@ -4,7 +4,7 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
   the Dominion's) and "Garr Egg Squish" (664, Tanglevine Village).
 
   In recordings of the live game the first Life Mote (Creature2 45247) a player comes to starts "Full of Life" at 1/10 and
-  bursts, with no key pressed, and so does the first Garr Egg (39658) under a player's boots for 664, whose clock starts at
+  bursts, with no key pressed, and a player who drops onto a Garr Egg (39658) has 664 at 1/10, whose clock starts at
   3:00 (docs/design/designed-values.md, "The motes and the eggs of Farside's challenges"). Here the motes counted for nothing
   and the challenge was won by walking in; the eggs stood nowhere.
   """
@@ -187,6 +187,24 @@ defmodule BezgelorWorld.Zone.FarsidePickupChallengesTest do
 
         assert running(zone, guid) == []
       end
+    end
+
+    test "who walks under a low mote takes it, and who passes 6 m beside it does not", %{
+      zone: zone
+    } do
+      # Its unit's place is 4.1 m over the floor, as far from the feet as those of the recording.
+      {x, _, z} = low = {2744.2, -735.6, -1085.1}
+      assert low in places(@exile_hall)
+      floor = -739.7
+      guid = join(zone, {x + 6.0, floor, z - 10.0}, @complex, @exile)
+      Instance.player_moved(zone, guid, {x + 6.0, floor, z + 10.0}, nil)
+      assert counted(zone, guid, @exile_hall) == :none
+
+      Instance.player_moved(zone, guid, {x, floor, z + 10.0}, nil)
+      assert counted(zone, guid, @exile_hall) == :none
+      Instance.player_moved(zone, guid, {x, floor, z - 10.0}, nil)
+      assert eventually(fn -> counted(zone, guid, @exile_hall) == 1 end, 5_000), "not taken"
+      assert gone?(zone, @mote, low)
     end
 
     test "a mote 17 m up is out of reach of a plain jump and within that of the motes' own", %{

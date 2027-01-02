@@ -314,7 +314,7 @@
       "activates": true,
       "challenge_only": true,
       "provenance": "derived",
-      "basis": "Creature2 39658 \"Garr Egg - Farside - 1 - CH664 - HCon\", the only unit of the challenge's reward pane (TargetGroup 5022). It has no activate spell, and no spell carries its tag. A recording shows an egg break under the player's boots without a key press, which starts Garr Egg Squish at 1/10 with 3:00 (Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2985). Only for a player whose challenge counts it (challenge_only): designed, no recording shows an egg stepped on without the challenge.",
+      "basis": "Creature2 39658 \"Garr Egg - Farside - 1 - CH664 - HCon\", the only unit of the challenge's reward pane (TargetGroup 5022). It has no activate spell, and no spell carries its tag. A recording shows a player drop onto an egg, which starts Garr Egg Squish at 1/10 with 3:00, without a key press (Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 29', 2018-11-15, https://www.youtube.com/watch?v=7yKLNXQ9EcU&t=2988). That it breaks is the challenge's name; the recording turns to the map at that moment. Only for a player whose challenge counts it (challenge_only): designed, no recording shows an egg stepped on without the challenge.",
       "trigger": {
         "radius": 2.0,
         "center_height": 0.0,
