@@ -2052,9 +2052,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # UnitIsRace (196): the unit's UnitRace (its row at +0xd0, 0 without one) is `value`,
   # Equal or NotEqual (client 0x14049c520). The values (35, 61, 97, 121, 169, 241-243) are
   # UnitRace ids, a creature's Creature2 unitRaceId (`:unit_race`); which UnitRace a
-  # player's unit holds is not known, so a player without `:unit_race` is unhandled.
+  # player's unit holds is not known, so a player without `:unit_race` is unhandled. But for
+  # the spiders' (149): no player is one. The gas of a Barkblight Egg (70406, prerequisite
+  # 19458, "not a spider") spares what hatches from it, and it hurts the scientist who scans
+  # the egg (a recording of 2017, mission 1517: youtube WGTdfnKmsKQ, 3:00.7).
+  @spiders 149
   defp condition_met?({@type_unit_race, comparison, _object_id, value}, unit) do
     case Map.get(unit, :unit_race) do
+      nil when value == @spiders -> yes_no(comparison, false)
       nil -> if player?(unit), do: :unhandled, else: yes_no(comparison, value == 0)
       race -> yes_no(comparison, race == value)
     end

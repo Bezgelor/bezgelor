@@ -356,9 +356,26 @@ defmodule BezgelorWorld.Spell.PrerequisiteTest do
       # 10374: UnitRace 121; a creature without one reads 0.
       assert Prerequisite.met?(10_374, %{type: :creature, unit_race: 121})
       refute Prerequisite.met?(10_374, %{type: :creature})
+      # 19458: not UnitRace 149, the spiders.
+      assert Prerequisite.met?(19_458, %{type: :creature, unit_race: 97})
+      refute Prerequisite.met?(19_458, %{type: :creature, unit_race: 149})
       # 23408: shield > 75%.
       assert Prerequisite.met?(23_408, %{shield: 80, max_shield: 100})
       refute Prerequisite.met?(23_408, %{shield: 75, max_shield: 100})
+    end
+
+    test "no player is a spider (UnitRace 149): the gas of a Barkblight Egg, which spares spiders, is for a player" do
+      assert Prerequisite.met?(19_458, %{type: :player})
+      # (the other way round, which no row of the client asks: a row of our own)
+      {:ok, row} = BezgelorData.Store.get_prerequisite(19_458)
+      table = :bezgelor_data_prerequisites
+      :ets.insert(table, {999_149, %{row | id: 999_149, prerequisiteComparisonId0: 1}})
+      on_exit(fn -> :ets.delete(table, 999_149) end)
+      refute Prerequisite.met?(999_149, %{type: :player})
+      assert Prerequisite.met?(999_149, %{type: :creature, unit_race: 149})
+
+      # What race a player's unit holds is not known: any other one is no answer (19197: not a buzzbing).
+      refute Prerequisite.met?(19_197, %{type: :player})
     end
 
     test "type 16 is the distance to a WorldLocation2 of the unit's world (client 0x14049e490)" do

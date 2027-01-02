@@ -2931,6 +2931,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp execute_step(caster, cast_id, cast, unit, now, world) do
     cast = field_step(cast, now)
+    unit = made_for(cast, unit, world)
     spell4 = cast.spell4
     steps = Map.get(cast, :steps, [%{at: 0, phase: -1}])
     index = Map.get(cast, :step, 0)
@@ -2996,6 +2997,21 @@ defmodule BezgelorWorld.Spell.Caster do
         )
     end
   end
+
+  # A creature's cast that is made for a player (`made_for:`): whom it helps is asked of them, as a pet's heal is asked of
+  # its owner (`:heals_as`, `SupportEffects.healable?/2`). "Strength of the Girrok" (39017) is for allies, and the live
+  # game gives it to the scientist whose bot scans a hostile Silversnout Mauler. Of this cast alone: what the creature
+  # casts in a fight, and what this cast proxies, is its own.
+  defp made_for(%{made_for: guid}, %{type: :creature} = unit, world) when is_integer(guid) do
+    with lookup when is_function(lookup, 1) <- Map.get(world, :unit),
+         %{type: :player} = player <- lookup.(guid) do
+      Map.put(unit, :heals_as, Map.take(player, [:guid, :type, :faction, :pvp_team]))
+    else
+      _ -> unit
+    end
+  end
+
+  defp made_for(_cast, unit, _world), do: unit
 
   # Whether the spell's own caster persistence row (Spell4 aura slot, prerequisiteIdCasterPersistence) asks for stacks of an
   # aura (`Prerequisite.stacks_only?/1`) the caster no longer has. Only such a row ends a cast under way; the other
@@ -6479,6 +6495,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # A creature's own ability (`Zone.CreatureCombat`) or a script's cast (`Zone.ScriptHooks`): the field it lays is left
       # by stepping out of it (`stand_field/10`).
       own_ability: Map.get(request, :own_ability, false),
+      # The player a creature's cast is made for (the spell of a unit their scanbot scans, `Zone.PathHooks`): `made_for/3`.
+      made_for: Map.get(request, :made_for),
       # Cast at its own caster: the telegraphs of its target lie at the caster (`GroundField.field?/2`).
       at_self: Map.get(request, :target_id) == Map.get(unit, :guid),
       # Where a Subdue it lands drops the player's weapon (`{x, y, z}`), when the cast says
@@ -9952,11 +9970,13 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxy_target_eligible?(%{id: 229_867}, %{unit: target}, caster),
     do: can_apply_periodic_damage?(target, caster) and not immune?(target, @effect_damage, caster)
 
-  # The burst of a scanned Fiera Flower or Beryl Bush (scan buffs 27890 and 41351, rows 89956 and 92739: 40516 and
-  # 41352, within 3 m). The plant defends itself against "any unprotected organics nearby"; the rows take everyone
-  # but a scanbot (prerequisite 14480) and the target mechanic has the flag for allies. Cast by the scientist, they
-  # would only hurt the foes beside it, so they stay off.
-  defp proxy_target_eligible?(%{id: id}, _target, _caster) when id in [89_956, 92_739], do: false
+  # The burst of a scanned Fiera Flower or Beryl Bush (scan buffs 41351 and 27890, rows 92739 and 89956: 41352 and
+  # 40516, within 3 m). The plant casts it (`Path.Scientist.buff_cast/3`) and defends itself against "any unprotected
+  # organics nearby": the rows take everyone but a scanbot (prerequisite 14480). They name their spell in `dataBits01`,
+  # which a creature's cast leaves alone (`casts_proxy_row?/2`); these two it casts. Nobody else does: a player's would
+  # only hurt the foes beside them.
+  defp proxy_target_eligible?(%{id: id}, _target, caster) when id in [89_956, 92_739],
+    do: Map.get(caster, :type) == :creature
 
   defp proxy_target_eligible?(effect, %{unit: target}, %{type: :player}),
     do: not ProxyRow.second_column?(effect) or swat_tool_target?(effect, target)

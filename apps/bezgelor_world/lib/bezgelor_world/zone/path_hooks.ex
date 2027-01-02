@@ -54,6 +54,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
       next_tick: nil,
       scanbots: %{},
       scanned: %{},
+      # Player => the `{unit, spell}` its scans set off this visit (`cast_scan_spells/5`).
+      scan_casts: %{},
       # Player => the `{unit, marker}` its client was told it can scan (`mark_scannables/3`).
       marked: %{},
       nodes: %{},
@@ -172,6 +174,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
       h
       | scanbots: Map.delete(h.scanbots, guid),
         scanned: Map.delete(h.scanned, guid),
+        scan_casts: Map.delete(h.scan_casts, guid),
         marked: Map.delete(h.marked, guid),
         nodes: Map.delete(h.nodes, guid),
         hunts: Map.delete(h.hunts, guid),
@@ -1536,7 +1539,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
         creature: creature_id,
         bit: checklist_bit(creature),
         done_at: now + Scientist.scan_ms(bot.profile),
-        beam: nil
+        beam: nil,
+        # Once the beam plays: the spells left for the scan's end (`maybe_start_beam/5`).
+        spells: nil
       }
 
       Logger.debug("[Path] #{guid} scanbot scanning #{target} (creature #{creature_id})")
@@ -1577,11 +1582,20 @@ defmodule BezgelorWorld.Zone.PathHooks do
       })
 
       h = hooks(state)
-      bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}}}
+
+      # The spells of the scan missions the scan counts for begin with its beam, as live: the circle round a Fiera Flower
+      # (2216) and round an egg (1517) is there from the beam's first moment, and a scanned battlebot (1057) is a
+      # "Hacked Battlebot" 5.0 s later, its spell's cast time. Which missions: those open now. A spell that takes its own
+      # unit away before the scan would be over waits for the scan's end (designed).
+      {left, begun} =
+        state |> scan_spells(guid, scan) |> Enum.split_with(&Scientist.takes_unit_away?/1)
+
+      bot = %{bot | scan: %{scan | beam: {id, bot_pos, tpos}, spells: left}}
 
       state
       |> put(%{h | scanbots: Map.put(h.scanbots, guid, bot)})
       |> open_bar(guid, bot, now, effect)
+      |> cast_scan_spells(guid, scan.target, begun, effect)
     else
       _ -> state
     end
@@ -1606,6 +1620,15 @@ defmodule BezgelorWorld.Zone.PathHooks do
           {:player_cast, guid, %{spell4_id: spell, target_id: scan.target, user_initiated: false}}
         )
     end
+  end
+
+  # The spells of the open scan missions that count the scanned unit, each once.
+  defp scan_spells(state, guid, scan) do
+    for %{} = info <- [state.player_info[guid]],
+        {row, _step} <- scan_missions(info, scan.creature, scan.bit),
+        spell = Scientist.scan_buff(row),
+        uniq: true,
+        do: spell
   end
 
   # End the scan's look and send the bot back to its owner. `done?`: the scan ran to its end (the
@@ -1659,6 +1682,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   end
 
   defp finish_scan(state, guid, bot, now, effect) do
+    # (what its beam left for now, or all of them when the bot never came near enough for one)
+    spells = bot.scan.spells || scan_spells(state, guid, bot.scan)
     state = end_beam(state, guid, bot, true)
     h = hooks(state)
     lore = LoreScans.target(state.zone_id, bot.scan.creature)
@@ -1722,22 +1747,17 @@ defmodule BezgelorWorld.Zone.PathHooks do
         state =
           Enum.reduce(scan_missions(info, bot.scan.creature, bot.scan.bit), state, fn {row, step},
                                                                                       state ->
-            state = effect.(state, {:path_mission, guid, row.id, step})
-
-            case Scientist.scan_buff(row) do
-              nil ->
-                state
-
-              spell ->
-                effect.(state, scan_buff_cast(spell, guid, bot.scan.target))
-            end
+            effect.(state, {:path_mission, guid, row.id, step})
           end)
+          |> cast_scan_spells(guid, bot.scan.target, spells, effect)
 
-        # A lore target's own scan info buff (PathScientistCreatureInfo.spell4IdBuff00: a raw scan's).
+        # A lore target's own scan info buff (PathScientistCreatureInfo.spell4IdBuff00: a raw scan's). It infuses the
+        # scientist (`Path.LoreScans`), who is the caster of it.
         state =
           case lore && Scientist.info_buff(lore.creature_info) do
             spell when is_integer(spell) ->
-              effect.(state, scan_buff_cast(spell, guid, bot.scan.target))
+              {_caster, spell, target} = Scientist.buff_cast(spell, guid, bot.scan.target)
+              cast_scan_spell(state, guid, {guid, spell, target}, effect)
 
             _ ->
               state
@@ -1753,6 +1773,48 @@ defmodule BezgelorWorld.Zone.PathHooks do
 
       _ ->
         state
+    end
+  end
+
+  # Each unit sets off a spell once for a scientist and visit: a scan broken off after its beam began (the bot sent away)
+  # and begun again would else give the spell each time.
+  defp cast_scan_spells(state, guid, unit, spells, effect) do
+    Enum.reduce(spells, state, fn spell, state ->
+      h = hooks(state)
+      done = Map.get(h.scan_casts, guid, MapSet.new())
+
+      if MapSet.member?(done, {unit, spell}) do
+        state
+      else
+        state
+        |> put(%{h | scan_casts: Map.put(h.scan_casts, guid, MapSet.put(done, {unit, spell}))})
+        |> cast_scan_spell(guid, Scientist.buff_cast(spell, guid, unit), effect)
+      end
+    end)
+  end
+
+  # A scan's spell (`Scientist.buff_cast/3`), of the scientist or of the scanned unit. A unit that died or left while it
+  # was scanned casts nothing: what the spell puts on it would be on it in its next life. The unit's cast is made for the
+  # scientist: a hostile beast's spell for allies helps them (`made_for`, `Spell.Caster`).
+  defp cast_scan_spell(state, guid, {caster, spell, target}, effect) do
+    request = %{spell4_id: spell, target_id: target, user_initiated: false}
+
+    cond do
+      caster == guid ->
+        effect.(state, {:player_cast, guid, request})
+
+      living?(state, caster) ->
+        effect.(state, {:creature_cast, caster, Map.put(request, :made_for, guid)})
+
+      true ->
+        state
+    end
+  end
+
+  defp living?(state, unit) do
+    case state.zone_creatures.creatures[unit] do
+      %{ai: ai} -> not BezgelorCore.AI.dead?(ai)
+      nil -> false
     end
   end
 
@@ -2082,13 +2144,6 @@ defmodule BezgelorWorld.Zone.PathHooks do
         Logger.warning("[Path] Unknown path mission request #{inspect(other)}")
         state
     end
-  end
-
-  # The cast of a scan's buff, the scientist's or the scanned unit's own (`Scientist.buff_cast/3`).
-  defp scan_buff_cast(spell, guid, scanned) do
-    {caster, spell, target} = Scientist.buff_cast(spell, guid, scanned)
-    kind = if caster == guid, do: :player_cast, else: :creature_cast
-    {kind, caster, %{spell4_id: spell, target_id: target, user_initiated: false}}
   end
 
   # The scanbot key toggles it.

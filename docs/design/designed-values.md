@@ -1444,10 +1444,13 @@ Within each area the most gameplay-relevant entries come first.
   `spell/telegraph_rows.ex`, `spell/support_effects.ex`. Status: designed.
 - **Two limits on what those rows hit.** The two Soldier tools burn only the creatures their mission counts
   (PathSoldierSWAT `creature2Id` and its target group). The bursts of a scanned Fiera Flower and Beryl Bush (scan buffs
-  27890 and 41351; hits 40516 and 41352, at up to 10 units within 3 m) stay off: the texts have the plant burn "any
-  unprotected organics nearby", the rows take everyone but a scanbot (prerequisite 14480) and their target mechanic has
-  the flag for allies, and cast by the scientist they would hurt only the foes beside it. Where: `spell/caster.ex`
-  `proxy_target_eligible?/3`, `BezgelorData.Paths.swat_tool_targets/1`. Status: designed.
+  41351 and 27890, rows 92739 and 89956; hits 41352 and 40516, at up to 10 units within 3 m, once a second for 8 s) are
+  cast by the plant alone, the one exception to "the casts of creatures leave such a row alone": the texts have the plant
+  burn "any unprotected organics nearby", the rows take everyone but a scanbot (prerequisite 14480), and a recording
+  shows the flower's flames once a second in a red circle round it (2216, "Who casts a scan's spell" below). Until
+  2027-01-02 they were off, because the scientist cast them, whose burst would hurt only the foes beside the scientist; a
+  player's cast still leaves them alone. Where: `spell/caster.ex` `proxy_target_eligible?/3`,
+  `BezgelorData.Paths.swat_tool_targets/1`. Status: reference (2216), derived (266), designed (the Soldier tools).
 
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
@@ -2325,7 +2328,8 @@ Within each area the most gameplay-relevant entries come first.
   not after the 2.25 s of its throw ("The Volatile Field"). A creature due to leave (DespawnUnit) waits up to 5 s
   for its casts to finish, but not for an aura on another creature: a cast that only such an aura keeps open is
   finished and the creature goes (the mine beside a Rockshell Skitter it stunned, GitHub #3709; `SpellFinish.leave/3`),
-  and the aura runs on. Basis:
+  and the aura runs on. Nor does it wait for one on itself that has no end (the scanned Timber Raven of "Who casts a
+  scan's spell", which goes after its row's 250 ms and not 5 s later), and its auras do not come back with it. Basis:
   the client drops a spell object only on Finish, Interrupted, the last target's
   BuffRemove, a failed CastResult or the caster's removal (no timeout); Finish
   (0x14053e1b0 reason 8) detaches the visuals without stopping them (0x14053ff40)
@@ -18215,8 +18219,8 @@ messages; everything below is ours.
   within the profile's maxSeekDistance (30; 28.9 m measured in the client), taking scanTimeMS (3.2 s), then
   minCooldownTimeMs (5 s) cooldown; each unit once per player per session; Scan missions +20% per scan (five scans),
   checklist kinds at most one bit per scan (whose bit: "Scan markers and bits" below; the scanbot's next tick after a
-  scan or after the summon completes a mission with too few units); the scan buff
-  (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. The units a scan would count are marked scannable
+  scan or after the summon completes a mission with too few units); the spell a scan sets
+  off (PathScientistCreatureInfo.spell4IdBuff00): "Who casts a scan's spell" below. The units a scan would count are marked scannable
   for every Scientist, with the scanbot out or not (the message of the mission's type, "Scan markers and bits" below):
   at each 1 s tick, any unit the player's client has and was not marked since (it came into view, came back, or a
   mission opened), and again all in view at the summon. Before 1.2.14 only while the bot was out (#3549, #3568): the
@@ -18314,13 +18318,54 @@ messages; everything below is ours.
   is read from its buff's text (63211, "You are infused with Elemental Power"). Designed, with no recording: every
   scan infuses, before and after the survey, and a throw uses the orb up (the client's "Lose Water Ball" and its
   siblings take the infusion away). Where: `scripts/primal_infusions.ex`, `path/lore_scans.ex`. Status: designed.
-- **A scan's spell that changes what its caster is belongs to the scanned unit** (derived): a PathScientistCreatureInfo
-  buff aimed at its own caster (Spell4TargetMechanics targetType 0) with a FactionSet, UnitPropertyModifier,
-  ChangeDisplayName or DespawnUnit row on the caster (Spell4Effects targetFlags 1) is cast by the scanned unit on itself:
-  30556, 30955, 40607 ("Shield is disabled.", 1950), 41451, 42756 and 43453.
-  The missions say so: "Scan deactivated battlebots to turn them against the Exiles" (1057, 30955), "Domesticate Timber
-  Raven" (2226, 43453). Every other scan spell stays the scientist's cast. A unit whose spell removes it returns after
-  its own respawn time.
+- **Who casts a scan's spell** (2026-12-31, GitHub #4435). 82 of the 245 scan missions name a spell the scan sets off
+  (PathScientistCreatureInfo.spell4IdBuff00). 43 of them aim it at its own caster (Spell4TargetMechanics targetType 0), and
+  39 of those, with 35 spells, have a row for the caster (Spell4Effects targetFlags 1). These the scanned unit casts, at
+  itself: 26 missions with a visual alone, 4 whose visual goes with a row for the target, and 9 whose row does something
+  to the caster or sets off another spell from it. "Domesticate Timber Raven" (43453, mission 2226) makes its caster
+  Friendly To All (Faction2 219) with no end and takes it away after 250 ms; "Hacked Robot" (30955, 1057) gives it
+  another name and side for 45 s.
+  Until then the scientist cast them all, and one who had scanned a Timber Raven saw every enemy as a friend. Basis: a
+  recording of 1057 (https://www.youtube.com/watch?v=oXAt4BlPAxk, uploaded 2016-12-12, 4:07): the scanned Deactivated
+  Battlebot becomes the Hacked Battlebot (text 208375, a row for the caster), and the scientist keeps the own name; and
+  one of "BIOLOGY: Barkblight Eggs" (1517, https://www.youtube.com/watch?v=WGTdfnKmsKQ, uploaded 2017-02-26, 3:00 to
+  3:02): the egg bursts, hurts the scientist beside it and is gone, and the DespawnUnit of its spell (46977) is a row for
+  the caster. No recording of 2226 was found. A unit that died or left while it was scanned casts nothing (ours). Kept as
+  the scientist's cast: the four whose rows are for the target alone, which land on the unit already; the three aimed at
+  one target (160, 696, 1748); and a lore target's own spell (497, 755), which infuses the scientist. A unit whose spell
+  removes it returns after its own respawn time. Where: `path/scientist.ex` (`buff_cast/3`),
+  `zone/path_hooks.ex`. Status: reference (1057), derived (the rest).
+- **A scan's spell for the units round its caster is the scanned unit's too** (2027-01-02, GitHub #4435). The other 36
+  missions, with 29 spells, aim it at the units round its caster (targetType 2), and the circle lies round the scanned
+  unit. Recordings: a Farside Fiera Flower burns what stands within 3 m (2216,
+  https://www.youtube.com/watch?v=WGG_5i44250, 2017, 5:33); a Barkblight Egg gives off its gas and hurts the scientist
+  beside it (1517, above, 2:57 to 3:04) and Firestorm Fuel blows up (1518, the same recording, 6:40); a Bloodpetal's
+  green circle grows round the plant (1048, oXAt4BlPAxk, 0:49); a hostile Silversnout Mauler's green circle gives its
+  strength to the scientist inside it and not to one outside (777, https://www.youtube.com/watch?v=nAca-bn5qPc, 2016,
+  11:01 and 12:13); a Tundra Jabbit's circle moves with it, away from the scientist (782, the same recording, 12:20).
+  Eight of the spells, of 11 missions, have no Spell4Telegraph row: the unit casts them at the scientist, who has
+  "Mineral Coated" with no circle drawn (39023, mission 779, https://www.youtube.com/watch?v=QUjK5lhiiCk, 2016, 28:13).
+  A spell for allies of a beast that is no ally of the scientist's (777, 781, 782, 873, 875) reaches them because this cast
+  alone is made for them (`made_for`, `Spell.Caster`), as a pet's heal is for its owner; the same spell in a fight of the
+  beast is its own. In such a cast players come before creatures (ours): the gas of a Primal Vent (41478, missions
+  2254 and 2255) is for one unit, the nearest, and the scanbot over the vent or a Sand Runt beside it would take it
+  (`Spell.AoeTargets`). Another player who stands nearer gets it in the scientist's place. What the spells take is left
+  as the tables give it. Status: reference (the seven missions named), derived (the other 29, from the same columns of
+  the tables), designed (players first).
+- **A scan's spell begins with the scan's beam** (2027-01-02), not when the scan is over. On the recordings the circle of
+  2216, 1517, 1518 and 777 is there from the beam's first moment, and 1057's Battlebot is hacked 5.0 to 5.4 s after it,
+  the cast time of 30955. Which missions count is read then. Ours: a spell that takes its own unit away before the scan
+  would be over waits for the scan's end, so that the beam does not play on nothing. That is a DespawnUnit row less than
+  3,000 ms after the cast begins (the cast time of 12 of the 29 spells above): 41451, 43021, 43453, 47044 and 70524. The
+  scan of a bot that never comes near enough for a beam gives its spell at its end. A unit sets off a spell once for a
+  scientist and visit: a scan that is broken off and begun again gives it no second time. Where: `zone/path_hooks.ex`
+  (`maybe_start_beam/5`, `cast_scan_spells/5`), `Path.Scientist.takes_unit_away?/1`. Status: reference (the moment),
+  designed (the exception, once a visit).
+- **No player is a spider** (2027-01-02). Prerequisite type 196 (UnitIsRace) had no answer for a player, whose UnitRace is
+  not known. For UnitRace 149, the spiders', the answer is no. Prerequisite 19458, "not a spider", is on the gas of a
+  Barkblight Egg (70406, both its rows) and on the Snare of Strain Bile Spew (63222): the live game's gas hurts the
+  scientist (1517, above, 3:01 to 3:04: 14, 21 and 21 a second apart, and the debuff's tooltip). Other races stay without
+  an answer. Where: `Spell.Prerequisite`. Status: reference.
 - **A scanned Hoogle Totem protects the scientist, without its shield's flashes** ("ANALYSIS: Hoogle Totems",
   PathMission 1714): the mission's scan buff, "Shield of the Hoogle Guardian" (Spell4 34686), is not cast. The client
   loops its visuals for 30 s on the totem, a comet at scale 40 and a ring pulse at scale 15, and a player beside it sees

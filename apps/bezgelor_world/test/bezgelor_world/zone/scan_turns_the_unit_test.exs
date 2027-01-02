@@ -153,7 +153,7 @@ defmodule BezgelorWorld.Zone.ScanTurnsTheUnitTest do
     assert script_errors(zone) == []
   end
 
-  test "the spells the scanned unit casts are those that change their caster, every other one is the scientist's" do
+  test "the scanned unit casts every scan spell that changes what its caster is" do
     buffs =
       for %{spell4IdBuff00: spell} when spell > 0 <- Paths.rows(:scientist_creature_info),
           uniq: true,
@@ -166,10 +166,8 @@ defmodule BezgelorWorld.Zone.ScanTurnsTheUnitTest do
           {:unit, ^spell, :unit} <- [Scientist.buff_cast(spell, :scientist, :unit)],
           do: spell
 
-    assert Enum.sort(own) == [30_556, 30_955, 40_607, 41_451, 42_756, 43_453]
-
-    for spell <- buffs -- own,
-        do: assert({:scientist, _, _} = Scientist.buff_cast(spell, :scientist, :unit))
+    # (the whole list is in scan_spell_caster_test.exs: the unit casts those with any row on their caster)
+    assert [30_556, 30_955, 40_607, 41_451, 42_756, 43_453] -- own == []
 
     # A heal aimed at a target stays the scientist's, on the scientist; the totem's shield is still replaced.
     assert Scientist.buff_cast(26_247, :scientist, :unit) == {:scientist, 26_247, :scientist}
