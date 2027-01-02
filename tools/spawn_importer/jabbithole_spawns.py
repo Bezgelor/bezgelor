@@ -138,6 +138,24 @@ units per captured spawn there):
       of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
+      The same goes for the plants a harvest brings out now and then ("Budding Stoutroot - Harvesting - Farming - Random
+      Add"; `HARVEST_ADD`, 20 rows): the archive saw them on the farming nodes, in three of the worlds up to four kinds on
+      one. No capture has one, though the captured worlds have some 1,540 farming nodes. They are neutral, so one that
+      stands is a yellow dot on the minimap. In Farside's Beryl Forest (1421) four recordings show none within 4 m of 17
+      to 28 places each; at Megatech Station in the Crimson Badlands (2997) one shows none where the archive's places
+      make 4 to 7. The rest of Farside, 1658 and 2979 were not checked in a recording: there only the description and
+      the captures say it. No recording shows what brings one out, and the server never does.
+
+  13. Of the animals of the Beryl Forest that walk more than a quarter did not stand there (`UNSEEN`, `leave_out_unseen`). Four recordings of
+      the live game (2014, 2015, 2017 and 2018, both sides) were followed on the minimap, which is north up and has a red
+      dot for each hostile unit: 1,622 frames, one a second, each put on the zone's map by its farming icons (to about
+      2 m). In each frame every dot went to the nearest of our spawns within 15 m. The check: the Fungal Spores, which do
+      not walk, have a dot on 18 of their 19 places, in 78 % of the frames; the other hostile units had one in 27 %, and the
+      same ones lacked it in different years. A spawn is left out when it has a dot in less than a fifth of the frames of
+      every recording and either two recordings or 100 frames of one have it in view. Rare ones with several places on
+      purpose (Maw 62005, Kalifa 50623), the ravenok and the Banespore of the quests there stay. A dot has no name, so
+      which kind stood at a place is the archive's word. The attackers of the forest's Soldier holdout (`HOLDOUT_2223`)
+      stood round its beacon for good; the holdout brings them itself.
 
 Rotation is 0 (the archive has none), the area id 0, the respawn 5 minutes
 (the captures' default). The display is the Creature2 display group's entry,
@@ -149,7 +167,7 @@ Usage (from the repository root):
     python3 -I tools/spawn_importer/jabbithole_spawns.py EXTRACT.json.gz --world 2979 --zone-name "Star-Comm Basin"
 
 Step 5 reads the client tables (`BezgelorData.DataDir`: BEZGELOR_DATA_DIR, else the default place). It can be run
-with steps 6 to 8, 10 and 11 on the file as it is, without the extract, and changes nothing the second time:
+with steps 6 to 8 and 10 to 13 on the file as it is, without the extract, and changes nothing the second time:
 
     python3 -I tools/spawn_importer/jabbithole_spawns.py --share-only
 
@@ -207,6 +225,12 @@ EVENT_UNITS = frozenset({
 
 # Units an ability makes for a while (step 10): how the Creature2 descriptions call them.
 TRANSIENT = re.compile(r"\[(SUMMON|SPELL|TELEGRAPH)\]|^\(ct\)")
+# The plants a harvest brings out now and then, as their descriptions call them ("Random Add", "Global Add", "Add").
+HARVEST_ADD = re.compile(r"Harvesting - Farming - (?:\w+ )?Add\b")
+HARVEST_BASIS = {      # what says so besides the description, by world
+    1421: "no capture has one, and four recordings of the Beryl Forest show none standing; the rest of Farside not checked in one",
+    2997: "no capture has one, and a recording of Megatech Station shows none standing; the rest not checked in one",
+}
 # The same, where the description has no such mark.
 TRANSIENT_UNITS = {
     33916: "the anchor of a Tether (GameFormula 646)",
@@ -945,6 +969,78 @@ WRONG_ROWS = [
     (1658, 34133, None, None, "the ghost a Risen Granok (33978) leaves for some seconds as it dies "
                               "(BezgelorWorld.Scripts.ReleasedExiles): the archive's sightings lie round the Risen's places, "
                               "and recordings show none where no Risen has just died"),
+    (1421, 40345, 45813, None, "\"Farside - 1 - Alpha Complex - Dominion - Warbot\"; 40345 is the enemy of a housing challenge "
+     "and attacked the Dominion's own players in their camp"),
+    (1421, 40344, 45815, None, "the same in the Exiles' half of the Alpha Complex: \"Alpha Complex - Exile - Warbot\""),
+    (1421, 51913, 51914, (-5195.0, -5193.0), "Sovereign's Landing is the Dominion's: their Appearance Modificator, of the same "
+     "name and look; 51913 is the Exiles'"),
+    (1421, 51913, 51914, (-1939.0, -1932.0), "the same in the Dominion's two camps of the first tract, Silvos Overlook one of them"),
+    (1421, 37916, None, (-1965.0, -1960.0), "the Exiles' giver of 7939 in the Dominion's two camps: the archive saw the "
+     "Caretakers of 8788 and 8790 (45787, 45789), which stand there"),
+    (1421, 37916, None, (-1943.0, -1941.0), "the same: there stands the Dominion's giver of 8005 (37917)"),
+    (1421, 37916, None, (-1120.0, -1109.0), "the same in the Exiles' two camps: the Caretakers of 8787 and 8789 (45786, 45788)"),
+    (1421, 43669, None, None, "Belle Walker as the enemy of the Halon Ring (7814), 3 m from the quest giver of the name (38211), "
+     "whom the archive saw"),
+    (1421, 50803, None, None, "the hostile Kezrek Warbringer of a fight in world 2352: Farside's own are the friendly quest "
+     "units of the name (27957, 27958, 27960, 27962, 44721), and he stood a metre from two of them"),
+    # The flavor units of the first tract's camps. The archive has one creature for a name, and both sides' camps have the
+    # name: the Dominion's camps lie south of z -1540, the Exiles' north of it. Each unit below has the faction of the
+    # other side by its Creature2 row, so the players who live there saw an enemy; the one put in its place is the camp's
+    # own with the same name and part ("Flavor 1" for "Flavor 1"). The Engineers and Biologists have no part and several
+    # units on the right side: which of them stands there is our choice. Only places with a guard, vendor, or quest giver
+    # of the camp's side within 120 m and none of the other's, or beside the tour panel of one side: the domes between the
+    # camps are left as they are.
+    (1421, 40207, 40212, (-2098.0, -1967.0), "Bio-Dome Researcher, the Exiles' (faction 171), in a Dominion camp: \"Dominion - Flavor 1\" (170)"),
+    (1421, 40207, 40212, (-1961.0, -1955.0), "the same"),
+    (1421, 40207, 40212, (-1900.0, -1898.0), "the same"),
+    (1421, 40207, 40212, (-1868.0, -1844.0), "the same"),
+    (1421, 40207, 46089, (-1825.0, -1823.0), "the same in Bogwatch Post, whose own he is: \"Dom Bogwatch Post Flavor 2\" (170)"),
+    (1421, 40211, 40216, (-2102.0, -1968.0), "Bio-Dome Archaeologist, the Exiles' (171), in a Dominion camp: \"Dominion - Flavor 4\" (170)"),
+    (1421, 40211, 40216, (-1900.0, -1898.0), "the same"),
+    (1421, 40211, 40216, (-1856.0, -1854.0), "the same"),
+    (1421, 53963, 54038, (-1252.0, -1217.0), "Bio-Dome Engineer, the Dominion's Chua (170), in an Exile camp: the Granok (171)"),
+    (1421, 53963, 54038, (-1191.0, -1189.0), "the same"),
+    (1421, 53963, 54038, (-1175.0, -1173.0), "the same"),
+    (1421, 53963, 54038, (-1129.0, -1117.0), "the same"),
+    (1421, 53963, 54038, (-1109.0, -1107.0), "the same"),
+    (1421, 53963, 54038, (-1099.0, -1097.0), "the same"),
+    (1421, 53963, 54038, (-1084.0, -1050.0), "the same"),
+    (1421, 53963, 54038, (-994.0, -985.0), "the same"),
+    (1421, 53963, 54038, (-1019.0, -1017.0), "the same, 26 m from the Exiles' tour panel of Bio-Dome 3 (45490, quest 8787)"),
+    (1421, 53964, 54044, (-1224.0, -1218.0), "Bio-Dome Biologist, the Dominion's Mechari (170), in an Exile camp: the Aurin (171)"),
+    (1421, 53964, 54044, (-1191.0, -1189.0), "the same"),
+    (1421, 53964, 54044, (-1175.0, -1173.0), "the same"),
+    (1421, 53964, 54044, (-1159.0, -1157.0), "the same"),
+    (1421, 53964, 54044, (-1110.0, -1108.0), "the same"),
+    (1421, 53964, 54044, (-1080.0, -1039.0), "the same"),
+    (1421, 53964, 54044, (-1010.0, -982.0), "the same"),
+    (1421, 53964, 54044, (-1017.0, -1015.0), "the same, beside the Engineer at the Exiles' tour panel"),
+    (1421, 46149, 46154, (-1902.0, -1900.0), "Bio-Dome Surveyor, the Exiles' (171), in the Dominion's camp: \"Dom Flavor\" (170)"),
+    (1421, 40209, 40215, (-1868.0, -1866.0), "Bio-Dome Geologist, the Exiles' (171), in the Dominion's camp: \"Dominion - "
+     "Flavor 3\" (170)"),
+    (1421, 28970, 28975, (-5207.0, -5205.0), "the Settlers' Protostar Corporate Vendor of the Exiles (171) in a camp of the "
+     "Dominion's: \"Settler - Dominion Farside Tract 2\" (170)"),
+    (1421, 28970, 28975, (-5391.0, -5389.0), "the same at the Dominion's Settler place of Shatter Ledge: WorldLocation2 22496 is a metre "
+     "off, 22494 beside it is the depot of the Dominion's 29006. The Exiles' vendor and depot are 60 m away"),
+    (1421, 28970, 28975, (-12026.0, -12024.0), "the same at the Derelict Silo: WorldLocation2 22478 is a metre off, 22475 beside it "
+     "is the depot of the Dominion's 29010"),
+    (1421, 18002, 45714, (-2069.0, -1990.0), "Eldan Probe, \"Q4850 Horde Bot - Galeras\" of level 15 to 18 and the Dominion's "
+     "side (170), in the Dominion's camp of the Alpha Complex: \"AC Eldan Bot - Flavor\", friendly to both (219)"),
+    (1421, 18002, 45714, (-1079.0, -1007.0), "the same in the Exiles' camp there"),
+    (1421, 18002, 46167, None, "the same outside of it: \"Farside - 1 - Bio-Dome 4 Flavor Eldan Probe Bot\" (219)"),
+    (1421, 39615, 39620, None, "\"Teleport to Alpha Complex - Exile Payoff\" (171) in Bogwatch Post, the Dominion's: \"Dominion "
+     "Payoff\" (170)"),
+    # A second copy of a quest giver, from another place, 3 m from him: the archive saw him.
+    (1421, 37899, None, (-1831.0, -1829.0), "Lucent, the Exiles' giver (171), on the marker (WorldLocation2 30670) of the "
+     "Dominion's Lucent (37901) in Bogwatch Post"),
+    (1421, 26081, None, None, "Kevo of Levian Bay (5864), beside Farside's Kevo (38215)"),
+    (1421, 14515, None, None, "Rusty of a holdout in Algoroc, beside Farside's Rusty (38532)"),
+    (1421, 23449, None, None, "Bolt of Algoroc (4826), beside Farside's Bolt (38533)"),
+    (1421, 49696, None, None, "the hologram of Artemis Zin of another place, beside Farside's Artemis Zin (38212)"),
+    (1421, 49697, None, None, "the hologram of Dorian Walker of another place, beside Farside's Dorian Walker (38213)"),
+    (1421, 50149, None, (-6418.0, -6416.0), "the hologram of the Dominion's arkship, beside Commander Durek (27780)"),
+    (1421, 50149, None, (-6513.0, -6511.0), "the same, beside Commander Durek (27787)"),
+    (1421, 50149, None, (-5505.0, -5503.0), "the same, beside Commander Durek (27404)"),
 ]
 
 
@@ -1226,6 +1322,92 @@ def share_places(zone, shared=SHARED_PLACES):
     return done
 
 
+# Step 13: where the recordings show nobody, or somebody for less than a fifth of the time. (unit, x, z, the frames with a dot of those that have the place in view, by
+# recording with 15 or more of them). The recordings of the Beryl Forest: O youtube.com/watch?v=OO2921jQOzE (SuperParsonian, 2014,
+# Exile, 1:14 to 3:45), K swK4CKh8wYY (Kirsti, 2015, Exile, 0:28 to 13:42), W WGG_5i44250 (BezScemy, 2017, Dominion, 3:08 to
+# 7:42), M iitphxQv5mI (Mofi, 2018, Exile, 12:15 to 19:45).
+UNSEEN = {
+    1421: [
+        # Fungal Spore
+        (19193, 2110, -1772, "K 0/100"),
+        # Woodland Wildcat
+        (38110, 1812, -1359, "O 0/26, M 0/302"),
+        (38110, 1891, -1540, "K 13/159, O 14/119, M 14/78, W 15/90"),
+        (38110, 1898, -1412, "K 7/42, O 0/17, M 20/305"),
+        (38110, 1946, -1558, "K 6/77, M 1/27, W 0/45"),
+        (38110, 1956, -1775, "K 0/116, W 0/53"),
+        (38110, 1992, -1468, "M 0/327"),
+        (38110, 2015, -1419, "M 0/366"),
+        # Wildwood Entangler
+        (38115, 1848, -1586, "K 0/60, O 0/112, W 0/112"),
+        (38115, 1891, -1312, "K 25/165, O 0/18, M 78/409"),
+        (38115, 1920, -1464, "K 0/100, O 0/96, M 0/366, W 0/16"),
+        (38115, 1932, -1647, "K 0/69, W 0/29"),
+        # Savage Bloodtail
+        (38127, 1851, -1629, "K 11/82, O 0/106, W 0/95"),
+        (38127, 1873, -1445, "K 0/96, O 0/122, M 4/368"),
+        (38127, 1901, -1370, "K 10/155, O 0/20, M 0/323"),
+        (38127, 1918, -1540, "K 25/168, O 1/119, M 0/113, W 10/55"),
+        (38127, 1934, -1697, "K 8/83, W 0/27"),
+        (38127, 2000, -1751, "K 0/163, W 5/61"),
+        # Savage Grimtail
+        (38136, 1851, -1589, "K 0/65, O 0/111, W 0/108"),
+        # Fungal Crawler
+        (44206, 1960, -1700, "K 17/156, W 0/26"),
+        (44206, 1967, -1729, "K 0/133, W 1/44"),
+        (44206, 2063, -1780, "K 30/173, W 3/21"),
+        # Fungal Slimer
+        (44207, 2064, -1765, "K 2/156, W 0/18"),
+        (44207, 2080, -1786, "K 0/145, W 0/19"),
+        (44207, 2110, -1771, "K 12/101"),
+        # Woodland Saberclaw
+        (61766, 1805, -1342, "O 0/27, M 1/292"),
+        (61766, 1887, -1481, "K 1/72, O 0/123, M 0/322, W 0/54"),
+        (61766, 1916, -1294, "K 0/202, O 0/18, M 0/409"),
+        (61766, 1922, -1697, "K 0/82, W 0/35"),
+        (61766, 1926, -1658, "K 0/23, W 0/29"),
+        (61766, 1955, -1252, "K 0/85, M 0/265"),
+        (61766, 1957, -1222, "K 0/59, M 0/165"),
+        (61766, 1969, -1662, "K 0/168, W 0/23"),
+        (61766, 1990, -1425, "M 41/354"),
+        (61766, 1996, -1370, "K 0/118, M 0/398"),
+        (61766, 2007, -1594, "K 3/110"),
+        # Woodland Direpaw
+        (62002, 1892, -1470, "K 0/101, O 0/123, M 0/342, W 0/41"),
+        # Tanglevine Menace
+        (62024, 1916, -1525, "K 22/140, O 8/120, M 0/183, W 11/59"),
+        (62024, 1926, -1549, "K 17/156, O 0/99, M 5/75, W 0/61"),
+        (62024, 1972, -1608, "K 1/119, W 0/19"),
+        (62024, 1999, -1598, "K 0/113"),
+        # Guardian Redtail
+        (39219, 1977, -1659, "K 0/182, W 0/17"),
+        (39219, 1984, -1684, "K 0/190, W 0/15"),
+        # Treetopper Scratchtail
+        (39221, 1978, -1655, "K 0/136, W 0/17"),
+        (39221, 1980, -1680, "K 0/185, W 0/16"),
+        # Treetopper Bloodtail
+        (39229, 1972, -1657, "K 0/169, W 0/18"),
+        (39229, 1980, -1681, "K 0/175"),
+        # Treetopper Grimtail
+        (39230, 1974, -1658, "K 0/179, W 0/19"),
+        # Treetopper Clawtail
+        (43517, 1971, -1658, "K 0/180, W 0/19"),
+        (43517, 1997, -1650, "K 0/95"),
+    ],
+}
+# The attackers of the Soldier holdout "Grimtail Ambush" ("M2223 - Guardian Redtail - D5 - Farside Holdout"): it brings them.
+HOLDOUT_2223 = frozenset({39219, 39221, 39229, 39230, 43517})
+
+
+def leave_out_unseen(zone, unseen=UNSEEN):
+    """Step 13 on `zone` (changed in place). Returns how many spawns of each unit went."""
+    rows = {row[:3] for row in unseen.get(zone["world_id"], ())}
+    gone = [s for s in zone["creature_spawns"]
+            if (s["creature_id"], s["position"][0], s["position"][2]) in rows]
+    zone["creature_spawns"][:] = [s for s in zone["creature_spawns"] if s not in gone]
+    return collections.Counter(s["creature_id"] for s in gone)
+
+
 def still_left_out(skipped, plural=PLURAL_NAMES):
     """The left-out list without the archive's rows step 10 has a unit for."""
     found = {(world, jh_id) for (world, _unit), (archive, _spots) in plural.items() for jh_id in archive}
@@ -1238,12 +1420,15 @@ def counted(tables):
                      for c in step_units(o, tables["creatures"], tables["groups"]))
 
 
-def transient(creature_id, row):
-    """Why a unit is one an ability makes for a while, or None."""
+def transient(creature_id, row, world_id=None):
+    """Why a unit is one an ability or a harvest makes for a while, or None."""
     if creature_id in TRANSIENT_UNITS:
         return "made for a while: " + TRANSIENT_UNITS[creature_id]
     if TRANSIENT.search(row.get("description") or ""):
         return "made for a while by an ability (description)"
+    if HARVEST_ADD.search(row.get("description") or ""):
+        return ("comes out of a farming node now and then (description; %s)"
+                % HARVEST_BASIS.get(world_id, "no capture has one; not checked in a recording"))
     return None
 
 
@@ -1252,7 +1437,7 @@ def leave_out_transients(zone, tables):
     keep, reasons = counted(tables), {}
     for s in zone["creature_spawns"] + zone["object_spawns"]:
         c = s["creature_id"]
-        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}))
+        reason = None if c in keep else transient(c, tables["creatures"].get(c, {}), zone["world_id"])
         if reason:
             reasons[c] = reason
     for kind in ("creature_spawns", "object_spawns"):
@@ -1314,7 +1499,7 @@ def right_units(world_id, wrong=WRONG_ROWS):
 
 
 def finish(zone, tables):
-    """Steps 5, 7, 8, 6, 10 and 11 on `zone`, with a line for each change."""
+    """Steps 5, 7, 8, 6, 10, 11 and 13 on `zone`, with a line for each change."""
     placed = designed_units(zone["world_id"]) | right_units(zone["world_id"])
     for unit, other, rule, n in share_sightings(zone, tables, placed):
         print("world %d: %d %s: %d sighting(s) of %d (rule %s)"
@@ -1331,13 +1516,15 @@ def finish(zone, tables):
     for units, n, moved in share_places(zone):
         print("world %d: %s share their places: %d spawn(s) left out, %d put on their spot"
               % (zone["world_id"], list(units), n, moved))
+    for unit, n in sorted(leave_out_unseen(zone).items()):
+        print("world %d: %d %s: %d spawn(s) the recordings show nobody at" % (zone["world_id"], unit, tables["name"](unit), n))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("extract", nargs="?", help="the archive extract (gzip JSON)")
     ap.add_argument("--share-only", action="store_true",
-                    help="only step 12 and steps 5 to 8, 10 and 11, on every world of the file as it is")
+                    help="only step 12 and steps 5 to 8, 10, 11 and 13, on every world of the file as it is")
     ap.add_argument("--resolve", help="the renamed creatures found another way (gzip JSON)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--world", type=int, default=WORLD_ID, help="the world the extract is of (default 1421, Farside)")

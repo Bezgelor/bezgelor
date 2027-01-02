@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Crafting.LootBags do
   type 212 use `BezgelorCore.ChallengeBags` before the ordinary salvage roll.
 
   Listed: Protostar's Revolutionary Rucksack 1-10 (80875-80884, required levels
-  3, 5, 7, 10, 15, 20, 25, 30, 40, 50). Every new character gets the first one
-  (CharacterCreation). Each holds the next rucksack and credits, 25 x the bag's
-  required level squared copper (twenty kills of its level at the 1.25 x
+  3, 5, 7, 10, 15, 20, 25, 30, 40, 50). A Veteran starts with the first one
+  (CharacterCreation), a Novice gets it from a quest. Each holds the next
+  rucksack and credits, 25 x the bag's required level squared copper (twenty kills of its level at the 1.25 x
   level^2 kill credits); the first also holds the two provisional mount
   licences (Velocirex 49854, Equivar 49979), as the 2016 notes say the
   rucksack gives provisional licences at level 3. Basis: the licences
@@ -87,6 +87,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   alias BezgelorCore.ChallengeBags
   alias BezgelorData.{Loot, Store}
+  alias BezgelorWorld.Loot.BossBags
 
   @bag_types [449, 450, 451]
   @rucksacks [80_875, 80_876, 80_877, 80_878, 80_879, 80_880, 80_881, 80_882, 80_883, 80_884]
@@ -240,6 +241,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
           ],
           optional(:challenge) => ChallengeBags.rule(),
           optional(:omnibits) => non_neg_integer(),
+          optional(:boss) => pos_integer(),
           optional(:by_level) => level_bag(),
           optional(:gear) => gear(),
           optional(:chest) => %{
@@ -275,7 +277,7 @@ defmodule BezgelorWorld.Crafting.LootBags do
 
   @doc """
   The contents of a loot bag, or nil when no rule names them: a designed bag (the rucksacks, the token
-  sacks, challenge rewards, the OmniBits bags), a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
+  sacks, challenge rewards, the OmniBits bags, the world bosses' bags), a voucher (`voucher/1`) or a dye bag (`dye_bag/1`).
   """
   @spec contents(non_neg_integer()) :: contents() | nil
   def contents(id) when id in 85_149..85_244 do
@@ -310,6 +312,12 @@ defmodule BezgelorWorld.Crafting.LootBags do
   def contents(id) when is_map_key(@rolled_bags, id) do
     {rule, items} = Map.fetch!(@rolled_bags, id)
     %{challenge: rule, items: items, credits: 0, tokens: 0, currencies: [], dye: nil}
+  end
+
+  # A world boss's bag: rolled for the opener by `Loot.BossBags`, `boss` is the boss's public event.
+  def contents(id) when id in 85_082..85_093 do
+    if event_id = BossBags.event_of(id),
+      do: %{items: [], credits: 0, tokens: 0, currencies: [], dye: nil, boss: event_id}
   end
 
   def contents(item_id) do
@@ -440,14 +448,11 @@ defmodule BezgelorWorld.Crafting.LootBags do
     end
   end
 
-  # A costume weapon's Item2 classRequired is the mask of its class (bit class - 1); 0 is every class.
+  # Ask BezgelorCore.ItemClass whether the mask allows the class.
   defp usable_by_class?(item_id, class) when is_integer(class) and class > 0 do
     case Store.get(:items, item_id) do
-      {:ok, %{class_required: mask}} when is_integer(mask) ->
-        mask == 0 or Bitwise.band(mask, Bitwise.bsl(1, class - 1)) != 0
-
-      _ ->
-        false
+      {:ok, %{class_required: mask}} when is_integer(mask) -> BezgelorCore.ItemClass.allows?(mask, class)
+      _ -> false
     end
   end
 

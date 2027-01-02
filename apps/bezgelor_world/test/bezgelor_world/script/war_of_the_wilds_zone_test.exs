@@ -20,10 +20,11 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
   import Bitwise
 
   alias BezgelorData.Instances
+  alias BezgelorWorld.{ClientUse, Faction}
   alias BezgelorWorld.Script.{Encounter, HeldHazards, Registry}
   alias BezgelorWorld.Script.WarOfTheWildsZoneTest.Driver
   alias BezgelorWorld.Scripts.WarOfTheWilds, as: Adventure
-  alias BezgelorWorld.Scripts.WarOfTheWilds.{Boss, Champion, Event, Spells}
+  alias BezgelorWorld.Scripts.WarOfTheWilds.{Army, Boss, Champion, Event, Spells}
 
   @sturdy 100_000_000
   @base {4994.0, -709.15, -5773.0}
@@ -195,6 +196,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
         instance: %{kind: :adventure, owner: nil, difficulty: difficulty, defeated: []}
       )
 
+    Keyword.get(opts, :before, fn _zone -> :ok end).(zone)
     player = join(zone, position: @base, character: [faction_id: faction])
 
     assert eventually(fn -> public_events(zone)[158] end, 3_000),
@@ -228,6 +230,53 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
   defp view(player), do: %{guid: player, type: :player, name: "Scripted", faction: 167, alive?: true, position: @base, level: 25}
   defp call(zone, hook, args), do: trigger(zone, "WarOfTheWilds", hook, args)
   defp activate(zone, player, guid), do: call(zone, :on_activate, [view(player), %{guid: guid}, :activate])
+
+  # The shrine boss `key` falls and the player takes its shrine; the shrine's guid.
+  defp take_shrine(zone, player, key) do
+    step_until(zone, fn -> map_state(zone).st.shrines[key].boss end, "the boss is in the zone")
+    signal(zone, "shrine_#{key}")
+
+    step_until(
+      zone,
+      fn ->
+        map_state(zone).st.shrines[key].state == :open and map_state(zone).st.shrines[key].shrine
+      end,
+      "the shrine stands"
+    )
+
+    shrine = map_state(zone).st.shrines[key].shrine
+    activate(zone, player, shrine)
+    assert map_state(zone).st.shrines[key].state == :skeech
+    shrine
+  end
+
+  # The ActionBarShortcutSet on show in the floating slot, and a press of its button `index` (the client's own message).
+  @floating 7
+  defp bar({zone_id, instance_id}, player) do
+    state = :sys.get_state(Instance.via_tuple(zone_id, instance_id))
+    BezgelorWorld.Zone.PlayerAuras.shown_bar(state.player_info[player], @floating)
+  end
+
+  defp press(zone, player, index),
+    do:
+      Instance.bar_button(zone, player, %{
+        set: @floating,
+        index: index,
+        target: player,
+        position: nil,
+        client_cast_id: 1
+      })
+
+  # The player stands by a soldier of the kind `key` and casts the Promote spell at it.
+  defp promote(zone, player, key, spell) do
+    {unit, _} =
+      Enum.find(map_state(zone).units, fn {_g, u} -> u.key == key and u.kind == :unit end)
+
+    position = creature(zone, unit).entity.position
+    :ok = Instance.update_entity(zone, player, &%{&1 | position: position})
+    signal(zone, "spell", %{caster: player, spell: spell, targets: [unit]})
+  end
+
   defp tick(zone), do: call(zone, :on_timer, [:tick, nil])
 
   defp begin_war(zone) do
@@ -271,29 +320,249 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       assert eventually(fn -> of_ids(zone, [27_056]) != [] end, 3_000), "Director Gigasta"
     end
 
-    test "the chain: meet, kill three rootbrutes, build, observe, kill two Moodies, follow, retake, kill the warrior, meet the commander, the briefing ends the intro" do
-      {zone, player} = adventure_zone()
-      step_until(zone, fn -> status_of(zone, 170, 508) == :active end, "508 active")
-      advance_talk(zone, 170, 508, 26_867)
-      step_until(zone, fn -> status_of(zone, 170, 509) == :active end, "509 active")
-      step_until(zone, fn -> length(of_ids(zone, [25_961])) == 3 end, "three rootbrutes")
-      for c <- of_ids(zone, [25_961]), do: damage(zone, c.entity.guid, player, @sturdy)
-      step_until(zone, fn -> status_of(zone, 170, 510) == :active end, "510: build the totem")
-      assert eventually(fn -> of_ids(zone, [26_916]) != [] end, 3_000), "the intro's energy node"
-      [node | _] = of_ids(zone, [26_916])
-      call(zone, :on_activate, [view(player), %{guid: node.entity.guid}, :activate])
-      advance(zone, 170, 510)
-      step_until(zone, fn -> status_of(zone, 170, 511) == :active end, "511: observe")
-      assert eventually(fn -> map_state(zone).reported[:show] != nil end, 2_000), "the HUD is shown once the first totem is built"
+    # The whole intro as the players of each side do it: every use is one their client offers (`ClientUse`), made where the unit stands.
+    for {side, faction, event, cast} <- [
+          {"Exile", 167, 170, %{professor: 26_867, warrior: 26_961, commander: 26_868}},
+          {"Dominion", 166, 171, %{professor: 27_056, warrior: 27_102, commander: 27_057}}
+        ] do
+      @tag timeout: 400_000
+      test "the chain, #{side}: meet, kill three rootbrutes, build, follow out of the cave, observe, kill two Moodies, retake, kill the warrior, meet the commander; the briefing ends it" do
+        event = unquote(event)
+        cast = unquote(Macro.escape(cast))
+
+        [meet, rootbrutes, build, follow, observe, moodies, retake, warrior, commander, briefing] =
+          adv()["events"][to_string(event)]["variants"]
+          |> hd()
+          |> Map.fetch!("chain")
+          |> List.flatten()
+
+        {zone, player} = adventure_zone(faction: unquote(faction))
+        active(zone, event, meet)
+        call(zone, :on_timer, [{:intro_line, "meet"}, nil])
+        assert_action(zone, {:yell, _, "I am here, deeper in the cave" <> _})
+
+        # where the client's arrow for the step points (WorldLocation2 20262), not beside the arrival
+        cave = one(zone, cast.professor)
+        assert flat(place(zone, cave), {5071.5, 0.0, -5760.7}) < 4.0
+        walk_and_use(zone, player, cave)
+
+        active(zone, event, rootbrutes)
+        step_until(zone, fn -> length(of_ids(zone, [25_961])) == 3 end, "three rootbrutes")
+        kill(zone, player, 25_961)
+
+        active(zone, event, build)
+        assert_action(zone, {:yell, _, "Now use the Energy Node" <> _})
+        walk_and_use(zone, player, one(zone, 26_916))
+        active(zone, event, follow, 30_000)
+
+        assert eventually(fn -> map_state(zone).reported[:show] != nil end, 2_000),
+               "the HUD is shown once the first totem is built"
+
+        # out of the cave: ten metres from the mark is near enough, and the professor of the cave goes
+        assert_action(zone, {:yell, _, "Well done! Now leave the cave" <> _})
+        assert status_of(zone, event, observe) != :active
+        stand(zone, player, {4791.5, -719.7, -5664.2})
+        active(zone, event, observe)
+
+        step_until(
+          zone,
+          fn -> length(of_ids(zone, [cast.professor])) == 1 end,
+          "one professor, outside"
+        )
+
+        outside = one(zone, cast.professor)
+        assert outside != cave
+        assert_action(zone, {:yell, _, "Here I am. Talk to me" <> _})
+        walk_and_use(zone, player, outside)
+
+        active(zone, event, moodies)
+        step_until(zone, fn -> length(of_ids(zone, [26_046])) == 2 end, "two Moodies")
+        kill(zone, player, 26_046)
+        active(zone, event, retake)
+        walk_and_use(zone, player, one(zone, 26_889))
+        active(zone, event, warrior, 30_000)
+        one(zone, cast.warrior)
+        assert_action(zone, {:yell, _, "An enemy warrior stands at the control point!" <> _})
+        kill(zone, player, cast.warrior)
+        active(zone, event, commander)
+        walk_and_use(zone, player, one(zone, cast.commander))
+
+        active(zone, event, briefing)
+
+        assert_action(
+          zone,
+          {:yell, _, "The Moodies will march on the control point you have just taken. Hold it!"},
+          35_000
+        )
+
+        assert map_state(zone).phase == :intro
+        step_until(zone, fn -> map_state(zone).phase == :war end, "the war", 30_000)
+        assert script_errors(zone) == []
+      end
     end
+
+    test "a group of both sides: every champion is an enemy of each member" do
+      {zone, _player} = adventure_zone()
+      join(zone, position: @base, id: 7_702, character: [faction_id: 166])
+      begin_war(zone)
+      champions = for {_key, c} <- map_state(zone).champions, do: c.guid
+      assert length(champions) == 5
+      for guid <- champions, do: assert(foes(zone, guid) == [166, 167])
+      assert script_errors(zone) == []
+    end
+
+    test "a member of the other side who joins in the war: the champions that stand there are their enemies too" do
+      {zone, _player} = adventure_zone()
+      begin_war(zone)
+      champions = for {_key, c} <- map_state(zone).champions, do: c.guid
+      assert length(champions) == 5
+      join(zone, position: @base, id: 7_702, character: [faction_id: 166])
+
+      step_until(
+        zone,
+        fn -> Enum.all?(champions, &(foes(zone, &1) == [166, 167])) end,
+        "all five are enemies of both"
+      )
+
+      assert script_errors(zone) == []
+    end
+
+    for {what, other, first} <- [
+          {"a group of both sides", :before, :stays},
+          {"who is left when the first player, who decided the side, has gone", :before, :leaves},
+          {"a member of the other side who joins when the warrior stands there", :after, :stays}
+        ] do
+      @tag timeout: 200_000
+      test "the intro's warrior is an enemy of #{what}" do
+        {zone, player} = adventure_zone()
+
+        join_other = fn ->
+          join(zone, position: @base, id: 7_702, character: [faction_id: 166])
+        end
+
+        if unquote(other) == :before, do: join_other.()
+        if unquote(first) == :leaves, do: Instance.leave(zone, player)
+
+        chain =
+          adv()["events"]["170"]["variants"] |> hd() |> Map.fetch!("chain") |> List.flatten()
+
+        for objective <- Enum.take_while(chain, &(&1 != 515)) do
+          active(zone, 170, objective, 30_000)
+          advance(zone, 170, objective, 3)
+        end
+
+        active(zone, 170, 515, 30_000)
+        warrior = one(zone, 26_961)
+        if unquote(other) == :after, do: join_other.()
+
+        step_until(
+          zone,
+          fn -> foes(zone, warrior) == [166, 167] end,
+          "the warrior is an enemy of both"
+        )
+
+        assert script_errors(zone) == []
+      end
+    end
+
+    # The factions of players that may fight this unit.
+    defp foes(zone, guid) do
+      c = Instance.get_creature(zone, guid).entity
+      unit = %{type: :creature, creature_id: c.creature_id, faction: c.faction}
+      for f <- [166, 167], Faction.units_hostile?(%{type: :player, faction: f}, unit), do: f
+    end
+
+    test "what the war is about cannot be hurt while the intro runs, and can once the war has begun" do
+      {zone, player} = adventure_zone()
+      {boss, boss_at} = {creature_id("hoarfrost"), {4349.4, -746.3, -5608.4}}
+
+      units = [
+        {25_952, {3928.7, -695.3, -5313.6}, 891},
+        {25_958, {3928.7, -695.9, -5310.1}, 891},
+        {boss, boss_at, 897}
+      ]
+
+      for {id, at, faction} <- units, do: signal(zone, :spawn, {id, at, 25, faction})
+
+      guids =
+        for {id, _, _} <- units do
+          guid = one(zone, id)
+          assert refused?(zone, guid, player), "creature #{id} can be hurt in the intro"
+          assert_action(zone, {:set_flags, ^guid, %{invulnerable: true, passive: true}})
+          guid
+        end
+
+      begin_war(zone)
+      assert for({id, _, _} <- units, do: one(zone, id)) == guids
+      for guid <- guids, do: assert({:ok, _, _} = damage(zone, guid, player, 1))
+      damage(zone, hd(guids), player, @sturdy)
+      step_until(zone, fn -> map_state(zone).phase == :won end, "won")
+      assert script_errors(zone) == []
+    end
+
+    # As in the real zone, whose units are there before the first player.
+    test "nor can a unit that stood in the zone before anybody came" do
+      {zone, player} =
+        adventure_zone(
+          before: fn zone ->
+            signal(zone, :spawn, {25_958, {3928.7, -695.9, -5310.1}, 25, 891})
+            assert eventually(fn -> of_ids(zone, [25_958]) != [] end, 3_000), "the Chieftain"
+          end
+        )
+
+      assert map_state(zone).phase == :intro
+      chieftain = one(zone, 25_958)
+      assert refused?(zone, chieftain, player), "it can be hurt in the intro"
+      begin_war(zone)
+      assert one(zone, 25_958) == chieftain
+      assert {:ok, _, _} = damage(zone, chieftain, player, 1)
+      assert script_errors(zone) == []
+    end
+
+    defp refused?(zone, guid, player),
+      do: eventually(fn -> damage(zone, guid, player, 1) == {:error, :invulnerable} end, 2_000)
   end
 
-  defp advance(zone, event, objective, amount \\ 1), do: signal(zone, :advance, {event, objective, amount})
+  defp active(zone, event, objective, timeout \\ 5_000),
+    do:
+      step_until(
+        zone,
+        fn -> status_of(zone, event, objective) == :active end,
+        "#{objective} active",
+        timeout
+      )
 
-  defp advance_talk(zone, event, objective, _creature) do
-    advance(zone, event, objective)
-    step_until(zone, fn -> status_of(zone, event, objective) == :succeeded end, "#{objective} done")
+  defp one(zone, creature_id) do
+    step_until(zone, fn -> of_ids(zone, [creature_id]) != [] end, "creature #{creature_id}")
+    [unit | _] = of_ids(zone, [creature_id])
+    unit.entity.guid
   end
+
+  defp place(zone, guid), do: Instance.get_creature(zone, guid).entity.position
+  defp flat({x, _, z}, {a, _, b}), do: :math.sqrt((x - a) ** 2 + (z - b) ** 2)
+
+  defp stand(zone, player, at),
+    do: :ok = Instance.update_entity(zone, player, &%{&1 | position: at})
+
+  # Up to a unit and use it, as far as the player's client offers that.
+  defp walk_and_use(zone, player, guid) do
+    {x, y, z} = place(zone, guid)
+    stand(zone, player, {x + 1.0, y, z})
+
+    step_until(
+      zone,
+      fn -> ClientUse.offered(zone, player, guid) != nil end,
+      "the client offers a use of unit #{guid}"
+    )
+
+    ClientUse.use!(zone, player, guid)
+  end
+
+  defp kill(zone, player, creature_id),
+    do: for(c <- of_ids(zone, [creature_id]), do: damage(zone, c.entity.guid, player, @sturdy))
+
+  defp advance(zone, event, objective, amount \\ 1),
+    do: signal(zone, :advance, {event, objective, amount})
 
   describe "the war" do
     test "skipping the intro: 13 control points (the first the group's, seven neutral, six the Moodies'), their guards, five champions, the Giant Totems and the bars" do
@@ -359,15 +628,21 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       begin_war(zone)
       signal(zone, "muster")
       step_until(zone, fn -> units_of(zone, :skeech) >= 4 and units_of(zone, :moodie) >= 8 end, "soldiers and Moodies", 8_000)
-      assert_action(zone, {:move_to, _, _, 5.5}, 6_000)
+      assert_action(zone, {:move_path, _, [_ | _], 5.5}, 6_000)
+
+      # by the roads, 66 m at a time: some way has a bend in it
+      ways = for {_, {:move_path, _, points, 5.5}} <- actions(zone), do: points
+      assert Enum.any?(ways, &(length(&1) > 2))
       assert script_errors(zone) == []
     end
 
+    # 214 m by the road from the first point to the second, at 5.5 m/s
+    @tag timeout: 120_000
     test "Skeech soldiers from the first point reach the second and fight its guards: the exchange is carried out as hurts" do
       {zone, _player} = adventure_zone()
       begin_war(zone)
       signal(zone, "muster")
-      assert_action(zone, {:hurt, _, _, nil}, 60_000)
+      assert_action(zone, {:hurt, _, _, nil}, 90_000)
       assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:hurt, _, n, nil} when n > 0, a) end) end, 1_000)
     end
 
@@ -406,7 +681,26 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       assert map_state(zone).reported[:moodie] == [7]
       tick(zone)
       # the champions' goal is the point they do not hold that is nearest their lair: the seventh
-      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:move_to, _, {x, _, _}, 6.5} when x > 4300.0 and x < 4600.0, a) end) end, 3_000)
+      # (it is told the first 130 m of the way, which end nearer to the seventh than the fifth is)
+      roads = Army.network(adv()["places"]["roads"])
+
+      left = fn from ->
+        Enum.zip([from | Army.way(roads, from, node_pos(7))], Army.way(roads, from, node_pos(7)))
+        |> Enum.map(fn {a, b} -> Army.dist(a, b) end)
+        |> Enum.sum()
+      end
+
+      whole = left.(node_pos(5))
+
+      assert eventually(
+               fn ->
+                 Enum.any?(actions(zone), fn {_, a} ->
+                   match?({:move_path, ^champ, [_ | _], 6.5}, a) and
+                     left.(List.last(elem(a, 2))) < whole - 100
+                 end)
+               end,
+               3_000
+             )
     end
   end
 
@@ -432,7 +726,7 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       call(zone, :on_unit_death, [%{type: :player, guid: player, name: "x"}, nil])
       step_until(zone, fn -> map_state(zone).deaths == 1 and map_state(zone).reported[:kdr] == [0, 1] end, "a death")
       tick(zone)
-      assert_action(zone, {:move_to, _, _, 6.5}, 3_000)
+      assert_action(zone, {:move_path, _, _, 6.5}, 3_000)
       # the Medic heals a hurt ally
       medic = map_state(zone).champions["medic"].guid
       ally = map_state(zone).champions["warrior"].guid
@@ -469,6 +763,9 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       s = map_state(zone)
       assert s.st.shrines["hoarfrost"].state == :skeech and s.upgrades["skeech"]["battle"] == 1 and s.points >= 80.0
       assert s.reported[:battle] == [1, 0]
+
+      # (with the bar of the choice still open: without a button pressed, the shrine itself takes the other upgrade)
+      step_until(zone, fn -> bar(zone, player) == 246 end, "the bar of the Battle shrine")
       activate(zone, player, shrine)
       assert map_state(zone).upgrades["skeech"]["battle"] == 2
       assert map_state(zone).reported[:battle] == [2, 0]
@@ -479,6 +776,60 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
       :ok = Instance.update_entity(zone, player, &%{&1 | position: {0.0, 0.0, 0.0}})
       step_until(zone, fn -> map_state(zone).st.shrines["hoarfrost"].state == :moodie end, "the Moodies took it", 25_000)
       assert map_state(zone).upgrades["moodie"]["battle"] == 1 and map_state(zone).upgrades["skeech"]["battle"] == 0
+      step_until(zone, fn -> bar(zone, player) == nil end, "nothing is left to choose there")
+    end
+
+    # The client's bars: ActionBarShortcutSet 246 to 248, two buttons each, the first upgrade and the second.
+    for {key, line, set} <- [
+          {"hoarfrost", "battle", 246},
+          {"glaciax", "magic", 247},
+          {"corrupter", "hunt", 248}
+        ] do
+      test "the #{line} shrine's bar picks the line's upgrade, at no cost, and comes back with the next use" do
+        {zone, player} = adventure_zone()
+        begin_war(zone)
+        shrine = take_shrine(zone, player, unquote(key))
+        upgrade = fn -> map_state(zone).upgrades["skeech"][unquote(line)] end
+        step_until(zone, fn -> bar(zone, player) == unquote(set) end, "the shrine's bar")
+        assert upgrade.() == 1, "until a button is pressed"
+        points = map_state(zone).promo
+
+        assert press(zone, player, 1) == :cast
+        step_until(zone, fn -> upgrade.() == 2 end, "the second upgrade")
+        step_until(zone, fn -> bar(zone, player) == nil end, "the bar goes with the choice")
+
+        activate(zone, player, shrine)
+        step_until(zone, fn -> bar(zone, player) == unquote(set) end, "the bar again")
+        assert upgrade.() == 2, "the use alone changes nothing"
+        assert press(zone, player, 0) == :cast
+        step_until(zone, fn -> upgrade.() == 1 end, "the first upgrade again")
+        assert map_state(zone).reported[String.to_existing_atom(unquote(line))] == [1, 0]
+        assert map_state(zone).promo == points
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "the picked upgrade is the soldier a tier-2 one of the line becomes; the bars go at the end of the run" do
+      {zone, player} = adventure_zone()
+      begin_war(zone)
+      for n <- 2..3, do: signal(zone, "capture_#{n}")
+      take_shrine(zone, player, "hoarfrost")
+      step_until(zone, fn -> bar(zone, player) == 246 end, "the bar")
+      assert press(zone, player, 1) == :cast
+      step_until(zone, fn -> map_state(zone).upgrades["skeech"]["battle"] == 2 end, "Berserkers")
+
+      signal(zone, "muster")
+      step_until(zone, fn -> units_of(zone, :skeech) > 0 end, "soldiers")
+      promote(zone, player, "skeech_basic", 31_725)
+      step_until(zone, fn -> units_with(zone, "skeech_warrior") == 1 end, "a Skeech Warrior")
+      promote(zone, player, "skeech_warrior", 31_728)
+      step_until(zone, fn -> units_with(zone, "skeech_berserker") == 1 end, "a Skeech Berserker")
+
+      take_shrine(zone, player, "glaciax")
+      step_until(zone, fn -> bar(zone, player) == 247 end, "the Magic shrine's bar")
+      signal(zone, "win")
+      step_until(zone, fn -> map_state(zone).complete end, "won")
+      step_until(zone, fn -> bar(zone, player) == nil end, "no bar after the run")
     end
   end
 
@@ -551,14 +902,22 @@ defmodule BezgelorWorld.Script.WarOfTheWildsZoneTest do
 
   describe "the level and the Chieftain" do
     test "the army's level changes the Chieftain's damage by the client's steps and is told to the HUD" do
-      held = HeldHazards.place(1393, "normal")
       {zone, _player} = adventure_zone()
       begin_war(zone)
       chief = map_state(zone).st.chieftain
-      assert_action(zone, {:set_damage_scale, ^chief, ^held})
+      assert_action(zone, {:set_damage_scale, ^chief, 1.0})
       signal(zone, "level_5")
       step_until(zone, fn -> map_state(zone).level == 5 end, "level 5")
-      assert eventually(fn -> Enum.any?(actions(zone), fn {_, a} -> match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.65 * held) < 0.0001, a) end) end, 3_000)
+
+      assert eventually(
+               fn ->
+                 Enum.any?(actions(zone), fn {_, a} ->
+                   match?({:set_damage_scale, ^chief, scale} when abs(scale - 0.65) < 0.0001, a)
+                 end)
+               end,
+               3_000
+             )
+
       signal(zone, "level_10")
       step_until(zone, fn -> map_state(zone).level == 10 and map_state(zone).reported[:progress] == [100] end, "level 10")
     end

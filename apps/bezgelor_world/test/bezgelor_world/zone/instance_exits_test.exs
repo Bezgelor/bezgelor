@@ -56,7 +56,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     3032 => 75_507,
     # Scripts.InitializationCoreY83: from the start, and the third Operant's death in the boss room
     3040 => 70_392,
-    # Scripts.Shiphand.exit_ship/1 (the world's `shiphand.exit` block): the end of the expedition
+    # Scripts.Shiphand.exit_ship/1 (the world's `shiphand.exit` block): from the start, as a retail run shows it
     3180 => 69_013,
     # Scripts.RuinsOfKelVoreth: Trogun's death (a community tester, retail: not before)
     1336 => 40_771
@@ -261,7 +261,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
           do: i
 
     assert split |> Enum.map(& &1["world_id"]) |> Enum.sort() ==
-             [1232, 1319, 2173, 2189, 2352, 3023, 3094, 3180, 3391, 3406]
+             [1232, 1319, 2173, 2189, 2352, 2967, 3023, 3094, 3180, 3391, 3406]
 
     wrong =
       for i <- split,
@@ -528,7 +528,7 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
            "no exit #{exit["creature_id"]} at #{inspect(exit["position"])} after Trogun: #{inspect(script_errors(zone), limit: 3)}"
   end
 
-  test "Fragment Zero's exit ship stands where the data puts it when the expedition ends" do
+  test "Fragment Zero's exit ladder stands where the data puts it, from the start to the end" do
     alias BezgelorWorld.Scripts.FragmentZero
 
     exit = script_exit(3180)
@@ -546,8 +546,8 @@ defmodule BezgelorWorld.Zone.InstanceExitsTest do
     assert eventually(fn -> public_events(zone)[680] end, 5_000),
            "event 680 did not start: #{inspect(script_errors(zone), limit: 3)}"
 
-    assert creatures_of(zone, exit["creature_id"], vec(exit["position"]), 500.0) == [],
-           "#{exit["creature_id"]} stands before the end"
+    assert [_] = creatures_of(zone, exit["creature_id"], vec(exit["position"]), @placed_within),
+           "no #{exit["creature_id"]} at the start"
 
     assert :ok = activity(zone, {:stop, 680, :success})
 

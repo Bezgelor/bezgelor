@@ -177,7 +177,7 @@ defmodule BezgelorWorld.Zone.QuestCommands do
 
     case QuestLog.forget(log, id) do
       {:ok, _log, _events} = result ->
-        was = Map.fetch!(log.quests, id).state
+        was = QuestLog.known_state(log, id)
         {info, out} = PlayerQuests.command(info, :gm_reset, id, result)
         {info, out, {:reset, id, was}}
 

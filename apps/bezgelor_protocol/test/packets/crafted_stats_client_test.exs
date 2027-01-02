@@ -15,6 +15,7 @@ defmodule BezgelorProtocol.CraftedStatsClientTest do
   import Bitwise
 
   alias BezgelorData.Store
+  alias BezgelorProtocol.Packets.World.Chat.Formats
   alias BezgelorProtocol.Packets.World.NetworkItem
 
   # Focus pool, multi-hit, strikethrough, deflect, critical hit, critical mitigation, critical
@@ -32,20 +33,30 @@ defmodule BezgelorProtocol.CraftedStatsClientTest do
   # The property the client reads from an empty socket: a row without flags.
   @none 197
 
-  defp crafted(item_id, props) do
-    circuit = %{
+  defp crafted(item_id, props), do: sent(item_id, circuit(props))
+
+  defp circuit(props) do
+    %{
       "props" => props ++ List.duplicate(0, 5 - length(props)),
       "mults" => [1.0, 1.0, 1.0, 1.0, 1.0],
       "apsp" => 1,
       "apsp_max" => 2,
       "core" => 13_940
     }
-
-    sent(item_id, circuit)
   end
 
-  defp sent(item_id, circuit) do
-    NetworkItem.from_db(%{
+  defp sent(item_id, circuit), do: item_id |> stored(circuit) |> NetworkItem.from_db()
+
+  # A chat link's item, which the client reads by the same steps (0x1404112e0).
+  defp linked(item_id, props) do
+    {:item_full, link} = item_id |> stored(circuit(props)) |> Formats.item_link()
+    assert link.world_requirement_item2_id == 13_940
+    assert link.charge_amounts == [1.0, 1.0, 1.0, 1.0, 1.0]
+    %{item_id: link.item2_id, random_circuit_data: link.circuit_data}
+  end
+
+  defp stored(item_id, circuit) do
+    %{
       id: 90_000 + item_id,
       item_id: item_id,
       container_type: :bag,
@@ -54,7 +65,7 @@ defmodule BezgelorProtocol.CraftedStatsClientTest do
       charges: 0,
       durability: 100,
       circuit: circuit
-    })
+    }
   end
 
   defp client_stats(item) do
@@ -105,6 +116,14 @@ defmodule BezgelorProtocol.CraftedStatsClientTest do
       assert client_stats(crafted(@two, [a, stat])) == [a, stat]
       assert client_stats(crafted(@three, [a, b, stat])) == [a, b, stat]
       assert client_stats(crafted(@module, [stat, b])) == [stat, b]
+    end
+  end
+
+  test "a chat link shows the ten stats as the item does" do
+    for stat <- @stats, other = hd(@stats -- [stat]) do
+      assert client_stats(linked(@one, [stat])) == [stat]
+      assert client_stats(linked(@three, [other, stat, other])) == [other, stat, other]
+      assert client_stats(linked(@module, [stat, other])) == [stat, other]
     end
   end
 

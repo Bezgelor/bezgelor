@@ -52,9 +52,14 @@ defmodule BezgelorWorld.Zone.DerelictSiloPadsTest do
       assert out.to.world_id == @farside and out.to.world_zone == @ravine
     end
 
-    test "the rule finds this door and no other" do
-      assert for(t <- Teleporters.list(), t.rule == "map_pads", do: t.id) |> Enum.sort() ==
-               [@door <> ":in", @door <> ":out"]
+    # (the others: the Command Centers of the Corrupted Installation, `CorruptedInstallationPadsTest`)
+    test "the rule finds this door in Farside and no other" do
+      assert for(
+               t <- Teleporters.list(),
+               t.rule == "map_pads" and t.world_id == @farside,
+               do: t.id
+             )
+             |> Enum.sort() == [@door <> ":in", @door <> ":out"]
     end
   end
 

@@ -9,6 +9,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     * buying from a vendor whose stock is an archived retail list (Amylee Silverstand);
     * dying in Northern Wilds costs durability (item updates and the combat
       log line); repairing at Gallow's armorer, one item and all;
+    * converting Pure Loftite Fragments for reputation at a Town Mineralogist (#1072);
     * binding to Gallow's Transmat Terminal and recalling to it (the 10 second
       cast), with the cooldown surviving a relog.
   """
@@ -16,8 +17,9 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
 
   alias BezgelorDb.Inventory, as: Db
   alias BezgelorDb.Schema.InventoryItem
-  alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
+  alias BezgelorDb.{Accounts, CharacterServices, Characters, Guilds, Realms, Repo}
   alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.Guild.{Manager, Permissions}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.TestClient
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
@@ -38,6 +40,9 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
   @amylee {4174.411, -1044.904, -3997.365}
   @terminal {4136.58, -1058.25, -4086.81}
   @far {4198.0, -1042.0, -3983.0}
+  # The Town Mineralogist (13546) of Tremor Ridge: ResourceConversion 18, a Pure Loftite Fragment (6998)
+  # for 20 reputation with the Algoroc Accord (260).
+  @mineralogist {3766.479, -1018.844, -4650.81}
 
   # Gallow is busy: its creatures are checked by other tests.
   @unchecked [:server_entity_create, :server_entity_command, :server_item_add]
@@ -96,7 +101,7 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
         name: "Svc#{System.unique_integer([:positive])}",
         sex: 0,
         race: 1,
-        class: 1,
+        class: Keyword.get(opts, :class, 1),
         level: 3,
         faction_id: Keyword.get(opts, :faction_id, 167),
         world_id: world,
@@ -446,6 +451,36 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     TestClient.close(client)
   end
 
+  # -- resource conversion ------------------------------------------------------------------
+
+  @tag timeout: 600_000
+  test "a Town Mineralogist takes loftite fragments for reputation", ctx do
+    p = player(@mineralogist)
+    put_item(p.character, 6998, :bag, 0, quantity: 5, max_stack: 100)
+    client = enter(ctx.port, p)
+    mineralogist = unit(51, @mineralogist, 13_546)
+
+    # Used, the creature opens the Convert window by itself (InteractionType ConvertRep 0x29).
+    client = interact(client, mineralogist, 0x29)
+    convert = BezgelorProtocol.ClientMessages.convert_resource(18, 2)
+    client = TestClient.send_packet(client, :client_convert_resource, convert)
+    {client, _} = TestClient.expect(client, :server_item_stack_count_update)
+    {client, reputation} = TestClient.expect(client, :server_reputation_update)
+    # Faction 14 bits, then a float: 40 (0x42200000)
+    value = :binary.decode_unsigned(reputation, :little)
+    assert Bitwise.band(value, 0x3FFF) == 260
+    assert Bitwise.band(Bitwise.bsr(value, 14), 0xFFFFFFFF) == 0x42200000
+    assert Db.count_item(p.character.id, 6998) == 3
+
+    # The window closed (unit 0, type 0x65): nothing more is taken.
+    client = interact(client, 0, 0x65)
+    client = TestClient.send_packet(client, :client_convert_resource, convert)
+    {client, error} = TestClient.expect(client, :server_generic_error)
+    assert error == <<0x11>>
+    assert Db.count_item(p.character.id, 6998) == 3
+    TestClient.close(client)
+  end
+
   # -- death and repair ---------------------------------------------------------------------
 
   @yetis [11_945, 11_948, 51_126]
@@ -587,6 +622,46 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     TestClient.close(client)
   end
 
+  # Void Slip hides the vendor from the client (`BezgelorWorld.Planes`): a shop that is open then goes on selling.
+  @tag timeout: 600_000
+  test "a shop open when the Void takes the vendor away sells for its price, and opens again after",
+       ctx do
+    {:ok, %{items: stock}} = BezgelorData.Store.get_vendor_inventory_for_creature(312)
+    first = hd(stock).item_id
+    [{1, price}, _] = BezgelorWorld.Vendor.buy_price(first)
+
+    p = player(@amylee, class: 7)
+    client = enter(ctx.port, p)
+    amylee = unit(51, @amylee, 312)
+    hers? = &match?({_, <<^amylee::little-32, _::binary>>}, &1)
+    client = interact(client, amylee, 0x31)
+    {client, _} = TestClient.expect(client, :server_vendor_items_updated)
+
+    guid = BezgelorCore.EntityId.player(p.character.id)
+    slip = %{spell4_id: 58_428, target_id: guid, user_initiated: false}
+    Instance.cast_spell({51, 1}, guid, slip)
+    {client, _} = TestClient.expect(client, :server_plane_visibility_spell_slinger_void)
+    {client, packets} = TestClient.collect(client, 500)
+    assert Enum.any?(packets, &(elem(&1, 0) == :server_entity_destroy and hers?.(&1)))
+
+    before = Db.money(p.character.id)[1]
+    client = client |> TestClient.clear() |> purchase(1, 1)
+    {client, _} = TestClient.expect(client, :server_item_add)
+    assert before - Db.money(p.character.id)[1] == price
+
+    assert [%{quantity: 1}] =
+             for(i <- Db.get_items(p.character.id, :bag), i.item_id == first, do: i)
+
+    # Out of the Void (3.5 s): she is there again, once, and opens her shop.
+    {client, _} = TestClient.expect(client, :server_plane_visibility_spell_slinger_void)
+    {client, packets} = TestClient.collect(client, 1_500)
+    assert Enum.count(packets, &(elem(&1, 0) == :server_entity_create and hers?.(&1))) == 1
+    client = client |> TestClient.clear() |> interact(amylee, 0x31)
+    {client, _} = TestClient.expect(client, :server_vendor_items_updated)
+    assert before - Db.money(p.character.id)[1] == price
+    TestClient.close(client)
+  end
+
   @tag timeout: 600_000
   test "a repair needs the vendor within reach", ctx do
     p = player(@depositron)
@@ -602,6 +677,75 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     # VendorTooFar
     assert <<0x11>> = error
     assert Repo.get(InventoryItem, chest.id).durability == 0
+    TestClient.close(client)
+  end
+
+  # ClientRepairItems as Guild:RepairAllItemsVendor sends it (captured): no item, the guild id, all ones.
+  defp guild_repair(client, guild_id) do
+    payload = <<0::little-64, guild_id::little-64, 0xFFFF_FFFF_FFFF_FFFF::little-64>>
+    TestClient.send_packet(client, :client_repair_items, payload)
+  end
+
+  defp guild_of(leader, members) do
+    {:ok, guild} =
+      Guilds.create(%{
+        type: 1,
+        name: "Menders#{System.unique_integer([:positive])}",
+        leader_id: leader.character.id,
+        ranks: Permissions.default_ranks(1, "Boss", "Officer", "Grunt"),
+        data: %{}
+      })
+
+    now = DateTime.utc_now()
+
+    {:ok, _} =
+      Guilds.apply_ops(
+        for m <- members, do: {:member, guild.id, m.character.id, %{rank: 9, joined_at: now}}
+      )
+
+    {:ok, _} = Guilds.adjust_money(guild.id, 100_000)
+    Manager.reload()
+    guild.id
+  end
+
+  @tag timeout: 600_000
+  test "a guild repair is paid from the guild's credits, within the rank's repair limit", ctx do
+    on_exit(fn -> Manager.reload() end)
+    leader = player(@armorer)
+    member = player(@armorer)
+    leader_chest = put_item(leader.character, @chest, :equipped, 0, durability: 0)
+    member_chest = put_item(member.character, @chest, :equipped, 0, durability: 0)
+    gid = guild_of(leader, [member])
+
+    # The leader's rank repairs without limit: the guild pays, the player's credits stay.
+    client = enter(ctx.port, leader)
+    armorer = unit(51, @armorer, 21_264)
+    client = interact(client, armorer, 0x31)
+    {client, _} = TestClient.expect(client, :server_vendor_items_updated)
+    before = Db.money(leader.character.id)[1]
+
+    client = guild_repair(client, gid)
+    {client, update} = TestClient.expect(client, :server_item_durability_update)
+    assert <<id::little-64, 1.0::little-float-32>> = update
+    assert id == leader_chest.id
+    {client, _} = TestClient.expect(client, :server_repair_completed)
+    {client, _} = TestClient.expect(client, :server_guild_bank_withdraw)
+
+    assert Repo.get(InventoryItem, leader_chest.id).durability == 100
+    assert Db.money(leader.character.id)[1] == before
+    assert Guilds.get(gid).data.money == 100_000 - 19
+    assert Guilds.get_member(gid, leader.character.id).repair_money == 19
+    assert [%{type: 2000, amount: 19}] = Guilds.events(gid, :repair)
+    TestClient.close(client)
+
+    # A member's default rank has no repair limit: refused with a guild result, nothing changes.
+    client = enter(ctx.port, member)
+    client = interact(client, armorer, 0x31)
+    {client, _} = TestClient.expect(client, :server_vendor_items_updated)
+    client = guild_repair(client, gid)
+    {client, _} = TestClient.expect(client, :server_guild_result)
+    assert Repo.get(InventoryItem, member_chest.id).durability == 0
+    assert Guilds.get(gid).data.money == 100_000 - 19
     TestClient.close(client)
   end
 
@@ -648,6 +792,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     # The terminal is in the same world: moved in place behind a loading screen.
     {client, _} = TestClient.expect(client, :server_loading_screen, 15_000)
 
+    # (the place is saved by the writer)
+    :ok = BezgelorDb.WriteBehind.flush(p.character.id)
     c = Characters.get_character(p.character.id)
     {tx, _, tz} = @terminal
 
@@ -742,6 +888,8 @@ defmodule BezgelorWorld.E2E.ServicesSessionTest do
     # The terminal is in the same world: moved in place behind a loading screen.
     {client, _} = TestClient.expect(client, :server_loading_screen, 15_000)
 
+    # (the place is saved by the writer)
+    :ok = BezgelorDb.WriteBehind.flush(p.character.id)
     c = Characters.get_character(p.character.id)
     {tx, _, tz} = @terminal
 

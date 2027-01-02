@@ -58,10 +58,13 @@ defmodule BezgelorProtocol.PlayedTime do
     false
   end
 
-  @doc "The character left the world: save and stop counting. What a database that is away did not take is queued."
-  @spec stop(map()) :: map()
-  def stop(session) do
-    session = save(session)
+  @doc """
+  The character left the world: save and stop counting. What a database that is away did not take is queued, and with
+  `queued?` all of it.
+  """
+  @spec stop(map(), boolean()) :: map()
+  def stop(session, queued? \\ false) do
+    session = if queued?, do: session, else: save(session)
 
     with %{played_counted_at: at, character: %{id: id}} when is_integer(at) <- session,
          left when left > 0 <- now() - at,

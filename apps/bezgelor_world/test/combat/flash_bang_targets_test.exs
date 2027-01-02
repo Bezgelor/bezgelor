@@ -150,14 +150,14 @@ defmodule BezgelorWorld.Combat.FlashBangTargetsTest do
     end
   end
 
-  # Not one row taken twice but two rows, one for each role: both land, as before.
-  test "a spell with one Damage row for each role still lands both on its main target", ctx do
+  # Two rows, one for each role: the main target takes its own and not the area's (`Spell.MainTargetDamageRowTest`).
+  test "a spell with one Damage row for each role hits its main target once", ctx do
     player = caster(ctx, 4, 2)
     foe = foe(ctx, player, 4.0)
     beside = foe(ctx, player, 6.0)
 
     hits = hits(ctx, 4, player, @target_acquisition, foe)
-    assert length(hits[foe]) == 2
+    assert length(hits[foe]) == 1
     assert length(hits[beside]) == 1
   end
 end

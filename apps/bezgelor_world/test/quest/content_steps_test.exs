@@ -10,8 +10,10 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
   alias BezgelorCore.EntityId
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Matching.Data, as: Finder
   alias BezgelorWorld.PublicEvent.Definitions
-  alias BezgelorWorld.Quest.{ContentSteps, Info, MemoryStore}
+  alias BezgelorWorld.Quest.{ContentSteps, Info, MemoryStore, ObjectiveRules}
+  alias BezgelorWorld.Script.Registry
 
   @character 7734
 
@@ -19,6 +21,7 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
   @prime_expedition %{kind: :expedition, difficulty: 1, prime_level: 0}
   @dungeon %{kind: :dungeon, difficulty: 0, prime_level: 0}
   @prime_dungeon %{kind: :dungeon, difficulty: 1, prime_level: 0}
+  @adventure %{kind: :adventure, difficulty: 0, prime_level: 0}
   @veteran_adventure %{kind: :adventure, difficulty: 1, prime_level: 0}
 
   # {quest, its step, words of the step's text}
@@ -137,7 +140,8 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
     end
 
     test "an adventure counts on veteran only" do
-      assert ContentSteps.completed_by(146, %{@veteran_adventure | difficulty: 0}, 1323, 3) == []
+      normal = ContentSteps.completed_by(146, %{@veteran_adventure | difficulty: 0}, 1323, 3)
+      for id <- [21_202, 21_203, 18_923], do: refute(id in normal)
       assert 21_202 in ContentSteps.completed_by(146, @veteran_adventure, 1323, 0)
     end
   end
@@ -179,23 +183,128 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
       for {event, _, quests} <- @adventures do
         done = ContentSteps.completed_by(event, @veteran_adventure, 0, 0)
         assert Enum.sort(Enum.filter(done, &(&1 in all))) == Enum.map(quests, &elem(&1, 1))
-        assert ContentSteps.completed_by(event, %{@veteran_adventure | difficulty: 0}, 0, 3) == []
-        assert ContentSteps.completed_by(event, nil, 0, 3) == []
+
+        for instance <- [%{@veteran_adventure | difficulty: 0}, nil] do
+          done = ContentSteps.completed_by(event, instance, 0, 3)
+          refute Enum.any?(done, &(&1 in all))
+        end
       end
     end
 
-    test "the Sim Core quests stay places, and the imbuement steps that name an adventure are not counted" do
-      steps = ContentSteps.veteran_adventure_steps() |> Map.values() |> List.flatten()
-
-      for quest <- [9745, 9746, 9748, 9749, 9957, 9150, 9151] do
-        {:ok, info} = Info.get(quest)
-        assert [objective] = info.objectives
-        assert objective.locations != [], "#{quest}"
-        refute objective.id in steps
-      end
+    test "the imbuement steps that name an adventure are not counted" do
+      tables = [ContentSteps.veteran_adventure_steps(), ContentSteps.sim_core_steps()]
+      steps = Enum.flat_map(tables, fn table -> table |> Map.values() |> List.flatten() end)
 
       # "Complete the War of the Wilds adventure on Veteran difficulty" (9332), "... with a Gold or Silver medal" (9330).
       for id <- [17_814, 17_816, 17_818, 17_820, 17_810, 17_812], do: refute(id in steps)
+    end
+  end
+
+  # {event, the adventure, its Sim Core quest and step}
+  @sim_cores [
+    {419, "Hycrest Insurrection", 9151, 16_522},
+    {158, "War of the Wilds", 9745, 18_664},
+    {173, "Siege of Tempest Refuge", 9746, 18_665},
+    {174, "Siege of Tempest Refuge", 9746, 18_665},
+    {53, "Malgrave Trail", 9749, 18_675},
+    {673, "Bay of Betrayal", 9957, 18_998}
+  ]
+
+  describe "the Sim Core quests that ask for an adventure" do
+    test "each is done by its own adventure's event, on both difficulties, and by no other" do
+      assert ContentSteps.sim_core_steps() ==
+               Map.new(@sim_cores, fn {event, _, _, step} -> {event, [step]} end)
+
+      all = Enum.map(@sim_cores, &elem(&1, 3))
+
+      for {event, name, quest, step} <- @sim_cores, difficulty <- [0, 1] do
+        done =
+          ContentSteps.completed_by(event, %{@veteran_adventure | difficulty: difficulty}, 0, 0)
+
+        assert Enum.filter(done, &(&1 in all)) == [step], "#{name}, difficulty #{difficulty}"
+
+        assert {:ok, %{objectives: [%{id: ^step}]}} = Info.get(quest)
+        {:ok, row} = Store.get_quest_objective(step)
+        {:ok, text} = BezgelorData.get_text(row.localizedTextIdFull)
+        assert text =~ name
+      end
+    end
+
+    test "the way to the Sim Core is no place that does the step, and stays on the map" do
+      for {_event, name, quest, _step} <- @sim_cores do
+        {:ok, %{objectives: [objective]}} = Info.get(quest)
+        refute ObjectiveRules.location_objective?(objective), name
+        assert objective.locations != [], name
+      end
+    end
+
+    test "Riot in the Void has no instance here: its step stays a place" do
+      {:ok, %{objectives: [objective]}} = Info.get(9150)
+      assert ObjectiveRules.location_objective?(objective)
+      refute ContentSteps.step?(objective.id)
+    end
+
+    test "Crimelords of Whitevale is not in the group finder: its Sim Core step is a place, its veteran dailies count by the win" do
+      {:ok, %{objectives: [objective]}} = Info.get(9748)
+      assert ObjectiveRules.location_objective?(objective)
+      done = ContentSteps.completed_by(146, @veteran_adventure, 1323, 3)
+      refute 18_674 in done or ContentSteps.step?(18_674)
+      for id <- [18_845, 18_846], do: assert(id in done and ContentSteps.step?(id))
+    end
+
+    # (that each of them can be won is what the tests of the adventures play)
+    test "an adventure a quest asks to win can be entered, and has its script and the event that ends it" do
+      # (a veteran one may also have its way in outside the finder: Crimelords of Whitevale)
+      for {table, open?} <- [
+            {ContentSteps.sim_core_steps(), &Finder.available?/1},
+            {ContentSteps.veteran_adventure_steps(), &Finder.runs?/1}
+          ],
+          {event, steps} <- table do
+        {:ok, %{worldId: world}} = Store.get(:public_events, event)
+        maps = Enum.filter(Finder.maps_for_match_type(2), &(&1.world_id == world))
+        assert Enum.any?(maps, open?), "#{inspect(steps)}: nobody can be sent to world #{world}"
+        assert Definitions.get(event), "#{inspect(steps)}: event #{event} has no definition"
+
+        assert Registry.lookup(:map, world) != [],
+               "#{inspect(steps)}: world #{world} has no script"
+      end
+    end
+
+    test "an adventure that is not open asks for no win: its step is a place again" do
+      open? = fn map -> map.world_id != 1181 and Finder.available?(map) end
+      table = ContentSteps.sim_core_steps(Store.list(:quests), open?)
+      assert table == Map.delete(ContentSteps.sim_core_steps(), 53)
+
+      key = {ContentSteps, :sim_core_steps}
+      before = :persistent_term.get(key)
+      on_exit(fn -> :persistent_term.put(key, before) end)
+      :persistent_term.put(key, table)
+
+      {:ok, %{objectives: [malgrave]}} = Info.get(9749)
+      assert ObjectiveRules.location_objective?(malgrave)
+      refute ContentSteps.step?(malgrave.id)
+      {:ok, %{objectives: [hycrest]}} = Info.get(9151)
+      refute ObjectiveRules.location_objective?(hycrest)
+    end
+
+    test "coming out at the East Gate does not do Troubleshoot Sim Core H-01" do
+      MemoryStore.reset(@character)
+      on_exit(fn -> MemoryStore.reset(@character) end)
+      hold(9151, 16_522)
+
+      {:ok, %{objectives: [%{locations: [marker | _]}]}} = Info.get(9151)
+      {:ok, gate} = BezgelorProtocol.Teleport.world_location(marker)
+      {x, y, z} = gate.position
+
+      zone =
+        start_zone(
+          world_id: gate.world_id,
+          instance_id: 800_000 + System.unique_integer([:positive])
+        )
+
+      guid = enter(zone, connection(), position: {x + 200.0, y, z}, id: @character)
+      Instance.player_moved(zone, guid, {x + 1.0, y, z}, nil)
+      refute Enum.any?(progress_sent(), &(elem(&1, 0) == 9151))
     end
   end
 
@@ -210,7 +319,10 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
           {10_114, 19_332, 781, "Evil from the Ether", @expedition},
           {6837, 12_547, 214, "Rage Logic", @expedition},
           {10_012, 19_090, 673, "Veteran Bay of Betrayal", @veteran_adventure},
-          {9868, 18_844, 173, "Veteran Siege of Tempest Refuge", @veteran_adventure}
+          {9868, 18_844, 173, "Veteran Siege of Tempest Refuge", @veteran_adventure},
+          {9151, 16_522, 419, "Hycrest Insurrection", @adventure},
+          {9151, 16_522, 419, "Hycrest Insurrection on veteran difficulty", @veteran_adventure},
+          {9749, 18_675, 53, "The Malgrave Trail", @adventure}
         ] do
       @instance instance
       test "#{name} (#{quest}): the success does the step once" do
@@ -235,6 +347,20 @@ defmodule BezgelorWorld.Quest.ContentStepsTest do
         assert {:ok, _} = Instance.leave(zone, EntityId.player(@character))
         assert :ok = activity(zone, {:stop, unquote(event), :success})
         refute Enum.any?(progress_sent(), &(elem(&1, 0) == unquote(quest)))
+      end
+
+      test "#{name} (#{quest}): coming back into the run does not do it, its success after that does" do
+        index = hold(unquote(quest), unquote(step))
+        zone = start_event(unquote(event), @instance)
+        assert {:ok, _} = Instance.leave(zone, EntityId.player(@character))
+        enter(zone, connection(), position: {1.0, 0.0, 1.0}, id: @character)
+        refute Enum.any?(progress_sent(), &(elem(&1, 0) == unquote(quest)))
+
+        assert :ok = activity(zone, {:stop, unquote(event), :success})
+
+        assert Enum.filter(progress_sent(), &(elem(&1, 0) == unquote(quest))) == [
+                 {unquote(quest), index, 1}
+               ]
       end
     end
 

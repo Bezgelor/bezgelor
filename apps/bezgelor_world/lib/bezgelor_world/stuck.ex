@@ -20,13 +20,19 @@ defmodule BezgelorWorld.Stuck do
   1. **Open world: a Holo-Crypt** of the same world, the nearest of the player's region first
      (`BezgelorWorld.HoloCrypt.open_world/1`,
      the place "Wake at Holo-Crypt" uses: the Holo-Crypts of the client's maps the player's side may
-     use, and the Transmat Terminals only in a region without one; GitHub #100). **Instance: the instance's start**, so a group
+     use, and the Transmat Terminals only in a region without one; GitHub #100), except in a world with one way in
+     (`@shut_in_worlds`), where a place inside is no way out. **Instance: the instance's start**, so a group
      stays together (a deviation from "bind point first", which would take the player out of
      the dungeon).
   2. The player's **bind point**.
   3. The **zone's entry**: the nearest start location of the game in this world (where new
-     characters appear), else the first WorldLocation2 of the world, else the faction's
-     starting zone.
+     characters appear), else the first WorldLocation2 of the world, except again in a world with one
+     way in: Palaver Point (world 3519) kept players who had no bind point (GitHub #2961).
+  4. The **faction's starting zone**.
+
+  A wake at a Holo-Crypt (`BezgelorWorld.Zone.DeathHooks`) in a world with none asks for the same
+  place without the bind point (`ctx.wake`), so the player stays in the zone they died in: in a
+  world with one way in, at the arrival.
 
   **A way out of an instance.** In an instance a player may leave (`Instances.Rules.leavable?/1`:
   not a battleground, warplot or tutorial), a player who already stands within
@@ -48,6 +54,11 @@ defmodule BezgelorWorld.Stuck do
   @default_cooldown_ms 300_000
   @default_tolerance 1.5
   @default_exit_radius 15.0
+
+  # Open worlds with one way in and no start location, and the WorldLocation2 of their arrival: any place inside, the
+  # Holo-Crypt too, would leave a stuck player as shut in as before. A player who died there wakes at the Holo-Crypt, or
+  # at the arrival, by the way out, where none is known. Palaver Point (3519), whose units no capture has.
+  @shut_in_worlds %{3519 => 53_094}
 
   @type kind :: :resurrection_point | :instance_start | :instance_exit | :bind_point | :zone_entry | :faction_start
   @type reason :: :dead | :already_waiting | :combat | :encounter | :pvp | {:cooldown, pos_integer()}
@@ -120,7 +131,8 @@ defmodule BezgelorWorld.Stuck do
   @doc """
   Where the player goes. `ctx`: `world_id`, `position`, `faction_id`, `bind` (the bind point's
   arrival location or nil; read before the zone is asked, the database is not the zone's to
-  call). An optional `checkpoint` replaces the instance start.
+  call). An optional `checkpoint` replaces the instance start for the player's current objective;
+  `wake` (true) is a player who died here and wakes at a Holo-Crypt, not one who is stuck.
   Tests may pass `terminals` (bind points), `starts` (start locations) and `instance`
   (the instance data document or nil) instead of the real data.
 
@@ -135,6 +147,7 @@ defmodule BezgelorWorld.Stuck do
       cond do
         Rules.leavable?(ctx.world_id) -> [&far_instance_start_tier/1, &instance_exit_tier/1]
         Rules.instanced?(ctx.world_id) -> [&instance_start_tier/1, &bind_tier/1, &entry_tier/1]
+        is_map_key(@shut_in_worlds, ctx.world_id) and not Map.get(ctx, :wake, false) -> [&bind_tier/1, &entry_tier/1]
         true -> [&terminal_tier/1, &bind_tier/1, &entry_tier/1]
       end
 
@@ -195,12 +208,31 @@ defmodule BezgelorWorld.Stuck do
     end
   end
 
-  defp zone_entry(ctx) do
+  defp zone_entry(%{world_id: world_id} = ctx) do
     starts = Map.get_lazy(ctx, :starts, &BezgelorCore.Zone.starts/0)
 
-    case starts |> Enum.filter(&(&1.world_id == ctx.world_id)) |> Enum.min_by(&distance(&1.position, ctx.position), fn -> nil end) do
-      nil -> first_location(ctx.world_id)
-      start -> %{location: Map.take(start, [:world_id, :zone_id, :position, :rotation]), kind: :zone_entry, label: "the entry of this zone"}
+    case starts
+         |> Enum.filter(&(&1.world_id == ctx.world_id))
+         |> Enum.min_by(&distance(&1.position, ctx.position), fn -> nil end) do
+      nil ->
+        case @shut_in_worlds do
+          %{^world_id => arrival} -> if ctx[:wake], do: arrival(arrival)
+          _ -> first_location(world_id)
+        end
+
+      start ->
+        %{
+          location: Map.take(start, [:world_id, :zone_id, :position, :rotation]),
+          kind: :zone_entry,
+          label: "the entry of this zone"
+        }
+    end
+  end
+
+  defp arrival(world_location_id) do
+    case BezgelorProtocol.Teleport.world_location(world_location_id) do
+      {:ok, location} -> %{location: location, kind: :zone_entry, label: "the entry of this zone"}
+      :error -> nil
     end
   end
 

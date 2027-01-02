@@ -34,6 +34,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
 
   import Bitwise
 
+  alias BezgelorData.RandomStats
+  alias BezgelorDb.ItemNumber
   alias BezgelorProtocol.PacketWriter
 
   require Logger
@@ -54,6 +56,8 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
     # ResourceConversion: out of the supply satchel; MaterialBagConversion: into it
     satchel: 0x0E,
     satchel_out: 0x0C,
+    # ... and what a creature's Convert window takes and gives
+    conversion: 0x0C,
     # Auction: items listed on the auction house or sold to the commodity exchange
     auction: 0x0D,
     loot: 0x0F,
@@ -200,14 +204,26 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   @doc """
   A stored item's EffectiveItemLevel: its own saved level, quality and tier packed for the client
   (`BezgelorData.ScaledItems.pack/1`), else the level of its Item2 row (`item_level/1`).
+
+  An item crafted with a power core has the core's level, not its row's: the client shows that level itself
+  (WildStar64 `0x14040d5d0`, from the core sent as `core_item_id`), but works out the ratings and stats with
+  the level sent here whenever it is not 0 (`0x14040f8f5`). With the row's level a weapon of a level 8 core
+  read "Item Level 8" beside the ratings of level 42.
   """
   @spec effective_item_level(map()) :: non_neg_integer()
+  def effective_item_level(%{circuit: %{"core" => core} = circuit})
+      when is_integer(core) and core > 0,
+      do: core_level(circuit)
+
   def effective_item_level(%{item_id: item_id} = item) do
     case BezgelorData.ScaledItems.saved(item) do
       nil -> item_level(item_id)
       saved -> BezgelorData.ScaledItems.pack(saved)
     end
   end
+
+  defp core_level(%{"level" => level}) when is_integer(level) and level > 0, do: level
+  defp core_level(%{"core" => core}), do: item_level(core)
 
   @doc """
   The item's level (Item2 PowerLevel), sent as EffectiveItemLevel. The client averages it over an inspected
@@ -242,7 +258,7 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
       # item it already bound (bind on equip, BezgelorWorld.Inventory).
       flags: if(Map.get(item, :bound) == true, do: 0x01, else: 0)
     }
-    |> Map.merge(circuit_fields(Map.get(item, :circuit)))
+    |> Map.merge(stat_fields(item))
     |> Map.merge(rune_fields(item))
     |> mark_circuit_present()
   end
@@ -250,14 +266,34 @@ defmodule BezgelorProtocol.Packets.World.NetworkItem do
   @doc """
   The circuit and rune fields of an item stored outside an inventory (a mail attachment, a guild bank item, an auction),
   as `from_db/1` gives them for one in the bags. None for an item without a circuit whose rune slots are not stored:
-  what they would be depends on the row it gets once it is taken.
+  what they would be depends on the row it gets once it is taken. Its random stats follow from its number
+  (`BezgelorDb.ItemNumber`), as they do in the bags.
   """
   @spec state_fields(map()) :: map()
   def state_fields(%{item_id: item_id, circuit: circuit, runes: runes} = item) do
     %{item_id: item_id}
-    |> Map.merge(circuit_fields(circuit))
+    |> Map.merge(stat_fields(item))
+    |> Map.merge(crafted_level(circuit))
     |> Map.merge(if(runes, do: rune_fields(item), else: %{}))
     |> mark_circuit_present()
+  end
+
+  # (The records of a mail, an auction and a trade have no place for it: there the client goes by the core.)
+  defp crafted_level(%{"core" => core} = circuit) when is_integer(core) and core > 0,
+    do: %{effective_item_level: core_level(circuit)}
+
+  defp crafted_level(_), do: %{}
+
+  # The stats the item has beside the ones its Item2 row fixes: those its maker chose, else its random ones
+  # (`BezgelorData.RandomStats`), which the client reads from the same bytes.
+  defp stat_fields(%{item_id: item_id} = item) do
+    with nil <- Map.get(item, :circuit),
+         data when data != 0 <- RandomStats.circuit_data(item_id, ItemNumber.of(item)) do
+      %{random_circuit_data: data}
+    else
+      0 -> %{}
+      circuit -> circuit_fields(circuit)
+    end
   end
 
   # The client keeps an item's rune slots only if the item's circuit data counts as present: the top

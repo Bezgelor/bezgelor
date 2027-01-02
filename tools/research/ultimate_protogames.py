@@ -31,6 +31,7 @@ this script has not been run over the file since. Compare its output with the fi
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -407,12 +408,12 @@ def elemental_script():
 
 def prisons():
     """Gatekeeper (Creature2 62428, no archived page) and Warden (62324)."""
-    gk_hp = 900000
+    gk_hp = 771409
     gate = {
         'label': 'derived (spells, telegraphs, Moment of Opportunity) / guess (health, which of the Sneaky Prison spells are his, cadence, thresholds)',
         'basis': ('Spell4 "e2678 - Sneaky Prison - ..." rows: Divide and Conquer (72538, three 12 m 45 degree cones), Lockdown (72543, pull), Smoke \'em Out (72544, 5 s cast, blind), Control the Battlefield (72586) and Shield Matrix '
                   '(72590, a 180 s channel with a 50 m 90 degree protected quadrant) are the gate guardian\'s kit by name (guess: the table does not say which creature casts which, and no archived page lists the Gatekeeper). '
-                  'Health %d is a guess (the Warden, a Group Prime of the same room, has 830,314 on the archived page). Damage scale %s. ' % (gk_hp, DAMAGE_SCALE) + ENRAGE_BASIS),
+                  'Health %d is the client\'s creature formula (derived: no page of his exists). Damage scale %s. ' % (gk_hp, DAMAGE_SCALE) + ENRAGE_BASIS),
         'encounter': {
             'tuning': {N: {'health': gk_hp, 'damage_scale': DAMAGE_SCALE}},
             'leash_range': 90.0,
@@ -585,9 +586,26 @@ def marauder_script():
 # Kits: the creatures that come with the rooms (Creature2 rows tagged [UP]); data only except where a module is named
 # --------------------------------------------------------------------------------------
 
+# Health of the wave units, guards and critters: the original game's (guesses of 12,000 to 150,000 until 1.2.13). The things to
+# break (crystals, barrels, crates) keep ours. place_health.json has the one value that lowers the place again.
+PAGE_HEALTH = {62451: 398594, 62452: 426600, 62468: 412147, 62469: 412095, 62470: 385042, 62471: 328692, 62472: 404843}  # reference
+RATIO_HEALTH = {62473: 398647}  # derived: the formula's 478,376 by the ratio (1.2) of the other seven's pages to theirs
+FORMULA_HEALTH = {61691: 226783, 63032: 849458, 62321: 583113, 62322: 533113, 62323: 303113, 62320: 525932, 62576: 129307,
+                  61992: 188771, 62371: 195415, 62011: 511988, 62595: 16611, 62597: 9930, 62598: 400300, 62674: 868000,
+                  62266: 195415, 62267: 554197, 62270: 195415}  # derived
+HEALTH_SOURCE = [(PAGE_HEALTH, "health the archived page's (reference)"),
+                 (RATIO_HEALTH, "health the client's creature formula by the ratio of the other seven's pages to theirs (derived)"),
+                 (FORMULA_HEALTH, "health the client's creature formula (derived)")]
+
+
 def kit(tid, name, ids, spells, hp, armor=None, note=None, stationary=False, auto=True, invulnerable=False, passive=False, leash=80.0,
         module=None, extra=None, phases=None, label=None):
     """spells: [(name, spell, first, every, target, label)] -> one phase, abilities with guessed cadence."""
+    cid = ids[N] if isinstance(ids, dict) else ids
+    for healths, source in HEALTH_SOURCE:
+        if cid in healths:
+            hp = healths[cid]
+            note = re.sub(r'health a guess( \(the light marauder has 62,700 in Jabbithole\))?', source, note or '')
     abilities = []
     for s in spells:
         nm, spell, first, every, target, lab = s[:6]
@@ -621,8 +639,8 @@ def S(name, spell, first, every, target, lab='derived (spell) / guess (cadence)'
     return (name, spell, first, every, target, lab)
 
 
-WAVE_HP = 70000      # guess: a level 50 Superior wave unit; Level 3 would tune it
-CRIT_HP = 12000      # guess: a critter
+WAVE_HP = 70000      # guess; every wave unit has its own (HEALTH_SOURCE)
+CRIT_HP = 12000      # guess; every critter has its own (HEALTH_SOURCE)
 CRATE_HP = 3000      # guess: one smash of a group
 FOOD_HP = 4000
 
@@ -736,6 +754,11 @@ def kits():
         e = kit(tid, nm, cid, spells, 90000 if tid != 'grimvoid-heavy' else 150000,
                 note='Creature2 %d "[UP] e2677 - Marauder"; spells "e2677 - Super Smash - ..." (derived); health a guess (the light marauder has 62,700 in Jabbithole)' % cid)
         e['script']['encounter']['auto_attack'] = autos
+        kick = 90000 if tid != 'grimvoid-heavy' else 150000
+        e['script']['module'] = 'UltimateProtogames.Marauder'
+        e['script']['encounter']['extra'] = {
+            'kick': {'damage': kick},
+            'basis': "it goes overboard and counts as a kick once it has taken %d damage, the health it had until 1.2.13 (designed: the players' Cosmic Kick, 71680, is not built)" % kick}
         k.append(e)
     k.append(kit('asteroid', 'Asteroid', 62081, [], 20000, auto=False, stationary=True, passive=True, leash=200.0,
                  note='Creature2 62081 "[UP] e2677 - Super Smash - Asteroid": the combo meter (2700) also counts the asteroids; health a guess', label='derived (creature) / guess (health)'))
@@ -801,10 +824,10 @@ ROOM_BASIS = {
     'elemental_hospital': 'Event room "Master the Elements" (WorldZone 4343, objective 2674 count 6, anchor WL41714 r12, derived). Five waves of the four elements (Creature2 62451-62473, derived), then the Elemental Master: six steps (guess for the waves\' sizes and order; the count 6 is the table\'s).',
     'prototentiary': 'Event room "Sneak through the Prototentiary" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess). Start: WorldLocation2 48490 (derived point), in the court before the first gate; that the group arrives there is a guess (the other rooms have such a point beside their arrival).',
     'lost_and_found': 'Event room "Clear the Lost and Found" (WorldZone 4351, objective 2673 count 80, anchor WL41745, derived). Four waves of crates (80 in all, derived count), the big crate (62549) releases Mondo\'s Monstrosity (guess: the table says only that he exists).',
-    'squirgnasium': 'Event room "Survive the Blitzsquirg!" (WorldZone 4337, objective 2670 count 6, anchor WL41755, derived). Six timed waves 35 s apart (guess), Bubbles with the fourth.',
+    'squirgnasium': 'Event room "Survive the Blitzsquirg!" (WorldZone 4337, objective 2670 count 6, anchor WL41755, derived). Six timed waves 45 s apart (guess), Bubbles with the fourth.',
     'destruct_o_derby': 'Event room "Destruct-O-Derby" (WorldZone 4336, objective 2676, a 180 s limit, anchor WL41754, derived). The three tanks (62542, 62543, 62546) must be destroyed within 180 s (derived); the Incinerator (62902) shoots at the group meanwhile.',
     'petting_zoo': 'Event room "Pest Control" (WorldZone 4348, objective 2672, a 180 s TimedWin, anchor WL41741, derived). Waves of critters 12 s apart for 180 s; Ruffles with the seventh (guess).',
-    'hms_phineas': 'Event room "Cosmic Kick Marauders" (WorldZone 4334, objective 2677, 300 s, the combo meter 2700 of 100, anchor WL41756, derived). Marauder waves 9 s apart; a kick is a kill, 100 kills in 300 s win (guess).',
+    'hms_phineas': 'Event room "Cosmic Kick Marauders" (WorldZone 4334, objective 2677, 300 s, the combo meter 2700 of 100, anchor WL41756, derived). Marauder waves 9 s apart; a kick is a kill (a marauder goes overboard at the damage of its extra.kick), 100 in 300 s win (guess).',
 }
 
 
@@ -926,7 +949,7 @@ def rooms():
         ])
     R['squirgnasium'] = dict(
         name='Survive the Blitzsquirg (Squirgnasium)', kind='event', objective=2670, extra_main=[], zone=4337, start=plus(A(41755), 5.0, 5.0),
-        bosses=[{'enc': 'bubbles', 'phase': 8}], mode='timed', first_ms=6000, every_ms=35000, radius=24.0, center=A(41755),
+        bosses=[{'enc': 'bubbles', 'phase': 8}], mode='timed', first_ms=6000, every_ms=45000, radius=24.0, center=A(41755),
         waves=[
             {'spawn': [(61992, 5), (62371, 1)], 'what': 'zombies and a bomber'},
             {'spawn': [(61992, 5), (62371, 2), (62011, 1)], 'what': 'with a belcher'},

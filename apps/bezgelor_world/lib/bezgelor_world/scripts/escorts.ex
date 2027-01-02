@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
     * an escort's unit waits at a point while its player is farther than `Escorts.wait_range/0` from it,
       and goes on when they come back; a route with `lines` has it call them then, scold one it has lost, and speak
       as it sets out, nears the end and arrives; a player who went on ahead along the way (nearest a point it
-      has not yet passed) is not waited for, and not lost;
+      has not yet passed; for a way that ends beside its start see `at_home/4`) is not waited for, and not lost;
     * a route with a **scene** (`Escorts.route/1`; 4749's Pack Kurg, as a recording shows it) has companions who walk
       behind the unit, and ambushes: at the point of one the attackers come at it from ahead, the unit stands and its
       companions run at them until the last is dead, then it goes on. An ambush waits for its player, one who went ahead too;
@@ -41,16 +41,24 @@ defmodule BezgelorWorld.Scripts.Escorts do
   """
   use BezgelorWorld.Script
 
+  alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Escorts
   alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.Context
   alias BezgelorWorld.Zone.CreatureCombat
+
+  # The client's combat log: a Damage effect (Spell4EffectType 8) that hit (CombatResult 2), physical (1).
+  @effect_damage 0x08
+  @combat_result_hit 2
+  @damage_physical 1
 
   @tick_ms 1_000
   # An escort checks back this often while it waits for its player.
   @wait_ms 1_000
   # A unit with a `call` line speaks to a player this near.
   @call_range 15.0
+  # Who is this near the end of a way that ends beside its start has gone ahead to it (`at_home/4`; designed).
+  @end_range 10.0
   # An ambush (designed, docs/design/designed-values.md, "Escorts and tours"): how far ahead of the unit its attackers
   # come up and how far apart, how often it is looked at, how fast the companions run at them, how near they fight.
   @ambush_ahead 12.0
@@ -236,10 +244,17 @@ defmodule BezgelorWorld.Scripts.Escorts do
   defp starts_for?(player, %{kind: :watch, points: points}),
     do: flat(player.position, List.last(points)) <= Escorts.watch_range()
 
-  defp starts_for?(player, %{points: [start | _] = points}),
+  defp starts_for?(player, %{points: [start | _] = points} = route),
     do:
       flat(player.position, start) <= Escorts.start_range() or
-        flat(player.position, List.last(points)) <= Escorts.start_range()
+        flat(player.position, List.last(points)) <= Escorts.start_range() or
+        at_marker?(player, route)
+
+  # Is the player at the objective's marker, where the walk ends elsewhere (the pad inside, the marker at the surface)?
+  defp at_marker?(player, %{marker: {_, _, _} = marker}),
+    do: flat(player.position, marker) <= Escorts.start_range()
+
+  defp at_marker?(_player, _route), do: false
 
   defp start(s, {guid, _} = key, route, ctx, at \\ nil) do
     n = s.n + 1
@@ -602,35 +617,40 @@ defmodule BezgelorWorld.Scripts.Escorts do
   # (`Zone.CreatureCombat.aggro_target/3`, `CreatureCombat.fight/3`), so a Pumera cannot swing at
   # Mr. Wiggles however it is fixated; the escort deals their hits on him instead, each second they
   # stand beside him (`{:set_health, ...}`, not damage: a hit with a creature for its source would put
-  # the passive walker in combat and send it home). Ignore a group and the walker falls, and his death
-  # fails the escort as any unit's does.
+  # the passive walker in combat and send it home). The escorting player's combat log names the
+  # attacker of each share, with the creature's own auto-attack (`mauled_log/5`): without it the
+  # walker's health fell with nothing shown as the cause, and the player took it for their own pets'
+  # doing (report 2713). Ignore a group and the walker falls, and his death fails the escort as any
+  # unit's does.
   defp mauled(s, ctx) do
     Enum.reduce(s.runs, {[], s}, fn {_key, run}, {actions, s} ->
-      case mauled_run(run, ctx) do
-        nil -> {actions, s}
-        action -> {actions ++ [action], s}
-      end
+      {actions ++ mauled_run(run, ctx), s}
     end)
   end
 
-  defp mauled_run(%{done: true}, _ctx), do: nil
+  defp mauled_run(%{done: true}, _ctx), do: []
 
   defp mauled_run(run, ctx) do
     with true <- MapSet.size(run.waves) > 0,
          %{position: at, health: health, max_health: max} when is_integer(health) and health > 0 <-
            unit_view(run, ctx) do
       standing = standing_attackers(run, at, ctx)
-      share = min(standing * maul(run), Escorts.attacker_maul_cap())
-      amount = round(max * share)
-
       # (in a scene the attackers never bring it below a tenth: its ambushes come one after the other and nothing heals
       # it between them, so a player who fights slowly would lose it at the last one, each time)
       floor = if run.route[:scene], do: min(health, div(max, 10)), else: 0
+      share = min(length(standing) * maul(run), Escorts.attacker_maul_cap())
+      amount = min(round(max * share), health - floor)
+      walker = walker_guid(run, ctx)
 
-      if amount > 0 and health > floor,
-        do: {:set_health, walker_guid(run, ctx), max(health - amount, floor)}
+      if amount > 0 do
+        # (the log first: at 0 the health action is the walker's death)
+        mauled_log(run.guid, walker, standing, amount, amount == health) ++
+          [{:set_health, walker, health - amount}]
+      else
+        []
+      end
     else
-      _ -> nil
+      _ -> []
     end
   end
 
@@ -642,16 +662,42 @@ defmodule BezgelorWorld.Scripts.Escorts do
     end
   end
 
-  # How many of the run's attackers stand within `Escorts.attacker_maul_range/0` of the walker.
-  defp standing_attackers(run, at, ctx) do
-    guids =
-      for node <- MapSet.to_list(run.waves),
-          guid <- Context.spawned(ctx, {:wave, run.tag, node}),
-          %{alive?: true, position: position} <- [Context.creature(ctx, guid)],
-          flat(position, at) <= Escorts.attacker_maul_range(),
-          do: guid
+  # One combat log line per attacker for its part of `amount`, to the escorting player.
+  defp mauled_log(player, walker, attackers, amount, killed?) do
+    count = length(attackers)
 
-    length(guids)
+    for {attacker, n} <- Enum.with_index(attackers),
+        part = div(amount, count) + if(n < rem(amount, count), do: 1, else: 0),
+        part > 0,
+        [spell4_id | _] <- [CreatureCombat.auto_attacks(attacker.creature_id)] do
+      {:packet, player,
+       %ServerCombatLog{
+         entry:
+           {:damage,
+            %{
+              mitigated_damage: part,
+              raw_damage: part,
+              damage_type: @damage_physical,
+              effect_type: @effect_damage,
+              killed: killed? and n == 0,
+              cast_data: %{
+                caster_id: attacker.guid,
+                target_id: walker,
+                spell4_id: spell4_id,
+                combat_result: @combat_result_hit
+              }
+            }}
+       }}
+    end
+  end
+
+  # The run's attackers that stand within `Escorts.attacker_maul_range/0` of the walker.
+  defp standing_attackers(run, at, ctx) do
+    for node <- MapSet.to_list(run.waves),
+        guid <- Context.spawned(ctx, {:wave, run.tag, node}),
+        %{alive?: true, position: position} = attacker <- [Context.creature(ctx, guid)],
+        flat(position, at) <= Escorts.attacker_maul_range(),
+        do: attacker
   end
 
   defp walker_guid(run, ctx) do
@@ -720,15 +766,55 @@ defmodule BezgelorWorld.Scripts.Escorts do
   # Has the follower gone on ahead along the way: is the route's point nearest them (sideways) one the unit
   # has not yet passed, and within `Escorts.fail_range/0` of them? The quest's marker is often where the walk
   # ends ("Follow Sera Melfield to the Hologram Base", 5014): a player who went there is not waited for and
-  # not lost; the unit goes on to them. One nearest a point it has passed has fallen behind.
-  defp ahead?(player, %{route: %{points: points}, leg: leg}) do
-    {nearest, index} =
-      points
-      |> Enum.with_index()
-      |> Enum.min_by(fn {point, _index} -> flat(player.position, point) end)
+  # not lost; the unit goes on to them. One nearest a point it has passed has fallen behind. For a way that comes back to
+  # where it began see `at_home/4`. A marker away from the walk's end (`at_marker?/2`) counts as its end.
+  defp ahead?(player, %{route: %{points: points} = route, leg: leg}) do
+    {passed, to_come} = Enum.split(points, leg)
+    {behind, _at} = nearest(player, passed)
+    {ahead, at} = nearest(player, to_come)
 
-    index >= leg and flat(player.position, nearest) <= Escorts.fail_range()
+    case at_home(player, passed, to_come, at) do
+      nil -> (ahead < behind and ahead <= Escorts.fail_range()) or at_marker?(player, route)
+      answer -> answer == :ahead
+    end
   end
+
+  # A way that comes back to where it began (5064, 9087) ends beside its start, so who is there is as near its end as its
+  # beginning. While the unit has the longer part of the way to them before it, one within `Escorts.start_range/0` of the
+  # start has stayed (or gone back): `:behind`. From the middle of the way on, one beside its end has gone on ahead to it:
+  # `:ahead`. nil: neither, or another way. `at`: the index in `to_come` of the point nearest them (a point less than
+  # `Escorts.fail_range/0` on is no end of the way: they are a little ahead).
+  defp at_home(player, [start | _] = passed, [next | _] = to_come, at) do
+    walked = way(passed ++ [next])
+    last = List.last(to_come)
+
+    cond do
+      flat(start, last) > Escorts.start_range() ->
+        nil
+
+      flat(player.position, start) <= Escorts.start_range() and
+          to_come |> Enum.take(at + 1) |> way() > max(Escorts.fail_range(), walked) ->
+        :behind
+
+      flat(player.position, last) <= @end_range and way(to_come) <= walked ->
+        :ahead
+
+      true ->
+        nil
+    end
+  end
+
+  defp at_home(_player, _passed, _to_come, _at), do: nil
+
+  # The point nearest the player (sideways): how far it is from them, and its index.
+  defp nearest(player, points) do
+    points
+    |> Enum.with_index(&{flat(player.position, &1), &2})
+    |> Enum.min(fn -> {:infinity, 0} end)
+  end
+
+  # The length of the way through `points` (sideways).
+  defp way(points), do: points |> Enum.zip_reduce(tl(points), 0.0, &(flat(&1, &2) + &3))
 
   # End the runs `match?` picks: their units go and the world's are shown again.
   defp stop_runs(s, _ctx, match?) do

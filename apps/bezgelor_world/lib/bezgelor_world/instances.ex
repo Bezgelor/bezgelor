@@ -36,6 +36,8 @@ defmodule BezgelorWorld.Instances do
   alias BezgelorWorld.{LevelScaling, LiveEvents}
   alias BezgelorWorld.LiveEvents.SafeSpots
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+
   alias BezgelorProtocol.Packets.World.{
     ServerGenericError,
     ServerHideInstanceGameModeDialog,
@@ -121,16 +123,16 @@ defmodule BezgelorWorld.Instances do
 
   @doc """
   The player logs out (connection process, `Connection.leave_world/1`): inside
-  an instance its place is remembered for a relog.
+  an instance its place is remembered for a relog, from `at` on.
   """
-  @spec logged_out(map()) :: :ok
-  def logged_out(session) do
+  @spec logged_out(map(), DateTime.t()) :: :ok
+  def logged_out(session, at \\ DateTime.utc_now()) do
     # A reload has removed the unit but kept its place in the same instance.
     zone = session[:zone_key] || get_in(session, [:pending_teleport, :held_zone])
 
     with {_world_id, instance_id} = key when instance_id != @open_world <- zone,
          cid when is_integer(cid) <- session[:character_id] do
-      safe_db(fn -> BezgelorDb.Instances.mark_logout(cid, key) end)
+      safe_db(fn -> BezgelorDb.Instances.mark_logout(cid, key, at) end)
       left(key, cid, :logout)
     end
 
@@ -581,7 +583,8 @@ defmodule BezgelorWorld.Instances do
   instance data), or `{:error, reason}`. A transport ship
   (`BezgelorWorld.TransportShips`) is `direction: :travel` with its open-world
   destination `to`; so is the portal of a housing Biome plug (`TransportShips.biome_portal/1`), with a row or
-  without one, which has `levels` too and may have `to_by_faction` instead of `to`.
+  without one, which has `levels` too and may have `to_by_faction` instead of `to`. The entrance of a dungeon
+  or adventure the server does not have is `direction: :unbuilt` with the instance's `name`.
   """
   @spec portal(non_neg_integer()) :: {:ok, map()} | {:error, atom()}
   def portal(creature_id) do
@@ -642,19 +645,31 @@ defmodule BezgelorWorld.Instances do
          |> Map.merge(Map.take(ship, [:faction]))}
 
       true ->
-        {:error, :unknown_destination}
+        unbuilt(creature_id, portal_id) || {:error, :unknown_destination}
     end
   end
 
-  # A portal row that names no world, with an exit unit of objective_teleports.json for anyone: the exit
-  # unit's landing, not "instance not found".
+  # The entrance of a dungeon or adventure the server does not have: its portal row opens the game mode dialog
+  # and names the instance, and no instance data leads there. Of the placed entrances that is "Riot in the Void"
+  # (Creature2 53446 in Illium, issue 1619).
+  defp unbuilt(creature_id, portal_id) do
+    with {:ok, %{instancePortalTypeEnum: @portal_dialog, localizedTextIdName: text_id}} <-
+           Store.get_instance_portal(portal_id),
+         {:ok, name} when is_binary(name) and name != "" <- BezgelorData.get_text(text_id) do
+      {:ok,
+       %{creature_id: creature_id, instance_portal_id: portal_id, direction: :unbuilt, name: name}}
+    else
+      _ -> nil
+    end
+  end
+
   defp portal_or_exit_unit(creature_id) do
     case portal(creature_id) do
       {:error, :unknown_destination} = refused ->
-        case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
-          %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
-          _ -> refused
-        end
+        exit_unit_or(creature_id, refused)
+
+      {:ok, %{direction: :unbuilt}} = unbuilt ->
+        exit_unit_or(creature_id, unbuilt)
 
       # A door the client offers no press for, walked into (Zone.PortalPads, "Doors without a press").
       {:error, :not_a_portal} = refused ->
@@ -681,6 +696,27 @@ defmodule BezgelorWorld.Instances do
     end
   catch
     :exit, _ -> false
+  end
+
+  # A portal row that names no world, with an exit unit of objective_teleports.json for anyone: the exit
+  # unit's landing, not "instance not found".
+  defp exit_unit_or(creature_id, otherwise) do
+    case BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, nil) do
+      %{quest: nil, to: to} -> {:ok, %{creature_id: creature_id, direction: :exit_unit, to: to}}
+      _ -> otherwise
+    end
+  end
+
+  # The client's own refusal, and a System line that says why, as a refused quest gets one.
+  defp use_portal(state, unit_id, %{direction: :unbuilt, name: name}) do
+    Logger.info(
+      "[Instance] #{state.session_data[:character_name]} portal #{unit_id}: #{name} is not built"
+    )
+
+    {[
+       error_packet(:instance_not_found),
+       encode(ServerChat.system("#{name} is not available on this server yet."))
+     ], state}
   end
 
   defp use_portal(state, _unit_id, %{direction: :exit_unit, to: to}) do

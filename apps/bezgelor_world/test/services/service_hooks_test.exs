@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.ServiceHooksTest do
   use ExUnit.Case, async: false
 
   alias BezgelorDb.Schema.InventoryItem
-  alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo}
+  alias BezgelorDb.{Accounts, CharacterServices, Characters, Realms, Repo, WriteBehind}
   alias BezgelorWorld.Durability.Wear
   alias BezgelorWorld.Zone.ServiceHooks
 
@@ -145,6 +145,7 @@ defmodule BezgelorWorld.Zone.ServiceHooksTest do
     assert_in_delta y, -809.87, 0.01
     assert_in_delta z, -2207.74, 0.01
 
+    :ok = WriteBehind.flush(ctx.character.id)
     ready = CharacterServices.get(ctx.character.id).recall_ready_at
     assert DateTime.diff(ready, DateTime.utc_now()) in 1195..1200
   end

@@ -110,12 +110,11 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
       assert Raid.objectives() == %{kill: 2683, immortal: 2684, hard_mode: 4636, freebots: 4633, panels: 2681, door: 2682}
     end
 
-    test "the Operants' tuning holds for both keys of the raid's one difficulty; health is the retail value times the raid factor, or what the simulator set" do
+    test "the Operants' tuning holds for both keys of the raid's one difficulty; health is the original game's" do
       boss = hd(doc()["encounters"])
       t = boss["script"]["encounter"]["tuning"]
       assert t["normal"] == t["veteran"]
-      assert is_integer(t["normal"]["health"]) and t["normal"]["damage_scale"] == 0.1
-      assert t["normal"]["health"] > 1_000_000
+      assert t["normal"]["health"] == 14_963_560 and t["normal"]["damage_scale"] == 1.0
     end
   end
 
@@ -243,16 +242,17 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
   defp position_of(zone, guid), do: Instance.get_entity(zone, guid) |> elem(1) |> Map.get(:position)
   defp casts(zone), do: for({_, {:cast, _, spell, _}} <- actions(zone), do: spell)
 
-  defp drain_packets do
+  # Every packet was one the client accepts: until none came for 0.1 s, or for 5 s where a fight never falls silent.
+  defp drain_packets(until \\ System.monotonic_time(:millisecond) + 5_000) do
     receive do
       {:sent, op, _data, verdict} ->
         assert verdict == :ok, "#{op} rejected by the client: #{inspect(verdict)}"
-        drain_packets()
+        drain_packets(until)
 
       {:connection_message, _} ->
-        drain_packets()
+        drain_packets(until)
     after
-      100 -> :ok
+      if(System.monotonic_time(:millisecond) < until, do: 100, else: 0) -> :ok
     end
   end
 
@@ -390,6 +390,8 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
       # 60 m away: outside Expulsion's 40 m, inside nothing
       Instance.player_moved(zone, far, {nx + 60.0, -800.5, nz}, {0.0, 0.0, 0.0})
       Process.sleep(100)
+      # (whole again: the tick above took 5 %, and out of combat a player gets health back between two readings)
+      :ok = Instance.update_entity(zone, far, &%{&1 | health: &1.max_health})
       before_far = health_of(zone, far)
       before_near = health_of(zone, player)
       for _ <- 1..3, do: fire(zone, Operants, ops.west, :on_timer, [:nano, nil])
@@ -534,6 +536,91 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
     end
   end
 
+  # GitHub #1039
+  test "a Transmission does not pull in a player in Void Slip's Void" do
+    {zone, player, ops} = pulled()
+    other = join(zone, {1268.0, -800.5, 700.0}, 7_702)
+    {_, _, before} = position_of(zone, other)
+    in_the_void? = slip_into_void(zone, other)
+
+    # (the plane and the place are read right after the pull: the Void lasts 3.5 s)
+    health_pct(zone, ops.north, player, 59)
+    assert eventually(fn -> fight(zone, ops.controller).maze != nil end, 3_000), "Transmission 1"
+    {_, _, after_pull} = position_of(zone, other)
+    assert in_the_void?.()
+    assert abs(after_pull - before) < 1.0
+    assert for({_, {:push, who, _}} <- actions(zone), do: who) == [player]
+    {nx, _, nz} = fight(zone, ops.controller).maze.centre
+
+    near? = fn ->
+      {x, _, z} = position_of(zone, player)
+      :math.sqrt((x - nx) * (x - nx) + (z - nz) * (z - nz)) < 3.5
+    end
+
+    assert eventually(near?, 1_000), "the raid is pulled in"
+    drain_packets()
+  end
+
+  # The fight as it is for the moment before the Operants, whom everyone has left, go back. (The player comes from out
+  # of their sight, so that no Operant is in combat and ends it.)
+  defp everyone_in_the_void do
+    zone = raid_zone()
+    north = unit(zone, @operant, @north)
+    ctrl = controller(zone)
+    hold(zone, Controller, ctrl)
+    player = join(zone, @start_at)
+    in_the_void? = slip_into_void(zone, player)
+    fire(zone, Controller, ctrl, :on_signal, ["engaged", %{}])
+    assert fight(zone, ctrl) != nil
+    {zone, player, north, ctrl, in_the_void?}
+  end
+
+  test "with every player in Void Slip's Void a Transmission begins and pulls nobody" do
+    {zone, player, north, ctrl, in_the_void?} = everyone_in_the_void()
+    before = position_of(zone, player)
+
+    fire(zone, Controller, ctrl, :on_signal, ["threshold", %{unit: north, level: 60}])
+    assert %{maze: %{n: 1, unit: ^north}, transmissions: 1} = fight(zone, ctrl)
+    after_pull = position_of(zone, player)
+    assert in_the_void?.()
+    assert after_pull == before
+    refute Enum.any?(actions(zone), &match?({_, {:push, _, _}}, &1))
+
+    # it runs on and ends
+    fire(zone, Controller, ctrl, :on_timer, [:maze, nil])
+    fire(zone, Controller, ctrl, :on_timer, [:maze_end, nil])
+    assert fight(zone, ctrl).maze == nil
+    assert script_errors(zone) == []
+    drain_packets()
+  end
+
+  test "with every player in Void Slip's Void the Radiation Bath is set at the feet of one of them, and the next is due" do
+    {zone, player, _north, ctrl, in_the_void?} = everyone_in_the_void()
+
+    fire(zone, Controller, ctrl, :on_timer, [:bath, nil])
+    assert in_the_void?.()
+    assert %{baths: 1} = fight(zone, ctrl)
+    at = position_of(zone, player)
+    assert_action(zone, {:timer, {:bath_open, 1}, _, %{pos: ^at}})
+    assert_action(zone, {:timer, :bath, _})
+    assert script_errors(zone) == []
+    drain_packets()
+  end
+
+  test "Radiation Bath: a player in Void Slip's Void is not its target while another is there, a tank or not" do
+    {zone, player, ops} = pulled()
+    other = join(zone, {1250.0, -800.5, 860.0}, 7_702)
+
+    for g <- [ops.north, ops.west, ops.east],
+        do: Instance.update_creature(zone, g, fn c -> put_in(c.ai.target_guid, player) end)
+
+    in_the_void? = slip_into_void(zone, other)
+    fire(zone, Controller, ops.controller, :on_timer, [:bath, nil])
+    assert_action(zone, {:yell, :self, "Scripted7701 is being irradiated!"})
+    assert in_the_void?.()
+    drain_packets()
+  end
+
   describe "the links, Nanostrain Infusion and the Decontamination Sequence" do
     test "a stack every 6 s grows the damage; 15 stacks corrupt a Purifier and System Reboot wipes the raid unless Digitize cleared the stacks" do
       {zone, player, ops} = pulled()
@@ -647,6 +734,47 @@ defmodule BezgelorWorld.Script.InitializationCoreY83Test do
       assert eventually(fn -> status_of(zone, 2684) == :succeeded end, 3_000), "Immortal: the Operants"
       assert eventually(fn -> creatures_of(zone, 70_392, {1268.0, -800.5, 940.0}, 5.0) != [] end, 3_000), "the exit in the boss room"
       assert_receive {:event, :instance_completed, %{world_id: @world, outcome: "success"}}, 5_000
+      drain_packets()
+    end
+
+    test "an Operant that died before a wipe stays dead, and the raid still ends with the last one that stands" do
+      {zone, player, ops} = pulled()
+
+      kill = fn unit ->
+        {:ok, :killed, _} =
+          damage(zone, unit, player, Instance.get_creature(zone, unit).entity.health + 1)
+      end
+
+      kill.(ops.north)
+      refute map_state(zone).complete
+
+      # the wipe: the two that stand go home, and their encounters tell the map and the controller
+      for unit <- [ops.west, ops.east], do: fire(zone, Operants, unit, :on_evade, [])
+
+      assert eventually(fn -> sstate(zone, Controller, ops.controller).fight == nil end, 3_000),
+             "the fight is reset"
+
+      refute map_state(zone).engaged
+      refute Instance.get_creature(zone, ops.north).entity.health > 0
+
+      kill.(ops.west)
+      refute map_state(zone).complete, "one still stands"
+      kill.(ops.east)
+
+      assert eventually(fn -> map_state(zone).complete end, 5_000), "the last one's death ends it"
+
+      assert eventually(fn -> public_events(zone)[595].status == :success end, 5_000),
+             "the event completes"
+
+      assert status_of(zone, 2683) == :succeeded
+
+      assert eventually(
+               fn -> creatures_of(zone, 70_392, {1268.0, -800.5, 940.0}, 5.0) != [] end,
+               3_000
+             ),
+             "the exit in the boss room"
+
+      assert script_errors(zone) == []
       drain_packets()
     end
 

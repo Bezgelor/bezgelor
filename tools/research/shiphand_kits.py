@@ -133,7 +133,7 @@ def boss(eid, name, objective, creature, slug, slug_vet=None, level=None, phases
                      record_basis=record_basis or 'Creature2 %s %s; archived page %s' % (creature if isinstance(creature, int) else creature[N], cname(creature if isinstance(creature, int) else creature[N]), slug))
 
 
-def trash(eid, name, creature, slug, level=None, first=3000, step=3500, floor=4000, notes=None, add=(), add_basis=''):
+def trash(eid, name, creature, slug, level=None, first=3000, step=3500, floor=4000, notes=None, add=(), add_basis='', phases=None):
     """A trash creature's kit from its archived page (a `trash` entry of the instance document: the same encounter runner, no phases of its own).
 
     Returns None when the page lists no spell of a rotation (swings only)."""
@@ -144,6 +144,7 @@ def trash(eid, name, creature, slug, level=None, first=3000, step=3500, floor=40
     basis = ('%s. Abilities: the archived page lists them (reference), the client tables give each spell\'s numbers (derived); the rotation is ours (guess, tools/research/shiphand_kits.py: first cast at %d s, one special every %.1f s)'
              % (cite, first // 1000, step / 1000)) + add_basis
     cid = creature
-    return encounter(eid, name, None, cid, abil, [ph(1, 100, 'derived', 'one phase: trash')], 'guess', basis, role='trash', notes=notes,
+    one = cid if isinstance(cid, int) else cid.get(N) or cid[V]
+    return encounter(eid, name, None, cid, abil, phases or [ph(1, 100, 'derived', 'one phase: trash')], 'guess', basis, role='trash', notes=notes,
                      leash=40.0, auto_attack=True,
-                     record_basis='Creature2 %s %s; archived page %s' % (cid if isinstance(cid, int) else cid[N], cname(cid if isinstance(cid, int) else cid[N]), slug))
+                     record_basis='Creature2 %s %s; archived page %s' % (one, cname(one), slug))

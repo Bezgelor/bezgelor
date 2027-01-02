@@ -92,7 +92,7 @@ Reference: "Hoarding Stemdragon has been renamed to Dreamspore ... the encounter
 | Pollen Cloud | 64815 -> 64814, 63816 | an 8 m impact under two players (a hazard unit casts it), then a 5 m cloud for 30 s whose Allergic Reaction is 10% more damage taken | derived; the zone is designed delivery |
 | Spore Pods | 63554 -> 63401 | six pods (57012) fall in the offsets of the spell's six circles | derived |
 | Release Spores | 63400 -> 63398 / 63399 | a pod that is killed (or has lived 20 s) releases spores where it stood: poisonous (a 10 m circle, a 4 s build-up, then 4.5 x support power every 0.5 s for 11 s) or medicinal (+20% damage dealt, -20% damage taken) | derived values; the pod's behaviour is a guess |
-| Psychotropic Spores | 63652 -> 63653 -> 63326 | a 3 m circle on a player (3 s) and 30 s of magic damage; 5 s on the Impossibly Large Vegetable (57055) comes for him, dashes at 6 s and swings Carrot Crush (9.1 s) at 12 s, which hurts him and whoever is within 6 m (5.0 x assault power) | derived spells; the hallucination's script is a guess |
+| Psychotropic Spores | 63652 -> 63653 -> 63326 | a 3 m circle on a player (3 s) and 30 s of magic damage; 5 s on the Impossibly Large Vegetable (57055) comes for him, dashes at 6 s and swings Carrot Crush (9.1 s) at 12 s, which hurts him and whoever is within 6 m (5.0 x assault power), as long as the vegetable lives; only who is in the fight, within 200 m of her, or a bystander within 40 m | derived spells; the hallucination's script is a guess |
 | Cadences | | Pollinate 24 s, Spore Pods 45 s, Pollen Cloud 40 s, Psychotropic Spores 60 s, Net of Thorns 55 s | guess |
 | Damage scale 0.4, leash 100 | | Kraggar's, not simulated (#278) | guess |
 

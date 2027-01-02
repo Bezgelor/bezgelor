@@ -9,6 +9,8 @@ defmodule BezgelorWorld.CombatTrainingRoomTest.Spawner do
   def on_signal(:heal_to_full, creature_id, _ctx),
     do: [{:set_health, {:creature_id, creature_id}, {:pct, 100}}]
 
+  def on_signal(:heal_unit, guid, _ctx), do: [{:set_health, guid, {:pct, 100}}]
+
   def on_signal(:set_health, {creature_id, pct}, _ctx),
     do: [{:set_health, {:creature_id, creature_id}, {:pct, pct}}]
 
@@ -264,6 +266,8 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
   end
 
   describe "in a zone" do
+    @dominion_side {195.0, -118.0, 446.0}
+
     setup do
       MemoryStore.reset(7701)
       on_exit(fn -> MemoryStore.reset(7701) end)
@@ -312,26 +316,72 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
       assert %{quest_id: 10_073, index: 0, completed: 1} = objective_update()
     end
 
-    test "M.A.C. of the Dominion Healing room is healed to full four times: the objective is done",
+    # GitHub #1331 (reports 1182, 1799): one M.A.C. was hurt again after each heal and could be healed four times.
+    test "the four M.A.C.s of the Dominion Healing room are healed to full, each once: the objective is done",
          %{zone: zone} do
       MemoryStore.save_quest(7701, quest(10_073, [1, 0]))
-      enter(zone, connection(), position: {195.0, -118.0, 446.0}, character: %{level: 6})
-      :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {70_966, {205.0, -118.0, 446.0}}])
+      enter(zone, connection(), position: @dominion_side, character: %{level: 6})
+      macs = four_macs(zone)
 
-      for n <- 1..4 do
-        assert eventually(
-                 fn ->
-                   case creatures_of(zone, 70_966, {205.0, -118.0, 446.0}, 20.0) do
-                     [mac] -> mac.entity.health < mac.entity.max_health * 0.3
-                     _ -> false
-                   end
-                 end,
-                 3_000
-               )
-
-        :ok = trigger(zone, "Spawner", :on_signal, [:heal_to_full, 70_966])
+      for {mac, n} <- Enum.with_index(macs, 1) do
+        assert hurt?(zone, mac)
+        heal(zone, mac)
         assert %{quest_id: 10_073, index: 1, completed: ^n} = objective_update()
+
+        # He stays healed through the next checks, and healing him again counts for nothing.
+        heal(zone, mac)
+        refute_receive {:sent, :server_quest_objective_update, _, _}, 1_500
+        refute hurt?(zone, mac)
       end
+
+      assert eventually(
+               fn -> match?(%{state: 2}, MemoryStore.dump(7701).quests[10_073]) end,
+               2_000
+             )
+
+      assert Enum.all?(macs, &(not hurt?(zone, &1)))
+      assert script_errors(zone) == []
+    end
+
+    test "a heal counts for everybody in the room, and a M.A.C. healed before is hurt again for one who comes later",
+         %{zone: zone} do
+      for id <- [7702, 7703], do: MemoryStore.reset(id)
+      on_exit(fn -> for id <- [7702, 7703], do: MemoryStore.reset(id) end)
+      for id <- 7701..7703, do: MemoryStore.save_quest(id, quest(10_073, [1, 0]))
+
+      for id <- [7701, 7702],
+          do: enter(zone, connection(), id: id, position: @dominion_side, character: %{level: 6})
+
+      [first, second | rest] = four_macs(zone)
+
+      for mac <- [first, second], do: heal(zone, mac)
+      assert eventually(fn -> healed(7701) == 2 and healed(7702) == 2 end, 4_000)
+      refute hurt?(zone, first)
+
+      # The third needs four like everybody: the two that are healed are hurt again for them.
+      enter(zone, connection(), id: 7703, position: @dominion_side, character: %{level: 6})
+      assert eventually(fn -> hurt?(zone, first) and hurt?(zone, second) end, 4_000)
+
+      heal(zone, first)
+      assert eventually(fn -> healed(7703) == 1 end, 4_000)
+      # He has counted for the other two.
+      assert healed(7701) == 2 and healed(7702) == 2
+
+      for mac <- [second | rest], do: heal(zone, mac)
+      assert eventually(fn -> Enum.all?(7701..7703, &(healed(&1) == 4)) end, 4_000)
+      assert script_errors(zone) == []
+    end
+
+    test "the quest taken again in the same room can be done again", %{zone: zone} do
+      MemoryStore.save_quest(7701, quest(10_073, [1, 0]))
+      player = enter(zone, connection(), position: @dominion_side, character: %{level: 6})
+      macs = four_macs(zone)
+      for mac <- macs, do: heal(zone, mac)
+      assert eventually(fn -> healed(7701) == 4 end, 4_000)
+
+      {:ok, _} = Instance.quest_command(zone, player, {:reset, 10_073})
+      {:ok, _} = Instance.quest_command(zone, player, {:add, 10_073})
+      assert eventually(fn -> Enum.all?(macs, &hurt?(zone, &1)) end, 4_000)
     end
 
     test "a Dominion Holo-Assailant hit credits the taunt objective of the Dominion quests", %{
@@ -377,7 +427,7 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
       assert %{quest_id: 10_070, index: 1, completed: 2} = objective_update()
     end
 
-    test "M.A.C. is hurt, and healed to full he credits the healing objective and is hurt again",
+    test "M.A.C. is hurt, and healed to full he credits the healing objective and stays healed",
          %{zone: zone} do
       MemoryStore.save_quest(7701, quest(10_043, [1, 0]))
       enter(zone, connection(), position: {195.0, -118.0, -243.0}, character: %{level: 6})
@@ -396,14 +446,32 @@ defmodule BezgelorWorld.CombatTrainingRoomTest do
       :ok = trigger(zone, "Spawner", :on_signal, [:heal_to_full, 70_967])
       assert %{quest_id: 10_043, index: 1, completed: 1} = objective_update()
 
-      assert eventually(
-               fn ->
-                 [mac] = creatures_of(zone, 70_967, {205.0, -118.0, -243.0}, 20.0)
-                 mac.entity.health < mac.entity.max_health * 0.3
-               end,
-               3_000
-             )
+      refute_receive {:sent, :server_quest_objective_update, _, _}, 2_500
+      assert [mac] = creatures_of(zone, 70_967, {205.0, -118.0, -243.0}, 20.0)
+      assert mac.entity.health == mac.entity.max_health
     end
+
+    # The room's four, as the instance places them (combat-training-room.json, mac-dominion-1 to 4).
+    defp four_macs(zone) do
+      for {x, z} <- [{214.9, 445.8}, {214.9, 439.8}, {214.9, 451.8}, {220.9, 445.8}],
+          do: :ok = trigger(zone, "Spawner", :on_signal, [:spawn, {70_966, {x, -118.0, z}}])
+
+      macs =
+        for mac <- creatures_of(zone, 70_966, {214.9, -118.0, 445.8}, 20.0), do: mac.entity.guid
+
+      assert length(macs) == 4
+      assert eventually(fn -> Enum.all?(macs, &hurt?(zone, &1)) end, 3_000)
+      macs
+    end
+
+    defp heal(zone, mac), do: :ok = trigger(zone, "Spawner", :on_signal, [:heal_unit, mac])
+
+    defp hurt?(zone, mac) do
+      %{entity: %{health: health, max_health: max}} = Instance.get_creature(zone, mac)
+      health < max * 0.3
+    end
+
+    defp healed(id), do: Enum.at(MemoryStore.dump(id).quests[10_073].objectives, 1)
   end
 
   describe "a Medic in the Healing room" do

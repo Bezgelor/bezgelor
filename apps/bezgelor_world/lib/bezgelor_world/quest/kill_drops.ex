@@ -25,10 +25,15 @@ defmodule BezgelorWorld.Quest.KillDrops do
   `collected_pieces/2`): the piles of "Moodoo Voodoo" (6667), which hold one to three bones, and the crates of "Guarding
   the Front" (7463, 7467), which hold two to four munitions.
 
+  The Osun Ore Deposits of "Exanite Examination" (6733) leave nothing when they break: a piece of their ore falls for each
+  852 health they lose, the last ones with the blow that breaks them (`mined?/1`, `mined_bags/3`), as recordings of the
+  retail quest show (https://www.youtube.com/watch?v=XXW_VmBTDus&t=610).
+
   `BezgelorWorld.Zone.PlayerQuests.kill_drops/3` says what a player's quests want from a kill,
   `BezgelorWorld.Zone.Loot.virtual_killed/4` lays it down.
   """
 
+  alias BezgelorData.NodeHealthSteps
   alias BezgelorWorld.Quest.{Info, KillCredit, ObjectiveRules}
 
   require Logger
@@ -70,7 +75,12 @@ defmodule BezgelorWorld.Quest.KillDrops do
   `random` gives a number from 0.0 up to, not including, 1.0 (`:rand.uniform/0`).
   """
   @spec bags(map(), non_neg_integer(), (-> float())) :: [pos_integer()]
-  def bags(%{id: id, count: count}, creature_id, random \\ &:rand.uniform/0) do
+  def bags(objective, creature_id, random \\ &:rand.uniform/0) do
+    # (what it had fell off it while it was hit)
+    if mined?(creature_id), do: [], else: drawn_bags(objective, creature_id, random)
+  end
+
+  defp drawn_bags(%{id: id, count: count}, creature_id, random) do
     row = Map.get(rows(), id, %{amount: nil, creatures: %{}})
 
     pieces =
@@ -83,6 +93,17 @@ defmodule BezgelorWorld.Quest.KillDrops do
       0 -> []
       n -> [n]
     end
+  end
+
+  @doc "Does what `creature_id` holds for a step fall off it while it is hit, a piece for each step of its health?"
+  @spec mined?(non_neg_integer()) :: boolean()
+  def mined?(creature_id), do: NodeHealthSteps.step(creature_id) != nil
+
+  @doc "The bags that fall off `unit` (`mined?/1`) as its health goes from `from` to `to`: one piece in each."
+  @spec mined_bags(map(), number(), number()) :: [pos_integer()]
+  def mined_bags(%{creature_id: creature_id, max_health: max}, from, to) do
+    lost = &NodeHealthSteps.lost(NodeHealthSteps.step(creature_id), max, &1)
+    List.duplicate(1, max(lost.(to) - lost.(from), 0))
   end
 
   @doc "Does the use of `creature_id` leave this step's item to pick up (a row's `used`), instead of counting itself?"

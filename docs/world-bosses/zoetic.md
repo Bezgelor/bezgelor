@@ -130,8 +130,8 @@ Storms, Flash Flood and the Conductive Water of Conduction survive in it.
 |---|---|---|---|
 | Overgrowth | 69613 | the auto: an 8 x 20 m strip, a 2 s cast, magic damage; the pipeline's | derived |
 | Flash Flood | 48128 -> 12 wave proxies, 82496, 82497, 82555, 82567 | a 3 s cast: a 12 m circle at the centre and a 50 to 65 m ring move players, twelve wave cones (75 degrees, 12 m, 30 degrees apart) run for 10 s with a knockback and technology damage every 1.5 s, then Shock Wave (damage, disorient 15 s); the pipeline's | derived |
-| Raging Storms | 69713 | a 3 s cast, a 30 s channel over 100 m (physical damage every second); the pipeline's. Tornados (59000) are set down near a player every 5 s: a 4 m circle, 1.0 x support power a second for 10 s | derived; every 5 s is a guess |
-| Thunderclap | 82518 | a 3.5 s cast; when the bar runs out the whole group takes 2.0 x support power (magic) | derived cast; the coefficient is a guess |
+| Raging Storms | 69713 | a 3 s cast, a 30 s channel over 100 m (physical damage every second); the pipeline's. Nobody walks out of 100 m: during the 3 s cast his interrupt armor falls from infinite to 5, and a group that breaks it stops the storm and opens his Moment of Opportunity (82753, 10 s); otherwise it runs in full. Tornados (59000) are set down near a player every 5 s: a 4 m circle, 1.0 x support power a second for 10 s | derived; every 5 s is a guess, the interrupt armor is designed (Kraggar's) |
+| Thunderclap | 82518 | a 3.5 s cast; when the bar runs out the whole group (who is in the fight within 150 m; a bystander within 40 m) takes 2.0 x support power (magic) | derived cast; the coefficient is a guess |
 | Nature's Fury: Conduction | 82429 -> 82551, 82700 | a 4 m circle under a player after a 4 s cast, then a Conductive Basin for 10 s: it stuns (4 s) and burns every second | derived |
 | Nature's Fury: Rampant Growth | 82430 -> 82684, 82583, 82698, 82697 | three 5.5 x 15 m strips 120 degrees apart after a 4 s cast, then Hungering Roots for 10 s: magic damage every 2 s | derived |
 | Mossy Guardians | 59029; Natural Might 69490 | two at 40 s and two more every 120 s, at most four; each casts Natural Might on him (a 6.5 s cast, a channel of up to 120 s) | creature and spell derived; the numbers are guesses |
@@ -139,8 +139,7 @@ Storms, Flash Flood and the Conductive Water of Conduction survive in it.
 | Damage scale 0.4, leash 100 | | Kraggar's, not simulated (#278) | guess |
 
 Leftovers: #300. Not built: Storm Shield (82555), the Tornado that finds a Mossy Guardian (82741, 82742, 82749), the Infested Root,
-Infused Rootbrute, Swarm and Defiled Ground units (no spell of the kit uses them), his interrupt armor and Moment of Opportunity (82753:
-no armor value in the data), the Primal Sacrifices that give Progenitor Access Particles (#181), a warning before instant casts (#273).
+Infused Rootbrute, Swarm and Defiled Ground units (no spell of the kit uses them), the Primal Sacrifices that give Progenitor Access Particles (#181), a warning before instant casts (#273).
 
 ## Open questions
 

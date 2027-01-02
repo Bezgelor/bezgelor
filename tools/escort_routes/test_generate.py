@@ -159,12 +159,17 @@ class RealData(unittest.TestCase):
         self.assertEqual([a['node'] for a in self.records[6604]['scene']['ambushes']], [7, 10, 15])
 
     @unittest.skipUnless(os.path.isdir(TERRAIN), 'needs the terrain heights')
-    def test_myyns_designed_line_runs_out_of_the_cave(self):
+    def test_myyn_walks_to_the_pad_out_of_the_cave_and_stops_before_it(self):
         r = self.records[15832]
         self.assertEqual(r['provenance'], 'guess')
-        # From where the player finds him (WorldLocation2 37990) to his objective's marker (38007).
+        # From where the player finds him (WorldLocation2 37990) to the pad inside (38139), outside its 4 m trigger.
         self.assertLess(gen.vr.h(r['start'], (2568.0, -1039.0, -1351.0)), 2.0)
-        self.assertLess(gen.vr.h(r['destination'], (2504.0, -906.0, -1560.0)), 2.0)
+        pad = (2441.527, -1037.144, -1432.612)
+        self.assertAlmostEqual(gen.vr.h(r['destination'], pad), 8.0, delta=0.1)
+        self.assertTrue(all(abs(p[1] - pad[1]) < 3.0 and gen.vr.h(p, pad) > 5.0 for p in r['points']))
+        self.assertTrue(all(gen.vr.h(a, b) <= gen.STEP + 0.1 for a, b in zip(r['points'], r['points'][1:])))
+        # The step's own marker (WorldLocation2 38007), at the surface: a player who waits there is waiting for him.
+        self.assertGreater(r['marker'][1] - pad[1], 100.0)
 
 
 if __name__ == '__main__':

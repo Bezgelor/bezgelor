@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Combat.FieldAuraFinishTest do
   @moduledoc """
   A ChanneledField whose pulses put on an aura gets its ServerSpellFinish once the aura is gone, in a real zone instance:
-  the Finish drops the buffs its ServerSpellGos listed (0x1407177b0), so with the Finish at the last pulse the root of
-  Restraint lost its icon 2 s early. A field is never its caster's current cast on the client (0x1407a1820), so nothing
+  the Finish drops the buffs its ServerSpellGos listed (0x1407177b0), so with the Finish at the last pulse Tether Mine's
+  crowd control lost its icon early. (Restraint's root ends with its field: `FieldRootUnbrokenTest`.) A field is never its caster's current cast on the client (0x1407a1820), so nothing
   of the channel stays with it. A Channeled cast is (Blade Dance), and still ends at its last pulse.
   """
   use BezgelorDb.DataCase
@@ -103,14 +103,14 @@ defmodule BezgelorWorld.Combat.FieldAuraFinishTest do
           Instance.update_creature(
             ctx.zone,
             ctx.foe,
-            &Map.merge(&1, %{auto_attack: true, attack_override: @restraint})
+            &Map.merge(&1, %{auto_attack: true, attack_override: @tether_field})
           )
 
         Instance.creature_enter_combat(ctx.zone, ctx.foe, ctx.player)
       end)
 
-    assert held != [], "the player was not rooted, so nothing was waited for"
-    assert gone?, "it stayed for the root its field left on the player"
+    assert held != [], "the player was not held, so nothing was waited for"
+    assert gone?, "it stayed for the crowd control its field left on the player"
     assert_receive {:sent, @id, :server_spell_finish, <<^id::little-32>>}, 1_000
   end
 

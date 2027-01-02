@@ -217,6 +217,10 @@ defmodule BezgelorData.Instances do
         patrol_mode: if(s["patrol_mode"] == "back_and_forth", do: :back_and_forth, else: :cyclic),
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
         keep_height: s["keep_height"] == true,
+        # (a Platform unit, entity type 11, that a script moves with the players who stand on it)
+        carries: s["carries"] == true,
+        # (`false`: its end gives no experience, a rock blown out of a garden)
+        experience: s["experience"] != false,
         # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map
         # prop drawn at a scale of its own, Kel Voreth's forges in their frames)
         scale: s["scale"],

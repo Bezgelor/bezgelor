@@ -92,7 +92,8 @@ defmodule BezgelorProtocol.Teleport do
     ServerGenericError,
     ServerLoadingScreen,
     ServerMovementControl,
-    ServerMovementControlRemove
+    ServerMovementControlRemove,
+    ServerPublicEventLeave
   }
 
   require Logger
@@ -364,7 +365,7 @@ defmodule BezgelorProtocol.Teleport do
 
     teleport_events(character, session, spawn, location[:source])
 
-    {:ok, [control_remove() | add_packets], state}
+    {:ok, [control_remove() | event_leaves(spell_state)] ++ add_packets, state}
   end
 
   # A destination's zone given as information (`world_zone`: an objective teleport, an Eldan teleporter) is
@@ -455,18 +456,16 @@ defmodule BezgelorProtocol.Teleport do
     # A location names its zone for a recall to a bind point, `/c tp`, `/c teleport location` and
     # `/stuck`: a player given "Helping Hamhorn" (7118) by its call in Belabog Containment Camp
     # (1756) and taken to District Falls (1805) stayed in 1756 for the zone instance. Elsewhere
-    # (no zone map) the location's zone is the session's, as before.
+    # (no zone map) the player enters the location's zone here (`WorldZone.named/2`), and first: the periodic save
+    # that comes due as the position is applied stores the zone of this place then, not of the last one.
     # The calls of the zone the move takes the player into (rung while the position is applied,
     # below) wait until the client reports that zone: it drops a call for a zone it has not reached
     # (`BezgelorProtocol.HeldCalls`).
     state =
       state
       |> Map.update!(:session_data, &HeldCalls.start/1)
-      |> then(fn state ->
-        if WorldZone.server?(state.session_data),
-          do: state,
-          else: put_in(state, [Access.key(:session_data), :zone_id], zone_id)
-      end)
+      |> WorldZone.teleported(position)
+      |> WorldZone.named(zone_id)
       |> MovementHandler.apply_movement(position, rotation)
       |> put_in([Access.key(:session_data), :relocating], hold_until)
       |> put_in(
@@ -853,6 +852,16 @@ defmodule BezgelorProtocol.Teleport do
       buffs_unread: Map.get(pending, :buffs_unread, false),
       charges: Map.get(pending, :charges, %{})
     }
+  end
+
+  # The player leaves the public events of the world it is in before the client is told to change world.
+  # ServerChangeWorld (0x1403b6de0) resets every event of the client without telling its interface
+  # (0x1405f4df0), and a ServerPublicEventLeave for an event that is not running is refused before it fires
+  # `PublicEventLeave` (0x1405f2e90), whatever its reason: the event then stayed on the tracker until
+  # /reloadui (issue 1329). The zone's own leave message comes after the world change, so it can't do this.
+  defp event_leaves(spell_state) do
+    for id <- Map.get(spell_state, :public_events, []),
+        do: {:server_public_event_leave, encode(%ServerPublicEventLeave{event_id: id})}
   end
 
   # The player leaves its zone instance (the other players are told it's gone)

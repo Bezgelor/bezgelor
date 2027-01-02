@@ -22,6 +22,9 @@ defmodule BezgelorWorld.E2E.FarsideArrivalSessionTest do
   @touchdown_site_bravo 1491
   @sovereigns_landing 1490
   @place {4424.0, -707.5, -5577.0}
+  # In a Bio-Dome: a WorldLocation2 of zone 2037 (30445), under a roof with air.
+  @bio_dome 2037
+  @dome_place {1114.1, -965.8, -1543.7}
   @helmet 34_329
   @gravity 32_477
 
@@ -75,6 +78,66 @@ defmodule BezgelorWorld.E2E.FarsideArrivalSessionTest do
       assert auras(p) == [@gravity, @helmet]
       TestClient.close(client)
     end
+  end
+
+  # Issue 3754: `/stuck` and a recall name the zone of the place, and the client's report of it is no change then.
+  test "a teleport within Farside to a named place enters its zone, both ways", ctx do
+    p = GroupRun.player("Farinside", 1, 1, 29, 167, at: {@farside, @bio_dome, @dome_place})
+    client = arrive(ctx.port, p, @bio_dome)
+    assert eventually(fn -> zone_id(p) == @bio_dome end)
+    assert auras(p) == []
+
+    client = teleport(client, p, @touchdown_site_bravo, @place)
+    assert eventually(fn -> auras(p) == [@gravity, @helmet] end), "auras: #{inspect(auras(p))}"
+
+    client = teleport(client, p, @bio_dome, @dome_place)
+    assert eventually(fn -> auras(p) == [] end), "auras: #{inspect(auras(p))}"
+    TestClient.close(client)
+  end
+
+  # The save that is due as the player is moved must not put the zone they left beside the new place.
+  test "the periodic save due at the teleport stores the zone of the new place", ctx do
+    p = GroupRun.player("Farsaved", 1, 1, 29, 167, at: {@farside, @bio_dome, @dome_place})
+    client = arrive(ctx.port, p, @bio_dome)
+    assert eventually(fn -> zone_id(p) == @bio_dome end)
+
+    :ok =
+      Services.run(p.character.id, fn state ->
+        due =
+          System.monotonic_time(:millisecond) - 2 * BezgelorProtocol.PositionSave.interval_ms()
+
+        {:ok, [], put_in(state.session_data[:last_position_save], due)}
+      end)
+
+    # (level with the place left, so the arrival is not taken for a fall)
+    {x, y, z} = @dome_place
+    client = teleport(client, p, @touchdown_site_bravo, {x + 20.0, y, z})
+    :ok = BezgelorDb.WriteBehind.flush(p.character.id)
+    saved = BezgelorDb.Characters.get_character(p.character.id)
+    assert {saved.location_x, saved.world_zone_id} == {x + 20.0, @touchdown_site_bravo}
+    TestClient.close(client)
+  end
+
+  # A teleport within the world, and what the client answers: the control taken, and the zone it is in.
+  defp teleport(client, p, zone, place) do
+    location = %{world_id: @farside, zone_id: zone, position: place}
+
+    :ok =
+      Services.run(p.character.id, fn state ->
+        {:ok, packets, state} = BezgelorProtocol.Teleport.teleport_to(state, location)
+        {:ok, packets, state}
+      end)
+
+    report =
+      PacketWriter.new()
+      |> PacketWriter.write_bits(zone, 15)
+      |> PacketWriter.write_bits(zone, 15)
+      |> PacketWriter.to_binary()
+
+    {client, _} = TestClient.collect(client, 300)
+    client = TestClient.send_packet(client, :client_zone_change, report)
+    {client, _} = TestClient.collect(client, 300)
+    client
   end
 
   # Log in and load, as the client does: its own zone goes out with ClientEnteredWorld.

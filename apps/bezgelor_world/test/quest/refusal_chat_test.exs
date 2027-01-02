@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Quest.RefusalChatTest do
 
   import ExUnit.CaptureLog
 
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Quest.{MemoryStore, QuestLog, Relations}
   alias BezgelorWorld.Zone.PlayerQuests
@@ -96,7 +96,38 @@ defmodule BezgelorWorld.Quest.RefusalChatTest do
       {info, _} = accept(info(id), 3886)
       {_info, out} = accept(info, 3886)
 
-      assert out == [chat("You already have this quest.")]
+      assert chat_lines(out) == [chat("You already have this quest.")]
+    end
+
+    # GitHub #3152: a client that had lost "Primal Extraction" (6995) kept it as a missed call. The server held it,
+    # refused each accept, and told the client nothing about the quest.
+    test "a quest already in progress: the client is told where it stands, the state before the progress",
+         %{id: id} do
+      seed(id, 3886, 1, [0, 2])
+      {_info, out} = accept(info(id), 3886)
+
+      assert [
+               {:player, :server_quest_state_change, state},
+               {:player, :server_quest_objective_update, step},
+               line
+             ] =
+               out
+
+      # quest id (15 bits) and state (uint32); quest id, objective index and progress (uint32 each)
+      assert {:ok, 3886, r} = PacketReader.read_bits(PacketReader.new(state), 15)
+      assert {:ok, 1, _} = PacketReader.read_uint32(r)
+      assert {:ok, 3886, r} = PacketReader.read_bits(PacketReader.new(step), 15)
+      assert {:ok, 1, _} = PacketReader.read_uint32(r)
+      assert line == chat("You already have this quest.")
+    end
+
+    test "again within seconds: no second chat line, but the client is told where the quest stands",
+         %{id: id} do
+      seed(id, 3886, 1, [0, 0])
+      {info, _} = accept(info(id), 3886)
+      {_info, out} = accept(info, 3886)
+
+      assert [{:player, :server_quest_state_change, _}] = out
     end
 
     test "a quest already finished", %{id: id} do

@@ -94,9 +94,16 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   @impl true
   def on_load(ctx) do
     miniboss = pick_miniboss(ctx)
-    {other, other_treasure} = if miniboss == :breeze_binder, do: {@drift_catcher, [@drift_catcher_treasure]}, else: {@breeze_binder, []}
 
-    Logger.info("[Dungeon] Stormtalon's Lair #{inspect(Context.zone(ctx))} (#{difficulty(ctx)}): miniboss #{miniboss}", zone_id: @world)
+    {other, other_treasure} =
+      if miniboss == :breeze_binder,
+        do: {@drift_catcher, [@drift_catcher_treasure]},
+        else: {@breeze_binder, []}
+
+    Logger.info(
+      "[Dungeon] Stormtalon's Lair #{inspect(Context.zone(ctx))} (#{difficulty(ctx)}): miniboss #{miniboss}",
+      zone_id: @world
+    )
 
     actions =
       [{:public_event, :start, @event}] ++
@@ -134,7 +141,12 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   defp doors do
     for d <- BezgelorData.Instances.for_world(@world)["doors"] || [], [x, y, z] = d["position"] do
       {:spawn, d["creature_id"], {x / 1, y / 1, z / 1},
-       %{door: true, tag: {:door, d["creature_id"]}, yaw: (d["yaw"] || 0) * :math.pi() / 180, active_prop_id: d["active_prop_id"]}}
+       %{
+         door: true,
+         tag: {:door, d["creature_id"]},
+         yaw: (d["yaw"] || 0) * :math.pi() / 180,
+         active_prop_id: d["active_prop_id"]
+       }}
     end
     |> Enum.flat_map(fn {:spawn, id, _, _} = spawn ->
       if id in @open_on_load, do: [spawn, {:door, {:spawned, {:door, id}}, :open}], else: [spawn]
@@ -169,20 +181,27 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
 
   # Gusts of Aethros: Swift Sweeper (2487 is the wave's own 15 s objective; 2381 the challenge).
   def on_signal(:gusts_spawned, _data, ctx) do
-    {[{:public_event, :activate, @event, @obj_swift_sweeper_wave}, {:timer, :swift_sweeper, @swift_sweeper_ms}],
-     %{state(ctx) | gusts_at: now(ctx)}}
+    {[
+       {:public_event, :activate, @event, @obj_swift_sweeper_wave},
+       {:timer, :swift_sweeper, @swift_sweeper_ms}
+     ], %{state(ctx) | gusts_at: now(ctx)}}
   end
 
   def on_signal(:gusts_cleared, _data, ctx) do
     s = state(ctx)
 
     if s.gusts_at && now(ctx) - s.gusts_at <= @swift_sweeper_ms,
-      do: {[{:cancel_timer, :swift_sweeper}, {:public_event, :advance, @event, @obj_swift_sweeper_wave, 1}], %{s | gusts_at: nil}},
+      do:
+        {[
+           {:cancel_timer, :swift_sweeper},
+           {:public_event, :advance, @event, @obj_swift_sweeper_wave, 1}
+         ], %{s | gusts_at: nil}},
       else: {[], %{s | gusts_at: nil}}
   end
 
   # Blade-Wind's phase-2 Lightning Strike hit no Channeler.
-  def on_signal(:strike_missed, _data, ctx), do: fail(ctx, @obj_stormchaser, "Stormchaser: a Lightning Strike missed the Channelers")
+  def on_signal(:strike_missed, _data, ctx),
+    do: fail(ctx, @obj_stormchaser, "Stormchaser: a Lightning Strike missed the Channelers")
 
   def on_signal(_name, _data, _ctx), do: :ok
 
@@ -199,8 +218,18 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   @impl true
   def on_unit_death(%{type: :player} = player, _killer, ctx) do
     s = state(ctx)
-    Logger.info("[Dungeon] #{player.name} died (#{s.deaths + 1} deaths this run)", zone_id: @world)
-    {actions, s} = fail(%{ctx | state: %{s | deaths: s.deaths + 1}}, @obj_deathless, "Deathless: #{player.name} died")
+
+    Logger.info("[Dungeon] #{player.name} died (#{s.deaths + 1} deaths this run)",
+      zone_id: @world
+    )
+
+    {actions, s} =
+      fail(
+        %{ctx | state: %{s | deaths: s.deaths + 1}},
+        @obj_deathless,
+        "Deathless: #{player.name} died"
+      )
+
     {actions, s}
   end
 
@@ -209,12 +238,21 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
 
     cond do
       id in @blade_wind ->
-        objective = if s.miniboss == :breeze_binder, do: @obj_breeze_binder, else: @obj_drift_catcher
-        ensure(ctx, @obj_blade_wind) ++ [{:door, {:spawned, {:door, 35_180}}, :open}, {:public_event, :activate, @event, objective}]
+        objective =
+          if s.miniboss == :breeze_binder, do: @obj_breeze_binder, else: @obj_drift_catcher
+
+        ensure(ctx, @obj_blade_wind) ++
+          [
+            {:door, {:spawned, {:door, 35_180}}, :open},
+            {:public_event, :activate, @event, objective}
+          ]
 
       id in @aethros ->
-        {ensure(ctx, @obj_aethros) ++ [{:door, {:spawned, {:door, 36_078}}, :open}, {:door, {:spawned, {:door, 40_735}}, :open}],
-         %{s | aethros_dead: true}}
+        {ensure(ctx, @obj_aethros) ++
+           [
+             {:door, {:spawned, {:door, 36_078}}, :open},
+             {:door, {:spawned, {:door, 40_735}}, :open}
+           ], %{s | aethros_dead: true}}
 
       id in Map.values(@stormtalon) ->
         finish(ctx)
@@ -235,13 +273,15 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   # The lair's trash: the research's trash packs (spawns with a `pack`), both difficulties.
   @doc "Creature2 ids of the trash packs (the research JSON's spawns with a `pack`)."
   def trash_ids do
-    for %{"pack" => _, "creature_id" => ids} <- BezgelorData.Instances.for_world(@world)["spawns"] || [],
+    for %{"pack" => _, "creature_id" => ids} <-
+          BezgelorData.Instances.for_world(@world)["spawns"] || [],
         id <- if(is_map(ids), do: Map.values(ids), else: [ids]),
         into: MapSet.new(),
         do: id
   end
 
-  defp trash?(creature_id), do: creature_id not in @bosses and MapSet.member?(trash_ids(), creature_id)
+  defp trash?(creature_id),
+    do: creature_id not in @bosses and MapSet.member?(trash_ids(), creature_id)
 
   # -- challenges from creature spells -----------------------------------------------
 
@@ -250,10 +290,17 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     players = Enum.filter(hit, &(Context.player(ctx, &1) != nil))
 
     cond do
-      players == [] -> :ok
-      spell4_id == @stormtalon_lightning_strike -> fail(ctx, @obj_lightning_reflexes, "Lightning Reflexes: Lightning Strike hit")
-      spell4_id == @twister_hit -> fail(ctx, @obj_tornado_chasing, "Tornado Chasing: caught by a tornado")
-      true -> :ok
+      players == [] ->
+        :ok
+
+      spell4_id == @stormtalon_lightning_strike ->
+        fail(ctx, @obj_lightning_reflexes, "Lightning Reflexes: Lightning Strike hit")
+
+      spell4_id == @twister_hit ->
+        fail(ctx, @obj_tornado_chasing, "Tornado Chasing: caught by a tornado")
+
+      true ->
+        :ok
     end
   end
 
@@ -262,9 +309,17 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
   # ahead still gets each kill): activated if it wasn't, then completed.
   defp ensure(ctx, objective) do
     case objective_status(ctx, objective) do
-      :succeeded -> []
-      :active -> [{:public_event, :advance, @event, objective, 1}]
-      _ -> [{:public_event, :activate, @event, objective}, {:public_event, :advance, @event, objective, 1}]
+      :succeeded ->
+        []
+
+      :active ->
+        [{:public_event, :advance, @event, objective, 1}]
+
+      _ ->
+        [
+          {:public_event, :activate, @event, objective},
+          {:public_event, :advance, @event, objective, 1}
+        ]
     end
   end
 
@@ -282,8 +337,16 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
       {[], s}
     else
       Logger.info("[Dungeon] challenge lost: #{why}", zone_id: @world)
-      Bezgelor.Events.emit(:encounter_mechanic, %{character_id: nil, name: "Stormtalon's Lair", mechanic: "challenge #{objective}", outcome: "failed"})
-      {[{:public_event, :fail, @event, objective}], %{s | failed: MapSet.put(s.failed, objective)}}
+
+      Bezgelor.Events.emit(:encounter_mechanic, %{
+        character_id: nil,
+        name: "Stormtalon's Lair",
+        mechanic: "challenge #{objective}",
+        outcome: "failed"
+      })
+
+      {[{:public_event, :fail, @event, objective}],
+       %{s | failed: MapSet.put(s.failed, objective)}}
     end
   end
 
@@ -293,15 +356,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     s = state(ctx)
     elapsed = now(ctx) - s.started_at
     in_time? = elapsed <= @timer_bonus_ms
-    Logger.info("[Dungeon] Stormtalon's Lair cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{s.deaths} deaths)", zone_id: @world)
 
+    Logger.info(
+      "[Dungeon] Stormtalon's Lair cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{s.deaths} deaths)",
+      zone_id: @world
+    )
+
+    # (the timer bonus first: when Stormtalon's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, @obj_stormtalon) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @obj_timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @obj_timer_bonus, 1}], else: []) ++
+        ensure(ctx, @obj_stormtalon) ++
         [
           {:public_event, :complete, @event, :success},
           {:door, {:spawned, {:door, 36_079}}, :open},
-          {:spawn, @exit_portal, @exit_position, %{entity_type: @instance_portal, tag: :exit, yaw: 54.0 * :math.pi() / 180}}
+          {:spawn, @exit_portal, @exit_position,
+           %{entity_type: @instance_portal, tag: :exit, yaw: 54.0 * :math.pi() / 180}}
         ]
 
     {actions, %{s | complete: true}}
@@ -313,8 +383,22 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
     elapsed_s = div(now(ctx) - s.started_at, 1000)
     event = BezgelorWorld.Zone.PublicEvents.get(ctx.z).events[@event]
     points = if event, do: BezgelorWorld.PublicEvent.medal_points(event), else: 0
-    medal = if event && result == :success, do: BezgelorWorld.PublicEvent.medal_tier(event, 0), else: 0
-    won = MapSet.difference(MapSet.new([@obj_deathless, @obj_tornado_chasing, @obj_stormchaser, @obj_swift_sweeper, @obj_lightning_reflexes]), s.failed) |> MapSet.size()
+
+    medal =
+      if event && result == :success, do: BezgelorWorld.PublicEvent.medal_tier(event, 0), else: 0
+
+    won =
+      MapSet.difference(
+        MapSet.new([
+          @obj_deathless,
+          @obj_tornado_chasing,
+          @obj_stormchaser,
+          @obj_swift_sweeper,
+          @obj_lightning_reflexes
+        ]),
+        s.failed
+      )
+      |> MapSet.size()
 
     for p <- Context.players(ctx) do
       Bezgelor.Events.emit(:instance_completed, %{
@@ -330,7 +414,10 @@ defmodule BezgelorWorld.Scripts.StormtalonsLair do
       })
     end
 
-    Logger.info("[Dungeon] event 145 finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths", zone_id: @world)
+    Logger.info(
+      "[Dungeon] event 145 finished: #{result}, medal #{medal} (#{points} points), #{s.deaths} deaths",
+      zone_id: @world
+    )
 
     # A run that came in by the group finder is over: MatchFinished to the members (a no-op for a run by command).
     [{:match, :finish, if(result == :success, do: :success, else: :failure)}]

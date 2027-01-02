@@ -325,6 +325,8 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
             zone_id: zone_id,
             # The zone is the spawn's, not a client report (BezgelorProtocol.WorldZone).
             zone_reported: false,
+            zone_interior: false,
+            zone_waiting: nil,
             world_id: world_id,
             instance_id: instance_id,
             zone_key: zone_key,
@@ -473,6 +475,11 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
     with creature_id when is_integer(creature_id) <- session[:vanity_pet],
          false <- login? do
       ZoneInstance.summon_vanity_pet(zone_key, guid, creature_id)
+    end
+
+    with %{} = place <- session[:translocate],
+         false <- login? do
+      ZoneInstance.translocate_place(zone_key, guid, place)
     end
   end
 

@@ -1108,7 +1108,7 @@ defmodule BezgelorWorld.Sweep.Player do
       if progress(p, idx) >= max do
         {:halt, {p, acted, double, round_acted}}
       else
-        p = go(p, pl.world, pl.position)
+        p = p |> take_tool(kind, cid, pl) |> go(pl.world, pl.position)
 
         case live_unit(p, cid, pl.position) do
           nil ->
@@ -1140,6 +1140,22 @@ defmodule BezgelorWorld.Sweep.Player do
       end
     end)
   end
+
+  # What the unit's use takes, from the nearest unit that hands it over (`Knowledge.tools_for/1`): the medspray before each
+  # wounded patient of 4760, for it lasts ten seconds.
+  defp take_tool(p, :activate, cid, pl) do
+    case Knowledge.spawns_of(pl.world, Knowledge.tools_for(cid)) do
+      [] ->
+        p
+
+      spots ->
+        {tool, %{position: at}} = Enum.min_by(spots, fn {_, spot} -> Knowledge.distance(spot.position, pl.position) end)
+        p = go(p, pl.world, at)
+        if unit = live_unit(p, tool, at), do: act(p, :activate, unit), else: p
+    end
+  end
+
+  defp take_tool(p, _kind, _cid, _pl), do: p
 
   # Wait until the used units' records run out, capped by the quest budget and a cap of 90 s a wait. Returns
   # {p, seconds waited} (0 when there is nothing to wait for or the budget is gone).

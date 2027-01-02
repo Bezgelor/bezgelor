@@ -122,17 +122,19 @@ HP = {'invulnotron': 49350, 'gromka': 65690, 'iruki': 65690, 'seek_n_slaughter':
 HP_PAGE = {'invulnotron': 'invulnotron-471', 'gromka': 'gromka-the-flamewitch-471', 'iruki': 'iruki-boldbeard-471',
            'seek_n_slaughter': 'seek-n-slaughter-472', 'icebox': 'borerbot-472', 'super_invulnotron': 'super-invulnotron-472',
            'wrathbone': 'wrathbone-473'}
-VET_FACTOR = 8   # guess: the same ratio as Stormtalon's Lair on the same archive (135,345 at level 20, 1,115,109 at level 50)
+# Veteran health: the client's creature formula at level 50 (derived; it gives the normal pages' numbers exactly, and no veteran
+# page exists). Until 1.2.13 eight times normal, a guess. place_health.json has the one value that lowers it again.
+VET_HP = {'invulnotron': 1200000, 'gromka': 1750000, 'iruki': 1396641, 'seek_n_slaughter': 1396641, 'icebox': 1396641,
+          'super_invulnotron': 1620000, 'wrathbone': 2000000}
 
 
-def tuning(key, health=None):
-    h = health or HP[key]
-    return {N: {'health': h}, V: {'health': h * VET_FACTOR}}
+def tuning(key):
+    return {N: {'health': HP[key]}, V: {'health': VET_HP[key]}}
 
 
 def tuning_basis(key):
-    return ('health: normal %s%s (reference, archived Jabbithole creature page, level 10, Group Prime); veteran %d times normal (guess: no veteran figure found); '
-            "no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)" % (JH, HP_PAGE[key], VET_FACTOR))
+    return ('health: normal %s%s (reference, archived Jabbithole creature page, level 10, Group Prime); veteran the client\'s creature formula at level 50 (derived: no veteran page exists); '
+            "no damage scale: the client's own damage (reference: retail footage of the Academy at level 10)" % (JH, HP_PAGE[key]))
 
 
 # --------------------------------------------------------------------------------------
@@ -217,8 +219,8 @@ def invulnotron_script():
             ],
             'abilities': [
                 ab('Disintegrate', 80556, 14000, 18000, 'random_player',
-                   'derived (spell: a 80 m x 4 m line, 3 s cast, snare, damage proxy 81711) / guess (cadence)', 'Spell4 80556 "e4342 - Invulnotron - Disintegrate - Base (V)"',
-                   jitter=1500, difficulty=V),
+                   'derived (spell: a 80 m x 4 m line, 3 s cast, snare, damage proxy 81711) / guess (cadence) / designed (a unit where the player stood casts it: the warning and the beam lie at the cast\'s target, and nobody could step out of one that goes with them; the beam stays 6 s, the spell names no end)', 'Spell4 80556 "e4342 - Invulnotron - Disintegrate - Base (V)"',
+                   jitter=1500, difficulty=V, hazard={**hz(9000), 'own_reach': True}),
                 ab('Unstable Energy', 81669, 9000, 15000, 'random_player',
                    'derived (spell: a 2 m circle) / guess (cadence; veteran adds Unstable Energy 71101)', 'Spell4 81669 / 81670 "e4342 - Invulnotron - Unstable Energy (V)"; a unit on the player casts the circle',
                    jitter=1500, difficulty=V, hazard=hz(1500)),
@@ -335,8 +337,9 @@ def gromka_script():
                 # only after an interrupt and only beside a player; cast on a timer, it struck players across her room and
                 # before her first cast, 2026-12-08)
                 ab('Demon\'s Step', 82164, 12000, 30000, 'random_player',
-                   'derived (spell: 8 m circle, 3 s cast, dmg magic 2.5, forced move; veteran) / guess (cadence; the Demon\'s Step units 71446 / Inferno 71906 are not built)',
-                   'Spell4 82164 "e4496 - Gromka - Demon\'s Step - Base"', phases=[2, 3], jitter=2000, difficulty=V, hazard=hz(3200)),
+                   'derived (spell: 8 m circle, 3 s cast, dmg magic 2.5, forced move; veteran) / guess (cadence; the Demon\'s Step units 71446 / Inferno 71906 are not built) / designed (the fire it leaves, 82114, 1 s apart, names no end: it lies until the next one is thrown, 30 s)',
+                   'Spell4 82164 "e4496 - Gromka - Demon\'s Step - Base"', phases=[2, 3], jitter=2000, difficulty=V,
+                   hazard={**hz(30000), 'leaves': {'spell4_id': 82114, 'after_ms': 3000, 'every_ms': 1000}}),
             ],
             'extra': {
                 'cycle': {
@@ -502,9 +505,9 @@ def bomb_kit_rows():
     return kit('bomb-o-tron', 'Bomb-O-Tron', nv(67724, 71204),
                [('Explosion', 76342, 200, None, 'self',
                  'derived (spell 76342: a 200 m circle, 20 s cast, 0.75 tech, knockdown 2 s, despawns it) / reference (explodes unless killed) / guess (that the fuse starts at once; veteran: Short Fuse instead, by the module)')],
-               tuning={N: {'health': 5000}, V: {'health': 60000}},
+               tuning={N: {'health': 9721}, V: {'health': 160000}},
                stationary=True, auto=False,
-               note='Creature2 67724 / 71204 "e4497 - Seek-N-Slaughter - Bomb"; health a guess (none found: the group must kill it inside 20 s); challenge 4517 (normal) fails when one goes off, 4933 (veteran) when one stands for 18 s; veteran: Short Fuse 81663 burns 3.3% of its health a second and it explodes (81665) when destroyed (ProtogamesAcademy.BombOTron); killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester\'s reference videos, 2026-12-09)')
+               note='Creature2 67724 / 71204 "e4497 - Seek-N-Slaughter - Bomb"; health the client\'s creature formula (derived; the group must kill it inside 20 s); challenge 4517 (normal) fails when one goes off, 4933 (veteran) when one stands for 18 s; veteran: Short Fuse 81663 burns 3.3% of its health a second and it explodes (81665) when destroyed (ProtogamesAcademy.BombOTron); killed, it fades away at once with no death animation and leaves no body (on_death despawn: the tester\'s reference videos, 2026-12-09)')
 
 
 # Icebox Mk. 2's Frost Machine: why each value of `extra.frost_machine` is what it is.
@@ -565,15 +568,15 @@ def mech_kit():
                [('Zap', 77292, 1500, 3000, 'target', 'derived (spell: 4 m range, two hits) / guess (cadence)'),
                 ('Detonate', 81891, 25000, None, 'self',
                  'derived (spell: an 18 m circle, 0.6 s cast, phys 3/2) / guess (that it blows up 25 s after it appears: "Self Explosion", no source for the timer)')],
-               tuning={N: {'health': 7300}, V: {'health': 30000}},
-               auto=False, note='Creature2 68242 / 71208 "e4498 - Icebox Mk. 2 - Probe"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran a guess')
+               tuning={N: {'health': 7300}, V: {'health': 65000}},
+               auto=False, note='Creature2 68242 / 71208 "e4498 - Icebox Mk. 2 - Probe"; normal health 7,300 (reference: retail footage of a level 10 run, 2026-12-09), veteran the client\'s creature formula (derived)')
 
 
 def super_script():
     # (the fight from a tester's account of the live fight, 2026-12-10: he waits for a pull; no shield from the pull; at
     # 75%, 50% and 25% the shield and one pillar, in a quadrant of the room for the first two and in its middle for the
-    # last; the tank brings him to the pillar; two Botherbots 10 s into the fight and three more as each Moment of
-    # Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield)
+    # last; the tank brings him to the pillar; two Botherbots at 90% of his health (veteran: 10 s into the fight) and three
+    # more as each Moment of Opportunity ends, at the walls, which stay; a skipped step's pillar comes with the next shield)
     return {
         'module': 'ProtogamesAcademy.SuperInvulnotron',
         'label': 'derived (spells, shield, Moment of Opportunity, Botherbots, generator, Smashy) / reference (health, challenges) / guess (the fight: a tester\'s review of reference videos, 2026-12-08, and account of the live fight, 2026-12-10; the room) / designed (the pillars\' places, the Botherbots\' speed)',
@@ -581,7 +584,7 @@ def super_script():
                   'No walkthrough covers him (' + WG + ' stops earlier); the objective texts say "Defeat the Super-Invulnotron" and the challenge "without anyone being hit by Botherbots" (4519); veteran 4935 wants five Botherbots destroyed. '
                   'From a tester\'s review of reference videos (2026-12-08) and account of the live fight (2026-12-10): he appears when his ready circle fills and waits for a pull; he attacks only with his frontal cones (Smash 77033, Swipe 77034); no shield from the pull; at 75%, 50% and 25% he takes his Super ProtoShield and one Energized Generator pillar appears, for the first two in one of the room\'s four quadrants, for the last in its middle; '
                   'the tank brings him to the pillar, which explodes on him (Electrical Field 78985\'s proxy Electro Pulse 76981, only on him: target prerequisite 36882, derived), breaks the shield and gives the Moment of Opportunity 77002 (10 s); players do not destroy the pillar; no shield begins during his Moment of Opportunity; '
-                  'two Botherbots come 10 s into the fight and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
+                  'two Botherbots come as his health reaches 90% on normal (reference: seven retail recordings, 2015-08-31 to 2017-07-14, 2.5 to 23 s after the pull, each time as his health passes 90%) and 10 s into the fight on veteran (guess), and three more as each Moment of Opportunity ends (a tester on retail footage, 2026-12-12), at the walls, which stay; a skipped step\'s pillar comes with the next shield; a line runs from him to each pillar; he runs faster than a player; they attack nobody and run about the room bouncing off its walls with a damaging circle about them. ' + tuning_basis('super_invulnotron')),
         'encounter': {
             'tuning': tuning('super_invulnotron'),
             'helpers_inherit': True,  # the units it spawns take its difficulty and stats (Zone.ScriptHooks)
@@ -614,7 +617,9 @@ def super_script():
                 # (the quadrant spots a tester marked on the client, 2026-12-10, none at the front, NW; the middle: designed)
                 'pillars': {'quadrants': {'NE': [-19729.6, -946.41, -29490.59], 'SE': [-19739.12, -945.85, -29421.34], 'SW': [-19806.95, -946.77, -29416.12]},
                             'middle': [-19777.14, -29457.42]},
-                'bots': {'creature': nv(68101, 71213), 'count': 3, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5, 'first_ms': 10000, 'first_count': 2},
+                'bots': {'creature': nv(68101, 71213), 'count': 3, 'faction': 1322, 'speed': 10.0, 'edge_m': 2.5,
+                         # (normal: his health, seven retail recordings, 2015-08-31 to 2017-07-14; veteran: a clock, a guess)
+                         'first_below': nv(90, None), 'first_ms': nv(None, 10000), 'first_count': 2},
                 'texts': {'first_bots': 635016, 'more_bots': 635017},
                 'lines': {'speaker': 68342, 'first_bots': 642042},
                 # (the Seminar as a regular octagon about WL50174, its walls 70 m from it: guess, until a tester marks the walls)
@@ -629,8 +634,8 @@ def super_script():
 def botherbot_kit():
     # (it attacks nobody: Scripts.ProtogamesAcademy.Botherbot holds Smashy on and his script steers it)
     return kit('botherbot', 'Botherbot', nv(68101, 71213), [],
-               tuning={N: {'health': 6000}, V: {'health': 50000}},
-               auto=False, note='Creature2 68101 / 71213 "e4499 - Super-Invulnotron - Botherbot"; health a guess; veteran challenge 4935 wants five destroyed')
+               tuning={N: {'health': 29993}, V: {'health': 625996}},
+               auto=False, note='Creature2 68101 / 71213 "e4499 - Super-Invulnotron - Botherbot"; health the client\'s creature formula (derived); veteran challenge 4935 wants five destroyed')
 
 
 def generator_kit():
@@ -722,8 +727,8 @@ def flameling_kit():
 def _flameling_kit():
     return kit('flameling', 'Flameling', nv(67977, 71229),
                [('Burn', 76774, 1500, 2500, 'target', 'derived (spell: phys 0.25 / 1.2) / guess (cadence)')],
-               tuning={N: {'health': 11300}, V: {'health': 20000}},
-               auto=False, note='Creature2 67977 / 71229 "e4346 - Room 3 - Boss - Fire Add"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran a guess; it detonates (Spell4 76781, "Adds (Detonate)") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s')
+               tuning={N: {'health': 11300}, V: {'health': 166109}},
+               auto=False, note='Creature2 67977 / 71229 "e4346 - Room 3 - Boss - Fire Add"; normal health 11,300 (reference: Jabbithole, level 10, and retail footage: 11.3k), veteran the client\'s creature formula (derived); it detonates (Spell4 76781, "Adds (Detonate)") if it lives when the transition ends (Scripts.ProtogamesAcademy.Flameling); veteran challenge 4936 wants 15 killed within 10 s')
 
 
 def kit(tid, name, ids, spells, armor=None, note=None, tuning=None, stationary=False, auto=True, invulnerable=False, leash=60.0, events=False, untargetable=False):

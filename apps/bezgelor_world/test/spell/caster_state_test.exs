@@ -75,6 +75,28 @@ defmodule BezgelorWorld.Spell.CasterStateTest do
     assert result(Map.merge(fighting([0]), %{alive?: false})) == 57
   end
 
+  # Rows 1 and 43 are the client's: 43 is row 1 with 0x400 added.
+  test "an ability of row 43 is refused in a combat sprint, one of row 1 is not" do
+    sprinting = Map.put(@unit, :combat_sprinting?, true)
+    {:ok, spell4} = Store.get(:spells, @spell)
+    on_row = &:ets.insert(:bezgelor_data_spells, {@spell, %{spell4 | caster_conditions_id: &1}})
+
+    on_row.(43)
+    assert result(sprinting) == 314, "CasterCannotBeSprinting expected in a combat sprint"
+    refute result(@unit) == 314
+    refute result(sprinting, %{user_initiated: false}) == 314
+    assert result(%{sprinting | alive?: false}) == 57
+
+    on_row.(1)
+    refute result(sprinting) == 314
+  end
+
+  test "a row that asks for the sprint is refused without it" do
+    :ets.insert(@conditions, {@row, %{id: @row, conditionMask: 0x400, conditionValue: 0x400}})
+    assert result(@unit) == 313
+    refute result(Map.put(@unit, :combat_sprinting?, true)) in [313, 314]
+  end
+
   test "a state the row does not name blocks nothing, and a proxied cast is not checked" do
     :ets.insert(@cc, {@row, %{id: @row, ccStateMask: 1}})
     refute result(fighting([8])) in [158, 73]

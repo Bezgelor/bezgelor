@@ -408,6 +408,24 @@ defmodule BezgelorWorld.Quest.QuestCommandTest do
     assert stored(@quest) == nil
   end
 
+  test "reset takes away an imbuement quest that is set aside, its item not worn", %{
+    zone: zone,
+    guid: guid
+  } do
+    # "The Old Ultrabot Violence", of a weapon this character does not wear.
+    imbuement = 9258
+    {:added, ^imbuement, _} = cmd(zone, guid, {:add, imbuement})
+    Instance.items_changed(zone, guid, [])
+    assert {:list, []} = cmd(zone, guid, :list)
+    assert %{state: 1} = stored(imbuement)
+    flush()
+
+    assert {:reset, ^imbuement, 1} = cmd(zone, guid, {:reset, imbuement})
+    assert [{^imbuement, 6}] = state_changes(flush())
+    assert stored(imbuement) == nil
+    assert {:no_trace, ^imbuement} = cmd(zone, guid, {:reset, imbuement})
+  end
+
   test "add on a finished quest forgets the history first, so a relog does not bring it back", %{
     zone: zone,
     guid: guid

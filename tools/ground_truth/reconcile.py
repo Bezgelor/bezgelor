@@ -28,6 +28,9 @@ import gt_common as g  # noqa: E402
 import inst  # noqa: E402
 import scope  # noqa: E402
 
+sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import quest_collect_drops  # noqa: E402
+
 OUT_MD = os.path.join(g.ROOT, 'docs', 'community', 'ground-truth-reconciliation.md')
 OUT_JSON = os.path.join(g.ROOT, 'docs', 'community', 'ground-truth-reconciliation.json')
 STATUSES = ('confirmed', 'contradicted', 'filled', 'no source')
@@ -354,49 +357,126 @@ def reconcile_vendors(ctx):
     return rows
 
 
-def our_pool(ctx, cid):
-    """Item ids our loot tables can drop for a creature: family junk, body materials, family meat (gear is level-based)."""
-    from_loot = ctx.__dict__.setdefault('_loot', None)
-    if from_loot is None:
+RETIRED = 0x4000  # Item2 flags: the client's Item:IsDeprecated(), BezgelorWorld.Marketplace.Rules.retired_item?/1
+COLLECT_ITEM = 4
+HUMANOID = 'humanoid'
+
+
+def loot_tables(ctx):
+    """The tables BezgelorWorld.Loot.Roller rolls from, and what BezgelorWorld.Zone.PlayerQuests adds to a kill."""
+    if '_loot' not in ctx.__dict__:
         d = os.path.join(g.DATA, 'loot')
-        ctx._loot = {n: json.load(open(os.path.join(d, n + '.json'))) for n in ('families', 'materials', 'gear')}
+        ctx._loot = {n: json.load(open(os.path.join(d, n + '.json'), encoding='utf8'))
+                     for n in ('families', 'materials', 'gear', 'path')}
         ctx._gear_ids = {i['id'] for i in ctx._loot['gear']['items']}
-    L = ctx._loot
-    c = ctx.ours.creatures.get(cid, {})
-    fam_key = L['families']['models'].get(str(c.get('model_info_id')))
-    fam = L['families']['families'].get(fam_key) if fam_key else None
-    pool = set()
-    if fam:
-        pool |= {i['id'] for i in fam['junk']}
-        body = fam['body']
+        ctx._signs = {i['id'] for i in ctx._loot['materials']['signs']}
+        ctx._own = own_drops()
+        ctx._settler = settler_drops(ctx._loot['path']['items'])
+        # An old crafting material and the one that took its place with the crafting change.
+        ctx._successor = {r['item2Id']: r['item2IdStatRevolution']
+                          for r in g.jload('TradeskillMaterial.json')['tradeskillmaterial'] if r['item2IdStatRevolution']}
+    return ctx._loot
+
+
+def settler_drops(path_items):
+    """creature id -> the Settler resources it drops (`loot/path.json`)."""
+    out = collections.defaultdict(set)
+    for item_id, row in path_items.items():
+        for cid in row['sources']:
+            out[cid].add(int(item_id))
+    return out
+
+
+def own_drops():
+    """creature id -> item ids that creature drops whatever its family and tier: the item of a CollectItem objective from
+    a member of its TargetGroup, and the three files of quest drops."""
+    out = collections.defaultdict(set)
+    objectives = {r['ID']: r for r in g.jload('quest_objectives.json')['questobjective']}
+    groups = {r['ID']: r for r in g.jload('TargetGroup.json')['targetgroup']}
+    for o in objectives.values():
+        if o.get('type') == COLLECT_ITEM and o.get('data'):
+            for cid in quest_collect_drops.group_members(groups, o.get('targetGroupIdRewardPane', 0)):
+                out[cid].add(o['data'])
+    for name in ('designed_collect_drops.json', 'quest_starter_drops.json', 'designed_item_drops.json'):
+        for row in g.jload(name)['drops']:
+            for cid in row.get('creature_ids') or [row['creature_id']]:
+                out[cid].add(row['item_id'])
+    return out
+
+
+def loot_family(L, creature):
+    """(family key, body) of a creature, as BezgelorWorld.Loot.Profile: a ranked creature that names no model counts as a
+    humanoid."""
+    key = L['families']['models'].get(str(creature.get('model_info_id')))
+    if not key and not creature.get('model_info_id') and loot_tier(creature.get('difficulty_id')):
+        key = HUMANOID
+    if key == HUMANOID:
+        return key, HUMANOID
+    return key, L['families']['families'].get(key, {}).get('body')
+
+
+def our_pool(ctx, cid):
+    """(item ids, family): what a kill of the creature can give, at any level. The family's junk, or its body's where it
+    has none; the body's materials; the family's meat; a sign; its Settler resources: all of it only from a creature with a
+    family and a tier (`Loot.Profile.lootable?/1`). And its quest items. Gear is level-based and counted apart."""
+    L = loot_tables(ctx)
+    creature = ctx.ours.creatures.get(cid, {})
+    fam_key, body = loot_family(L, creature)
+    pool = set(ctx._own.get(cid, ()))
+    if fam_key and loot_tier(creature.get('difficulty_id')):
+        junk = [] if fam_key == HUMANOID else L['families']['families'].get(fam_key, {}).get('junk', [])
+        pool |= {i['id'] for i in junk or L['families']['generic_junk'].get(body, [])}
         for kind in L['materials']['body_materials'].get(body, []):
             pool |= {i['id'] for i in L['materials']['tiers'].get(kind, [])}
         pool |= {i['id'] for i in L['materials']['family_meat'].get(fam_key, [])}
-        pool |= {i['id'] for i in L['families']['generic_junk'].get(body, [])}
+        pool |= ctx._signs | ctx._settler.get(cid, set())
     return pool, fam_key
 
 
+def live_item(ctx, item_id):
+    """The item today's game has for a recorded one: itself, the material that took its place, or None for an item that is
+    retired and has no successor."""
+    if not (ctx.ours.items.get(item_id) or {}).get('flags', 0) & RETIRED:
+        return item_id
+    new = ctx._successor.get(item_id)
+    return new if new and not (ctx.ours.items.get(new) or {}).get('flags', 0) & RETIRED else None
+
+
+def live_drops(ctx, rec):
+    """({item id: recorded}, retired item ids) of a creature's page, in today's items (`live_item`)."""
+    live, retired = collections.Counter(), []
+    for d in drop_rows(rec):
+        item_id = live_item(ctx, d['item_id'])
+        if item_id is None:
+            retired.append(d['item_id'])
+        else:
+            live[item_id] += d['recorded']
+    return live, retired
+
+
 def reconcile_drops(ctx):
+    loot_tables(ctx)
     rows = []
     for cid in sorted(ctx.sc):
         rec = ctx.fd.get(str(cid))
         row = {'creature_id': cid, 'name': ctx.ours.creature_name(cid)}
-        if not rec:
+        live, retired = live_drops(ctx, rec) if rec else ({}, [])
+        if not live:
             row['status'] = 'no source'
             rows.append(row)
             continue
-        drops = drop_rows(rec)
         pool, fam = our_pool(ctx, cid)
-        ids = [d['item_id'] for d in drops]
-        total = sum(d['recorded'] for d in drops) or 1
-        in_pool = [d for d in drops if d['item_id'] in pool]
-        in_gear = [d for d in drops if d['item_id'] in ctx._gear_ids and d['item_id'] not in pool]
-        other = [d for d in drops if d['item_id'] not in pool and d['item_id'] not in ctx._gear_ids]
-        row.update(source=rec['drops']['source'], family=fam, retail_items=len(ids),
+        total = sum(live.values()) or 1
+        in_pool = [i for i in live if i in pool]
+        in_gear = [i for i in live if i in ctx._gear_ids and i not in pool]
+        other = [i for i in live if i not in pool and i not in ctx._gear_ids]
+
+        def share(ids):
+            return round(sum(live[i] for i in ids) / total, 3)
+
+        row.update(source=rec['drops']['source'], family=fam, retail_items=len(live), retired=len(retired),
                    in_pool=len(in_pool), in_gear_pool=len(in_gear), outside=len(other),
-                   share_in_pool=round(sum(d['recorded'] for d in in_pool) / total, 3),
-                   share_in_gear=round(sum(d['recorded'] for d in in_gear) / total, 3),
-                   share_outside=round(sum(d['recorded'] for d in other) / total, 3))
+                   share_in_pool=share(in_pool), share_in_gear=share(in_gear), share_outside=share(other))
         if not pool:
             row['status'] = 'filled'
         else:
@@ -442,13 +522,11 @@ def our_tier_rates():
 
 def drop_composition(ctx):
     """Retail share of recorded drops by item class, per loot tier, beside the share our tier rates imply."""
-    our_pool(ctx, next(iter(ctx.sc)))  # loads the loot tables
-    L = ctx._loot
+    L = loot_tables(ctx)
     junk = {i['id'] for f in L['families']['families'].values() for i in f['junk']}
     junk |= {i['id'] for v in L['families']['generic_junk'].values() for i in v}
     mats = {i['id'] for v in L['materials']['tiers'].values() for i in v}
     mats |= {i['id'] for v in L['materials']['family_meat'].values() for i in v}
-    signs = {i['id'] for i in L['materials']['signs']}
     acc = collections.defaultdict(lambda: collections.Counter())
     n = collections.Counter()
     for cid, rec in ctx.fd.items():
@@ -457,11 +535,10 @@ def drop_composition(ctx):
         if not tier:
             continue
         n[tier] += 1
-        for d in drop_rows(rec):
-            i = d['item_id']
-            cls = ('junk' if i in junk else 'material' if i in mats else 'sign' if i in signs
+        for i, recorded in live_drops(ctx, rec)[0].items():
+            cls = ('junk' if i in junk else 'material' if i in mats else 'sign' if i in ctx._signs
                    else 'gear' if i in ctx._gear_ids else 'other')
-            acc[tier][cls] += d['recorded']
+            acc[tier][cls] += recorded
     rates = our_tier_rates()
     rows = []
     for tier in ('minor', 'standard', 'elite', 'prime', 'group_trash', 'group_elite', 'group_boss', 'raid_trash', 'raid_boss'):
@@ -727,7 +804,7 @@ def md(data):
           'A Jabbithole page records the last game version it was seen in (open beta, launch, Drop 3, 4 or 5, "live"); for the pages used here the newest is Drop 5, which is before WildStar: Reloaded (Drop 6, 2015-09-29), which re-levelled dungeons and changed some creature health (for example Kel Voreth, now level 25, normal-mode trash health lowered by 10-15%). '
           'Dulfy\'s guides are from July 2014 (launch era). The NexusForever retail captures are from the final era: their zones hold free-to-play NPCs (the Protostar Store Consultant in every starting zone, the zone envoys) and Thayd an Arcterra Emissary. '
           'Where an older source agrees with the final era, our value is checked by both; where it disagrees, Bezgelor keeps the final build\'s value and the row is a version difference; where a dated patch note settles it the row says so.',
-          '* **Drops**: the source\'s percentages are shares of recorded drops, never per-kill rates. We compare membership (is each retail item one our pool for that creature can produce: family junk, body materials, family meat; gear is a level-based pool?) and, per loot tier, the relative weights of the item classes.',
+          '* **Drops**: the source\'s percentages are shares of recorded drops, never per-kill rates. We compare membership (is each retail item one a kill of that creature can give here: junk, body materials, meat, signs, Settler resources, quest items; gear is a level-based pool? A retired item, `Item2` flag 0x4000, counts as the material that took its place, and is left out when nothing did) and, per loot tier, the relative weights of the item classes.',
           '']
     cs = data['capture_stats']
     if cs['comparisons']:
@@ -830,8 +907,8 @@ def md(data):
     dr = [r for r in data['drops'] if r['status'] != 'no source']
     if dr:
         tot = sum(r['retail_items'] for r in dr)
-        L += ['%d creatures have a retail drop list (%s items in all). For those, the share of recorded drops our pools can produce: %.0f%% (junk, materials, meat), a further %.0f%% are gear a level-based pool covers, %.0f%% are items no pool of ours produces (quest items, path items, schematics, and so on).' % (
-            len(dr), '{:,}'.format(tot),
+        L += ['%d creatures have a retail drop list (%s items in all, and %s that the game has since retired, which are left out). For those, the share of recorded drops our pools can produce: %.0f%% (junk, materials, meat, signs, Settler resources, quest items), a further %.0f%% are gear a level-based pool covers, %.0f%% are items no pool of ours produces (junk of other families, rune focuses and fragments, power cores, meat and fish, boss gear, and so on).' % (
+            len(dr), '{:,}'.format(tot), '{:,}'.format(sum(r['retired'] for r in dr)),
             100 * statistics.mean(r['share_in_pool'] for r in dr), 100 * statistics.mean(r['share_in_gear'] for r in dr),
             100 * statistics.mean(r['share_outside'] for r in dr)), '']
     if data['drop_composition']:
@@ -875,7 +952,7 @@ def md(data):
           '1. **Health** ([#229](https://github.com/Bezgelor/bezgelor/issues/229), [#230](https://github.com/Bezgelor/bezgelor/issues/230)): done for the formula (BaseHealth\' + 14 x Stamina\', with Creature2OverrideProperties; the server and these tools use it). Left: the built-instance rows above that differ are older-era pages or pages that pool several rows; the other override properties (interrupt armor, move speed) are [#240](https://github.com/Bezgelor/bezgelor/issues/240).',
           '2. **Vendor stock** ([#213](https://github.com/Bezgelor/bezgelor/issues/213)): done for every vendor with an archived page (see Vendors above). Left: the vendors no page matched (a name the archive lacks, or two pages for one name that cannot be told apart).',
           '3. **Abilities**: give open-world creatures the ability lists of `jabbithole_creatures.json` (Spell4 ids, checked against our Spell4 table in the coverage section; [#232](https://github.com/Bezgelor/bezgelor/issues/232)).',
-          '4. **Loot pools**: add the retail items (quest, path, tradeskill and dungeon gear) to the pools of the creatures that drop them, keeping our rates, which stay designed values. The shares in `jabbithole_drops.json` give the relative frequency of items within one creature only ([#233](https://github.com/Bezgelor/bezgelor/issues/233)).',
+          '4. **Loot pools**: add the retail items (junk of other families, rune focuses and fragments, power cores, boss gear) to the pools of the creatures that drop them, keeping our rates, which stay designed values. The shares in `jabbithole_drops.json` give the relative frequency of items within one creature only ([#233](https://github.com/Bezgelor/bezgelor/issues/233)).',
           '5. **Quests** ([#239](https://github.com/Bezgelor/bezgelor/issues/239)): the level, minimum level, giver, experience and credit checks above are a regression test for the quest formulas; look at the reward lists that differ, and extend the harvest to the quests no page matched by title.',
           '6. **Re-run**: `harvest.py fetch` is resumable; after more pages arrive, `build_facts.py`, `apply_facts.py` and `reconcile.py` refresh everything.', '']
     return '\n'.join(L).rstrip() + '\n'

@@ -45,10 +45,16 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroJoTest do
 
     # The way in from the ambush: past the marker 48521, into the airlock.
     move(zone, player, wl(48_521))
-    if report_zone, do: Instance.zone_entered(zone, player, @incubation_complex)
-    Process.sleep(1_200)
-    assert %{status: :inactive} = objective(zone, @event, 4421)
-    move(zone, player, wl(48_711))
+
+    if report_zone do
+      # Inside the wing the way to it (4426) is done, wherever the player stands in it.
+      Instance.zone_entered(zone, player, @incubation_complex)
+    else
+      Process.sleep(1_200)
+      assert %{status: :inactive} = objective(zone, @event, 4421)
+      move(zone, player, wl(48_711))
+    end
+
     await_status(zone, @event, 4426, :succeeded)
     {zone, player}
   end
@@ -95,11 +101,13 @@ defmodule BezgelorWorld.Shiphand.FragmentZeroJoTest do
       assert jo_usable?(zone, player)
     end
 
-    test "control: only 4421, 4420, 4430 and 4443 are done by their zones" do
+    test "control: only the wings' own steps and the two ways to a wing are done by their zones" do
       d = BezgelorWorld.PublicEvent.Definitions.get(@event)
 
       assert d.enter_zones == %{
+               4426 => @incubation_complex,
                4421 => @incubation_complex,
+               4429 => 4622,
                4420 => 4622,
                4430 => 4623,
                4443 => 4623
