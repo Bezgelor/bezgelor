@@ -2629,7 +2629,8 @@ Within each area the most gameplay-relevant entries come first.
   caster); 9, 10 to the primary target (the caster) or pulled to the caster
   (others); 8, 13 pulled; 6, 7, 11, 14, 15 are left to a player's own client
   (Trampolines lift any player they land on), and so is a player's flight by the kind 4 rows of
-  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394) and Exploding Scrabs (41355) and the kind 12 rows of
+  Land Mine Proximity (39279), the Crumbling Floor's Knockback (70394), Exploding Scrabs (41355) and the Gale Canyon Dust
+  Devil's Knockback (63601, "Hazards") and the kind 12 rows of
   Snow Blast (83902) and E.D.P. Attack (Player) (36374, "Units used in a set order"); others nothing.
   Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
@@ -6538,6 +6539,7 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   | Sunderstone Proximity Mine (23151) | 34072 (picture only), then 29856 | 0.5 m | 10 s |
   | Exile Mine, Dominion Mine, Northern Wastes (34017, 34018) | 34072 (picture only), then 38258 at itself | 0.5 m | 10 s |
   | Soulrot Canister, Kel Ulgar (38434) | 69079 | 5 m | 0.5 s |
+  | Gale Canyon Dust Devil, Galeras (16972) | 63605 | 8 m | 0.75 s, each player once until they have left it |
 
   The beams (2026-12-22, GitHub #1547) are not set off by a player: each holds
   its base spell on for as long as anyone has it in view, so its circle is seen
@@ -6627,6 +6629,14 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   and is gone with it, or within 250 ms when the player is freed, dies, is moved more than 10 m away or leaves. A
   shield takes its share of the trap's damage first: of the third of the health,
   a shield that takes 62.5 % of a hit leaves about an eighth.
+  The Gale Canyon Dust Devils of Galeras (2027-01-01, GitHub #2431; 4 captured, all of them on a path) had no spell, and
+  players walked through them. The client has a set of spells named for them: "Gale Canyon Dust Devil - Main Polling Spell"
+  (27215, an endless aura in an 8 m circle) casts "Galeras Dust Devil (Proxy Hit)" (63605), and that casts the Knockback
+  (63601: 18 m straight away from the devil, up an arc of 55 m in 6 s, ForcedMove kind 4), the Safe Fall (63603: no fall
+  damage for 7.5 s) and the Effects (63604: for 15 s half the speed and 30 % of the damage dealt, on a player only). The devil casts 63605
+  at whoever comes into the circle of 27215. Derived: the spells, by their descriptions; no table links them to the unit.
+  The reach is the circle's 8 m. Ours: the 0.75 s, and one cast for each time a player comes in, as an aura takes a unit.
+  Who flies the throw is the player's client (`Spell.SupportEffects`, `@thrown_away`). Not checked in a client.
   The Exile and the Dominion Mine of the Northern Wastes (2026-12-22, GitHub #2696; quests 7079
   and 7080, "disarm them safely before they explode") have no recorded ability either: Mine Detonation (38258, base
   22845 "Mine Detonation": 1 s cast, 8 m telegraph, a knock, 25% of the maximum health) is linked to them by that name.

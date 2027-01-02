@@ -12,8 +12,9 @@ defmodule BezgelorWorld.Zone.Hazards do
   the Strain Mine's, the Wilderrun Trap's and the Sunderstone mine's only by their spell base's names, "Strainpod
   Proximity", "Strain Mine", "Wilderrun Trap" and "Sunderstone Mine Explosion", the mines' of the
   Northern Wastes by "Mine Detonation", the Land Mine's and the Soulrot
-  Canister's by the ability their archived pages name, "Land Mine Proximity" and "Soulrot Mist"), and a zone test
-  shows that the cast hurts a player in reach. Reach and period are designed values, but for the period of the
+  Canister's by the ability their archived pages name, "Land Mine Proximity" and "Soulrot Mist", the Gale Canyon Dust
+  Devil's by its description), and a zone test
+  shows that the cast hurts a player in reach (the Dust Devil's throws them). Reach and period are designed values, but for the period of the
   Soulrot Canister, the tickTime of its spell's Damage row.
 
   The Exile Mine of quest 5593 (24251, spell 30674) is left out: a trigger on proximity also catches the player
@@ -163,6 +164,11 @@ defmodule BezgelorWorld.Zone.Hazards do
     # Soulrot Canister (Wilderrun, Kel Ulgar; Soulrot Survivor 7907, GitHub #3644): its standing aura, the Soulrot Mist
     # (69079), by its Damage row: 0.2 of the target's maximum health every 500 ms in its 5 m circle.
     38_434 => %{spell: 69_079, reach: 5.0, every_ms: 500, standing: true},
+    # Gale Canyon Dust Devil (Galeras; GitHub #2431): who comes into one is thrown 18 m away, up an arc of 55 m in 6 s
+    # (63601), and has Safe Fall for 7.5 s (63603). Both are cast by "Galeras Dust Devil (Proxy Hit)" (63605), which the
+    # endless aura "Gale Canyon Dust Devil - Main Polling Spell" (27215) casts at whoever is in its 8 m circle. An aura
+    # takes a unit as it comes in, so `once`.
+    16_972 => %{spell: 63_605, reach: 8.0, every_ms: 750, once: true},
     # Rage Logic's Fire Hazard and Electrified Puddle (the Ragebot factory, Axiom's control room; GitHub #356): the
     # burn "w1627 - Flame Spout" (3 m) and the shock "w1627 - Puddle Shock" (4 m), each a fifth of a player's
     # maximum health. Rage Logic's damage value goes for a puddle's shock too (`Scripts.RageLogicVents`). The spells are named for them, no table links them; the reach and the pause are guesses.

@@ -38,6 +38,10 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   @vent 69_530
   @trampoline 73_051
   @meteorite 34_060
+  # The Gale Canyon Dust Devil of Galeras, its throw and the Safe Fall that goes with it.
+  @dust_devil 16_972
+  @dust_devil_throw 63_601
+  @dust_devil_safe_fall 63_603
   # Throws that begin some time after the cast (delayTime).
   @delayed %{53_398 => {11, 1_500}, 86_763 => {6, 2_500}, 80_165 => {11, 10_000}}
 
@@ -162,6 +166,14 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     station = unit(9, :creature, 219)
     assert land(36_374, station, [{player(), 0x04}]) == {%{7 => [12]}, []}
     assert thrown(36_374, station, player(), 0x04) == [{:thrown, 7, 0, 500}]
+  end
+
+  # "Galeras Dust Devil (Knockback)" (GitHub #2431): friendly to everyone, no damage. Kind 4.
+  test "a Gale Canyon Dust Devil throws who comes into it, and the landing is free" do
+    assert %{dataBits00: 4, dataBits03: 6_000, targetFlags: 2} = move(@dust_devil_throw)
+    devil = unit(9, :creature, 219)
+    assert land(@dust_devil_throw, devil, [{player(), @primary}]) == {%{7 => [4]}, []}
+    assert thrown(@dust_devil_throw, devil, player(), @primary) == [{:thrown, 7, 0, 6_000}]
   end
 
   test "a creature is not moved by these kinds" do
@@ -381,6 +393,34 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     listed = await_go(cast_id, guid)
 
     assert move(@thrust).id in listed
+    assert script_errors(zone) == []
+  end
+
+  # Nothing cast the Dust Devil's spell: a player walked through it. The throw and the Safe Fall are spells of their own,
+  # cast by the one the devil casts.
+  test "in a zone: a Gale Canyon Dust Devil throws a player who comes near, and they fall safely" do
+    zone = start_zone()
+    guid = enter(zone, connection(), luck: false)
+    collect_packets(300)
+    refute is_map_key(zone_state(zone).player_info[guid], :fall_thrown)
+
+    {:ok, devil} = CreatureManager.spawn_creature(1, {5.0, 0.0, 0.0}, zone)
+
+    :ok =
+      Instance.update_creature(zone, devil, fn c ->
+        %{c | entity: %{c.entity | creature_id: @dust_devil, faction: 219}}
+        |> Map.put(:spawn_position, {5.0, 0.0, 0.0})
+        |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 0})
+      end)
+
+    info = fn -> zone_state(zone).player_info[guid] end
+    assert eventually(fn -> is_map_key(info.(), :fall_thrown) end, 5_000), "not thrown"
+
+    safe? = fn ->
+      Enum.any?(info.().auras, fn {_, a} -> a[:spell4_id] == @dust_devil_safe_fall end)
+    end
+
+    assert eventually(safe?, 2_000), "no Safe Fall"
     assert script_errors(zone) == []
   end
 
