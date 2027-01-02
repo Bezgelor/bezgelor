@@ -18063,6 +18063,108 @@
    "provenance": "guess"
   },
   {
+   "world_id": 1421,
+   "creature_id": 44487,
+   "entity_type": 10,
+   "position": [
+    1275.7388,
+    -869.4775,
+    -1606.472
+   ],
+   "rotation": [
+    -2.138052,
+    0.0,
+    0.0
+   ],
+   "area_id": 2037,
+   "display_info": 23140,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The Lonely Jungle Drifter of PathMission 2269 before a run, its \"Inactive Visual at Start\" in Creature2. Shown while the mission is open and not running (its visibility prerequisite, 17742). At the mission's place, where the captured ones of 1963, 2099 and 3163 stand at theirs; the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 39401,
+   "entity_type": 10,
+   "position": [
+    1395.3784,
+    -883.0443,
+    -1296.2157
+   ],
+   "rotation": [
+    1.515001,
+    0.0,
+    0.0
+   ],
+   "area_id": 2089,
+   "display_info": 23140,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "The Happy Jungle Drifter of PathMission 2269 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown once the mission is done (its visibility prerequisite, 15389). At the last point of the mission's Spline2 13402, as those of 1963 and 2099; no table or sighting has a place of its own. The facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44706,
+   "entity_type": 10,
+   "position": [
+    4306.8101,
+    -827.8682,
+    -1537.2836
+   ],
+   "rotation": [
+    -2.524995,
+    0.0,
+    0.0
+   ],
+   "area_id": 2029,
+   "display_info": 22432,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Pell Treasure Hunter of PathMission 2315 before a run, its \"Inactive Visual at Start\" in Creature2. Shown while the mission is open and not running (its visibility prerequisite, 17889). At the mission's place, where Jabbithole's users saw a Pell Treasure Hunter (4306, -827, -1537 in whole metres); the facing is that of the way's first metres.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1421,
+   "creature_id": 44707,
+   "entity_type": 10,
+   "position": [
+    4421.8105,
+    -806.9518,
+    -1514.1191
+   ],
+   "rotation": [
+    -1.675209,
+    0.0,
+    0.0
+   ],
+   "area_id": 2032,
+   "display_info": 22432,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Pell Treasure Hunter of PathMission 2315 at the end of its way, its \"Inactive Visual at End\" in Creature2. Shown once the mission is done (its visibility prerequisite, 17890). At the last point of Spline2 13584, where Jabbithole's users saw a Pell Treasure Hunter (4421, -807, -1514 in whole metres). The place stands or falls with 13584 being the mission's way, which is inferred (path_tracking.json); 11924, the other one that begins there, ends 1.7 m from it. The facing is that of its last metres.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 1061,
    "creature_id": 42366,
    "entity_type": 10,

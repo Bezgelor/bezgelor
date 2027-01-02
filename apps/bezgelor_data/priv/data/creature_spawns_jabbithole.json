@@ -139323,52 +139323,6 @@
      "patrol_path_id": null
     },
     {
-     "id": 6643,
-     "entity_type": 10,
-     "creature_id": 39645,
-     "quest_checklist_idx": 0,
-     "position": [
-      4306.0,
-      -827.5,
-      -1537.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "area_id": 0,
-     "display_info": 22432,
-     "outfit_info": 0,
-     "faction1": 219,
-     "faction2": 219,
-     "respawn_time_ms": 300000,
-     "patrol_path_id": null
-    },
-    {
-     "id": 6644,
-     "entity_type": 10,
-     "creature_id": 39645,
-     "quest_checklist_idx": 0,
-     "position": [
-      4421.0,
-      -807.5,
-      -1514.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "area_id": 0,
-     "display_info": 22432,
-     "outfit_info": 0,
-     "faction1": 219,
-     "faction2": 219,
-     "respawn_time_ms": 300000,
-     "patrol_path_id": null
-    },
-    {
      "id": 6645,
      "entity_type": 10,
      "creature_id": 39504,
@@ -145779,29 +145733,6 @@
      ],
      "area_id": 0,
      "display_info": 24320,
-     "outfit_info": 0,
-     "faction1": 219,
-     "faction2": 219,
-     "respawn_time_ms": 300000,
-     "patrol_path_id": null
-    },
-    {
-     "id": 6997,
-     "entity_type": 10,
-     "creature_id": 39399,
-     "quest_checklist_idx": 0,
-     "position": [
-      1350.0,
-      -870.5,
-      -1296.0
-     ],
-     "rotation": [
-      0.0,
-      0.0,
-      0.0
-     ],
-     "area_id": 0,
-     "display_info": 24324,
      "outfit_info": 0,
      "faction1": 219,
      "faction2": 219,
@@ -282529,6 +282460,16 @@
    "creature_id": 60245,
    "reason": "made for a while: a swarm an ability calls",
    "world_id": 2997
+  },
+  {
+   "name": "Jungle Glider Scan Data",
+   "creature_id": 39399,
+   "reason": "made for a while: a cloud the traveler of a TRACKING mission leaves (PathMission 2269)"
+  },
+  {
+   "name": "Pell Treasure Hunter",
+   "creature_id": 39645,
+   "reason": "made for a while: the traveler of a TRACKING mission (PathMission 2315)"
   }
  ]
 }

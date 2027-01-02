@@ -17265,10 +17265,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   mission is done within 7 m of the waiting traveler on the map, its height not counted, looked at once a second: the
   client's window counts the height, and 1856 was done at 15 m there (14.6 m of them height) while 1097 still waited at
   8 m (2.9 m of them height), which puts it between 6.5 and 7.5 m (1690 was done as its unit's label had just shown 8 m). **Guess:** the speeds of
-  the missions of which no recording is known: 7 m/s for 1508, 1600 and 1613, whose clouds do not speed the player
-  up, 9 m/s for 1168, 1173, 1963, 2099 and 3163, whose clouds do, and for 1124, the twin of 1097 (too slow makes a mission
+  the missions of which no recording is known: 7 m/s for 1508, 1600, 1613, 1678 and 2269, whose clouds do not speed the player
+  up, 9 m/s for 1168, 1173, 1963, 2099, 2315 and 3163, whose clouds do, and for 1124, the twin of 1097 (too slow makes a mission
   easier, too fast could make it impossible); which cloud or spell goes with which node event in 1332, 1508 and 1977;
-  that both events of 1168 leave the same cloud, with the later of its two spells (74851); the pace of the units that circle at the start and the end of 1690 and at the end of 3163 (3 m/s), which of
+  that both events of 1168 leave the same cloud, with the later of its two spells (74851); which of the two ways that
+  begin at the place of 2315 is its own (13584, inferred from its nodes on the ground, a sighting at its end and its
+  number; the other candidate is 11924, which ends on the pile of gold, while 13584 goes through two stones from 946.7 to
+  962.7 m; a recording would settle it: `spline_id` in `path_tracking.json`), and with it where its unit 44707 stands; the pace of the units that circle at the start and the end of 1690 and at the end of 3163 (3 m/s), which of
   the two of 3163 is whose, and in 3145 which servant of Lord Horacos says the second 489252,
   and Trivvi's facing, answer (489595) and its 3 s. Start is offered within the
   radius of the mission's place plus 4 m (seen at 3 m from a place of radius 1); a cloud is touched within 6 m, as the
@@ -17277,7 +17280,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   before the mission can be done. **Designed:** a way whose nodes' times differ from its length by more than a
   fifth (6906 of 1124) is timed by its length; the scanbots
   at the end of 3163 come back 60 s after they are killed, as other placed units of their kind do (`designed_scenery.json`); each
-  player has a traveler and clouds of their own; a run fails when the player is farther behind than the mission's
+  player has a traveler and clouds of their own, so those the archive of sightings lists stand nowhere (39645 twice, where the
+  way of 2315 begins and ends, and 39399 on that of 2269; `TRANSIENT_UNITS` in `tools/spawn_importer/jabbithole_spawns.py`); a
+  run fails when the player is farther behind than the mission's
   distance (the client shows no grace), dies, or is not there with enough clouds when the wait is over; it can be
   started again at once, and is not kept over a logout. 1097's call (text 568443) comes with Start; after 1317 the
   butterfly takes the player back (`vehicle_routes.json`, 26513: 20 m/s) 1 s after the mission is done (1.2 s in the

@@ -80,12 +80,22 @@ gives; no row has the number of 3265, which begins at the same place as 3255. No
 | 1097 | 6899 | 1600 | 15184 | 2284 | 15589 |
 | 1124 | 6906 | 1613 | 8083 | 2301 | 11913 |
 | 1168 | 6923 | 1678 | 8426 | 2307 | 11916 |
-| 1173 | 9754 | 1690 | 9033 | 2315 | 13584 or 11924 |
+| 1173 | 9754 | 1690 | 9033 | 2315 | 13584 (inferred; or 11924) |
 | 1317 | 7400 | 1856 | 13868 | 3145 | 16774 |
 | 1332 | 11925 | 1963 | 10669 | 3163 | 18949 |
 | 1363 | 9882 | 1977 | 11003 | 3255, 3265 | 19300 |
 | 1508 | 7877 | 2099 | 11111 | | |
 | | | 2269 | 13402 | | |
+
+At the place of 2315 two ways of the world begin, 13584 and 11924, and no table says which one is the mission's. They
+run side by side for their first 400 m and end 1.7 m apart, with the same kinds of events. The row has 13584, as an
+inference: 76 of its 78 nodes lie within 5 cm of the client's ground (the worst 0.1 m off; of 11924's 41 of 49, and one
+is 1.0 m over it); it ends where Jabbithole's users saw a Pell Treasure Hunter (0.05 m outside the whole metres they
+noted, 11924 0.37 m); and it has the higher number, while 11924's lies among those of 2301, 2307 and 1332. Against it
+speaks that 11924 ends on the pile of gold of the client's map and 13584 1.6 m beside it, and that 13584 goes through
+two free-standing stones, from 946.7 to 962.7 m of its 1046 m, so the traveler is out of sight for about 1.8 s. (11924 is
+not clear of the rock either: it runs in it at four places, 27 m in all, close under its surface.) A recording would
+settle it.
 
 The nodes' `frameTime` counts the metres of the way (and the delays, in seconds), but for 6906 of 1124: 8.7 for
 414 m. That way is timed by its length.
@@ -102,6 +112,8 @@ mission (PathMissionState, 155: 2 open, 3 running, 4 done, `0x14056b410`), some 
 | 1508, 1613 | 41065, 49420 | |
 | 1690 | 46973, circling on Spline2 14196 | 47010, and two 47023 on 14197 and 14198; during a run and once done |
 | 1963, 2099 | 35383, 36955 | 42900, 43605, once done |
+| 2269 | 44487 | 39401, once done |
+| 2315 | 44706 | 44707, once done; its place goes with the choice of 13584 |
 | 3145 | 52537 | 52605, once done |
 | 3163 | 56290 | 56306 or 56375 by faction, on 18987 and 18988, once done |
 | 3255 (no row) | 56754 | |
@@ -109,7 +121,9 @@ mission (PathMissionState, 155: 2 open, 3 running, 4 done, `0x14056b410`), some 
 Not placed, because no table says where they stand: the scientists, the tables, the consoles and
 the other equipment at the end of 3163 (56305, 56374, 56396 to 56400, 56412, 56414, 56416, 56420, 56424, 56426, 56427,
 63394). A construct for the start of 1856 (45865) is not placed either: the
-recording shows the start without one.
+recording shows the start without one. Nor is the Forlorn Jungle Drifter of 2269 (44503), there only during a run: no
+table, sighting or recording says where. The traveler waits 20 s at four nodes of its way, which may be its places. 1678
+has no unit of its own for the time before or after a run.
 
 ### What recordings show
 
@@ -121,7 +135,6 @@ wait at 13 and at 8 m, and 1690 was done just after its
 label showed 8 m. The window counts the height; a distance of some 7 m on the map fits all of them. No recording shows a failed run, two Explorers
 at once, or mission 1173.
 
-The designed values are in [designed-values.md](designed-values.md), "Tracking missions". The other nine missions have no
+The designed values are in [designed-values.md](designed-values.md), "Tracking missions". The other six missions have no
 row: they offer no Start. What is missing: for 1363, the platforms of its hidden path (26747), without which a
-player reaches two of the five clouds it needs; for 2315, which of its two ways is the one (both begin and
-end within 2 m of each other, carry the same kinds of events and keep to the client's ground); for 1678, 2269, 2284, 2301, 2307 and 3255, the cast or the clouds (3265 is a test).
+player reaches two of the five clouds it needs; for 2284, 2301, 2307 and 3255, the cast or the clouds (3265 is a test).

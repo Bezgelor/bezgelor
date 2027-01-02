@@ -134,7 +134,8 @@ units per captured spawn there):
 
   12. Units an ability makes for a while and the archive typed as plain creatures are left out too (`transient`): the
       Creature2 row's description says so (`TRANSIENT`: "[SUMMON]", "[SPELL]", "[TELEGRAPH]", a leading "(ct)"), or it is
-      one of `TRANSIENT_UNITS`. The server makes each when the ability is cast. The check: of the 78,027 captured spawns
+      one of `TRANSIENT_UNITS`, which also has what a run of a TRACKING mission brings. The server makes each when the
+      ability is cast or the run is on. The check: of the 78,027 captured spawns
       of the other worlds 10 have such a description. A unit a quest step counts stays, and so does what players set up
       and others can use: Settlers' campfires and stations, Soldiers' supply drops, a dance device. It runs before
       step 5: these units have no sightings to give away.
@@ -218,6 +219,8 @@ TRANSIENT_UNITS = {
     39703: "a mine an ability lays",
     46321: "a construct an ability calls",
     60245: "a swarm an ability calls",
+    39645: "the traveler of a TRACKING mission (PathMission 2315)",
+    39399: "a cloud the traveler of a TRACKING mission leaves (PathMission 2269)",
     51021: "the tornado of a boss's ability",
     51075: "an Engineer's bot",
     33854: "an Esper's lantern",
