@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Quest.WhimfiberJumpTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.{PassThrough, SpeedPads}
 
   # Galeras is in world 51 (Alizar): its zone loads thousands of spawns.
@@ -80,6 +80,25 @@ defmodule BezgelorWorld.Quest.WhimfiberJumpTest do
       assert_in_delta value, 2.5 * 3.0, 0.01
     end
 
+    test "who has completed the quest gets it too, and again from the same fiber", %{
+      id: id,
+      zone: zone
+    } do
+      save(id, QuestLog.state(:completed), [8, 0, 0, 0])
+      {x, y, z} = fiber(zone, @first)
+      guid = enter_at(zone, id, {x - 6.0, y, z})
+      Instance.player_moved(zone, guid, {x + 6.0, y, z}, nil)
+
+      assert eventually(fn -> has?(zone, guid) end, 4_000),
+             "no jump boost after the quest: #{inspect(auras(zone, guid))}"
+
+      # It wears off after its 15 s, and the same fiber gives it again.
+      assert eventually(fn -> not has?(zone, guid) end, 20_000), "the boost did not end"
+      Instance.player_moved(zone, guid, {x - 6.0, y, z}, nil)
+      assert eventually(fn -> has?(zone, guid) end, 4_000), "the same fiber gave it only once"
+      assert count(id) == 8
+    end
+
     test "beside a Whimfiber, out of its reach, there is no boost", %{id: id, zone: zone} do
       accept(id)
       {x, y, z} = fiber(zone, @first)
@@ -111,13 +130,15 @@ defmodule BezgelorWorld.Quest.WhimfiberJumpTest do
   defp enter_at(zone, id, position),
     do: enter(zone, connection(), id: id, position: position, character: [level: 15])
 
-  defp accept(id),
+  defp accept(id), do: save(id, QuestLog.state(:accepted), [0, 0, 0, 0])
+
+  defp save(id, state, objectives),
     do:
       MemoryStore.save_quest(id, %{
         id: @quest,
-        state: 1,
+        state: state,
         flags: 2,
-        objectives: [0, 0, 0, 0],
+        objectives: objectives,
         reset: nil
       })
 
