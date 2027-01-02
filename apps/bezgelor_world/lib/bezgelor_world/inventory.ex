@@ -939,7 +939,8 @@ defmodule BezgelorWorld.Inventory do
     push(model, {:item_resend, item.id})
   end
 
-  # ServerItemAdd for an item as it is now in the model.
+  # ServerItemAdd for an item as it is now in the model. The client takes every field of it, `bound` too: left out, a
+  # bound item shows as free and is asked to bind at each equip.
   defp resend(model, guid) do
     item = get_item_by_guid(model, guid)
     stored = item.stored
@@ -956,7 +957,8 @@ defmodule BezgelorWorld.Inventory do
         durability: Map.get(stored, :durability) || 100,
         circuit: Map.get(stored, :circuit),
         random_seed: Map.get(stored, :random_seed),
-        runes: Map.get(stored, :runes)
+        runes: Map.get(stored, :runes),
+        bound: Map.get(stored, :bound)
       }),
       :no_reason
     )

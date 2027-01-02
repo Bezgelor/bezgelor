@@ -368,6 +368,61 @@ defmodule BezgelorWorld.RunecraftingTest do
                Bitwise.bsl(4, 7) + Bitwise.bsl(2, 10) + Bitwise.bsl(7, 13) + Bitwise.bsl(1, 3)
     end
 
+    test "a bound item stays bound for the client when a rune goes in, comes out or a slot is added",
+         %{c: c, cid: cid} do
+      give(cid, @gear, 1, Map.put(engraved([@fire_slot, @water_slot], [0, 0]), :bound, true))
+      give(cid, @fire_crit)
+      guid = stored(cid, @gear).id
+      {:ok, _} = BezgelorDb.Inventory.modify_currency(cid, :gold, 10_000_000)
+
+      flags = fn packets ->
+        for %BezgelorProtocol.Packets.World.ServerItemAdd{item_id: @gear} = add <- packets,
+            do: add.flags
+      end
+
+      assert {:ok, packets, false} =
+               Runecrafting.install(ctx(c), %{item_guid: guid, rune_item_ids: [@fire_crit, 0]})
+
+      assert flags.(packets) == [0x01]
+
+      assert {:ok, packets, false} =
+               Runecrafting.clear(ctx(c), %{
+                 item_guid: guid,
+                 slot_index: 0,
+                 recover: false,
+                 use_group_currency: false
+               })
+
+      assert flags.(packets) == [0x01]
+
+      assert {:ok, packets, false} =
+               Runecrafting.add_slot(ctx(c), %{
+                 item_guid: guid,
+                 not_fusion: false,
+                 rune_type: 0
+               })
+
+      assert flags.(packets) == [0x01]
+      assert stored(cid, @gear).bound
+    end
+
+    test "an item that is not bound stays free when a rune goes in", %{c: c, cid: cid} do
+      give(cid, @gear, 1, engraved([@fire_slot, @water_slot], [0, 0]))
+      give(cid, @fire_crit)
+
+      assert {:ok, packets, false} =
+               Runecrafting.install(ctx(c), %{
+                 item_guid: stored(cid, @gear).id,
+                 rune_item_ids: [@fire_crit, 0]
+               })
+
+      assert %{flags: 0} =
+               Enum.find(
+                 packets,
+                 &match?(%BezgelorProtocol.Packets.World.ServerItemAdd{item_id: @gear}, &1)
+               )
+    end
+
     test "refusals change nothing", %{c: c, cid: cid} do
       give(cid, @gear, 1, engraved([4, 2, 7], [@fire_crit, 0, 0]))
       give(cid, @fire_reflect)
