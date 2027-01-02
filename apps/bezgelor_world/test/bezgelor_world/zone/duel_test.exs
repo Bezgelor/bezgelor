@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.DuelTest do
   alias BezgelorCore.{Entity, EntityId, Telegraph}
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Duel.MemoryStore
-  alias BezgelorWorld.Social.Tables
+  alias BezgelorWorld.Social.{Friends, Presence, Tables}
   alias BezgelorWorld.Zone.{Duels, Instance, InstanceSupervisor}
 
   @pos {500.0, 10.0, 500.0}
@@ -392,13 +392,17 @@ defmodule BezgelorWorld.Zone.DuelTest do
 
   test "a player who ignores the challenger can't be challenged (11), the other way round they can",
        %{zone: zone} do
+    three(zone)
+    # Their arrival loads their friend lists, which replaces what stands in the table.
+    Presence.sync()
+    Friends.sync()
+
     # B has A on the ignore list (the mirror of an online player's list, see `Social.Tables`).
     relations = Tables.table(:relations)
     row = {202, 201}
     :ets.insert(relations, {row, 1, 1})
     on_exit(fn -> :ets.delete(relations, row) end)
 
-    three(zone)
     Instance.set_target(zone, @a, @b)
     Instance.duel(zone, @a, :initiate)
     assert_receive {:sent, @a, :server_duel_failure, <<11>>}, 5_000
