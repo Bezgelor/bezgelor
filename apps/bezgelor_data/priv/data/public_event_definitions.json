@@ -443,6 +443,23 @@
       }
     },
     {
+      "id": 398,
+      "name": "Icecave of the Megadroid (Whitevale, Locus of the Megadroid)",
+      "provenance": "guess",
+      "basis": "no capture or recording of the event is known (GitHub #379). derived: the objectives with their texts, counts, units and places, the three votes 39 to 41, that the cave is the event's own WorldZone 2446 and stands full of its units in the capture (the AI Generator 46665, 25 cultists 46544 and 46550, the Grand Poohbot 46663, whom the client lets nobody attack), that the Grand Poohbot's other row, 47119, is the one to dismantle, and that 1647 ends the event. designed: the order of the steps, that a cultist killed on the way to the generator counts, and the five minutes between two runs. Left out (omit): the back door and its secret code (1645, 1646), which name no unit, and the optional talk with the Poohbot (1657), for which no conversation is known. The votes, the Weak Spots and the Poohbot's coming are BezgelorWorld.Scripts.MegadroidIcecave.Event's (docs/design/designed-values.md, Icecave of the Megadroid)",
+      "start": {"kind": "zone", "zone_id": 2446},
+      "scope": "zone",
+      "anchor": [3849.28, -1185.92, 762.2],
+      "cooldown_ms": 300000,
+      "omit": [1645, 1646, 1657],
+      "sequence": [[1637], [1638], [1640, 1644], [1647]],
+      "early_kills": [1640],
+      "credit": {
+        "1640": {"kill": [46544, 46550]},
+        "1647": {"kill": [47119]}
+      }
+    },
+    {
       "id": 448,
       "name": "The Strain (Straining to be Heard, world 2189)",
       "provenance": "guess",

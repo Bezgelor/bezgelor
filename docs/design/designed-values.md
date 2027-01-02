@@ -32956,3 +32956,27 @@ What the server does with the game client's crash uploads when it already holds 
 | New bug reports from one sender | 10 an hour | `designed` | As above; a crash that has an open report joins it and is not counted |
 | When the log says the store is nearly full | from 80 % of either limit, once a day | `designed` | Time to look before older reports go |
 | Reports that cannot be moved, for one new report | 3, then the new one is not kept | `designed` | So many at once point to the disk or the folder's rights, not to one report |
+
+## Icecave of the Megadroid (public event 398, Whitevale; GitHub #379)
+
+No capture or recording of the event is known. Its units stand in a capture of the cave, the Locus of the Megadroid
+(WorldZone 2446, world 51). Where: `BezgelorWorld.Scripts.MegadroidIcecave` and its `Event`,
+`public_event_definitions.json`. Test: `apps/bezgelor_world/test/bezgelor_world/scripts/megadroid_icecave_test.exs`.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| The way in and out | a use of a Conspicuous Hole (46654) leads to the other end | `derived` | the capture has one on the surface and one in the cave, 220 m under it; the row is named "Entrance" and has an activate spell |
+| Where each hole leads | in: WorldLocation2 38295; out: 37966 | `guess` | the nearest markers of 1 m to the hole at the other end (14 m and 6 m); no table joins them |
+| The start | as a player enters the cave; five minutes between two runs | `guess` | the event has no place of its own but the cave; the rest is the other open-world events' |
+| The order | the generator (1637); the questions (1638); the cultists (1640) and the Weak Spots (1644) together; the Grand Poohbot (1647) | `guess` | 1637 is the client's first and 1647 ends the event; prerequisite 19170 takes 1640 and 1644 together |
+| The questions | the votes 39, 40 and 41, in this order, 60 s each | `derived` | their titles "Question The First" to "Question The Third"; the texts 428216 to 428218 ask the same |
+| What an answer does | every answer counts, and so does a question nobody answers | `guess` | no table names a right answer, and the lines for an answer (428182, 431184, 431185) all find fault |
+| The Megadroid's and the Poohbot's lines | 5 s apart; which is said when | `guess` | the texts are the client's; no table says when each is spoken |
+| A cultist killed before 1640 opens | counts when it opens | `designed` | the cave holds 25, as many as are wanted, and some stand on the way to the generator |
+| Where the Weak Spots (46741) stand | on the eight markers of 1 m on the cave's floor that no row names, inside the area of 1644 | `guess` | WorldLocation2 38052, 38084, 38085, 38094, 38095, 38097, 38098, 38102 |
+| Weak Spots | eight at a time; a destroyed one is replaced within 5 s while more are wanted; they fight nobody and leave no loot | `guess` | 15 are wanted; no table gives them a spell |
+| The Poohbot to dismantle | Creature2 47119 at WorldLocation2 38252, level 25; the one of the capture (46663) is gone for the fight | `derived` | the client lets nobody attack 46663 (flags bit 0); 47119 has the same name and hates players; both rows start at level 25 |
+
+Not built: "Find the Freebot's secret code" (1645) and "Open the Back Door" (1646), which name no unit; the optional talk with
+the Poohbot (1657), for which no conversation is known; and what the Megadroid does to the players in the fight (its
+texts speak of fire), for which no spell is known.
