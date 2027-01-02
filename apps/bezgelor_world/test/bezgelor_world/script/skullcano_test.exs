@@ -951,6 +951,49 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert player_health(zone, beside) == @sturdy
     end
 
+    test "veteran: Kaskalak stops by a Blazing Grim-Grim and his field falls until it dies; normal has none" do
+      normal = dungeon_zone()
+      Instance.scripts(normal, {:signal_maps, "branch_cavern", nil})
+      boss_down(normal, "thunderfoot")
+
+      assert eventually(
+               fn -> creatures_of(normal, 33_452, {-42.0, -904.22, -460.54}, 5.0) != [] end,
+               3_000
+             )
+
+      assert creatures_of(normal, 57_125, {-280.0, -850.0, -580.0}, 200.0) == [],
+             "no Blazing Grim-Grim on normal"
+
+      zone = dungeon_zone(1)
+      Instance.scripts(zone, {:signal_maps, "branch_cavern", nil})
+      boss_down(zone, "thunderfoot")
+
+      assert eventually(
+               fn -> length(creatures_of(zone, 57_125, {-280.0, -850.0, -580.0}, 200.0)) == 3 end,
+               3_000
+             ),
+             "three on veteran"
+
+      # the Grim-Grim brought to Kaskalak's post; a player at his side starts the walk
+      post = {-42.0, -904.22, -460.54}
+      [_, second | _] = Dungeon.routes().cavern
+      Instance.scripts(zone, {:signal_maps, :move, {57_125, {-42.0, -904.22, -452.0}, 2_000.0}})
+      assert eventually(fn -> length(creatures_of(zone, 57_125, post, 15.0)) == 3 end, 3_000)
+      beside = join(zone, id: 7_701, position: {-42.0, -904.22, -458.0})
+
+      assert eventually(fn -> player_health(zone, beside) < @sturdy end, 14_000),
+             "his field is down: the player at his side burns"
+
+      refute Enum.any?(actions(zone), &match?({_, {:move_to, _, ^second, 3.5}}, &1)), "he waits"
+
+      for g <- creatures_of(zone, 57_125, post, 15.0), do: damage(zone, g.entity.guid, beside, 1_000_000_000)
+      # (a fresh player at his side: the first may have burned down or been killed by the Grim-Grim by now)
+      _fresh = join(zone, id: 7_702, position: {-42.0, -904.22, -458.0})
+
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:move_to, _, ^second, 3.5}}, &1)) end, 5_000),
+             "they are dead: he walks on"
+    end
+
     test "the chasm is crossed when a player reaches its end: objective 329" do
       zone = dungeon_zone()
       player = join(zone, position: {0.0, 0.0, 0.0})

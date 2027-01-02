@@ -17,7 +17,9 @@ defmodule BezgelorWorld.Scripts.Skullcano do
       unassigned anchors) when a player is near him and waits for the group; a player more
       than 10 m from him (his Heat Dissipation Field, 31223) gains heat and, after 4 s of it,
       loses 6% of their health a second (Molten Heat, designed: the spell's own
-      coefficient is 0); arriving finishes objective 328;
+      coefficient is 0); on veteran he stops by each Blazing Grim-Grim (57125) and his field
+      falls until it is dead (https://wildstaronline-archive.fandom.com/wiki/Skullcano);
+      arriving finishes objective 328;
     * the **Molten Chasm** gauntlet: Laveka's fireballs, fissures, totems and the flame
       walls are creatures of the phase; reaching the far end finishes objective 329;
     * Octog's death opens Mordechai's door; Mordechai's engagement starts challenge 841's 600 s;
@@ -70,6 +72,9 @@ defmodule BezgelorWorld.Scripts.Skullcano do
   @challenges [838, 839, 840, 841, 941, 942, 943, 944]
 
   @kaskalak [33_452, 24_788]
+  # Veteran: Blazing Grim-Grim stand on the way; near one Kaskalak stops and his field falls until it dies.
+  @blazing 57_125
+  @blazing_range 15.0
   @chasm_door 24_695
   @cave_door 24_694
   @mordechai_door 32_943
@@ -277,6 +282,11 @@ defmodule BezgelorWorld.Scripts.Skullcano do
           not started ->
             {[{:timer, :tick, @tick_ms}], state}
 
+          blazing_near?(ctx, position) ->
+            {heat_actions, heat} = heat(state, players, position, false)
+            stop = if escort.moving, do: [{:stop, guid}], else: []
+            {stop ++ [{:timer, :tick, @tick_ms}] ++ heat_actions, %{state | heat: heat, escort: %{escort | started: true, moving: false}}}
+
           near and not escort.moving ->
             {heat_actions, heat} = heat(state, players, position)
             {[{:move_to, guid, target, @kaskalak_speed}, {:timer, :tick, @tick_ms}] ++ heat_actions, %{state | heat: heat, escort: %{escort | started: true, moving: true}}}
@@ -292,10 +302,17 @@ defmodule BezgelorWorld.Scripts.Skullcano do
     end
   end
 
-  # The heat of the cavern: outside Kaskalak's field a second at a time; past the grace, a share of the health.
-  defp heat(state, players, kaskalak_position) do
+  # A living Blazing Grim-Grim (veteran) near Kaskalak: he waits and his field is down.
+  defp blazing_near?(ctx, position) do
+    Enum.any?(Context.creatures(ctx, @blazing), &(&1.alive? and Context.distance(&1.position, position) <= @blazing_range))
+  end
+
+  # The heat of the cavern: outside Kaskalak's field (or everywhere while it is down) a second at a time; past the
+  # grace, a share of the health.
+  defp heat(state, players, kaskalak_position, field? \\ true) do
     Enum.reduce(players, {[], %{}}, fn p, {actions, heat} ->
-      seconds = if Context.distance(p.position, kaskalak_position) > @field_range, do: Map.get(state.heat, p.guid, 0) + 1, else: 0
+      outside = not field? or Context.distance(p.position, kaskalak_position) > @field_range
+      seconds = if outside, do: Map.get(state.heat, p.guid, 0) + 1, else: 0
 
       if seconds > @heat_grace_s and p.max_health do
         {actions ++ [{:hurt, p.guid, max(trunc(p.max_health * @heat_share), 1), nil}], Map.put(heat, p.guid, seconds)}

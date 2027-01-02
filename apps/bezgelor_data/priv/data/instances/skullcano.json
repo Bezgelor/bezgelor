@@ -5900,6 +5900,66 @@
    "provenance": "guess"
   },
   {
+   "id": "sk-cavern-blazing-1",
+   "creature_id": {
+    "normal": null,
+    "veteran": 57125
+   },
+   "name": "Blazing Grim-Grim",
+   "position": [
+    -239.25,
+    -868.67,
+    -488.53
+   ],
+   "yaw": 0,
+   "basis": "Creature2 57125 \"[SK] e328 - Lava Tube - Blazing Grim-Grim - Veteran\"; veteran only: single targets that stand in place, Chief Kaskalak stops near each one and his bubble falls until it is killed (https://wildstaronline-archive.fandom.com/wiki/Skullcano); beside his waypoint 2 of routes.cavern, the count and positions a guess",
+   "pack": "sk-cavern-blazing-1",
+   "phase": 2,
+   "faction1": 868,
+   "faction2": 868,
+   "provenance": "guess"
+  },
+  {
+   "id": "sk-cavern-blazing-2",
+   "creature_id": {
+    "normal": null,
+    "veteran": 57125
+   },
+   "name": "Blazing Grim-Grim",
+   "position": [
+    -324.68,
+    -849.5,
+    -507.62
+   ],
+   "yaw": 0,
+   "basis": "Creature2 57125 \"[SK] e328 - Lava Tube - Blazing Grim-Grim - Veteran\"; veteran only: single targets that stand in place, Chief Kaskalak stops near each one and his bubble falls until it is killed (https://wildstaronline-archive.fandom.com/wiki/Skullcano); beside his waypoint 4 of routes.cavern, the count and positions a guess",
+   "pack": "sk-cavern-blazing-2",
+   "phase": 2,
+   "faction1": 868,
+   "faction2": 868,
+   "provenance": "guess"
+  },
+  {
+   "id": "sk-cavern-blazing-3",
+   "creature_id": {
+    "normal": null,
+    "veteran": 57125
+   },
+   "name": "Blazing Grim-Grim",
+   "position": [
+    -294.67,
+    -831.12,
+    -672.47
+   ],
+   "yaw": 0,
+   "basis": "Creature2 57125 \"[SK] e328 - Lava Tube - Blazing Grim-Grim - Veteran\"; veteran only: single targets that stand in place, Chief Kaskalak stops near each one and his bubble falls until it is killed (https://wildstaronline-archive.fandom.com/wiki/Skullcano); beside his waypoint 6 of routes.cavern, the count and positions a guess",
+   "pack": "sk-cavern-blazing-3",
+   "phase": 2,
+   "faction1": 868,
+   "faction2": 868,
+   "provenance": "guess"
+  },
+  {
    "id": "sk-cavern-node-1",
    "creature_id": {
     "normal": 24680,
