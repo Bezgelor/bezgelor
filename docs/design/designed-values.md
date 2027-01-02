@@ -4994,7 +4994,9 @@ of Gamma Rays' and Charged Shot's lanes, the joints of Furious Charge and Bum Ru
   create says: 345 spawned creatures, 1,995 spawns), or one the designers' names call so: a corpse word
   (corpse, dead, deceased, remains, carcass, cadaver, body, slain) in the description's name part or in the
   name players see, or "fallen" with a flavor, corpse, prop or quest object label. The flag adds 179
-  spawned creatures (578 spawns) the names missed.
+  spawned creatures (578 spawns) the names missed. A corpse word followed by "feeder" or "eater" names a live
+  creature (2026-12-31, #3888): the Scrab Corpse Feeder (25029, 12 captured spawns on Crimson Isle, hostile
+  faction 550, no display flags).
   One with something to use (an activate spell or text, a quest, a path mission) keeps it and never starts a
   fight (`corpse`); one with nothing to use is a scene prop (never attackable), lowered onto the ground like a
   creature, not sent at its captured height (2026-12-03: so sent, a Dead Crash Victim floated about 1 m up).

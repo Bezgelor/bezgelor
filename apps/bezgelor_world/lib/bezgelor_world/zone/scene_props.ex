@@ -165,8 +165,9 @@ defmodule BezgelorWorld.Zone.SceneProps do
   # Wilds - Human" (the Landing Site's Dead Crash Victims) has no label and fought back when hit,
   # and "Murgh Smasher Corpse" and "Slain Herdsman" say so only in their shown names. 69 more
   # spawned creatures (409 spawns), every one a corpse or an object. "Fallen" still needs the
-  # label: it names live units too ("Fallen Sigil of Pain - Invisible Unit").
-  @corpse_word ~r/\b(corpses?|dead|bod(y|ies)|slain|deceased|remains|carcass|cadavers?)\b/i
+  # label: it names live units too ("Fallen Sigil of Pain - Invisible Unit"). What feeds on the dead is
+  # alive: the Scrab Corpse Feeder (25029) of Crimson Isle fights like the scrabs beside it (#3888, #4216).
+  @corpse_word ~r/\b(corpses?|dead|bod(y|ies)|slain|deceased|remains|carcass|cadavers?)\b(?!\s+(feeder|eater)s?\b)/i
   # Creature2 uiFlags: the client creates the unit as a corpse (see above).
   @drawn_dead 0x100
   @fallen ~r/\bfallen\b/i
