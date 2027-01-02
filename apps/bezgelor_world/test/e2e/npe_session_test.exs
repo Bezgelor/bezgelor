@@ -126,8 +126,12 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
   # unit's activate spell (Creature2 spell4IdActivate) - ServerSpellConfirmCast
   # of the client's own spell object (the press's cast id 1), or ServerSpellStart
   # for a ClientSideInteraction - and that cast's ServerSpellGo; the player's
-  # other casts and the zone's share the inbox.
-  defp press(client, player, %{entity: %{guid: unit, creature_id: creature_id}}) do
+  # other casts and the zone's share the inbox. A hit on the player's health ends the cast
+  # too: whoever fights the player is struck down first, and a cast that a newcomer's hit
+  # ended is begun again.
+  defp press(client, zone, player, used, tries \\ 5) do
+    %{entity: %{guid: unit, creature_id: creature_id}} = used
+    client = beat_off(client, zone, player)
     {:ok, creature} = BezgelorData.Store.get_creature_full(creature_id)
 
     spell =
@@ -137,7 +141,12 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
       client
       | inbox:
           Enum.reject(client.inbox, fn {op, _} ->
-            op in [:server_spell_start, :server_spell_confirm_cast, :server_spell_go]
+            op in [
+              :server_spell_start,
+              :server_spell_confirm_cast,
+              :server_spell_go,
+              :server_spell_interrupted1
+            ]
           end)
     }
 
@@ -146,7 +155,35 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
     {client, cast_id} =
       own_start(client, player, spell, System.monotonic_time(:millisecond) + 30_000)
 
-    own_go(client, cast_id, System.monotonic_time(:millisecond) + 30_000)
+    case own_end(client, cast_id, System.monotonic_time(:millisecond) + 30_000) do
+      {client, :server_spell_interrupted1} when tries > 1 ->
+        press(client, zone, player, used, tries - 1)
+
+      {client, ended} ->
+        assert ended == :server_spell_go
+        client
+    end
+  end
+
+  # The Sim-Turrets are left out: they die in their Moment of Opportunity only.
+  @turrets [73_494, 74_862]
+
+  defp beat_off(client, zone, guid, rounds \\ 10) do
+    {:ok, me} = Instance.get_entity(zone, guid)
+
+    fighters =
+      for c <- Instance.creatures_in_range(zone, me.position, 60.0),
+          c.ai.target_guid == guid and c.ai.state == :combat,
+          c.entity.health > 0 and c.entity.creature_id not in @turrets,
+          do: c.entity.guid
+
+    if fighters == [] or rounds == 0 do
+      client
+    else
+      fighters
+      |> Enum.reduce(client, &strike_down(&2, zone, guid, &1))
+      |> beat_off(zone, guid, rounds - 1)
+    end
   end
 
   defp own_start(client, player, spell, deadline) do
@@ -183,17 +220,29 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
 
   defp own_cast_id(_packet, _player, _spell), do: nil
 
-  defp own_go(client, cast_id, deadline) do
-    {client, data} =
-      TestClient.expect(
-        client,
-        :server_spell_go,
-        max(deadline - System.monotonic_time(:millisecond), 0)
-      )
+  # How the cast ended: its ServerSpellGo, or the ServerSpellInterrupted of a cast that was broken off.
+  defp own_end(client, cast_id, deadline) do
+    case Enum.split_while(client.inbox, &(not ends?(&1, cast_id))) do
+      {before, [{opcode, _} | rest]} ->
+        {%{client | inbox: before ++ rest}, opcode}
 
-    {:ok, id, _} = PacketReader.read_uint32(PacketReader.new(data))
-    if id == cast_id, do: client, else: own_go(client, cast_id, deadline)
+      {_, []} ->
+        if System.monotonic_time(:millisecond) > deadline,
+          do:
+            flunk(
+              "no end of cast #{cast_id}; got #{inspect(Enum.map(client.inbox, &elem(&1, 0)))}"
+            )
+
+        {client, _} = TestClient.collect(client, 100)
+        own_end(client, cast_id, deadline)
+    end
   end
+
+  defp ends?({opcode, <<id::little-32, _::bits>>}, cast_id)
+       when opcode in [:server_spell_go, :server_spell_interrupted1],
+       do: id == cast_id
+
+  defp ends?(_packet, _cast_id), do: false
 
   defp talk(client, unit) do
     payload =
@@ -535,7 +584,7 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
     client = await_quest(client, navigate_2, 1)
 
     client = move(client, {57.4, -847.1, -504.7})
-    client = press(client, guid, unit(zone, 73_419, {55.9, -848.9, -501.2}))
+    client = press(client, zone, guid, unit(zone, 73_419, {55.9, -848.9, -501.2}))
     client = move(client, {48.0, -830.3, 156.5})
     client = activate(client, unit(zone, 73_735, {48.0, -830.3, 156.5}).entity.guid)
     client = await_quest(client, navigate_2, 3)
@@ -600,7 +649,7 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
         client,
         fn {id, at}, client ->
           client = move(client, at)
-          press(client, guid, unit(zone, id, at, 10.0))
+          press(client, zone, guid, unit(zone, id, at, 10.0))
         end
       )
 
@@ -826,7 +875,7 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
         client,
         fn {id, at}, client ->
           client = move(client, at)
-          press(client, guid, unit(zone, id, at, 10.0))
+          press(client, zone, guid, unit(zone, id, at, 10.0))
         end
       )
 
@@ -882,7 +931,7 @@ defmodule BezgelorWorld.E2E.NpeSessionTest do
         client,
         fn {id, at}, client ->
           client = move(client, at)
-          press(client, guid, unit(zone, id, at, 10.0))
+          press(client, zone, guid, unit(zone, id, at, 10.0))
         end
       )
 

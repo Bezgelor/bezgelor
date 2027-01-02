@@ -1601,6 +1601,23 @@ Within each area the most gameplay-relevant entries come first.
   (`interrupted_by_movement?/2`), `spell/cast_method.ex`
   `moving_interrupted?/1`. Status: derived (the client's Mobile/Stationary
   label), user decision.
+- **Damage interrupts a cast whose spell has propertyFlags 0x8** (2026-12-22, GitHub #2567): the player's
+  pending casts of such spells end with CastResult DamageInterrupts (0x13) when a hit, damage over time, a fall or
+  drowning costs them health: a cast bar while it runs, a channel, and a ClientSideInteraction window not answered
+  yet. The bit is on 4,430 spells: 1,430 of the 2,118 activate spells, so 7,416 of the 8,463 units with one (2,725 of
+  the 2,958 placed), 154 of the 161 mount summons, eating (82373) and the drinks with a cast bar, the Recall button's
+  spells (8568, 38408, and the Transmat teleports 70864 and 70865) and the classes' slow resurrections (8 s, out of
+  combat), and no other class ability. The Stuck window's own spells (49881, 49882, 52577, 53455) lack it, as they
+  lack the movement bit; a hit cancels its unstuck by another rule ("The Stuck window's resurrect"). Basis: derived.
+  The 18 spells named "No Interrupt on Damage", "No Damage Interrupt", "DamageOK", "Non Interrupt" or
+  "Uninterruptible" all lack the bit, and it is the only one that tells them from the activation they copy (1817
+  0x40228 and 46710 0x40220; 116 0x208 and 47134 0x200); of the seven spells whose tooltip says damage interrupts
+  them, all old class abilities out of use, four have it (8213, 8353, 24253, 26986) and three do not (25791, 35969,
+  36000); DamageInterrupts is a name in the client's list of cast results. No client function that reads the bit was
+  found. Designed: only damage to health counts, so a hit a shield takes entirely (ShieldMitigationMax at 100%)
+  interrupts nothing (an ordinary shield takes 25 to 100% of a hit, 62.5% with an even budget, so most hits do cost
+  health), and neither does a drain of a share of the health that is no hit (To the Pain 41137).
+  Where: `spell/caster.ex` `damaged/3`, `spell/cast_method.ex` `damage_interrupted?/1`. Status: derived.
 - **A Stationary cast pressed while moving goes off:** a cast that movement
   cancels (above; Meditate's channel 32818, or Gather Focus 39330) is not cancelled by
   movement in its first **1000 ms**, nor afterwards by drift that keeps the
@@ -18983,8 +19000,9 @@ vendor and bind prompts itself; the server supplies the data and the rules.
   to both spells.** Cast time, cooldown and spell are from the tables; keeping
   the cooldown across logout is ours (the world doesn't save spell cooldowns).
   Where: `recall.ex`. Status: client data; persistence designed.
-- **Recall is not blocked in combat and damage doesn't interrupt the cast**
-  (only movement does). The spell's prerequisites (37806 / 37809, an
+- **Recall is not blocked in combat**. Damage and movement interrupt the Recall button's
+  spells (8568 and 38408, propertyFlags 0x208), not the Stuck window's (49881 and 49882,
+  which have neither bit). The spell's prerequisites (37806 / 37809, an
   instance/PvP condition) are not evaluated. Where: `spell/caster.ex`. Status:
   designed gap.
 - **Recall to house is a hook** (`config :bezgelor_world,

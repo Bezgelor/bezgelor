@@ -185,11 +185,48 @@ defmodule BezgelorWorld.Tutorial.NpeFlowTest do
 
   # ClientActivateUnitCast on a unit. The activation counts when its activate spell
   # succeeds, so this waits for the cast (up to 2 s here) to end before the player
-  # moves on: moving cancels a cast with a cast time.
-  defp use_unit(zone, guid, unit) do
+  # moves on: moving cancels a cast with a cast time, and so does a hit on the player's
+  # health. Whoever fights the player is struck down first, as a player does; a cast that
+  # a newcomer's hit ended is begun again.
+  defp use_unit(zone, guid, unit, tries \\ 5) do
+    beat_off(zone, guid)
+    assert eventually(fn -> not casting?(zone, guid) end, 5_000)
+    :ok = Instance.update_entity(zone, guid, &%{&1 | health: 100_000, max_health: 100_000})
     Instance.activate_unit(zone, guid, unit)
-    Process.sleep(2_300)
     _ = Instance.info(zone)
+    pressed = System.monotonic_time(:millisecond)
+    assert eventually(fn -> not casting?(zone, guid) end, 5_000)
+    {:ok, me} = Instance.get_entity(zone, guid)
+
+    if me.health < 100_000 and tries > 1 do
+      use_unit(zone, guid, unit, tries - 1)
+    else
+      Process.sleep(max(2_300 - (System.monotonic_time(:millisecond) - pressed), 0))
+      _ = Instance.info(zone)
+    end
+  end
+
+  # The Sim-Turrets are left out: they die in their Moment of Opportunity only.
+  @turrets [73_494, 74_862]
+
+  defp beat_off(zone, guid, rounds \\ 10) do
+    {:ok, me} = Instance.get_entity(zone, guid)
+
+    fighters =
+      for c <- Instance.creatures_in_range(zone, me.position, 60.0),
+          c.ai.target_guid == guid and c.ai.state == :combat,
+          c.entity.health > 0 and c.entity.creature_id not in @turrets,
+          do: c.entity.guid
+
+    if fighters != [] and rounds > 0 do
+      Enum.each(fighters, &strike_down(zone, guid, &1))
+      beat_off(zone, guid, rounds - 1)
+    end
+  end
+
+  defp casting?({world_id, instance_id}, guid) do
+    state = Instance.via_tuple(world_id, instance_id) |> GenServer.whereis() |> :sys.get_state()
+    state.player_info[guid].caster.pending != %{}
   end
 
   # A Departures Terminal's activate spell is a ClientSideInteraction (yes/no):
