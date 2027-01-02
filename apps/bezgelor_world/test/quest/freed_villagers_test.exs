@@ -17,6 +17,7 @@ defmodule BezgelorWorld.Quest.FreedVillagersTest do
   @hidden_step 10_516
   # The steps' places in the quest.
   @open_cages 2
+  @kills 3
   @hidden 4
 
   setup_all do
@@ -103,7 +104,9 @@ defmodule BezgelorWorld.Quest.FreedVillagersTest do
   end
 
   test "the quest is achieved with the cages open and the Draken killed" do
-    info = player([1, 1, 0, 8, 0])
+    {:ok, %{objectives: objectives}} = Info.get(@quest)
+    # (the kills are a bar that fills to 1000, not a count of 8)
+    info = player([1, 1, 0, Info.max_progress(Enum.at(objectives, @kills)), 0])
     info = Enum.reduce(0..3, info, &elem(PlayerQuests.activated(&2, @cage, &1, &1), 0))
     assert quest(info).state == QuestLog.state(:achieved)
   end
