@@ -8084,7 +8084,7 @@ first; everything after them is ours and gives way to any recording of the event
   Only these two records were added to
   `vehicle_routes.json`: the committed file predates the 1.1.2 level band, and regenerating it would also add five
   designed (guess) routes and one more derived one (53341), which are left for review (26359 followed with "Creative
-  Marketing: the blimp's plushie cannon"; three of the five, 25119, 25120 and 29977, have their client splines since
+  Marketing: the blimp's plushie cannon", 53341 with "Sim Core: The Malgrave Trail (9091)"; three of the five, 25119, 25120 and 29977, have their client splines since
   2026-12-15: "A ride ends by its receiver", below). Status: derived (routes).
 - **"On to Sylvan Glade": the dealer's question is the ride** (2026-12-27, quest 7006, GitHub #3740, report 4080). The talk
   with the Kurg Caravan Dealer (35625) counted "Talk to the Kurg Caravan Dealer" (12987) and gave no ride, and the
@@ -18227,6 +18227,19 @@ stated.
     `Spell.AoeTargets` (`@aoe_groups`); its ally mechanic would leave out the Ascendancy.
   Where: `BezgelorWorld.Scripts.CreativeMarketing`, `zone/mounts.ex` `@vehicle_bars`, `zone/instance.ex`
   `board_taxi_vehicle/4`, `taxi_off/3`, `bar_button`, `vehicle_routes.json`. Status: designed.
+- **Sim Core: The Malgrave Trail (9091): the ride on Jetsome and its radar** (2027-01-01, GitHub #3915). Boarding the
+  scanbot Jetsome (53341) counted "Fly Barkberry's scanbot" (16437), and with no route it stood still for 5 s and put
+  its rider down. From the client tables (derived):
+  - Jetsome is a Taxi with one passenger seat and no pilot's, so the server flies it. Spline2 17066, which nothing else
+    uses, starts and ends at it and circles twice over the three Radar Targets (53344) 290 m away, 33 to 37 m above
+    them: 978 m, 33 s at its model's 30 u/s. The record is the one `tools/vehicle_routes/generate.py` writes.
+  - Spell4 57413 "Q9091 - Ground Penetrating Radar" is the only button of ActionBarShortcutSet 483: aimed at the ground up
+    to 90 m off, a 10 m circle, one unit, 2 s cooldown, AoE TargetGroup 8081 (53344), which is the group that "Use the
+    Ground Penetrating Radar on the marked locations" (16438, 3) counts. Its Activate row uses the target.
+  Designed here: the rider is shown set 483 from boarding until set down (no table links the set to Jetsome; its one
+  spell has the quest's number). A rider who missed a target can board again, once Jetsome is back in their view.
+  Where: `vehicle_routes.json`, `zone/mounts.ex` `@vehicle_bars`, `Spell.AoeTargets` `@aoe_groups`. Status: designed,
+  not checked in a client.
 - **Storm the Gates (4670): the rocket bike's vehicle bar and the Murgh huts.** Client test
   2026-12-11: on the Mark IX Rocket Bike the Murgh gave "invalid target" and no huts stood in the
   Mudraker Roost. The pilot of Creature2 22404 had no vehicle action bar: ActionBarShortcutSet 320
