@@ -4717,6 +4717,7 @@
   "30524": {"guesses":[{"what":"drops"}]},
   "30525": {"guesses":[{"what":"drops"}]},
   "30526": {"guesses":[{"what":"drops"}]},
+  "30529": {"quest_spawn":true,"guesses":[],"placed":[6,11],"name":{"text_id":261545}},
   "30530": {"guesses":[{"what":"drops"}]},
   "30538": {"guesses":[{"what":"drops"}]},
   "30541": {"guesses":[{"what":"drops"}]},
