@@ -18,16 +18,16 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
   @spawns Path.expand("../../../bezgelor_data/priv/data/designed_live_event_spawns.json", __DIR__)
   @basis "Contributed by Quantica (#408), from client data or retail packet captures; accepted on the contributor's account, values not checked by us"
 
-  # {world, creature} => captured places (PR #408's live_event_spawns.json). Thayd's Package Recipients (67660,
-  # 67671, 67674, 67676) and Hesitant Customers (72519 to 72521) are kept once per spot: the capture holds up to
-  # three skins of one NPC on one spot (retail shows one of them), and two units on one spot draw two nameplates
-  # and two quest markers (the owner's test of 1.2.7). The numbers below are the places that stay; Illium's
-  # units, which the capture stacks the same way, are as captured until they have been looked at.
+  # {world, creature} => captured places (PR #408's live_event_spawns.json). The Package Recipients (67660, 67671,
+  # 67674, 67676 in Thayd; 67677, 67867 to 67869 in Illium) and the Hesitant Customers (72519 to 72521; 72379, 72388,
+  # 72389) are kept once per spot: the capture holds up to three skins of one NPC on one spot (retail shows one of
+  # them), and two units on one spot draw two nameplates and two quest markers (the owner's test of 1.2.7, and a
+  # player in Illium, #2946). The numbers below are the places that stay.
   @captured %{
     {22, 67677} => 18,
-    {22, 67867} => 22,
-    {22, 67868} => 20,
-    {22, 67869} => 19,
+    {22, 67867} => 15,
+    {22, 67868} => 7,
+    {22, 67869} => 6,
     {22, 72197} => 7,
     {22, 72198} => 10,
     {22, 72231} => 14,
@@ -37,8 +37,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
     {22, 72248} => 26,
     {22, 72269} => 27,
     {22, 72379} => 13,
-    {22, 72388} => 11,
-    {22, 72389} => 14,
+    {22, 72388} => 9,
+    {22, 72389} => 6,
     {51, 67660} => 13,
     {51, 67671} => 3,
     {51, 67674} => 2,
@@ -77,18 +77,20 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
       end
     end
 
-    test "no spot of Thayd holds two copies of one NPC (two skins of the Package Recipient or the Hesitant Customer)" do
-      places =
-        for entry <- entries(51),
-            name = Creatures.variant_key(entry["creature_id"]),
-            do: {name, entry}
-
+    test "no spot of a capital holds two copies of one NPC (two skins of the Package Recipient or the Hesitant Customer)" do
       stacked =
-        for {{name, a}, i} <- Enum.with_index(places),
+        for world <- [22, 51],
+            places =
+              for(
+                entry <- entries(world),
+                name = Creatures.variant_key(entry["creature_id"]),
+                do: {name, entry}
+              ),
+            {{name, a}, i} <- Enum.with_index(places),
             {{^name, b}, j} <- Enum.with_index(places),
             i < j,
             dist(a["position"], b["position"]) <= SpawnOverlap.capture_radius(),
-            do: {name, a["creature_id"], b["creature_id"], a["position"]}
+            do: {world, name, a["creature_id"], b["creature_id"], a["position"]}
 
       assert stacked == [],
              "two copies of one NPC on one spot: #{inspect(Enum.take(stacked, 5))}"
@@ -144,7 +146,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityDecorationTest do
             entry["creature_id"] == creature,
             do: entry
 
-      assert length(captured_entries) == 381
+      assert length(captured_entries) == 338
       assert map_size(by_place) == 407
 
       for entry <- captured_entries do
