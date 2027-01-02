@@ -121,6 +121,8 @@ defmodule BezgelorWorld.Challenge do
   @bulls_eye 621
   # "IMBUEMENT: An Urnest Request" (quest 9306)
   @urnest_request 1054
+  # "Shipside Delivery" (Illium)
+  @shipside_delivery 958
   @careful_descent_objective 250_553
 
   # `inside`: the challenges whose start place the player stood in at the last check, by position
@@ -2023,6 +2025,10 @@ defmodule BezgelorWorld.Challenge do
   # "Land in the center of the pond after being fired out of the XAS Retrofitted Cannon": the cannon's script counts each
   # landing (`BezgelorWorld.Scripts.XasCannon`); being in the pond is none.
   defp reached?(%{id: @bulls_eye}, _ctx), do: false
+
+  # "Find and Deliver Goods in Spaceport Alpha": its indicator is the whole port, and the two retail recordings show a
+  # player in it at 0/3. The deliveries count (`BezgelorWorld.Scripts.ShipsideDelivery`).
+  defp reached?(%{id: @shipside_delivery}, _ctx), do: false
 
   # A General challenge with no target is reaching its indicator location (races, vistas), unless it
   # counts touches of its NPCs, uses of its reward pane's units or uses of the units that stand in for a

@@ -30120,6 +30120,28 @@ test/bezgelor_world/script/ravenok_racer_test.exs. Sources: the client's tables 
   the countdown, who is off the ravenok at one of its panels is out. The parked Runt and the camp's own three birds are out of a racer's view until then.
   Status: as marked.
 
+## Shipside Delivery (challenge 958)
+
+GitHub #982. Where: `Scripts.ShipsideDelivery`, `designed_scenery.json`, `Challenge` (`reached?/2`), test/challenges/shipside_delivery_test.exs.
+Sources: the client's tables and two retail recordings of 2018 ([one](https://www.youtube.com/watch?v=K2AMgW7wcU4&t=1872),
+[two](https://www.youtube.com/watch?v=drsvVDjloAY&t=1377)). Both players give up within seconds: no recording found shows a good, a carried
+good or a delivery.
+
+- **From the recordings:** using the Delivery Plans (Creature2 45557) starts the challenge, with 3:00 and 0/3, and being in the circle of its
+  indicator (WorldLocation2 43699, radius 196 m) counts nothing: reference.
+- **From the client:** the three goods, Fuel Barrel (45444), Cell Generator (45447) and Aerial Relay (45450), which a player can pick up only
+  while the challenge runs (prerequisite 18283); the medals at 3, 5 and 6; and for each good an aura of carrying it (Spell4 44542, 44590, 44591)
+  that lasts as long as the challenge, with 2, 1.5 and 1.5 times the speed: reference. Which aura is whose is read from their names: derived.
+- **Where a good goes: to the Delivery Plans, within 5 m.** They are the only unit of the challenge with a place in the capture. Status: guess.
+- **Nine goods, three of each, 36 to 106 m from the plans.** Each stands 3 m from a captured unit, on the same flat floor, clear of the map's props,
+  and can be walked to from the plans (checked in the client's geometry). The six nearest are 332 m out and as much back, about 80 s at 7 m/s out
+  and the auras' speed back, without the detours. Status: guess.
+- **One good at a time, and a good taken is gone for its taker alone until their run ends**, so players do not take each other's. One lost on
+  the way (a death) is not given back: three are to spare. Status: guess.
+- **The line in the chat** that says where a good goes is ours: the client has no text for it. Status: designed.
+- **Not built:** four spells that the client names for the goods, a Lightning Hazard (44592), an Exploding Fuel Barrel (44593), a Cell Generator
+  Explosion (44594) and an Aerial Relay Strike (44595). No source says what casts them, or when.
+
 ## The vista and challenge trampolines
 
 - **The jump pads of A View of Thayd and the Airbooms of Explosive Ascent launch any player who steps on one**
