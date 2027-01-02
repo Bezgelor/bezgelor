@@ -10,11 +10,10 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorCore.Spline
+  alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Quest.{Abilities, Info, MemoryStore, QuestLog}
   alias BezgelorWorld.Scripts.LifeSignsDetected
-  alias BezgelorWorld.Taxi
   alias BezgelorWorld.Test.SpellPacketDecode
 
   @farside 1421
@@ -42,6 +41,8 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   # The way's start, at the mouth of Arcanus Base, and its end, at the last marker.
   @start {4075.8, -667.0, -6495.8}
   @finish {4481.7, -598.3, -7182.5}
+  # The end of the first step's way: the crates by the dead (BLIwDKDgPAk 23:20).
+  @crates {4254.0, -685.2, -6556.0}
   # In Arcanus Base, where the quest is given: 238 m from the way.
   @base {3855.0, -664.6, -6586.0}
   # A Darktide Dragoon of the first grenade step, and the middle of its marker.
@@ -105,43 +106,65 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   end
 
   describe "the way the orb shows" do
-    test "is the client's four splines, each from the end of the one before" do
-      way = LifeSignsDetected.way()
-      assert metres(hd(way), @start) < 5
-      assert metres(List.last(way), @finish) < 1
-      for {a, b} <- Enum.zip(way, tl(way)), do: assert(metres(a, b) < 6, inspect({a, b}))
-      # (242, 311, 551 and 561 m between their nodes)
-      assert_in_delta length_of(way), 1665, 60
+    test "is a spline of the client for each step, from the end of the one before to a place in the step's marker" do
+      ways = for step <- 0..3, do: LifeSignsDetected.way(step)
+      assert metres(hd(hd(ways)), @start) < 5
+      assert metres(List.last(List.last(ways)), @finish) < 1
 
-      ends =
-        for id <- [7794, 7791, 7792, 7793] do
-          {:ok, spline} = Taxi.spline(id, 1.0)
-          {Spline.position_at_offset(spline, 0.0), Spline.position_at_offset(spline, 1.0)}
+      for way <- ways,
+          {a, b} <- Enum.zip(way, tl(way)),
+          do: assert(metres(a, b) < 6, inspect({a, b}))
+
+      for {way, next} <- Enum.zip(ways, tl(ways)),
+          do: assert(metres(List.last(way), hd(next)) < 6)
+
+      for {way, metres} <- Enum.zip(ways, [242, 311, 551, 561]),
+          do: assert_in_delta(length_of(way), metres, 20)
+
+      for %{quest: quest} <- @detectors do
+        {:ok, %{objectives: objectives}} = Info.get(quest)
+
+        for {%{locations: [marker | _]}, way} <- Enum.zip(objectives, ways) do
+          {:ok, place} = Store.get_world_location(marker)
+          centre = {place.position0, place.position1, place.position2}
+          assert metres(List.last(way), centre) < place.radius, inspect({quest, marker})
         end
-
-      for {{_, done}, {from, _}} <- Enum.zip(ends, tl(ends)), do: assert(metres(done, from) < 0.1)
+      end
     end
 
-    test "goes to the nearest point of it first, and on along it" do
+    test "goes to the nearest point of it first, on along it, and waits at its end" do
       {ms, speed} = LifeSignsDetected.run()
       reach = ms / 1000 * speed
 
       # At the start and half-way through the ravine: it is on the way at once, and ahead.
-      for from <- [@start, {4393.0, -676.1, -6679.0}, {4720.0, -620.5, -6773.0}] do
-        path = LifeSignsDetected.ahead(from)
+      for {from, step} <- [
+            {@start, 0},
+            {{4393.0, -676.1, -6679.0}, 2},
+            {{4720.0, -620.5, -6773.0}, 2}
+          ] do
+        path = LifeSignsDetected.ahead(from, step)
         assert metres(hd(path), from) < 9
         assert_in_delta length_of([from | path]), reach, 8
-        assert left(List.last(path)) < left(from) - reach + 20, inspect(from)
-        for point <- path, do: assert(beside(point) < 1)
+        assert left(List.last(path), step) < left(from, step) - reach + 20, inspect(from)
+        for point <- path, do: assert(beside(point, step) < 1)
       end
 
       # In the base: straight to the start of the way.
-      path = LifeSignsDetected.ahead(@base)
+      path = LifeSignsDetected.ahead(@base, 0)
       assert_in_delta length_of([@base | path]), reach, 8
       assert_in_delta metres(List.last(path), @start), metres(@base, @start) - reach, 8
 
-      # At the end of the way: to the end, and no farther.
-      assert @finish |> LifeSignsDetected.ahead() |> List.last() |> metres(@finish) < 1
+      # 33 m from the first place: to it, and no farther (BLIwDKDgPAk 23:13 to 23:23). With that step done, away from it
+      # along the next one at once: the two ways meet there in a sharp bend.
+      near = {4276.0, -686.7, -6531.0}
+      assert near |> LifeSignsDetected.ahead(0) |> List.last() |> metres(@crates) < 1
+      assert metres(near, @crates) < 35
+      path = LifeSignsDetected.ahead(near, 1)
+      assert Enum.all?(path, &(metres(&1, @crates) > 25)), inspect(path)
+      assert_in_delta length_of([near | path]), reach, 8
+
+      # At the end of the last way: to the end.
+      assert @finish |> LifeSignsDetected.ahead(3) |> List.last() |> metres(@finish) < 1
     end
   end
 
@@ -153,9 +176,7 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
       zone: zone
     } do
       for side <- @detectors do
-        p = join(zone, side, [0, 0, 0, 0], {4393.0, -676.1, -6679.0})
-
-        # (no step is done where they stand: the markers are 160 m wide, so they have done the first two)
+        p = join(zone, side, [1, 1, 0, 0], {4393.0, -676.1, -6679.0})
         before = objectives(p)
         other = join(zone, other(side), nil, p.at)
         for q <- [p, other], do: packets(zone, q)
@@ -179,10 +200,10 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
         refute @beams in for({_, spell} <- casts(sent), do: spell)
 
         # It runs on along the way, ahead of a player who stands, as fast as one who sprints (12 m/s).
-        from = left(p.at)
+        from = left(p.at, 2)
 
         assert eventually(
-                 fn -> Enum.any?(orbs(zone, p), &(left(&1.entity.position) < from - 90)) end,
+                 fn -> Enum.any?(orbs(zone, p), &(left(&1.entity.position, 2) < from - 90)) end,
                  11_000
                )
 
@@ -192,6 +213,35 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
       end
 
       assert script_errors(zone) == []
+    end
+
+    test "with the first step done the orb does not go back to its place", %{zone: zone} do
+      # (33 m from the crates, where the ways of the two steps meet in a sharp bend)
+      p = join(zone, hd(@detectors), [1, 0, 0, 0], {4276.0, -686.7, -6531.0})
+      press(zone, p, @detector)
+      assert eventually(fn -> match?([_], orbs(zone, p)) end, 5_000)
+
+      seen =
+        for _ <- 1..40, orb <- orbs(zone, p) do
+          Process.sleep(100)
+          orb.entity.position
+        end
+
+      assert Enum.filter(seen, &(metres(&1, @crates) < 25)) == []
+      assert metres(List.last(seen), p.at) > 30
+    end
+
+    test "the orb goes to the place of the player's own step and waits there", %{zone: zone} do
+      # 60 m or so before the last place, on the way there, with that step open or the quest finished.
+      for {side, n} <- Enum.with_index(@detectors), progress = [1, 1, 1, n] do
+        at = 3 |> LifeSignsDetected.way() |> Enum.find(&(metres(&1, @finish) < 60))
+        p = join(zone, side, progress, at, if(n == 1, do: @achieved, else: @accepted))
+        press(zone, p, @detector)
+        there? = fn -> Enum.any?(orbs(zone, p), &(metres(&1.entity.position, @finish) < 1)) end
+        assert eventually(there?, 9_000), inspect(orbs(zone, p))
+        Process.sleep(1_500)
+        assert there?.()
+      end
     end
 
     test "each player's orb is their own, and a use after the cooldown brings another", %{
@@ -286,11 +336,11 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
   end
 
   # A player with the quest at `progress`, or without it (nil).
-  defp join(zone, side, progress, at) do
+  defp join(zone, side, progress, at, state \\ @accepted) do
     id = 92_300_000 + System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    if progress, do: MemoryStore.save_quest(id, entry(side.quest, progress, @accepted))
+    if progress, do: MemoryStore.save_quest(id, entry(side.quest, progress, state))
 
     {client, connection} = client()
 
@@ -427,11 +477,12 @@ defmodule BezgelorWorld.Quest.FarsideQuestDevicesTest do
     end
   end
 
-  # How far beside the way a point is, and how much of the way is left from the point of it nearest there (m).
-  defp beside(at), do: LifeSignsDetected.way() |> legs() |> Enum.map(&off(&1, at)) |> Enum.min()
+  # How far beside the way of a step a point is, and how much of it is left from the point of it nearest there (m).
+  defp beside(at, step),
+    do: step |> LifeSignsDetected.way() |> legs() |> Enum.map(&off(&1, at)) |> Enum.min()
 
-  defp left(at) do
-    way = LifeSignsDetected.way()
+  defp left(at, step) do
+    way = LifeSignsDetected.way(step)
     n = way |> Enum.with_index() |> Enum.min_by(fn {point, _} -> metres(point, at) end) |> elem(1)
     way |> Enum.drop(n) |> length_of()
   end
