@@ -148,6 +148,8 @@ defmodule BezgelorWorld.Quest.PlaceholderDataTest do
           o <- info.objectives,
           o.type == 5 and o.data == s.creature_id and o.target_group not in [0, nil],
           o.target_group not in Relations.target_groups(s.creature_id),
+          # (the Augmentation Avatar stands there to be talked to, in the step before the fight of 6969)
+          not Enum.any?(info.objectives, &(&1.id != o.id and &1.data == s.creature_id)),
           do: {world, s.quest_id, o.id, s.creature_id}
 
     assert strangers == []
