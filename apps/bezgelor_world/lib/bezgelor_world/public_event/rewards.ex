@@ -24,7 +24,7 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   KillCreature = 2 and Quest = 3 are).
   """
 
-  alias BezgelorData.{ExpeditionLoot, Store}
+  alias BezgelorData.{DungeonLoot, ExpeditionLoot, Store}
   alias BezgelorWorld.Instances.Rules
   alias BezgelorWorld.Loot.PrimeCopy
 
@@ -152,6 +152,19 @@ defmodule BezgelorWorld.PublicEvent.Rewards do
   end
 
   def expedition_item(_kind, _tier, _world_id, _instance, _looter, _rand), do: []
+
+  @doc """
+  Does the end of this content give the group a veteran dungeon's own gear for its medal
+  (`BezgelorWorld.Zone.Loot.medal_won/3`), in place of `loot/6` for each member? `kind` and `instance` as for
+  `expedition_item/6`.
+  """
+  @spec dungeon_medal?(atom() | nil, non_neg_integer(), map() | nil) :: boolean()
+  def dungeon_medal?(:dungeon, world_id, instance) do
+    veteran? = Rules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
+    (veteran? or DungeonLoot.veteran_only?(world_id)) and DungeonLoot.items(world_id) != []
+  end
+
+  def dungeon_medal?(_kind, _world_id, _instance), do: false
 
   defp actions(difficulty_id, level) do
     {xp, credits} = quest_like(difficulty_id, level)

@@ -23,6 +23,8 @@ defmodule BezgelorData.DungeonLoot do
     # Stormtalon's Lair
     382 => %{
       source: 90,
+      # Stormtalon AMP Power Upgrade
+      gold: 49_974,
       add:
         [91_745, 91_754, 91_762, 91_780, 91_781, 91_784, 91_786, 91_787] ++
           [91_793, 91_795, 91_802, 91_826],
@@ -39,6 +41,8 @@ defmodule BezgelorData.DungeonLoot do
     # Ruins of Kel Voreth
     1336 => %{
       source: 91,
+      # Kel Voreth AMP Power Upgrade
+      gold: 49_975,
       add:
         [91_743, 91_744, 91_748, 91_755, 91_758, 91_770, 91_789, 91_792] ++
           [91_796, 91_804, 91_818, 91_825, 91_966],
@@ -54,6 +58,8 @@ defmodule BezgelorData.DungeonLoot do
     # Skullcano
     1263 => %{
       source: 92,
+      # Skullcano Ability Tier Point Unlock
+      gold: 49_976,
       add:
         [91_741, 91_765, 91_768, 91_772, 91_776, 91_800, 91_814, 91_815] ++
           [91_817, 91_821, 91_822],
@@ -70,6 +76,8 @@ defmodule BezgelorData.DungeonLoot do
     # Sanctuary of the Swordmaiden
     1271 => %{
       source: 93,
+      # Swordmaiden Ability Tier Point Unlock
+      gold: 49_977,
       add:
         [91_740, 91_746, 91_756, 91_757, 91_766, 91_769, 91_771, 91_774] ++
           [91_778, 91_783, 91_794, 91_801, 91_808, 91_809, 91_816, 91_824] ++
@@ -111,6 +119,8 @@ defmodule BezgelorData.DungeonLoot do
     },
     # Ultimate Protogames
     2980 => %{
+      # The server also enters it as "normal".
+      veteran_only: true,
       source: 94,
       add: [91_767, 91_788, 91_938, 91_949, 91_951, 91_954],
       shares: [
@@ -219,6 +229,19 @@ defmodule BezgelorData.DungeonLoot do
       []
     end
   end
+
+  @doc "The items of the whole dungeon in `world_id` that a character can equip, whichever boss's they are."
+  @spec whole_for(term(), Loot.looter()) :: [map()]
+  def whole_for(world_id, looter), do: usable(items(world_id), looter)
+
+  @doc "The item a gold medal gives beside the gear: the dungeon's AMP power or ability tier point, or nil."
+  @spec gold(term()) :: pos_integer() | nil
+  def gold(world_id), do: @dungeons |> Map.get(world_id, %{}) |> Map.get(:gold)
+
+  @doc "Is the dungeon in `world_id` only played as a veteran one, whatever difficulty the server says?"
+  @spec veteran_only?(term()) :: boolean()
+  def veteran_only?(world_id),
+    do: @dungeons |> Map.get(world_id, %{}) |> Map.get(:veteran_only, false)
 
   defp usable(items, looter), do: Enum.filter(items, &ExpeditionLoot.equips?(&1, looter))
 

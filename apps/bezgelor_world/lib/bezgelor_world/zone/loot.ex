@@ -99,8 +99,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
   @currency_credits 1
 
-  # (`paid`: the fights of several bosses that have given their personal items, `gives_own/2`)
-  defstruct drops: %{}, tags: %{}, round_robin: %{}, paid: MapSet.new()
+  # (`paid`: the fights of several bosses that have given their personal items, `gives_own/2`; `last_boss`: the boss of a
+  # veteran dungeon killed last, `medal_won/3`)
+  defstruct drops: %{}, tags: %{}, round_robin: %{}, paid: MapSet.new(), last_boss: nil
 
   @type t :: %__MODULE__{}
 
@@ -270,6 +271,7 @@ defmodule BezgelorWorld.Zone.Loot do
     if (Profile.lootable?(profile) or BezgelorData.Loot.path_resource_drops(creature_id) != []) and not summoned_add?(state, creature) do
       parties = parties(state, profile, tag, Enum.uniq([killer | guids]), creature.position, config)
       {{fighters, away}, state} = gives_own(state, profile, creature.guid)
+      state = if profile.dungeon, do: put_loot(state, %{loot(state) | last_boss: creature}), else: state
       state = Enum.reduce(parties, state, &drop_for_party(&2, &1, profile, creature, config, fighters))
       own_by_mail(state, in_group(away, parties), profile, creature)
       state
@@ -407,6 +409,57 @@ defmodule BezgelorWorld.Zone.Loot do
 
   defp own_not_sent(cid, kill, reason) do
     Logger.error("[Loot] The item of #{kill.name} for character #{cid} was not sent: #{inspect(reason, limit: 8)}", character_id: cid)
+  end
+
+  @doc """
+  A veteran dungeon was finished by the players `guids` with `medal` (0 to 3): its gear (`Roller.medal/4`) drops once for
+  their group, which shares it by its loot rules. It lies where the last boss died, or beside a player when none of them
+  is near that place: Ultimate Protogames can end without its last boss's death, in a room far from the one before.
+  Of players in several parties the largest one gets it.
+  """
+  @spec medal_won(map(), [non_neg_integer()], 0..3) :: map()
+  def medal_won(state, guids, medal) do
+    config = Config.get()
+    present = for guid <- Enum.sort(guids), is_map_key(state.player_info, guid), %Entity{} = e <- [state.entities[guid]], do: e
+
+    with [_ | _] <- present,
+         source = medal_source(state, present, config),
+         [_ | _] = parties <- parties(state, %{hard_tag: false}, nil, Enum.map(present, & &1.guid), source.position, config) do
+      party = Enum.max_by(parties, &length(&1.members))
+      looters = for guid <- party.members, do: looter(state, guid)
+      drops = Roller.medal(state.zone_id, medal, looters, Seed.rand({:dungeon_medal, state.zone_id}))
+      profile = %{tier: :medal, creature_id: source.creature_id, name: "Dungeon medal #{medal}", level: 50}
+      place_drops(state, party, drops, source, config, profile)
+    else
+      _ -> state
+    end
+  rescue
+    error ->
+      Logger.warning("[Loot] The loot of medal #{medal} failed: #{Exception.format(:error, error, __STACKTRACE__)}")
+      state
+  end
+
+  # Where the medal's gear lies, and the unit it comes from: the boss, or a player once its body is gone (the client is
+  # told a unit it has).
+  defp medal_source(state, present, config) do
+    beside = Enum.find(present, hd(present), &((&1.health || 0) > 0))
+
+    case loot(state).last_boss do
+      %Entity{position: place} = boss ->
+        cond do
+          not Enum.any?(present, &(distance(&1.position, place) <= config.group_range)) ->
+            %{guid: beside.guid, creature_id: 0, position: beside.position}
+
+          is_map_key(state.zone_creatures.creatures, boss.guid) ->
+            boss
+
+          true ->
+            %{guid: beside.guid, creature_id: boss.creature_id, position: place}
+        end
+
+      nil ->
+        %{guid: beside.guid, creature_id: 0, position: beside.position}
+    end
   end
 
   # (the one that has just died is dead already)

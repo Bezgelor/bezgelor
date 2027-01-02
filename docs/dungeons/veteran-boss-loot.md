@@ -8,7 +8,7 @@ are in [designed-values.md](../design/designed-values.md), "Loot"; the lists the
 **This page is written by hand.** Change it with the lists: `apps/bezgelor_data/test/dungeon_loot_test.exs` compares the
 two and fails when they differ.
 
-Not here: money, materials, signs and decor, which the group shares, and the medal's reward.
+Not here: money, materials, signs and decor, which the group shares.
 
 ## How sure each line is
 
@@ -23,6 +23,24 @@ client, shields and accessories are in the players' spreadsheet.
 
 A recording that shows a "choice" item, or puts another one on a different boss, settles it: change the list, this page and
 the test of the recordings.
+
+## The medal
+
+A finished dungeon also gives the group gear to roll for: one piece for bronze, two for silver, three for gold, from the
+whole dungeon's list. Gold gives the dungeon's AMP power or ability tier point too, but in the two Protogames dungeons
+and Coldblood Citadel. Nine recordings, all of Prime runs:
+
+| Medal | Dungeon | Gear the group rolled for | Recording |
+|---|---|---|---|
+| Bronze | Stormtalon's Lair | Breeze-Bound Alleviator | [20:33](https://youtu.be/GM3W7V9uvzM?t=1233) |
+| Bronze | Stormtalon's Lair | Flexipants of the Overseer | [1:12:31](https://youtu.be/gPLIA-xDE0k?t=4351) |
+| Bronze | Coldblood Citadel | Soulrot Detector | [39:17](https://youtu.be/gPLIA-xDE0k?t=2357) |
+| Silver | Skullcano | Quartermaster's Subcutaneous Grid, Redmoon's Regulator | [33:44](https://youtu.be/LCU7GVBm1R0?t=2024) |
+| Silver | Coldblood Citadel | Arterial Flow Regulator, Soulfrost Emitter (purple) | [24:19](https://youtu.be/gQBavkS0h4w?t=1459) |
+| Silver | Stormtalon's Lair | Polygrip of the Overseer, Stormtalon's Legwraps (purple) | [20:43](https://youtu.be/pcXaH13diDs?t=1243) |
+| Silver | Ruins of Kel Voreth | Grond's Loose Screw (purple), Forgemaster's Glaive | [38:08](https://youtu.be/XyrFcrqm9V4?t=2288) |
+| Gold | Stormtalon's Lair | Polygrip of the Overseer twice, Invoker's Ammo Counter, and the Stormtalon AMP Power Upgrade | [20:01](https://youtu.be/sce6ZV82HG8?t=1201) |
+| Gold | Ruins of Kel Voreth | Slavemaster's Façade, Semi-Lethal Rotdriver, Antithesis of the Corpsemaker, and the Kel Voreth AMP Power Upgrade | [31:13](https://youtu.be/xEHtHqrTjVE?t=1873) |
 
 ## Stormtalon's Lair
 
