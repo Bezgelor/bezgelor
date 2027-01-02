@@ -33,8 +33,8 @@ where the quest says they are, from the client's own tables:
   * an alternate receiver location under a prerequisite (the client marks it while the
     prerequisite holds) with no receiver within 50 m: a receiver there (Soulrot Survivor 7907);
   * a giver whose quest's accept prerequisite is an InSubZone (type 26, Equal)
-    condition on a zone the giver does not stand in: a second spawn inside that
-    zone, at the quest's receiver location (when it is the receiver too), else
+    condition on a zone the giver does not stand in, and no other condition will do
+    instead: a second spawn inside that zone, at the quest's receiver location (when it is the receiver too), else
     the receiver location of the quest it follows, else the first objective's
     marker there;
   * an activation objective with no marker in a spawned world that needs more units than
@@ -3482,10 +3482,14 @@ def main():
     # location (when the giver is the receiver too), else at the receiver location of the quest
     # it follows, else at the quest's first objective marker there; with none of those, the
     # giver is listed unplaced. The client's Prerequisite rows are read like the other tables
-    # (prerequisites.json).
+    # (prerequisites.json). A row with flag 1 asks for any one of its conditions, so its zone is
+    # not required: Check on Windward Notch (5136) can be had after quest 4926 as well, from Mayor
+    # Crofton where he stands, and a call offers it in the zone (#5034).
     def prerequisite_zones(q):
         p = prerequisites.get(q.get('prerequisiteId') or 0)
         if not p:
+            return []
+        if p.get('flags', 0) & 1 and sum(1 for i in range(3) if p.get('prerequisiteTypeId%d' % i)) > 1:
             return []
         return list(dict.fromkeys(
             p.get('value%d' % i) for i in range(3)

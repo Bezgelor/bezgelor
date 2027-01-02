@@ -8,7 +8,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   alias BezgelorData.Store
   alias BezgelorWorld.DesignedSpawns
-  alias BezgelorWorld.Quest.{ClientActivation, Info, Relations}
+  alias BezgelorWorld.Quest.{ClientActivation, Communicator, Info, QuestLog, Relations}
   alias BezgelorWorld.Sweep.Scope
   alias BezgelorWorld.Zone.Creatures
 
@@ -611,6 +611,36 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # the new spawn's area is inside the prerequisite's zone (through parent_zone_id)
     assert {:ok, %{parent_zone_id: 1305}} = Store.get(:zones, 1411)
     assert {:ok, %{parent_zone_id: 1304}} = Store.get(:zones, 1305)
+  end
+
+  test "Mayor Crofton (17553) stands once in Galeras: his quest 5136 does not need him in Windward Notch (#5034)" do
+    # Prerequisite 7228 asks for quest 4926 completed or (flag 1) Windward Notch (WorldZone 1037).
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(51)
+    assert [crofton] = for(s <- defs, s.creature_id == 17_553, do: s)
+    assert_in_delta Enum.at(crofton.position, 0), 5182.7, 0.1
+    assert_in_delta Enum.at(crofton.position, 2), -2301.7, 0.1
+
+    # In Windward Notch the client's call 2175 offers the quest.
+    player = %{level: 15, log: QuestLog.new()}
+    assert Communicator.offers?(5136, player)
+    call = Enum.find(Store.list(:communicator_messages), &(&1[:questIdDelivered] == 5136))
+    assert Communicator.meets?(call, Map.merge(player, %{world_id: 51, zones: [1037]}))
+    refute Communicator.meets?(call, Map.merge(player, %{world_id: 51, zones: [1101]}))
+  end
+
+  test "no giver gets a second place for a zone that is only one way to meet its quest's prerequisite (#5034)" do
+    prerequisites =
+      for %{"role" => "giver", "basis" => basis} <- designed_entries(),
+          [_, id] <- [Regex.run(~r/inside WorldZone \d+ \(accept prerequisite (\d+)\)/, basis)],
+          uniq: true,
+          do: String.to_integer(id)
+
+    assert 15_516 in prerequisites
+
+    for id <- prerequisites do
+      {:ok, row} = Store.get_prerequisite(id)
+      assert Bitwise.band(Map.get(row, :flags, 0), 1) == 0, "prerequisite #{id}"
+    end
   end
 
   test "a giver the accept prerequisite's zone has no place for is listed unplaced, not guessed" do

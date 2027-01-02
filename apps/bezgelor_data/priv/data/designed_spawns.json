@@ -30906,31 +30906,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 17553,
-   "entity_type": 0,
-   "position": [
-    5221.381,
-    -921.113,
-    -2639.588
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1037,
-   "display_info": 26104,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 15,
-   "respawn_time_ms": 0,
-   "quest_id": 5136,
-   "role": "giver",
-   "basis": "quest 5136 giver inside WorldZone 1037 (accept prerequisite 7228): at the first objective marker inside it (WorldLocation2 13331)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 21625,
    "entity_type": 0,
    "position": [
