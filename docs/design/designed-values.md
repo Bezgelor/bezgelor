@@ -16668,6 +16668,32 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   `default_off` and `config :bezgelor_world, :teleporters_on` stay for a future pad (`Teleporters.held_off?/1`). Where: `eldan_teleporters.json` (`squirg-cave:in`, `squirg-cave:out`),
   `test/bezgelor_world/zone/squirg_cave_test.exs`. Status: derived (the cave, the landing) / designed (the trigger,
   the way out's landing).
+- **The Sinkhole in the Arid Sands (Farside) leads into Exo-Lab 13; the lab's pad leads out to its rim** (2027-01-02). "The
+  Hidden Lab" (7748, Exile) and "Fortuitous Discovery" (7749, Dominion) could not be done: nothing led into the lab. Their
+  directions (QuestDirection 388 and 389) end, for a player outside it, at WorldLocation2 31777, a disc of cracked ground
+  that is the map's prop 2367353 (`prp_rock_crumblingground_000`). Its door unit is Creature2 38879 "Sinkhole Door - Farside
+  Tract 1 - Exo-Lab 3", which no capture has; the captured Sinkhole of Algoroc (37377) stands on the same model, bound to it.
+  A recording of the live game shows the disc as a unit named Sinkhole, for a player with neither quest
+  (https://www.youtube.com/watch?v=-5oc_9RqHXs&t=89s); the client offers it to anybody (prerequisite 1050, "is a player").
+  - **It breaks as the Unstable Ground of Malgrave does** (below; the same model, a cast of the same 2 s and 5 m and the same
+    visuals), and the player falls. No recording shows somebody use this one: derived from the filmed one. It stays open 30 s
+    (designed).
+  - **The hole carries who is in it** to WorldLocation2 30861 in the lab: who broke the floor, who stood on it, who comes while it
+    is open, who signs in down there. From the rim nobody reaches the unit in the middle, so such a player would be shut in.
+    Designed, as the pits of the Squirg Cave and Exo-Lab Prime (`band`); the size is read from the client's map: a bowl 15.4 m
+    deep, whose sides reach the ground 12 to 14 m out. The trigger reaches 12 m from its middle and ends 6 m under the closed
+    floor. As in every such pit the fall costs no health.
+  - **It carries 1.4 s after the player falls in** (`carry_delay_ms` of the record; every other teleporter takes the 500 ms of
+    `Teleporters.carry_delay_ms/0`). The time is that of Malgrave, where two recordings show the loading screen 2.8 and 2.3 s
+    after the cast: with 1.4 s it comes at 2.3 s here, once the player has landed; with 500 ms it came after 1.4 s, in
+    mid-air (measured in the client).
+  - **The way out** is the pad under the exit marker of the lab's zone (WorldZone 2167, WorldLocation2 42091), and lands on
+    30862 at the rim. No table refers to 30861 and 30862: that they are the two arrivals is inferred from their numbers, which
+    follow each other, and from their places at the two ends.
+
+  Where: `designed_scenery.json` (38879), `eldan_teleporters.json` (`exo-lab-13-sinkhole:pit`, `wl42091-wl30862:out`),
+  `Scripts.UnstableGround`, `test/bezgelor_world/zone/hidden_lab_test.exs`. Status: derived (the unit, its place, both
+  landings, the 1.4 s) / designed (the pit, the 30 s).
 - **The Water Temple's way in: the Eldan Door on the bed of Lake Larallen opens for who has something to do inside,
   and the portal in its frame leads into the temple; the Drain Exit leads back out** (2026-12-14, issue 1029;
   2026-12-27, GitHub #3715, "Boon of Hydris" 6785 and "The Sunken Temple" 6794). The Water Temple (WorldZone 402) is a

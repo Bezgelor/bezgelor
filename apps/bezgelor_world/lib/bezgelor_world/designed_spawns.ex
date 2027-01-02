@@ -237,9 +237,14 @@ defmodule BezgelorWorld.DesignedSpawns do
   # through when they are spawned as another type, and the power pipes of that type there.
   @instance_portal 14
 
+  # A Door (4), such as the Sinkhole over Farside's Exo-Lab 13 (38879), would never open as an NPC.
   defp entity_type(type) do
     if type in ServerEntityCreate.unit_model_types() or
-         type in [@instance_portal, ServerEntityCreate.platform_type()],
+         type in [
+           @instance_portal,
+           ServerEntityCreate.platform_type(),
+           ServerEntityCreate.door_type()
+         ],
        do: type,
        else: 0
   end

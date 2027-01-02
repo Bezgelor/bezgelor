@@ -16873,6 +16873,32 @@
    "provenance": "derived"
   },
   {
+   "world_id": 1421,
+   "creature_id": 38879,
+   "entity_type": 4,
+   "position": [
+    4003.04,
+    -951.2,
+    -1564.86
+   ],
+   "rotation": [
+    -3.1296,
+    0.0,
+    0.0
+   ],
+   "area_id": 2029,
+   "display_info": 25316,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "active_prop_id": 2367353,
+   "basis": "The Sinkhole in the Arid Sands, the way into Exo-Lab 13 for 'The Hidden Lab' (7748) and 'Fortuitous Discovery' (7749): Creature2 38879 'Sinkhole Door - Farside Tract 1 - Exo-Lab 3 - HCon'. No capture has it. Proved by the client's data: the quests' directions (QuestDirection 388 and 389) end at WorldLocation2 31777 for a player outside the lab, which is the client's map prop 2367353 (prp_rock_crumblingground_000, a disc of 32 m over a hole); the captured Sinkhole of Algoroc (37377 'Sinkhole Door', the same prerequisite and display group) stands on the same model, at the prop's own place, bound to it. Place and turn are the prop's (the turn is its yaw minus pi, as for the captured doors 37377, 36236 and 52496), the display is the captured one's. A recording of the live game (https://www.youtube.com/watch?v=-5oc_9RqHXs&t=89s, 2014) shows the disc as a unit named Sinkhole, for a player with neither quest in the tracker.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 16600,
    "entity_type": 0,
