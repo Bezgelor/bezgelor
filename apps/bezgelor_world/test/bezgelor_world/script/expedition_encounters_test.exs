@@ -517,33 +517,38 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       assert spec.moo_spell == 88_376
     end
 
-    test "he cries out when he is pulled and when he dies (the Ravenous Mordesh texts, Creature2ActionText 1099)" do
+    # The client says his lines (Creature2ActionText 1099) itself when it hears of the pull and of his death
+    # (docs/design/creature-lines.md): the script yelled them as well, so he spoke twice (#147).
+    test "his cries on the pull and at death are the client's: it is told of both, and he yells nothing on top" do
       spec = spec(@kondovich, abilities: [])
       {zone, player, guid} = fight(@kondovich, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0})
       flush()
       {:ok, :damaged, _} = damage(zone, guid, player, 1)
-      assert_action(zone, {:yell, :self, [{:text_id, 706_591} | _]})
-      chat = await_packet(:server_chat)
-      assert is_binary(chat)
+      assert is_binary(await_packet(:server_unit_entered_combat))
 
       {:ok, :killed, _} = damage(zone, guid, player, 1_000_000_000)
-      assert_action(zone, {:yell, :self, [{:text_id, 706_594} | _]})
+      assert is_binary(await_packet(:server_entity_death_state))
+
+      refute Enum.any?(actions(zone), &match?({_, {:yell, _, _}}, &1)),
+             "he yells: #{inspect(actions(zone))}"
     end
   end
 
   # -- the Crew Chief ------------------------------------------------------------------------------
 
   describe "the Insane Crew Chief" do
-    test "no ability of its own: it speaks when pulled, and the fight is an encounter (phase 1, events, defeat)" do
+    test "no ability of its own: the client speaks for it, and the fight is an encounter (phase 1, events, defeat)" do
       capture_events()
       spec = spec(@crew_chief, auto_attack: true)
       assert spec.abilities == []
       {zone, player, guid} = fight(@crew_chief, spec, {0.0, 0.0, 0.0}, {5.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
-      assert_action(zone, {:yell, :self, [{:text_id, 719_005} | _]})
 
       {:ok, :killed, _} = damage(zone, guid, player, 1_000_000_000)
       assert [{:defeated, %{name: "Insane Crew Chief"}}] = Enum.filter(events(), fn {t, _} -> t == :defeated end)
+      # (Creature2ActionText 1103: docs/design/creature-lines.md)
+      refute Enum.any?(actions(zone), &match?({_, {:yell, _, _}}, &1)),
+             "it yells: #{inspect(actions(zone))}"
     end
   end
 
@@ -557,7 +562,6 @@ defmodule BezgelorWorld.Script.ExpeditionEncountersTest do
       spec = spec(@rorgh, every: 8_000)
       {zone, player, guid} = fight(@rorgh, spec, {0.0, 0.0, 0.0}, {3.0, 0.0, 0.0}) |> pull()
       assert state_of(zone, guid).phase == 1
-      assert_action(zone, {:yell, :self, [{:text_id, 253_288} | _]})
       await_casts(zone, [49_350, 35_727, 34_131], 16_000)
 
       health_pct(zone, guid, player, 40)

@@ -83,7 +83,8 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   # lights going out are no spell the tables name)
   @quake 33_672
   @dark 19
-  # Ensign Bardlet, hiding in the Medical Bay: his line when a player comes near, and his last when the parasites come.
+  # Ensign Bardlet, hiding in the Medical Bay: his line when a player comes near. His last words as the parasite kills
+  # him are the death lines of his own row (Creature2ActionText 377): the client says one of them itself (#147).
   @bardlet 22_686
   @bardlet_near 10.0
   @bardlet_kill 42_383
@@ -167,7 +168,6 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
   @meds 192_064
   @bulkheads 192_063
   @bardlet_hello 192_742
-  @bardlet_last 347_437
   # LocalizedText 378467, shown in the client's urgent warning panel (like Icebox Mk. 2's alert), not by Tolben
   # ("One of the force fields has failed! Quick, seal the breach before it's too late!")
   @field_failed_text 378_467
@@ -412,7 +412,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
     {actions ++ if(more, do: [{:timer, :gas, @gas_ms}], else: []), s}
   end
 
-  # Ensign Bardlet's last words, and the parasite by him kills him.
+  # The parasite by Ensign Bardlet kills him; the client says his last words (above).
   def on_timer(:bardlet_dies, _data, _ctx) do
     [{:cast, {:spawned, :parasite_3}, @bardlet_kill, {:creature_id, @bardlet}}, {:kill, {:creature_id, @bardlet}}]
   end
@@ -426,7 +426,7 @@ defmodule BezgelorWorld.Scripts.InfestationShip do
          %{tag: :"parasite_#{i}", level: level(ctx), faction: 218, yaw: yaw * :math.pi() / 180, aggro_height: @deck_height}}
       end
 
-    spawns ++ [{:timer, :parasites_walk, 500}, {:say, {:creature_id, @bardlet}, {:line, @bardlet_last}}, {:timer, :bardlet_dies, 1_500}]
+    spawns ++ [{:timer, :parasites_walk, 500}, {:timer, :bardlet_dies, 1_500}]
   end
 
   # (they set off once they stand in the world)

@@ -68,7 +68,7 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
     end
   end
 
-  test "Syra stands in the inner hall, and speaks as the fight starts and as she dies", %{
+  test "Syra stands in the inner hall, and is given none of the lines the client says for her", %{
     zone: zone
   } do
     c = %{zone: zone, id: 91_000 + 10 * System.unique_integer([:positive]), side: hd(@sides)}
@@ -77,9 +77,14 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
     assert distance(syra.spawn_position, {5089.6, -830.3, -3792.7}) < 0.5
 
     Instance.creature_enter_combat(zone, syra.entity.guid, guid)
-    assert_action(zone, {:say, :self, {:line, 615_344}}, @patience)
+    Process.sleep(500)
     Instance.damage_creature(zone, syra.entity.guid, guid, 100_000_000)
-    assert_action(zone, {:say, :self, {:line, 615_349}}, @patience)
+    assert eventually(fn -> not Enum.any?(of(c, @syra), &(&1.entity.health > 0)) end, @patience)
+    Process.sleep(500)
+
+    # (Creature2ActionText 946: as the fight starts, as she dies)
+    hers = [536_652, 615_343, 615_344, 615_349, 615_350, 615_351]
+    assert for({_, {:say, _, {_, text}}} <- actions(zone), text in hers, do: text) == []
   end
 
   # The four balls above the first, from the lowest to the one in the den's mouth (captured spawns).

@@ -869,7 +869,7 @@ SAID = {  # stage -> trigger -> what it says besides what it does
     420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), dict(call(444044, AYITA, 2500), after_stage=True)]},
     425: {'blimp': [call(456354, LYSION)], 'overload': [call(456355, LYSION)]},
     # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=338s (Ayita, Arsenax), t=366s, t=395s
-    426: {'ambush': [say(458771, 56411, 300), say(458781, 48373, 2500)], 'duel': [say(458676, 48373, 300)],
+    426: {'ambush': [say(458771, 56411, 300), say(458781, 48373, 2500)],
           'boss_left': [say(440673, 48373, 200), dict(call(458881, AYITA, 6000), after_stage=True)]},
     427: {'perpetrators': [say([465496, 465498], 27148, 1500), say([465499, 465501], 27148, 9000)]},
     428: {'parts': [call(457990, LYSION, 1000), call(457991, LYSION, 9000)], 'ammo': [say(464275, 21647, 500)]},

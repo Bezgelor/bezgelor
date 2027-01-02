@@ -12,14 +12,26 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
   alias BezgelorProtocol.Packets.World.ServerUnitInUse
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
+  alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.ContainmentFields
-  alias BezgelorWorld.Scripts.ContainmentFields.Lines
 
   # (each test loads the whole of world 1061)
   @moduletag timeout: 600_000
 
   @script "ContainmentFields"
   @npc_say 20
+
+  # Who is held, and what the client says for them itself as a fight starts and as they die (Creature2ActionText 960 to
+  # 965; docs/design/creature-lines.md).
+  @held [51_559, 51_771, 51_818, 43_075, 51_819, 51_823]
+  @client_says Enum.concat([
+                 558_918..558_920,
+                 558_922..558_925,
+                 559_031..559_032,
+                 559_063..559_064,
+                 559_070..559_074,
+                 559_080..559_084
+               ])
 
   # {field, its middle, its map prop, who it holds, {switch, where}}
   @captured [
@@ -48,8 +60,12 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
         world_id: 1061,
         instance_id: 873_600 + System.unique_integer([:positive]),
         scripts: [
-          {:map, :all, ContainmentFields, nil},
-          {:creature, Map.keys(Lines.lines()), Lines, nil}
+          {:map, :all, ContainmentFields, nil}
+          | for(
+              id <- @held,
+              {module, args} <- Registry.lookup(:creature, id),
+              do: {:creature, [id], module, args}
+            )
         ],
         load_timeout: 240_000
       )
@@ -138,23 +154,17 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
     PacketWriter.to_binary(writer)
   end
 
-  # The next line a unit speaks in a bubble; none of them is a line in the chat.
-  defp await_line do
-    receive do
-      {:sent, :server_story_text_unit, data, :ok} ->
-        {:ok, text_id, _} = PacketReader.read_uint32(PacketReader.new(data))
-        text_id
+  # What the server had a unit say within a second: the texts of the bubbles, and nothing in the chat.
+  defp spoken do
+    packets = collect_packets_for(1_000)
 
-      {:sent, opcode, data, verdict} ->
-        assert verdict == :ok
-        # (ServerChat starts with its channel, 14 bits)
-        if opcode == :server_chat,
-          do:
-            refute(match?({:ok, @npc_say, _}, PacketReader.read_bits(PacketReader.new(data), 14)))
+    # (ServerChat starts with its channel, 14 bits)
+    for {:server_chat, data} <- packets,
+        do: refute(match?({:ok, @npc_say, _}, PacketReader.read_bits(PacketReader.new(data), 14)))
 
-        await_line()
-    after
-      15_000 -> flunk("no line was spoken")
+    for {:server_story_text_unit, data} <- packets do
+      {:ok, text_id, _} = PacketReader.read_uint32(PacketReader.new(data))
+      text_id
     end
   end
 
@@ -346,10 +356,10 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
     assert BezgelorWorld.Zone.Creatures.may_emote?(held, System.monotonic_time(:millisecond))
   end
 
-  test "what was held speaks as the fight starts and as it dies, in a bubble only" do
+  test "what was held is given none of the lines the client says for it" do
     {zone, player, _conn} = visit(@captured |> Enum.at(1) |> elem(4) |> elem(1))
 
-    # (Gigawatt; the Clone of the Darkspeaker, who says nothing as the fight starts)
+    # (Gigawatt; the Clone of the Darkspeaker)
     for {field_id, middle, _, {held_id, held_at}, {switch_id, switch_at}} <-
           Enum.slice(@captured, 1, 2) do
       held = unit(zone, held_id, held_at)
@@ -359,11 +369,9 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
       move(zone, player, {x + 3.0, y, z})
 
       assert {:ok, :damaged, _} = damage(zone, held, player, 10)
-      %{fight: fight, death: death} = Lines.lines()[held_id]
-      if fight != [], do: assert(await_line() in fight)
-
+      assert Enum.filter(spoken(), &(&1 in @client_says)) == []
       assert {:ok, :killed, _} = damage(zone, held, player, 100_000_000)
-      assert await_line() in death, inspect(script_errors(zone))
+      assert Enum.filter(spoken(), &(&1 in @client_says)) == []
     end
   end
 
@@ -376,18 +384,8 @@ defmodule BezgelorWorld.Scripts.ContainmentFieldsTest do
     end
   end
 
-  test "each line is a text of the client" do
-    for {id, %{fight: fight, death: death}} <- Lines.lines(), text <- death ++ fight do
-      assert {:ok, line} = BezgelorData.get_text(text)
-      assert byte_size(line) > 0, "#{id}: text #{text}"
-    end
-  end
-
-  test "the scripts are bound to the world and the creatures they are for" do
-    assert {ContainmentFields, nil} in BezgelorWorld.Script.Registry.lookup(:map, 1061)
-
-    for id <- Map.keys(Lines.lines()),
-        do: assert({Lines, nil} in BezgelorWorld.Script.Registry.lookup(:creature, id))
+  test "the script is bound to the world" do
+    assert {ContainmentFields, nil} in Registry.lookup(:map, 1061)
   end
 
   test "each switch's spell signals the units round it, and a circuit itself as it comes back" do

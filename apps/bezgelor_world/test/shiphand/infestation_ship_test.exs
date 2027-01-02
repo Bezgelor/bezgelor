@@ -423,6 +423,13 @@ defmodule BezgelorWorld.Shiphand.InfestationShipTest do
       {:patrol, {:spawned, :parasite_0}, [{-65.16, -497.23, 113.12}, {-68.52, -497.2, 165.34}],
        %{speed: 2.0, mode: :back_and_forth}}
     )
+
+    # Ensign Bardlet (22686) falls 1.5 s after they came. His last words are his own row's death lines, which the client
+    # says itself (#147): none from here.
+    assert_action(zone, {:timer, :bardlet_dies, 1_500})
+    ship(zone, :on_timer, [:bardlet_dies, nil])
+    assert_action(zone, {:kill, {:creature_id, 22_686}})
+    refute Enum.any?(actions(zone), &match?({_, {:say, {:creature_id, 22_686}, _}}, &1))
   end
 
   test "after the supplies: Tolben's two lines, the quake and the lights going down, timed as on retail" do

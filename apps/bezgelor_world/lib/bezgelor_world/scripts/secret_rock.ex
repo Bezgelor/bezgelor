@@ -76,22 +76,14 @@ defmodule BezgelorWorld.Scripts.SecretRock do
 
   defmodule Mek do
     @moduledoc """
-    Merciless Mek (34862) in his lab, the kill step of both quests. What he shouts as a fight starts and as he dies are
-    the texts of his Creature2ActionText row (532, each with a chance of 100 %), in a speech bubble; the recordings of
-    `BezgelorWorld.Scripts.SecretRock` have 385665 as the fight starts and 385667 as he dies. The row's lines over a
-    player he killed are `Victim`'s.
+    Merciless Mek (34862) in his lab, the kill step of both quests. What he shouts as a fight starts,
+    as he dies and over a player he killed the client says itself (docs/design/creature-lines.md).
 
     He walks about his lab: he stands in two places 8 m apart as the two recordings come to him, and Jabbithole's 67
     sightings lie round the kill step's marker, all but one within 8 m of it. The round, its speed and its rests are
     designed.
     """
     use BezgelorWorld.Script, creature: 34_862
-
-    @lines %{
-      fight: [385_664, 385_665, 385_666],
-      death: [385_667],
-      victim: [385_668, 385_669]
-    }
 
     # On Jabbithole's sightings; the height is the ground's.
     @round [
@@ -106,42 +98,11 @@ defmodule BezgelorWorld.Scripts.SecretRock do
     @speed 2.0
     @rest_ms 4_000
 
-    @doc "His lines (text ids): `%{fight: [...], death: [...], victim: [...]}`, one of each said."
-    def lines, do: @lines
-
     @doc "The points of his round."
     def round, do: @round
 
     @impl true
     def on_load(_ctx),
       do: [{:patrol, :self, @round, speed: @speed, pause_ms: @rest_ms, ground: true}]
-
-    @impl true
-    def on_enter_combat(_target, _ctx), do: say(:fight)
-
-    @impl true
-    def on_death(_killer, _ctx), do: say(:death)
-
-    defp say(moment), do: [{:say, :self, {:line, Enum.random(@lines[moment])}}]
-  end
-
-  defmodule Victim do
-    @moduledoc "What Merciless Mek says over a player he killed (Creature2ActionText 532, `OnKill`)."
-    use BezgelorWorld.Script, map: 1061
-
-    alias BezgelorWorld.Script.Context
-    alias BezgelorWorld.Scripts.SecretRock.Mek
-
-    @mek 34_862
-
-    @impl true
-    def on_unit_death(%{type: :player}, killer, ctx) when is_integer(killer) do
-      case Context.creature(ctx, killer) do
-        %{creature_id: @mek} -> [{:say, killer, {:line, Enum.random(Mek.lines().victim)}}]
-        _ -> :ok
-      end
-    end
-
-    def on_unit_death(_unit, _killer, _ctx), do: :ok
   end
 end

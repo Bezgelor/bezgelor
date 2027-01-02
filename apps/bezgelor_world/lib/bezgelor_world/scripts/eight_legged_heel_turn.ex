@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
       of the den 3.3 s later.
 
   A player who comes back into the world with the quest still to hand in finds them there; dropping the quest or leaving
-  the world takes them away. `Syra` speaks the two lines of the spider the quest has the player kill.
+  the world takes them away. What Syra
+  says in her fight the client says itself (docs/design/creature-lines.md).
   """
   use BezgelorWorld.Script, map: [1061]
 
@@ -207,21 +208,4 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
       {:despawn, {:spawned, {:runner, player, quest}}}
     ]
   end
-end
-
-defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn.Syra do
-  @moduledoc """
-  Syra, Queen of the Direweb (54977), whom "An Eight-Legged Heel-Turn" has the player kill: the lines the recording
-  shows as the fight starts and as she dies (LocalizedText 615344 and 615349).
-  """
-  use BezgelorWorld.Script, creature: [54_977]
-
-  @fight 615_344
-  @dies 615_349
-
-  @impl true
-  def on_enter_combat(_target, _ctx), do: [{:say, :self, {:line, @fight}}]
-
-  @impl true
-  def on_death(_killer, _ctx), do: [{:say, :self, {:line, @dies}}]
 end

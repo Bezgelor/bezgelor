@@ -32,7 +32,8 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     approach: [623_253, 623_274],
     begun: [623_258, nil, 623_286],
     cry: 635_735,
-    attacker_says: [541_288, nil, 611_427],
+    attacker_says: [541_288, nil, nil],
+    client_says: 611_427,
     done: [623_260, 623_278, 623_289]
   }
 
@@ -50,7 +51,8 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
     approach: [623_039, 623_046],
     begun: [623_041, nil, 623_078],
     cry: 635_643,
-    attacker_says: [541_288, nil, 531_812],
+    attacker_says: [541_288, nil, nil],
+    client_says: 531_812,
     done: [623_042, 623_047, 623_119]
   }
 
@@ -143,8 +145,9 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
         attacker = Enum.at(ctx.side.attackers, 2)
         cry = Enum.find_index(log, &says?(&1, ctx.side.cry))
         comes = Enum.find_index(log, &match?({"PathHoldout", {:spawn, ^attacker, _, _}}, &1))
-        line = Enum.find_index(log, &says?(&1, Enum.at(ctx.side.attacker_says, 2)))
-        assert cry < comes and comes < line, inspect({cry, comes, line})
+        assert cry < comes, inspect({cry, comes})
+        # (the client says his own line for the start of a fight: docs/design/creature-lines.md)
+        refute ctx.side.client_says in said(ctx)
 
         assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
         assert said?(ctx, Enum.at(ctx.side.done, 2))
@@ -526,7 +529,7 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
     assert unit = eventually(find, @patience)
     assert said?(ctx, Enum.at(ctx.side.begun, i))
-    assert said?(ctx, Enum.at(ctx.side.attacker_says, i))
+    if line = Enum.at(ctx.side.attacker_says, i), do: assert(said?(ctx, line))
     damage(ctx.zone, unit.entity.guid, guid, 100_000_000)
   end
 

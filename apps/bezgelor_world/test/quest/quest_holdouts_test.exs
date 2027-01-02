@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorData.Paths, as: PathData
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, ServerMessages}
   alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerPathSoldierHoldOutNextWave}
   alias BezgelorWorld.{CreatureViewers, DesignedSpawns}
   alias BezgelorWorld.Faction
@@ -2277,7 +2277,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert next_wave() == {319, 0}
     end
 
-    test "what is said: at the start, as the Guardians come, as each wave falls, and by Demetra",
+    # (Demetra's two lines, 306326 and 306327, are her Creature2ActionText row's: the client says them itself, #147)
+    test "what is said: at the start, as the Guardians come, as each wave falls, and nothing by Demetra",
          %{
            id: id,
            zone: zone
@@ -2305,7 +2306,6 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
 
       units = torine(zone, 1)
-      assert_action(zone, {:say, {:creature_id, @demetra}, {:line, 306_326}}, @patience)
       refute said?(zone, 492_042)
       kill(zone, units, guid)
       assert eventually(fn -> said?(zone, 492_042) end, @patience)
@@ -2317,6 +2317,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       said = Enum.find_index(log, &match?({_, {:say, _, {_, 492_042}}}, &1))
       done = Enum.find_index(log, &match?({_, {:advance_objective, _, @pool_step, _}}, &1))
       assert said < done
+
+      assert for(%{creature_id: @demetra} = line <- QuestHoldouts.get(@pool_step).lines, do: line) ==
+               []
+
+      refute Enum.any?(log, &match?({_, {:say, {:creature_id, @demetra}, _}}, &1))
     end
 
     # The client hides Polovic (33231) once the step is done (prerequisite 22484), and the recording shows her run off
@@ -2402,9 +2407,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       talk_to_polovic(zone, first)
       stop_clock(zone, 3_000)
       for count <- [2, 3, 4], do: kill(zone, torine(zone, count), first)
-      # (Demetra speaks as she comes: not once she is dead)
-      units = torine(zone, 1)
-      assert_action(zone, {:say, {:creature_id, @demetra}, {:line, 306_326}}, @patience)
+      # (Demetra attacks: the client of everybody there says her line on this)
+      [demetra] = units = torine(zone, 1)
+      assert eventually(fn -> attacks?(:bystander, demetra.entity.guid) end, @patience)
       kill(zone, units, first)
 
       assert eventually(
@@ -2427,8 +2432,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                "#{who}: #{inspect(chat_texts(who))}"
       end
 
-      assert 306_326 in bubbles(:bystander)
-      refute 328_857 in bubbles(:bystander)
+      for text_id <- [306_326, 328_857], do: refute(text_id in bubbles(:bystander))
       assert chat_texts(:bystander) == []
     end
   end
@@ -3902,6 +3906,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       {:ok, text_id, _} = PacketReader.read_bits(PacketReader.new(data), 32)
       text_id
     end
+  end
+
+  # Has the listener been sent that this unit entered combat?
+  defp attacks?(name, unit) do
+    Enum.any?(packets(name, :server_unit_entered_combat), fn data ->
+      match?(
+        %{unit_id: ^unit, in_combat: true},
+        ServerMessages.decode(:server_unit_entered_combat, data)
+      )
+    end)
   end
 
   # The texts of the chat lines a listener has been sent (ServerChat: channel, chat id, three flags, realm, sender, its

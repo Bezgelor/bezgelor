@@ -1195,14 +1195,6 @@
      "at_ms": 0
     },
     {
-     "on": "wave",
-     "wave": 4,
-     "creature_id": 33061,
-     "text_id": 306326,
-     "at_ms": 750,
-     "bubble": true
-    },
-    {
      "on": "cleared",
      "wave": 4,
      "creature_id": 33231,
@@ -1257,7 +1249,7 @@
     "leavers": "derived"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=130 (2:11 to 3:32), read at 4 to 12 frames a second: talking to Polovic starts it; 2, 3 and 4 Liferoot Guardians, then Demetra; the first on the minimap 10.4 s after their wave is due, the next waves 3.1 to 3.8 s after the last kill; every line but Demetra's dying words (306327), which the record leaves out; Polovic's run to the root, her kneeling and her end. The times here are less what the attackers had flown by then. The place is the Godwood Root (Creature2 32915) in the Lifeblood Pool, not the step's marker, 5.7 m from it: the ring's plates lie round the root in the recording, to 2 m. The attackers' points are rows of WorldLocation2 that no other table names, 25641, 25640 and 25532 (the last two waves): on the recording's minimap, against our spawns round the pool, each wave is first seen 3 to 9 m from its row on the way to the pool. Several stand 3 m apart across it, our choice. Polovic's run at 8 m/s, her going back 2 s after the end and Demetra's line 0.75 s after her wave are our choice too. Polovic kneels at WorldLocation2 25651, 2 m from where the recording has her. The kneeling is the client's \"Kneel Pose\" 38185, which looks like the recording's. After the victory her copy (36253, \"Personal\") runs 45 m west and is gone, read off the recording to about 5 m; it appears turned to the root, as she knelt, our choice. Her scan bot, which flies with her in the recording, is not there: its row (53030) is an object, which the client did not move in a test run."
+   "basis": "Recording of the retail quest, Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=130 (2:11 to 3:32), read at 4 to 12 frames a second: talking to Polovic starts it; 2, 3 and 4 Liferoot Guardians, then Demetra; the first on the minimap 10.4 s after their wave is due, the next waves 3.1 to 3.8 s after the last kill; every line but Demetra's two (306326 as she attacks, 306327 as she falls), which the client says itself (Creature2ActionText 237); Polovic's run to the root, her kneeling and her end. The times here are less what the attackers had flown by then. The place is the Godwood Root (Creature2 32915) in the Lifeblood Pool, not the step's marker, 5.7 m from it: the ring's plates lie round the root in the recording, to 2 m. The attackers' points are rows of WorldLocation2 that no other table names, 25641, 25640 and 25532 (the last two waves): on the recording's minimap, against our spawns round the pool, each wave is first seen 3 to 9 m from its row on the way to the pool. Several stand 3 m apart across it, our choice. Polovic's run at 8 m/s and her going back 2 s after the end are our choice too. Polovic kneels at WorldLocation2 25651, 2 m from where the recording has her. The kneeling is the client's \"Kneel Pose\" 38185, which looks like the recording's. After the victory her copy (36253, \"Personal\") runs 45 m west and is gone, read off the recording to about 5 m; it appears turned to the root, as she knelt, our choice. Her scan bot, which flies with her in the recording, is not there: its row (53030) is an object, which the client did not move in a test run."
   },
   {
    "objective_id": 9747,
@@ -2359,26 +2351,15 @@
      "spawns": [[57049, 1, "assassin"]]
     }
    ],
-   "lines": [
-    {
-     "on": "wave",
-     "wave": 1,
-     "creature_id": 57049,
-     "text_id": 611427,
-     "at_ms": 2600,
-     "bubble": true
-    }
-   ],
    "field_provenance": {
     "start": "reference",
     "first_wave_ms": "reference",
     "waves": "reference",
     "points": "derived",
-    "ring": "reference",
-    "lines": "reference"
+    "ring": "reference"
    },
    "provenance": "reference",
-   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=359 (5:59 to 6:11), read at 4 frames a second: using the crystal formation starts it, one Mysterious Assailant (57049, Novak, which the step's reward pane TargetGroup 11034 names) is first seen 2.75 s after the wave is announced (2.5 s here, before its line), as it speaks in a bubble that is not in the chat, and its death does the step. No ring of a holdout lies on the ground. It comes in at WorldLocation2 44139, a row no other table names, 14 m from the crystals, among the points where Jabbithole saw it. The line its Creature2ActionText (948) has for its death (545791) is not said: a record's lines are said by creature id, which finds living units only."
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=359 (5:59 to 6:11), read at 4 frames a second: using the crystal formation starts it, one Mysterious Assailant (57049, Novak, which the step's reward pane TargetGroup 11034 names) is first seen 2.75 s after the wave is announced (2.5 s here, before its line), as it speaks in a bubble that is not in the chat, and its death does the step. No ring of a holdout lies on the ground. It comes in at WorldLocation2 44139, a row no other table names, 14 m from the crystals, among the points where Jabbithole saw it. Its line in that bubble is the one of its Creature2ActionText row (948) for the start of a fight, which the client says itself."
   },
   {
    "objective_id": 16595,
@@ -2433,25 +2414,14 @@
    "waves": [
     [[56309, 1, "assassin"]]
    ],
-   "lines": [
-    {
-     "on": "wave",
-     "wave": 1,
-     "creature_id": 56309,
-     "text_id": 531812,
-     "at_ms": 100,
-     "bubble": true
-    }
-   ],
    "field_provenance": {
     "start": "derived",
     "waves": "derived",
     "points": "guess",
-    "ring": "guess",
-    "lines": "derived"
+    "ring": "guess"
    },
    "provenance": "guess",
-   "basis": "No recording of the Exile quest was found: this is the crystals' stop of the Dominion's (9182), mirrored. The crystal formation 63403 and the Mysterious Assailant 56309 (Rona) are in the step's reward pane (TargetGroup 9095). The 3 s to the wave are the client's (event 597). It comes in at WorldLocation2 43535, a row no other table names, 11 m from the crystals, as Novak does at his. Its line (531812) is the one its Creature2ActionText (935) has for entering combat. The one it has for its death (531813) is not said: a record's lines are said by creature id, which finds living units only."
+   "basis": "No recording of the Exile quest was found: this is the crystals' stop of the Dominion's (9182), mirrored. The crystal formation 63403 and the Mysterious Assailant 56309 (Rona) are in the step's reward pane (TargetGroup 9095). The 3 s to the wave are the client's (event 597). It comes in at WorldLocation2 43535, a row no other table names, 11 m from the crystals, as Novak does at his. Its lines for the start of a fight (531812) and for its death (531813) are of its Creature2ActionText row (935), and the client says them itself."
   },
   {
    "objective_id": 12763,

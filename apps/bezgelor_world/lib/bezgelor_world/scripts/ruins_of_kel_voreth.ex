@@ -1408,32 +1408,12 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
   # -- challenges ----------------------------------------------------------------------------
 
   @impl true
-  def on_unit_death(%{type: :player}, killer, ctx) do
+  def on_unit_death(%{type: :player}, _killer, ctx) do
     state = %{state(ctx) | deaths: state(ctx).deaths + 1}
-    {actions, state} = fail(state, @deathless, "a player died", ctx)
-    {actions ++ kill_line(killer, ctx), state}
+    fail(state, @deathless, "a player died", ctx)
   end
 
   def on_unit_death(_unit, _killer, _ctx), do: :ok
-
-  # Trogun's lines when he kills a player (Creature2ActionText 737: one of four, 70 % of the time; derived). The
-  # encounter's yells cover his pull and his death only.
-  @trogun_kill_lines [441_341, 560_682, 560_683, 560_684]
-  @trogun_kill_chance 0.7
-
-  defp kill_line(killer, ctx) when is_integer(killer) do
-    case Context.creature(ctx, killer) do
-      %{creature_id: id} when id in @trogun ->
-        if :rand.uniform() <= @trogun_kill_chance,
-          do: [{:yell, killer, {:text_id, Enum.random(@trogun_kill_lines)}}],
-          else: []
-
-      _ ->
-        []
-    end
-  end
-
-  defp kill_line(_killer, _ctx), do: []
 
   # Challenges from the spells creatures cast (the zone's `on_creature_spell`): a Homing
   # Barrage that hit a player while Drokk is engaged, a Phase Blast that hit one.
