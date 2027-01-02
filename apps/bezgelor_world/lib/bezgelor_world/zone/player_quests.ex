@@ -3400,6 +3400,10 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # prerequisite 18875) lie at it.
   def kept_when_used?(46_632), do: true
 
+  # Belle's Recording Consoles of "Augmentation Case Study" (7635): in two recordings of the quest each still stands at its
+  # cage once it has been used.
+  def kept_when_used?(creature_id) when creature_id in [37_594, 37_596, 37_598], do: true
+
   # And a unit whose own activate condition reads the step its use has done (`ObjectiveRules.steps_shut_by_use/1`: the Soul
   # Sprouts of "The Cries of the Forest", 5118): the client stops offering it, and in the recording of the quest the plant
   # still stands there without its glow.

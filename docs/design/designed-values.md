@@ -12319,6 +12319,29 @@ first; everything after them is ours and gives way to any recording of the event
   Text 198704, the fourth of their run, is not in that recording and is not said. Where:
   `BezgelorWorld.Scripts.ClosingTheCircuit`, `CORRECTED_PLACES` and `PLACED_ELSEWHERE` in `tools/designed_spawns/generate.py`.
   Status: reference (the places, lines and times), designed (the rest).
+- **Augmentation Case Study (7635): Bolt at the cages of Exo-Site 14** (2027-01-02, #4361, report 4806). Belle's Recording Consoles
+  did their steps and nobody came. References: TheRealLink, 2018, all three cages
+  (<https://www.youtube.com/watch?v=a_QvfqBTmHo&t=126>) and the camp (<https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=904>), and
+  a second player's recording of all three (<https://www.youtube.com/watch?v=vH7kxr_x9fI>).
+  - *The scenes* (`@scenes`), in seconds after the end of the console's bar. Bolt is in view at 0.3 to 0.4, shines his light at
+    2.0 (Beta), 4.6 (Gamma) and 1.5 (Delta) and has his first line at 3.0, 4.1 and 1.0 (texts 347220, 347242, 347273; the two
+    recordings differ by up to 1.9 s, these are the means), the second line of Gamma at 9.8 and of Delta at 7.3 (347246,
+    347275), the light off at 9.8, 15.7 and 12.4. At Beta and Delta he then flies round the cage to a second spot, where the light is on
+    from 20.6 and 18.8 with text 347183 or 347272 at 20.6 and 18.5; at Beta it goes off at 26.2. The script orders each
+    of these about 0.4 s earlier: that long after it the client shows them (measured).
+  - *The used console* stays where it is (`PlayerQuests.kept_when_used?/1`), as in the recordings.
+  - *The places*: the first spots, Beta's second one and one point of the way to it (4518, -4134) are where Jabbithole's users
+    saw Bolt (Datacube creature 7647, whole metres). The frames' camera, solved from captured units in view, agrees for Beta's
+    second spot and the first spots of Gamma and Delta; Delta's second spot is read from it, to about a metre.
+  - *The blue rings* (69759 to 69761) round the cages and *the camp*: Bolt on one side of Belle and Rusty on the other, all three
+    turned to who comes up.
+
+  Ours: that each player has a Bolt of their own and nothing can hit him; where he comes in at Beta; the other points of his ways,
+  his speeds (3.0 to 7.5 m/s) and the 150 ms in which he is turned at a corner; that his light is his model's State1; when the
+  script turns Delta's second light off (23.9 s); when he goes (28.8 s at Beta, 26.9 s at Delta; no recording shows it;
+  at Gamma 17.1 s, where the recording has a last glint of him behind the cage).
+  Where: `BezgelorWorld.Scripts.AugmentationCaseStudy`, `designed_scenery.json`, `CORRECTED_PLACES` in
+  `tools/designed_spawns/generate.py`. Status: reference (the lines, times and places named above), designed (the rest).
 - **Artificial Mastermind (7212): RIX in the Wreck of the Novus** (2026-12-26, #3586, report 3949). The rogue AI of the
   quest is a hologram that the captures do not have. References, all 2015 and all by one uploader:
   [a Spellslinger](https://www.youtube.com/watch?v=PsMPumgQ570&t=525),
@@ -14277,16 +14300,6 @@ first; everything after them is ours and gives way to any recording of the event
     bombardiers") - designed.
   - Where: `Quest.Abilities` (`@designed_casts`), `Scripts.DeathFromAbove`. No recording of it has been read. Status: designed,
     not yet seen in a client.
-- **Augmentation Case Study: Bolt at the cages** (2026-12-30, GitHub #4361). Belle's Recording Consoles (7635; Creature2 37594,
-  37596, 37598) cast Spell4 40566 "Summon Bolt", whose effects only do the steps, so no Bolt came. The client has one Bolt for
-  each cage (37542, 37543, 37544) and three of his lines beside the quest's texts; no capture has him, and no table has his place.
-  - `He stands between the console and the prisoner, on the floor of the client's map, for the player who summoned him alone` -
-    "summon Bolt to the Beta Cage"; the exact spot is ours - guess.
-  - `He scans the cage's prisoner twice (Spell4 45403), 2.5 s each` - he is "one of Belle's scanbots" and wants to help with the
-    study; the spell is the look of the scientist's scanbot - designed.
-  - `Beta 347272, Gamma 347273, Delta 347275` - the order of the texts' ids - guess.
-  - `He comes 1 s before the first scan and goes 5 s after his line` - designed.
-  - Where: `Scripts.AugmentationCaseStudy`. No recording of it has been read. Status: designed, not yet seen in a client.
 - **Veggie Launcher's bull** (2026-12-22, GitHub #1429). "Shoot the Veggie Launcher at targets to lure the Prized Kurg
   Bull back to his pen" (Quest2 6601, Ellevar, QuestObjectives 10499 and 10525-10528) had no launcher, no targets and no
   bull. Basis (client): Spell4 34617 "Veggie Cannon" (0.5 s cast, 2 s cooldown, aimed
