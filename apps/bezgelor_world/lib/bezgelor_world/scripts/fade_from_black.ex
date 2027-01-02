@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
   So a creature is held while it is in its cell: nothing can hurt or target it. A monitor used once "Activate a chamber"
   is done or being done releases the creature of its own cell: it turns to Faction2 218 "Hates Player" and attacks the
   player who used the monitor. It is held again when it is back in its cell, after a fight it did not finish or its
-  death.
+  death. The zone tells a script of a fight's end only when it saw the fight on one of its looks, so the monitor looks
+  after the creature it released as well (`on_timer/3`): a player who is gone at once leaves no creature free.
 
   The client's own order of the monitor's activate spells: 36543 "Release Augments - RapidTap CSI" (a tapping window)
   from the second step on (prerequisite 12164); 1817 before it. A window that fails shocks the player: 66470 "Interact
@@ -39,6 +40,7 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
   @friendly_to_all 219
   # A monitor stands 7 to 9 m from its own creature and 14 m or more from the next one.
   @reach 12.0
+  @look_ms 5_000
   @shock 66_470
   @second_shock 66_471
 
@@ -87,6 +89,22 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
 
   def on_interaction_failed(_player, _unit, _spell4_id, _ctx), do: :ok
 
+  @impl true
+  def on_timer(:released, creature, ctx) do
+    case Context.creature(ctx, creature) do
+      %{alive?: true, ai_state: :idle, faction: faction} when faction != @friendly_to_all ->
+        held(creature)
+
+      %{alive?: true, faction: faction} when faction != @friendly_to_all ->
+        [{:timer, :released, @look_ms, creature}]
+
+      _ ->
+        :ok
+    end
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
   defp release(ctx, monitor, player) do
     case held_near(ctx, monitor.position) do
       nil ->
@@ -97,7 +115,8 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
           # (without any flag left it fights like every other creature: its own abilities, an end to the fight)
           {:clear_flags, creature, Map.keys(@held)},
           {:set_faction, creature, Foes.turned_faction()},
-          {:engage, creature, player}
+          {:engage, creature, player},
+          {:timer, :released, @look_ms, creature}
         ]
     end
   end
@@ -114,10 +133,10 @@ defmodule BezgelorWorld.Scripts.FadeFromBlack do
   end
 
   defp hold(ctx) do
-    if augmented?(ctx),
-      do: [{:set_faction, :self, @friendly_to_all}, {:set_flags, :self, @held}],
-      else: :ok
+    if augmented?(ctx), do: held(:self), else: :ok
   end
+
+  defp held(who), do: [{:set_faction, who, @friendly_to_all}, {:set_flags, who, @held}]
 
   defp augmented?(ctx), do: match?(%{creature_id: id} when id in @augmented, Context.owner(ctx))
 end
