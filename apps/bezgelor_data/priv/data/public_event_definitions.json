@@ -387,11 +387,12 @@
     {
       "id": 512,
       "name": "Revelations of Power (Power by Proxy, world 2967)",
-      "provenance": "derived", "basis": "the event of quests 9086 and 9089 in Drusera's micro instance: its steps are the client's PublicEventObjective rows; 2223 'Meet with Drusera' is the one the client marks as initial. The map script Scripts.PowerByProxy starts it. The order: the tracker of two retail recordings; trees (2226) and plants (2273) are open together, as are the guardians from shrubs (2230) and from boulders (2280). The places of 2224, 2227 and 2228 have a radius of 1 m, so theirs are ours (radii). That the whole instance shares one run is a guess (docs/design/designed-values.md, Power by Proxy)",
+      "provenance": "derived", "basis": "the event of quests 9086 and 9089 in Drusera's micro instance: its steps are the client's PublicEventObjective rows; 2223 'Meet with Drusera' is the one the client marks as initial. The map script Scripts.PowerByProxy starts it. The order: the tracker of two retail recordings; trees (2226) and plants (2273) are open together, as are the guardians from shrubs (2230) and from boulders (2280). The places of 2224, 2227 and 2228 have a radius of 1 m, so theirs are ours (radii). What grows or wakes is a unit of the power's TargetGroup, and its Creature2 row names it: Seed Pod, Flower Seedling, Shrub into Witch Giant, Stalagmite into Gronyx (targets). That the whole instance shares one run is a guess (docs/design/designed-values.md, Power by Proxy)",
       "start": {"kind": "script"},
       "scope": "instance",
       "no_reward": true,
       "radii": {"2224": 12.0, "2227": 8.0, "2228": 8.0},
+      "targets": {"2226": [53419], "2273": [53519], "2230": [53257], "2280": [53268]},
       "sequence": [[2223], [2268], [2267], [2275], [2226, 2273], [2224], [2284], [2227], [2228],
                    [2229], [2225], [2232], [2230, 2280], [2286], [2231], [2283], [2233],
                    [2234], [2235], [2236], [2237], [2238], [2239], [2240], [2281], [2282], [2241], [2290], [2289],

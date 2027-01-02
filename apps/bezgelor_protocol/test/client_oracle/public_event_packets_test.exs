@@ -261,6 +261,10 @@ defmodule BezgelorProtocol.ClientOracle.PublicEventPacketsTest do
     check(%World.ServerPublicEventUnitAdd{unit_id: 1, operations: []})
   end
 
+  test "ServerUnitRefresh, which follows a change of a unit's memberships" do
+    check(%World.ServerUnitRefresh{unit_id: 0x1000_0451})
+  end
+
   test "ServerPublicEventUnitUpdate" do
     for op <- 0..3, do: check(%World.ServerPublicEventUnitUpdate{unit_id: 0x1000_0451, object_id: 371, operation: op})
   end

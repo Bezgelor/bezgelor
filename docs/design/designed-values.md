@@ -17630,6 +17630,10 @@ qeobeQyV_L4).
 - **Growing**: one pod or seedling for a cast; it stands grown 2 s after the cast and counts 2.7 s later. Basis: recordings.
   A pod becomes the tree 53409 at scale 10 (the value of its "Scale Up" spell 57634, whose growing over 3 s is not shown: in the
   recordings the tree stands at full size at once); a seedling takes its model's grown look (StandState State1). Status: derived.
+- **What the maps mark** (`targets` of event 512): the pods for the trees (2226), the seedlings for the plants (2273), the shrubs
+  (53257) and boulders (53268) for the guardians (2230, 2280). The client marks the units of these four steps (flag 0x1000) once
+  the server names them; its rows name none, as they are Script objectives. Which creature belongs to which step follows from the
+  powers' TargetGroups (8099, 9007) and the creatures' own rows. A seedling loses its mark as it stands grown. Status: derived.
 - **When the powers are held**: the plants' while a tree or plant is open, the pillars' from the talk at the chasm on, only in the
   chasm's area (x -90 to 45, z 130 to 230), also for a member who comes after the others have crossed. The recordings differ on
   whether the glow stays between steps; in all of them the bar goes. Status: guess.
@@ -23865,6 +23869,7 @@ instanced events from scripts, so how an open-world event starts and who is in
 it is designed.
 
 - `How each open-world event starts (proximity, timer, zone entry, script), its anchor, area radius, static units, spawned units, objective order and extra credit` — the client tables give objectives only; per event, labelled derived/guess with its basis — `apps/bezgelor_data/priv/data/public_event_definitions.json` — designed
+- `The maps mark the units of an open objective with the client's flag 0x1000: those registered for it, those whose death or use counts for it or that carry its items, and the creatures the definition names for it (targets); none that is dead or used up, for that player or the whole group` — the client marks a unit the server says belongs to the objective (0x1405f5860, 376 rows; it knows only the 29 with a reward pane group by itself), its rows do not say which units those are — `Zone.EventTargets`, `PublicEvent.target?/5` — derived
 - `Proximity start: a player within the event radius of the anchor while its static units are alive` — a boss standing in its camp (Dominion Ultrabot, Firestorm Tank, Iron Sentry) — `Zone.PublicEvents.start_if_due/4` — designed
 - `Members are the players within the event radius (default the location radius x 2, at least 100 units); they leave beyond 1.25 x the radius (ServerPublicEventLeave, LeftArea)` — NF joins players from scripts only; the margin stops flicker at the edge — `Zone.PublicEvents:@leave_margin`, `Definitions.default_radius/0` — designed
 - `A member outside the area stays while it stands in the circle of a step that has opened (its WorldLocation2, or the definition's centers and radii); somebody who took part in the run before comes back there too, within the circle divided by 1.25; nobody else joins at a step` — The Iceblood Coven (858) starts at Bula the Blinding and its client rows put the later steps 330, 490, 562 and 569 units from there, where the area ends at 300 and a member left beyond 375, so its last steps could not be done by a member. The circles are the client's; that they keep a member in the event is ours. 858 is the only one of the area events with such a step — `Zone.PublicEvents.at_step?/4`, `returning/2` — designed

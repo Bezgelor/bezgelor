@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.Loot.{BossBagDelivery, BossBags, DecorFinds}
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Auras
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, EventFoes, ScriptHooks}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, EventFoes, EventTargets, ScriptHooks}
 
   @tick_ms 1_000
   @leave_margin 1.25
@@ -296,6 +296,18 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   def script_op(state, :deactivate, id, objective_id, effect) when is_integer(objective_id),
     do: with_event(state, id, effect, &PublicEvent.deactivate(&1, objective_id, &2))
+
+  # A unit of an objective that only a script counts has done its part and stays standing (a grown plant): the
+  # client marks it no more (`Zone.EventTargets`).
+  def script_op(state, :spent, id, {objective_id, guid}, _effect) do
+    if Map.has_key?(get(state).events, id) do
+      EventTargets.used(state, :group, guid, [objective_id])
+      spent = MapSet.new([{objective_id, guid}])
+      update_meta(state, id, &Map.update(&1, :spent, spent, fn units -> MapSet.union(units, spent) end))
+    else
+      state
+    end
+  end
 
   # A battleground's victory points (set, not added: they start again every round).
   def script_op(state, :set, id, {objective_id, count}, effect),
@@ -904,7 +916,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           })
         end
 
-        state |> put_event(id, event) |> apply_out(id, out, effect)
+        state = state |> put_event(id, event) |> apply_out(id, out, effect)
+        if out != [], do: EventTargets.joined(state, id, guid)
+        state
     end
   end
 
@@ -1040,6 +1054,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   def creature_killed(state, credited, %Entity{guid: guid, creature_id: cid}, effect)
       when is_integer(cid) do
     pe = get(state)
+    EventTargets.died(state, guid, cid)
 
     if map_size(pe.events) == 0 do
       state
@@ -1154,7 +1169,9 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   end
 
   @doc "A creature died and nobody killed it: an event that asks to keep it alive has lost it (`PublicEvent.unit_lost/3`)."
-  def creature_lost(state, %Entity{guid: guid}, effect) do
+  def creature_lost(state, %Entity{guid: guid, creature_id: cid}, effect) do
+    EventTargets.died(state, guid, cid)
+
     for {id, %{units: %{^guid => _}}} <- get(state).events, reduce: state do
       state -> with_event(state, id, effect, &PublicEvent.unit_lost(&1, guid, &2))
     end
@@ -1212,10 +1229,14 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end)
   end
 
-  # A veteran twin counts for its normal row's TargetGroups (`BezgelorData.Instances.normal_rows/1`). A group may name
-  # its creatures by their faction, as a quest's kill group does: the Offensive Overgrowth of "Burn away the overgrowth"
-  # (objective 2281, group 8262, faction 978).
-  defp target_groups(creature_id) do
+  @doc """
+  The TargetGroups of a creature, for the events' objectives.
+  A veteran twin counts for its normal row's (`BezgelorData.Instances.normal_rows/1`). A group may name
+  its creatures by their faction, as a quest's kill group does: the Offensive Overgrowth of "Burn away the overgrowth"
+  (objective 2281, group 8262, faction 978).
+  """
+  @spec target_groups(non_neg_integer()) :: [non_neg_integer()]
+  def target_groups(creature_id) do
     [creature_id | BezgelorData.Instances.normal_rows(creature_id)]
     |> Enum.flat_map(&(Relations.target_groups(&1) ++ Relations.faction_groups(&1)))
     |> Enum.uniq()
@@ -1460,6 +1481,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
   defp apply_item(state, id, {:foes_wanted, objective_id}, ts, _effect),
     do: {EventFoes.opened(state, id, objective_id), ts}
+
+  defp apply_item(state, id, {:targets_opened, objective_id}, ts, _effect) do
+    EventTargets.opened(state, id, objective_id)
+    {state, ts}
+  end
+
+  defp apply_item(state, id, {:targets_closed, objective_id}, ts, _effect) do
+    EventTargets.closed(state, id, objective_id)
+    {state, ts}
+  end
 
   defp apply_item(state, id, {:spawn, objective_id, spec}, ts, effect) do
     {spawn_units(state, id, objective_id, spec, effect), ts}
@@ -1922,9 +1953,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
             spawned: false
           }
 
-          with_event(state, id, effect, fn e, _now ->
-            PublicEvent.add_unit(e, c.entity.guid, oid, unit)
-          end)
+          register_unit(state, id, oid, c.entity.guid, unit, effect)
         end)
       end)
     else
@@ -2025,9 +2054,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
         state
         |> follows(guid, Map.get(spec, :leash))
-        |> with_event(id, effect, fn e, _now ->
-          PublicEvent.add_unit(e, guid, objective_id, unit)
-        end)
+        |> register_unit(id, objective_id, guid, unit, effect)
     end
   end
 
@@ -2214,6 +2241,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         do: {guid, c.entity.creature_id, c.entity.position}
   end
 
+  defp register_unit(state, id, objective_id, guid, unit, effect) do
+    state =
+      with_event(state, id, effect, fn e, _now ->
+        PublicEvent.add_unit(e, guid, objective_id, unit)
+      end)
+
+    EventTargets.registered(state, id, objective_id, guid)
+    state
+  end
+
   # The unit the zone already had is the objective's: it stays when the event ends (the event did not spawn it).
   defp claim_unit(state, id, objective_id, guid, effect) do
     case state.zone_creatures.creatures[guid] do
@@ -2228,9 +2265,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
           spawned: false
         }
 
-        with_event(state, id, effect, fn e, _now ->
-          PublicEvent.add_unit(e, guid, objective_id, unit)
-        end)
+        register_unit(state, id, objective_id, guid, unit, effect)
     end
   end
 

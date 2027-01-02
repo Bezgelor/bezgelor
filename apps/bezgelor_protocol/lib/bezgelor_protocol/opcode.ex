@@ -105,6 +105,8 @@ defmodule BezgelorProtocol.Opcode do
     {:server_bind_point, 0x016D, "ServerBindPoint"},
     # A unit's two flag words, sent right after its creation (docs/research/2026-10-21-dead-pose.md).
     {:server_unit_flags, 0x0889, "ServerUnitFlags"},
+    # Makes the client work out again what a unit offers and is marked as (see Packets.World.ServerUnitRefresh).
+    {:server_unit_refresh, 0x0892, "ServerUnitRefresh"},
     {:server_item_durability_update, 0x01A7, "ServerItemDurabilityUpdate"},
     # The inlaid AMPs a character has unlocked (docs/research/2026-10-11-amps.md).
     {:server_unlocked_amps, 0x019C, "ServerUnlockedAmps"},

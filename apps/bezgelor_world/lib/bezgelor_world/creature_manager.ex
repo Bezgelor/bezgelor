@@ -93,6 +93,10 @@ defmodule BezgelorWorld.CreatureManager do
   @spec hidden_units(destination(), non_neg_integer()) :: MapSet.t()
   def hidden_units(world_id, player_guid), do: Instance.hidden_units(zone(world_id), player_guid)
 
+  @doc "The player's client has been sent these units (`Zone.Instance.units_shown/3`)."
+  @spec units_shown(destination(), non_neg_integer(), [non_neg_integer()]) :: :ok
+  def units_shown(world_id, player_guid, guids), do: Instance.units_shown(zone(world_id), player_guid, guids)
+
   @doc "A unit of any zone as a handler reads it (`Zone.Instance.get_unit/2`), or nil."
   @spec get_unit(non_neg_integer()) :: map() | nil
   def get_unit(guid) do

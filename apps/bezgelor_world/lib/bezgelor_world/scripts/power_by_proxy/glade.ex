@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Scripts.PowerByProxy.Glade do
 
   alias BezgelorWorld.Script.Context
 
-  import BezgelorWorld.Scripts.PowerByProxy, only: [advance: 1, line: 2, message: 2, open?: 2]
+  import BezgelorWorld.Scripts.PowerByProxy,
+    only: [advance: 1, line: 2, message: 2, open?: 2, spent: 2]
 
   @meet 2223
   @listen 2268
@@ -157,6 +158,7 @@ defmodule BezgelorWorld.Scripts.PowerByProxy.Glade do
       %{creature_id: @seedling} ->
         [
           {:keep_stand_state, guid, @grown_look},
+          spent(@plants, guid),
           {:timer, {:glade, {:counted, guid}}, @counted_ms, @plants}
         ]
 

@@ -56,6 +56,8 @@ defmodule BezgelorWorld.PublicEvent do
 
   @flag_completes 0x10
   @flag_optional_progress 0x04
+  # PublicEventTarget: the client marks the objective's units on its maps.
+  @flag_target 0x1000
   @type_flag_health_bar 0x02
 
   # Reward type Individual (contribution medals); PublicEventRewardTier 0-3.
@@ -728,6 +730,51 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
+  @doc """
+  The open objectives whose units the client marks on its maps (the client table's flag 0x1000). The zone tells the
+  members which units those are (`Zone.EventTargets`): `{:targets_opened, id}` comes before the packet that opens such an
+  objective, `{:targets_closed, id}` before the one that closes it.
+  """
+  @spec open_targets(t()) :: [non_neg_integer()]
+  def open_targets(%__MODULE__{status: :active} = e),
+    do: for({id, %{status: :active} = o} <- e.objectives, marks_units?(o), do: id)
+
+  def open_targets(_e), do: []
+
+  @doc """
+  Is unit `guid`, of creature `creature_id` in the TargetGroups `groups`, one that objective `id` asks for? It was
+  registered for it (`add_unit/4`), or any unit of its creature is (`target_creature?/4`).
+  """
+  @spec target?(t(), non_neg_integer(), non_neg_integer(), non_neg_integer() | nil, [non_neg_integer()]) ::
+          boolean()
+  def target?(e, id, guid, creature_id, groups) do
+    unit = e.units[guid]
+
+    (unit != nil and
+       (unit.objective == id or kill_matches?(e, e.objectives[id], unit, creature_id, MapSet.new(groups)))) or
+      target_creature?(e, id, creature_id, groups)
+  end
+
+  @doc """
+  Does objective `id` ask for units of this creature, whoever placed them? Killing, using or talking to one counts for it
+  (`credit/6`, `unit_killed/7`), its items come from them, or the definition names the creature (`targets`, for an
+  objective only a script counts).
+  """
+  @spec target_creature?(t(), non_neg_integer(), non_neg_integer() | nil, [non_neg_integer()]) :: boolean()
+  def target_creature?(e, id, creature_id, groups) do
+    %{def: d} = o = e.objectives[id]
+
+    creature_id in Map.get(Map.get(e.definition, :targets, %{}), id, []) or
+      credit_amount(e, d, {:activate, creature_id, groups}) > 0 or
+      credit_amount(e, d, {:interact, creature_id, groups}) > 0 or
+      kill_matches?(e, o, nil, creature_id, MapSet.new(groups)) or
+      creature_id in relied_units(d)
+  end
+
+  defp marks_units?(o), do: (Map.get(o.def, :flags, 0) &&& @flag_target) != 0
+
+  defp targets_change(o, change), do: if(marks_units?(o), do: [{change, o.id}], else: [])
+
   @doc "The event's units (guid => %{objective, creature_id, spawned})."
   def units(%__MODULE__{units: u}), do: u
 
@@ -1378,14 +1425,15 @@ defmodule BezgelorWorld.PublicEvent do
         }
 
         {e,
-         [
-           {:members,
-            %World.ServerPublicEventObjectiveStatusUpdate{
-              objective_id: objective_id,
-              status: status_view(o)
-            }}
-           | ability_shortcut_change(e, objective_id, false)
-         ] ++ [{:transition, {:objective, objective_id, :inactive, o.count}}]}
+         targets_change(o, :targets_closed) ++
+           [
+             {:members,
+              %World.ServerPublicEventObjectiveStatusUpdate{
+                objective_id: objective_id,
+                status: status_view(o)
+              }}
+             | ability_shortcut_change(e, objective_id, false)
+           ] ++ [{:transition, {:objective, objective_id, :inactive, o.count}}]}
 
       _ ->
         {e, []}
@@ -1968,6 +2016,7 @@ defmodule BezgelorWorld.PublicEvent do
         event_phases(
           e,
           out ++
+            targets_change(o, :targets_opened) ++
             [
               {:members,
                %World.ServerPublicEventObjectiveUpdate{objective: objective_view(e, o, now)}}
@@ -2088,6 +2137,7 @@ defmodule BezgelorWorld.PublicEvent do
 
     out =
       out ++
+        targets_change(o, :targets_closed) ++
         [
           {:members,
            %World.ServerPublicEventObjectiveStatusUpdate{objective_id: id, status: status_view(o)}},
