@@ -263,18 +263,52 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
 
   # The RandomCircuitData of an entry of ServerLootNotify, by its LootUnitId, or nil.
   defp decode_notify(data, unit) do
+    with {_unit, stats} <- List.keyfind(notified(data), unit, 0), do: stats
+  end
+
+  # The entries of ServerLootNotify as {LootUnitId, RandomCircuitData}.
+  defp notified(data) do
     {:ok, _owner, r} = PacketReader.read_bits(PacketReader.new(data), 32)
     {:ok, _parent, r} = PacketReader.read_bits(r, 32)
     {:ok, _explosion, r} = PacketReader.read_bits(r, 1)
     {:ok, count, r} = PacketReader.read_bits(r, 32)
 
-    {found, _r} =
-      Enum.reduce(List.duplicate(nil, count), {nil, r}, fn _, {found, r} ->
+    {entries, _r} =
+      Enum.map_reduce(List.duplicate(nil, count), r, fn _, r ->
         {id, stats, r} = decode_loot_item(r)
-        {if(id == unit, do: stats, else: found), r}
+        {{id, stats}, r}
       end)
 
-    found
+    entries
+  end
+
+  # The packets sent to `tag`, in order, up to the first `last`.
+  defp packets_until(tag, last, before \\ []) do
+    assert_receive {:sent, ^tag, opcode, data}, 5_000
+    packets = [{opcode, data} | before]
+    if opcode == last, do: Enum.reverse(packets), else: packets_until(tag, last, packets)
+  end
+
+  # The roll and assignment messages among `packets` about a drop the client has no entry of at that moment: each is a
+  # Lua error of its loot windows (the item is built from the entry alone, WildStar64.exe 0x1404111e0, and
+  # GetChatLinkString 0x14041d060 refuses one without). ServerLootNotify adds entries, ServerLootGrant removes its own.
+  defp about_unknown_drops(packets) do
+    {_entries, unknown} =
+      Enum.reduce(packets, {MapSet.new(), []}, fn
+        {:server_loot_notify, data}, {entries, unknown} ->
+          {for({id, _stats} <- notified(data), into: entries, do: id), unknown}
+
+        {:server_loot_grant, <<_owner::32, _looter::32, id::little-32, _::binary>>}, {entries, unknown} ->
+          {MapSet.delete(entries, id), unknown}
+
+        {opcode, <<id::little-32, _::binary>>}, {entries, unknown} when opcode in [:server_loot_roll, :server_loot_winner] ->
+          {entries, if(id in entries, do: unknown, else: [{opcode, id} | unknown])}
+
+        _other, known ->
+          known
+      end)
+
+    unknown
   end
 
   # LootItem: LootUnitId, Type, ItemId, Amount 32 each, four flags, RollTime 32, RandomCircuitData 64,
@@ -724,6 +758,24 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     assert Enum.any?(bag(p2.character.id), &(&1.item_id == green.drop.item_id))
   end
 
+  test "master loot: each member is told of the assignment while its client still has the drop (#5024)", ctx do
+    a = join(ctx.zone, player("Assigner", level: 10), :a)
+    b = join(ctx.zone, player("Assignee", level: 10), :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 3, loot_threshold: 3, harvest_rule: 0})
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    [green] = Enum.filter(drops(ctx.pid), &(&1.state == :master))
+    Instance.loot(ctx.zone, a.guid, {:assign, green.id, b.cid})
+
+    for tag <- [:a, :b] do
+      packets = packets_until(tag, :server_loot_grant)
+      told = packets[:server_loot_winner]
+      assert told, "#{tag} is not told before the drop is gone"
+      assert {{winner, 0xFFFFFFFF}, []} = decode_winner(told)
+      assert winner == b.cid
+      assert about_unknown_drops(packets) == []
+    end
+  end
+
   test "a hard-tagged creature's loot goes only to the tagger", ctx do
     p1 = player("Tagger", level: 20)
     p2 = player("Latecomer", level: 20)
@@ -1063,6 +1115,56 @@ defmodule BezgelorWorld.Loot.ZoneLootTest do
     Instance.remove_entity(ctx.zone, b.guid)
     packet(:a, :server_loot_winner, 2_000)
     assert Enum.any?(bag(p1.character.id), &(&1.item_id == green.drop.item_id))
+  end
+
+  # A change of world clears the client's loot entries, and what the zone sends at the leave reaches it after that.
+  test "a player who leaves mid-roll is not told how the roll ends (#5024)", ctx do
+    roll_slowly()
+    a = join(ctx.zone, player("Staying", level: 10), :a)
+    b = join(ctx.zone, player("Leaving", level: 10), :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    [green] = Enum.filter(drops(ctx.pid), &(&1.state == :rolling))
+    Instance.loot(ctx.zone, a.guid, {:roll, green.id, :greed})
+    packet(:b, :server_loot_roll)
+
+    # The leave is a pass, and decides the roll.
+    {:ok, _} = Instance.leave(ctx.zone, b.guid)
+    {{winner, _}, _rolls} = decode_winner(packet(:a, :server_loot_winner))
+    assert winner == a.cid
+    packet(:a, :server_loot_grant)
+    refute_packet(:b, :server_loot_winner)
+    refute_packet(:b, :server_loot_grant, 0)
+  end
+
+  test "a player who comes back far from the loot is told of the drop before how its roll ends (#5024)", ctx do
+    roll_slowly()
+    p = player("Woken", level: 10)
+    {x, y, z} = @position
+    a = join(ctx.zone, player("Roller", level: 10), :a)
+    b = join(ctx.zone, p, :b)
+    group_up(a, b, %{loot_rule: 0, loot_rule_threshold: 2, loot_threshold: 3, harvest_rule: 0})
+    kill(ctx.world_id, spawn_creature(ctx.world_id, @snowstalker), a)
+    [green] = Enum.filter(drops(ctx.pid), &(&1.state == :rolling))
+
+    {:ok, _} = Instance.leave(ctx.zone, b.guid)
+    join(ctx.zone, p, :back, {x + 400.0, y, z})
+    Instance.loot(ctx.zone, a.guid, {:roll, green.id, :greed})
+
+    packets = packets_until(:back, :server_loot_grant)
+    assert told = packets[:server_loot_winner]
+    assert {{winner, _}, _rolls} = decode_winner(told)
+    assert winner == a.cid
+    assert about_unknown_drops(packets) == []
+
+    # The pinata itself is out of its view.
+    refute Enum.any?(packets, &match?({:server_entity_create, <<id::little-32, _::binary>>} when id == green.id, &1))
+  end
+
+  # A minute for a roll: no time-out decides it while a test is under way.
+  defp roll_slowly do
+    config = Application.get_env(:bezgelor_world, :loot)
+    Application.put_env(:bezgelor_world, :loot, Map.put(config, :roll_time_ms, 60_000))
   end
 
   test "pinatas nobody takes expire: EntityDestroy, then LootRemove for the corpse", ctx do
