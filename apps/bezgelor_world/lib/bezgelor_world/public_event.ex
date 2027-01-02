@@ -49,6 +49,8 @@ defmodule BezgelorWorld.PublicEvent do
   @reason_success 1
   @reason_failure 2
   @reason_left_area 3
+  # A vote's winner that is none of its options (`close_vote/2`).
+  @no_option 0xFFFF_FFFF
 
   # PublicEventOperationType
   @op_add_event 0
@@ -480,7 +482,9 @@ defmodule BezgelorWorld.PublicEvent do
 
   @doc """
   A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
-  (`music`), then ServerPublicEventLeave with the reason (`:left_area`, `:logout`).
+  (`music`), an open vote closes for it (`close_vote/2`), then ServerPublicEventLeave with the reason (`:left_area`,
+  `:logout`). What it chose stays counted. When it was the last one the vote waited for, the next `vote_tick/2` ends the
+  vote, not this: what follows a vote moves the event's players, and the one who leaves is still in the zone here.
   """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
@@ -491,10 +495,13 @@ defmodule BezgelorWorld.PublicEvent do
       {_character_id, members} ->
         code = if reason == :logout, do: @reason_logout, else: @reason_left_area
 
-        {%{e | members: members},
-         ability_shortcuts(e, guid, false) ++
-           music(e, guid, false) ++
-           [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
+        left =
+          ability_shortcuts(e, guid, false) ++
+            music(e, guid, false) ++
+            close_vote(e, {:send, guid}) ++
+            [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]
+
+        {%{e | members: members}, left}
     end
   end
 
@@ -2311,7 +2318,9 @@ defmodule BezgelorWorld.PublicEvent do
         {e, out}
       end
 
-    e = %{e | status: result, finished_at: now}
+    # A vote still open is dropped with the event: nobody chooses any more.
+    out = out ++ close_vote(e, :members)
+    e = %{e | status: result, finished_at: now, vote: nil}
 
     # A run pays once, when it finishes with success: after the held goals above have succeeded, so the medal
     # is the one the run ends with (`run_completed/1`, once per event by `run_paid`).
@@ -2504,7 +2513,7 @@ defmodule BezgelorWorld.PublicEvent do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
     leaves = Enum.flat_map(e.members, fn {guid, _} -> elem(leave(e, guid, :left_area), 1) end)
     # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
-    {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}},
+    {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}, vote: nil},
      leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
   end
 
@@ -2543,15 +2552,19 @@ defmodule BezgelorWorld.PublicEvent do
 
   def start_vote(e, _vote, _default, _now), do: {e, []}
 
-  @doc "A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it."
-  def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, now) do
+  @doc """
+  A member votes (ClientPublicEventVote): one ServerPublicEventVoteTally per vote; all voted ends it. The choices are
+  kept by character, as in NexusForever's `PublicEventVote`: a guid belongs to one stay in a world, and one who leaves
+  and comes back with another still has one vote.
+  """
+  def vote(%__MODULE__{vote: %{} = v} = e, guid, vote_id, choice, _now) do
     cond do
       vote_id != v.id or not member?(e, guid) or choice not in v.options or
-          Map.has_key?(v.choices, guid) ->
+          chose?(e, guid) ->
         {e, []}
 
       true ->
-        v = %{v | choices: Map.put(v.choices, guid, choice)}
+        v = %{v | choices: Map.put(v.choices, e.members[guid], choice)}
         e = %{e | vote: v}
 
         out = [
@@ -2559,25 +2572,33 @@ defmodule BezgelorWorld.PublicEvent do
            %World.ServerPublicEventVoteTally{event_id: e.id, vote_id: v.id, choice: choice}}
         ]
 
-        if map_size(v.choices) >= map_size(e.members) do
-          {e, more} = end_vote(e, now)
-          {e, out ++ more}
-        else
-          {e, out}
-        end
+        {e, more} = end_vote_when_all_chose(e)
+        {e, out ++ more}
     end
   end
 
   def vote(e, _guid, _vote_id, _choice, _now), do: {e, []}
 
-  @doc "Expire the vote when its time is up."
+  # The vote waits for the members who are there: one who left without a choice holds nobody up. With no member left it
+  # runs out its time.
+  defp end_vote_when_all_chose(%__MODULE__{vote: %{}, members: members} = e)
+       when map_size(members) > 0 do
+    if Enum.all?(Map.keys(members), &chose?(e, &1)), do: end_vote(e), else: {e, []}
+  end
+
+  defp end_vote_when_all_chose(e), do: {e, []}
+
+  defp chose?(%__MODULE__{vote: %{choices: choices}, members: members}, guid),
+    do: Map.has_key?(choices, members[guid])
+
+  @doc "End the vote when its time is up, or when the last one it waited for has left (`leave/3`)."
   def vote_tick(%__MODULE__{vote: %{} = v} = e, now) do
-    if now - v.started_at >= v.duration_ms, do: end_vote(e, now), else: {e, []}
+    if now - v.started_at >= v.duration_ms, do: end_vote(e), else: end_vote_when_all_chose(e)
   end
 
   def vote_tick(e, _now), do: {e, []}
 
-  defp end_vote(%__MODULE__{vote: v} = e, _now) do
+  defp end_vote(%__MODULE__{vote: v} = e) do
     tally = v.choices |> Map.values() |> Enum.frequencies()
 
     winner =
@@ -2593,6 +2614,23 @@ defmodule BezgelorWorld.PublicEvent do
      ]}
   end
 
+  # The client keeps the votes it was told of in a list of their own, apart from the events, and
+  # ServerPublicEventVoteEnd takes one out (its handler, 0x1405F53F0). Without that packet the window stayed on the
+  # screen of a player who had left the event (#4401). A vote also gets a window only when the list is empty (the
+  # handler of ServerPublicEventDetailedVoteInitiate, 0x1405F54C0), so one left there would hide the next. The winner is
+  # none of the options: the window says that none was picked and closes after five seconds (the client's
+  # PublicEventVote addon).
+  defp close_vote(%__MODULE__{vote: nil}, _to), do: []
+
+  defp close_vote(%__MODULE__{vote: v} = e, to) do
+    packet = %World.ServerPublicEventVoteEnd{event_id: e.id, vote_id: v.id, winner: @no_option}
+
+    case to do
+      {:send, guid} -> [{:send, guid, packet}]
+      :members -> [{:members, packet}]
+    end
+  end
+
   @doc "A vote in progress, for a member who joins late (DetailedVoteInitiate with the tallies)."
   def vote_packet(%__MODULE__{vote: nil}, _guid, _now), do: nil
 
@@ -2604,7 +2642,7 @@ defmodule BezgelorWorld.PublicEvent do
       vote_id: v.id,
       team: hd(e.template.teams),
       tallies: tallies,
-      can_vote: not Map.has_key?(v.choices, guid),
+      can_vote: not chose?(e, guid),
       elapsed_ms: max(now - v.started_at, 0)
     }
   end
