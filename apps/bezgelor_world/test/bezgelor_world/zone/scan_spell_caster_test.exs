@@ -442,6 +442,29 @@ defmodule BezgelorWorld.Zone.ScanSpellCasterTest do
     end
   end
 
+  @vent_at {4064.0, -922.5, -1199.0}
+  @pressure 41_478
+  # (within 10 m, one unit alone gets it, the nearest: Spell4AoeTargetConstraints 1; the bot hovers up to 4.5 m away)
+  test "a Primal Vent's gas is the scientist's, not the nearer scanbot's or Sand Runt's (Farside, 2254)" do
+    zone = zone_of(@farside)
+    guid = scientist(zone, beside(@vent_at, 9.0), 9_144_450, zone_id: 936)
+    vent = unit_near(zone, guid, 39_363, @vent_at, 5.0)
+    call_scanbot(zone, guid)
+    to_the_beam(zone, guid, vent)
+    bot = state(zone).path_hooks.scanbots[guid].unit
+    assert BezgelorWorld.Interaction.distance(creature(zone, bot).entity.position, @vent_at) < 8.0
+
+    assert eventually(fn -> casting(zone, vent) == [] end, 3_000)
+
+    took =
+      for {_, c} <- state(zone).zone_creatures.creatures,
+          @pressure in spells_on(c[:auras]),
+          do: c.entity.creature_id
+
+    assert took == [], "taken by the creatures #{inspect(took)}"
+    assert @pressure in spells_on_player(zone, guid)
+  end
+
   # Let the running scan of `guid` last `ms` longer.
   defp hold_open(_zone, _guid, 0), do: :ok
 
