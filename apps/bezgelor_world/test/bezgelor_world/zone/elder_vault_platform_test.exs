@@ -174,6 +174,11 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
 
     test "the door's script is bound to Levian Bay and keeps the door open 60 s from the last use" do
       assert {ElderVaultDoor, nil} in BezgelorWorld.Script.Registry.lookup(:map, @world)
+
+      near_door =
+        for {module, _} <- BezgelorWorld.Script.Registry.lookup(:creature, @door), do: module
+
+      assert ElderVaultDoor.Near in near_door and ElderVaultDoor.Doorway in near_door
       assert ElderVaultDoor.open_ms() == 60_000
     end
 
@@ -215,6 +220,75 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
     end
   end
 
+  describe "the lab's side of the door (a retail video of 2014: it opens from inside, and the achievement comes)" do
+    @secret 3_507
+
+    # On the doorway's floor, `dz` m from the door: below 0 in the lab, above 0 towards the platform.
+    defp by_door(dz) do
+      {x, y, z} = door_at()
+      {x, y + ElderVaultDoor.floor_height(), z + dz}
+    end
+
+    defp awards(zone), do: for({_, {:award, guid, @secret}} <- actions(zone), do: guid)
+
+    test "achievement 3507 is the locked lab's, and its type is one only a script can award" do
+      {:ok, row} = Store.get_achievement(@secret)
+      assert row.worldZoneId == 1304
+      assert {:script, _} = BezgelorData.AchievementTypes.status(row.achievementTypeId)
+    end
+
+    test "a player who walks up from inside opens it, and gets the achievement in the doorway, not before" do
+      {zone, guid} = vault(by_door(-20.0))
+      door = unit(zone, @door, door_at())
+      Process.sleep(600)
+      refute open?(zone, door)
+
+      Instance.player_moved(zone, guid, by_door(-6.0), nil)
+      assert eventually(fn -> open?(zone, door) end, 3_000)
+      assert awards(zone) == []
+
+      Instance.player_moved(zone, guid, by_door(0.0), nil)
+      assert eventually(fn -> awards(zone) == [guid] end, 3_000)
+      assert script_errors(zone) == []
+    end
+
+    test "from the platform's side it stays shut without the panel, and a shut door gives nothing" do
+      {zone, guid} = vault(by_door(20.0))
+      door = unit(zone, @door, door_at())
+
+      Instance.player_moved(zone, guid, by_door(1.5), nil)
+      Process.sleep(1_000)
+      refute open?(zone, door)
+      assert awards(zone) == []
+    end
+
+    test "a player who came by the platform gets the achievement going in through the open door" do
+      {zone, guid} = vault(at_panel())
+      Instance.activate_unit(zone, guid, unit(zone, @panel, @panel_at))
+      assert eventually(fn -> open?(zone, unit(zone, @door, door_at())) end, 8_000)
+
+      Instance.player_moved(zone, guid, by_door(0.5), nil)
+      assert eventually(fn -> awards(zone) == [guid] end, 3_000)
+    end
+
+    test "it does not shut on a player who waits by it inside, and shuts once they have gone" do
+      {zone, guid} = vault(by_door(-20.0))
+      door = unit(zone, @door, door_at())
+      hold_timers(zone, script(zone, "ElderVaultDoor").id)
+
+      Instance.player_moved(zone, guid, by_door(-6.0), nil)
+      assert eventually(fn -> open?(zone, door) end, 3_000)
+
+      trigger(zone, "ElderVaultDoor", :on_timer, [:close, 1])
+      Process.sleep(500)
+      assert open?(zone, door)
+
+      Instance.player_moved(zone, guid, by_door(-20.0), nil)
+      trigger(zone, "ElderVaultDoor", :on_timer, [:close, 1])
+      assert eventually(fn -> not open?(zone, door) end, 3_000)
+    end
+  end
+
   defp at_panel, do: {-2744.0, -1330.5, -6121.5}
 
   defp door_at do
@@ -227,7 +301,11 @@ defmodule BezgelorWorld.Zone.ElderVaultPlatformTest do
       start_zone(
         world_id: @world,
         instance_id: 860_000 + System.unique_integer([:positive]),
-        scripts: [{:map, :all, ElderVaultDoor, nil}]
+        scripts: [
+          {:map, :all, ElderVaultDoor, nil},
+          {:creature, [@door], ElderVaultDoor.Near, nil},
+          {:creature, [@door], ElderVaultDoor.Doorway, nil}
+        ]
       )
 
     guid =
