@@ -131,7 +131,9 @@ defmodule BezgelorWorld.Progress.AchievementTiersTest do
     # Welcome All Challenges: 80 (5317), 150 (5316), 220 (5139) gold medals
     state = engine([{5317, 79, nil}, {5316, 79, nil}, {5139, 79, nil}])
     {_, effects} = Engine.handle(state, {:challenge, 0, [], true}, @now)
-    assert [5317, 5316] == told(effects)
+    # (and 4390, which counts every completed challenge and has no tiers)
+    assert [5317, 5316] == told(effects) -- [4390]
+    assert 4390 in told(effects)
   end
 
   test "a higher tier completed by a grant is told" do
