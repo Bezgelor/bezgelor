@@ -447,6 +447,18 @@ class Transients(unittest.TestCase):
         self.assertEqual(js.leave_out_transients(zone, self.tables(c1="Guard - [GUARDTEMPLATE](ct) PvE Chua")), [])
         self.assertEqual(len(zone["creature_spawns"]), 1)
 
+    def test_what_a_tracking_run_brings_is_left_out(self):
+        # The Pell Treasure Hunter of PathMission 2315 and a cloud of 2269; the Pell who stands at the start stays.
+        zone = self.zone(39645, 39399, 44706)
+        skipped = js.leave_out_transients(zone, self.tables())
+        self.assertEqual([s["creature_id"] for s in zone["creature_spawns"]], [44706])
+        self.assertEqual([e["creature_id"] for e in skipped], [39399, 39645])
+
+    def test_the_committed_file_has_no_named_unit(self):
+        for zone in js.json.loads(js.OUT.read_text())["zone_spawns"]:
+            units = {s["creature_id"] for s in zone["creature_spawns"] + zone["object_spawns"]}
+            self.assertEqual(sorted(units & set(js.TRANSIENT_UNITS)), [], zone["world_id"])
+
     def test_what_players_set_up_for_others_stays(self):
         zone = self.zone(28142, 25857, 59334, 70317)
         tables = self.tables(c28142="Settler's Campfire - Tier 1", c59334="LB0004 - Soldier - Path Ability - Supply Drop",

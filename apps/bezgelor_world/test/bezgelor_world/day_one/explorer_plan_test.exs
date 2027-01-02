@@ -259,7 +259,7 @@ defmodule BezgelorWorld.DayOne.ExplorerPlanTest do
       text = ExplorerPlan.describe_gap(1097, :power_map)
       assert text =~ "bot gap"
       assert text =~ "collect 5"
-      assert ExplorerPlan.describe_gap(2269, :power_map) =~ "server gap"
+      assert ExplorerPlan.describe_gap(1363, :power_map) =~ "server gap"
     end
   end
 
