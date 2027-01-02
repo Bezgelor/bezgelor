@@ -101,6 +101,25 @@ defmodule BezgelorWorld.CinematicTest do
     end
   end
 
+  # The client plays a text's own sound event when a scene shows it (WildStar64.exe 0x1405cecb0). Of the texts with one
+  # (LocalizedText.soundEventId) that these scenes show, two have it in a VisualEffect too, and a scene with both would
+  # play the voice twice (GitHub #3752).
+  @voices %{578_436 => 30_481, 578_488 => 30_513}
+
+  test "no scene plays a voice twice, with its text and with an effect" do
+    scenes = Map.new(@cinematics, &{&1, packets(&1, @exile)})
+    shown = fn packets -> for %World.ServerCinematicText{localized_text_id: id} <- packets, do: id end
+
+    for {module, packets} <- scenes, {text, effect} <- @voices, text in shown.(packets) do
+      refute Enum.any?(packets, &match?(%{visual_effect_id: ^effect}, &1)),
+             "#{inspect(module)}: #{effect} with #{text}"
+    end
+
+    # (each of the two is in a scene)
+    assert Map.keys(@voices) -- Enum.flat_map(scenes, fn {_, packets} -> shown.(packets) end) ==
+             []
+  end
+
   test "Northern Wilds: NF's order (start transition, actors, player view, texts, camera, scale, keyframes)" do
     packets = packets(NorthernWildsOnCreate, @exile)
     kinds = Enum.map(packets, & &1.__struct__)

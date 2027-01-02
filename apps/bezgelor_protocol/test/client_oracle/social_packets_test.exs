@@ -117,6 +117,27 @@ defmodule BezgelorProtocol.ClientOracle.SocialPacketsTest do
       })
     end
 
+    test "ServerChat with as many whole items as a line can link" do
+      item =
+        Formats.item_full(
+          guid: 9,
+          item2_id: 84_036,
+          circuit_data: 0x0133_0000_0000_1E23,
+          rune_data: 0x3888,
+          effective_item_level: 22,
+          world_requirement_item2_id: 13_940,
+          charge_amounts: [1.0625, 0.875, 1.0, 1.0, 1.0],
+          rune_slot_item2_ids: [22_000, 0, 22_001, 0, 0, 0, 0, 0]
+        )
+
+      check(ServerChat, %ServerChat{
+        channel_type: 7,
+        from_name: "Tester",
+        text: String.duplicate("[I]", 31),
+        formats: for(n <- 0..30, do: %{type: 8, start: 3 * n, stop: 3 * n + 3, model: item})
+      })
+    end
+
     test "ServerChat whisper from a GM, an auto-response, an account whisper" do
       check(ServerChat, %ServerChat{
         channel_type: 6,

@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Social.Whisper do
   friend; it is refused unless the two accounts are account friends. The
   client names the friend by its account display name (the name its account
   friend list carries), so that name is looked up among the sender's account
-  friends first; a character name is still accepted.
+  friends first; then a character's name finds the account friend it belongs to.
   """
 
   alias BezgelorDb.AccountFriends
@@ -131,14 +131,16 @@ defmodule BezgelorWorld.Social.Whisper do
   # A character whisper names a character. An account whisper names the friend's account display
   # name: the account friend list carries it, and ContextMenuPlayer.lua passes that name on. So
   # for an account whisper the name is looked up among the sender's account friends first and
-  # answered by one of that account's online characters; a name that is no friend's display name
-  # falls back to the character-name lookup, which keeps an account whisper by character name
-  # working.
+  # answered by one of that account's online characters. A name that is no friend's display name is
+  # looked up among the friends' characters: a friend without a nickname shows a character's name,
+  # and the client keeps the one it got at login when another character has become the highest or
+  # that one was deleted.
   defp locate(_sender, params, @whisper), do: Presence.get_by_name(params.to_name)
 
   defp locate(sender, params, @account_whisper) do
     with account_id when is_integer(account_id) <-
-           AccountFriends.friend_by_display_name(sender.account_id, params.to_name),
+           AccountFriends.friend_by_display_name(sender.account_id, params.to_name) ||
+             AccountFriends.friend_by_character_name(sender.account_id, params.to_name),
          %{} = character <- friend_character(account_id, params.to_name) do
       character
     else

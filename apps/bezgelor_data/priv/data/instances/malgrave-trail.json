@@ -11952,6 +11952,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 0,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -11973,6 +11974,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 1,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -11994,6 +11996,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 2,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -12015,6 +12018,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 3,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -12036,6 +12040,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 4,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -12057,6 +12062,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 5,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -12078,6 +12084,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 6,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -12099,6 +12106,7 @@
    "phase": 35101,
    "event": 35,
    "variant": 1,
+   "quest_checklist_idx": 7,
    "faction1": 255,
    "faction2": 255,
    "provenance": "guess"
@@ -21223,7 +21231,7 @@
        "target": "random_player",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3800,
+        "linger_ms": 5000,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -21462,7 +21470,7 @@
        ],
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2800,
+        "linger_ms": 6400,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -21718,10 +21726,7 @@
        "on_enter": [
         {
          "spawn": 19524,
-         "count": {
-          "normal": 1,
-          "veteran": 2
-         },
+         "count": 1,
          "radius": 6.0,
          "tag": "stormcallers",
          "attack": true,
@@ -21730,10 +21735,7 @@
           "veteran": 50
          },
          "faction": 854,
-         "experience": {
-          "normal": 2,
-          "veteran": 4
-         }
+         "experience": 2
         }
        ],
        "provenance": "guess"
@@ -21745,10 +21747,7 @@
        "on_enter": [
         {
          "spawn": 19524,
-         "count": {
-          "normal": 1,
-          "veteran": 2
-         },
+         "count": 1,
          "radius": 6.0,
          "tag": "stormcallers",
          "attack": true,
@@ -21757,10 +21756,7 @@
           "veteran": 50
          },
          "faction": 854,
-         "experience": {
-          "normal": 2,
-          "veteran": 4
-         }
+         "experience": 2
         }
        ],
        "provenance": "guess"
@@ -22472,7 +22468,7 @@
        "basis": "derived (Spell4 66155: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66155 \"[TELEGRAPH](at) Spider (Base - DPS) - Burrowed Ambush - Complex [W] - Tier 1\"; ability lists: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/duneweb-stalker-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2600,
+        "linger_ms": 3100,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -22534,7 +22530,7 @@
        "basis": "derived (Spell4 66155: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66155 \"[TELEGRAPH](at) Spider (Base - DPS) - Burrowed Ambush - Complex [W] - Tier 1\"; ability lists: http://web.archive.org/web/20160606/http://www.jabbithole.com/npcs/duneweb-spinner-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 2600,
+        "linger_ms": 3100,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -22657,7 +22653,7 @@
        "basis": "derived (Spell4 39912: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 39912 \"[TEST] [TELEGRAPGH] Skull Splitter - GRUND - NO COMBAT - Humanoid - 2H Hammer/Sw\"; ability lists: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blacksun-destroyer-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3300,
+        "linger_ms": 4200,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -22710,7 +22706,7 @@
        "basis": "derived (Spell4 39912: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 39912 \"[TEST] [TELEGRAPGH] Skull Splitter - GRUND - NO COMBAT - Humanoid - 2H Hammer/Sw\"; ability lists: http://web.archive.org/web/20170902/http://www.jabbithole.com/npcs/blacksun-wrecker-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3300,
+        "linger_ms": 4200,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -23345,7 +23341,7 @@
        "basis": "derived (Spell4 66118: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 66118 \"[TELEGRAPH] (at) Bladestrike - Humanoid 1H Sword - Base [S] - Tier 1\"; ability lists: http://web.archive.org/web/20160609/http://www.jabbithole.com/npcs/skywing-conqueror-24",
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3800,
+        "linger_ms": 4700,
         "level": {
          "normal": 45,
          "veteran": 50
@@ -23433,18 +23429,9 @@
        "first_ms": 12000,
        "every_ms": 20000,
        "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (Spell4 39909: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 39909 \"[Standard] Murge Progressive - NO COMBAT - Belly Buster - PBAE - Base - Tier 1\"; ability lists: http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/skywing-juggernaut-24",
-       "hazard": {
-        "creature": 56572,
-        "linger_ms": 2300,
-        "level": {
-         "normal": 45,
-         "veteran": 50
-        },
-        "faction": 691,
-        "damage_scale": 1.0
-       },
+       "target": "self",
+       "around_m": 6.7,
+       "basis": "derived (Spell4 39909: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); it draws no area: it hits every foe round the creature, 4 m by its Spell4AoeTargetConstraints and 2.7 m for the two bodies; Spell4 39909 \"[Standard] Murge Progressive - NO COMBAT - Belly Buster - PBAE - Base - Tier 1\"; ability lists: http://web.archive.org/web/20160410/http://www.jabbithole.com/npcs/skywing-juggernaut-24",
        "difficulty": "veteran",
        "provenance": "guess"
       }
@@ -23650,18 +23637,9 @@
        "first_ms": 12000,
        "every_ms": 20000,
        "jitter_ms": 1500,
-       "target": "random_player",
-       "basis": "derived (Spell4 39909: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); Spell4 39909 \"[Standard] Murge Progressive - NO COMBAT - Belly Buster - PBAE - Base - Tier 1\"; ability lists: http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/skywing-butcher-24",
-       "hazard": {
-        "creature": 56572,
-        "linger_ms": 2300,
-        "level": {
-         "normal": 45,
-         "veteran": 50
-        },
-        "faction": 691,
-        "damage_scale": 1.0
-       },
+       "target": "self",
+       "around_m": 6.7,
+       "basis": "derived (Spell4 39909: cast, telegraphs, effects) / reference (the archived page lists it) / guess (first cast, repeat); it draws no area: it hits every foe round the creature, 4 m by its Spell4AoeTargetConstraints and 2.7 m for the two bodies; Spell4 39909 \"[Standard] Murge Progressive - NO COMBAT - Belly Buster - PBAE - Base - Tier 1\"; ability lists: http://web.archive.org/web/20160409/http://www.jabbithole.com/npcs/skywing-butcher-24",
        "difficulty": "veteran",
        "provenance": "guess"
       }

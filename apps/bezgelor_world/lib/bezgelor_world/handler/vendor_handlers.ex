@@ -60,7 +60,8 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
   @behaviour BezgelorProtocol.Handler
 
   alias BezgelorProtocol.PacketReader
-  alias BezgelorProtocol.Packets.World.ClientVendorSell
+  alias BezgelorProtocol.Packets.World.{ClientVendorSell, ServerItemError}
+  alias BezgelorWorld.Bank.Access
   alias BezgelorWorld.Handler.InventoryHandler
   alias BezgelorWorld.Vendor
 
@@ -68,10 +69,12 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
   def handle(payload, state) do
     case ClientVendorSell.read(PacketReader.new(payload)) do
       {:ok, p, _} ->
+        gate = Access.check(state.session_data, [p.item_location])
+
         InventoryHandler.run_vendor(
           state,
           "ClientSellItemToVendor",
-          fn model -> Vendor.sell(model, p.item_location, p.quantity, state.session_data[:account_id]) end,
+          &sell(&1, p, state.session_data[:account_id], gate),
           Vendor.expire_buyback()
         )
 
@@ -79,6 +82,12 @@ defmodule BezgelorWorld.Handler.VendorSellHandler do
         {:error, reason}
     end
   end
+
+  defp sell(model, p, account_id, :ok),
+    do: Vendor.sell(model, p.item_location, p.quantity, account_id)
+
+  defp sell(_model, _p, _account_id, {:error, reason}),
+    do: {:error, %ServerItemError{item_guid: 0, error_code: reason}}
 end
 
 defmodule BezgelorWorld.Handler.VendorSellJunkHandler do

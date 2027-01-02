@@ -18,6 +18,11 @@ defmodule BezgelorAuth.LoginThrottle do
     `max_ms` after the attacker stops). The address count stops one address trying a password
     over many accounts; its allowance is larger, since a household or a NAT shares an address.
 
+  * **Attempts in flight.** `check/2` is asked at LoginStart and `reserve/2` at KeyData, where the
+    password is checked. `reserve/2` has passwords checked as if one came after another: no more
+    at a time than the key has refusals left, the others wait for their turn, and all that still
+    wait when the key locks are refused.
+
   The limits are `config :bezgelor_auth, :login_throttle` (`limits/0`; see
   docs/design/designed-values.md, "Account security: password guessing").
 
@@ -66,9 +71,25 @@ defmodule BezgelorAuth.LoginThrottle do
   @spec failed(term(), String.t() | nil) :: :ok
   def failed(ip, email), do: GenServer.call(__MODULE__, {:failed, keys(ip, email)})
 
-  @doc "The account's password was accepted: its count starts again from zero."
-  @spec succeeded(String.t() | nil) :: :ok
-  def succeeded(email), do: GenServer.call(__MODULE__, {:succeeded, keys(nil, email)})
+  @doc """
+  Ask to check one password for the account (an email) and the client address: `{:ok, attempt}`,
+  to be ended with `complete/2`, or `{:error, :throttled}` when either is locked out. While either
+  has as many attempts being checked as it has refusals left (one, once its allowance is used up
+  and its lockout has ended), the caller waits until one ends. An attempt whose process dies is
+  dropped, uncounted.
+  """
+  @spec reserve(term(), String.t() | nil) :: {:ok, reference()} | {:error, :throttled}
+  def reserve(ip, email),
+    do: GenServer.call(__MODULE__, {:reserve, keys(ip, email)}, :infinity)
+
+  @doc """
+  End an attempt `reserve/2` allowed. `:refused`: a wrong password, counted for the account and the
+  address. `:accepted`: the account's count starts again from zero (the address's stays).
+  `:uncounted`: no guess (a right password on an account that may not log in, or a server error).
+  """
+  @spec complete(reference(), :refused | :accepted | :uncounted) :: :ok
+  def complete(attempt, outcome) when outcome in [:refused, :accepted, :uncounted],
+    do: GenServer.call(__MODULE__, {:complete, attempt, outcome})
 
   @doc """
   The lockout after `failures` refusals in a row: none below `free`, `base_ms` at `free`, doubled
@@ -113,20 +134,33 @@ defmodule BezgelorAuth.LoginThrottle do
   def init(_) do
     :ets.new(@table, [:named_table, :set, :protected, read_concurrency: true])
     Process.send_after(self(), :sweep, @sweep_ms)
-    {:ok, nil}
+    # attempts: the keys of each attempt being checked, by the monitor of its process;
+    # in_flight: how many of them each key has; waiting: the callers of reserve/2 queued for a
+    # place, by the key that has none. A key with a queue always has an attempt in flight, and
+    # the end of that attempt serves the queue.
+    {:ok, %{attempts: %{}, in_flight: %{}, waiting: %{}}}
   end
 
   @impl true
   def handle_call({:failed, keys}, _from, state) do
-    now = now()
-    limits = limits()
-    Enum.each(keys, &record_failure(&1, now, limits))
+    record_failures(keys)
     {:reply, :ok, state}
   end
 
-  def handle_call({:succeeded, keys}, _from, state) do
-    Enum.each(keys, &:ets.delete(@table, &1))
-    {:reply, :ok, state}
+  def handle_call({:reserve, keys}, from, state),
+    do: {:noreply, answer(decide(keys, state), {from, keys}, state)}
+
+  def handle_call({:complete, attempt, outcome}, _from, state) do
+    Process.demonitor(attempt, [:flush])
+    {keys, state} = end_attempt(state, attempt)
+
+    case outcome do
+      :refused -> record_failures(keys)
+      :accepted -> for {:account, _} = key <- keys, do: :ets.delete(@table, key)
+      :uncounted -> :ok
+    end
+
+    {:reply, :ok, Enum.reduce(keys, state, &serve_queue/2)}
   end
 
   @impl true
@@ -140,6 +174,101 @@ defmodule BezgelorAuth.LoginThrottle do
 
     Process.send_after(self(), :sweep, @sweep_ms)
     {:noreply, state}
+  end
+
+  def handle_info({:DOWN, attempt, :process, _pid, _reason}, state) do
+    {keys, state} = end_attempt(state, attempt)
+    {:noreply, Enum.reduce(keys, state, &serve_queue/2)}
+  end
+
+  # What a caller of reserve/2 gets now: a refusal, a wait for the key that has no place left, or
+  # its attempt.
+  defp decide(keys, state) do
+    now = now()
+    limits = limits()
+    places = Enum.map(keys, &{&1, places(&1, now, limits)})
+
+    if Enum.any?(places, fn {_key, n} -> n == 0 end) do
+      :refuse
+    else
+      case Enum.find(places, fn {key, n} -> Map.get(state.in_flight, key, 0) >= n end) do
+        {key, _n} -> {:wait, key}
+        nil -> :admit
+      end
+    end
+  end
+
+  defp answer(:refuse, {from, _keys}, state) do
+    GenServer.reply(from, {:error, :throttled})
+    state
+  end
+
+  defp answer({:wait, key}, caller, state) do
+    queue = Map.get(state.waiting, key, :queue.new())
+    %{state | waiting: Map.put(state.waiting, key, :queue.in(caller, queue))}
+  end
+
+  # A caller that died while it waited is told apart by the monitor, which then reports at once.
+  defp answer(:admit, {{pid, _tag} = from, keys}, state) do
+    attempt = Process.monitor(pid)
+    GenServer.reply(from, {:ok, attempt})
+    in_flight = Enum.reduce(keys, state.in_flight, &Map.update(&2, &1, 1, fn n -> n + 1 end))
+    %{state | attempts: Map.put(state.attempts, attempt, keys), in_flight: in_flight}
+  end
+
+  # An attempt of this key has ended: answer those who wait for it, in turn, up to the first who
+  # must go on waiting for it.
+  defp serve_queue(key, state) do
+    with %{^key => queue} <- state.waiting,
+         {{:value, {_from, keys} = caller}, rest} = :queue.out(queue),
+         decision when decision != {:wait, key} <- decide(keys, state) do
+      waiting =
+        if :queue.is_empty(rest),
+          do: Map.delete(state.waiting, key),
+          else: %{state.waiting | key => rest}
+
+      serve_queue(key, answer(decision, caller, %{state | waiting: waiting}))
+    else
+      _ -> state
+    end
+  end
+
+  defp end_attempt(state, attempt) do
+    {keys, attempts} = Map.pop(state.attempts, attempt, [])
+
+    in_flight =
+      Enum.reduce(keys, state.in_flight, fn key, counts ->
+        case counts do
+          %{^key => n} when n > 1 -> %{counts | key => n - 1}
+          _ -> Map.delete(counts, key)
+        end
+      end)
+
+    {keys, %{state | attempts: attempts, in_flight: in_flight}}
+  end
+
+  # How many attempts a key may have in flight: none while it is locked, otherwise the refusals it
+  # has left before a lockout, and one once they are used up (its refusal locks the key again).
+  defp places(key, now, limits) do
+    free = key_limits(key, limits)[:free]
+
+    case :ets.lookup(@table, key) do
+      [{^key, failures, last, locked_until}] ->
+        cond do
+          locked_until > now -> 0
+          now - max(last, locked_until) > limits[:window_ms] -> free
+          true -> max(free - failures, 1)
+        end
+
+      [] ->
+        free
+    end
+  end
+
+  defp record_failures(keys) do
+    now = now()
+    limits = limits()
+    Enum.each(keys, &record_failure(&1, now, limits))
   end
 
   # A refusal while the key is locked is not counted (the lock never grows past its cap); after

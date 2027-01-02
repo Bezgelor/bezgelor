@@ -5,6 +5,7 @@ defmodule BezgelorWorld.Combat.MultiRowHealTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Test.SpellPacketDecode
   alias BezgelorWorld.Zone.Instance
 
@@ -21,6 +22,15 @@ defmodule BezgelorWorld.Combat.MultiRowHealTest do
     medic = enter_player(zone, @medic_id, class: 4, level: 50, position: @origin, yaw: @yaw)
     ally = enter_player(zone, @ally_id, class: 7, level: 50, position: ally_position)
     enemy = spawn_creature(world, {x, y, z + 25.0})
+
+    # Extricate is for party members.
+    Groups.sync()
+    {:ok, group} = Groups.form_group([@medic_id, @ally_id], @medic_id)
+
+    on_exit(fn ->
+      for id <- [@ally_id, @medic_id], do: Groups.leave_group(id, group)
+      Groups.sync()
+    end)
 
     :ok =
       Instance.update_creature(zone, enemy, fn creature ->

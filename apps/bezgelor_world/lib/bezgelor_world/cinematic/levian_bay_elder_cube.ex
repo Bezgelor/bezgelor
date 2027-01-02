@@ -83,6 +83,9 @@ defmodule BezgelorWorld.Cinematic.LevianBayElderCube do
     {30_507, 48_700}
   ]
 
+  @doc "How long the cinematic plays (ms)."
+  def duration_ms, do: @duration
+
   @impl true
   def build(viewer) do
     rig = scene_actor(@cameras_model)

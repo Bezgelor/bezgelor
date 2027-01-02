@@ -33,6 +33,7 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
 
   alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.CustodialSuit
   alias BezgelorWorld.Scripts.Housing.Plot
 
   @challenge 1114
@@ -48,8 +49,20 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
   # The look of the suit that waits for its player.
   @hologram 76_579
   @waste 76_570
-  @gone 77_014
-  @circles %{@creepoid => 76_571, @sleazoid => 76_980}
+  # (`suit_ms` nil: the suit's minute is its spell's own)
+  @custodial %{
+    suit: @suit,
+    waste: @waste,
+    suit_ms: nil,
+    wasteoids: %{
+      @creepoid => %{stacks: 1, circle: 76_571},
+      @sleazoid => %{stacks: 3, circle: 76_980}
+    },
+    burst: 77_014,
+    most: 5,
+    reach: 3.0,
+    harm: 0.66
+  }
 
   @hint 630_074
   # One line for each number of stacks: 632709 for one, up to 632713 for five.
@@ -105,7 +118,7 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
   def charger, do: @charger
 
   @doc "The wasteoids' Creature2 ids, with the stacks of waste each gives."
-  def wasteoids, do: %{@creepoid => 1, @sleazoid => 3}
+  def wasteoids, do: Map.new(@custodial.wasteoids, fn {id, w} -> {id, w.stacks} end)
 
   @doc "The suit's and the waste's Spell4 ids."
   def suit, do: @suit
@@ -126,10 +139,10 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
   def return_ms, do: 5_000
 
   @doc "The most stacks a player carries (the spell's own)."
-  def most, do: 5
+  def most, do: @custodial.most
 
   @doc "How far a wasteoid reaches (m: the radius of its aura's circle)."
-  def reach, do: 3.0
+  def reach, do: @custodial.reach
 
   @doc "How near the intake's axis a player is in it (m: its display's hit radius)."
   def intake_reach, do: 5.0
@@ -138,7 +151,7 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
   def field_reach, do: 23.0
 
   @doc "The share of their health a player without a suit loses to a wasteoid (the effect row's)."
-  def harm, do: 0.66
+  def harm, do: @custodial.harm
 
   @doc "How often the Controls look at their plot (ms)."
   def watch_ms, do: 250
@@ -200,7 +213,7 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
           do: {:spawn, id, Plot.place(ctx, offset), keep_height: true, tag: :fixture}
 
     {stand ++
-       bystanders({:spawned, :fixture}) ++
+       CustodialSuit.bystanders({:spawned, :fixture}) ++
        [{:apply_aura, {:creature_id, @suit_unit}, @hologram}],
      %{runners: guids(runners), out: %{}, due: Enum.map(ids, &{now, &1})}}
   end
@@ -233,31 +246,14 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
 
     Enum.zip(now, far ++ near)
     |> Enum.flat_map_reduce(%{run | due: later}, fn {{_, id}, {spot, offset}}, run ->
-      unit = {:alive, {:spawned, {:waste, spot}}}
-
       {[
          {:spawn, id, Plot.place(ctx, offset),
           keep_height: true, tag: {:waste, spot}, experience: false}
-       ] ++
-         bystanders(unit) ++
-         [{:cast, unit, @circles[id], :self, visual_only: true, keep_aura_open: true}],
-       put_in(run.out[spot], id)}
+       ] ++ CustodialSuit.hover(@custodial, unit(spot), id), put_in(run.out[spot], id)}
     end)
   end
 
-  defp bystanders(units) do
-    [
-      {:set_flags, units,
-       %{
-         passive: true,
-         stationary: true,
-         invulnerable: true,
-         no_loot: true,
-         no_experience: true
-       }},
-      {:auto_attack, units, false}
-    ]
-  end
+  defp unit(spot), do: {:alive, {:spawned, {:waste, spot}}}
 
   # What the plot does to one player who runs it: `{actions, run}`.
   defp runner(ctx, p, run) do
@@ -268,9 +264,8 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
     cond do
       not suited? and carried > 0 -> {[{:remove_aura, p.guid, @waste}], run}
       suited? and :math.sqrt(x * x + z * z) > field_reach() -> {strip(ctx, p.guid), run}
-      not suited? -> burn(ctx, p, run)
-      carried > 0 and in_intake?({x, y, z}) -> {deliver(ctx, p, carried), run}
-      true -> collect(ctx, p, carried, run)
+      suited? and carried > 0 and in_intake?({x, y, z}) -> {deliver(ctx, p, carried), run}
+      true -> touch(ctx, p, suited?, carried, run)
     end
   end
 
@@ -293,37 +288,16 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
     ]
   end
 
-  defp collect(ctx, p, carried, run) do
-    {actions, {_, run}} =
-      Enum.flat_map_reduce(touched(ctx, p, run), {carried, run}, fn {spot, id}, {carried, run} ->
-        case min(wasteoids()[id], most() - carried) do
-          0 ->
-            {[], {carried, run}}
+  defp touch(ctx, p, suited?, carried, run) do
+    spots =
+      for {spot, id} <- run.out,
+          Context.distance(p.position, Plot.place(ctx, @indexed[spot])) <= reach(),
+          into: %{},
+          do: {unit(spot), {spot, id}}
 
-          stacks ->
-            {List.duplicate({:apply_aura, p.guid, @waste}, stacks) ++ gone(spot),
-             {carried + stacks, taken(ctx, run, spot)}}
-        end
-      end)
-
-    {actions, run}
-  end
-
-  # A player without a suit is burnt by one wasteoid at a time.
-  defp burn(ctx, p, run) do
-    case touched(ctx, p, run) do
-      [] ->
-        {[], run}
-
-      [{spot, _id} | _] ->
-        {[{:hurt, p.guid, round(p.max_health * harm()), nil} | gone(spot)], taken(ctx, run, spot)}
-    end
-  end
-
-  defp touched(ctx, p, run) do
-    for {spot, id} <- run.out,
-        Context.distance(p.position, Plot.place(ctx, @indexed[spot])) <= reach(),
-        do: {spot, id}
+    touched = for {unit, {_spot, id}} <- spots, do: {unit, id}
+    {actions, gone} = CustodialSuit.touch(@custodial, p, suited?, carried, touched)
+    {actions, Enum.reduce(gone, run, fn unit, run -> taken(ctx, run, elem(spots[unit], 0)) end)}
   end
 
   defp taken(ctx, run, spot) do
@@ -331,22 +305,7 @@ defmodule BezgelorWorld.Scripts.Housing.PriceOfCleanEnergy do
     %{run | out: out, due: [{Context.now(ctx) + return_ms(), id} | run.due]}
   end
 
-  defp gone(spot) do
-    unit = {:alive, {:spawned, {:waste, spot}}}
-
-    [
-      {:cast, unit, @gone, :self, visual_only: true},
-      {:set_flags, unit, %{invulnerable: false}},
-      {:kill, unit}
-    ]
-  end
-
-  # The suit, and the waste that goes with it.
-  defp strip(ctx, guid) do
-    for spell <- [@waste, @suit],
-        Context.has_aura?(ctx, guid, spell),
-        do: {:remove_aura, guid, spell}
-  end
+  defp strip(ctx, guid), do: CustodialSuit.strip(@custodial, ctx, guid)
 
   defp clear do
     [

@@ -747,11 +747,11 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
           do: {target, amount}
     end
 
-    defp step_up(ctx, creature_id, spell) do
+    defp step_up(ctx, creature_id, spell, opts \\ []) do
       level = Enum.max(levels(creature_id))
       gear = Kit.gear(3, level, :quest)
       dressed = [class: 3, level: level, equipped: gear, luck: false]
-      near = enter_player(ctx.zone, 1, [position: @pos] ++ dressed)
+      near = enter_player(ctx.zone, 1, [position: @pos] ++ opts ++ dressed)
       far = enter_player(ctx.zone, 2, [position: ahead(@pos, 0.0, -80.0)] ++ dressed)
       full = player(ctx.zone, near).health
       assert full == player(ctx.zone, near).max_health and full > 200 * level
@@ -818,11 +818,12 @@ defmodule BezgelorWorld.Combat.DerivedAbilitiesTest do
       assert length(hits) in 1..2, inspect(hits)
     end
 
-    # From 2 m off the middle 3.5 m farther out at every hit: 7 m/s, away from the boss, along the middle of an arc.
+    # From 2 m off the middle 3.5 m farther out at every hit: 7 m/s, away from the boss, along the middle of an arc:
+    # the arcs lie round the player as the player faces, who faces the way they run.
     test "a player who runs straight out when Acrobatic Slam lands is struck by more phases than one place takes",
          ctx do
       with_slam(ctx)
-      {near, _far, boss} = step_up(ctx, 57_165, 46_405)
+      {near, _far, boss} = step_up(ctx, 57_165, 46_405, yaw: :math.pi())
       full = player(ctx.zone, near).max_health
 
       # Its strikethrough (104) is the 5 % deflect every player has: none of its hits is deflected.

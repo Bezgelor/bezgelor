@@ -22,8 +22,18 @@ defmodule BezgelorWorld.Progress.Tracker do
   use GenServer, restart: :temporary
 
   alias BezgelorProtocol.{Connection, PacketWriter}
-  alias BezgelorProtocol.Packets.World.ServerAchievementList
-  alias BezgelorWorld.Progress.{Achievements, Effects, Engine, Owed, PlayerCache, Store, Titles}
+  alias BezgelorProtocol.Packets.World.{ServerAchievementList, ServerAchievementUpdate}
+
+  alias BezgelorWorld.Progress.{
+    AccountCurrency,
+    Achievements,
+    Effects,
+    Engine,
+    Owed,
+    PlayerCache,
+    Store,
+    Titles
+  }
 
   require Logger
 
@@ -89,6 +99,10 @@ defmodule BezgelorWorld.Progress.Tracker do
         "(#{Achievements.points(engine.achievements)} points), #{Titles.owned_count(engine.titles)} titles, " <>
         "#{map_size(engine.reputation)} reputations"
     )
+
+    # What the account collected of its currencies, by any of its characters and before this was counted. First of all:
+    # what it completes is in the achievement list then, and the client shows no window for it.
+    send(self(), {:account_currency_sync, character[:account_id]})
 
     # Reputation of a hand-in that nobody was left to add (`handle_info({:progress, {:owed, ...}})`).
     for {ref, entry} <- Map.get(loaded, :owed, []),
@@ -188,6 +202,32 @@ defmodule BezgelorWorld.Progress.Tracker do
     end
   end
 
+  def handle_info({:account_currency_sync, account_id}, state) do
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
+
+    {engine, effects} =
+      Enum.reduce(AccountCurrency.sync(account_id), {state.engine, []}, fn event,
+                                                                           {engine, effects} ->
+        {engine, more} = Engine.handle(engine, event, now)
+        {engine, effects ++ more}
+      end)
+
+    # (a client that has no list yet reads the updates from it: `list_once/1`)
+    listed? = state.connection != nil and state.connection == state.listed_to
+
+    effects
+    |> Enum.reject(&(match?({:send, %ServerAchievementUpdate{}}, &1) and not listed?))
+    |> run(state)
+
+    cache(state, engine)
+    {:noreply, %{state | engine: engine}}
+  rescue
+    # As with any event: a bad row must not end the player's progression. The next login counts again.
+    error ->
+      Logger.error("[Progress] Account currencies of the login failed: #{Exception.format(:error, error, __STACKTRACE__)}")
+      {:noreply, state}
+  end
+
   def handle_info(:title_tick, state) do
     now = System.monotonic_time(:second)
     {engine, effects} = Engine.tick(state.engine, now - state.ticked_at, DateTime.utc_now())
@@ -269,6 +309,12 @@ defmodule BezgelorWorld.Progress.Tracker do
     run(effects, state)
     cache(state, engine)
     {:reply, result, schedule(%{state | engine: engine})}
+  end
+
+  # An event whose sender waits until it is counted (`Progress.count/2`).
+  def handle_call({:count, event}, _from, state) do
+    {:noreply, state} = handle_info({:progress, event}, state)
+    {:reply, :ok, state}
   end
 
   def handle_call(:state, _from, state), do: {:reply, state.engine, state}

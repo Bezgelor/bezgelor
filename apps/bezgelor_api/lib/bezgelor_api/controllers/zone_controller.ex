@@ -19,10 +19,8 @@ defmodule BezgelorApi.Controllers.ZoneController do
     ticks = tick_stats()
 
     instances =
-      InstanceSupervisor.list_instances()
-      |> Enum.map(fn {zone_id, instance_id, pid} ->
-        info = Instance.info(pid)
-
+      for {zone_id, instance_id, pid} <- InstanceSupervisor.list_instances(),
+          info = zone_info(pid) do
         %{
           zone_id: zone_id,
           instance_id: instance_id,
@@ -32,7 +30,7 @@ defmodule BezgelorApi.Controllers.ZoneController do
           total_entities: info.total_entities
         }
         |> Map.merge(tick_fields(ticks, zone_id, instance_id))
-      end)
+      end
 
     json(conn, 200, %{zones: instances, count: length(instances)})
   end
@@ -81,10 +79,8 @@ defmodule BezgelorApi.Controllers.ZoneController do
   defp get_zone_instances(zone_id) do
     ticks = tick_stats()
 
-    InstanceSupervisor.list_instances_for_zone(zone_id)
-    |> Enum.map(fn {instance_id, pid} ->
-      info = Instance.info(pid)
-
+    for {instance_id, pid} <- InstanceSupervisor.list_instances_for_zone(zone_id),
+        info = zone_info(pid) do
       %{
         instance_id: instance_id,
         player_count: info.player_count,
@@ -92,7 +88,16 @@ defmodule BezgelorApi.Controllers.ZoneController do
         total_entities: info.total_entities
       }
       |> Map.merge(tick_fields(ticks, zone_id, instance_id))
-    end)
+    end
+  end
+
+  # `nil` for a zone that ended after it was listed: the list goes without it. One that is there and does not answer
+  # still fails the request.
+  defp zone_info(pid) do
+    Instance.info(pid)
+  catch
+    :exit, reason ->
+      if Process.alive?(pid), do: :erlang.raise(:exit, reason, __STACKTRACE__), else: nil
   end
 
   # Tick numbers from the metrics store (ETS; no call into the zone): the tick

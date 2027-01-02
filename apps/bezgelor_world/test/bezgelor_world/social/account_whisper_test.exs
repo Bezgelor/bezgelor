@@ -87,6 +87,46 @@ defmodule BezgelorWorld.Social.AccountWhisperTest do
              })
   end
 
+  # Without a nickname the list shows the name of the account's highest-level character, which
+  # need not be the one that is online.
+  test "a friend without a nickname is found by the name the list shows", %{a: a, b: b} do
+    {:ok, _} = AccountFriends.update_social(b.account_id, %{nickname: nil})
+
+    {:ok, main} =
+      BezgelorDb.Characters.create_character(b.account_id, %{
+        name: "Main" <> b.name,
+        sex: b.sex,
+        race: b.race,
+        class: b.class,
+        level: b.level + 10,
+        realm_id: b.realm_id,
+        faction_id: b.faction_id,
+        world_id: b.world_id,
+        world_zone_id: b.world_zone_id
+      })
+
+    assert AccountFriends.display_name(b.account_id) == main.name
+
+    assert [%ServerChatAccept{sender_name: name}] = whisper(a, main.name, "hi", account: true)
+    assert name == b.name
+    assert expect(:b, :server_chat)
+
+    # The list keeps the name it got at login: it still finds the friend after a nickname, and after
+    # the character is gone.
+    {:ok, _} = AccountFriends.update_social(b.account_id, %{nickname: "Bravo Friend"})
+    assert [%ServerChatAccept{}] = whisper(a, main.name, "hi", account: true)
+    assert expect(:b, :server_chat)
+
+    {:ok, _} = BezgelorDb.Characters.delete_character(b.account_id, main.id)
+    assert [%ServerChatAccept{}] = whisper(a, main.name, "hi", account: true)
+    assert expect(:b, :server_chat)
+  end
+
+  test "the name of a character of an account that is no friend finds nobody", %{a: a, c: c} do
+    assert [%P.WhisperFail{}] = whisper(a, c.name, "hello?", account: true)
+    assert packets(:c) == []
+  end
+
   test "an account whisper by character name still works", %{a: a, b: b} do
     assert [%ServerChatAccept{sender_name: name}] = whisper(a, b.name, "by name", account: true)
     assert name == b.name

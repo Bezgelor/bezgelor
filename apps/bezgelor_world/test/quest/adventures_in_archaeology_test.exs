@@ -133,18 +133,19 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
         assert companion(ctx)
         assert eventually(fn -> cloaked?(ctx) end, @patience)
         use_console(ctx, guid, 2)
-        assert said?(ctx, ctx.side.cry)
+        # The zone keeps only its last 100 actions. Check what came before the cry
+        # while it is still in the log, then read the spawn and reply together.
+        attacker = Enum.at(ctx.side.attackers, 2)
+        arrives? = &match?({"PathHoldout", {:spawn, ^attacker, _, _}}, &1)
+        log = log_when_said(ctx, ctx.side.cry)
+        before_cry = Enum.take_while(log, &(not says?(&1, ctx.side.cry)))
+        refute Enum.any?(before_cry, arrives?)
 
         assert eventually(fn -> not cloaked?(ctx) end, @patience), "its cloak fails"
-        win(ctx, guid, 2)
-
-        # (the zone's log keeps the order, however long the zone stood still)
-        log = actions(ctx.zone)
-        attacker = Enum.at(ctx.side.attackers, 2)
-        cry = Enum.find_index(log, &says?(&1, ctx.side.cry))
-        comes = Enum.find_index(log, &match?({"PathHoldout", {:spawn, ^attacker, _, _}}, &1))
-        line = Enum.find_index(log, &says?(&1, Enum.at(ctx.side.attacker_says, 2)))
-        assert cry < comes and comes < line, inspect({cry, comes, line})
+        log = win(ctx, guid, 2)
+        assert comes = Enum.find_index(log, arrives?)
+        assert line = Enum.find_index(log, &says?(&1, Enum.at(ctx.side.attacker_says, 2)))
+        assert comes < line
 
         assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
         assert said?(ctx, Enum.at(ctx.side.done, 2))
@@ -526,13 +527,20 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
 
     assert unit = eventually(find, @patience)
     assert said?(ctx, Enum.at(ctx.side.begun, i))
-    assert said?(ctx, Enum.at(ctx.side.attacker_says, i))
+    log = log_when_said(ctx, Enum.at(ctx.side.attacker_says, i))
     damage(ctx.zone, unit.entity.guid, guid, 100_000_000)
+    log
   end
 
-  # True once the line is said; what the scripts did instead otherwise.
-  defp said?(ctx, text_id) do
-    eventually(fn -> text_id in said(ctx) end, @patience) ||
+  defp said?(ctx, text_id), do: is_list(log_when_said(ctx, text_id))
+
+  defp log_when_said(ctx, text_id) do
+    read = fn ->
+      log = actions(ctx.zone)
+      if Enum.any?(log, &says?(&1, text_id)), do: log
+    end
+
+    eventually(read, @patience) ||
       flunk("#{text_id} is not said: #{inspect(did(ctx), limit: :infinity)}")
   end
 

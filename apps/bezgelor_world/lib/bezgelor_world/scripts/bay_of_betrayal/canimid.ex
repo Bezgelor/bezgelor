@@ -5,8 +5,8 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal.Canimid do
   simultaneously to have them dig a hole to the next area"; "DPS them down until you get the group warning that they're able to be controlled"):
 
     * at 12 percent of their health they cannot be killed any more and cast Susceptible (Spell4 77378, 10 s) and tell the map script (`canimid_low`);
-    * when both are low the map script opens the window; a charged player who activates a canimid controls it; both controlled at once win (the map script
-      tells them to `controlled`: they dig, Spell4 77266, and go);
+    * when both are low the map script opens the window; a canimid is controlled from the third pulse of Technopathy's Communing;
+      both controlled at once win (the map script tells them to `controlled`: they dig, Spell4 77266, and go);
     * when the window closes with the pair not controlled the map script tells them to `recuperate`: Recuperating (77295, a 15 s channel that heals) puts them
       back at 40 percent and the fight goes on.
 
@@ -79,7 +79,11 @@ defmodule BezgelorWorld.Scripts.BayOfBetrayal.Canimid do
   @impl true
   def on_evade(ctx) do
     Encounter.chain(super(ctx), ctx, fn ctx ->
-      {[{:cancel_timer, :recuperated}, {:set_flags, :self, %{invulnerable: false}}, {:signal, :map, "canimid_reset", %{}}], Map.put(state(ctx), :canimid, :fight)}
+      {[
+         {:cancel_timer, :recuperated},
+         {:set_flags, :self, %{invulnerable: false}},
+         {:signal, :map, "canimid_reset", %{guid: ctx.owner}}
+       ], Map.put(state(ctx), :canimid, :fight)}
     end)
   end
 

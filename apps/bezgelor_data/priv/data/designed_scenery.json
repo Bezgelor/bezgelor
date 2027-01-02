@@ -105,6 +105,62 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 52961,
+   "entity_type": 10,
+   "position": [
+    2184.497,
+    -1072.404,
+    -5412.741
+   ],
+   "rotation": [
+    3.790025,
+    0.0,
+    0.0
+   ],
+   "area_id": 2889,
+   "display_info": 29666,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "keep_height": true,
+   "quest_id": 9122,
+   "shown_after_step": 0,
+   "role": "activate",
+   "basis": "The Psionic Portal of 'Psychic Rescue in Progress' (9122, Exile; GitHub #4073) in the Uncanny Advance: the marker of the portal step (16478, WorldLocation2 42126; place, height and facing). Two recordings of the retail servers have it there over the couch: it fades in as the Dynamo 60193 is used (https://www.youtube.com/watch?v=QpPGjBrFrPQ&t=492), still stands with the quest achieved (t=884) and for a player long done with it (https://www.youtube.com/watch?v=pELeR-F4CAE&t=1350). No capture has it.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 52961,
+   "entity_type": 10,
+   "position": [
+    2209.673,
+    -1092.069,
+    -5133.604
+   ],
+   "rotation": [
+    -1.570795,
+    0.0,
+    0.0
+   ],
+   "area_id": 2889,
+   "display_info": 29666,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "keep_height": true,
+   "quest_id": 9063,
+   "shown_after_step": 0,
+   "role": "activate",
+   "basis": "The Psionic Portal of 'Psychic Rescue in Progress' (9063, Dominion; GitHub #4073) in the Perilous Annex: the marker of the portal step (16364, WorldLocation2 41667; place, height and facing), as the Exile twin's stands at the marker of its own (9122, 16478), beside the Dynamo 60192. No capture has it and no recording of this side was found.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 63328,
    "entity_type": 10,
    "position": [
@@ -319,6 +375,32 @@
   },
   {
    "world_id": 51,
+   "creature_id": 19048,
+   "entity_type": 0,
+   "position": [
+    5432.516,
+    -996.3429,
+    -2787.542
+   ],
+   "rotation": [
+    0.7824762,
+    0.0,
+    0.0
+   ],
+   "area_id": 941,
+   "display_info": 26320,
+   "outfit_info": 9124,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 20,
+   "respawn_time_ms": 300000,
+   "quest_id": 4928,
+   "role": "giver",
+   "basis": "Scientist Sabbatha of Camp Dustdevil once \"Delicious Datachron\" (4929) is achieved (visibility prerequisite 5842; 18592 is shown until then, 5835): gives and takes in \"High Cliff Research\" (4928). Place and facing of 18592; Jabbithole's users saw 19048 there (jabbithole_positions.json, its creature 1842: 5431, -996, -2787).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 56492,
    "entity_type": 0,
    "position": [
@@ -340,6 +422,32 @@
    "quest_id": 4749,
    "role": "scenery",
    "basis": "The Pack Kurg of 'Deliver the Supplies' (4749, Galeras; GitHub #3967) once it has arrived at Tempest Refuge. No capture has it. Creature2 56492 ('Q4749 - Flavor Vispreq - Pack Kurg'), whose visibility prerequisite 6528 is the quest achieved or completed. It stands where the client's Spline2 4323 of the escort ends, turned as its last stretch runs; in a recording of the live quest (https://www.youtube.com/watch?v=YF28O2IInvY&t=4949) the kurg stands there.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21263,
+   "entity_type": 0,
+   "position": [
+    3659.578,
+    -1050.957,
+    -4070.6
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 693,
+   "display_info": 26732,
+   "outfit_info": 8981,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 6,
+   "respawn_time_ms": 300000,
+   "quest_id": 3766,
+   "role": "giver",
+   "basis": "Sergeant Kormak of Tremor Ridge once \"He's the Brains\" (3765) is achieved (visibility prerequisite 6910; 16664 is shown until then, 6904). From then on he is the only giver of \"They're Back!\" (3766). Place and facing of 16664; Jabbithole's users saw 21263 there (jabbithole_positions.json, its creature 699: 3659, -1050, -4070).",
    "provenance": "derived"
   },
   {
@@ -1226,6 +1334,141 @@
    "provenance": "guess"
   },
   {
+   "world_id": 22,
+   "creature_id": 32188,
+   "entity_type": 0,
+   "position": [
+    -3391.973,
+    -755.98,
+    -3466.811
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 397,
+   "display_info": 25455,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "world_location_id": 24895,
+   "basis": "Getting into the Flow (challenge 496, 'Jump through Flow Energy Crystals from the top of the Vein of the Flow', four): no capture has the Flow Energy Crystals (Creature2 32188, labelled 'Challenge 496'). WorldLocation2 24895 to 24899 are five markers in a row, in the Vein of the Flow (WorldZone 397), that no other client table names: one under the other down the waterfall beside the crystal that starts the challenge (32248) and the challenge's indicator (43599). The retail recording youtube jcd16h1UZfw (9:58 to 10:05, 2018-10-21) shows the crystals hang there: the first over the edge, the others down the fall. One crystal on each marker; that these markers are the crystals' is our reading. Level and faction from the creature row, display from its display group 29213.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32188,
+   "entity_type": 0,
+   "position": [
+    -3387.556,
+    -765.195,
+    -3467.165
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 397,
+   "display_info": 25455,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "world_location_id": 24896,
+   "basis": "Crystal 2 of 5 of Getting into the Flow (496), at WorldLocation2 24896 (see the first).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32188,
+   "entity_type": 0,
+   "position": [
+    -3384.75,
+    -776.003,
+    -3467.432
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 397,
+   "display_info": 25455,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "world_location_id": 24897,
+   "basis": "Crystal 3 of 5 of Getting into the Flow (496), at WorldLocation2 24897 (see the first).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32188,
+   "entity_type": 0,
+   "position": [
+    -3381.841,
+    -788.128,
+    -3468.003
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 397,
+   "display_info": 25455,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "world_location_id": 24898,
+   "basis": "Crystal 4 of 5 of Getting into the Flow (496), at WorldLocation2 24898 (see the first).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 32188,
+   "entity_type": 0,
+   "position": [
+    -3379.184,
+    -800.656,
+    -3468.599
+   ],
+   "rotation": [
+    -1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 397,
+   "display_info": 25455,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 8,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "keep_height": true,
+   "world_location_id": 24899,
+   "basis": "Crystal 5 of 5 of Getting into the Flow (496), at WorldLocation2 24899 (see the first).",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 75901,
    "entity_type": 0,
@@ -1498,6 +1741,188 @@
    "quest_id": 4753,
    "role": "kill",
    "basis": "Tempest Refuge (quest 4753, step 6591 \"Kill Groundswell Operatives, Medics, and Sappers\", kill of 6 from TargetGroup 2055): every captured member stands 100 m or more outside the town, while the step's three markers (WorldLocation2 12921, 12924, 12926) are in it (reports 1214, 1773, 1957, 1982). Placed at the markers, respawn 60 s. Display and faction from the creature row; derived, not checked in a client.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 54653,
+   "entity_type": 0,
+   "position": [
+    4880.0,
+    -876.28,
+    -2491.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1005,
+   "display_info": 25603,
+   "faction1": 239,
+   "faction2": 239,
+   "level": 15,
+   "respawn_time_ms": 60000,
+   "quest_id": 9310,
+   "role": "kill",
+   "basis": "Coming Up Roses (challenge 1053 and quest 9310, objective 17796 'Defeat the Roseguard', TargetGroup 8384 = Creature2 54653): no capture, recording or saved page has the Roseguard. The challenge's indicator and both steps of the quest use the client's marker WorldLocation2 43066 (radius 15), where the captured Gleamrose (54650) stands. So its place is the client's marker, and it attacks who comes near, as its faction does. That it stands four metres beside the rose, on the ground of the client's terrain, that it always stands there instead of coming when the rose is plucked, and the respawn of 60 s are our choice. Display from its display group 27397, faction and level from its creature row; not checked in a client.",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.894,
+    -867.534,
+    -1391.79
+   ],
+   "rotation": [
+    1.857076,
+    -0.1627493,
+    0.1834519
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2103.037,
+    -867.715,
+    -1390.414
+   ],
+   "rotation": [
+    1.774346,
+    -0.114957,
+    -0.3397366
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2103.863,
+    -867.604,
+    -1391.175
+   ],
+   "rotation": [
+    -0.824741,
+    0.03647261,
+    -0.1185236
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.214,
+    -867.808,
+    -1392.48
+   ],
+   "rotation": [
+    0.445412,
+    -0.2442237,
+    -0.09488046
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2101.528,
+    -867.743,
+    -1391.684
+   ],
+   "rotation": [
+    -2.832341,
+    -0.01720504,
+    0.1607576
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 48568,
+   "entity_type": 0,
+   "position": [
+    2102.415,
+    -867.899,
+    -1391.304
+   ],
+   "rotation": [
+    1.774346,
+    0.226884,
+    0.03680423
+   ],
+   "area_id": 1817,
+   "display_info": 21409,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 9,
+   "respawn_time_ms": 300000,
+   "quest_id": 7003,
+   "role": "scenery",
+   "keep_height": true,
+   "basis": "Six Burgaska Eggs on the second Cargo Lifter (33699) of 'Swapping Troubles' (7003, Celestion; GitHub #1438). Creature2 48568 'Q7003 Flavor- Burgaska Egg' is shown by its own gate 23604: until the player has picked the eggs up (objective 12908) and the quest is not done. No capture has it here; the first lifter (32989) was captured with six of its twin 48587, and their places on that lifter are turned with this one's facing. A retail recording shows the heap of eggs on this lifter before the quest is taken and an empty lifter once it is used (https://www.youtube.com/watch?v=Zpf3yie7-DY&t=169, https://www.youtube.com/watch?v=OQq_W1XLLJA&t=1140).",
    "provenance": "derived"
   },
   {
@@ -3063,9 +3488,9 @@
    "creature_id": 51166,
    "entity_type": 0,
    "position": [
-    -1621.0,
-    -731.5,
-    -3800.0
+    -1618.0,
+    -730.25,
+    -3810.0
    ],
    "rotation": [
     0.0,
@@ -3080,8 +3505,8 @@
    "respawn_time_ms": 300000,
    "quest_id": 8968,
    "role": "giver",
-   "basis": "Field Medic Lutton (Creature2 51166, questIdGiven00 = 8968) at the De-Probing Center. X/Z from Jabbithole creature 13537 (jabbithole_positions.json). Y from the client terrain tile Western.383C.area, 5.5 m below the sighting. The quest receiver marker 40661 is about 9 m away at a captured collision unit.",
-   "provenance": "derived"
+   "basis": "Field Medic Lutton (Creature2 51166, questIdGiven00 = 8968) at the De-Probing Center, 17.9 m from the quest's receiver marker WorldLocation2 40661. The one Jabbithole sighting (creature 13537: -1621, -726, -3800) and the marker itself are both inside the build animation box (Creature2 23789, model PRP_BuildAnim_Generic_1x1, about 15 m to each side) that the capture has on the marker; he stands 2.7 m outside its south side, where a player can reach him (GitHub #2710). Y from the client terrain. The side is a guess.",
+   "provenance": "guess"
   },
   {
    "world_id": 22,
@@ -4884,6 +5309,70 @@
   },
   {
    "world_id": 51,
+   "creature_id": 21663,
+   "entity_type": 0,
+   "position": [
+    5405.5,
+    -851.25,
+    -1284.5
+   ],
+   "rotation": [
+    -2.71,
+    0.0,
+    0.0
+   ],
+   "area_id": 1092,
+   "display_info": 24593,
+   "outfit_info": 8562,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "stat_overrides": [
+    {
+     "stat_id": 15,
+     "value": 1.0
+    }
+   ],
+   "respawn_time_ms": 300000,
+   "quest_id": 5130,
+   "role": "scenery",
+   "basis": "Raxen's Hoverbike Rental Agent (Creature2 21663, prerequisiteIdVisibility 7064: only for who has completed 'Rush Order Patch Job', 5130; GitHub #4247), whom no capture has. Players saw her in two places (Datacube creature 13680, whole metres): here 5405, -1284, beside a parked Exile Hoverbike of the Gas 'n' Guzzle. A recording (https://www.youtube.com/watch?v=89-o6neW-_s, 43:20 to 43:28, 48 s after 5130 is handed in) has a person standing there, whose name cannot be read, with a tool on the back; the facing is read from it, and stat 15 (Sheathed) puts the tool of her row (itemIdDisplayItemRight 39) there. The height is the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 21663,
+   "entity_type": 0,
+   "position": [
+    4712.5,
+    -938.031,
+    -713.5
+   ],
+   "rotation": [
+    1.5708,
+    0.0,
+    0.0
+   ],
+   "area_id": 240,
+   "display_info": 24593,
+   "outfit_info": 8562,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 25,
+   "stat_overrides": [
+    {
+     "stat_id": 15,
+     "value": 1.0
+    }
+   ],
+   "respawn_time_ms": 300000,
+   "quest_id": 5130,
+   "role": "scenery",
+   "basis": "Raxen's Hoverbike Rental Agent (Creature2 21663, prerequisiteIdVisibility 7064: only for who has completed 'Rush Order Patch Job', 5130; GitHub #4247), whom no capture has. Players saw her in two places (Datacube creature 13680, whole metres): here 4712, -713, beside the Thermock Hoverbikes. The height is the terrain's; that she faces the town, where players come from, is ours.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
    "entity_type": 0,
    "creature_id": 22007,
    "position": [
@@ -6146,6 +6635,56 @@
    "role": "receiver",
    "basis": "'Genesis Key Questline - Illium - Drusera', who takes in The Genesis Key (10499) and hands over the key, at WorldLocation2 46200, the place the quest's direction leads to, turned as that marker is. No capture has her. The marker is 0.1 m above the platform, so she stands on the platform (docs/design/designed-values.md, \"Drusera and the Genesis Key\").",
    "provenance": "derived"
+  },
+  {
+   "world_id": 3519,
+   "creature_id": 75406,
+   "entity_type": 14,
+   "position": [
+    685.92,
+    2.267,
+    -970.13
+   ],
+   "rotation": [
+    -2.616667,
+    0.0,
+    0.0
+   ],
+   "area_id": 6016,
+   "display_info": 23489,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Dominion way back from Palaver Point: the client's own unit for it ('Mordechai Returns - Transit to Deradune', InstancePortal 264, visibility prerequisite 18). No capture and no client table places it. It stands on the ground by the smuggler fighter of the map, 3.5 m from the arrival of the two transits there (WorldLocation2 53094) and turned to it, as the transits stand by their own ships (docs/design/designed-values.md, \"Ways out of places players could not leave\").",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 3519,
+   "creature_id": 75407,
+   "entity_type": 14,
+   "position": [
+    688.63,
+    2.447,
+    -970.68
+   ],
+   "rotation": [
+    2.880173,
+    0.0,
+    0.0
+   ],
+   "area_id": 6016,
+   "display_info": 23489,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "The Exile way back from Palaver Point: the client's own unit for it ('Mordechai Returns - Transit to Algoroc', InstancePortal 265, visibility prerequisite 19). No capture and no client table places it. It stands on the ground by the smuggler fighter of the map, 3.5 m from the arrival of the two transits there (WorldLocation2 53094) and turned to it, as the transits stand by their own ships (docs/design/designed-values.md, \"Ways out of places players could not leave\").",
+   "provenance": "guess"
   },
   {
    "world_id": 1061,
@@ -7982,31 +8521,6 @@
   },
   {
    "world_id": 3335,
-   "creature_id": 70779,
-   "entity_type": 0,
-   "position": [
-    -158.918,
-    -895.367,
-    -311.746
-   ],
-   "rotation": [
-    0.0496,
-    0.0,
-    0.0
-   ],
-   "area_id": 4767,
-   "display_info": 24983,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 10425,
-   "role": "receiver",
-   "basis": "The Caretaker, who gives and takes Forging Ahead (10425, 10431): the quests' receiver location, WorldLocation2 50196 in Shiverskull Tower, with its facing. The generator places him only as the giver of 10024 in the Spaceport of Thayd.",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 3335,
    "creature_id": 70846,
    "entity_type": 10,
    "position": [
@@ -8491,6 +9005,110 @@
    "provenance": "derived"
   },
   {
+   "world_id": 3335,
+   "creature_id": 72383,
+   "entity_type": 0,
+   "position": [
+    -296.864,
+    -904.238,
+    -267.058
+   ],
+   "rotation": [
+    -2.7515,
+    0.0,
+    0.0
+   ],
+   "area_id": 4765,
+   "display_info": 29153,
+   "outfit_info": 9410,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10449,
+   "role": "giver",
+   "basis": "Professor Papovich, who gives and takes Spirited Snowdrift Sprint (10449): the quest's receiver location, WorldLocation2 51146 in the Icebox of Shiverskull Tower, with its facing. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72380,
+   "entity_type": 0,
+   "position": [
+    -28.008,
+    -903.824,
+    -348.78
+   ],
+   "rotation": [
+    -0.4991,
+    0.0,
+    0.0
+   ],
+   "area_id": 4766,
+   "display_info": 30441,
+   "outfit_info": 9057,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10446,
+   "role": "giver",
+   "basis": "Doctor Claremont, who gives and takes Spirited Snowdrift Sprint (10446): the quest's receiver location, WorldLocation2 51143 in the Ivory Hall of Shiverskull Tower, with its facing. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72373,
+   "entity_type": 32,
+   "position": [
+    -415.872,
+    -955.223,
+    -590.525
+   ],
+   "rotation": [
+    0.3627,
+    0.0,
+    0.0
+   ],
+   "area_id": 4770,
+   "display_info": 28589,
+   "active_prop_id": 7088381,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 10449,
+   "role": "activate",
+   "basis": "Spirited Snowdrift Sprint (10449 Exile, 10446 Dominion), step 'Activate the Iceblood Soulstone': Creature2 72373 on the pylon (prop PRP_Osun_Pylon_Snow_000) at WorldLocation2 51149, 4 cm from the marker. Place and yaw are the prop's in the client's map. Its twin, the Sonic Resonance Device 56511 of the race in Blighthaven, was captured as entity type 32 at that race's start. Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 73032,
+   "entity_type": 0,
+   "position": [
+    -977.335,
+    -915.591,
+    -1380.722
+   ],
+   "rotation": [
+    1.1583,
+    0.0,
+    0.0
+   ],
+   "area_id": 4768,
+   "display_info": 37952,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Spirited Snowdrift Sprint (10449 Exile, 10446 Dominion), the Holoring Goal of the race Diabolic Drift Dash (challenge 1134): the challenge's indicator location, WorldLocation2 51157, with its facing. The client shows it to a racer only (visibility prerequisite 39523). Arcterra has no capture.",
+   "provenance": "derived"
+  },
+  {
    "world_id": 1061,
    "creature_id": 68260,
    "entity_type": 10,
@@ -8638,31 +9256,6 @@
    "quest_id": 9792,
    "role": "entrance",
    "basis": "The Portal to Lightspire Interior: the completion direction of Defense of the Lightspire (9792, QuestDirection 2319) sends a player in the Lightspire here (WorldLocation2 48943). The client shows it once 9792 is achieved (prerequisite 36056); its activate spell 77277 teleports to WorldLocation2 47112. Not captured.",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 67381,
-   "entity_type": 0,
-   "position": [
-    2923.416,
-    -1417.242,
-    -4522.143
-   ],
-   "rotation": [
-    3.141593,
-    0.0,
-    0.0
-   ],
-   "area_id": 4442,
-   "display_info": 29337,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9792,
-   "role": "receiver",
-   "basis": "Drusera, the only unit that takes Defense of the Lightspire (9792): the quest has no receiver location, and its completion direction (QuestDirection 2319) leads to WorldLocation2 48942 inside the Lightspire, with its facing. Not captured.",
    "provenance": "derived"
   },
   {
@@ -18270,6 +18863,275 @@
   },
   {
    "world_id": 51,
+   "creature_id": 33950,
+   "entity_type": 10,
+   "position": [
+    1959.686,
+    -1115.649,
+    -3508.329
+   ],
+   "rotation": [
+    -1.581811,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 28142,
+   "outfit_info": 0,
+   "faction1": 963,
+   "faction2": 963,
+   "level": 13,
+   "respawn_time_ms": 0,
+   "quest_id": 6995,
+   "role": "activate",
+   "basis": "The Gate to the Pools of Vitara, the way out of the Godwood after 'Primal Extraction' (6995, Celestion, Heart of the Godwood): its Creature2 is there for a player who has achieved or completed the quest (prerequisite 12651). It stands at WorldLocation2 28514 (place and facing), the end of the quest's own direction (QuestDirectionEntry 537), where Jabbithole's users saw it (creatures 5245 and 29976 on https://datacube.nexus: 1959, -3508), 5.2 m higher: the ball's origin is its middle, and in the recording the whole ball is above the ground. The recording has it there and used after the quest (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2596). No capture has it. The look is that of the captured gate of the same display group (33052), as are its faction and level.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1915.291,
+    -1083.27,
+    -3433.262
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1925.0,
+    -1083.4,
+    -3436.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    1924.5,
+    -1083.5,
+    -3447.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 13999,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the first Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 13999, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2013.306,
+    -1097.895,
+    -3439.46
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2006.4,
+    -1097.7,
+    -3433.1
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2013.0,
+    -1098.3,
+    -3452.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14000,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the second Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14000, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2040.151,
+    -1132.108,
+    -3519.27
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2040.2,
+    -1132.3,
+    -3513.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 47189,
+   "entity_type": 10,
+   "position": [
+    2041.0,
+    -1131.8,
+    -3526.5
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1962,
+   "display_info": 21529,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 11,
+   "respawn_time_ms": 0,
+   "gone_with": 14001,
+   "quest_id": 6995,
+   "role": "scenery",
+   "basis": "Godwood Primal Life, the green light over the ground by the third Godwood Node of 'Primal Extraction' (6995, Celestion, Heart of the Godwood). The recording (Checkpoint, Wildstar - Aurin Spellslinger leveling - 05 - Celestion #4 (2014), https://www.youtube.com/watch?v=mVREA8U1Deo&t=2128) has them before their node is used and through its defence, and gone as it is won. That this Creature2 is that light: its only visual is the client's green ground light (VisualEffect 22850). The places are worked out from fixed rocks and plants in the recording's frames and compared with ours in the client from the same viewpoints, to 1 to 2 m (the light at the node itself: the node's own place). It goes with Prerequisite 14001, the defence's step done or the quest achieved or completed, which no client table names: that it is this one is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
    "creature_id": 20426,
    "entity_type": 0,
    "position": [
@@ -18344,6 +19206,4408 @@
    "quest_id": 9312,
    "role": "activate",
    "basis": "The Kel Voreth Inferno Chest of the imbuement 'The Secret of Kel' (9312, Auroria), whose step 17800 'Open the chest' has its marker here (WorldLocation2 43985, radius 1 m: place, height and facing). Jabbithole's users saw it at the same place (creature 23829 on https://datacube.nexus). No capture has it; its four altars (55024) are captured. Guess: the 300 s until it is back, as the altars'.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -386.2,
+    -956.72,
+    -590.7
+   ],
+   "rotation": [
+    1.553,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 1 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=15). The places were read from the minimap of the recording and the moment each ring leaves the picture, so a place is good to about 5 to 10 m; facing: along the run. No capture has the rings (designed-values.md, 'The rings of Diabolic Drift Dash'). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -343.4,
+    -967.18,
+    -592.8
+   ],
+   "rotation": [
+    1.292,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 2 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=18). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -289.5,
+    -960.84,
+    -580.0
+   ],
+   "rotation": [
+    1.693,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 3 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=20). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -253.9,
+    -962.63,
+    -596.3
+   ],
+   "rotation": [
+    1.85,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 4 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=22). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -211.7,
+    -945.69,
+    -602.3
+   ],
+   "rotation": [
+    1.815,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 5 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=23). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -171.1,
+    -939.97,
+    -626.2
+   ],
+   "rotation": [
+    2.164,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 6 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=24). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -135.0,
+    -937.56,
+    -655.3
+   ],
+   "rotation": [
+    2.461,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 7 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=24). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -104.6,
+    -937.75,
+    -695.5
+   ],
+   "rotation": [
+    2.339,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 8 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=25). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -63.2,
+    -937.75,
+    -734.3
+   ],
+   "rotation": [
+    2.374,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 9 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=26). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -33.0,
+    -937.25,
+    -775.0
+   ],
+   "rotation": [
+    2.705,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 10 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=27). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -15.5,
+    -931.74,
+    -822.8
+   ],
+   "rotation": [
+    2.862,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 11 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=28). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -8.1,
+    -924.71,
+    -873.2
+   ],
+   "rotation": [
+    -2.967,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 12 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=29). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -25.9,
+    -908.02,
+    -919.6
+   ],
+   "rotation": [
+    -2.88,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 13 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=30). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -25.7,
+    -889.62,
+    -963.2
+   ],
+   "rotation": [
+    -2.827,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 14 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=31). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -48.7,
+    -859.91,
+    -999.5
+   ],
+   "rotation": [
+    -2.897,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 15 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=32). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -73.0,
+    -831.99,
+    -1028.4
+   ],
+   "rotation": [
+    -1.868,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 16 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=33). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -100.2,
+    -792.16,
+    -1049.2
+   ],
+   "rotation": [
+    -2.077,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 17 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=35). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -119.0,
+    -800.78,
+    -1057.4
+   ],
+   "rotation": [
+    -1.868,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 18 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=36). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -142.5,
+    -824.92,
+    -1068.8
+   ],
+   "rotation": [
+    -2.286,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 19 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=36). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -178.3,
+    -889.08,
+    -1086.9
+   ],
+   "rotation": [
+    -2.478,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 20 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=38). Height: a little over the slope a runner jumps down; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -215.0,
+    -920.09,
+    -1110.3
+   ],
+   "rotation": [
+    -1.798,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 21 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=39). Height: a little over the slope a runner jumps down; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -253.3,
+    -938.49,
+    -1119.3
+   ],
+   "rotation": [
+    -1.955,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 22 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=40). Height: a little over the slope a runner jumps down; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -298.9,
+    -950.84,
+    -1148.6
+   ],
+   "rotation": [
+    -2.147,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 23 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=40). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -347.5,
+    -961.27,
+    -1174.9
+   ],
+   "rotation": [
+    -2.286,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 24 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=41). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -384.2,
+    -976.05,
+    -1219.3
+   ],
+   "rotation": [
+    -2.67,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 25 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=42). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -395.0,
+    -981.73,
+    -1253.4
+   ],
+   "rotation": [
+    -2.548,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 26 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=43). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -458.1,
+    -981.13,
+    -1289.2
+   ],
+   "rotation": [
+    -2.251,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 27 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=44). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -508.8,
+    -978.43,
+    -1340.1
+   ],
+   "rotation": [
+    -2.374,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 28 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=45). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -535.5,
+    -953.13,
+    -1374.2
+   ],
+   "rotation": [
+    -2.391,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 29 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=46). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -572.4,
+    -925.86,
+    -1417.1
+   ],
+   "rotation": [
+    -2.304,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 30 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=47). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -599.6,
+    -900.94,
+    -1434.6
+   ],
+   "rotation": [
+    -2.007,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 31 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=48). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -634.0,
+    -875.26,
+    -1447.8
+   ],
+   "rotation": [
+    -1.85,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 32 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=49). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -667.8,
+    -851.0,
+    -1452.3
+   ],
+   "rotation": [
+    -1.571,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 33 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=50). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -691.4,
+    -850.18,
+    -1449.5
+   ],
+   "rotation": [
+    -1.326,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 34 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=50). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -716.3,
+    -858.73,
+    -1440.9
+   ],
+   "rotation": [
+    -1.187,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 35 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=51). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -732.2,
+    -869.26,
+    -1433.2
+   ],
+   "rotation": [
+    -1.134,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 36 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=51). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -760.5,
+    -899.08,
+    -1415.2
+   ],
+   "rotation": [
+    -0.995,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 37 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=52). Height: in the air, on the way of a runner who leaps off the hill; ours (a guess).",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -784.2,
+    -945.38,
+    -1397.4
+   ],
+   "rotation": [
+    -0.942,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 38 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=52). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -835.6,
+    -942.25,
+    -1370.8
+   ],
+   "rotation": [
+    -1.065,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 39 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=54). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -875.5,
+    -935.69,
+    -1360.6
+   ],
+   "rotation": [
+    -1.414,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 40 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=54). Height: the terrain's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -895.8,
+    -930.12,
+    -1363.4
+   ],
+   "rotation": [
+    -1.798,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 41 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=55). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 72374,
+   "entity_type": 0,
+   "position": [
+    -934.4,
+    -917.58,
+    -1365.1
+   ],
+   "rotation": [
+    -1.623,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21780,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Holoring 42 of 42 of the race Diabolic Drift Dash (challenge 1134), where the runner of a retail recording went through one (https://www.youtube.com/watch?v=0HV9MAWUeco&t=56). Height: the top of the client's rocks there.",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70502,
+   "entity_type": 0,
+   "position": [
+    172.5,
+    -887.2,
+    -685.4
+   ],
+   "rotation": [
+    -3.14,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": a hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=1517), laid over the client's own map; its name was not read, so Bonecold Striker is chosen among the units challenge 1129 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "stand_in": false,
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    172.5,
+    -887.9,
+    -645.4
+   ],
+   "rotation": [
+    -0.74,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": a hostile dot on the minimap of a retail recording (https://www.youtube.com/watch?v=QhIrkSH12BM&t=1538), laid over the client's own map; its name was not read, so Bonecold Scrapper is chosen among the units challenge 1129 counts. Good to about 5 m; the height is the client's ground.",
+   "provenance": "derived",
+   "stand_in": false,
+   "keep_height": true
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70468,
+   "entity_type": 0,
+   "position": [
+    320.5,
+    -881.72,
+    -651.4
+   ],
+   "rotation": [
+    1.66,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Rawbones are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70525,
+   "entity_type": 0,
+   "position": [
+    266.5,
+    -886.06,
+    -635.4
+   ],
+   "rotation": [
+    -2.22,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Korgar the Ossified are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70507,
+   "entity_type": 0,
+   "position": [
+    236.5,
+    -886.62,
+    -649.4
+   ],
+   "rotation": [
+    0.18,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25021,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Ravager are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    204.5,
+    -887.06,
+    -615.4
+   ],
+   "rotation": [
+    2.58,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Scrapper are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70502,
+   "entity_type": 0,
+   "position": [
+    196.5,
+    -887.14,
+    -617.4
+   ],
+   "rotation": [
+    -1.31,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Striker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    238.5,
+    -881.41,
+    -715.4
+   ],
+   "rotation": [
+    1.09,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Scrapper are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70502,
+   "entity_type": 0,
+   "position": [
+    244.5,
+    -881.47,
+    -709.4
+   ],
+   "rotation": [
+    -2.79,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Striker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70503,
+   "entity_type": 0,
+   "position": [
+    190.5,
+    -887.31,
+    -593.4
+   ],
+   "rotation": [
+    -0.39,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Mage are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    194.5,
+    -886.72,
+    -585.4
+   ],
+   "rotation": [
+    2.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Scrapper are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70504,
+   "entity_type": 0,
+   "position": [
+    292.5,
+    -882.46,
+    -577.4
+   ],
+   "rotation": [
+    -1.87,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Bladebreaker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    284.5,
+    -881.61,
+    -577.4
+   ],
+   "rotation": [
+    0.53,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Scrapper are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70502,
+   "entity_type": 0,
+   "position": [
+    292.5,
+    -883.42,
+    -663.4
+   ],
+   "rotation": [
+    2.93,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Striker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70503,
+   "entity_type": 0,
+   "position": [
+    292.5,
+    -884.22,
+    -657.4
+   ],
+   "rotation": [
+    -0.96,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Mage are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70502,
+   "entity_type": 0,
+   "position": [
+    172.5,
+    -887.16,
+    -619.4
+   ],
+   "rotation": [
+    1.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Striker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70506,
+   "entity_type": 0,
+   "position": [
+    286.5,
+    -884.31,
+    -623.4
+   ],
+   "rotation": [
+    -2.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25021,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70505,
+   "entity_type": 0,
+   "position": [
+    306.5,
+    -882.01,
+    -681.4
+   ],
+   "rotation": [
+    -0.04,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Soulbreaker are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70503,
+   "entity_type": 0,
+   "position": [
+    154.5,
+    -887.91,
+    -605.4
+   ],
+   "rotation": [
+    2.36,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Mage are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70501,
+   "entity_type": 0,
+   "position": [
+    158.5,
+    -888.35,
+    -597.4
+   ],
+   "rotation": [
+    -1.52,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 25697,
+   "faction1": 1426,
+   "faction2": 1426,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1129 \"Skeletal Scourge\": no recording shows where its units stood, so the place and the choice of Bonecold Scrapper are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50014).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70466,
+   "entity_type": 0,
+   "position": [
+    271.0,
+    -811.38,
+    357.7
+   ],
+   "rotation": [
+    -3.14,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Cawr the Snowsquall are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70524,
+   "entity_type": 0,
+   "position": [
+    215.0,
+    -810.75,
+    359.7
+   ],
+   "rotation": [
+    -0.74,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Frosthide are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 71238,
+   "entity_type": 0,
+   "position": [
+    263.0,
+    -811.89,
+    317.7
+   ],
+   "rotation": [
+    1.66,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Hogar the Hungry are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    419.0,
+    -824.08,
+    323.7
+   ],
+   "rotation": [
+    -2.22,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    419.0,
+    -823.94,
+    329.7
+   ],
+   "rotation": [
+    0.18,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    199.0,
+    -810.61,
+    321.7
+   ],
+   "rotation": [
+    2.58,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    201.0,
+    -810.52,
+    313.7
+   ],
+   "rotation": [
+    -1.31,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    243.0,
+    -808.81,
+    407.7
+   ],
+   "rotation": [
+    1.09,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    247.0,
+    -809.6,
+    401.7
+   ],
+   "rotation": [
+    -2.79,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    429.0,
+    -815.5,
+    387.7
+   ],
+   "rotation": [
+    -0.39,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    423.0,
+    -815.75,
+    387.7
+   ],
+   "rotation": [
+    2.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    367.0,
+    -820.12,
+    357.7
+   ],
+   "rotation": [
+    -1.87,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    361.0,
+    -818.97,
+    363.7
+   ],
+   "rotation": [
+    0.53,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    561.0,
+    -783.19,
+    421.7
+   ],
+   "rotation": [
+    2.93,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    567.0,
+    -782.89,
+    421.7
+   ],
+   "rotation": [
+    -0.96,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70487,
+   "entity_type": 0,
+   "position": [
+    579.0,
+    -781.59,
+    381.7
+   ],
+   "rotation": [
+    1.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Ravager are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70487,
+   "entity_type": 0,
+   "position": [
+    314.1,
+    -859.56,
+    194.5
+   ],
+   "rotation": [
+    -2.44,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Ravager are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70487,
+   "entity_type": 0,
+   "position": [
+    459.0,
+    -821.14,
+    297.7
+   ],
+   "rotation": [
+    -0.04,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 22385,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Ravager are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    383.0,
+    -816.08,
+    397.7
+   ],
+   "rotation": [
+    2.36,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    375.0,
+    -821.09,
+    293.7
+   ],
+   "rotation": [
+    -1.52,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    451.0,
+    -822.69,
+    353.7
+   ],
+   "rotation": [
+    0.88,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70485,
+   "entity_type": 0,
+   "position": [
+    391.0,
+    -827.46,
+    185.7
+   ],
+   "rotation": [
+    -3.01,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Mauler are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    290.5,
+    -853.94,
+    221.7
+   ],
+   "rotation": [
+    -0.61,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70486,
+   "entity_type": 0,
+   "position": [
+    403.0,
+    -824.61,
+    255.7
+   ],
+   "rotation": [
+    1.79,
+    0.0,
+    0.0
+   ],
+   "area_id": 4763,
+   "display_info": 21335,
+   "faction1": 1417,
+   "faction2": 1417,
+   "level": 50,
+   "respawn_time_ms": 50000,
+   "quest_id": 0,
+   "role": "kill",
+   "basis": "Our own field for challenge 1126 \"Brittlebrisk Bruiser\": no recording shows where its units stood, so the place and the choice of Whitetip Bruiser are guesses, on free and level ground inside the challenge's circle (WorldLocation2 50015).",
+   "provenance": "guess",
+   "stand_in": false
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46635,
+   "entity_type": 10,
+   "position": [
+    2185.589,
+    -908.057,
+    -1919.456
+   ],
+   "rotation": [
+    -1.335956,
+    0.0,
+    0.0
+   ],
+   "area_id": 303,
+   "display_info": 25479,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "The flowers of 'In Memory' (8813, Celestion), which no capture has: the client shows this unit once the quest has its first step done (prerequisite 18875), so they lie where that step is done, at Arvine Moonleaf's grave marker (46632, captured). Guess: 0.7 m in front.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46638,
+   "entity_type": 10,
+   "position": [
+    2709.495,
+    -964.859,
+    -1523.96
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4848,
+   "display_info": 25479,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "The flowers of 'In Memory' (8813, Celestion), which no capture has: the client shows this unit once the quest has its second step done (18874), so they lie where that step is done, at Fern Moonleaf (46633). Guess: 0.7 m in front.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46639,
+   "entity_type": 10,
+   "position": [
+    3148.129,
+    -944.961,
+    -2396.021
+   ],
+   "rotation": [
+    -1.506706,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 25479,
+   "outfit_info": 0,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "The flowers of 'In Memory' (8813, Celestion), which no capture has: the client shows this unit once the quest has its third step done (18873), so they lie where that step is done, at Saefar Moonleaf (46634). Guess: 0.7 m in front.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52626,
+   "entity_type": 0,
+   "position": [
+    2709.495,
+    -964.859,
+    -1523.26
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4848,
+   "display_info": 21384,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "A grave marker of 'In Memory' (8813, Celestion) that no capture has: the client shows it (prerequisite 18874, the second step done) from when it no longer shows Fern Moonleaf (46633), so it stands at the same place. Its look is the captured marker's (46632).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 52625,
+   "entity_type": 0,
+   "position": [
+    3147.43,
+    -944.961,
+    -2395.976
+   ],
+   "rotation": [
+    -1.506706,
+    0.0,
+    0.0
+   ],
+   "area_id": 301,
+   "display_info": 21384,
+   "outfit_info": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "A grave marker of 'In Memory' (8813, Celestion) that no capture has: the client shows it (prerequisite 18873, the third step done) from when it no longer shows Saefar Moonleaf (46634), so it stands at the same place. Its look is the captured marker's (46632).",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46669,
+   "entity_type": 0,
+   "position": [
+    2887.0,
+    -929.5,
+    -2303.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 23933,
+   "outfit_info": 8981,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "Arvine Moonleaf's ghost of 'In Memory' (8813, Celestion), which no capture has: the client shows it with that of Felis Gladedancer (46666), once the quest is achieved (prerequisite 18891). Guess: that the family stands beside her, and how near.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46667,
+   "entity_type": 0,
+   "position": [
+    2891.0,
+    -929.5,
+    -2303.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22530,
+   "outfit_info": 9054,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "Fern Moonleaf's ghost of 'In Memory' (8813, Celestion), which no capture has: the client shows it with that of Felis Gladedancer (46666), once the quest is achieved (prerequisite 18891). Guess: that the family stands beside her, and how near.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 46668,
+   "entity_type": 0,
+   "position": [
+    2889.0,
+    -929.5,
+    -2302.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 0,
+   "display_info": 22531,
+   "outfit_info": 9054,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 15,
+   "respawn_time_ms": 0,
+   "quest_id": 8813,
+   "role": "scenery",
+   "basis": "Saefar Moonleaf's ghost of 'In Memory' (8813, Celestion), which no capture has: the client shows it with that of Felis Gladedancer (46666), once the quest is achieved (prerequisite 18891). Guess: that the family stands beside her, and how near.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 3335,
+   "creature_id": 70779,
+   "entity_type": 0,
+   "position": [
+    -158.918,
+    -895.367,
+    -311.746
+   ],
+   "rotation": [
+    -3.0916,
+    0.0,
+    0.0
+   ],
+   "area_id": 4767,
+   "display_info": 24983,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10425,
+   "role": "receiver",
+   "basis": "The Caretaker, who gives and takes Forging Ahead (10425, 10431): the quests' receiver location, WorldLocation2 50196 in Shiverskull Tower, with its facing. The generator places him only as the giver of 10024 in the Spaceport of Thayd.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 67381,
+   "entity_type": 0,
+   "position": [
+    2923.416,
+    -1417.242,
+    -4522.143
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4442,
+   "display_info": 29337,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9792,
+   "role": "receiver",
+   "basis": "Drusera, the only unit that takes Defense of the Lightspire (9792): the quest has no receiver location, and its completion direction (QuestDirection 2319) leads to WorldLocation2 48942 inside the Lightspire, with its facing. Not captured.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41405,
+   "entity_type": 0,
+   "position": [
+    -309.739,
+    -1021.599,
+    -5535.18
+   ],
+   "rotation": [
+    -0.696,
+    0.0,
+    0.0
+   ],
+   "area_id": 2342,
+   "display_info": 24983,
+   "faction1": 1065,
+   "faction2": 1065,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 8157,
+   "role": "receiver",
+   "basis": "The Caretaker 41405 in Phagelab Level 2, who takes \"Clear the Air\" (8157) and gives \"Minutes to Madness\" (8158): the completion direction of 8157 (QuestDirection 497) leads a player in Level 2 to WorldLocation2 34979, 23 m from the pad where players land, and he faces as it does. No capture has him. His other place is WorldLocation2 34780 in the Divergence (designed_spawns.json). That he stands at the end of the arrow, as he does there, is our reading.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66101,
+   "entity_type": 0,
+   "position": [
+    -3249.287,
+    -1026.71,
+    -1821.993
+   ],
+   "rotation": [
+    2.9433,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 28019,
+   "outfit_info": 9081,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9723,
+   "role": "receiver",
+   "basis": "Axis Pheydra, who takes \"Gathering Support\" (9723, Dominion, level 50) in and gives the next quest, in the Enigma Chamber: WorldLocation2 47683, the end of the quest's completion direction (QuestDirection 2276). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66095,
+   "entity_type": 0,
+   "position": [
+    -2969.869,
+    -1210.803,
+    -272.231
+   ],
+   "rotation": [
+    1.8374,
+    0.0,
+    0.0
+   ],
+   "area_id": 4485,
+   "display_info": 25202,
+   "outfit_info": 9079,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9724,
+   "role": "receiver",
+   "basis": "Mondo Zax, who takes \"Pheydra's Opinion\" (9724) in and gives the next quest, in his Workshop: WorldLocation2 47685, the end of the quest's completion direction (QuestDirection 2287). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66100,
+   "entity_type": 0,
+   "position": [
+    -2868.165,
+    -1240.361,
+    -317.067
+   ],
+   "rotation": [
+    1.5397,
+    0.0,
+    0.0
+   ],
+   "area_id": 4486,
+   "display_info": 25194,
+   "outfit_info": 9076,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9725,
+   "role": "receiver",
+   "basis": "Kezrek Warbringer, who takes \"Mondo's Opinion\" (9725) in and gives the next quest, in his War Room: WorldLocation2 47681, the end of the quest's completion direction (QuestDirection 2288). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66099,
+   "entity_type": 0,
+   "position": [
+    -3122.688,
+    -886.31,
+    -1263.196
+   ],
+   "rotation": [
+    -2.2769,
+    0.0,
+    0.0
+   ],
+   "area_id": 4402,
+   "display_info": 26265,
+   "outfit_info": 9078,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9726,
+   "role": "receiver",
+   "basis": "Varonia Cazalon, who takes \"Kezrek's Opinion\" (9726) in and gives the next quest, in the Illuminated Cathedral: WorldLocation2 47682, the quest's receiver location. No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66096,
+   "entity_type": 0,
+   "position": [
+    -3245.775,
+    -1027.915,
+    -1815.129
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 24316,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9727,
+   "role": "receiver",
+   "basis": "Emperor Myrcalus, who takes \"Varonia's Opinion\" (9727) in and gives the next quest, in the Enigma Chamber: WorldLocation2 47684, the end of the quest's completion direction (QuestDirection 2277). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 66229,
+   "entity_type": 0,
+   "position": [
+    -3257.01,
+    -1028.704,
+    -1815.34
+   ],
+   "rotation": [
+    -1.5312,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 25105,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9728,
+   "role": "receiver",
+   "basis": "The Caretaker, who takes \"Myrcalus' Opinion\" (9728) in and gives \"Journey into OMNICore-1\" (9729), in the Enigma Chamber: WorldLocation2 47755, the end of the quest's completion direction (QuestDirection 2390). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 66071,
+   "entity_type": 0,
+   "position": [
+    3801.043,
+    -1109.562,
+    -1238.849
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4368,
+   "display_info": 25510,
+   "outfit_info": 9759,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9711,
+   "role": "receiver",
+   "basis": "Dorian Walker, who takes \"Gathering Support\" (9711, Exile, level 50) in and gives the next quest, in the Secret Ops Center: WorldLocation2 47672, the end of the quest's completion direction (QuestDirection 2275). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 66168,
+   "entity_type": 0,
+   "position": [
+    3777.771,
+    -1108.575,
+    -1255.387
+   ],
+   "rotation": [
+    1.5906,
+    0.0,
+    0.0
+   ],
+   "area_id": 4368,
+   "display_info": 25105,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9712,
+   "role": "receiver",
+   "basis": "The Caretaker, who takes \"Gathering Support\" (9712, Exile, level 50) in, in the Secret Ops Center: WorldLocation2 47711, the end of the quest's completion direction (QuestDirection 2389). No capture has this unit; the place is the client's.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 67405,
+   "entity_type": 10,
+   "position": [
+    -2957.574,
+    -1210.337,
+    -257.004
+   ],
+   "rotation": [
+    0.6307,
+    0.0,
+    0.0
+   ],
+   "area_id": 4485,
+   "display_info": 36576,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "exit",
+   "basis": "'Illium - Mondo Door - Active Prop - Exit': the way out of Mondo's Workshop (Spell4 75968, to WorldLocation2 48178 before the door). QuestDirection 2288 leads a player who is in the Workshop (zone 4485) to WorldLocation2 48240, the unit's place here. The room's own door behind it is of another model, so the unit stands before it with its own, turned as that door is: how it looks there is our choice. No capture has this unit.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 67406,
+   "entity_type": 10,
+   "position": [
+    -2868.092,
+    -1232.993,
+    -294.742
+   ],
+   "rotation": [
+    -0.0049,
+    0.0,
+    0.0
+   ],
+   "area_id": 4486,
+   "display_info": 36593,
+   "active_prop_id": 347898517953,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "exit",
+   "basis": "'Illium - Kezrek Office Door - Active Prop - Exit': the way out of Kezrek's War Room (Spell4 75967, to WorldLocation2 48208 before the door). It stands in place of the map's one door of its model, at WorldLocation2 48241, where QuestDirections 2276 and 2287 lead a player who is in the War Room (zone 4486), turned as the captured units on props are. No capture has this unit.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -889.48,
+    -1031.94,
+    -5514.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -700.48,
+    -1032.05,
+    -5286.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -895.48,
+    -1037.81,
+    -5265.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -778.48,
+    -1031.62,
+    -5416.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -892.48,
+    -1039.62,
+    -5373.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -688.48,
+    -1031.58,
+    -5403.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -787.48,
+    -1039.26,
+    -5295.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -721.48,
+    -1031.62,
+    -5349.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -859.48,
+    -1040.37,
+    -5322.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -733.48,
+    -1032.39,
+    -5409.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -742.48,
+    -1031.69,
+    -5298.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -679.48,
+    -1032.05,
+    -5340.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -892.48,
+    -1039.35,
+    -5337.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -853.48,
+    -1036.62,
+    -5289.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -769.48,
+    -1030.85,
+    -5385.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -727.48,
+    -1032.5,
+    -5379.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -709.98,
+    -1032.5,
+    -5418.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -697.48,
+    -1031.59,
+    -5382.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -718.48,
+    -1031.62,
+    -5289.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -883.48,
+    -1039.83,
+    -5358.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -874.48,
+    -1032.03,
+    -5505.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -883.48,
+    -1037.81,
+    -5253.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -880.48,
+    -1040.3,
+    -5343.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -697.48,
+    -1032.05,
+    -5412.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 1: the client gives only the area, WorldLocation2 34722 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -282.38,
+    -1022.03,
+    -5527.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -511.88,
+    -1037.92,
+    -5341.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -399.38,
+    -1030.15,
+    -5437.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -501.38,
+    -1027.46,
+    -5453.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -298.88,
+    -1022.26,
+    -5429.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -516.38,
+    -1025.05,
+    -5396.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -448.88,
+    -1030.7,
+    -5461.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -315.38,
+    -1021.47,
+    -5479.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -358.88,
+    -1019.98,
+    -5455.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -324.38,
+    -1022.03,
+    -5519.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -471.38,
+    -1030.44,
+    -5426.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -433.88,
+    -1030.64,
+    -5425.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -282.38,
+    -1020.69,
+    -5483.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -478.88,
+    -1037.93,
+    -5339.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -508.88,
+    -1030.52,
+    -5425.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -495.38,
+    -1034.53,
+    -5380.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -325.88,
+    -1022.11,
+    -5434.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -475.88,
+    -1030.49,
+    -5452.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -333.38,
+    -1022.02,
+    -5461.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -307.88,
+    -1021.59,
+    -5501.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -294.38,
+    -1022.32,
+    -5464.38
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -277.88,
+    -1022.02,
+    -5438.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -495.38,
+    -1038.22,
+    -5357.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 50462,
+   "entity_type": 0,
+   "position": [
+    -372.38,
+    -1023.64,
+    -5438.88
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28807,
+   "faction1": 1303,
+   "faction2": 1303,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "stand_in": false,
+   "role": "kill",
+   "basis": "Parasitic Pustule of Poppin' Pustules (challenge 992), Phagelab Level 2: the client gives only the area, WorldLocation2 34723 (QuestDirection 493); a recording shows the pustules on the growth of the labs, so this spot, beside a goo pile of the client's map on its own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -745.48,
+    -1031.62,
+    -5370.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -712.48,
+    -1032.5,
+    -5412.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -709.48,
+    -1032.5,
+    -5346.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -796.48,
+    -1040.48,
+    -5322.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -721.48,
+    -1031.62,
+    -5313.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -835.48,
+    -1040.28,
+    -5322.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -874.48,
+    -1031.66,
+    -5466.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -799.48,
+    -1040.42,
+    -5277.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -709.48,
+    -1031.62,
+    -5280.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -835.48,
+    -1040.17,
+    -5280.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -874.48,
+    -1031.94,
+    -5523.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -913.48,
+    -1031.66,
+    -5475.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -895.48,
+    -1037.81,
+    -5307.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -865.48,
+    -1037.81,
+    -5253.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 41696,
+   "entity_type": 10,
+   "position": [
+    -919.48,
+    -1032.03,
+    -5529.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4192,
+   "display_info": 28589,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "Exanite Lantern of \"Protected Light\" (8155), whose step 14751 counts sixteen, in Phagelab Level 1: one of fifteen beside the one a recording shows inside the door of the first hall (designed_spawns.json). The client gives only the area, WorldLocation2 34722 (QuestDirection 493), so this spot in it, on the client's own floor, is ours: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 20624,
+   "entity_type": 10,
+   "position": [
+    6367.193,
+    -890.968,
+    -187.408
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1145,
+   "display_info": 24278,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "The Snowshadow Bunker's way out for anyone: Creature2 20624 'Bunker Front Exit Door', the counterpart of the Bunker Entrance (20623). The entrance's activate spell 41412 leads to WorldLocation2 15360 in the bunker (WorldZone 1145), this door's spell 41413 back to 15359 at the entrance. No capture and no table has its place. It stands on the bunker's exit marker, WorldLocation2 20730, 6.4 m from the arrival, on the floor of the client's collision mesh. That the door belongs on this marker is our reading.",
    "provenance": "derived"
   }
  ]

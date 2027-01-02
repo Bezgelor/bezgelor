@@ -106,7 +106,40 @@ defmodule BezgelorWorld.Quest.Abilities do
   # All Broke Up (9958, The Defile; GitHub #3491): the step with the Grapply Hook (QuestObjective 19003, text 678981:
   # ActivateTargetGroupChecklist). A recording (_4jrOVcqjXU 1:36 to 2:38) has the hook on this step, with the T key: Spell4 79640
   # "ARA - Q9958 - Grapply Hook - T-Spell", 80 m, 5 s cooldown, granted by no table. `BezgelorWorld.Scripts.AllBrokeUp` does the step.
-  @designed_casts %{19_003 => 79_640, 10_594 => 34_887, 10_595 => 35_581, 10_596 => 35_582, 10_597 => 35_627, 9_882 => 33_669}
+  #
+  # Death from Above (4984, Algoroc; GitHub #4362): "Detonate the Explosive Charges" (QuestObjective 7095: ActivateEntity with
+  # no `data` and no TargetGroup). Spell4 27731 "Q4984 - Detonate Explosives" is the use of the Remote Detonator (Item2 12704),
+  # which no table gives the player, so the step was done on coming to its marker and nothing was set off. Its cast does the
+  # step and brings the rock slide (`BezgelorWorld.Scripts.DeathFromAbove`).
+  #
+  # Veggie Launcher (6601, Ellevar; GitHub #1429): "Shoot the Veggie Launcher at targets to lure the Prized Kurg Bull
+  # back to his pen" (QuestObjective 10499 and 10525-10528, rows as those of No Refunds, each with its own marker).
+  # The launcher is Spell4 34617 "Veggie Cannon", granted by no table. It is the ability of all five steps, and the
+  # script picks the step by the quest's progress (`BezgelorWorld.Scripts.VeggieLauncher`).
+  #
+  # Coming Down Hard (5390, Whitevale, Deadrock Prison; GitHub #1385): "Launch Rockets at $(creature=37545) and
+  # $(creature=37546) from the Watchtowers" (QuestObjective 7977). The launcher is Spell4 44248 "Rocket Launcher -
+  # Q5390", granted by no table, and a rocket does what its script says (`BezgelorWorld.Scripts.ComingDownHard`).
+  @designed_casts %{
+    7_095 => 27_731,
+    19_003 => 79_640,
+    10_594 => 34_887,
+    10_595 => 35_581,
+    10_596 => 35_582,
+    10_597 => 35_627,
+    9_882 => 33_669,
+    7_977 => 44_248,
+    10_499 => 34_617,
+    10_525 => 34_617,
+    10_526 => 34_617,
+    10_527 => 34_617,
+    10_528 => 34_617
+  }
+
+  # `%{objective id => index of the step of its quest that must be done first}`: a designed ability the player gets on
+  # the way. The rocket launcher waits on the watchtower ("Access the Watchtowers", 8079, which is optional, so the
+  # client's own order does not hold 7977 back: killing inmates counts without it).
+  @designed_cast_after %{7_977 => 1}
 
   # A Rose Forgotten (Exile 9614, Dominion 9615, The Defile; GitHub #3574): the Holographic Tracking Device of the four steps
   # "Track down Doctor Rose". Its Spell4 rows are described "Q9614/Q9615 Objective 1" to "4", and no table grants them; a
@@ -225,6 +258,7 @@ defmodule BezgelorWorld.Quest.Abilities do
         {cast, o, index} <- objective_casts(quest.id, info),
         Enum.at(quest.objectives, index, 0) < Info.max_progress(o),
         QuestLog.can_update?(quest, info, o, index),
+        earned?(quest, o),
         do: {cast, o.id}
   end
 
@@ -252,6 +286,14 @@ defmodule BezgelorWorld.Quest.Abilities do
   defp open?(quest, info, objective_id) do
     index = Enum.find_index(info.objectives, &(&1.id == objective_id))
     index != nil and Enum.at(quest.objectives, index, 0) < 1
+  end
+
+  # Whether the step before a designed ability that asks for one is done (`@designed_cast_after`).
+  defp earned?(quest, %{id: id}) do
+    case @designed_cast_after do
+      %{^id => first} -> Enum.at(quest.objectives, first, 0) >= 1
+      _ -> true
+    end
   end
 
   # `{cast, objective, index}` for each objective with a shortcut.
@@ -492,7 +534,10 @@ defmodule BezgelorWorld.Quest.Abilities do
   @spec advances?(non_neg_integer(), non_neg_integer()) :: boolean()
   def advances?(quest_id, index), do: MapSet.member?(index().advanced, {quest_id, index})
 
-  @doc "The objective a designed quest ability's cast does (`@designed_casts`), or nil."
+  @doc """
+  The objective a designed quest ability's cast does (`@designed_casts`), or nil. For an ability of one step; the
+  Veggie Cannon 34617 is five steps' and its script knows them.
+  """
   @spec designed_cast_objective(non_neg_integer()) :: non_neg_integer() | nil
   def designed_cast_objective(spell4_id),
     do:

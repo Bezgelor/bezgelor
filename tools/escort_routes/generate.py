@@ -59,7 +59,7 @@ that ends nearest a place the objective goes.
 Rule `designed` (guess), with no such spline: a straight line from a captured spawn of the unit, else the
 marker of the latest earlier objective (where the player finds it: "Find Myyn Longweed" comes before "Help him
 escape", 8816), else the first anchor, to the objective's own marker (the first more than START_RANGE from the anchor), else a later objective's, else the quest's receiver
-location, a point every STEP: at the terrain's height (`BEZGELOR_TERRAIN_DIR`) when both ends stand within
+location (WAY_OUT_ENDS: along named points to the way out inside; `marker` is then the objective's own marker), a point every STEP: at the terrain's height (`BEZGELOR_TERRAIN_DIR`) when both ends stand within
 GROUND of it, else straight between the two ends' heights (a cave or a structure the height map does not
 have). With no terrain file for the world or no anchor, no route.
 
@@ -206,6 +206,17 @@ MEASURED_SPEEDS = {
     6604: (5.0, 'the model\'s walkLand 5 alone, as a recording shows (132, 80 and 78 m to the three ambushes in 26, 15 and '
                 '16 s; https://www.youtube.com/watch?v=YF28O2IInvY&t=4847)'),
 }
+# Designed routes that end at the way out inside a place rather than at the objective's marker outside it: objective -> (the
+# WorldLocation2 of the way out, the points of the way there, the last short of it). "Help Myyn Longweed escape from the Arachnotorium" (8816)
+# is marked on the teleport pad at the surface, 133 units over the cave, and no way on foot leads there: the line ran through
+# the rock, where nobody can follow. He walks to the pad inside (38139) and stops short of its 4 m trigger. The straight line
+# there runs through walls, so the points go round through the big cave, on the floor of the client's map
+# (tools/placement_check).
+WAY_OUT_ENDS = {15832: (38139, [
+    (2567.8, -1039.5, -1351.0), (2551.3, -1039.5, -1352.5), (2507.8, -1039.5, -1354.0), (2501.8, -1039.5, -1361.5),
+    (2500.3, -1039.5, -1408.0), (2495.8, -1039.5, -1438.0), (2486.8, -1039.5, -1445.5), (2459.8, -1039.5, -1442.5),
+    (2449.3, -1038.1, -1430.5),
+])}
 KILL_TYPES = {2, 8, 15, 16, 46}
 CHECKLIST_TYPES = {10, 13, 14}
 SUCCEED_CSI = 12         # QuestObjectiveType: a unit used through a client-side interaction
@@ -299,7 +310,8 @@ class Tables(vr.Tables):
 
 
 def vehicle_records():
-    # (the ride back after a path mission and the one from the race of Challenge 511 belong to no quest)
+    # (the ride back after a path mission, the one from the race of Challenge 511 and the two a question starts belong to no
+    # quest and have no objective to end)
     return [r for r in vr.read_json(VEHICLE_ROUTES)['vehicle_routes'] if 'quest_id' in r]
 
 
@@ -451,6 +463,10 @@ def designed_start(t, world, objectives, i, units, starts):
 
 
 def designed_goal(t, world, qid, oid, start):
+    if oid in WAY_OUT_ENDS:
+        wid, way = WAY_OUT_ENDS[oid]
+        return ('a place %.0f m before the way out inside (WorldLocation2 %d)' % (vr.h(way[-1], t.location(wid)[1]), wid),
+                way[-1])
     own = [(wid, t.location(wid)) for wid in t.markers(oid)]
     own = [('a marker of objective %d (WorldLocation2 %d)' % (oid, wid), loc[1]) for wid, loc in own
            if loc and loc[0] == world and vr.h(loc[1], start) > START_RANGE]
@@ -477,6 +493,22 @@ def designed_points(start, dest, height):
             return None, None
         out.append((x, y, z))
     return out, on_ground
+
+
+def way_out_points(start, way):
+    """From `start` along the points of `way` (WAY_OUT_ENDS), a point at least every STEP, at their own heights."""
+    out = [tuple(start)]
+    for goal in way:
+        if vr.h(out[-1], goal) < 1.0:
+            continue
+        leg, _on_ground = designed_points(out[-1], goal, lambda _x, _z: -math.inf)
+        out += leg[1:]
+    return out
+
+
+def own_marker(t, world, oid):
+    """The first map marker of objective `oid` in `world`, or None."""
+    return next((loc[1] for loc in map(t.location, t.markers(oid)) if loc and loc[0] == world), None)
 
 
 def walker(t, qid, units):
@@ -664,7 +696,11 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
         return record
     start = designed_start(t, world, objectives, i, units, starts)
     goal = designed_goal(t, world, qid, oid, start[1]) if start else None
-    points, on_ground = designed_points(start[1], goal[1], terrain) if goal and terrain else (None, None)
+    way_out = WAY_OUT_ENDS.get(oid)
+    if start and way_out:
+        points, on_ground = way_out_points(start[1], way_out[1]), False
+    else:
+        points, on_ground = designed_points(start[1], goal[1], terrain) if goal and terrain else (None, None)
     if report:
         print('   designed from %s to %s: %s' % (start and start[0], goal and goal[0], 'ok' if points else 'none'))
     if not points:
@@ -679,12 +715,15 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
         'speed': speed,
         'events': [],
         'provenance': 'guess',
-        'basis': ('No unused Spline2 runs from the unit to where the objective goes: a designed straight line from '
+        'basis': ('No unused Spline2 runs from the unit to where the objective goes: a designed %s from '
                   '%s to %s, %.0f m, %s (rule `designed`); at %s. A recording of the retail escort would settle it.'
-                  % (start[0], goal[0], vr.h(points[0], points[-1]),
-                     'on the terrain' if on_ground else 'between the two ends\' heights (off the height map)',
+                  % ('way on foot' if way_out else 'straight line', start[0], goal[0],
+                     vr.length(points) if way_out else vr.h(points[0], points[-1]),
+                     'on the floor of the client\'s map' if way_out else 'on the terrain' if on_ground else 'between the two ends\' heights (off the height map)',
                      speed_what)),
     })
+    if way_out and own_marker(t, world, oid):
+        record['marker'] = [vr.r(v) for v in own_marker(t, world, oid)]
     put_marks(record, points)
     return record
 

@@ -7384,7 +7384,7 @@
        ],
        "hazard": {
         "creature": 56572,
-        "linger_ms": 3300,
+        "linger_ms": 12000,
         "level": {
          "normal": 40,
          "veteran": 50
@@ -12423,12 +12423,8 @@
        "every_ms": 30000,
        "jitter_ms": 0,
        "target": "random_player",
-       "burst": {
-        "count": 3,
-        "every_ms": 5500
-       },
        "provenance": "guess",
-       "basis": "Spell4 43423 \"Mighty Leap\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. three leaps (4.5 s cast each, 8 m landing, knockdown)"
+       "basis": "Spell4 43423 \"Mighty Leap\": cast, telegraph and effects are the spell's own (derived); that the creature uses it, and the order: https://wildstaronline-archive.fandom.com/wiki/Sanctuary_of_the_Swordmaiden (reference); first cast, repeat and target are guesses. one cast is three leaps, 1.5 s apart (4.5 s in all: the spell's own phases; 8 m landing, knockdown)"
       },
       {
        "name": "Mesmerize",

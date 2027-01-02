@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
   alias BezgelorCore.Telegraph
   alias BezgelorProtocol.ClientOracle
   alias BezgelorWorld.Spell.Caster
+  alias BezgelorWorld.Test.SpellPacketDecode
 
   @pulverize 64_925
   @pos {0.0, 0.0, 0.0}
@@ -196,6 +197,60 @@ defmodule BezgelorWorld.Spell.CreatureTelegraphTest do
 
     {caster, _} = Caster.cast(Caster.new(), cast, caster_unit, 0)
     execute_all(caster, caster_unit, world([caster_unit, target, beside]))
+  end
+
+  # #1622: the Sim-Turret's Charging (Spell4 86978) puts a Fluff (row 227189, targetFlags 0x2) on whom it aims at
+  # and hurts (row 227190, targetFlags 0x4) who stands in its line (TelegraphDamage 16212: 3 m to each side, 30 m).
+  # The client plays the spell's hit reaction on a unit the Go lists with 0x4.
+  @charging 86_978
+  @fluff_row 227_189
+  @damage_row 227_190
+
+  test "a player out of the Sim-Turret's line is listed for its Fluff, and plays no hit reaction" do
+    target = player(0x2000_0001, ahead(20.0))
+    in_line = charging(target, target)
+    assert hits(in_line, target.guid) > 0
+
+    assert [{0x2, [@fluff_row]}, {flags, [@damage_row]}] = listed(in_line, target.guid)
+    assert Bitwise.band(flags, 0x4) != 0
+
+    aside = %{target | position: Telegraph.point_for_telegraph(ahead(20.0), 0.0, 6.0)}
+    missed = charging(target, aside)
+    assert hits(missed, target.guid) == 0
+    assert [{0x2, [@fluff_row]}] = listed(missed, target.guid)
+  end
+
+  # A spell with no telegraph (the Yeti's attack 33251) reaches its target as the primary target alone.
+  test "a creature's attack with no telegraph still plays its hit reaction" do
+    target = player(0x2000_0001, ahead(3.0))
+    cast = %{spell4_id: 33_251, target_id: target.guid, user_initiated: false}
+    # Its damage rows ask for the caster's Creature2Difficulty (prerequisites 30526, 30527): a common creature's.
+    yeti = Map.put(@boss, :creature_difficulty, 1)
+    {caster, _} = Caster.cast(Caster.new(), cast, yeti, 0)
+    listed = caster |> execute_all(yeti, world([yeti, target])) |> listed(target.guid)
+
+    assert listed != []
+    assert Enum.all?(listed, fn {flags, _rows} -> Bitwise.band(flags, 0x4) != 0 end)
+  end
+
+  # The turret's Charging, aimed at `target` at its start; the player is `now_at` when it fires.
+  defp charging(target, now_at) do
+    cast = %{
+      spell4_id: @charging,
+      target_id: target.guid,
+      target_position: target.position,
+      user_initiated: false
+    }
+
+    {caster, _} = Caster.cast(Caster.new(), cast, @boss, 0)
+    execute_all(caster, @boss, world([@boss, now_at]))
+  end
+
+  # The entries of `guid` in the casts' ServerSpellGos: their flags and effect rows.
+  defp listed(actions, guid) do
+    for {_to, :server_spell_go, data} <- actions,
+        %{unit_id: ^guid} = t <- SpellPacketDecode.go(data).targets,
+        do: {t.flags, Enum.map(t.effects, & &1.spell4_effect_id)}
   end
 
   # Damage to `guid`, landed now or held for the client's timing (`{:impact, ...}`).

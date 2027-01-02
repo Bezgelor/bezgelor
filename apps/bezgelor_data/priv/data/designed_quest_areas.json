@@ -345,6 +345,14 @@
    "replace": true,
    "provenance": "guess",
    "basis": "Step 19318 (Illium, level 15; ActivateEntity with no unit and no TargetGroup) carries only the marker of the step before it, WorldLocation2 50602 at the portal 71610, so it was done in the city by standing at the portal. WorldLocation2 50555 (world 3391, zone 4809 Temple of Perfection) is a marker of the last chamber of the way through the sanctum. That the step ends there is a guess: no table names its place inside."
+  },
+  {
+   "objective_id": 16181,
+   "quest_id": 8159,
+   "world_locations": [35487],
+   "place": true,
+   "provenance": "derived",
+   "basis": "Face the Phage Lord (Western Grimvault, level 49): 'Leave the Phagelabs and meet with the Caretaker' is an ActivateEntity whose `data` 2299 is no Creature2 and an empty TargetGroup; it is the number of the WorldZone The Divergence, where the step's QuestDirection 797 ends. That entry, WorldLocation2 35487, is where the pad out of Phagelab Level 3 lands, 23 m from the Caretaker who takes the quest. The step's own marker, WorldLocation2 33429, is the way into the Divergence from outside, one pad too far."
   }
  ]
 }

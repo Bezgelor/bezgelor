@@ -1,0 +1,1581 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written for quests 9086 and 9089 'Power by Proxy', from the client tables: World 2967, WorldZone 2894 2898 2899, WorldLocation2 41310 42025, Creature2 53461 54352 56258 56259, InstancePortal 107 108, QuestDirection 2317, PublicEvent 512",
+ "slug": "power-by-proxy",
+ "name": "Power by Proxy",
+ "kind": "micro",
+ "world_id": 2967,
+ "zone_ids": [
+  2894,
+  2898,
+  2899
+ ],
+ "level": {
+  "portal_level_range": [
+   40,
+   50
+  ],
+  "provenance": "derived",
+  "basis": "InstancePortal 107 and 108 minLevel and maxLevel"
+ },
+ "public_event_ids": [
+  512
+ ],
+ "group_size": {
+  "max": 5,
+  "basis": "a micro instance's default (Instances.Rules), as the earlier chapters of this story",
+  "provenance": "guess"
+ },
+ "lockout": {
+  "period": "none",
+  "basis": "a quest map: no lockout",
+  "provenance": "guess"
+ },
+ "entrances": [
+  {
+   "kind": "open_world_portal",
+   "label": "Portal of quest 9086, world 51",
+   "world_id": 51,
+   "creature_id": 56259,
+   "position": [
+    3955.989,
+    -817.664,
+    -2666.221
+   ],
+   "yaw": 0.0,
+   "instance_portal_id": 108,
+   "quest_id": 9086,
+   "provenance": "derived",
+   "basis": "Creature2 56259 (InstancePortal 108, type 1): the creature's own developer description names world 2967, and its visibility prerequisite 26094 shows it on quests 9086, 9089; no capture has it; the place is beside WorldLocation2 40023, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+   "world_location_id": 40023
+  },
+  {
+   "kind": "open_world_portal",
+   "label": "Portal of quest 9089, world 22",
+   "world_id": 22,
+   "creature_id": 56258,
+   "position": [
+    -3682.903,
+    -851.298,
+    -1049.875
+   ],
+   "yaw": 0.0,
+   "instance_portal_id": 107,
+   "quest_id": 9089,
+   "provenance": "derived",
+   "basis": "Creature2 56258 (InstancePortal 107, type 1): the creature's own developer description names world 2967, and its visibility prerequisite 26094 shows it on quests 9086, 9089; no capture has it; the place is beside WorldLocation2 40027, to which the quest's direction points, and is also the way out for a player with no saved place of entry",
+   "world_location_id": 40027
+  },
+  {
+   "kind": "start",
+   "label": "arrival in the glade",
+   "world_id": 2967,
+   "world_location_id": 41310,
+   "position": [
+    238.214,
+    -934.071,
+    90.34
+   ],
+   "yaw": 45.35,
+   "provenance": "derived",
+   "basis": "WorldLocation2 41310 (radius 1, WorldZone 2898), with its own facing: it looks at WorldLocation2 42025, 14.5 m ahead, the place of the event's first objective (2223, Meet with Drusera). No table links the portal to it"
+  },
+  {
+   "kind": "exit_portal",
+   "label": "Escape Rift behind the arrival",
+   "world_id": 2967,
+   "creature_id": 54352,
+   "position": [
+    243.1,
+    -933.806,
+    96.7
+   ],
+   "yaw": 45.35,
+   "provenance": "guess",
+   "basis": "Creature2 54352 'W2967 - Escape Rift' (derived: the client's own way out of this world, activate spell 70176 with the yes/no window 1082). That one stands behind the arrival from the start, so that a player can leave early, is our choice: 8 m behind it, clicked and confirmed, never walked into"
+  }
+ ],
+ "notes": [
+  "The rift stands as a spawn too: the zone loads an instance's units from its spawns, and the exit_portal entry above says what using it does."
+ ],
+ "encounters": [],
+ "spawns": [
+  {
+   "id": "glade-drusera",
+   "label": "Drusera in the glade",
+   "creature_id": 53461,
+   "position": [
+    229.34,
+    -934.51,
+    78.89
+   ],
+   "yaw": -145.7,
+   "role": "npc",
+   "level": 50,
+   "provenance": "derived",
+   "basis": "Creature2 53461 'W2967 - Drusera', the unit of TargetGroup 8138, which the event's glade objectives 2223, 2268 and 2275 name; all three are placed at WorldLocation2 42025 (radius 1), whose facing looks back at the arrival"
+  },
+  {
+   "id": "seed-pod-1",
+   "label": "Seed Pod 1",
+   "creature_id": 53419,
+   "position": [
+    156.0,
+    -930.12,
+    140.0
+   ],
+   "yaw": -107,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53419 'W2967 - Seed Pod', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2226, WorldLocation2 42101, radius 62.9). Four stand for the three that count, so that one overlooked does not hold a player up"
+  },
+  {
+   "id": "seed-pod-2",
+   "label": "Seed Pod 2",
+   "creature_id": 53419,
+   "position": [
+    128.0,
+    -930.0,
+    152.0
+   ],
+   "yaw": -34,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53419 'W2967 - Seed Pod', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2226, WorldLocation2 42101, radius 62.9). Four stand for the three that count, so that one overlooked does not hold a player up"
+  },
+  {
+   "id": "seed-pod-3",
+   "label": "Seed Pod 3",
+   "creature_id": 53419,
+   "position": [
+    104.0,
+    -927.5,
+    176.0
+   ],
+   "yaw": 39,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53419 'W2967 - Seed Pod', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2226, WorldLocation2 42101, radius 62.9). Four stand for the three that count, so that one overlooked does not hold a player up"
+  },
+  {
+   "id": "seed-pod-4",
+   "label": "Seed Pod 4",
+   "creature_id": 53419,
+   "position": [
+    84.0,
+    -927.0,
+    150.0
+   ],
+   "yaw": 112,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53419 'W2967 - Seed Pod', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2226, WorldLocation2 42101, radius 62.9). Four stand for the three that count, so that one overlooked does not hold a player up"
+  },
+  {
+   "id": "flower-seedling-1",
+   "label": "Flower Seedling 1",
+   "creature_id": 53519,
+   "position": [
+    176.0,
+    -931.88,
+    118.0
+   ],
+   "yaw": -129,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-2",
+   "label": "Flower Seedling 2",
+   "creature_id": 53519,
+   "position": [
+    162.0,
+    -932.0,
+    122.0
+   ],
+   "yaw": -78,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-3",
+   "label": "Flower Seedling 3",
+   "creature_id": 53519,
+   "position": [
+    144.0,
+    -931.12,
+    126.0
+   ],
+   "yaw": -27,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-4",
+   "label": "Flower Seedling 4",
+   "creature_id": 53519,
+   "position": [
+    116.0,
+    -928.38,
+    136.0
+   ],
+   "yaw": 24,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-5",
+   "label": "Flower Seedling 5",
+   "creature_id": 53519,
+   "position": [
+    102.0,
+    -927.75,
+    152.0
+   ],
+   "yaw": 75,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-6",
+   "label": "Flower Seedling 6",
+   "creature_id": 53519,
+   "position": [
+    120.0,
+    -929.62,
+    166.0
+   ],
+   "yaw": 126,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "flower-seedling-7",
+   "label": "Flower Seedling 7",
+   "creature_id": 53519,
+   "position": [
+    70.0,
+    -926.88,
+    158.0
+   ],
+   "yaw": 177,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53519 'W2967 - Flower Seedling', a unit of the power's TargetGroup 8099. Its place is ours: on the terrain beside the way through the glade, inside the objective's area (2273, WorldLocation2 42102, radius 87.4). Seven stand for the five that count"
+  },
+  {
+   "id": "climb-pillar-1",
+   "label": "Exanite Pillar 1 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -8.64,
+    -915.28,
+    171.43
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42120, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-2",
+   "label": "Exanite Pillar 2 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -5.76,
+    -915.44,
+    160.27
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42121, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-3",
+   "label": "Exanite Pillar 3 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -2.52,
+    -915.52,
+    149.24
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42122, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-4",
+   "label": "Exanite Pillar 4 of the climb",
+   "creature_id": 53062,
+   "position": [
+    5.34,
+    -915.42,
+    157.46
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42123, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-5",
+   "label": "Exanite Pillar 5 of the climb",
+   "creature_id": 53062,
+   "position": [
+    1.97,
+    -915.35,
+    168.3
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42124, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-6",
+   "label": "Exanite Pillar 6 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -1.22,
+    -915.45,
+    178.88
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42238, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-7",
+   "label": "Exanite Pillar 7 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -4.25,
+    -915.45,
+    191.11
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42589, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "climb-pillar-8",
+   "label": "Exanite Pillar 8 of the climb",
+   "creature_id": 53062,
+   "position": [
+    -7.3,
+    -915.23,
+    201.93
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' (a Platform unit, TargetGroup 8139 of the power 57704) at WorldLocation2 42588, on the floor at the foot of the cliff. How high it rises: Scripts.PowerByProxy.Chasm"
+  },
+  {
+   "id": "crossing-pillar-1",
+   "label": "Exanite Pillar 1 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -25.8,
+    -892.31,
+    196.09
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42243, which is where it stands once raised (-880.31); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-2",
+   "label": "Exanite Pillar 2 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -36.67,
+    -892.31,
+    198.54
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42246, which is where it stands once raised (-880.31); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-3",
+   "label": "Exanite Pillar 3 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -44.26,
+    -892.31,
+    190.43
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42247, which is where it stands once raised (-880.31); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-4",
+   "label": "Exanite Pillar 4 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -51.83,
+    -892.31,
+    182.29
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42248, which is where it stands once raised (-880.31); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-5",
+   "label": "Exanite Pillar 5 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -59.42,
+    -891.3,
+    174.25
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42249, which is where it stands once raised (-879.3); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-6",
+   "label": "Exanite Pillar 6 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -71.1,
+    -890.4,
+    173.12
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42251, which is where it stands once raised (-878.4); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "crossing-pillar-7",
+   "label": "Exanite Pillar 7 of the crossing",
+   "creature_id": 53062,
+   "position": [
+    -81.08,
+    -889.49,
+    167.14
+   ],
+   "yaw": 0.0,
+   "role": "object",
+   "level": 1,
+   "entity_type": 11,
+   "keep_height": true,
+   "carries": true,
+   "faction1": 219,
+   "provenance": "derived",
+   "basis": "Creature2 53062 'Exanite Pillar - W2967' at WorldLocation2 42250, which is where it stands once raised (-877.49); that it waits 12 m lower is a guess (the recordings show the pillars come up from below)"
+  },
+  {
+   "id": "escape-rift-arrival",
+   "label": "Escape Rift behind the arrival",
+   "creature_id": 54352,
+   "entity_type": 10,
+   "position": [
+    243.1,
+    -933.806,
+    96.7
+   ],
+   "yaw": 45.35,
+   "role": "exit",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "the exit_portal entry of this document"
+  },
+  {
+   "id": "shrub-1",
+   "label": "Shrub 1",
+   "creature_id": 53257,
+   "position": [
+    -206.3,
+    -880.62,
+    374.0
+   ],
+   "yaw": -128,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53257 'W2967 - Shrub into Witch Giant', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2230, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "shrub-2",
+   "label": "Shrub 2",
+   "creature_id": 53257,
+   "position": [
+    -238.9,
+    -880.62,
+    295.3
+   ],
+   "yaw": 162,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53257 'W2967 - Shrub into Witch Giant', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2230, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "shrub-3",
+   "label": "Shrub 3",
+   "creature_id": 53257,
+   "position": [
+    -282.1,
+    -880.62,
+    320.6
+   ],
+   "yaw": -86,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53257 'W2967 - Shrub into Witch Giant', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2230, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "shrub-4",
+   "label": "Shrub 4",
+   "creature_id": 53257,
+   "position": [
+    -284.0,
+    -880.75,
+    371.8
+   ],
+   "yaw": 130,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53257 'W2967 - Shrub into Witch Giant', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2230, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "boulder-1",
+   "label": "Boulder 1",
+   "creature_id": 53268,
+   "position": [
+    -197.2,
+    -880.62,
+    367.6
+   ],
+   "yaw": 23,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53268 'W2967 - Stalagmite into Gronyx', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2280, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "boulder-2",
+   "label": "Boulder 2",
+   "creature_id": 53268,
+   "position": [
+    -251.8,
+    -880.62,
+    293.9
+   ],
+   "yaw": 27,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53268 'W2967 - Stalagmite into Gronyx', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2280, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "boulder-3",
+   "label": "Boulder 3",
+   "creature_id": 53268,
+   "position": [
+    -204.9,
+    -880.62,
+    319.3
+   ],
+   "yaw": 153,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53268 'W2967 - Stalagmite into Gronyx', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2280, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "boulder-4",
+   "label": "Boulder 4",
+   "creature_id": 53268,
+   "position": [
+    -291.0,
+    -880.69,
+    360.6
+   ],
+   "yaw": -92,
+   "role": "object",
+   "level": 1,
+   "provenance": "guess",
+   "basis": "Creature2 53268 'W2967 - Stalagmite into Gronyx', a unit of the power's TargetGroup 9007. Its place is ours: on open ground beside the plateau, inside the objective's area (2280, WorldLocation2 45344, radius 154.5) and in reach of the power (30 m) from the plateau's edge. Four stand for the two that count: the recordings show shrubs left over"
+  },
+  {
+   "id": "carmine-rock-1",
+   "label": "Garden Rock 1",
+   "creature_id": 53897,
+   "position": [
+    -152.0,
+    -879.11,
+    394.0
+   ],
+   "yaw": 97,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-2",
+   "label": "Garden Rock 2",
+   "creature_id": 53897,
+   "position": [
+    -146.6,
+    -879.87,
+    408.8
+   ],
+   "yaw": 100,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-3",
+   "label": "Garden Rock 3",
+   "creature_id": 53897,
+   "position": [
+    -145.7,
+    -879.61,
+    403.3
+   ],
+   "yaw": 14,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-4",
+   "label": "Garden Rock 4",
+   "creature_id": 53897,
+   "position": [
+    -150.9,
+    -879.7,
+    405.2
+   ],
+   "yaw": 146,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-5",
+   "label": "Garden Rock 5",
+   "creature_id": 53897,
+   "position": [
+    -137.2,
+    -879.27,
+    388.6
+   ],
+   "yaw": 142,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-6",
+   "label": "Garden Rock 6",
+   "creature_id": 53897,
+   "position": [
+    -142.7,
+    -879.62,
+    387.7
+   ],
+   "yaw": -10,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-7",
+   "label": "Garden Rock 7",
+   "creature_id": 53897,
+   "position": [
+    -140.8,
+    -879.5,
+    392.9
+   ],
+   "yaw": -67,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-8",
+   "label": "Garden Rock 8",
+   "creature_id": 53897,
+   "position": [
+    -157.4,
+    -880.49,
+    379.2
+   ],
+   "yaw": 171,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-9",
+   "label": "Garden Rock 9",
+   "creature_id": 53897,
+   "position": [
+    -158.3,
+    -880.14,
+    384.7
+   ],
+   "yaw": 148,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-10",
+   "label": "Garden Rock 10",
+   "creature_id": 53897,
+   "position": [
+    -153.1,
+    -880.12,
+    382.8
+   ],
+   "yaw": -154,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-11",
+   "label": "Garden Rock 11",
+   "creature_id": 53897,
+   "position": [
+    -162.7,
+    -880.0,
+    401.3
+   ],
+   "yaw": 151,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "carmine-rock-12",
+   "label": "Garden Rock 12",
+   "creature_id": 53897,
+   "position": [
+    -164.8,
+    -880.04,
+    395.3
+   ],
+   "yaw": 172,
+   "role": "object",
+   "level": 35,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53897 'W2967 - Red Garden Rock', the unit of TargetGroup 8259, which objective 2235 counts 12 of. Its place is ours: one lies on the garden's stone and the rest in four groups round it, each in reach of one cast (5 m), as the recordings count up to three at a time, inside the objective's area (WorldLocation2 42399, radius 23.1)"
+  },
+  {
+   "id": "saffron-swarm-1",
+   "label": "Bug Swarm 1",
+   "creature_id": 53369,
+   "position": [
+    -328.2,
+    -879.76,
+    396.1
+   ],
+   "yaw": 62,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-2",
+   "label": "Bug Swarm 2",
+   "creature_id": 53369,
+   "position": [
+    -328.2,
+    -879.75,
+    385.7
+   ],
+   "yaw": -141,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-3",
+   "label": "Bug Swarm 3",
+   "creature_id": 53369,
+   "position": [
+    -337.2,
+    -879.68,
+    390.9
+   ],
+   "yaw": 30,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-4",
+   "label": "Bug Swarm 4",
+   "creature_id": 53369,
+   "position": [
+    -319.1,
+    -879.7,
+    397.9
+   ],
+   "yaw": -53,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-5",
+   "label": "Bug Swarm 5",
+   "creature_id": 53369,
+   "position": [
+    -324.2,
+    -879.75,
+    378.8
+   ],
+   "yaw": 87,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-6",
+   "label": "Bug Swarm 6",
+   "creature_id": 53369,
+   "position": [
+    -343.3,
+    -879.62,
+    383.9
+   ],
+   "yaw": 62,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "saffron-swarm-7",
+   "label": "Bug Swarm 7",
+   "creature_id": 53369,
+   "position": [
+    -338.2,
+    -879.69,
+    403.0
+   ],
+   "yaw": 4,
+   "role": "object",
+   "level": 23,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53369 'W2967 - Insect Swarm', the unit of TargetGroup 8086, which objective 2238 counts 7 of. Its place is ours: on and round the garden, as in the recordings, inside the objective's area (WorldLocation2 42420, radius 20.3)"
+  },
+  {
+   "id": "teal-overgrowth-1",
+   "label": "Offensive Overgrowth 1",
+   "creature_id": 53914,
+   "position": [
+    -243.1,
+    -879.36,
+    253.8
+   ],
+   "yaw": -107,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-2",
+   "label": "Offensive Overgrowth 2",
+   "creature_id": 53914,
+   "position": [
+    -238.5,
+    -879.34,
+    251.9
+   ],
+   "yaw": -162,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-3",
+   "label": "Offensive Overgrowth 3",
+   "creature_id": 53914,
+   "position": [
+    -236.6,
+    -879.38,
+    247.3
+   ],
+   "yaw": 26,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-4",
+   "label": "Offensive Overgrowth 4",
+   "creature_id": 53914,
+   "position": [
+    -238.5,
+    -879.38,
+    242.7
+   ],
+   "yaw": 133,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-5",
+   "label": "Offensive Overgrowth 5",
+   "creature_id": 53914,
+   "position": [
+    -243.1,
+    -879.23,
+    240.8
+   ],
+   "yaw": 75,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-6",
+   "label": "Offensive Overgrowth 6",
+   "creature_id": 53914,
+   "position": [
+    -247.7,
+    -879.36,
+    242.7
+   ],
+   "yaw": 111,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-7",
+   "label": "Offensive Overgrowth 7",
+   "creature_id": 53914,
+   "position": [
+    -249.6,
+    -879.38,
+    247.3
+   ],
+   "yaw": 2,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-8",
+   "label": "Offensive Overgrowth 8",
+   "creature_id": 53914,
+   "position": [
+    -247.7,
+    -879.37,
+    251.9
+   ],
+   "yaw": -31,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-9",
+   "label": "Offensive Overgrowth 9",
+   "creature_id": 53914,
+   "position": [
+    -241.1,
+    -879.38,
+    258.6
+   ],
+   "yaw": 8,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-10",
+   "label": "Offensive Overgrowth 10",
+   "creature_id": 53914,
+   "position": [
+    -234.8,
+    -879.38,
+    255.3
+   ],
+   "yaw": -132,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-11",
+   "label": "Offensive Overgrowth 11",
+   "creature_id": 53914,
+   "position": [
+    -231.7,
+    -879.36,
+    248.9
+   ],
+   "yaw": 66,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-12",
+   "label": "Offensive Overgrowth 12",
+   "creature_id": 53914,
+   "position": [
+    -232.9,
+    -879.37,
+    241.9
+   ],
+   "yaw": 105,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-13",
+   "label": "Offensive Overgrowth 13",
+   "creature_id": 53914,
+   "position": [
+    -238.1,
+    -879.38,
+    237.0
+   ],
+   "yaw": 165,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-14",
+   "label": "Offensive Overgrowth 14",
+   "creature_id": 53914,
+   "position": [
+    -245.1,
+    -879.38,
+    236.0
+   ],
+   "yaw": -156,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-15",
+   "label": "Offensive Overgrowth 15",
+   "creature_id": 53914,
+   "position": [
+    -251.4,
+    -879.38,
+    239.3
+   ],
+   "yaw": 98,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-16",
+   "label": "Offensive Overgrowth 16",
+   "creature_id": 53914,
+   "position": [
+    -254.5,
+    -879.38,
+    245.7
+   ],
+   "yaw": -117,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-17",
+   "label": "Offensive Overgrowth 17",
+   "creature_id": 53914,
+   "position": [
+    -253.3,
+    -879.33,
+    252.7
+   ],
+   "yaw": -106,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-18",
+   "label": "Offensive Overgrowth 18",
+   "creature_id": 53914,
+   "position": [
+    -248.1,
+    -879.38,
+    257.6
+   ],
+   "yaw": 51,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-19",
+   "label": "Offensive Overgrowth 19",
+   "creature_id": 53914,
+   "position": [
+    -243.1,
+    -879.44,
+    263.8
+   ],
+   "yaw": -90,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-20",
+   "label": "Offensive Overgrowth 20",
+   "creature_id": 53914,
+   "position": [
+    -234.8,
+    -879.42,
+    261.6
+   ],
+   "yaw": 37,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-21",
+   "label": "Offensive Overgrowth 21",
+   "creature_id": 53914,
+   "position": [
+    -228.8,
+    -879.25,
+    255.6
+   ],
+   "yaw": -93,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-22",
+   "label": "Offensive Overgrowth 22",
+   "creature_id": 53914,
+   "position": [
+    -226.6,
+    -879.03,
+    247.3
+   ],
+   "yaw": -131,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-23",
+   "label": "Offensive Overgrowth 23",
+   "creature_id": 53914,
+   "position": [
+    -228.8,
+    -879.16,
+    239.1
+   ],
+   "yaw": 83,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-24",
+   "label": "Offensive Overgrowth 24",
+   "creature_id": 53914,
+   "position": [
+    -234.8,
+    -879.11,
+    233.0
+   ],
+   "yaw": -177,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-25",
+   "label": "Offensive Overgrowth 25",
+   "creature_id": 53914,
+   "position": [
+    -243.1,
+    -879.3,
+    230.8
+   ],
+   "yaw": -157,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-26",
+   "label": "Offensive Overgrowth 26",
+   "creature_id": 53914,
+   "position": [
+    -251.3,
+    -879.31,
+    233.0
+   ],
+   "yaw": 145,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-27",
+   "label": "Offensive Overgrowth 27",
+   "creature_id": 53914,
+   "position": [
+    -257.4,
+    -879.27,
+    239.1
+   ],
+   "yaw": -35,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-28",
+   "label": "Offensive Overgrowth 28",
+   "creature_id": 53914,
+   "position": [
+    -259.6,
+    -879.28,
+    247.3
+   ],
+   "yaw": -60,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-29",
+   "label": "Offensive Overgrowth 29",
+   "creature_id": 53914,
+   "position": [
+    -257.4,
+    -879.29,
+    255.6
+   ],
+   "yaw": -35,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  },
+  {
+   "id": "teal-overgrowth-30",
+   "label": "Offensive Overgrowth 30",
+   "creature_id": 53914,
+   "position": [
+    -251.3,
+    -879.38,
+    261.6
+   ],
+   "yaw": -120,
+   "role": "object",
+   "level": 1,
+   "experience": false,
+   "provenance": "guess",
+   "basis": "Creature2 53914 'Offensive Overgrowth - w2967' (faction 978, TargetGroup 12552 in 8262), which objective 2281 counts 30 of. Its place is ours: in rings round the garden's stone, as in the recordings, inside the objective's area (WorldLocation2 42442, radius 22.5)"
+  }
+ ],
+ "routes": {
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "the arrival in the glade",
+     "position": [
+      238.214,
+      -934.071,
+      90.34
+     ],
+     "yaw": 0.7915,
+     "until": 2224
+    },
+    {
+     "name": "the foot of the cliff",
+     "position": [
+      17.0,
+      -915.6,
+      172.0
+     ],
+     "yaw": 1.571,
+     "after": 2224,
+     "until": 2227
+    },
+    {
+     "name": "the top of the cliff",
+     "position": [
+      -18.4,
+      -880.33,
+      204.42
+     ],
+     "yaw": 1.571,
+     "after": 2227,
+     "until": 2228
+    },
+    {
+     "name": "the far side of the chasm",
+     "position": [
+      -91.85,
+      -873.3,
+      169.36
+     ],
+     "yaw": 2.427,
+     "after": 2228,
+     "until": 2229
+    },
+    {
+     "name": "the village square",
+     "position": [
+      -243.0,
+      -878.24,
+      350.0
+     ],
+     "yaw": 0.0,
+     "after": 2229,
+     "until": 2289
+    },
+    {
+     "name": "the Carmine Garden",
+     "position": [
+      -169.0,
+      -881.25,
+      372.0
+     ],
+     "yaw": -2.496,
+     "after": 2234
+    },
+    {
+     "name": "the Saffron Garden",
+     "position": [
+      -311.0,
+      -879.69,
+      369.0
+     ],
+     "yaw": 2.394,
+     "after": 2237
+    },
+    {
+     "name": "the Teal Garden",
+     "position": [
+      -246.0,
+      -880.5,
+      270.0
+     ],
+     "yaw": -0.127,
+     "after": 2240
+    }
+   ],
+   "provenance": "guess",
+   "basis": "Where a player who dies wakes: where the open step starts (`after`: the objective that reaches the place, `until`: the one that leaves it behind). The places are the event's own: WorldLocation2 41310, beside 42103, 42118, 45342, the plateau's middle 42481 and beside Drusera's in the gardens (42445, 42444, 42446). The square and a garden once met in stay, and the nearest is taken. From the assaults on the square is where they fight, so a player wakes at the nearest garden, just outside of it. No Holo-Crypt stands there: the client names none for this world"
+  }
+ }
+}

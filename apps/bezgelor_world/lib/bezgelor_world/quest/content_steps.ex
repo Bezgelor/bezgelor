@@ -15,8 +15,9 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   the expeditions. They have no Prime form there (match types 11 and 15 do not list them), so they do the steps for any
   expedition and never a Prime one, whatever difficulty the instance has. Rage Logic runs two expedition events one after the other; only the second, 214, ends it.
 
-  A step that asks for one named adventure ("Complete the Bay of Betrayal adventure on Veteran difficulty", 10012) is
-  not listed: `veteran_adventure_steps/0` reads it from the client's tables.
+  A step that asks for one named adventure ("Complete the Bay of Betrayal adventure on Veteran difficulty", 10012;
+  "Complete the Hycrest Insurrection adventure in Sim Core H-01", 9151) is not listed: `veteran_adventure_steps/0` and
+  `sim_core_steps/0` read it from the client's tables.
 
   Designed (docs/design/designed-values.md, Quests). Not here: PvP matches (21217, 21369 and the contracts), World
   Stories and housing expeditions, which have no public event of the server's that says they were completed.
@@ -75,6 +76,7 @@ defmodule BezgelorWorld.Quest.ContentSteps do
           InstanceRules.difficulty_name(Map.get(instance || %{}, :difficulty)) == :veteran
 
         steps(%{kind: kind, veteran?: veteran?, world_id: world_id, medal: medal}) ++
+          Map.get(sim_core_steps(), event_id, []) ++
           if(veteran?, do: Map.get(veteran_adventure_steps(), event_id, []), else: [])
     end
   end
@@ -85,7 +87,8 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     objective_id in (@expeditions ++
                        @prime_expeditions ++
                        @dungeons ++ @key_dungeons ++ @medal_dungeons ++ @veteran_adventures) or
-      Enum.any?(veteran_adventure_steps(), fn {_event, steps} -> objective_id in steps end)
+      Enum.any?(veteran_adventure_steps(), fn {_event, steps} -> objective_id in steps end) or
+      Enum.any?(sim_core_steps(), fn {_event, steps} -> objective_id in steps end)
   end
 
   @activate_entity 5
@@ -114,17 +117,59 @@ defmodule BezgelorWorld.Quest.ContentSteps do
   A step of a dungeon-and-adventure quest (Quest2 questContentFinderTypeEnum 2) whose row names nothing (ActivateEntity
   with no `data`, TargetGroup, marker or direction) and whose text says "Complete the ... adventure on Veteran
   difficulty" with the name the group finder has for an adventure's world: the ten daily "Adventure: Veteran ..."
-  quests (9865-9872, 10011, 10012). The Sim Core quests ("Complete the Siege of Tempest Refuge adventure in Sim Core
-  G-33", 9746) have a marker or a direction at their Sim Core and stay places.
+  quests (9865-9872, 10011, 10012), Crimelords of Whitevale's two (9869, 9870) also while the finder does not open it:
+  their rows name no place that could do the step instead. The Sim Core quests are `sim_core_steps/0`.
   """
   @spec veteran_adventure_steps() :: %{non_neg_integer() => [non_neg_integer()]}
   def veteran_adventure_steps do
-    case :persistent_term.get({__MODULE__, :veteran_adventure_steps}, nil) do
+    cached(:veteran_adventure_steps, fn quests ->
+      named_adventure_steps(
+        quests,
+        ~r/^Complete the .+ adventure on Veteran difficulty/,
+        &names_nothing?/1,
+        &Finder.runs?/1
+      )
+    end)
+  end
+
+  @doc """
+  The steps that ask for one adventure by name in its Sim Core, by the public event that ends it, on either difficulty:
+  `%{event id => [objective id]}`.
+
+  "Complete the Hycrest Insurrection adventure in Sim Core H-01" (9151), War of the Wilds (9745), Siege of Tempest Refuge
+  (9746), The Malgrave Trail (9749) and Bay of Betrayal (9957). Their rows are as those of
+  `veteran_adventure_steps/0`, with a direction to the Sim Core (9745 a marker too): that is the way to the adventure, not
+  what does the step (`ObjectiveRules.location_objective?/1`). "Riot in the Void" (9150) has no instance here,
+  and Crimelords of Whitevale (9748) is not in the group finder (`Matching.Data.available?/1`): while that is so, their
+  steps are places.
+  """
+  @spec sim_core_steps() :: %{non_neg_integer() => [non_neg_integer()]}
+  def sim_core_steps,
+    do: cached(:sim_core_steps, fn quests -> sim_core_steps(quests, &Finder.available?/1) end)
+
+  @doc """
+  `sim_core_steps/0` of `quests` where `open?` says which of the group finder's maps can be entered. An adventure that
+  cannot be is not won either: its step is not here, and so it is a place.
+  """
+  @spec sim_core_steps([map()], (map() -> boolean())) :: %{
+          non_neg_integer() => [non_neg_integer()]
+        }
+  def sim_core_steps(quests, open?) do
+    named_adventure_steps(
+      quests,
+      ~r/^Complete the .+ adventure in(side)? Sim Core /,
+      &names_no_unit?/1,
+      open?
+    )
+  end
+
+  defp cached(key, build) do
+    case :persistent_term.get({__MODULE__, key}, nil) do
       nil ->
         quests = Store.list(:quests)
-        table = build_veteran_adventure_steps(quests)
+        table = build.(quests)
         # Static data not loaded yet (a test without the Store): don't cache.
-        if quests != [], do: :persistent_term.put({__MODULE__, :veteran_adventure_steps}, table)
+        if quests != [], do: :persistent_term.put({__MODULE__, key}, table)
         table
 
       table ->
@@ -132,17 +177,17 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     end
   end
 
-  defp build_veteran_adventure_steps(quests) do
-    adventures = finder_adventures()
+  defp named_adventure_steps(quests, pattern, row?, open?) do
+    adventures = finder_adventures(open?)
 
     for quest <- quests,
         Map.get(quest, :questContentFinderTypeEnum) == @group_content,
         key <- @objective_keys,
         (id = Map.get(quest, key) || 0) != 0,
         {:ok, row} <- [Store.get_quest_objective(id)],
-        names_nothing?(row),
+        row?.(row),
         text = plain_text(Map.get(row, :localizedTextIdFull)),
-        text =~ ~r/^Complete the .+ adventure on Veteran difficulty/,
+        text =~ pattern,
         {name, events} <- adventures,
         String.contains?(text, name),
         event <- events,
@@ -151,25 +196,28 @@ defmodule BezgelorWorld.Quest.ContentSteps do
     end
   end
 
-  # The adventures of the group finder: `{name, the ids of the public events that end it}`. "Veteran: The Siege of
+  # The adventures of the group finder that are `open?`: `{name, the ids of the public events that end it}`. "Veteran: The Siege of
   # Tempest Refuge" and "The Siege of Tempest Refuge" are "Siege of Tempest Refuge", whose events are 173 (Exile) and 174.
-  defp finder_adventures do
+  defp finder_adventures(open?) do
     ends =
       :public_events
       |> Store.list()
       |> Enum.filter(&(Map.get(&1, :publicEventTypeEnum) in @adventure_types))
       |> Enum.group_by(& &1.worldId, &(Map.get(&1, :ID) || Map.get(&1, :id)))
 
-    for map <- Finder.maps_for_match_type(@adventure_match), uniq: true do
+    for map <- Finder.maps_for_match_type(@adventure_match), open?.(map), uniq: true do
       {map.name |> String.replace_prefix("Veteran: ", "") |> String.replace_prefix("The ", ""),
        Map.get(ends, map.world_id, [])}
     end
   end
 
-  defp names_nothing?(row) do
+  defp names_no_unit?(row) do
     Map.get(row, :type) == @activate_entity and (Map.get(row, :data) || 0) == 0 and
-      (Map.get(row, :targetGroupIdRewardPane) || 0) == 0 and
-      (Map.get(row, :questDirectionId) || 0) == 0 and
+      (Map.get(row, :targetGroupIdRewardPane) || 0) == 0
+  end
+
+  defp names_nothing?(row) do
+    names_no_unit?(row) and (Map.get(row, :questDirectionId) || 0) == 0 and
       Enum.all?(@indicator_keys, &((Map.get(row, &1) || 0) == 0))
   end
 

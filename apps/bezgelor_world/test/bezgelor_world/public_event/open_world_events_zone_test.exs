@@ -16,15 +16,29 @@ defmodule BezgelorWorld.OpenWorldEventsZoneTest do
 
     * static units tagged near the anchor (Elder Stalagmight 255),
     * units the event spawns for an objective, named by the objective's text (Organic Dismemberment 520),
-    * a Script objective credited by activations of a unit the event spawns (Battle For Sterling Lake 201),
+    * a Script objective credited by every use of a unit with what another one gave (Battle For Sterling Lake 201),
     * activating a unit by the plain key (a unit with no activate spell) counts for an event,
     * an event named after a zone: it starts when a player enters the zone and takes the zone's players (Beast Den 539),
     * a quest that waits for the event starts it again while it rests (Moodie Altar 548).
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.Telegraph
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.MemoryStore
+
+  @core 31_859
+  @artillery 36_971
+  @arm 40_056
+  # Shatterforce Gunner, one of the Dominion's people as the artillery is.
+  @gunner 25_028
+  # The Medic's cone (Spell4Base).
+  @discharge 38_201
+
+  # The zone gives a player the health of its level, and there are enemies round the place who would kill it: this one
+  # lives through the test.
+  defp sturdy(zone, player),
+    do: Instance.update_entity(zone, player, &%{&1 | health: 100_000_000, max_health: 100_000_000})
 
   defp zone(events),
     do: start_zone(public_events: events, scripts: [{:map, :all, BezgelorWorld.OpenWorldEventsZoneTest.Spawner, nil}])
@@ -64,27 +78,146 @@ defmodule BezgelorWorld.OpenWorldEventsZoneTest do
     assert %{520 => %{status: :success}} = public_events(zone)
   end
 
-  test "Battle For Sterling Lake (201): ten Primal Water Cores are spawned, ten activations complete the Script objective" do
+  # Ten cores, seven of them on the shore at a time, each back 30 s after it was taken.
+  @tag timeout: 180_000
+  test "Battle For Sterling Lake (201): a Primal Water Core in hand arms the artillery once, the tenth ends the event" do
     d = Definitions.get(201)
     zone = zone([d])
-    player = enter(zone, connection(), position: near(d.anchor), health: 100_000_000)
+
+    player =
+      enter(zone, connection(),
+        position: near(d.anchor),
+        character: [faction_id: 166, level: 12]
+      )
+
+    :ok = sturdy(zone, player)
 
     await_packet(:server_public_event_start, 4_000)
-    cores = eventually(fn -> match?([_, _, _, _, _, _, _, _, _, _], creatures_of(zone, 31_859, d.anchor, 120.0)) and creatures_of(zone, 31_859, d.anchor, 120.0) end, 4_000)
-    assert length(cores) == 10
+    guns = creatures_of(zone, @artillery, d.anchor, 150.0)
 
-    # One at a time: a core takes its Creature2 activateSpellCastTime (2 s), and a new
-    # activation replaces the one in flight. So each waits for the one before to count, however
-    # long the zone takes over it (GitHub #937).
-    for {c, n} <- Enum.with_index(cores, 1) do
-      Instance.activate_unit(zone, player, c.entity.guid, :cast)
+    assert length(guns) == 3,
+           "#{length(guns)} pieces of artillery stand where the cores are to be used"
 
-      assert eventually(fn -> match?(%{201 => %{objectives: %{681 => ^n}}}, public_events(zone)) end, 10_000),
-             "activation #{n} did not count: #{inspect(public_events(zone)[201][:objectives])}"
+    # With empty hands the press is refused, as the client would not offer it, and nothing counts afterwards either (a
+    # press that was taken would count after its cast of 2 s).
+    use_unit(zone, player, hd(guns))
+    <<_cast::little-32, refusal::binary>> = await_packet(:server_spell_cast_result, 2_000)
+    refusal = :binary.decode_unsigned(refusal, :little)
+    assert {rem(refusal, 0x40000), div(refusal, 0x40000)} == {@arm, 0x11}
+    refute eventually(fn -> armed(zone) > 0 end, 3_000), "a press without a core counted"
+
+    for n <- 1..10 do
+      assert take_core(zone, player, d), "no core to take for the artillery's use #{n}"
+      assert armed(zone) == n - 1, "a core counts when it is used, not when it is taken"
+
+      # The same pieces again and again: a use does not spend them.
+      assert arm(zone, player, Enum.at(guns, rem(n, 3)), n),
+             "use #{n} did not count: #{inspect(public_events(zone)[201][:objectives])}"
+
+      assert eventually(fn -> not carrying?(zone, player) end, 2_000), "the core is used up"
     end
 
     await_packet(:server_public_event_end, 4_000)
     assert %{201 => %{status: :success}} = public_events(zone)
+    await_packet(:server_experience_gained, 10_000)
+    assert script_errors(zone) == []
+  end
+
+  test "Battle For Sterling Lake (201): the artillery is there to be used, no attack takes anything from it" do
+    d = Definitions.get(201)
+    zone = zone([d])
+
+    exile =
+      enter(zone, connection(),
+        position: near(d.anchor),
+        luck: false,
+        character: [faction_id: 167, race: 1, class: 4, level: 12]
+      )
+
+    :ok = sturdy(zone, exile)
+
+    await_packet(:server_public_event_start, 4_000)
+    guns = creatures_of(zone, @artillery, d.anchor, 150.0)
+    assert length(guns) == 3
+    collect_packets_for(500)
+
+    for %{entity: %{guid: guid, health: health}} <- guns do
+      assert {:error, :invulnerable} = damage(zone, guid, exile, 100_000_000)
+      assert Instance.get_creature(zone, guid).entity.health == health
+    end
+
+    # The same with a real cast: it hurts the gunner beside the piece, and not the piece.
+    %{entity: %{guid: gun, health: health, position: {x, y, z}}} = hd(guns)
+    [gunner] = spawn_units(zone, @gunner, {x + 1.0, y, z})
+    full = Instance.get_creature(zone, gunner).entity.health
+    me = {x, y, z + 3.0}
+
+    hit? =
+      Enum.any?(1..5, fn n ->
+        Instance.player_moved(zone, exile, me, {Telegraph.angle_to(me, {x, y, z}), 0.0, 0.0})
+
+        Instance.cast_spell(zone, exile, %{
+          spell4_base_id: @discharge,
+          target_id: gun,
+          client_cast_id: n
+        })
+
+        eventually(fn -> Instance.get_creature(zone, gunner).entity.health < full end, 2_000)
+      end)
+
+    assert hit?, "the cast did not reach the gunner beside the piece"
+    # (the rest of the channel, and what a kill would have paid)
+    packets = collect_packets_for(2_000)
+    piece = Instance.get_creature(zone, gun)
+    assert piece.entity.health == health
+    refute piece.ai.state == :combat
+
+    for op <- [:server_experience_gained, :server_loot_notify],
+        do: refute(List.keymember?(packets, op, 0), "#{op} for a unit nobody can kill")
+
+    assert script_errors(zone) == []
+  end
+
+  defp use_unit(zone, player, %{entity: %{guid: guid, position: position}}) do
+    :ok = Instance.update_entity_position(zone, player, position)
+    Instance.activate_unit(zone, player, guid, :cast)
+  end
+
+  defp take_core(zone, player, d) do
+    eventually(
+      fn ->
+        with %{} = core <-
+               zone
+               |> Instance.creatures_in_range(d.anchor, 150.0)
+               |> Enum.find(&(&1.entity.creature_id == @core)) do
+          use_unit(zone, player, core)
+          eventually(fn -> carrying?(zone, player) end, 4_000)
+        end
+      end,
+      60_000
+    )
+  end
+
+  defp arm(zone, player, gun, n) do
+    use_unit(zone, player, gun)
+    eventually(fn -> armed(zone) == n end, 5_000)
+  end
+
+  defp armed(zone) do
+    case public_events(zone)[201] do
+      %{status: :success} -> 10
+      %{objectives: %{681 => n}} -> n
+    end
+  end
+
+  # "You are carrying a Primal Water Core, use it to boost the Dominion Artillery!"
+  defp carrying?({world_id, instance_id}, player) do
+    state = :sys.get_state(Instance.via_tuple(world_id, instance_id))
+
+    state.player_info[player]
+    |> Map.get(:auras, %{})
+    |> Map.values()
+    |> Enum.any?(&(&1.spell4_id == 40_055))
   end
 
   test "activating a unit that has no activate spell (the key) counts for an event's credit rule" do

@@ -10,7 +10,8 @@ defmodule BezgelorProtocol.AbilityPackets do
       active/passive, primary attack and unarmed attack spells, plus the active
       path's level reward spells up to its path level (`PathManager.GrantPathReward`,
       `BezgelorProtocol.PathPackets`). Each is identified by its Spell4Base id
-      (Spell4.base_spell_id), at tier 1.
+      (Spell4.base_spell_id), at tier 1; a path ability at the tier its path level has
+      granted (`BezgelorData.Paths.ability_tiers/2`), which costs no tier points.
     * Default action set (`ClientCharacterCreateHandler`): the class's level-1
       SpellLevel abilities in LAS slots 0, 1, 2, ...
     * `SendInitialPackets`: one ServerItemAdd per ability (Ability inventory
@@ -42,13 +43,21 @@ defmodule BezgelorProtocol.AbilityPackets do
   game command shortcuts of slots 12 to 47. Unsaved sets are empty, except
   set 0, which gets the default. `spec_state/1` is that state; the packets
   below are built from it (`BezgelorData.Abilities` has the arithmetic).
+
+  LAS slot 8 is the **gadget's**. The client puts nothing in it when a gadget is equipped (the
+  slot is only ever filled from ServerActionSet, `0x1403b97a0`), so every set says GameCommand 0
+  (GadgetAbility) there, one of the client's own 36 command buttons. The client brings them up to
+  date in loops over all 36 (`0x14053abec`, `0x1405b3a51`): this one then reads the item worn in
+  equipped slot 11 (`0x14077e150`, `0x1403ca1d0`) and shows that item's icon and the cooldown of
+  its spell. Without a gadget the slot stays empty (`0x1403c1ea0` leaves out a button of slots 8
+  to 11 that has no spell).
   """
 
   require Logger
 
   alias BezgelorData.{Abilities, Amps, Store}
   alias BezgelorDb.ActionSets
-  alias BezgelorProtocol.PacketWriter
+  alias BezgelorProtocol.{PacketWriter, PathPackets}
 
   alias BezgelorProtocol.Packets.World.{
     ServerAbilityBook,
@@ -77,6 +86,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   @prerequisite BezgelorWorld.Spell.Prerequisite
   # Spell4SpellTypes id for class abilities (one ability-book entry per spec).
   @spell_type_class_ability 5
+  # The gadget's slot, and what fills it: ShortcutType GameCommand, GameCommandType GadgetAbility.
+  @gadget_slot 8
+  @gadget_shortcut {3, 0}
   # Ability items are client-side spellbook entries, not database items; keep their
   # guids far above database item ids.
   @ability_item_guid_base 0x7000_0000_0000
@@ -135,7 +147,7 @@ defmodule BezgelorProtocol.AbilityPackets do
     from_class = class_abilities(character, amp_ids)
 
     from_path =
-      for spell4_id <- BezgelorProtocol.PathPackets.ability_spells(character),
+      for spell4_id <- PathPackets.ability_spells(character),
           base = spell4_base_id(spell4_id),
           do: base
 
@@ -196,7 +208,7 @@ defmodule BezgelorProtocol.AbilityPackets do
   `granted` (the abilities/2 of its active AMPs): SpellLevel rows behind an AMP gate
   (Prerequisite type #{@amp_gate_type}) whose AMP the active set does not hold.
 
-  They go in the ability book at tier 0 (ability_book/4), which the client keeps as an entry
+  They go in the ability book at tier 0 (ability_book/5), which the client keeps as an entry
   that is not active: the Action Set Builder lists it locked, with the prerequisite's own
   text, instead of not at all. The client's list (`AbilityBook.GetAbilitiesList`, 0x1403bbb90)
   holds every book entry, `bIsActive` being the current set's tier (0x1403b92a0 stores it,
@@ -726,7 +738,10 @@ defmodule BezgelorProtocol.AbilityPackets do
     get_in(state, [:sets, spec, :slots]) || %{}
   end
 
-  @doc "The ServerActionSet packet struct for one set of a state."
+  @doc """
+  The ServerActionSet packet struct for one set of a state. The gadget's slot always holds the
+  client's own gadget button (see the moduledoc), whatever ability the set was saved with there.
+  """
   @spec action_set_packet(ActionSets.state(), non_neg_integer(), pos_integer(), non_neg_integer()) ::
           %ServerActionSet{}
   def action_set_packet(state, spec, level, result \\ 1) do
@@ -736,8 +751,8 @@ defmodule BezgelorProtocol.AbilityPackets do
       spec_index: spec,
       unlocked: if(Abilities.spec_unlocked?(spec, level, state.unlocked_specs), do: 1, else: 0),
       result: result,
-      spells: set.slots,
-      shortcuts: set.shortcuts
+      spells: Map.delete(set.slots, @gadget_slot),
+      shortcuts: Map.put(set.shortcuts, @gadget_slot, @gadget_shortcut)
     }
   end
 
@@ -816,7 +831,8 @@ defmodule BezgelorProtocol.AbilityPackets do
           abilities ++ system ++ transmats,
           state,
           locked_abilities(character, abilities),
-          mounts ++ pets
+          mounts ++ pets,
+          PathPackets.ability_tiers(character)
         )
       )
     points = encode(ability_points_packet(state, level))
@@ -866,17 +882,20 @@ defmodule BezgelorProtocol.AbilityPackets do
   tier. The client swaps the button only for a spell of the book: it looks its Spell4Base up
   there (0x140565020, 0x1403bad30) and keeps the summon when it is missing. The ability builder
   does not list it, as it asks by spell tag and these have none.
+
+  `path_tiers` are the path abilities' tiers (Spell4Base id => tier).
   """
   @spec ability_book(
           [non_neg_integer()],
           ActionSets.state(),
           [non_neg_integer()],
-          [non_neg_integer()]
+          [non_neg_integer()],
+          map()
         ) :: %ServerAbilityBook{}
-  def ability_book(bases, state, locked \\ [], collected \\ []) do
+  def ability_book(bases, state, locked \\ [], collected \\ [], path_tiers \\ %{}) do
     %ServerAbilityBook{
       spells:
-        Enum.flat_map(bases, &with_pet_switch(&1, book_entries(&1, state))) ++
+        Enum.flat_map(bases, &with_pet_switch(&1, book_entries(&1, state, path_tiers[&1]))) ++
           Enum.flat_map(locked, &book_entries(&1, state, 0)) ++
           for(
             base <- collected,
@@ -996,16 +1015,19 @@ defmodule BezgelorProtocol.AbilityPackets do
   without removed slots) in an action set state: the same entries `initial_packets/3` sends,
   mounts, vanity pets, recall spells and the locked AMP abilities (locked_abilities/2) included.
   Rented mounts are left out, so that their entry stays as it is (`rented_mount_packet/2`).
+  `path_tiers` are the path abilities' tiers, by default those of the character's stored path level.
   """
-  @spec book_packet(map(), [non_neg_integer()], ActionSets.state()) :: %ServerAbilityBook{}
-  def book_packet(character, abilities, state) do
+  @spec book_packet(map(), [non_neg_integer()], ActionSets.state(), map() | nil) ::
+          %ServerAbilityBook{}
+  def book_packet(character, abilities, state, path_tiers \\ nil) do
     mounts = mount_abilities(character)
 
     ability_book(
       abilities ++ system_abilities() ++ transmat_abilities(character),
       state,
       locked_abilities(character, abilities),
-      (mounts -- rented_mounts(mounts)) ++ pet_abilities(character)
+      (mounts -- rented_mounts(mounts)) ++ pet_abilities(character),
+      path_tiers || PathPackets.ability_tiers(character)
     )
   end
 
@@ -1071,9 +1093,9 @@ defmodule BezgelorProtocol.AbilityPackets do
   def spell4_base(spell4_id), do: spell4_base_id(spell4_id)
 
   # Class abilities and the transmat teleports appear once per spec, everything else once (mounts and
-  # vanity pets don't come here: ability_book/4 lists them itself); `tier`
-  # (0 for a locked ability) stands for the tier the set holds.
-  defp book_entries(base, state, tier \\ nil) do
+  # vanity pets don't come here: ability_book/5 lists them itself); `tier`
+  # (0 for a locked ability, a path ability's own) stands for the tier the set holds.
+  defp book_entries(base, state, tier) do
     specs =
       case Store.get_spell4_base(base) do
         {:ok, %{spell4SpellTypesIdSpellType: @spell_type_class_ability}} ->

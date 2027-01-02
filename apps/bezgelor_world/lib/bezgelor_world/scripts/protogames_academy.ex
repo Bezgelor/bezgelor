@@ -1186,9 +1186,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
     Logger.info("[Dungeon] Protogames Academy cleared in #{div(elapsed, 1000)} s (timer bonus #{in_time?}, #{state.deaths} deaths)", zone_id: @world)
 
+    # (the timer bonus first: when Wrathbone's objective is the last required one it ends the event by itself, after which
+    # nothing can be advanced)
     actions =
-      ensure(ctx, 4346) ++
-        if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+      if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
+        ensure(ctx, 4346) ++
         [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal() ++
         # The gate opens once he is down (GitHub #2281): the exit portal stands inside the arena, and a player left
         # outside when it shut (a late arrival, or one not in the ready circle) could not reach it.
@@ -1431,10 +1433,11 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   The field (76221: TelegraphDamage 14068, a box 10 m across and 2 m along its way, its middle 1.5 m behind the unit
   (zPositionOffset -1.5), 0.5 m up and down) deals its damage every 0.5 s (its tickTime). Checked only then, a band
   that moves 3.3 m between two checks let a player running into it through untouched (a tester, 2026-12-07: "very
-  inconsistent"). So the wave looks every 0.1 s and casts the field the moment a player is inside it who it has not
+  inconsistent"). So the wave looks every 0.05 s and casts the field the moment a player is inside it who it has not
   burned in the last 0.5 s, sparing (`spared:`) every player it burned more recently: each player is burned on their
   own clock, at most once every 0.5 s, and nobody gets lucky between two looks (designed: a player would need to
-  move 40 m/s against the band to skip its 4 m).
+  move over 50 m/s against the band to skip its 3 m). The look measures what the cast's own box does, and only who the
+  cast hit counts as burned (`on_spell_hit`): anybody else is looked at again 0.05 s later.
 
   The unit does not follow the floor (no terrain for the room; a unit in retail would stand on it), and the field's
   box reaches only 0.5 m up and down, so a player in a dip of the floor was under it (a tester, 2026-12-07). The wave
@@ -1456,22 +1459,22 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
   @walk_m 85.0
   # (m/s, when the Move row is not in the tables: 90 m in 15 s)
   @speed 90 / 15
-  @look_ms 100
+  @look_ms 50
   @tick_ms 500
   # (the field's box, TelegraphDamage 14068: half across, half along, its middle ahead of the unit (behind it: zPositionOffset), up and down; and a
   # player's reach into it)
   # (param00 10 and param02 2 are the band's whole width and depth, as the client draws it: a player between two
-  # waves of the rows beside one another, 15.4 m apart, stands outside both (a tester, 2026-12-07). The server's
-  # box test reads them as half-sizes, 20 m by 4 m, so the wave, not the cast, decides who is inside.)
+  # waves of the rows beside one another, 15.4 m apart, stands outside both (a tester, 2026-12-07). The wave looks
+  # farther up and down than the server's box test, and over the ground exactly as far.)
   @half_across 5.0
   @half_along 1.0
   @ahead -1.5
   # (up and down: the floor under the wave, its dips and rises; the box's own 0.5 m is measured from a floor the unit
   # does not follow)
   @height 3.0
-  # (the player's whole hit radius, 1 m, past the drawn edge: with half of it, 0.5 m, a player a step inside the band
-  # was not burned, a tester 2026-12-07; designed)
-  @reach 1.0
+  # (half the player's hit radius of 1 m past the drawn edge, as `Telegraph.inside?/3` has it for the cast. With the whole of it
+  # the look found players the cast then did not burn.)
+  @reach 0.5
 
   @doc "Where a wave at `position` facing `yaw` ends its walk: `@walk_m` straight ahead."
   def destination({x, y, z}, yaw), do: {x - :math.sin(yaw) * @walk_m, y, z - :math.cos(yaw) * @walk_m}
@@ -1499,22 +1502,21 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
            {:auto_attack, :self, false},
            {:move_to, :self, destination(position, yaw), speed()},
            {:timer, :sweep, @look_ms}
-         ], %{ticks: 0, burned: %{}}}
+         ], %{started_at: System.monotonic_time(:millisecond), burned: %{}}}
 
       _ ->
-        {[{:despawn, :self}], %{ticks: 0, burned: %{}}}
+        {[{:despawn, :self}], %{burned: %{}}}
     end
   end
 
   @impl true
   def on_timer(:sweep, _data, ctx) do
     s = state(ctx)
-    ticks = s.ticks + 1
+    now = System.monotonic_time(:millisecond)
 
-    if ticks * @look_ms > cross_ms() do
-      {[{:despawn, :self}], %{s | ticks: ticks}}
+    if now - s.started_at > cross_ms() do
+      {[{:despawn, :self}], s}
     else
-      now = System.monotonic_time(:millisecond)
       cooling = for {guid, at} <- s.burned, now - at < @tick_ms, do: guid
       due = inside(ctx) -- cooling
 
@@ -1525,19 +1527,28 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.FlameWave do
       cond do
         due != [] ->
           {[{:cast, :self, @field, :self, spared: everyone -- due, flat: true}, {:timer, :sweep, @look_ms}],
-           s |> Map.merge(%{ticks: ticks, burned: Map.merge(s.burned, Map.new(due, &{&1, now}))}) |> Map.put(:shown_at, now)}
+           Map.put(s, :shown_at, now)}
 
         # (drawn for everyone to see, burning nobody)
         shown? ->
-          {[{:cast, :self, @field, :self, spared: everyone}, {:timer, :sweep, @look_ms}], s |> Map.put(:ticks, ticks) |> Map.put(:shown_at, now)}
+          {[{:cast, :self, @field, :self, spared: everyone}, {:timer, :sweep, @look_ms}], Map.put(s, :shown_at, now)}
 
         true ->
-          {[{:timer, :sweep, @look_ms}], %{s | ticks: ticks}}
+          {[{:timer, :sweep, @look_ms}], s}
       end
     end
   end
 
   def on_timer(_name, _data, _ctx), do: :ok
+
+  @impl true
+  def on_spell_hit(@field, [_ | _] = hit, ctx) do
+    s = state(ctx)
+    now = System.monotonic_time(:millisecond)
+    {[], %{s | burned: Map.merge(s.burned, Map.new(hit, &{&1, now}))}}
+  end
+
+  def on_spell_hit(_spell, _hit, _ctx), do: :ok
 
   # The living players inside the field's box where the wave stands now.
   defp inside(ctx) do
@@ -1652,8 +1663,14 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy.Shrapnel do
     else
       victims =
         case owner(ctx) do
-          %{position: {_, _, _} = at} -> for p <- Context.players_in_range(ctx, at, @radius_m), p.alive?, p.guid not in s.hit, do: p.guid
-          _ -> []
+          %{position: {_, _, _} = at} ->
+            for p <- Context.reached(ctx, Context.players_in_range(ctx, at, @radius_m)),
+                p.alive?,
+                p.guid not in s.hit,
+                do: p.guid
+
+          _ ->
+            []
         end
 
       told = if victims == [], do: [], else: [{:signal, {:creature_id, 68_095}, :shard_hit, %{origin: s.origin, guids: victims}}]

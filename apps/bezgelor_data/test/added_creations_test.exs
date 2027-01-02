@@ -10,7 +10,7 @@ defmodule BezgelorData.AddedCreationsTest do
 
   require Logger
 
-  alias BezgelorData.Store
+  alias BezgelorData.{JsonCache, Store}
 
   # id => {the row it copies, race}: the list the add-on is made from (DRED, expanded-race-class-choices.json)
   @added %{
@@ -111,10 +111,10 @@ defmodule BezgelorData.AddedCreationsTest do
   end
 
   test "an old cached table works too, and is not written to", ctx do
-    # not readable as JSON and older than the cache: what is loaded can only come from the cache
-    File.write!(ctx.json, "the cache is read instead")
-    File.touch!(ctx.json, System.os_time(:second) - 3600)
-    cached = :erlang.term_to_binary(raw(ctx.client_rows), [:deterministic, :compressed])
+    # not readable as JSON: what is loaded can only come from the cache, which is of this very file
+    json = "the cache is read instead"
+    File.write!(ctx.json, json)
+    cached = JsonCache.encode(json, raw(ctx.client_rows))
     File.write!(ctx.etf, cached)
 
     assert load_from(ctx.dir) |> log_lines() == 0

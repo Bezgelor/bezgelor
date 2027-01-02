@@ -142,15 +142,29 @@ def teams():
 
 # -- trash --------------------------------------------------------------------------------------------------------------------------------------
 
-def _hp(slug, ratio=1.0):
+def _hp(slug):
     h = JH.get(slug)
     if not h or not h[1]:
         return None
-    return {N: {'health': int(h[1] * ratio), 'damage_scale': 1.0}, V: {'health': int(h[1] * ratio)}}
+    return {N: {'health': h[1], 'damage_scale': 1.0}, V: {'health': h[1]}}
+
+
+# The original game's health of the creatures that borrowed another page's until 1.2.13. place_health.json has the one value that
+# lowers the place again.
+ORIGINAL_HEALTH = {
+    68325: 227020,  # reference: archived Jabbithole augmented-darkclaw-alpha-349-veteran (the client's creature formula gives the same)
+    67696: 205630, 67751: 153230, 68473: 151430, 69994: 5000,  # derived: the client's creature formula
+    67754: 217832, 67755: 235737,  # derived: the formula (312,236, 337,902) by the Elder Sentinel's page to its formula (266,435 of 381,901)
+}
+
+
+def _original(cid):
+    h = ORIGINAL_HEALTH.get(cid)
+    return h and {N: {'health': h, 'damage_scale': 1.0}, V: {'health': h}}
 
 
 def trash_kit(tid, cid, slug, note, role='trash', **kw):
-    hp = kw.pop('hp', None) or _hp(slug)
+    hp = _original(cid) or _hp(slug)
     k = kit(tid, cname(cid), ids(cid), slug, None, note=note, hp=hp, role=role, **kw)
     return k
 
@@ -161,29 +175,29 @@ def all_kits():
     out.append(trash_kit('bay-hill-runner', 67694, 'hill-runner-307', 'Creature2 67694 "Hill Runner - Stage 1" (Group Superior); ability list: archived Jabbithole hill-runner-307 (reference; the veteran page was not archived)', role='miniboss', leash=45.0))
     out.append(trash_kit('bay-rockside-growler', 67698, 'rockside-growler-307-veteran', 'Creature2 67698 "Rockside Growler - Stage 1" (Group Superior); ability list: archived Jabbithole rockside-growler-307-veteran (reference)', role='miniboss', leash=45.0))
     out.append(trash_kit('bay-mottled-fur-beta', 67697, 'mottled-fur-beta-307-veteran', 'Creature2 67697 "Mottled Fur Beta - Stage 1"; ability list: archived Jabbithole mottled-fur-beta-307-veteran (reference)', leash=45.0))
-    out.append(trash_kit('bay-mottled-fur-alpha', 67696, 'bay-mottled-fur-alpha', 'Creature2 67696 "Mottled Fur Alpha - Stage 1" (the tank of the Dagun family); no page of its own: the Dagun rows 79180-79183 as its beta (guess)', hp=_hp('mottled-fur-beta-307-veteran', 1.0), leash=45.0))
+    out.append(trash_kit('bay-mottled-fur-alpha', 67696, 'bay-mottled-fur-alpha', 'Creature2 67696 "Mottled Fur Alpha - Stage 1" (the tank of the Dagun family); no page of its own: the Dagun rows 79180-79183 as its beta (guess)', leash=45.0))
     out.append(trash_kit('bay-seaside-tunneler', 67691, 'seaside-tunneler-307-veteran', 'Creature2 67691 "Seaside Tunneler - Stage 1"; ability list: archived Jabbithole seaside-tunneler-307-veteran (reference)', leash=45.0, drop=(56494,)))
     out.append(trash_kit('bay-seaside-crusher', 67692, 'seaside-crusher-307-veteran', 'Creature2 67692 "Seaside Crusher - Stage 1"; ability list: archived Jabbithole seaside-crusher-307-veteran (reference)', leash=45.0, drop=(56494,)))
     out.append(trash_kit('bay-augmented-rockpaw', 67752, 'augmented-rockpaw-307-veteran', 'Creature2 67752 "Augmented Rockpaw - Stage 1"; ability list: archived Jabbithole augmented-rockpaw-307-veteran (reference)', leash=45.0))
     # Setpiece 1: the augmented Malverine of the Trial of Will (the Darkclaws)
     out.append(trash_kit('bay-darkclaw-alpha', 68325, 'bay-malverine-alpha', 'Creature2 68325 "Augmented Darkclaw Alpha - Setpiece 1" (Group Superior); the Malverine rows 78343-78347 and Augmented Howl 79131 (derived: "[at] Levian Bay - Malverine - ..."); no page survives, the kit is the family\'s (guess)', role='miniboss', leash=60.0,
-                         hp=_hp('hill-runner-307'), everies={'Rolling Thunder': 45000}))
+                         everies={'Rolling Thunder': 45000}))
     out.append(trash_kit('bay-darkclaw-beta', 68326, 'bay-malverine', 'Creature2 68326 "Augmented Darkclaw Beta - Setpiece 1" (Grunt); the Malverine rows 78343-78347 (derived); no page survives (guess)', leash=60.0, drop=('Rolling Thunder',)))
     out.append(trash_kit('bay-darkclaw-runt', 68337, 'bay-malverine-runt', 'Creature2 68337 "Augmented Darkclaw Runt - Setpiece 1" (Minion); the Malverine auto-attacks 78343-78344 (derived)', leash=60.0))
     out.append(trash_kit('bay-swiftfang-beta', 67700, 'bay-malverine-runt', 'Creature2 67700 "Augmented Swiftfang Beta - Setpiece 1" (Fodder); the Malverine auto-attacks (guess)', leash=60.0))
-    out.append(trash_kit('bay-darkclaw-vignette', 69994, 'bay-malverine-alpha', 'Creature2 69994 "Augmented Darkclaw - Vignette 1" (Superior): the attackers of Herald Anku\'mar in the intro; the Malverine kit (guess)', role='miniboss', leash=60.0, hp=_hp('hill-runner-307', 0.6), everies={'Rolling Thunder': 45000}))
+    out.append(trash_kit('bay-darkclaw-vignette', 69994, 'bay-malverine-alpha', 'Creature2 69994 "Augmented Darkclaw - Vignette 1" (Superior): the attackers of Herald Anku\'mar in the intro; the Malverine kit (guess)', role='miniboss', leash=60.0, everies={'Rolling Thunder': 45000}))
     # Stage 2: the way to the canimids
     out.append(trash_kit('bay-fogtalon-flayer', 67748, 'fogtalon-flayer-307-veteran', 'Creature2 67748 "Fogtalon Flayer - Stage 2"; ability list: archived Jabbithole fogtalon-flayer-307-veteran (reference)', leash=45.0))
     out.append(trash_kit('bay-fogtalon-thresher', 67749, 'fogtalon-thresher-307-veteran', 'Creature2 67749 "Fogtalon Thresher - Stage 2"; ability list: archived Jabbithole fogtalon-thresher-307-veteran (reference)', leash=45.0))
     out.append(trash_kit('bay-augmented-deathcap', 67750, 'augmented-deathcap-307-veteran', 'Creature2 67750 "Augmented Deathcap - Stage 2"; ability list: archived Jabbithole augmented-deathcap-307-veteran (reference)', leash=45.0))
-    out.append(trash_kit('bay-augmented-rootflayer', 67751, 'augmented-deathcap-307-veteran', 'Creature2 67751 "Augmented Rootflayer - Stage 2": the same Rootbrute family as the Deathcap (rows 79185-79189); the Deathcap\'s list (guess)', leash=45.0, hp=_hp('augmented-deathcap-307-veteran')))
+    out.append(trash_kit('bay-augmented-rootflayer', 67751, 'augmented-deathcap-307-veteran', 'Creature2 67751 "Augmented Rootflayer - Stage 2": the same Rootbrute family as the Deathcap (rows 79185-79189); the Deathcap\'s list (guess)', leash=45.0))
     out.append(trash_kit('bay-wildclaw-ravager', 67747, 'bay-wildclaw-ravager', 'Creature2 67747 "Augmented Wildclaw Ravager - Stage 2": no page and no spells of its own survive; the Malverine fluff attacks 79240-79241 stand in (guess)', leash=45.0))
     # Stage 3: the thumper hallway and the vault's approach
     out.append(trash_kit('bay-elder-sentinel', 67756, 'elder-sentinel-350-veteran', 'Creature2 67756 "Elder Sentinel - Stage 3" (Challenger); ability list: archived Jabbithole elder-sentinel-350-veteran (reference)', leash=50.0, drop=(46809,)))
-    out.append(trash_kit('bay-elder-sentry', 67754, 'bay-elder-sentry', 'Creature2 67754 "Elder Sentry - Stage 3" (Minion): the Eldan Protector family\'s ranged rows (79204, 79205, 79210; derived); which it uses is our reading (guess)', leash=50.0, hp=_hp('elder-sentinel-350-veteran', 0.4)))
-    out.append(trash_kit('bay-elder-augmentor', 67755, 'bay-elder-augmentor', 'Creature2 67755 "Elder Augmentor - Stage 3" (Grunt): the Eldan Protector family\'s melee rows (79204, 79205, 79207; derived) (guess)', leash=50.0, hp=_hp('elder-sentinel-350-veteran', 0.55)))
+    out.append(trash_kit('bay-elder-sentry', 67754, 'bay-elder-sentry', 'Creature2 67754 "Elder Sentry - Stage 3" (Minion): the Eldan Protector family\'s ranged rows (79204, 79205, 79210; derived); which it uses is our reading (guess)', leash=50.0))
+    out.append(trash_kit('bay-elder-augmentor', 67755, 'bay-elder-augmentor', 'Creature2 67755 "Elder Augmentor - Stage 3" (Grunt): the Eldan Protector family\'s melee rows (79204, 79205, 79207; derived) (guess)', leash=50.0))
     out.append(trash_kit('bay-star-comm-brawler', 68471, 'augmented-star-comm-brawler-350-veteran', 'Creature2 68471 "Augmented Star-Comm Brawler - Stage 3"; ability list: archived Jabbithole augmented-star-comm-brawler-350-veteran (reference)', leash=50.0))
-    out.append(trash_kit('bay-star-comm-shaman', 68473, 'bay-star-comm-shaman', 'Creature2 68473 "Augmented Star-Comm Shaman - Stage 3" (Challenger): the guide says "the Shamans do some wicked crazy telegraphs" ([QT]); no page survives, the staff-caster family rows 79198-79203 (derived) are the kit (guess)', leash=50.0, hp=_hp('elder-sentinel-350-veteran', 0.8)))
+    out.append(trash_kit('bay-star-comm-shaman', 68473, 'bay-star-comm-shaman', 'Creature2 68473 "Augmented Star-Comm Shaman - Stage 3" (Challenger): the guide says "the Shamans do some wicked crazy telegraphs" ([QT]); no page survives, the staff-caster family rows 79198-79203 (derived) are the kit (guess)', leash=50.0))
     # Setpiece 3: the gauntlet; its Security Sentinels drop the Battery Packs
     drop = [{'spawn': 67933, 'count': 1, 'radius': 1.5, 'tag': 'packs', 'attack': False}]
     k = trash_kit('bay-security-sentinel', 67932, 'security-sentinel-351-veteran', 'Creature2 67932 "Security Sentinel - Setpiece 3" (Challenger); ability list: archived Jabbithole security-sentinel-351-veteran (reference). Its death leaves a Battery Pack (Creature2 67933; objective 4433 "Kill Security Sentinels to get them to drop batteries")', leash=60.0, on_death=drop, drop=(46809,))

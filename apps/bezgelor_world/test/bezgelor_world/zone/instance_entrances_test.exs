@@ -191,13 +191,21 @@ defmodule BezgelorWorld.Zone.InstanceEntrancesTest do
     failures =
       for {world, creature_id, portal_id, _type} <- dialog,
           not match?(
-            {:ok, %{direction: d}} when d in [:enter, :exit, :travel],
+            {:ok, %{direction: d}} when d in [:enter, :exit, :travel, :unbuilt],
             Instances.portal(creature_id)
           ),
           do:
             "#{creature_id} in world #{world} (InstancePortal #{portal_id}): #{inspect(Instances.portal(creature_id))}"
 
     assert failures == [], Enum.join(failures, "\n")
+
+    # Known, but without its instance: Riot in the Void's entrance in Illium only (unbuilt_entrance_test.exs).
+    assert [{22, 53_446}] =
+             for(
+               {world, creature_id, _portal_id, _type} <- dialog,
+               match?({:ok, %{direction: :unbuilt}}, Instances.portal(creature_id)),
+               do: {world, creature_id}
+             )
   end
 
   describe "Stormtalon's Lair, the In portal (reports 418, 837)" do

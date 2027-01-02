@@ -155,6 +155,36 @@ defmodule BezgelorProtocol.Packets.World.ClientEntityCommandTest do
     assert ClientEntityCommand.facing(packet) == {:rotation, {1.25, 0.0, 0.0}}
   end
 
+  test "SetState carries the movement state flags; without one there is no state" do
+    {:ok, packet} = ClientEntityCommand.read(movement_payload({1.0, 2.0, 3.0}, {0.0, 0.0, 0.0}))
+    assert ClientEntityCommand.state(packet) == 0x02
+
+    {:ok, turn} = ClientEntityCommand.read(turn_payload({1.25, 0.0, 0.0}))
+    assert ClientEntityCommand.state(turn) == nil
+  end
+
+  test "SetState with the jump bit, SetStateDefault (no flag) and the position after them" do
+    payload =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(9)
+      |> PacketWriter.write_uint32(3)
+      |> PacketWriter.write_bits(24, 5)
+      |> PacketWriter.write_uint32(0x42)
+      # SetStateDefault (one bit), which clears it
+      |> PacketWriter.write_bits(26, 5)
+      |> PacketWriter.write_bits(1, 1)
+      |> PacketWriter.write_bits(2, 5)
+      |> vec3({4.0, 5.5, -6.0})
+      |> PacketWriter.write_bits(0, 1)
+      |> PacketWriter.flush_bits()
+      |> PacketWriter.to_binary()
+
+    {:ok, packet} = ClientEntityCommand.read(payload)
+    assert packet.complete
+    assert packet.commands == [{:set_state, 0x42}, {:set_state, 0}, {:set_position, {4.0, 5.5, -6.0}}]
+    assert ClientEntityCommand.state(packet) == 0
+  end
+
   test "SetPlatform names the unit the player stands on; the position after it is relative" do
     payload =
       PacketWriter.new()

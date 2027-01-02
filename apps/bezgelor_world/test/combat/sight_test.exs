@@ -13,38 +13,7 @@ defmodule BezgelorWorld.Combat.SightTest do
   # World 51's map is "Eastern" (World.assetPath); the test writes its own Eastern.bzt.
   @world 51
 
-  # One area of the map (grid gx, gz) whose 16 x 16 cells all have heights `fun.(x, z)`
-  # at world coordinates (the layout of BezgelorData.Terrain).
-  defp write_map(map, gx, gz, fun) do
-    File.mkdir_p!(@tmp)
-    grid_at = 8 + 128 * 128 * 4
-    cells_at = grid_at + 256 * 4
-    cell_bytes = 17 * 17 * 2
-
-    grid_index =
-      for i <- 0..(128 * 128 - 1),
-          into: <<>>,
-          do: <<if(i == gz * 128 + gx, do: grid_at, else: 0)::little-32>>
-
-    cell_index = for i <- 0..255, into: <<>>, do: <<cells_at + i * cell_bytes::little-32>>
-
-    cells =
-      for cz <- 0..15, cx <- 0..15, into: <<>> do
-        for vz <- 0..16, vx <- 0..16, into: <<>> do
-          x = (gx - 64) * 512 + cx * 32 + vx * 2
-          z = (gz - 64) * 512 + cz * 32 + vz * 2
-          <<round((fun.(x, z) + 2048) * 8)::little-16>>
-        end
-      end
-
-    File.write!(Path.join(@tmp, map <> ".bzt"), [
-      "BZTR",
-      <<1::little-32>>,
-      grid_index,
-      cell_index,
-      cells
-    ])
-  end
+  defp write_map(map, gx, gz, fun), do: BezgelorWorld.FloorsFixture.write_map(@tmp, map, gx, gz, fun)
 
   setup do
     previous = Application.get_env(:bezgelor_data, :terrain_dir)
@@ -113,6 +82,27 @@ defmodule BezgelorWorld.Combat.SightTest do
       assert Sight.clear?(@world, {-120.0, -100.0, 50.0}, {-80.0, -100.0, 50.0})
       File.rm_rf!(@tmp)
       assert Sight.clear?(@world, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+    end
+  end
+
+  describe "a step too steep to dash over" do
+    test "a rise of more than a metre for each metre along the line; not a slope of 45 degrees, not a drop" do
+      # The ridge, then 20 m of a slope from x = 200 (45 degrees) and from x = 300 (steeper).
+      slope = fn x, from -> min(max(x - from, 0.0), 20.0) end
+      write_map("Eastern", 64, 64, fn x, z -> ridge(x, z) + slope.(x, 200.0) + 1.25 * slope.(x, 300.0) end)
+      assert Sight.steep?(@world, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+      assert Sight.steep?(@world, {120.0, -100.0, 50.0}, {80.0, -100.0, 50.0})
+      # On the flat, and off the ridge.
+      refute Sight.steep?(@world, {10.0, -100.0, 50.0}, {90.0, -100.0, 50.0})
+      refute Sight.steep?(@world, {102.0, -94.0, 50.0}, {120.0, -100.0, 50.0})
+
+      refute Sight.steep?(@world, {190.3, -100.0, 50.0}, {230.0, -80.0, 50.0})
+      assert Sight.steep?(@world, {290.3, -80.0, 50.0}, {330.0, -55.0, 50.0})
+    end
+
+    test "no terrain, no world: nothing is steep" do
+      refute Sight.steep?(nil, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
+      refute Sight.steep?(@world, {80.0, -100.0, 50.0}, {120.0, -100.0, 50.0})
     end
   end
 

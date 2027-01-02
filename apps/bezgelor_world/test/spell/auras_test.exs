@@ -107,10 +107,36 @@ defmodule BezgelorWorld.Spell.AurasTest do
     end
 
     test "a shared (type 1) debuff from another caster replaces the first" do
-      {auras, _} = add(%{}, aura(@analyze_debuff, id: 1, cast: 1))
-      {auras, events} = add(auras, aura(@analyze_debuff, id: 2, cast: 7, caster: @other))
+      # Devastator Probes, group 744.
+      {auras, _} = add(%{}, aura(52_310, id: 1, cast: 1))
+      {auras, events} = add(auras, aura(52_310, id: 2, cast: 7, caster: @other))
       assert Map.keys(auras) == [2]
       assert [{:removed, _, :replaced}, {:added, _}] = events
+    end
+
+    test "each Stalker keeps one Analyze Weakness mark across ranks and refreshes" do
+      for spell <- [@analyze_debuff | Enum.to_list(60_741..60_748)] do
+        {auras, _} = add(%{}, aura(spell, id: 1, cast: 1))
+        {auras, events} = add(auras, aura(spell, id: 2, cast: 1, caster: @other), 500)
+        assert [{:added, _}] = events
+        assert auras[1].expires_at == 10_000
+
+        {auras, events} = add(auras, aura(spell, id: 3, cast: 2), 800)
+        assert [{:removed, %{effect_unique_id: 1}, :replaced}, {:added, _}] = events
+        assert auras[2].expires_at == 10_500
+        assert auras[3].expires_at == 10_800
+      end
+    end
+
+    test "a higher rank of a Stalker's own Analyze Weakness takes the mark's place, a lower one does not" do
+      {auras, _} = add(%{}, aura(@analyze_debuff, id: 1, cast: 1, caster: @other))
+      {auras, _} = add(auras, aura(@analyze_debuff, id: 2, cast: 1))
+      {auras, events} = add(auras, aura(60_748, id: 3, cast: 2), 500)
+      assert [{:removed, %{effect_unique_id: 2}, :replaced}, {:added, _}] = events
+
+      # (Spell4 stackPriority rises with the rank, `Auras.add/4`)
+      assert {^auras, [{:refused, _}]} = add(auras, aura(@analyze_debuff, id: 4, cast: 3), 800)
+      assert auras |> Map.keys() |> Enum.sort() == [1, 3]
     end
 
     test "a per-caster (type 0) buff from two casters stays twice" do
@@ -215,6 +241,30 @@ defmodule BezgelorWorld.Spell.AurasTest do
       refresh = aura(@fatal_wounds, id: 2, cast: 2, duration: 8_000, extra: %{periodic: periodic})
       {auras, _} = add(auras, refresh, 1_200)
       assert auras[2].next_tick_at == 1_200
+    end
+
+    test "Spectral Form gives a point on landing and every second through expiry" do
+      {:ok, spell} = Store.get(:spells, 70_369)
+      [row] = Store.get_spell4_effects(spell.id)
+      caster = %{guid: @me, type: :player, class: 3, level: 50, alive?: true, properties: %{}}
+      entry = %{unit: caster, flags: 1, effects: []}
+
+      assert {_, [{:apply_aura, @me, aura}], []} =
+               Caster.run_effect(row, spell, caster, {[entry], [], []}, %{effect_id: fn -> 1 end})
+
+      {auras, _} = add(%{}, aura, 500)
+      assert auras[1].expires_at == 5_500
+
+      auras =
+        Enum.reduce(0..5, auras, fn second, auras ->
+          now = 500 + second * 1_000
+          assert {_, []} = Auras.advance_ticks(auras, now - 1)
+          assert {next, [tick]} = Auras.advance_ticks(auras, now)
+          assert [{:proxy_tick, @me, %{spell4_id: 32_822}}] = Caster.periodic_tick(tick, caster)
+          next
+        end)
+
+      assert {_, []} = Auras.advance_ticks(auras, 6_500)
     end
 
     test "other periodic auras still tick one tickTime after they land" do
@@ -685,6 +735,7 @@ defmodule BezgelorWorld.Spell.AurasTest do
     test "each cast of a stacking interrupt armor spell adds its point, and each point blocks one CC" do
       auras = armor_casts(%{}, [1, 2], 0)
       assert Auras.interrupt_armor(auras) == 2
+      assert Auras.interrupt_armor_max(auras) == 2
       assert Auras.stack_counts(auras) == %{76766 => 2}
 
       assert {:blocked, 0, auras} = InterruptArmor.hit(0, auras)
@@ -698,6 +749,7 @@ defmodule BezgelorWorld.Spell.AurasTest do
 
       auras = armor_casts(auras, [3], 2_000)
       assert Auras.interrupt_armor(auras) == 2
+      assert Auras.interrupt_armor_max(auras) == 2
       assert [%{expires_at: 7_000}] = Map.values(auras)
 
       {auras, _} = Auras.expire(auras, 7_000)

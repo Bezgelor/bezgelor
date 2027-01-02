@@ -14,12 +14,23 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
       apart (the captures have 156 such pairs, for example creature 16623 twice, 0.5 m apart vertically), and stay.
 
     * two captured spawns of *different* creatures that are copies of one NPC (`variant_of`,
-      `BezgelorWorld.Zone.Creatures.variant_key/1`: the same name, no visibility gate, no quest,
-      no activate spell), same entity type, within 5 cm: one spawn point the capture saw with
+      `BezgelorWorld.Zone.Creatures.variant_key/1`: the same name, and the same visibility
+      prerequisite, activate spells and TargetGroups when it has any; no quest, no server gate),
+      same entity type, within 5 cm: one spawn point the capture saw with
       each of the creatures retail picks from (the Levian Bay soldiers of "Q5865 - Moving
       Dominion Soldier", Human 47165 and Mechari 47167, three pairs on the same spots and the
-      same patrol paths, report 2003; Auroria's refugees, Illium's visitors, Grimvault's soldiers).
-      The later one goes. Only with a `variant_of` function (`overlaps/2`); `overlaps/1` has none.
+      same patrol paths, report 2003; Auroria's refugees, Illium's visitors, Grimvault's soldiers;
+      the Lowborn Citizens of Quarantine, #3027). The later one goes, unless it alone has a
+      checklist number (`quest_checklist_idx`): the Captured Operatives of the Soldier mission 1844
+      stand in pairs, one numbered and one not, and the mission counts by number.
+      Two that the capture tells apart are two units and both stay: units with a number of their own
+      that are not on one path (Elderoot Refuge's circuits 34412 and 34413, two parts of one machine), and
+      units of one patrol with a part of their own, captured on one point of its path with a different
+      place in the formation each (`spline_config`: Grimvault's Final Light Guards 65541 and 65542).
+      The patrols of units with no part (the Sylvan Glade Guards 34274 and 36925, 19 more) show one
+      unit for each point as long as no unit walks at its place in the formation (#2541): with both,
+      one would walk inside the other.
+      Only with a `variant_of` function (`overlaps/2`); `overlaps/1` has none.
 
   Two spawns bound to different world props (each with its own `active_prop_id`) are never
   an overlap: the client draws each in place of its own prop.
@@ -94,12 +105,12 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
       end
     end)
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
-    |> Enum.flat_map(fn {_key, group} -> variant_group_overlaps(group) end)
+    |> Enum.flat_map(fn {key, group} -> variant_group_overlaps(group, key) end)
   end
 
-  defp variant_group_overlaps(group) when length(group) < 2, do: []
+  defp variant_group_overlaps(group, _key) when length(group) < 2, do: []
 
-  defp variant_group_overlaps(group) do
+  defp variant_group_overlaps(group, key) do
     sorted = Enum.sort_by(group, fn {s, i} -> {hd(s.position), i} end)
 
     {pairs, _gone} =
@@ -119,8 +130,8 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
                  b.creature_id != a.creature_id and
                  d <= @capture_radius and
                  Map.get(a, :entity_type) == Map.get(b, :entity_type) and
-                 not on_other_props?(a, b) do
-              {kept, drop} = if ai < bi, do: {ia, ib}, else: {ib, ia}
+                 not on_other_props?(a, b) and not told_apart?(a, b, key) do
+              {kept, drop} = keep_one(ia, ib)
               {[{kept, drop, d} | acc], MapSet.put(gone, elem(drop, 1))}
             else
               {acc, gone}
@@ -131,6 +142,37 @@ defmodule BezgelorWorld.Zone.SpawnOverlap do
 
     Enum.reverse(pairs)
   end
+
+  # Does the capture say these are two units? Places in a formation decide when there is a path: two
+  # with the same place on one path would walk inside each other, whatever their numbers. So would any
+  # two while the places are not applied (#2541), so for units with no part of their own, whose key is
+  # the name alone, they do not count yet.
+  defp told_apart?(a, b, key) do
+    case {path_place(a), path_place(b)} do
+      {nil, nil} ->
+        numbered?(a) and numbered?(b) and a.quest_checklist_idx != b.quest_checklist_idx
+
+      {place_a, place_b} ->
+        place_a != place_b and not is_binary(key)
+    end
+  end
+
+  defp path_place(%{spline_config: %{spline_id: id} = path}),
+    do: {id, Map.get(path, :fx) || 0, Map.get(path, :fy) || 0, Map.get(path, :fz) || 0}
+
+  defp path_place(_spawn), do: nil
+
+  # Of two copies: the one with a checklist number when the other has none, else the first captured.
+  defp keep_one({a, ai} = ia, {b, bi} = ib) do
+    case {numbered?(a), numbered?(b)} do
+      {true, false} -> {ia, ib}
+      {false, true} -> {ib, ia}
+      _ -> if ai < bi, do: {ia, ib}, else: {ib, ia}
+    end
+  end
+
+  # 255 (or nothing) is "no number"; an uncaptured column reads 0 on every unit, which decides nothing.
+  defp numbered?(spawn), do: Map.get(spawn, :quest_checklist_idx) not in [nil, 255]
 
   # A group is one creature's spawns in one world: small (a handful, sometimes a few
   # hundred for ambient critters), so comparing neighbours after sorting by x is cheap.

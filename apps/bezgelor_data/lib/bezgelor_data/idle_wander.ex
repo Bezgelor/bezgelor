@@ -26,7 +26,8 @@ defmodule BezgelorData.IdleWander do
   figures are of its own name or only of its race (few or no sightings of its name), `:ours` when there are no
   sightings at all, or its kind stood, and it walks by our choice. `post`: it paces at a post (a guard, a soldier).
   `fly`: it flies (a butterfly): at home at its captured height, elsewhere at most 2.5 m over the ground.
-  `quick`: a small animal that scurries: short rests, a quick pace. `raised`: it walks on
+  `quick`: a small animal that scurries: short rests, a quick pace. `restless`: it hardly ever rests, and a player's
+  click does not stop it. `raised`: it walks on
   a prop of the map (a rock, a deck) or in the water, and its heights are kept as they are written. `swims`: its home and all its
   places are at least a metre under water.
   `radius`: its circle, in metres. `speed`: how fast it walks (m/s) when its Creature2 row names no model: the speed of
@@ -41,6 +42,7 @@ defmodule BezgelorData.IdleWander do
           post: boolean(),
           fly: boolean(),
           quick: boolean(),
+          restless: boolean(),
           raised: boolean(),
           swims: boolean(),
           radius: number(),
@@ -117,7 +119,7 @@ defmodule BezgelorData.IdleWander do
 
       kinds =
         Map.new(kinds, fn {kind, %{"home" => home} = k} ->
-          marks = Map.new(~w(post fly quick)a, &{&1, k[Atom.to_string(&1)] == true})
+          marks = Map.new(~w(post fly quick restless)a, &{&1, k[Atom.to_string(&1)] == true})
           {kind, Map.put(marks, :home, home / 1)}
         end)
 

@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Spell.Annihilation do
   hits. It has no tickTime, nothing in dataBits00 and in dataBits01 the mark, 77045 ("Medic - Annihilation - Fluff",
   1 s). Tier 8's extra damage on Gamma Rays and Quantum Cascade asks for that mark (rows 221408 and 221414 of 83745,
   prerequisite 40089: under 77045), and no other row casts it. Read from dataBits00 the row cast spell 0, so no foe
-  was ever marked. Kept to this row: what the other Proxy rows of this shape do is not settled.
+  was ever marked. For whoever casts it; the other Proxy rows of this shape cast theirs for a player (`Spell.ProxyRow`).
   """
 
   @mark_row 228_840

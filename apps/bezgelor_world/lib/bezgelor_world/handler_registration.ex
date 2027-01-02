@@ -92,6 +92,8 @@ defmodule BezgelorWorld.HandlerRegistration do
     # The Vendor window's Sell Junk button (from the client; not in NexusForever)
     {:client_sell_junk_to_vendor, VendorSellJunkHandler},
     {:client_buyback_item_from_vendor, VendorBuybackHandler},
+    # The Convert window (from the client; not in NexusForever)
+    {:client_convert_resource, BezgelorWorld.Handler.ConvertResourceHandler},
     # Repair at a vendor (from the client; not in NexusForever)
     {:client_repair_items, RepairHandler},
     # Bind points and recall (from the client; not in NexusForever)

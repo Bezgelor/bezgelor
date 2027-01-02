@@ -9,7 +9,8 @@ defmodule BezgelorWorld.ItemProperties do
   A done imbuement adds its property bonus (`BezgelorWorld.Imbuements.budgets/2`).
   """
 
-  alias BezgelorData.{ScaledItems, Store}
+  alias BezgelorData.{RandomStats, ScaledItems, Store}
+  alias BezgelorDb.ItemNumber
 
   # Property
   @base_health 7
@@ -31,6 +32,7 @@ defmodule BezgelorWorld.ItemProperties do
 
   # ItemStatType
   @stat_standard 1
+  @stat_random 2
 
   # UnitProperty2 flag: item stat budgets apply to properties with it.
   @property_budgeted 0x04
@@ -49,8 +51,9 @@ defmodule BezgelorWorld.ItemProperties do
   @doc """
   Summed properties (`%{property_id => value}`) of equipped items: Item2 ids,
   or stored items (`%{item_id, circuit}`; crafted gear's circuit choices and
-  the power level of the core it was made with count, and so does a level of
-  the copy's own, `BezgelorData.ScaledItems`).
+  the power level of the core it was made with count, and so do a level of
+  the copy's own, `BezgelorData.ScaledItems`, and the random stats of an item
+  with a number, `BezgelorDb.ItemNumber`).
 
   `max_power_level` caps every item's power level (a player scaled down to a
   lower level, `BezgelorWorld.LevelScaling`); `{:scale, factor}` multiplies them (a boosted
@@ -65,7 +68,7 @@ defmodule BezgelorWorld.ItemProperties do
         progress = Map.get(item, :imbuement_progress)
         saved = ScaledItems.saved(item)
 
-        properties(id, circuit, max_power_level, saved)
+        properties(id, circuit, max_power_level, saved, ItemNumber.of(item))
         |> merge(rune_properties(Map.get(item, :runes), max_power_level))
         |> merge(imbuement_properties(id, circuit, progress, max_power_level, saved))
 
@@ -172,16 +175,25 @@ defmodule BezgelorWorld.ItemProperties do
   the core it was made with, and its Assault/Support split replaces the
   item's own. `max_power_level` caps its power level (see `sum/2`). `saved` is
   the copy's own level (`BezgelorData.ScaledItems.saved/1`), nil without one.
+  `number` is the item's number (`BezgelorDb.ItemNumber.of/1`), which its random
+  stats follow from; without one its random slots give nothing.
   """
-  @spec properties(non_neg_integer(), map() | nil, pos_integer() | nil, ScaledItems.saved() | nil) ::
-          %{non_neg_integer() => float()}
-  def properties(item_id, circuit \\ nil, max_power_level \\ nil, saved \\ nil) do
+  @spec properties(
+          non_neg_integer(),
+          map() | nil,
+          pos_integer() | nil,
+          ScaledItems.saved() | nil,
+          non_neg_integer() | nil
+        ) :: %{non_neg_integer() => float()}
+  def properties(item_id, circuit \\ nil, max_power_level \\ nil, saved \\ nil, number \\ nil) do
     case item_info(item_id, circuit, max_power_level, saved) do
       nil ->
         %{}
 
       info ->
-        {properties, budgets} = explicit(info)
+        # (the stats its maker chose come first, as in the item message)
+        random = if circuit == nil, do: RandomStats.roll(item_id, number), else: []
+        {properties, budgets} = explicit(Map.put(info, :random, random))
         implicit(info, properties, budgets)
     end
   end
@@ -280,12 +292,22 @@ defmodule BezgelorWorld.ItemProperties do
   defp explicit(info) do
     with {:ok, budget} <- Store.get(:item_budgets, Map.get(info.item, :budget_id, 0)),
          {:ok, stat} <- Store.get(:item_stats, Map.get(info.item, :stat_id, 0)) do
+      random = Map.new(info.random, fn {slot, _place, property} -> {slot, property} end)
+
+      # Two slots with the same stat add up, as in the client (0x40db30, 0x40e610).
       budgets =
         [stat.types, stat.data, budget.budgets]
         |> Enum.zip()
+        |> Enum.with_index()
         |> Enum.reduce(%{}, fn
-          {@stat_standard, property, amount}, acc -> Map.put(acc, property, amount / 1)
-          _, acc -> acc
+          {{@stat_standard, property, amount}, _slot}, acc ->
+            Map.update(acc, property, amount / 1, &(&1 + amount))
+
+          {{@stat_random, _group, amount}, slot}, acc when is_map_key(random, slot) ->
+            Map.update(acc, random[slot], amount / 1, &(&1 + amount))
+
+          _, acc ->
+            acc
         end)
 
       {property_values(budgets, info), budgets}
@@ -357,17 +379,22 @@ defmodule BezgelorWorld.ItemProperties do
       ((1.0 - abs(support)) * f2.datafloat0 + 1.0) *
         (value * slot_value(info.slot, :armorModifier, 1.0))
 
-    v25 = f2.datafloat01 * v14
     v19 = (support + 1.0) * 0.5
-    v22 = v14 - v25
 
-    pvp =
-      if Bitwise.band(Map.get(info.item, :flags, 0), @item_pvp) != 0,
-        do: %{
-          @pvp_offensive_rating => v25 * f2.datafloat02,
-          @pvp_defensive_rating => v25 * f2.datafloat03
-        },
-        else: %{}
+    # Only a PvP item gives up a share of its rating, for its PvP ratings: the client skips the
+    # subtraction for the others (the 0x8000 test at 0x14040e14b, build 16042).
+    {v22, pvp} =
+      if Bitwise.band(Map.get(info.item, :flags, 0), @item_pvp) != 0 do
+        v25 = f2.datafloat01 * v14
+
+        {v14 - v25,
+         %{
+           @pvp_offensive_rating => v25 * f2.datafloat02,
+           @pvp_defensive_rating => v25 * f2.datafloat03
+         }}
+      else
+        {v14, %{}}
+      end
 
     Map.merge(pvp, %{@assault_rating => (1.0 - v19) * v22, @support_rating => v19 * v22})
   end
