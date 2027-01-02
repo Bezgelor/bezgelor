@@ -307,6 +307,13 @@
    "world_id": 22,
    "creature_id": 31223,
    "copies": [],
+   "companions": {
+    "creature_ids": [
+     31320
+    ],
+    "provenance": "derived",
+    "basis": "The hidden objective 13428 of the quest, \"Escort Lifter\", names 31320 beside the escort's own unit 31223."
+   },
    "spline_ids": [
     9065
    ],

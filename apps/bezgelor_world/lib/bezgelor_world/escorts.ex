@@ -31,6 +31,10 @@ defmodule BezgelorWorld.Escorts do
   `scene` (`route/1`): who walks along with the unit, who ambushes it at the spline's own events (it stands until they are
   dead), what they say, and who greets it at the end.
 
+  An escort without a scene can have **companions** too: units its quest's hidden "Escort <unit>" row names beside the
+  walker (6588's Lifter 31320, which the Stormseeker Arcanist leads to Lightreach Mission). They walk
+  `companion_gap/0` behind the walker, and come and go with it.
+
   The designed choices are in docs/design/designed-values.md ("Escorts and tours"): when an escort starts
   (`start_range/0`), how far behind the player may fall before it waits (`wait_range/0`) and before it
   fails (`fail_range/0`), how long the unit stays at the end (`park_ms/0`), one unit per player, and a
@@ -50,6 +54,7 @@ defmodule BezgelorWorld.Escorts do
           world_id: non_neg_integer(),
           creature_id: non_neg_integer(),
           copies: [non_neg_integer()],
+          companions: [non_neg_integer()],
           points: [{float(), float(), float()}],
           destination: {number(), number(), number()},
           destination_yaw: float(),
@@ -74,6 +79,7 @@ defmodule BezgelorWorld.Escorts do
   @watch_range 250.0
   @event_range 10.0
   @park_ms 3_000
+  @companion_gap 4.0
   @attacker_offset 6.0
   @attacker_leash 120.0
   @attacker_fixate_ms 60_000
@@ -152,6 +158,9 @@ defmodule BezgelorWorld.Escorts do
   """
   def truffles(%{truffles: truffles}), do: truffles
   def truffles(_route), do: []
+
+  @doc "How far behind the walker, or behind the companion before it, a companion of `route.companions` walks. Designed."
+  def companion_gap, do: @companion_gap
 
   @doc "How long the unit stays where it arrived before it goes (one with a scene goes at once)."
   def park_ms, do: Application.get_env(:bezgelor_world, :escort_park_ms, @park_ms)
@@ -265,6 +274,7 @@ defmodule BezgelorWorld.Escorts do
          world_id: record.world_id,
          creature_id: record.creature_id,
          copies: record[:copies] || [],
+         companions: get_in(record, [:companions, :creature_ids]) || [],
          points: points,
          destination: List.to_tuple(record[:destination] || Tuple.to_list(List.last(points))),
          destination_yaw: (record[:destination_yaw] || 0.0) / 1,

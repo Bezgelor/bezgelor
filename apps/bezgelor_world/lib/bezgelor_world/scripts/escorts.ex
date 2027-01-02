@@ -16,6 +16,8 @@ defmodule BezgelorWorld.Scripts.Escorts do
       the route (`waves/3`), and digs its quest's collect units up there for its player to pick up
       (`dug_up/3`); the attackers' hits on it are dealt by the run itself (`mauled/2`), because a
       creature's AI fights players only;
+    * an escort's companions (`route.companions`: the Lifter 31320 of "Fair Trade", 6588) walk behind it,
+      `Escorts.companion_gap/0` apart, stop where it stops, and go when it goes;
     * an escort's unit waits at a point while its player is farther than `Escorts.wait_range/0` from it,
       and goes on when they come back; a route with `lines` has it call them then, scold one it has lost, and speak
       as it sets out, nears the end and arrives; a player who went on ahead along the way (nearest a point it
@@ -292,17 +294,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
   # On the way at once, or as the scene has it: the companions come up behind the unit, the first of them speaks, and it
   # sets out after a moment.
   defp set_out(%{route: %{scene: %{} = scene}} = run, start, next, _ctx) do
-    companions =
-      for {{creature_id, behind}, i} <- Enum.with_index(companions(run.route)),
-          tag = companion(run, i),
-          action <- [
-            {:spawn, creature_id, trail(start, next, -behind),
-             %{tag: tag, yaw: yaw(start, next), ground: true}},
-            {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
-          ],
-          do: action
-
-    companions ++
+    come_up(run, start, next) ++
       [
         {:say, {:spawned, companion(run, 0)}, {:text_id, scene.companions.text_id}},
         {:apply_aura, run.guid, scene.player_spell},
@@ -310,7 +302,28 @@ defmodule BezgelorWorld.Scripts.Escorts do
       ]
   end
 
-  defp set_out(run, start, _next, ctx), do: walk(run, start, ctx)
+  defp set_out(run, start, next, ctx) do
+    # (they are there once these actions are done, so their first steps are told here, not by `along/5`)
+    first =
+      for {{_creature_id, behind}, i} <- Enum.with_index(companions(run.route)),
+          do:
+            {:move_to, {:spawned, companion(run, i)}, behind([next, start], behind),
+             Escorts.speed(run.route)}
+
+    come_up(run, start, next) ++ walk(run, start, ctx) ++ first
+  end
+
+  # The companions, behind the unit at the start of its way.
+  defp come_up(run, start, next) do
+    for {{creature_id, behind}, i} <- Enum.with_index(companions(run.route)),
+        tag = companion(run, i),
+        action <- [
+          {:spawn, creature_id, trail(start, next, -behind),
+           %{tag: tag, yaw: yaw(start, next), ground: true}},
+          {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
+        ],
+        do: action
+  end
 
   # Walk to the run's next point; check back when it should be there.
   defp walk(%{route: route, leg: leg, key: key, tag: tag} = run, from, ctx) do
@@ -322,7 +335,7 @@ defmodule BezgelorWorld.Scripts.Escorts do
       along(run, from, to, ms, ctx)
   end
 
-  # The companions of the scene, each as far behind the unit as it keeps, in the time the unit takes.
+  # The companions, each as far behind the unit as it keeps, in the time the unit takes.
   defp along(run, from, to, ms, ctx) do
     for {{_creature_id, behind}, i} <- Enum.with_index(companions(run.route)),
         unit <- Context.spawned(ctx, companion(run, i)),
@@ -330,7 +343,9 @@ defmodule BezgelorWorld.Scripts.Escorts do
         goal = behind([to, from | before(run)], behind),
         away = flat(at, goal),
         away > 0.5,
-        do: {:move_to, unit, goal, min(away / ms * 1000, @companion_run)}
+        do:
+          {:move_to, unit, goal,
+           min(away / ms * 1000, max(@companion_run, Escorts.speed(run.route)))}
   end
 
   # The points the unit has passed before the leg it is on, the last first.
@@ -350,6 +365,10 @@ defmodule BezgelorWorld.Scripts.Escorts do
   defp companions(%{scene: %{companions: %{creature_ids: ids, behind: behind}}}),
     do: Enum.zip(ids, behind)
 
+  defp companions(%{companions: ids}),
+    do: for({id, n} <- Enum.with_index(ids, 1), do: {id, n * Escorts.companion_gap()})
+
+  # (a zone that was running before a script reload keeps its old routes, which know no companions)
   defp companions(_route), do: []
 
   defp companion(run, i), do: {:companion, run.tag, i}

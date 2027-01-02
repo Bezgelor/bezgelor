@@ -105,6 +105,11 @@ only 6604 is one ("Inspecting Supplies", the Pack Kurg).
 ambushes it at which of the spline's own events (Spline2Node `eventId`), what they say, what share of the unit's health each of them takes a second (`maul`), who greets it at the end; and
 the speed measured on the recording (MEASURED_SPEEDS), in place of the model's.
 
+`companions` (derived), for an escort: the units a hidden kill-type objective of the quest names when its text says
+"escort" ("Escort Lifter", 13428 of 6588: `data` = the Lifter 31320, while the escort's own unit is the Arcanist who
+leads it). They walk behind the walker. The kill type is not credited by the walk; it is hidden and optional.
+13428 is the only such row of the client's tables.
+
     python3 -I tools/escort_routes/generate.py [--data DIR] [--terrain DIR] [--out FILE] [--check] [--report]
 
 `--check` exits 1 when the committed file would change (2 without the client tables). `--report` prints every
@@ -590,6 +595,26 @@ def extras(t, qid, oid, kind, cid, copies_of):
     return out
 
 
+def companion_record(t, qid, oid, kind, cid, copies_of):
+    """{'companions': ...} for an escort whose quest names other units to escort (see the docstring), or {}."""
+    if kind != 'escort':
+        return {}
+    for other in t.quest_objectives(qid):
+        o = t.objectives[other]
+        text = objective_text(t, o)
+        if other == oid or o['type'] not in KILL_TYPES or not (o.get('flags') or 0) & HIDDEN \
+                or not re.search(r'\bescort\b', text, re.I):
+            continue
+        ids = [c for c in dict.fromkeys(t.units(o)) if c != cid and c not in copies_of]
+        if ids:
+            return {'companions': {
+                'creature_ids': ids, 'provenance': 'derived',
+                'basis': ('The hidden objective %d of the quest, "%s", names %s beside the escort\'s own unit %d.'
+                          % (other, t.text(o.get('localizedTextIdFull')), ', '.join(map(str, ids)), cid)),
+            }}
+    return {}
+
+
 def put_marks(record, points):
     """The travelled point indexes the record's attackers come in at and its truffles are dug up at (see the
     docstring), the truffles between the attacker groups."""
@@ -617,6 +642,7 @@ def escort_record(t, world, qid, objectives, i, oid, kind, units, terrain, repor
         record['starts_on_use'] = True
     extra = extras(t, qid, oid, kind, cid, record['copies'])
     record.update(extra)
+    record.update(companion_record(t, qid, oid, kind, cid, record['copies']))
     goals = goals_of(t, world, qid, oid, units)
     found = []
     starts = anchors(t, world, qid, objectives, i, units)

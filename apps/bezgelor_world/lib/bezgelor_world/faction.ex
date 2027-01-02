@@ -210,7 +210,8 @@ defmodule BezgelorWorld.Faction do
   # A Friendly To All unit that an escort walks (escort_routes.json): the player escorting it
   # could kill it, since nothing makes it a service NPC or a local faction ("Fair Trade" 6588,
   # the Stormseeker Arcanist 31223; reports 1111, 1233, 1823). A player can't hurt it. No quest
-  # objective counts the kill of such a walker, so `kill_target?/1` is not asked. Walkers of other factions keep their faction's answer. Designed.
+  # objective counts the kill of such a walker, so `kill_target?/1` is not asked. The same for a walker's companions (the Lifter
+  # 31320 of 6588). Walkers of other factions keep their faction's answer. Designed.
   @doc false
   def protected_escort?(creature) do
     creature_id = Map.get(creature, :creature_id)
@@ -225,7 +226,8 @@ defmodule BezgelorWorld.Faction do
         set =
           for %{kind: kind, creature_id: id} = route <- Store.escort_routes(),
               to_string(kind) == "escort",
-              walker <- [id | Map.get(route, :copies) || []],
+              companions = get_in(route, [:companions, :creature_ids]) || [],
+              walker <- [id | Map.get(route, :copies) || []] ++ companions,
               into: MapSet.new(),
               do: walker
 
