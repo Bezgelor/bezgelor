@@ -348,6 +348,16 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert QuestLog.quest_state(log, @quest) == 1
   end
 
+  # What a unit shows by its own checklist bit (the bombs of "Wield the Lightning", 6169) goes with the quest.
+  test "abandon a quest a call delivers: Mentioned keeps none of its checklist bits" do
+    log = accepted()
+    log = %{log | quests: Map.update!(log.quests, @quest, &Map.put(&1, :checklist, %{0 => 0b101}))}
+    {:ok, log, events} = QuestLog.abandon(log, @quest)
+    assert %{state: 5} = quest = log.quests[@quest]
+    refute Map.has_key?(quest, :checklist)
+    assert [{:save, ^quest}] = for({:save, _} = e <- events, do: e)
+  end
+
   describe "set_ignored (ClientQuestSetIgnore: the red X on a call)" do
     test "a Mentioned quest becomes Ignored, is saved, and the client is told" do
       log = QuestLog.new([%{id: @quest, state: 5, flags: 0, objectives: [0, 0]}])

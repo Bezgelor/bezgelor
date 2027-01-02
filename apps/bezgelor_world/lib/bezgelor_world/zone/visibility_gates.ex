@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
-  Twelve creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  Thirteen creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
   above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
   "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
   checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
@@ -63,6 +63,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   The Power Conduits "World" (45720, 52383) of "Undermining Operation" (8785): their gates (22776, 22782) show them to a
   player who does not have the quest, or has done it, or whose bit of the hidden steps 15894 and 15895 is set. A player on
   the quest sees the "Personal" copies in their place, which the steps have it destroy (52373, 52384, gate 22777; #1961).
+  The Elect-Bomb (54651) of "Wield the Lightning" (Exile 6169, Dominion 6501) lies on the arm of each Power Drill with its
+  index (`BezgelorWorld.Quest.RiggedDrills`); its gate (24629) is an OR of the two quests' gates: the unit's bit in the first
+  step set, and the quest neither achieved nor completed.
 
   The fires on what a quest has the player burn (`BezgelorWorld.Quest.BurnedUnits`) are read per unit too, each with the
   index of the unit it stands on. The Resistance Tents' (30054, 5376) and the plague victims' (25274, 5754) have client
@@ -681,8 +684,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
   # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power", the
   # Exile Battle Standards of "Striking Morale", the Flank Point Arrow of "Gates of Fire" and the Psi-Pository Deployment
-  # Target of "Rocket Surgery", the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", and the Power Conduits
-  # "World" of "Undermining Operation".
+  # Target of "Rocket Surgery", the Ooze Cannisters and Sample Tubes of "Refrigerator Raiders", the Power Conduits
+  # "World" of "Undermining Operation", and the bombs on the Power Drills of "Wield the Lightning" (`Quest.RiggedDrills`).
   @whole_gates [
     39_841,
     39_904,
@@ -695,7 +698,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     51_030,
     51_319,
     45_720,
-    52_383
+    52_383,
+    54_651
   ]
 
   # Fires on what a quest has the player burn (`Quest.BurnedUnits`), whose client gate reads the burned unit's bit: the

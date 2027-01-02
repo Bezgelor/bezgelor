@@ -57,6 +57,12 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   A fifth: an ability that does no step, the Marauder costume of "So, Ye Wanna Be a Pirate" (`@costume_lines`).
 
+  A sixth: an ActivateEntity objective with no `data` whose units the player has already used for an earlier step, so that
+  the client offers none of them any more (`units_used_up?/3`), advanced as in the fourth by exactly one spell no item casts
+  ("Detonate the elect-bombs on Power Drills", Wield the Lightning 6169 and its twin 6501: Spell4 43977, GitHub #923). A
+  recording of the live game has it on the step's line (https://www.youtube.com/watch?v=vepsji3-5TI&t=1416). The other
+  steps of that shape have a unit to press or come up to, or a place to go to, and keep what does them today.
+
   Supported quest items also get a shortcut while their objectives are open.
   The shortcut uses an eligible item from the player's bags, rather than casting
   its spell directly, so it keeps inventory checks and activation credit.
@@ -68,7 +74,7 @@ defmodule BezgelorWorld.Quest.Abilities do
   alias BezgelorData.Store
   alias BezgelorProtocol.Packets.World.ServerQuestSpellShortcut
   alias BezgelorProtocol.WorldZone
-  alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ZoneAbilities}
+  alias BezgelorWorld.Quest.{FlankTanks, Info, QuestLog, ScanSteps, ZoneAbilities}
 
   @spell_success_types [11, 13, 35, 36]
 
@@ -185,17 +191,28 @@ defmodule BezgelorWorld.Quest.Abilities do
 
   # Quest abilities that fire only in a zone and the areas inside it, by WorldZone (`fires_in?/2`): the two blasters, and the
   # flamethrowers of And Don't Come Back (6941, Grimhaven) and Tinder (6904, Northeastern Celestion). The zone is Quest2's
-  # worldZoneId; every map marker of the steps that use them is in it.
-  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675}
+  # worldZoneId; every map marker of the steps that use them is in it. The anti-grav grenades' is their own (Spell4Base
+  # `worldZoneIdZoneRequired` 1472), with every marker of their steps in it too.
+  @fires_in %{41_085 => 2067, 41_925 => 2067, 36_077 => 1664, 39_991 => 1675, 43_688 => 1472, 44_246 => 1472}
 
   # Bug Sweep (5074; GitHub #3742): the same device, but its button is on the quest's own line, over its three steps, from
   # the accept to the hand-in: the recording still has it on the completed quest (hVUE_kVAb2I 9:15 to 12:31). Quest =>
   # {spell, its steps}.
   # Journey to Woodhaven (6805; GitHub #1295): so is the call of the Greenbough Guardian, Spell4 35424 (Locb3H-F3X4 0:04 to
   # 1:32), with which a player calls another when the first is gone (`BezgelorWorld.Scripts.JourneyToWoodhaven`).
+  # Life Signs Detected (Farside; Exile 6151, Dominion 6455; GitHub #923): the holographic life sign detector, Spell4 32680,
+  # described "Q6151", which leads the way (`BezgelorWorld.Scripts.LifeSignsDetected`). Two recordings have its button over the
+  # four steps (BLIwDKDgPAk 21:00 to 31:20, vMWZsFVgT8c 4:24 to 12:25), the second, of a later client, on the completed quest too.
+  # The Anti-Gravity of the Situation (Farside; Exile 8668, Dominion 8729): the anti-grav grenades, Spell4 43688 "Q8668" and
+  # 44246 "Q8729" (vepsji3-5TI 0:10 to 8:25, the Exiles').
+  # No table grants these three either, and every step can be done without them.
   @quest_line_devices %{
     5074 => {@covert_a_tron, [7272, 7491, 7492]},
-    6805 => {35_424, [11_577, 11_578, 11_579]}
+    6151 => {32_680, [9388, 9389, 9390, 9521]},
+    6455 => {32_680, [9959, 9960, 9961, 9962]},
+    6805 => {35_424, [11_577, 11_578, 11_579]},
+    8668 => {43_688, [15_506, 15_517, 15_507]},
+    8729 => {44_246, [15_619, 15_620, 15_621]}
   }
   @quest_line_steps for {quest_id, {_, steps}} <- @quest_line_devices, step <- steps, into: %{}, do: {step, quest_id}
 
@@ -361,14 +378,54 @@ defmodule BezgelorWorld.Quest.Abilities do
   # "Collect Fresh Water from Frostdawn Bay" (Krazog's Gutpunch Brew 5126, objective 7378, index 2; the
   # Dominion twin 5463, objective 8042): Spell4 28451 "q5126 - Collect Frostdawn Bay Water" has the rows
   # (5126, 2) and (5463, 2), and Spell4Base 14933 asks for WorldZone 213, Frostdawn Bay. GitHub #2075.
-  defp unnamed_spell(quest_id, %{type: type, data: 0}, index) when type in @spell_success_types do
+  defp unnamed_spell(quest_id, %{type: type, data: 0}, index) when type in @spell_success_types,
+    do: only_unnamed(quest_id, index)
+
+  # An ActivateEntity that names nothing either, when nothing is left to activate (`units_used_up?/3`).
+  defp unnamed_spell(quest_id, %{type: @activate_entity, data: 0} = objective, index) do
+    spell = only_unnamed(quest_id, index)
+    if spell != nil and units_used_up?(quest_id, objective, index), do: spell
+  end
+
+  defp unnamed_spell(_quest_id, _objective, _index), do: nil
+
+  defp only_unnamed(quest_id, index) do
     case Map.get(index().unnamed, {quest_id, index}, []) do
       [spell] -> spell
       _ -> nil
     end
   end
 
-  defp unnamed_spell(_quest_id, _objective, _index), do: nil
+  # Prerequisite comparison NotEqual: of a unit's checklist bit, "not used yet".
+  @not_equal 2
+
+  @doc """
+  Has the player used every unit of ActivateEntity `objective` (step `index` of `quest_id`, from 0) by the time it opens?
+  True when the client closes each unit of its TargetGroup once the unit's own checklist bit in an earlier step of the quest
+  is set (Creature2 `prerequisiteIdAnimState`: the bit asked to be clear). The Power Drills 44567 of "Wield the Lightning"
+  (6169, 6501) are the units of both its steps: a drill with the player's bomb on it has no prompt (prerequisite 19348).
+  """
+  @spec units_used_up?(non_neg_integer(), map(), non_neg_integer()) :: boolean()
+  def units_used_up?(quest_id, %{type: @activate_entity, data: 0, target_group: group}, index)
+      when group > 0 do
+    case BezgelorData.Paths.target_group_creatures(group) do
+      [] -> false
+      units -> Enum.all?(units, &used_before?(&1, quest_id, index))
+    end
+  end
+
+  def units_used_up?(_quest_id, _objective, _index), do: false
+
+  defp used_before?(creature_id, quest_id, index) do
+    with {:ok, creature} <- Store.get_creature_full(creature_id) do
+      creature
+      |> Map.get(:prerequisiteIdAnimState)
+      |> ScanSteps.checklist_bits()
+      |> Enum.any?(&match?({@not_equal, {^quest_id, step}} when step < index, &1))
+    else
+      _ -> false
+    end
+  end
 
   @doc """
   The spell the player casts for an objective whose SpellSuccess spell is `spell4_id`:
