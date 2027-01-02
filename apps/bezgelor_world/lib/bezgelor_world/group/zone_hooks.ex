@@ -64,8 +64,8 @@ defmodule BezgelorWorld.Group.ZoneHooks do
   end
 
   @doc """
-  Report every grouped player's level, health, shield and position (each second), and its race and
-  sex, which a stylist can change (`BezgelorWorld.Appearance.Stylist`): the group's record
+  Report every grouped player's level, path, health, shield and position (each second), and its
+  race and sex, which a stylist can change (`BezgelorWorld.Appearance.Stylist`): the group's record
   takes them within a second instead of at the next zone change.
   """
   def report(state) do
@@ -77,6 +77,7 @@ defmodule BezgelorWorld.Group.ZoneHooks do
         level: entity.level || 1,
         race: Map.get(info.character, :race) || 0,
         sex: Map.get(info.character, :sex) || 0,
+        path: Map.get(info.character, :active_path) || 0,
         position: entity.position,
         world_id: state.zone_id,
         world_zone_id: world_zone_id(entity, info.character),
