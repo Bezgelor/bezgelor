@@ -639,7 +639,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # And Kendra Fellrock's cage in the Noxbane Prison Camp (17917, "Leave No Man Behind" 4799), bound to the map's own cage.
   # And the two transporters of the Water Temple (31897, "The Sunken Temple" 6794): the map has a pad of its own only
   # under the one beside the Bohemoth, the one in the main room is this unit alone.
-  @standing_platforms [33_300, 48_939, 16_853, 39_795, 17_917, 31_897]
+  # And Doctor Ziggle's boat off Deadrock Prison (23830, "Ziggles Boat"): without it the giver of "Collar Retrieval"
+  # (5419) stands on nothing, 19.8 m over the lake bed.
+  @standing_platforms [33_300, 48_939, 16_853, 39_795, 17_917, 31_897, 23_830]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
