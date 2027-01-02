@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
   needs it?
 
     * a giver: somewhere, and inside the zone the quest's accept prerequisite names when it
-      names one (InSubZone, type 26 Equal; bezgelor-qzc);
+      requires one (InSubZone, type 26 Equal; bezgelor-qzc);
     * a receiver (not for a quest handed in over the communicator): in view of the quest's
       receiver location (Quest2 WorldLocation2IdReceiver or an alternate receiver's
       location, the map's "1") when that lies in a world with spawns, else somewhere;
@@ -280,10 +280,15 @@ defmodule BezgelorWorld.Quest.QuestNpcPlacementTest do
     end)
   end
 
+  # The zones the prerequisite requires. One with flag 1 asks for any one of its conditions, as the server and the
+  # client read it, so a zone beside another condition is not required (Check on Windward Notch 5136).
   defp prerequisite_zones(info) do
     case Store.get_prerequisite(Info.field(info, :prerequisiteId)) do
       {:ok, p} ->
+        conditions = Enum.count(0..2, &(Map.get(p, :"prerequisiteTypeId#{&1}", 0) != 0))
+
         for i <- 0..2,
+            conditions == 1 or rem(Map.get(p, :flags, 0), 2) == 0,
             Map.get(p, :"prerequisiteTypeId#{i}") == @in_sub_zone,
             Map.get(p, :"prerequisiteComparisonId#{i}") == @equal,
             zone = Map.get(p, :"value#{i}"),

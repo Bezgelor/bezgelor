@@ -16534,7 +16534,11 @@ step's markers adds what is still missing (`jabbithole_quest_places.json`, `tool
   spawn's `area_id` is the WorldLocation2's `worldZoneId`. Basis: the server's
   own InSubZone check (`spell/prerequisite.ex`) reads the unit's WorldZone
   through the parent chain, so that is where the client lets the quest be
-  accepted. Status: designed.
+  accepted. Not when the prerequisite asks for any one of its conditions (flag 1)
+  and the zone is only one of them: quest 5136 (prerequisite 7228: quest 4926
+  completed, or in Windward Notch) is offered by Mayor Crofton (17553) where the
+  capture has him, and in Windward Notch by the client's call 2175. He had a
+  second spawn there until #5034. Status: designed.
 - **A receiver is in view at its quest's hand-in** (2026-10-22, report 35 and
   the levels 1-15 placement audit, `test/quest/quest_npc_placement_test.exs`):
   the map's "1" is the quest's receiver location (Quest2
